@@ -25,6 +25,14 @@ it('keeps the bid line short, actionable and readable without colour', () => {
   fireEvent.click(screen.getByRole('button'))
   expect(open).toHaveBeenCalledOnce()
 })
+it('places elapsed time beside the five bars even when the old worker did not stamp pickup', () => {
+  const summary = astraLine(fleet, { ...row, requestedAt: '2026-12-14T08:34:35Z',
+    pickupAt: null, completedAt: null, legacyDraftAt: '2026-12-14T08:36:20Z' })
+  const { container } = render(<RobotLineView line={summary} onOpen={vi.fn()} />)
+  const meter = container.querySelector('[data-robot-meter]')
+  expect(meter?.textContent).toBe('1m 45s elapsed')
+  expect(meter?.querySelectorAll('[data-part]')).toHaveLength(5)
+})
 it('opens a single dialog from any part of the progress control', () => {
   const open = vi.fn()
   const { container } = render(<RobotLineView line={line} onOpen={open} />)

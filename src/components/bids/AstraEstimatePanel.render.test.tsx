@@ -44,3 +44,16 @@ it('shows the right stage and no amount on the public bars', () => {
   expect(complete.head).toContain('hidden')
   expect(JSON.stringify(complete)).not.toContain('$')
 })
+
+it('offers the verified plan page for takeoff items and the sheet index without running an action', () => {
+  const read = vi.fn()
+  renderWithProviders(<AstraBidPanel {...props} read={read}
+    view={{ state: 'review', event: 'draft', enabled: true, result: {
+      kind: 'draft', estimate, planDigest: 'a'.repeat(64), assumptions: '', exclusions: '', uncertainty: '', lines: [],
+    } }} />)
+  fireEvent.click(screen.getByText(/Pipe & runs/))
+  expect(screen.getByRole('button', { name: /PDF page 1 · P1 west run/ })).toBeTruthy()
+  fireEvent.click(screen.getByText('Sheets checked'))
+  expect(screen.getByRole('button', { name: /PDF page 1 · P1 · Level two/ })).toBeTruthy()
+  expect(read).not.toHaveBeenCalled()
+})

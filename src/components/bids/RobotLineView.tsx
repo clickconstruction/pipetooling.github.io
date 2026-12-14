@@ -80,6 +80,13 @@ export function RobotLineView({
   /** On a phone: each press is a thumb tall and on its own row, so one is never under the other (finding 1052). */
   thumb?: boolean
 }) {
+  const withMeter = !!(onOpen && line.bar && !separateBar && line.timeHint)
+  const caption = line.line && (
+    <span data-robot-where style={{ color: 'var(--text-muted)',
+      ...(line.timeHint ? { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', marginLeft: '0.25rem' } : {}) }}>
+      <ValueSentence text={line.line} />
+    </span>
+  )
   const words = (
     <>
       <span aria-hidden="true" style={{ display: 'inline-flex', verticalAlign: 'text-bottom', marginRight: '0.3rem', color: 'var(--text-muted)' }}>
@@ -90,10 +97,7 @@ export function RobotLineView({
       <span data-robot-head style={{ fontWeight: 600, color: HEAD_COLOR[line.tone] }}>
         <ValueSentence text={line.head} />
       </span>{' '}
-      {line.line && <span data-robot-where style={{ color: 'var(--text-muted)',
-        ...(line.timeHint ? { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', marginLeft: '0.25rem' } : {}) }}>
-        <ValueSentence text={line.line} />
-      </span>}
+      {!withMeter && caption}
     </>
   )
   const bar = line.bar && !separateBar ? <RobotLineBar parts={line.bar} /> : null
@@ -113,7 +117,7 @@ export function RobotLineView({
             style={bar ? (thumb ? { minHeight: PHONE_PRESS_MIN_HEIGHT } : undefined) : { ...WORDS_BUTTON, ...wordsThumb }}
           >
             <span>{words}</span>
-            {bar}
+            {withMeter ? <span data-robot-meter>{bar}{caption}</span> : bar}
           </button>
         ) : (
           <span style={{ minWidth: 0 }}>{words}</span>

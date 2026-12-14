@@ -49,9 +49,10 @@ Blue means working and amber needs your attention.
 Green means done and gray means the step is still ahead.
 Astra continues from fixture counts to takeoff automatically. All five bars turn green when the app seals the total. A question can pause either pass.
 
-The timer shows Astra’s latest turn when recorded.
-Waiting in line and waiting for your answer do not count.
-After you answer, the timer restarts at pickup.
+While Astra works, the timer shows the current turn.
+After you answer, that timer restarts at pickup.
+A finished draft shows **elapsed** time beside the bars.
+It includes time in line and time waiting for answers.
 Open the status for exact times.
 
 ## Compare the full bid
@@ -62,6 +63,10 @@ The top shows the building subtotal, travel and the robot total. Enter your own 
 
 Open a section to see quantities, sheet references, rates and line amounts. Check modeled runs and allowances against the plans. A substitute rate uses another named Robot Default entry. The app calculates the amounts from the book. Installed prices already include labor.
 
+Press a PDF reference under a priced item to check its source.
+Choose **Sheets checked** to open any reviewed page.
+Choose **Scope and exclusions** for the assumptions.
+
 **Labor & travel** shows estimated hours, crew size and site days. Without a documented schedule, the app divides total hours by eight hours per person per day and rounds up. Travel uses office miles times site days times the book rate. Check the exclusions and assumptions before relying on any number. This comparison covers the base scope. It does not prepare or send a proposal.
 
 ## Compare fixtures in Counts
@@ -71,7 +76,13 @@ Keep working while you wait.
 Choose **Review in Counts** on the robot sheet to return to your worksheet.
 
 Check differences first.
-Open the PDF page and read the source.
+Press a PDF reference in the draft or in Counts to preview the sheet.
+Choose a room or detail to find its label.
+If the label is unclear, check the whole page.
+Choose **Fit** to zoom back out.
+Close the preview to return to your count.
+If the file has changed, check the plan set before using the draft.
+Open **Assumptions and exclusions** for scope notes.
 Keep your number or use the suggested quantity.
 Check for another name before adding a new fixture.
 Confirm a match or skip a new fixture to leave your worksheet alone.

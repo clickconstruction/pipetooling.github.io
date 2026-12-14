@@ -14,6 +14,8 @@ export type AstraRow = {
   position: number | null
   queuedAt: string | null
   answered: boolean
+  requestedAt?: string | null
+  legacyDraftAt?: string | null
   pickupAt?: string|null
   completedAt?: string|null
   queueEvent?: string|null

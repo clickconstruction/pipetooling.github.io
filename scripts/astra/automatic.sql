@@ -123,6 +123,7 @@ BEGIN
  ASSERT astra_round(key(5),t||jsonb_build_object('op','finish','thread',key(33),'digest',repeat('c',64),
   'result','{"kind":"draft","lines":[{"page":1,"name":"Lav","count":3,"source":"P1"}]}'::jsonb))->>'state'='saved';
  ASSERT astra_bid(key(11))#>>'{result,lines,0,count}'='3';
+ ASSERT astra_bid(key(11))#>>'{result,planDigest}' IS NOT NULL;
  PERFORM astra_bid(key(11),'visibility',(t->>'event')::uuid,'end');
  ASSERT astra_bid(key(11))->'result' IS NULL;
  ASSERT astra_round(key(5),claim)->>'state'='idle';

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { AstraEstimate } from '../../lib/bids/astraBid'
+import { AstraNote, AstraSource } from './AstraSource'
 import './AstraEstimatePanel.css'
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -9,7 +10,13 @@ const sections = {
   demolition: 'Demolition', other: 'Other scope',
 } as const
 
-export function AstraEstimatePanel({ estimate: e, value }: { estimate: AstraEstimate; value?: number | null }) {
+export function AstraEstimatePanel({ estimate: e, value, bid, digest }: {
+  estimate: AstraEstimate; value?: number | null; bid?: string | null; digest?: string | null
+}) {
+  const evidence = (x: AstraEstimate['items'][number]) => ({
+    page: x.page, name: x.item, count: x.qty, unit: x.unit, source: x.source,
+  })
+  const note = (text: string) => <AstraNote bid={bid} digest={digest} text={text} lines={e.items.map(evidence)} />
   const [entry, setEntry] = useState('')
   const amount = entry.trim() ? Number(entry.replace(/[$,]/g, '')) : value
   const delta = amount && amount > 0 && Number.isFinite(amount) ? Math.round((e.total - amount) * 100) / 100 : null
@@ -38,8 +45,10 @@ export function AstraEstimatePanel({ estimate: e, value }: { estimate: AstraEsti
           <b>{x.item}</b>
           <div>{x.qty} {x.unit} × {money(x.rate)} = <b>{money(x.amount)}</b></div>
           <div>{x.match === 'proxy' ? 'Substitute rate · ' : 'Robot Default · '}{x.entry}</div>
-          <small>PDF {x.page} · {x.method} · {x.hours} labor hr</small>
-          <div>{x.source}</div>
+          <small>{x.method} · {x.hours} labor hr</small>
+          {bid && digest
+            ? <AstraSource bid={bid} line={evidence(x)} digest={digest} />
+            : <div>PDF {x.page} · <span>{x.source}</span></div>}
         </div>)}
       </details>
     })}
@@ -48,16 +57,20 @@ export function AstraEstimatePanel({ estimate: e, value }: { estimate: AstraEsti
       <p>{e.hours} labor hours · crew of {e.crew} · {e.days} {e.scheduled ? 'scheduled' : 'estimated'} days</p>
       <p>Labor is included in the installed rates. {e.scheduled ? '' : 'Crew days round up at eight hours per person.'}</p>
       <p>{e.miles} miles × {e.days} days × {money(e.travelRate)} = {money(e.travel)}</p>
-      <p>{e.basis}</p>
+      <p>{note(e.basis)}</p>
     </details>
     <details>
       <summary>Sheets checked</summary>
-      {e.sheets.map((sheet, i) => <p key={i}><b>PDF {i + 1}</b> · {sheet}</p>)}
+      {e.sheets.map((sheet, i) => bid && digest
+        ? <AstraSource key={i} bid={bid} digest={digest} line={{ page: i + 1, name: sheet, source: sheet }} />
+        : <p key={i}><b>PDF {i + 1}</b> · {sheet}</p>)}
     </details>
-    <h4>Scope & review</h4>
-    {e.noExtras && <p>{e.noExtras}</p>}
-    <p><b>Assumptions</b> {e.assumptions || 'None listed'}</p>
-    <p><b>Excluded</b> {e.exclusions || 'None listed'}</p>
-    <p><b>Verify</b> {e.uncertainty || 'Check quantities and pricing against the drawings.'}</p>
+    <details>
+      <summary>Scope and exclusions</summary>
+      {e.noExtras && <p>{note(e.noExtras)}</p>}
+      <p><b>Assumptions</b> {note(e.assumptions || 'None listed')}</p>
+      <p><b>Excluded</b> {note(e.exclusions || 'None listed')}</p>
+    </details>
+    <p><b>Verify</b> {note(e.uncertainty || 'Check quantities and pricing against the drawings.')}</p>
   </section>
 }

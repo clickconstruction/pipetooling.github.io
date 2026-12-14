@@ -23,6 +23,9 @@ sql -f "$migration" >/dev/null
 migration=supabase/migrations/20261214194404_astra_plan_recovery.sql
 sql -f "$migration" >/dev/null
 sql -f "$migration" >/dev/null
+migration=supabase/migrations/20261214204502_astra_review_sources.sql
+sql -f "$migration" >/dev/null
+sql -f "$migration" >/dev/null
 sql -f scripts/astra/automatic.sql
 sql -f scripts/astra/scenario.sql
 echo "Astra queue SQL scenarios passed"

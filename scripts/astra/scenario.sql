@@ -79,9 +79,17 @@ BEGIN
  result:=result||'{"result":{"kind":"draft","lines":[{"name":"Lav","count":2,"page":1,"source":"P1","rate":300},{"name":"Missing","count":1,"page":1,"source":"P1"}]}}';
  ASSERT astra_round(key(5),t||result)->>'state'='saved';
  ASSERT astra_fleet()#>>'{rows,0,completedAt}' IS NOT NULL;
+ ASSERT astra_fleet()#>>'{rows,0,requestedAt}' IS NOT NULL;
+ ASSERT astra_fleet()::text NOT LIKE '%planDigest%';
+ ASSERT astra_bid(key(10))#>>'{result,planDigest}'=repeat('a',64);
  ASSERT astra_bid(key(10))#>>'{result,lines,0,amount}'='85.00';
+ -- A pilot draft predating the worker stamps. Approval cannot change elapsed time.
+ UPDATE astra_runs SET completed_at=NULL, pickup_at=NULL WHERE bid_id=key(10);
+ ASSERT astra_fleet()#>>'{rows,0,legacyDraftAt}' IS NOT NULL;
  ASSERT astra_bid(key(10))#>>'{result,lines,1,rate}' IS NULL;
  ASSERT astra_bid(key(10),'approve',(a->>'event')::uuid)->>'state'='approved';
+ ASSERT NOT EXISTS (SELECT FROM jsonb_array_elements(astra_fleet()->'rows') j
+   WHERE j->>'id'=key(10)::text AND j->>'legacyDraftAt' IS NOT NULL);
  ASSERT astra_round(key(5),'{"op":"claim"}')->>'state'='idle';
  a:=astra_bid(key(12),'request');
  t:=astra_round(key(5),'{"op":"claim"}');

@@ -79,7 +79,7 @@ export type RobotLine = {
   line: string
   /** Full guidance for the status sheet, separate from the compact bid line. */
   detail?: string
-  /** Recorded times for the latest Astra turn, in company time. */
+  /** Recorded times for the draft or latest Astra turn, in company time. */
   timeHint?: string
   press: RobotLinePress | null
   /** The five parts, or null where no robot's run has steps to draw. */

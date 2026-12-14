@@ -1295,6 +1295,7 @@ uuid3           | Supply House C    | 0
 
 The private `astra_runs.count_start` records worksheet fingerprints at request time.
 The private `astra_runs.count_log` records the estimator’s decisions without altering the original result.
+The [draft source preview](migrations/20261214204502_astra_review_sources.md) opens cited pages in place and keeps the original sheet separate from worksheet edits.
 [astra_counts](migrations/20261214082811_astra_counts_review.md) handles the assigned estimator’s comparison and single fixture edits.
 
 ### Bids Management Tables

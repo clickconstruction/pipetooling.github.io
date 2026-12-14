@@ -2768,6 +2768,9 @@ An estimator in independent practice waits until sending to see the result.
 
 ### Astra review in Counts
 
+Elapsed time covers the request through the draft, including any wait for an answer.
+Select a source to preview the cited PDF page and locate a room or detail label.
+
 A comparison of the assigned estimator’s saved worksheet and a current fixture draft.
 **Use** changes a quantity and **Add** creates a fixture row.
 **Keep**, **Skip** and **Confirm match** record the choice without editing Counts.
