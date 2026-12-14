@@ -132,6 +132,7 @@ beforeAll(() => {
   })) as typeof window.matchMedia
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   narrowMatches = false
   stages.rows = []
   lead.rows = []
@@ -149,6 +150,7 @@ const block = { workDate: '2099-03-14', timeStart: '08:00:00', timeEnd: '12:00:0
 
 async function renderPlainWindow(input: { phone: boolean; role?: string; scheduled?: boolean }) {
   narrowMatches = input.phone
+  if (input.phone) vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
   const onClose = vi.fn()
   renderWithProviders(
     <UpdateFocusOpenerBridgeProvider>
