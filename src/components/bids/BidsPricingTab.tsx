@@ -3694,7 +3694,29 @@ export function BidsPricingTab({
                                 </td>
                                 <td style={{ padding: '0.35rem 0.7rem', borderBottom: '1px solid var(--border)', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{r.count}</td>
                                 <td style={{ padding: '0.35rem 0.7rem', borderBottom: '1px solid var(--border)', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.cost > 0 ? 'var(--text-700)' : 'var(--text-muted)' }} onClick={(e) => e.stopPropagation()}>
-                                  {r.cost > 0 ? <Money amount={r.cost / r.count} /> : 'no cost'}
+                                  {r.cost > 0 && r.count > 0 ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => openRowBreakdown(r)}
+                                      title="Show the cost breakdown"
+                                      aria-describedby={`cost-parts-${r.countRow.id}`}
+                                      aria-label={`Cost breakdown for ${r.countRow.fixture ?? 'row'}`}
+                                      style={{ font: 'inherit', textAlign: 'right', border: 0, padding: 0, background: 'none', color: 'var(--text-link)', cursor: 'pointer' }}
+                                    >
+                                      <span id={`cost-parts-${r.countRow.id}`}>
+                                        <Money amount={r.cost / r.count} />
+                                        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.3, maxWidth: '10rem' }}>
+                                          {r.materialsBeforeTax > 0 && (
+                                            <span style={{ whiteSpace: 'nowrap' }}>
+                                              <Money amount={r.materialsBeforeTax / r.count} /> {r.materialsFromQuote ? 'quote' : 'material'}
+                                            </span>
+                                          )}
+                                          {r.taxAmount > 0 && <> <span style={{ whiteSpace: 'nowrap' }}>+ {derived.taxPercent}% tax</span></>}
+                                          {r.laborCost > 0 && (r.materialsBeforeTax > 0 ? <> <span style={{ whiteSpace: 'nowrap' }}>+ labor</span></> : 'Labor only')}
+                                        </span>
+                                      </span>
+                                    </button>
+                                  ) : r.cost > 0 ? '—' : 'no cost'}
                                   {(() => {
                                     const cc = bidCountRowCustomCosts.find((c) => c.count_row_id === r.countRow.id)
                                     if (!cc) return null

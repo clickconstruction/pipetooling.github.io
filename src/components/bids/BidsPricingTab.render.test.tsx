@@ -881,6 +881,57 @@ describe('BidsPricingTab render smoke', () => {
     expect(body).toContain('Equipment1 row')
   })
 
+  it('shows the material and tax beside unit cost and opens the unrounded row breakdown', async () => {
+    const countRows = [{ ...COUNT_ROWS[0]!, fixture: 'Copper run', count: 24 }]
+    const materials = { 'cr-wc': 140.40 }
+    const customPrices = [{ ...CUSTOM_PRICES[0]!, unit_price: 120 }]
+    const props = pricedProps({
+      pricingCountRows: countRows, bidCountRowCustomPrices: customPrices,
+      pricingFixtureMaterialsFromTakeoff: materials, pricingMaterialTotalRoughIn: 140.40,
+      pricingLaborRows: [], pricingRowsForGrid: gridRows({ countRows, materials, customPrices }),
+    })
+    renderWithProviders(<BidsPricingTab {...props} />)
+    await settle()
+    const cost = within(grid()).getByRole('button', { name: 'Cost breakdown for Copper run' })
+    expect(cost.textContent).toBe('$6.33$5.85 material + 8.25% tax')
+    expect(document.getElementById(cost.getAttribute('aria-describedby')!)?.textContent).toBe(cost.textContent)
+    expect(cost.textContent).not.toContain('labor')
+    const writesBeforeClick = db.writes.length
+    fireEvent.click(cost)
+    await settle()
+    const body = screen.getByRole('dialog').textContent
+    expect(body).toContain('Materials (from Takeoffs)$5.85$140.40')
+    expect(body).toContain('Tax (8.25%)$0.48$11.58')
+    expect(body).toContain('Our cost$6.33$151.98')
+    expect(body).toContain('$2,728.02')
+    expect(db.writes).toHaveLength(writesBeforeClick)
+  })
+
+  it('names a quote as the source when it replaces the material amount', async () => {
+    const rows = scenarioPricingRows({
+      scenarioId: PRICING_ID, countRows: COUNT_ROWS, entries: [], assignments: [], customPrices: CUSTOM_PRICES,
+      costs: { laborRows: LABOR_ROWS, totalMaterials: 1600, laborRate: 50, taxPercent: 0,
+        materialsFromTakeoffByCountRowId: {}, materialsOverrideUnitByCountRowId: new Map([['cr-wc', 150]]) },
+    })
+    renderWithProviders(<BidsPricingTab {...pricedProps({ pricingRowsForGrid: rows, pricingFixtureMaterialsFromTakeoff: {}, costEstimatePOModalTaxPercent: '0' })} />)
+    await settle()
+    const cost = within(grid()).getByRole('button', { name: 'Cost breakdown for Water closet' })
+    expect(cost.textContent).toBe('$250.00$150.00 quote + labor')
+    expect(cost.textContent).not.toContain('tax')
+    fireEvent.click(cost)
+    expect(screen.queryByText(/no Takeoffs cost/)).toBeNull()
+    expect(screen.getByRole('dialog').textContent).toContain('Materials (from quote)$150.00$900.00')
+  })
+
+  it('names labor alone when there is no material and shows both additions when there is material', async () => {
+    const materials = { 'cr-wc': 0, 'cr-lav': 400 }
+    renderWithProviders(<BidsPricingTab {...pricedProps({ pricingFixtureMaterialsFromTakeoff: materials, pricingRowsForGrid: gridRows({ materials }) })} />)
+    await settle()
+    expect(button('Cost breakdown for Water closet').textContent).toBe('$100.00Labor only')
+    expect(button('Cost breakdown for Lavatory').textContent).toBe('$208.25$100.00 material + 8.25% tax + labor')
+    expect(screen.queryByRole('button', { name: 'Cost breakdown for Floor drain' })).toBeNull()
+  })
+
   it("a row's ⓘ opens its margin breakdown", async () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()

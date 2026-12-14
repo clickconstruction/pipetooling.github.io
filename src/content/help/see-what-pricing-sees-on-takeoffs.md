@@ -21,7 +21,9 @@ The sheet has the fixtures and the line editor the classic tab had. It adds two 
 
 ## What Pricing sees
 
-The materials total here is exactly the number the Workbench uses as this bid's cost.
+This is the materials total before tax and labor. **Pricing → Cost/unit** includes applicable material tax and labor. Select the cost to see each amount. A fixture can include several parts or its share of order rounding. An applied quote can replace the material cost on a Pricing row.
+
+When a pipe run and a loose pipe part give different diameters, you may see **Check size**. Check the part and the supplier’s unit before changing the line. The warning leaves your selection in place.
 
 An **alternate** is a group marked on the Counts tab. It is a section the customer wants priced with and without. When the bid carries one, an amber block under the total splits the number. It shows **Base**, then what the alternate adds, for example **+ Break room**, then the total with it. Every fixture in an alternate wears a small **ALT** mark on the sheet and in the unit-cost list.
 

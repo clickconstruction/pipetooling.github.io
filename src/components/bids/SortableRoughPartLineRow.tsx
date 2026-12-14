@@ -19,6 +19,7 @@ import { takeoffCellKeys } from '../../lib/bids/bidCellHistory'
 import { STAGE_KEYS, toggleStage, weightsEqual, type StageSplitLookup, type StageWeights } from '../../lib/bids/materialsByStage'
 import type { StageSplitScopeKey } from '../../lib/bids/materialsByStageIo'
 import { Money } from '../Money'
+import { takeoffPipeSizeHint } from '../../lib/bids/takeoffPipeSize'
 import type { PartType } from '../../lib/bids/roughPartType'
 
 type MaterialPart = Database['public']['Tables']['material_parts']['Row']
@@ -137,6 +138,10 @@ export function SortableRoughPartLineRow({
     ? (materialTemplates.find((t) => t.id === line.sourceTemplateId)?.name ?? 'Assembly')
     : ''
   const partName = line.partId ? (takeoffAddTemplateParts.find((p) => p.id === line.partId)?.name ?? '') : ''
+  const pickerParts = takeoffRoughPartPickerLineId === line.id
+    ? filterPartsByQuery(takeoffAddTemplateParts, takeoffRoughPartSearchQuery)
+    : []
+  const sizeHint = !line.sourceTemplateId && partName ? takeoffPipeSizeHint(row.fixture ?? '', partName) : null
   // The small line under a part's name: its type, and the assembly the line came from.
   const partSubLine = (() => {
     const partTypeName = takeoffAddTemplateParts.find((p) => p.id === line.partId)?.part_types?.name ?? '—'
@@ -349,6 +354,11 @@ export function SortableRoughPartLineRow({
               </span>
             ) : null}
           </div>
+          {sizeHint && takeoffRoughPartPickerLineId !== line.id && (
+            <div role="status" style={{ marginTop: '0.25rem', fontSize: '0.8rem', color: 'var(--text-amber-800)', fontWeight: 600 }}>
+              {sizeHint}
+            </div>
+          )}
           {takeoffRoughPartPickerLineId === line.id && (
             <ul
               style={{
@@ -371,7 +381,7 @@ export function SortableRoughPartLineRow({
             >
               {takeoffAddTemplateParts.length === 0 ? (
                 <li style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>Loading parts…</li>
-              ) : filterPartsByQuery(takeoffAddTemplateParts, takeoffRoughPartSearchQuery).length === 0 ? (
+              ) : pickerParts.length === 0 ? (
                 <li style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>
                   No parts match.{' '}
                   <button
@@ -399,7 +409,7 @@ export function SortableRoughPartLineRow({
                   </button>
                 </li>
               ) : (
-                filterPartsByQuery(takeoffAddTemplateParts, takeoffRoughPartSearchQuery).map((p) => (
+                pickerParts.map((p) => (
                   <li
                     key={p.id}
                     onMouseDown={(e) => e.preventDefault()}
