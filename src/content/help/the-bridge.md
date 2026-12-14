@@ -352,9 +352,9 @@ You keep money for bills in an account named Accounts Payable. Clear its box to 
 
 Bills still come off the forecast on the day they are due, whichever way you count.
 
-When the bank cannot be read, the row shows the reason. You then type today's balance in **Cash on hand today** and press {{button:outline|Set}}. The number is remembered with the date. On later days the page rolls it forward through the bank transactions since. Once the bank answers again, the typed figure steps aside. An amber line then says how far the typed figure drifted from the bank, if it did.
+When the bank cannot be read, the row shows the reason. You then type today's balance in **Cash on hand today** and press {{button:outline|Save cash}}. Commas appear as you type. The number is remembered with the date. On later days the page rolls it forward through the bank transactions since. Once the bank answers again, the typed figure steps aside. An amber line then says how far the typed figure drifted from the bank, if it did.
 
-You set the **Floor** the same way. The floor is the cash level you never want to go under. The floor starts at $5,000.
+Type the **Floor** and press {{button:outline|Save floor}}. Each button saves only the number beside it. The floor is the cash level you never want to go under. The floor starts at $5,000.
 
 ## The top line: contribution per week
 

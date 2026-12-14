@@ -316,7 +316,7 @@ Salaried teammates do not clock out manually. Their hours are handled automatica
 
 The details section also shows for your **Ready to start** job before you clock in. That is the customer contact, Street View, and updates. You review the visit before you head out.
 
-Below the card, **My Schedule** shows your upcoming visits. That section is the same one the full Dashboard shows. So you can see what is next without leaving Job Mode. {{button:outline|Show full dashboard}} sits just under it.
+Below the card, **My Schedule** shows your upcoming visits. That section is the same one the full Dashboard shows. So you can see what is next without leaving Job Mode. Press {{button:outline|Show full dashboard}} under the job card to switch views before reading the other cards.
 
 ## The Job Mode tab bar
 
@@ -324,7 +324,7 @@ With Job Mode on, a tab bar pins to the bottom of the screen. Everything on it i
 
 - **Dashboard** is the Job Mode card you know.
 - **Schedule** is a two-week strip plus your own day agenda. It lists your visits with times, customer, and address. You tap one to open the job.
-- **Inbox** starts with any notification banners meant for you, like stale tally transactions. Then come your **My Inbox** tasks. Then comes **My requests**. That is everything you have sent to Dispatch. A red phone tap, a red photos tap, or a note to Dispatch all land there. They split into **Waiting on Dispatch** and **Answered**. An answered one shows the office's note as {{chip:green|Office answered: "Added — it's 555-0100"}}. You also get a push, **Dispatch answered**, the moment they close it.
+- **Inbox** starts with any notification banners meant for you, like stale tally transactions. Then come your **My Inbox** tasks. When that card appears, press **My requests** or **My jobs** beside **Inbox** to jump there. Then comes **My requests**. That is everything you have sent to Dispatch. A red phone tap, a red photos tap, or a note to Dispatch all land there. They split into **Waiting on Dispatch** and **Answered**. An answered one shows the office's note as {{chip:green|Office answered: "Added — it's 555-0100"}}. You also get a push, **Dispatch answered**, the moment they close it.
 - **Customers** is just the customers whose jobs have been on your schedule. You tap one for its full interaction summary.
 
 ## Good habits

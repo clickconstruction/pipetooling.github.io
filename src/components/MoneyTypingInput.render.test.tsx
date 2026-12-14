@@ -10,13 +10,14 @@ import { MoneyTypingInput } from './MoneyTypingInput'
 
 afterEach(cleanup)
 
-function Harness({ initial = '', onPlain }: { initial?: string; onPlain?: (v: string) => void }) {
+function Harness({ initial = '', onPlain, signed }: { initial?: string; signed?: boolean; onPlain?: (v: string) => void }) {
   const [v, setV] = useState(initial)
   return (
     <label>
       Amount
       <MoneyTypingInput
         value={v}
+        signed={signed}
         onChange={(next) => {
           setV(next)
           onPlain?.(next)
@@ -37,6 +38,28 @@ function edit(next: string, caret = next.length) {
 }
 
 describe('MoneyTypingInput', () => {
+  it('preserves the signed balance, its cursor and cents on the Bridge', () => {
+    render(<Harness initial="-12345.67" signed />)
+    expect(box().value).toBe('-12,345.67')
+    edit('-$1,200.5')
+    expect(box().value).toBe('-1,200.5')
+    expect(plain()).toBe('-1200.5')
+    fireEvent.blur(box())
+    expect(plain()).toBe('-1200.50')
+    edit('-12,345.67')
+    box().setSelectionRange(4, 4)
+    fireEvent.keyDown(box(), { key: 'Backspace' })
+    expect(box().value).toBe('-1,345.67')
+    expect(plain()).toBe('-1345.67')
+    expect(box().selectionStart).toBe(2)
+  })
+
+  it('keeps the existing unsigned default for other money boxes', () => {
+    render(<Harness />)
+    edit('-5,250')
+    expect(plain()).toBe('5250')
+  })
+
   it('shows the commas while typing and keeps the plain value for the caller', () => {
     render(<Harness />)
     for (const typed of ['1', '17', '177', '1777', '17777', '17777.', '17777.5', '17777.51']) edit(typed)

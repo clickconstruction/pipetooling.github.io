@@ -77,7 +77,7 @@ A gap closes in one of three ways. Another trade on the job takes the work, so a
 
 ## See it in the walk
 
-Press {{button:outline|New here?}} on GC projects. Stop 8, **Gaps**, shows a gap line taken apart and links back here.
+Press {{button:outline|Tour GC projects}} on GC projects. Stop 8, **Gaps**, shows a gap line taken apart and links back here.
 
 ## What comes next
 

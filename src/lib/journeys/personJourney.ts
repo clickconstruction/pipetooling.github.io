@@ -426,7 +426,7 @@ export function customerJourney(subject: Extract<PersonSubject, { kind: 'custome
         : never('No review asked yet')
   steps['rating-thanks'] = answeredAsk && (answeredAsk.score ?? 0) >= 5
     ? answeredAsk.google_pressed_at
-      ? { state: 'signed', headline: `Pressed Post it on Google ${dayWord(answeredAsk.google_pressed_at, now)}`, at: answeredAsk.google_pressed_at, link: null, action: null }
+      ? { state: 'signed', headline: `Pressed Open Google reviews ${dayWord(answeredAsk.google_pressed_at, now)}`, at: answeredAsk.google_pressed_at, link: null, action: null }
       : { state: 'opened', headline: 'Five stars, no Google press', at: answeredAsk.answered_at, link: null, action: null }
     : na('After a five')
   steps['rating-better'] = answeredAsk && (answeredAsk.score ?? 5) < 5

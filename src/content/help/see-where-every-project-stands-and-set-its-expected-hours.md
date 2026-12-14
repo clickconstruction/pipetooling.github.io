@@ -65,7 +65,7 @@ The crew reads the line and the reason. A lead's Your week card counts the crew'
 
 ## Undo a change
 
-**Recent changes** at the top of the page lists the last changes, newest first. Press {{button:outline|Undo the last change}} to put the latest one back. Press **back to the budget** on a card to clear its target.
+**Recent changes** at the top of the page lists the last changes, newest first. Press **Restore** to put the old target back. Check the project name and hours first. If there was no target before, press **Remove target** instead. Press **back to the budget** on a card to clear its target.
 
 ## Open a card large
 

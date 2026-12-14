@@ -554,7 +554,7 @@ export function MapPageView() {
   const emptyHint = useMemo(() => {
     if (places.length > 0) return null
     if (mapSearchTrim.length > 0) return visible.length > 0 ? 'No matches for this search.' : 'Every chip is off — tap one above to show its pins.'
-    if (filterPoly) return 'No pins in the drawn area. Clear the draw or draw another.'
+    if (filterPoly) return 'No pins in the drawn area. Clear the area filter or draw another.'
     if (visible.length === 0 && entities.length > 0) return 'Every chip is off — tap one above to show its pins.'
     if (placesAll.length > 0) return 'Every band is off — tap a box below to show its places.'
     return loading ? 'Loading…' : 'Nothing has a map location yet. Add addresses to jobs, bids and estimates.'
@@ -657,7 +657,7 @@ export function MapPageView() {
             />
           </div>
         )}
-        <div style={{ display: 'inline-flex', gap: '0.5rem', marginLeft: 'auto' }}>
+        <div style={{ display: 'inline-flex', gap: '0.5rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
           {canDrawCourtAreas ? (
             <button
               type="button"
@@ -706,7 +706,7 @@ export function MapPageView() {
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
-            Clear draw
+            Clear area filter
           </button>
           <button
             type="button"

@@ -71,7 +71,7 @@ The PDF reads as the customer page does. It shows the title, the address, the go
 
 ## 4a. They say no
 
-Under Approve on their page is a quiet **No thanks**. If they use it, the row moves to a **Declined** section at the bottom of the Pipeline. It reads {{chip:gray|Declined by customer · 2h ago}}. Their reason, if any, is in Customer activity. Heard the "no" on the phone? On the sent estimate press {{button:outline|Record a decline (phone / in person)}}. Pick how you heard, add a sentence, then {{button:red|Mark declined}}. A decline is final for that quote number. A change of heart is a **New estimate**.
+Under Approve on their page is a quiet **Decline this estimate**. If they use it, the row moves to a **Declined** section at the bottom of the Pipeline. It reads {{chip:gray|Declined by customer · 2h ago}}. Their reason, if any, is in Customer activity. Heard the "no" on the phone? On the sent estimate press {{button:outline|Record a decline (phone / in person)}}. Pick how you heard, add a sentence, then {{button:red|Mark declined}}. A decline is final for that quote number. A change of heart is a **New estimate**.
 
 ## 4b. They sign
 

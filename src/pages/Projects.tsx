@@ -787,7 +787,7 @@ export default function Projects() {
               onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
             >
               <div>
-                <Link to={p.isGc ? gcProjectHref(p.id) : `/workflows/${p.id}`} style={{ fontWeight: 500 }}>{p.name}</Link>
+                <Link to={p.isGc ? gcProjectHref(p.id) : `/workflows/${p.id}`} style={{ fontWeight: 500 }}>{p.name}<span style={{ fontSize: '0.8125rem', marginLeft: 8 }}>{p.isGc ? 'GC project' : 'Workflow'} ›</span></Link>
                 {formatProjectNumberLabel(p.project_number) && (
                   <span style={{ marginLeft: 8, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                     {formatProjectNumberLabel(p.project_number)}

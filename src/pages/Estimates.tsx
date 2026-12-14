@@ -1689,6 +1689,11 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
                 Delete draft
               </button>
             ) : null}
+            {isCO && row.bid_id ? (
+              <p style={{ flexBasis: '100%', margin: 0, textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                In the bid room, the GC signs alongside the proposal. Publishing sends no separate email link.
+              </p>
+            ) : null}
           </div>
         </>
       )}

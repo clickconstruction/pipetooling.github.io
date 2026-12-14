@@ -94,6 +94,10 @@ describe('JobModeMyJobs', () => {
     await settle()
     expect(screen.getByText(MY_JOBS_COPY.emptyMain)).toBeTruthy()
     expect(screen.getByText(MY_JOBS_COPY.emptyTail)).toBeTruthy()
+    const section = screen.getByRole('region', { name: 'My jobs' })
+    expect(section.id).toBe('inbox-jobs')
+    section.focus()
+    expect(document.activeElement).toBe(section)
     expect(screen.queryByRole('button')).toBeNull()
   })
 

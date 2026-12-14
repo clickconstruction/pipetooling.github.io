@@ -66,7 +66,7 @@ export function MoneyfillUnassignedTimeSection({ weekMonday }: { weekMonday: str
   }, [weekMonday])
 
   return (
-    <section aria-label="Approved time with no job" style={sectionStyle}>
+    <section id="close-time-no-job" tabIndex={-1} aria-label="Approved time with no job" style={sectionStyle}>
       <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.25rem' }}>Approved time with no job</h2>
       <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
         Field hours the org paid for this week that no job can absorb — same math as Quickfill’s Unassigned field time,
@@ -179,7 +179,7 @@ export function MoneyfillPendingApprovalSection({
     new Date(iso).toLocaleTimeString('en-US', { timeZone: APP_CALENDAR_TZ, hour: 'numeric', minute: '2-digit' })
 
   return (
-    <section aria-label="Sessions pending approval" style={sectionStyle}>
+    <section id="close-pending-approval" tabIndex={-1} aria-label="Sessions pending approval" style={sectionStyle}>
       <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.25rem' }}>Sessions pending approval</h2>
       <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
         Closed clock sessions in the <b style={{ color: 'var(--text-700)' }}>Sun–Sat pay week {payWeekLabel}</b> nobody has approved —

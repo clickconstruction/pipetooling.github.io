@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 /**
  * Render smoke for `UnknownPath` (finding 762, punch list #471): the last route in `App.tsx`. An address this copy
- * of the app does not know asks for a newer build and loads the same address again once, before it falls to the
- * app's start.
+ * of the app does not know asks for a newer build and loads the same address again once, before it offers the app’s start.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { UNKNOWN_PATH_LAND_MAX_MS, UNKNOWN_PATH_NO_BUILD_KEY, UNKNOWN_PATH_TRIED_KEY, UNKNOWN_PATH_WORDS } from '../lib/unknownPath'
 import { UnknownPath } from './UnknownPath'
@@ -63,9 +62,9 @@ describe('UnknownPath', () => {
     expect(JSON.parse(sessionStorage.getItem(UNKNOWN_PATH_TRIED_KEY) ?? 'null').address).toBe('/contract/code?c=abc')
     cleanup()
 
-    // The reload landed and the address is still unknown: it goes to the start, with no second reload.
+    // The reload landed and the address is still unknown: it offers the start, with no second reload.
     open('/contract/code?c=abc')
-    expect(await screen.findByText('The app’s start')).toBeTruthy()
+    expect(await screen.findByText('Go to start')).toBeTruthy()
     expect(hardReloadFromRoot).toHaveBeenCalledTimes(1)
   })
 
@@ -77,28 +76,31 @@ describe('UnknownPath', () => {
     expect(update).not.toHaveBeenCalled()
   })
 
-  it('no newer build: the address is unknown to every build, so it goes to the start as before', async () => {
+  it('no newer build: the address is unknown to every build, so it offers the start as before', async () => {
     standBehind({ update: async () => {} })
     open('/no-such-page')
-    expect(await screen.findByText('The app’s start')).toBeTruthy()
+    expect(await screen.findByText('Go to start')).toBeTruthy()
     expect(hardReloadFromRoot).not.toHaveBeenCalled()
     expect(sessionStorage.getItem(UNKNOWN_PATH_TRIED_KEY)).toBeNull()
   })
 
-  it('no worker in charge: straight to the start, with no ask and no word', () => {
+  it('no worker in charge: offers the start, with no ask and no word', () => {
     const update = vi.fn(async () => {})
     standBehind({ update }, false)
     open('/no-such-page')
-    expect(screen.getByText('The app’s start')).toBeTruthy()
+    expect(screen.getByText('Go to start')).toBeTruthy()
     expect(update).not.toHaveBeenCalled()
     expect(hardReloadFromRoot).not.toHaveBeenCalled()
+    expect(screen.queryByText('The app’s start')).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Go to start' }))
+    expect(screen.getByText('The app’s start')).toBeTruthy()
   })
 
   it('an address the newest build itself did not know is not asked about again that day (an old bookmark)', async () => {
     // The page came from the network, with no worker in charge: the newest build, and it does not know the address.
     standBehind(null)
     open('/old-bookmark')
-    expect(screen.getByText('The app’s start')).toBeTruthy()
+    expect(screen.getByText('Go to start')).toBeTruthy()
     expect(JSON.parse(localStorage.getItem(UNKNOWN_PATH_NO_BUILD_KEY) ?? 'null').address).toBe('/old-bookmark')
     cleanup()
 
@@ -106,7 +108,7 @@ describe('UnknownPath', () => {
     sessionStorage.clear()
     standBehind({ waiting: {}, update: async () => {} })
     open('/old-bookmark')
-    expect(screen.getByText('The app’s start')).toBeTruthy()
+    expect(screen.getByText('Go to start')).toBeTruthy()
     expect(hardReloadFromRoot).not.toHaveBeenCalled()
     cleanup()
 
@@ -115,11 +117,11 @@ describe('UnknownPath', () => {
     await waitFor(() => expect(hardReloadFromRoot).toHaveBeenCalledTimes(1))
   })
 
-  it('offline: straight to the start', () => {
+  it('offline: offers the start', () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
     standBehind({ waiting: {}, update: async () => {} })
     open('/a-new-page')
-    expect(screen.getByText('The app’s start')).toBeTruthy()
+    expect(screen.getByText('Go to start')).toBeTruthy()
     expect(hardReloadFromRoot).not.toHaveBeenCalled()
   })
 
@@ -127,7 +129,7 @@ describe('UnknownPath', () => {
     pageHoldsTypedText.mockReturnValue(true)
     standBehind({ waiting: {}, update: async () => {} })
     open('/a-new-page')
-    expect(screen.getByText('The app’s start')).toBeTruthy()
+    expect(screen.getByText('Go to start')).toBeTruthy()
     cleanup()
 
     pageHoldsTypedText.mockReturnValue(false)
@@ -138,7 +140,7 @@ describe('UnknownPath', () => {
       },
     })
     open('/a-new-page')
-    expect(await screen.findByText('The app’s start')).toBeTruthy()
+    expect(await screen.findByText('Go to start')).toBeTruthy()
     expect(hardReloadFromRoot).not.toHaveBeenCalled()
   })
 
@@ -154,7 +156,7 @@ describe('UnknownPath', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(UNKNOWN_PATH_LAND_MAX_MS)
     })
-    expect(screen.getByText('The app’s start')).toBeTruthy()
+    expect(screen.getByText('Go to start')).toBeTruthy()
   })
 
   it('a known address never reaches it', () => {

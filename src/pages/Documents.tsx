@@ -480,20 +480,20 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
                         {r.status === 'customer_accepted' ? (
                           <button
                             type="button"
-                            aria-label="View accepted estimate document"
-                            style={docsIconButtonStyle}
+                            aria-label="Acceptance record"
+                            style={{ ...docsIconButtonStyle, minHeight: 32, color: 'var(--text-link)', gap: '0.3rem', fontSize: '0.8125rem' }}
                             onClick={() => setAcceptanceRecordEstimateId(r.id)}
                           >
-                            <LedgerDocIconFilled />
+                            <LedgerDocIconFilled /> Acceptance record
                           </button>
                         ) : r.status === 'sent' ? (
                           <button
                             type="button"
-                            aria-label="View sent estimate document"
-                            style={docsIconButtonStyle}
+                            aria-label="Sent copy"
+                            style={{ ...docsIconButtonStyle, minHeight: 32, color: 'var(--text-link)', gap: '0.3rem', fontSize: '0.8125rem' }}
                             onClick={() => setSentPreviewEstimateId(r.id)}
                           >
-                            <LedgerDocIconOutline />
+                            <LedgerDocIconOutline /> Sent copy
                           </button>
                         ) : null}
                         {r.status === 'draft' ? (

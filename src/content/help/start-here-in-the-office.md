@@ -52,7 +52,7 @@ A link may open a page your role can't use, like the owner's Crew P&L or the con
 
 ## Controller-only
 
-Payroll, wage detail, **Banking**, and the money visibility that assistants don't have. Banking holds User Sort, Drag Sort, Accounting, Card Review, Category Review, Reconciliation and Visuals. Everything else on this page is shared. The tabbed **Job window** is shared too. A controller opens the same {{chip:blue|Job · Edit · Bill · Costs · History · Documents}} window an assistant does.
+Payroll, wage detail, **Banking**, and the money visibility that assistants don't have. Banking holds By spender, By category, Accounting, Card Review, Category Review, Reconciliation and Visuals. Everything else on this page is shared. The tabbed **Job window** is shared too. A controller opens the same {{chip:blue|Job · Edit · Bill · Costs · History · Documents}} window an assistant does.
 
 ## Reference
 

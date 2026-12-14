@@ -50,7 +50,7 @@ import { LANE_LIST, LONG_NAME_FIT, ONE_COLUMN, SEARCH_HIT_ROW_FIT, SEARCH_HIT_WH
 import { QUEUES_FOLD_WORDS, queuesFolded } from '../lib/messages/queuesFold'
 import { queryOf, searchLines, searchListShows, SEARCH_MIN, SEARCH_WORDS, withQuery, searchBoxFloor } from '../lib/messages/searchLines'
 import { useMatchMedia } from '../hooks/useMatchMedia'
-import { peopleForPill, pillOf, pillOnFollowUp, queueForPill, withPill, type KindPill } from '../lib/messages/kindPills'
+import { KIND_PILLS, peopleForPill, pillOf, pillOnFollowUp, queueForPill, withPill, type KindPill } from '../lib/messages/kindPills'
 import { keepLens, lensCounts, queueForShow, readLens, SHOW_WORDS, type ShowLens } from '../lib/messages/showLens'
 import { waitsFromQueue } from '../lib/messages/weekStrip'
 import type { WentOutFilter } from '../lib/messages/wentOut'
@@ -237,6 +237,8 @@ export default function Messages() {
   }, [heard])
   const listView = useMemo(() => (host.view ? { ...host.view, contacts: peopleForPill(host.view.contacts, pill) } : null), [host.view, pill])
   const found = useMemo(() => (searching && host.view ? searchLines(host.view.messages, host.view.contacts, q, pill, host.nowIso) : null), [searching, host.view, host.nowIso, q, pill])
+  const searchGroup = pill === 'all' ? null : KIND_PILLS.find((p) => p.key === pill)?.label
+  const searchPrompt = searchGroup ? `Search messages in ${searchGroup}` : SEARCH_WORDS.label
 
   if (gate === 'wait') return <div data-messages-loading style={{ padding: '1rem', color: 'var(--text-muted)' }}>Loading…</div>
   if (gate === 'away') return <Navigate to="/dashboard" replace />
@@ -292,7 +294,7 @@ export default function Messages() {
           )}
           {searchOpen && (
             <div style={{ display: 'grid', gap: '0.35rem' }}>
-              <input ref={searchRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={SEARCH_WORDS.label} placeholder={SEARCH_WORDS.placeholder} data-testid="search-lines" style={{ ...searchBox, ...searchBoxFloor(phone) }} />
+              <input ref={searchRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={searchPrompt} placeholder={searchGroup ? searchPrompt : SEARCH_WORDS.placeholder} data-testid="search-lines" style={{ ...searchBox, ...searchBoxFloor(phone) }} />
               {q.trim().length > 0 && !searching && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{SEARCH_WORDS.short}</span>}
             </div>
           )}
@@ -302,7 +304,7 @@ export default function Messages() {
           {searching && (
             <section aria-label="Lines that match" data-testid="search-hits">
               <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'baseline', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
-                <h3 style={{ margin: 0, fontSize: '1rem' }}>{SEARCH_WORDS.title(found?.total ?? 0)}</h3>
+                <h3 style={{ margin: 0, fontSize: '1rem' }}>{searchGroup ? `${searchGroup} · ` : ''}{SEARCH_WORDS.title(found?.total ?? 0)}</h3>
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{SEARCH_WORDS.note}</span>
               </div>
               {/* Punch list #348: the list names its one column, so a hit's long link cannot set the width of every row. */}

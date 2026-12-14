@@ -19,6 +19,7 @@ const deviceStorage = (): StorageLike | null => {
 }
 
 const cardStyle: CSSProperties = {
+  scrollMarginTop: 'calc(var(--app-top-chrome, 0px) + 8px)',
   background: 'var(--surface)',
   border: '1px solid var(--border)',
   borderRadius: 12,
@@ -147,7 +148,7 @@ export default function JobModeMyJobs({ userId, userName = null, fieldSeat, io =
   const withNew = jobsWithNew(rows)
 
   return (
-    <section aria-label={MY_JOBS_COPY.heading} data-testid="job-mode-my-jobs" style={cardStyle}>
+    <section id="inbox-jobs" tabIndex={-1} aria-label={MY_JOBS_COPY.heading} data-testid="job-mode-my-jobs" style={cardStyle}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <h2 style={{ margin: 0, flex: '1 1 auto', fontSize: '1rem', color: 'var(--text-strong)' }}>{MY_JOBS_COPY.heading}</h2>
         {withNew > 0 ? (

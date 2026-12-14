@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { loadUsageRows } from '../../lib/usageDashboardLoad'
 import {
   USAGE_ROLE_FILTERS,
-  controlTotals,
+  groupUsageEvents,
   dockRanking,
   errorsShown,
   guideOpens,
@@ -22,7 +22,7 @@ import { HELP_GUIDES } from '../../lib/helpGuideRegistry'
 import { EmptyState, type EmptyStateWords } from '../EmptyState'
 
 /**
- * Settings → Usage (v2.2342, dev only): the CX measurement plan's readout —
+ * Settings → Usage (v2.2342, owner and dev): the CX measurement plan's readout —
  * where time goes (since Jul 3), how people navigate (since Aug 26), Needs You
  * engagement, the customer side (portal + estimate opens), quiet pages, and
  * the People view (role → person → their top pages). Data comes from the
@@ -113,7 +113,7 @@ export function SettingsUsageTab() {
 
   const pages = useMemo(() => topPages(pageRows ?? [], roleFilter, showAllPages ? 500 : 8), [pageRows, roleFilter, showAllPages])
   const allPagesCount = useMemo(() => topPages(pageRows ?? [], roleFilter, 500).length, [pageRows, roleFilter])
-  const controls = useMemo(() => controlTotals(clickRows ?? []), [clickRows])
+  const controlGroups = useMemo(() => groupUsageEvents(clickRows ?? []), [clickRows])
   const dock = useMemo(() => dockRanking(clickRows ?? []), [clickRows])
   const needsYou = useMemo(() => needsYouStats(clickRows ?? []), [clickRows])
   // Guides (punch list #187 PR 1, v2.5897): the guide_opened rows against the registry's count.
@@ -268,20 +268,24 @@ export function SettingsUsageTab() {
           </div>
 
           <div style={panelStyle}>
-            <div style={panelTitleRow}>
-              <h3 style={panelTitle}>How people get around</h3>
-              <span style={panelHint}>clicks by control</span>
-            </div>
-            {controls.length === 0 ? <EmptyState compact {...inRange('No clicks recorded in this range yet.')} /> : null}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              {controls.map((r) => (
-                <div key={r.label} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.8125rem' }}>
-                  <span style={{ width: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
-                  <Bar frac={r.frac} color="#8b5cf6" />
-                  <span style={{ width: 60, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.value.toLocaleString('en-US')}</span>
+            {controlGroups.length === 0 ? <EmptyState compact {...inRange('No events recorded in this range yet.')} /> : null}
+            {controlGroups.map((group) => (
+              <section key={group.label} style={{ marginBottom: '1rem' }}>
+                <div style={{ ...panelTitleRow, flexWrap: 'wrap' }}>
+                  <h3 style={panelTitle}>{group.label}</h3>
+                  <span style={panelHint}>ranked within group</span>
                 </div>
-              ))}
-            </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  {group.rows.map((r) => (
+                    <div key={r.label} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.8125rem' }}>
+                      <span style={{ width: '40%', overflowWrap: 'anywhere' }}>{r.label}</span>
+                      <Bar frac={r.frac} color={group.kind === 'press' ? 'var(--text-violet-700)' : 'var(--text-slate-500)'} />
+                      <span style={{ width: 60, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{r.value.toLocaleString('en-US')}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
             <div style={{ borderTop: '1px solid var(--border)', marginTop: '0.75rem', paddingTop: '0.625rem' }}>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
                 Dashboard dock tabs, ranked
@@ -401,18 +405,26 @@ export function SettingsUsageTab() {
           </div>
 
           <div style={panelStyle}>
-            <div style={panelTitleRow}>
-              <h3 style={panelTitle}>Quiet pages</h3>
-              <span style={panelHint}>under 30 minutes company-wide — fold candidates</span>
+            <div style={{ ...panelTitleRow, flexWrap: 'wrap' }}>
+              <h3 style={panelTitle}>Under 30 active minutes</h3>
+              <span style={panelHint}>company-wide</span>
             </div>
-            {quiet.length === 0 ? <EmptyState compact main="Nothing under the threshold in this range." /> : null}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', fontSize: '0.75rem' }}>
-              {quiet.map((q) => (
-                <span key={q.page} style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 999, padding: '0.15rem 0.6rem', color: 'var(--text-muted)' }}>
-                  {q.page} <b style={{ fontVariantNumeric: 'tabular-nums' }}>{q.minutes}m</b>
-                </span>
-              ))}
-            </div>
+            {quiet.length === 0 ? <EmptyState compact main="Nothing under the threshold in this range." /> : (
+              <table aria-label="Pages under 30 active minutes" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                <thead style={{ color: 'var(--text-muted)' }}>
+                  <tr><th style={{ textAlign: 'left' }}>Page or tab</th><th>Minutes</th><th>Visitors</th></tr>
+                </thead>
+                <tbody>
+                  {quiet.map((q) => (
+                    <tr key={q.page} style={{ borderTop: '1px solid var(--border)' }}>
+                      <td style={{ textAlign: 'left', padding: '0.35rem 0', overflowWrap: 'anywhere' }}>{q.page}</td>
+                      <td>{q.minutes}</td><td>{q.visitors}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <div style={quietNote}>Only pages and tabs with recorded activity appear here.</div>
             <div style={{ borderTop: '1px solid var(--border)', marginTop: '0.875rem', paddingTop: '0.625rem' }}>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
                 Needs You engagement

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 
 export default function ResetPassword() {
+  const emailInput = useRef<HTMLInputElement>(null)
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -41,7 +42,7 @@ export default function ResetPassword() {
             type="button"
             onClick={() => {
               setSuccess(false)
-              setEmail('')
+              requestAnimationFrame(() => emailInput.current?.focus())
             }}
             style={{
               background: 'none',
@@ -74,6 +75,7 @@ export default function ResetPassword() {
           <label htmlFor="email" style={{ display: 'block', marginBottom: 4 }}>Email</label>
           <input
             id="email"
+            ref={emailInput}
             type="email"
             value={email}
             onChange={(e) => {

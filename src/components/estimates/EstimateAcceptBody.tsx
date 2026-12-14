@@ -476,7 +476,7 @@ export default function EstimateAcceptBody(props: EstimateAcceptBodyProps) {
               }}
               aria-label={isCo ? 'Decline this change order' : 'Decline this estimate'}
             >
-              No thanks
+              {isCo ? 'Decline this change order' : 'Decline this estimate'}
             </button>
           ) : (
             <div

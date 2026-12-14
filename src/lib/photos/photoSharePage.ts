@@ -73,7 +73,7 @@ export function readPhotoShareAnswer(body: unknown): PhotoShareAnswer | null {
   return { kind: 'photos', job: typeof b.job === 'string' ? b.job.trim() : '', sentAt, endsAt, photos }
 }
 
-type WordKey = 'one' | 'many' | 'sent' | 'closes' | 'save' | 'noWords' | 'off' | 'askNew' | 'unknown' | 'failed' | 'tryAgain' | 'reading'
+type WordKey = 'one' | 'many' | 'sent' | 'closes' | 'save' | 'noWords' | 'off' | 'askNew' | 'unknown' | 'failed' | 'tryAgain' | 'downloadFailed' | 'openOriginal' | 'reading'
 
 /** Every word the page says, in both languages. The Spanish waits for the portal's reader with the rest. */
 export const PHOTO_SHARE_WORDS: Readonly<Record<WordKey, Readonly<Record<PortalLang, string>>>> = {
@@ -91,6 +91,8 @@ export const PHOTO_SHARE_WORDS: Readonly<Record<WordKey, Readonly<Record<PortalL
   },
   failed: { en: 'The photos did not open. Try again in a minute.', es: 'Las fotos no se abrieron. Intente de nuevo en un minuto.' },
   tryAgain: { en: 'Try again', es: 'Intentar de nuevo' },
+  downloadFailed: { en: 'Download failed.', es: 'No se pudo descargar la foto.' },
+  openOriginal: { en: 'Open original photo', es: 'Abrir foto original' },
   reading: { en: 'Opening the photos…', es: 'Abriendo las fotos…' },
 }
 

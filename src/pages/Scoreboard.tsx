@@ -156,6 +156,7 @@ export default function Scoreboard() {
   const [span, setSpan] = useState<ScoreSpan>(SCORE_OPENS_ON.span)
   const [city, setCity] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  const [showBuilders, setShowBuilders] = useState(false)
 
   const load = useCallback(async () => {
     setFailure(null)
@@ -316,6 +317,11 @@ export default function Scoreboard() {
             />
           ) : (
             <>
+              {phone && list.shown.some((l) => l.mostFor) ? (
+                <button type="button" aria-expanded={showBuilders} onClick={() => setShowBuilders((v) => !v)} style={{ minHeight: 44, fontFamily: 'inherit', fontSize: '0.8125rem', color: 'var(--text-link)', border: 0, background: 'transparent', padding: 0 }}>
+                  {showBuilders ? 'Hide top builders' : 'Show top builders'}
+                </button>
+              ) : null}
               <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.84rem', background: 'var(--surface)', border: '1px solid var(--border)' }} data-testid="scoreboard-list">
                 <thead>
                   <tr>
@@ -334,7 +340,7 @@ export default function Scoreboard() {
                     return (
                       <tr key={l.key} data-ours={l.ours ? 'yes' : undefined}>
                         <td style={{ ...cell, ...tight, ...mine, fontWeight: 800, color: l.ours ? 'var(--text-green-700)' : undefined }}>#{l.place}</td>
-                        <td style={{ ...cell, ...tight, ...mine, overflowWrap: 'anywhere' }}>{l.name}</td>
+                        <td style={{ ...cell, ...tight, ...mine, overflowWrap: 'anywhere' }}>{l.name}{phone && showBuilders && l.mostFor ? <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }}>Most for {l.mostFor}</div> : null}</td>
                         <td style={{ ...cell, ...tight, ...mine, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{l.count.toLocaleString('en-US')}</td>
                         <td style={{ ...cell, ...tight, ...mine, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                           <span

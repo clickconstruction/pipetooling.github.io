@@ -106,8 +106,8 @@ The office can send you a link for one charge on your card. You need no sign-in 
 
 The page may ask **Which job was it for?** Tap the job, or skip it. The office sorts the charge either way.
 
-- Press **Retake** to take the photo again.
-- Press **+ Add a page** for a long receipt.
+- Press **Retake last photo** to replace the last shot.
+- Press **Photograph next page** for a long receipt. Use **Add page from file** for a picture or PDF you already have.
 - Press **or choose a photo or a PDF you already have** for a receipt the store sent you.
 
 Stay on the page until the photo sends. The page has no sign-in, so it cannot keep a photo for later.

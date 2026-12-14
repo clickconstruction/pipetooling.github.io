@@ -1,3 +1,4 @@
+import { MoneyTypingInput } from '../components/MoneyTypingInput'
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -649,7 +650,7 @@ export default function Bridge() {
   )
 
   const saveCash = useCallback(async () => {
-    const v = Number(cashDraft.replace(/[^0-9.-]/g, ''))
+    const v = cashDraft.trim() ? Number(cashDraft) : NaN
     if (!Number.isFinite(v)) {
       showToast('Cash on hand must be a number', 'error', 2500)
       return
@@ -665,9 +666,9 @@ export default function Bridge() {
   }, [cashDraft, data, showToast, setData])
 
   const saveFloor = useCallback(async () => {
-    const v = Number(floorDraft.replace(/[^0-9.-]/g, ''))
+    const v = floorDraft.trim() ? Number(floorDraft) : NaN
     if (!Number.isFinite(v) || v < 0) {
-      showToast('Floor must be a number', 'error', 2500)
+      showToast('Enter a floor of zero or more', 'error', 2500)
       return
     }
     try {
@@ -1226,8 +1227,8 @@ export default function Bridge() {
                 ) : (
                   <>
                     <label htmlFor="bridge-cash" style={det}>Cash on hand today</label>
-                    <input id="bridge-cash" value={cashDraft} onChange={(e) => setCashDraft(e.target.value)} placeholder="e.g. 164000" inputMode="numeric" style={inputStyle} />
-                    <button type="button" onClick={() => void saveCash()} style={btnStyle}>Set</button>
+                    <MoneyTypingInput id="bridge-cash" signed value={cashDraft} onChange={setCashDraft} placeholder="e.g. 164,000" style={inputStyle} />
+                    <button type="button" onClick={() => void saveCash()} style={btnStyle}>Save cash</button>
                     {bankError && <span style={{ ...det, color: 'var(--text-amber-800)' }}>the bank could not be read ({bankError}) — the typed figure stands for now</span>}
                     {data.cashSetting && data.cashSetting.asOfYmd !== data.todayYmd && cashToday != null && (
                       <span style={det}>typed {md(data.cashSetting.asOfYmd)} · rolled to {shortK(cashToday)} through bank flows since</span>
@@ -1235,8 +1236,8 @@ export default function Bridge() {
                   </>
                 )}
                 <label htmlFor="bridge-floor" style={{ ...det, marginLeft: '0.6rem' }}>Floor</label>
-                <input id="bridge-floor" value={floorDraft} onChange={(e) => setFloorDraft(e.target.value)} inputMode="numeric" style={{ ...inputStyle, width: 80 }} />
-                <button type="button" onClick={() => void saveFloor()} style={btnStyle}>Set</button>
+                <MoneyTypingInput id="bridge-floor" signed value={floorDraft} onChange={setFloorDraft} style={inputStyle} />
+                <button type="button" onClick={() => void saveFloor()} style={btnStyle}>Save floor</button>
               </span>
             </div>
             {cashAccounts && <BridgeCashAccounts accounts={cashAccounts} onFlip={(id) => void flipAccount(id)} />}

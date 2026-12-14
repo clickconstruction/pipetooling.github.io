@@ -2035,24 +2035,8 @@ export function BidsTakeoffTab({
                     </li>
                   ) : (
                     filterTemplatesByQuery(roughAddAssemblyTemplates, roughAddAssemblySearchQuery, 50).map((t) => (
-                      <li key={t.id} style={{ display: 'flex', alignItems: 'stretch', borderBottom: '1px solid var(--border)' }}>
-                        <button
-                          type="button"
-                          disabled={roughAddAssemblyExpanding}
-                          title="Expand this assembly into individual part lines"
-                          onClick={() => {
-                            void applyRoughAddAssemblyTemplate(roughAddAssemblyModalCountRowId, t.id)
-                          }}
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            textAlign: 'left',
-                            padding: '0.5rem 0.75rem',
-                            border: 'none',
-                            background: roughAddAssemblyExpanding ? 'var(--bg-subtle)' : 'var(--surface)',
-                            cursor: roughAddAssemblyExpanding ? 'not-allowed' : 'pointer',
-                          }}
-                        >
+                      <li key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--border)', padding: '0.65rem 0.55rem' }}>
+                        <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                           <div style={{ fontWeight: 500 }}>{t.name}</div>
                           {t.description ? (
                             <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{t.description}</div>
@@ -2063,29 +2047,40 @@ export function BidsTakeoffTab({
                               {roughAddAssemblyFilterEntries.find((e) => e.templateId === t.id)?.quantity ?? 0}
                             </div>
                           ) : null}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={roughAddAssemblyExpanding}
-                          title="Add as one bundle line, priced at this assembly's supply-house price"
-                          onClick={() => {
-                            void applyRoughAddAssemblyBundle(roughAddAssemblyModalCountRowId, t.id)
-                          }}
-                          style={{
-                            flexShrink: 0,
-                            padding: '0.5rem 0.75rem',
-                            border: 'none',
-                            borderLeft: '1px solid var(--border)',
-                            background: roughAddAssemblyExpanding ? 'var(--bg-subtle)' : 'var(--bg-blue-tint)',
-                            color: 'var(--text-blue-700)',
-                            fontWeight: 600,
-                            fontSize: '0.8125rem',
-                            whiteSpace: 'nowrap',
-                            cursor: roughAddAssemblyExpanding ? 'not-allowed' : 'pointer',
-                          }}
-                        >
-                          Add as bundle
-                        </button>
+                        </div>
+                        <div role="group" aria-label={t.name} style={{ display: 'flex', gap: 6 }}>
+                          {(['parts', 'bundle'] as const).map((kind) => (
+                            <button
+                              type="button"
+                              key={kind}
+                              disabled={roughAddAssemblyExpanding}
+                              aria-label={kind === 'parts' ? 'Add individual parts for ' + t.name : 'Add as one bundle for ' + t.name}
+                              title={kind === 'parts' ? 'Add each part on its own line' : 'Add a single line at the assembly supply-house price'}
+                              onClick={() => {
+                                if (kind === 'parts') void applyRoughAddAssemblyTemplate(roughAddAssemblyModalCountRowId, t.id)
+                                else void applyRoughAddAssemblyBundle(roughAddAssemblyModalCountRowId, t.id)
+                              }}
+                              style={{
+                                display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 3,
+                                minWidth: 62, minHeight: 58, padding: '5px 6px', borderRadius: 7,
+                                fontSize: '0.75rem', fontWeight: 600, cursor: roughAddAssemblyExpanding ? 'not-allowed' : 'pointer',
+                                border: '1px solid ' + (kind === 'parts' ? 'var(--border-blue)' : 'var(--border-strong)'),
+                                color: kind === 'parts' ? 'var(--text-blue-700)' : 'var(--text-strong)',
+                                background: kind === 'parts' ? 'var(--bg-blue-tint)' : 'var(--bg-subtle)',
+                                opacity: roughAddAssemblyExpanding ? 0.6 : 1,
+                              }}
+                            >
+                              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                {kind === 'parts' ? (
+                                  <path d="M3 5h2M3 12h2M3 19h2M9 5h12M9 12h12M9 19h12" />
+                                ) : (
+                                  <path d="M12 2 2.8 7v10l9.2 5 9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5" />
+                                )}
+                              </svg>
+                              {kind === 'parts' ? 'Parts' : 'Bundle'}
+                            </button>
+                          ))}
+                        </div>
                       </li>
                     ))
                   )}

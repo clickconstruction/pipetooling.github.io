@@ -3,7 +3,7 @@
  * digits go in, without moving the cursor or getting in the way. Pure, so every edge has a test;
  * `MoneyTypingInput` draws the box.
  *
- * The value kept is always plain — digits and one dot, no commas ("17777.51") — so whatever reads
+ * The value kept is always plain — an optional leading minus in signed mode, digits and one dot, no commas ("17777.51") — so whatever reads
  * it (the waiver's amount, its autosave, its math) sees exactly what it saw before. The commas are
  * only on screen.
  *
@@ -74,8 +74,13 @@ export function moneyTypingCaret(text: string, keptBefore: number): number {
 }
 
 /** One edit as the box reports it: the raw text and the cursor in it. */
-export function moneyTypingEdit(raw: string, caret: number): MoneyTypingResult {
-  const { plain, keptBefore } = moneyTypingSanitize(raw, caret)
+export function moneyTypingEdit(raw: string, caret: number, signed = false): MoneyTypingResult {
+  // Bridge cash can be negative. A negative floor must reach its validator with the sign intact too.
+  const sign = signed ? raw.search(/[-−]/) : -1
+  const negative = sign >= 0 && !/[0-9.]/.test(raw.slice(0, sign))
+  const clean = moneyTypingSanitize(raw, caret)
+  const plain = (negative ? '-' : '') + clean.plain
+  const keptBefore = clean.keptBefore + (negative && sign < caret ? 1 : 0)
   const text = moneyTypingGroup(plain)
   return { plain, text, caret: moneyTypingCaret(text, keptBefore) }
 }
@@ -84,22 +89,22 @@ export function moneyTypingEdit(raw: string, caret: number): MoneyTypingResult {
  * Backspace just after a comma, or Delete just before one, removes the digit on the far side of the
  * comma. Returns null for every other key press, which the box then handles as usual.
  */
-export function moneyTypingDeleteAcrossComma(text: string, selStart: number, selEnd: number, key: string): MoneyTypingResult | null {
+export function moneyTypingDeleteAcrossComma(text: string, selStart: number, selEnd: number, key: string, signed = false): MoneyTypingResult | null {
   if (selStart !== selEnd) return null
   if (key === 'Backspace' && selStart >= 2 && text[selStart - 1] === ',') {
-    return moneyTypingEdit(text.slice(0, selStart - 2) + text.slice(selStart - 1), selStart - 2)
+    return moneyTypingEdit(text.slice(0, selStart - 2) + text.slice(selStart - 1), selStart - 2, signed)
   }
   if (key === 'Delete' && text[selStart] === ',' && selStart + 1 < text.length) {
-    return moneyTypingEdit(text.slice(0, selStart + 1) + text.slice(selStart + 2), selStart)
+    return moneyTypingEdit(text.slice(0, selStart + 1) + text.slice(selStart + 2), selStart, signed)
   }
   return null
 }
 
 /** Leaving the box: cents always shown. "" and "." stay empty; "9000" → "9000.00"; ".5" → "0.50". */
-export function moneyTypingSettle(plain: string): string {
+export function moneyTypingSettle(plain: string, signed = false): string {
   const t = plain.replace(/[^0-9.]/g, '')
   if (t === '' || t === '.') return ''
-  const n = Number(t)
+  const n = Number(signed && plain.startsWith('-') ? '-' + t : t)
   if (!Number.isFinite(n)) return plain
   return (Math.round(n * 100) / 100).toFixed(2)
 }

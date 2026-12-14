@@ -351,22 +351,9 @@ export default function EstimatesListPage() {
               type="button"
               onClick={() => setAcceptNotifySettingsOpen(true)}
               title="Who gets emailed when a customer accepts an estimate"
-              aria-label="Estimate accepted notification settings"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: 36,
-                width: 36,
-                border: '1px solid var(--border-strong)',
-                borderRadius: 4,
-                background: 'var(--surface)',
-                cursor: 'pointer',
-                color: 'var(--text-700)',
-                fontSize: '1rem',
-              }}
+              style={{ ...estSecondaryButton(false), display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}
             >
-              <span aria-hidden>⚙</span>
+              <span aria-hidden>⚙</span> Acceptance emails
             </button>
           ) : null}
           <button
@@ -432,7 +419,7 @@ export default function EstimatesListPage() {
             fontSize: '0.875rem',
           }}
         >
-          <span style={{ color: 'var(--text-blue-800)' }}>Filtered by customer</span>
+          <span style={{ color: 'var(--text-blue-800)' }}>{rows.find(r => r.customer_id === customerParamForEstimatesReload)?.customers?.name?.trim() || 'Filtered by customer'}</span>
           <button
             type="button"
             onClick={() =>

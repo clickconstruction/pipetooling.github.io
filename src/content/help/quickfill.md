@@ -171,7 +171,7 @@ The sections cover the office's recurring review surfaces. Among them:
 - **Unreachable Prospects** only appears when at least one prospect is flagged can't-reach. At zero it disappears from the page entirely. Working the last one out of the list is the goal.
 - **My Inbox** is yours alone. It holds the same Due Today and Overdue tasks as the Dashboard's My Inbox card. It has the same checkboxes, Forward, and mute controls. Because it's personal, it has no shared "Mark up to date" button. Its jump chip stays neutral instead of red, yellow or green. It clears itself as you complete tasks. It shows *Nothing in your inbox right now* when you're done.
 
-Devs can reorder sections, hide them, and edit each section's banner prompt. Everyone else sees the configured order.
+Devs can drag a section or press its up or down arrow to move it. This changes the order for everyone. Devs can also hide sections and edit each banner prompt. Everyone else sees the configured order.
 
 ## The habit
 

@@ -137,11 +137,27 @@ describe('The Bridge, the page', () => {
     fireEvent.change(floor, { target: { value: '7250' } })
     fireEvent.change(cash, { target: { value: '164000' } })
     const before = calls.from.length
-    fireEvent.click(cash.nextElementSibling as HTMLButtonElement)
+    fireEvent.click(screen.getByRole('button', { name: 'Save cash' }))
     await waitFor(() => expect(calls.from.length).toBeGreaterThan(before))
     await quiet()
-    expect((screen.getByLabelText('Floor') as HTMLInputElement).value).toBe('7250')
-    expect((screen.getByLabelText('Cash on hand today') as HTMLInputElement).value).toBe('164000')
+    expect((screen.getByLabelText('Floor') as HTMLInputElement).value).toBe('7,250')
+    expect((screen.getByLabelText('Cash on hand today') as HTMLInputElement).value).toBe('164,000')
+  })
+
+  it('does not save a negative or cleared floor as a positive amount or zero', async () => {
+    bank.down = true
+    open('/bridge?door=money')
+    await quiet()
+    const floor = await screen.findByLabelText('Floor')
+    const save = screen.getByRole('button', { name: 'Save floor' })
+    const before = calls.from.length
+    for (const value of ['-1,234.56', '']) {
+      fireEvent.change(floor, { target: { value } })
+      fireEvent.blur(floor)
+      fireEvent.click(save)
+      await quiet()
+      expect(calls.from.length).toBe(before)
+    }
   })
 
   it('sends another role to the Dashboard and reads nothing', async () => {

@@ -140,7 +140,7 @@ type Props = {
   /** Raw hidden-count rows so Expected Manpower shows the true total ("83 · 38 on your projects"). */
   hiddenBlockCounts?: readonly ScheduleHiddenBlockCount[]
   /** Right-aligned content for the week-nav row (e.g. the Share button). */
-  weekNavRightSlot?: ReactNode
+  weekNavRightSlot?: ReactNode | ((day?: string) => ReactNode)
 }
 
 export function ScheduleDispatchHub({
@@ -233,7 +233,7 @@ export function ScheduleDispatchHub({
   subBadgeByCell,
   subLanes,
   hiddenBlockCounts,
-  weekNavRightSlot,
+  weekNavRightSlot: weekAction,
 }: Props) {
   const tabForKey = showHubViewTabs ? hubTab : 'people'
   const hubJobsColumnScrollKey = `${weekStart}-${columnFocusDayYmd}-jobs-${tabForKey}`
@@ -250,7 +250,8 @@ export function ScheduleDispatchHub({
   const [mobileMoreMenuOpen, setMobileMoreMenuOpen] = useState(false)
   const [mobileQuickAssignOpen, setMobileQuickAssignOpen] = useState(false)
   /** Day tab's visible-hours control, reported by QuickfillScheduleSection (v2.1243). */
-  const [daySettingsApi, setDaySettingsApi] = useState<{ open: () => void; windowLabel: string | null; dispatchHref: string } | null>(null)
+  const [daySettingsApi, setDaySettingsApi] = useState<{ open: () => void; windowLabel: string | null; dispatchHref: string; workDate: string } | null>(null)
+  const weekNavRightSlot = typeof weekAction === 'function' ? weekAction(daySettingsApi?.workDate) : weekAction
   /** The Day tab's block sheet on a phone (v2.3885) — the People tab's sheet, with the move sheet as its Move door. */
   const [daySheetBlock, setDaySheetBlock] = useState<JobScheduleBlockRow | null>(null)
   const newModeHeaderActive = mobileNewMode && showHubViewTabs

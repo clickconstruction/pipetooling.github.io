@@ -3211,7 +3211,7 @@ unlinking a Mercury row frees that deposit’s applied amount so **Stages** → 
 [`JobFormModal.tsx`](../src/components/jobs/JobFormModal.tsx).
 
 ### Accounting Label (Banking Mercury Drag Sort)
-Org-wide shared classification for Mercury rows on **Banking** → **Mercury** → **Drag Sort** (`?tab=drag_sort`).
+Org-wide shared classification for Mercury rows on **Banking** → **Mercury** → **By category** (`?tab=drag_sort`).
 Storage: **`mercury_drag_sort_labels`**, **`mercury_transaction_drag_sort_assignments`** (one label per transaction for the whole org).
 The ledger **Accounting Label** column shows the assigned label **name** only;
 optional **Schedule C** line and **description** appear in the cell **tooltip**.
@@ -3221,7 +3221,7 @@ The right sidebar is titled **Accounting Labels** (per-label cards, **Unlabeled*
 Built-ins include **Equipment Lease** and **Property Lease** (v2.473;
 `MIGRATIONS.md` → **`20260502202929_rename_drag_sort_rent_lease_builtin_names.sql`**).
 UI: **[`BankingMercuryDragSortTab.tsx`](../src/components/banking/BankingMercuryDragSortTab.tsx)**;
-overview: **`PROJECT_DOCUMENTATION.md`** §15 **Mercury → Drag Sort**.
+overview: **`PROJECT_DOCUMENTATION.md`** §15 **Mercury → By category**.
 The same assignment table is updated when staff **Approve** a rule suggestion on the **Accounting** tab (**v2.485**).
 **Applied means Income** (v2.3514): the first payment recorded against a deposit in Accounts Receivable labels it **Income** in the same assignment table behind the org switch `app_settings.ar_applied_deposits_count_as_income` (trigger `jobs_ledger_payments_ar_income_label`;
 provenance in `mercury_transaction_ar_income_labels`);
@@ -3230,14 +3230,14 @@ a label a rule or a person set is never overwritten.
 ### Internal Transfers (Banking Mercury Drag Sort built-in)
 Built-in **Accounting Label** in **`mercury_drag_sort_labels`** with `default_key = 'internal_transfers'`, `is_system_default = true`, `schedule_c_line = 'N/A'` for transactions that move money between the org's own Mercury accounts (Mercury Checking → Mercury Savings, internal sweep, etc.).
 **Not an expense** — excluded from Schedule C totals and from the Materials cost rollup in **People → Overhead** via the new `'internal_transfer'` bucket key in [`overheadPartsAccountingBuckets.ts`](../src/lib/overheadPartsAccountingBuckets.ts) (**`isMaterialsBucketKey`** + **`sumMaterialsTotalUsdExcludingInternalTransfer`**).
-**Mutually exclusive with `mercury_transaction_splits`** — both directions hard-blocked at the UI: applying the label to a transaction with existing job splits (**`BankingMercuryDragSortTab.applyDragSortAssignment`**, Drag Sort + Quick Sort + **Banking Accounting** quick-assign / approve / Approve all) toasts an error and aborts;
+**Mutually exclusive with `mercury_transaction_splits`** — both directions hard-blocked at the UI: applying the label to a transaction with existing job splits (**`BankingMercuryDragSortTab.applyDragSortAssignment`**, By category + Quick Sort + **Banking Accounting** quick-assign / approve / Approve all) toasts an error and aborts;
 opening **`MercuryTransactionAllocationsModal`** on an Internal-Transfers-labeled tx renders a slate banner, disables the job search input + per-line `$/%` toggles + value/note inputs + Fill remainder / Remove buttons, and gates Save (`canSave` returns false;
 `handleSave` short-circuits).
 The probe runs once per modal open against `mercury_transaction_drag_sort_assignments` + `mercury_drag_sort_labels.default_key`.
 The label appears at the bottom of the **Accounting Labels** sidebar with a slate accent (`#94a3b8` border, `#f1f5f9` background) — distinct from the Schedule C buckets — via the new optional **`defaultKey`** prop on **[`DragSortLabelBucketCard`](../src/components/banking/dragSortLabelBucketCard.tsx)**.
 New helpers: **`INTERNAL_TRANSFERS_DEFAULT_KEY`** + **`isInternalTransfersLabel(label)`** in [`dragSortDefaultLabels.ts`](../src/lib/dragSortDefaultLabels.ts).
 Replaces the old workaround of using **Exclude counterparty** on the Banking Accounting tab.
-Catalog seeded from both [`DRAG_SORT_DEFAULT_LABELS`](../src/lib/dragSortDefaultLabels.ts) (client-side `ensureDragSortDefaultLabels()` on Drag Sort load) and migration **`20260525160339_add_drag_sort_internal_transfers_builtin.sql`** (`INSERT … ON CONFLICT DO NOTHING`);
+Catalog seeded from both [`DRAG_SORT_DEFAULT_LABELS`](../src/lib/dragSortDefaultLabels.ts) (client-side `ensureDragSortDefaultLabels()` on By category load) and migration **`20260525160339_add_drag_sort_internal_transfers_builtin.sql`** (`INSERT … ON CONFLICT DO NOTHING`);
 whichever lands first wins, the other is a no-op.
 The `mercury_drag_sort_labels_guard_system_fields` trigger (from **`20260502224616`**) immutably pins `name` / `schedule_c_line` / `description`.
 `RECENT_FEATURES.md` → **v2.572**.
@@ -3264,7 +3264,7 @@ See **`RECENT_FEATURES.md`** → **v2.573**.
 On **Banking** → **Mercury** → **Accounting** (`?tab=accounting`).
 **Rules** live in **`mercury_accounting_label_rules`** (criteria **`jsonb`**);
 pending suggestions in **`mercury_accounting_label_suggestions`**.
-**Approve** applies **`mercury_transaction_drag_sort_assignments`** (same as Drag Sort).
+**Approve** applies **`mercury_transaction_drag_sort_assignments`** (same as By category).
 **Approve all** (**v2.487**) runs the same steps for every pending row in sequence (each row’s chosen **Accounting Label**);
 the button label includes the live count (**`Approve all (N)`**, **v2.576**).
 **Apply rules to transactions** workflow (**v2.576**): every click runs a read-only **preflight** (**[`buildAccountingRulesToInsert`](../src/lib/applyAccountingRulesPreflight.ts)** — engine-faithful first-match-wins over enabled rules with non-empty criteria, sorted by `sort_order ASC, id ASC`, skipping already-assigned and already-pending txs).
@@ -3327,7 +3327,7 @@ The Sorting Ledger’s **Hide labeled transactions** checkbox defaults **on** (*
 **`'0'`** persists when the user turns hide **off** (**[`bankingDragSortStorage.ts`](../src/lib/bankingDragSortStorage.ts)** — **breaking** for anyone who left hide **off** with no key under the old convention).
 When this checkbox is on, **[`Banking.tsx`](../src/pages/Banking.tsx)** swaps the master 15k `mercury_transactions` fetch for SECURITY INVOKER RPC **`list_unlabeled_mercury_transactions(p_limit int default null)`** (**v2.579**, migration **`20260525204531_list_unlabeled_mercury_transactions.sql`**) — anti-join against `mercury_transaction_drag_sort_assignments` returns only the unlabeled rows, ordered the same as the master list.
 The tab-aware dispatcher **`loadRowsForActiveView`** picks this loader **only** for (Accounting tab + Hide labeled = on);
-every other tab (Drag Sort, Card Review, Category Review, Sorting, Ledger) keeps the full 15k fetch.
+every other tab (By category, Card Review, Category Review, Sorting, Ledger) keeps the full 15k fetch.
 The Accounting tab also drops its local `hideLabeledTransactions` state in favor of parent props and short-circuits the per-page `mercury_transaction_drag_sort_assignments` mapping sweep + the redundant client-side filter (`inputIsUnlabeledOnly`);
 the four assignment-table mutation flows (`clearRowDragSortLabel`, `handleQuickAssignLabel`, `handleApprove`, `handleApproveAll`) call back into the parent's silent re-fetch via the new `onAfterAssignmentChange?` prop so the unlabeled list shrinks (or grows) in place.
 **`MIGRATIONS.md`** → **`20260504011219_mercury_accounting_label_rules_and_suggestions.sql`**;
@@ -3343,13 +3343,13 @@ UI: **[`BankingMercuryAccountingTab.tsx`](../src/components/banking/BankingMercu
 
 ### Mercury organization notes (Banking)
 Per-transaction org-wide scratch text stored in **`mercury_transaction_org_notes`** (writes via **`upsert_mercury_org_transaction_note`** **`SECURITY DEFINER`**).
-UI: **[`MercuryTxNotesDisclosure.tsx`](../src/components/banking/MercuryTxNotesDisclosure.tsx)** — **Ledger**, **User Sort**, and **Drag Sort** show a read-only **preview** sub-row when Mercury **`note`**, **`external_memo`**, or org body is non-empty;
+UI: **[`MercuryTxNotesDisclosure.tsx`](../src/components/banking/MercuryTxNotesDisclosure.tsx)** — **Ledger**, **By spender**, and **By category** show a read-only **preview** sub-row when Mercury **`note`**, **`external_memo`**, or org body is non-empty;
 org line is a **single indented ellipsis** row (**v2.477**).
 **v2.478** — **focus** + **auto-grow** org **`textarea`**, **Save** closes editor, **Close** when draft empty, actions **right** (**`MercuryTxNotesEditorPanel`**).
 **v2.479** — **transparent** **`td`** (**`mercuryTxNotesSubRowTdStyle`**) as one band with the transaction: **divider under** (**`border-bottom`** **`#e5e7eb`** only), summary row omits interior bottom rule when the notes band follows (**`notesContinuationBelow`** / **`suppressBottomDivider`**).
-**Drag Sort** can show Mercury **bank description** + notes as one **piped** read-only line (**`dragSortPipe`**, [`mercuryBankDescriptionFromRaw.ts`](../src/lib/mercuryBankDescriptionFromRaw.ts)).
+**By category** can show Mercury **bank description** + notes as one **piped** read-only line (**`dragSortPipe`**, [`mercuryBankDescriptionFromRaw.ts`](../src/lib/mercuryBankDescriptionFromRaw.ts)).
 **v2.480** — split **`colSpan`** spacer + content so preview/editor **starts under Counterparty** ([**`bankingMercuryNotesSubRowColSpan.ts`**](../src/lib/bankingMercuryNotesSubRowColSpan.ts));
-**Drag Sort**: spacer spans **Posted** + **Amount**;
+**By category**: spacer spans **Posted** + **Amount**;
 **`mercuryTxNotesSubRowInnerStyle`** symmetric horizontal padding (**no **`3rem`** gutter**).
 **Edit note** / **Hide edit** under **Amount** toggles the **editor** only.
 No separate **Notes** table column (`RECENT_FEATURES.md` → **v2.480**–**v2.475**;
@@ -3424,7 +3424,7 @@ until then charges that posted within one hour shared one text);
 a charge still without a receipt gets one reminder in the evening, one a charge.
 On the Team queue the charge wears a chip, *Texted 6:14 PM* or *No text*, with the reason under it: the card tied to no one, no cell on file, a person who has left, a STOP, or a text that did not go (`receiptLineWords`).
 The charges the text cannot finish are a **Needs you** line, *N card charges wait on a receipt the text cannot get* (`receipts-to-chase`, v2.7148), and rows of Quickfill's Fill them in deck (`lib/needsYou/fillInReceipts.ts`): each says why and names its door, **Copy the receipt link** sends the link by hand, and **Got it** takes the row off the office's list while the link stays open.
-The same state shows as a chip beside a recent card charge on Banking's ledger and User Sort and in the **Receipt** column of Job Summary's card-charge drill-down (`lib/tickets/receiptState.ts`, `components/tickets/ReceiptStateChip.tsx`, v2.7152).
+The same state shows as a chip beside a recent card charge on Banking's ledger and By spender and in the **Receipt** column of Job Summary's card-charge drill-down (`lib/tickets/receiptState.ts`, `components/tickets/ReceiptStateChip.tsx`, v2.7152).
 A row for a charge texted and reminded with no receipt also has **Text again** (v2.8697, `receiptAgainPress`): the press reads *Text Jordan again*, a window asks first, and the office's own text goes on a new link.
 The office may text again twice for one charge, twelve hours apart (`RECEIPT_AGAIN_MAX`, `RECEIPT_AGAIN_REST_HOURS`), and the row rests off the list for twelve hours after each press.
 Since v2.8728 the Team queue's line on that charge says so, *The office texted again Wed 9:02 AM.*, and the Banking chip's title with it (`lib/tickets/receiptAgainLine.ts`, beside the shared kernel so the function is not redeployed).
@@ -3445,7 +3445,7 @@ A charge with no ticket has **Copy the receipt link** (**Receipt link**), and si
 Help: *sort the team's card purchases from the office*.
 
 ### Category Review tab (Banking Mercury)
-Banking → Mercury tab (`?tab=category_review`, same `canAccessBanking` gate) that pivots the filtered Mercury transactions by **accounting label** (the Drag Sort / Accounting label catalog) with per-label count + sum, so Schedule C-shaped spend review happens without leaving Banking.
+Banking → Mercury tab (`?tab=category_review`, same `canAccessBanking` gate) that pivots the filtered Mercury transactions by **accounting label** (the By category / Accounting label catalog) with per-label count + sum, so Schedule C-shaped spend review happens without leaving Banking.
 Drill-ins list the label's transactions;
 clicking a transaction date opens the shared `TransactionDetailModal` for inline reassignment.
 
@@ -5891,7 +5891,7 @@ Kernel `src/lib/materials/duplicateParts.ts`.
 Since v2.6921 (punch list #308) a switch adds **Same model number** (`sameModelGroups` in `partMatch.ts`, sizes agreeing, robot parts left out).
 **Keep this one** merges the group's other parts into that part through `merge_material_parts`, which moves every row that points at a part and keeps the copy's name as *Also known as* in the notes;
 a merge cannot be undone.
-**Not the same part** puts the group away in `material_part_distinct_pairs`, and **Delete** stays for a copy nothing points at (`src/lib/materials/mergeParts.ts`).
+**Not the same part** confirms the group size before marking every pair as distinct in `material_part_distinct_pairs`, and **Delete** stays for a copy nothing points at (`src/lib/materials/mergeParts.ts`).
 
 ### Price / Part Price
 Cost of a specific part from a specific supply house.

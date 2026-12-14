@@ -158,7 +158,7 @@ export default function ContractBookPreview() {
               textDecoration: 'none',
             }}
           >
-            Download
+            Download .doc
           </a>
         ) : null}
       </div>

@@ -993,7 +993,7 @@ function ChecklistTodayTab({ authUserId, look = null, canForward, canOpenVehicle
               )}
               {canForward && !isLook && (
                 <button type="button" className="fwd-btn-desktop" onClick={() => openFwd(inst)} style={TASK_PILL_STYLE} title="Give this task to someone else">
-                  Forward
+                  Reassign task
                 </button>
               )}
               {canWriteTask && inst.completed_at ? (

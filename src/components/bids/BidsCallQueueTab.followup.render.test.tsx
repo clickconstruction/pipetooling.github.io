@@ -206,7 +206,7 @@ describe('BidsCallQueueTab — the queue by what is due', () => {
     expect(pill(/^No date yet/).textContent).toBe('No date yet0')
     expect(screen.getByText('0 of 1 fresh · 1 later')).toBeTruthy()
     // Parked: nothing to chase, and its tab is not asked for either.
-    expect(screen.getByText(/Call anyway/)).toBeTruthy()
+    expect(screen.getByText('Review & call')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: /Later · 1 bid waiting on a date/ }))
     const row = screen.getByTestId('call-queue-later-row')
@@ -302,6 +302,6 @@ describe('BidsCallQueueTab — the queue by what is due', () => {
     fireEvent.click(pill(/^Later/))
     expect(screen.getByTestId('call-queue-later-row')).toBeTruthy()
     expect(screen.queryByText('Hilltop Builders')).toBeNull()
-    expect(screen.queryByText(/Start call/)).toBeNull()
+    expect(screen.queryByText('Review & call')).toBeNull()
   })
 })

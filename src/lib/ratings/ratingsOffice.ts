@@ -60,7 +60,7 @@ export interface JobReviewLine {
   score: number | null
   /** Their words, when they wrote any. */
   words: string | null
-  /** The facts after the lead, each short: "Oct 28", "pressed Post it on Google", "called Oct 29". */
+  /** The facts after the lead, each short: "Oct 28", "pressed Open Google reviews", "called Oct 29". */
   facts: string[]
   /** An answer at three stars or fewer that nobody called: the line offers I called. */
   callOwed: boolean
@@ -85,7 +85,7 @@ export function jobReviewLine(rows: readonly OfficeRating[]): JobReviewLine | nu
     }
   }
   const facts = [ratingDay(r.answeredAt)]
-  if (r.googlePressedAt) facts.push('pressed Post it on Google')
+  if (r.googlePressedAt) facts.push('pressed Open Google reviews')
   if (r.calledAt) facts.push(`called ${ratingDay(r.calledAt)}`)
   return { state: 'answered', head: starsWord(r.score), score: r.score, words, facts, callOwed: needsCall(r), callNote: r.callNote.trim() || null }
 }

@@ -835,7 +835,9 @@ export default function Calendar() {
             }
           }}
         />
-        Show my workday
+        <span>
+          Workday <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>· hours from tomorrow</span>
+        </span>
       </label>
     )
   }
@@ -868,7 +870,7 @@ export default function Calendar() {
             }
           }}
         />
-        Show recorded time
+        Recorded time
       </label>
     )
   }
@@ -893,7 +895,7 @@ export default function Calendar() {
             setShowWeekends(e.target.checked)
           }}
         />
-        Show weekends
+        Weekends
       </label>
     )
   }

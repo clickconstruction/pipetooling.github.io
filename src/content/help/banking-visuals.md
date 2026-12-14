@@ -20,14 +20,14 @@ Hover any band or bar to see the exact dollar amount. **Click a band** to open t
 
 ## Where the money goes
 
-This is the profit-and-loss as a picture. Money in is on the left. It fans out through the expense families. Those are People, Job costs, Vehicles and Overhead. They lead to the same accounting labels you maintain in Drag Sort.
+This is the profit-and-loss as a picture. Money in is on the left. It fans out through the expense families. Those are People, Job costs, Vehicles and Overhead. They lead to the same accounting labels you maintain in By category.
 
 **Go a layer deeper**: click any family or label **bar**. The cursor becomes a magnifier. The chart zooms into just that slice, with one band per payee. A payee is the person or company you paid. So Contract Labor becomes the actual people you paid, biggest first. Cash App payments show the person named in the bank record, not "Cash App". {{button:outline|‹ All flows}} or Esc zooms back out. Payee bands click through to their transactions like everywhere else.
 
 - **Income** is everything labeled Income. **Other money in** is deposits that carry any other label, or none yet.
 - Sometimes the period's spending is bigger than the period's money in. Then a gray **From reserves** band appears on its own. The diagram never hides a gap.
 - When money in is bigger than spending, a **Kept → Still in the bank** band shows what stayed.
-- An **Unlabeled** band means transactions nobody has sorted yet. Label them in Drag Sort and this view sharpens on its own.
+- An **Unlabeled** band means transactions nobody has sorted yet. Label them in By category and this view sharpens on its own.
 
 :::example Reading the widths
 If the Contract Labor band is twice as wide as Wages, you paid subs twice what you paid employees in that window — no report needed.

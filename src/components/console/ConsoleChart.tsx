@@ -148,7 +148,7 @@ function StepName({ step, sideRoad, phone }: { step: ConsoleStepView; sideRoad: 
           ? { gridColumn: '1 / -1', display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 6, position: 'relative', zIndex: 1 }
           : { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, position: 'relative', zIndex: 1 }
       }
-      data-testid={`console-step-${step.key}`}
+      id={`waiting-step-${step.key}`} tabIndex={-1} data-testid={`console-step-${step.key}`}
     >
       <h3 style={{ ...pill, margin: 0 }}>{step.name}</h3>
       {step.ratio ? (

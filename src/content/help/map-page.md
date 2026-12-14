@@ -45,7 +45,7 @@ Click a pin, then press **Time** to see that place on earlier days. [See a place
 
 ## Draw an area
 
-You use the polygon tool to draw around an area. The polygon tool is the one that draws a shape. It sits at the top-left of the map. The table below narrows to the pins inside the shape. {{button:outline|Clear draw}} removes the shape.
+You use the polygon tool to draw around an area. The polygon tool is the one that draws a shape. It sits at the top-left of the map. The table below narrows to the pins inside the shape. {{button:outline|Clear area filter}} removes the shape.
 
 ## When an address doesn't show up
 

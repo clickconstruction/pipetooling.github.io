@@ -48,6 +48,10 @@ describe('JobModeMyRequests', () => {
     expect(screen.getByRole('heading', { name: 'My requests' })).toBeTruthy()
     await waitFor(() => expect(screen.getByText(/red phone or photos icon/)).toBeTruthy())
     expect(screen.queryByText(/push notifications/i)).toBeNull()
+    const section = screen.getByRole('region', { name: 'My requests' })
+    expect(section.id).toBe('inbox-requests')
+    section.focus()
+    expect(document.activeElement).toBe(section)
   })
 
   it('shows an open row as waiting and an answered row with the office note', async () => {

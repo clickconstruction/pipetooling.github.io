@@ -62,7 +62,7 @@ describe('the review ask on the rating page', () => {
     expect(await screen.findByText('Would you put this on Google for us? It takes a minute, and it helps the next family find us.')).toBeTruthy()
     expect(screen.queryByText('Someone from the office will call you. We want to make this right.')).toBeNull()
     fireEvent.change(screen.getByLabelText('Anything we should know? (optional)'), { target: { value: 'Luis was great.' } })
-    const link = screen.getByRole('link', { name: /Post it on Google/ })
+    const link = screen.getByRole('link', { name: /Open Google reviews/ })
     expect(link.getAttribute('href')).toBe('https://g.page/r/example/review')
     expect(link.getAttribute('target')).toBe('_blank')
     fireEvent.click(link)
@@ -95,7 +95,7 @@ describe('the review ask on the rating page', () => {
     answer([{ status: 200, body: { ok: true, name: 'Greg', score: 5, words: '', answered: true, ...AROUND, googleLink: null } }])
     mount()
     expect(await screen.findByText('Thank you. Your answer is saved.')).toBeTruthy()
-    expect(screen.queryByText(/Post it on Google/)).toBeNull()
+    expect(screen.queryByText(/Open Google reviews/)).toBeNull()
   })
 
   it('draws the answered samples for What customers see without a fetch', async () => {
@@ -106,7 +106,7 @@ describe('the review ask on the rating page', () => {
     cleanup()
     mount('?t=sample-low')
     expect(await screen.findByText('Someone from the office will call you. We want to make this right.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('link', { name: /Post it on Google/ }))
+    fireEvent.click(screen.getByRole('link', { name: /Open Google reviews/ }))
     expect(fn.mock.calls).toHaveLength(0)
   })
 })

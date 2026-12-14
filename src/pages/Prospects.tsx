@@ -1449,8 +1449,8 @@ export default function Prospects() {
         )}
         {kind !== 'sub' && canAccessFollowUp && (
           // Who (punch list #450): the two calling lanes of Jobs on one deck. Jobs to GC was a pill of its own.
-          <span role="group" aria-label="Who" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: '0.75rem', marginBottom: '0.35rem' }}>
-            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Who</span>
+          <span role="group" aria-label="Work type" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: '0.75rem', marginBottom: '0.35rem' }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Work type</span>
             <span style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
               {(['customer', 'gc_lead'] as const).map((k) => (
                 <button

@@ -62,9 +62,12 @@ describe('a tech’s page for one look (punch list #319 PR 7)', () => {
     expect(document.querySelector('[data-look-file="video"]')).toBeTruthy()
     const send = screen.getByRole('button', { name: 'Send my answer' }) as HTMLButtonElement
     expect(send.disabled).toBe(true)
+    expect(screen.getByText('Pick one of the two answers first.').id).toBe(send.getAttribute('aria-describedby'))
     fireEvent.click(screen.getByRole('radio', { name: 'I can price it from this' }))
     fireEvent.change(screen.getByLabelText('A note for the office'), { target: { value: ' Bring a 3/4 inch stop. ' } })
     expect(send.disabled).toBe(false)
+    expect(screen.queryByText('Pick one of the two answers first.')).toBeNull()
+    expect(send.hasAttribute('aria-describedby')).toBe(false)
     fireEvent.click(send)
     await waitFor(() => expect(io.answer).toHaveBeenCalledWith(ID, 'can_price', 'Bring a 3/4 inch stop.'))
     // The page says it once, in its own line under the press, which stays. No toast repeats it (punch list #445).

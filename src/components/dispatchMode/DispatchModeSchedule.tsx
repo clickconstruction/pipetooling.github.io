@@ -72,7 +72,7 @@ const headerBtn: CSSProperties = {
 }
 
 /** Dispatch Mode → Schedule tab: month mini-calendar + all-people day agenda. */
-export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: string } = {}) {
+export default function DispatchModeSchedule({ selfUserId, initialDay }: { selfUserId?: string; initialDay?: string } = {}) {
   const jobDetailModal = useJobDetailModal()
 
   const { role } = useAuth()
@@ -87,9 +87,9 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
   const [deleteBlockId, setDeleteBlockId] = useState<string | null>(null)
   const [deleteBlockBusy, setDeleteBlockBusy] = useState(false)
   const todayYmd = denverCalendarDayKey(Date.now())
-  const [selectedYmd, setSelectedYmd] = useState<string>(todayYmd)
+  const [selectedYmd, setSelectedYmd] = useState<string>(initialDay ?? todayYmd)
   /** Anchor for the visible two-week window; ‹ › shift it ±14 days across months. */
-  const [anchorYmd, setAnchorYmd] = useState<string>(todayYmd)
+  const [anchorYmd, setAnchorYmd] = useState<string>(initialDay ?? todayYmd)
   const isMobile = useIsMobile()
   // An office block on a day whose bids were kept reads *Bids · 9*, and a press shows the labels (punch list #469,
   // step 6). One read for the day shown, for the roles the Schedule opens for. Job Mode's own schedule reads none.
@@ -644,6 +644,7 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
                 </span>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--text-faint)' }}>
                   {formatBlockDurationMinutes(durationMin)}
+                  {canEditBlocks ? <span style={{ display: 'block', color: 'var(--text-link)', fontWeight: 600 }}>Edit time</span> : null}
                 </span>
               </span>
             )

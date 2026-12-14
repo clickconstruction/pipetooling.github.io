@@ -1,7 +1,7 @@
 import type { SpotlightTourStep } from '../spotlightTourStep'
 
 /**
- * GC mode, New here? on real data (v2.4838; the plan is `to-dos/gc-mode/mockups/new-here-real.md` on
+ * GC mode, Tour GC projects on real data (v2.4838; the plan is `to-dos/gc-mode/mockups/new-here-real.md` on
  * branch spike/gc-mode). The walk of the GC projects page as it is on main: the switch, New
  * project, a project's card and its windows, the gaps and the scope book. The prototype's board
  * stops come back with the board (door 2).
@@ -88,7 +88,7 @@ export const GC_NEW_HERE_STEPS: SpotlightTourStep[] = [
   {
     anchor: 'gc-new-here',
     title: 'See this again',
-    body: 'Press New here? to walk the page again. The guide below says each step in full.',
+    body: 'Press Tour GC projects to walk the page again. The guide below says each step in full.',
   },
 ]
 
@@ -97,11 +97,11 @@ export const GC_NEW_HERE_GUIDE = {
   label: 'Read the full guide: start a GC project →',
 } as const
 
-/** Set once New here? has opened itself, so it does so on a first visit only (per browser). */
+/** Set once Tour GC projects has opened itself, so it does so on a first visit only (per browser). */
 export const GC_NEW_HERE_SEEN_KEY = 'gc-new-here-seen-v1'
 
 /**
- * Whether New here? opens by itself (finding 423): on a first visit, and only where the page stands on its first
+ * Whether Tour GC projects opens by itself (finding 423): on a first visit, and only where the page stands on its first
  * view. An address that names one thing, a view, a thread, a card, was sent to someone for that thing, and the
  * walk's ten stops are about the first view and would cover it. So over such an address the walk stays shut, and
  * the caller does not set the seen mark: it opens on the person's next plain visit. The button opens it anywhere.

@@ -1767,7 +1767,7 @@ export default function Jobs() {
 
       {searchParams.get('customer') && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', padding: '0.5rem 0.75rem', background: 'var(--bg-blue-tint)', border: '1px solid var(--border-blue)', borderRadius: 6, fontSize: '0.875rem' }}>
-          <span style={{ color: 'var(--text-blue-800)' }}>Filtered by customer</span>
+          <span style={{ color: 'var(--text-blue-800)' }}>{customers.find(c => c.id === customerFilterForFetch)?.name?.trim() || jobs.find(j => j.customer_id === customerFilterForFetch)?.customer_name?.trim() || 'Filtered by customer'}</span>
           <button
             type="button"
             onClick={() => setSearchParams((p) => { const n = new URLSearchParams(p); n.delete('customer'); return n })}

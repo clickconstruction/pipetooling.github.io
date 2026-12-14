@@ -14,7 +14,7 @@ import { readTypedCode, typedCodeSlip, typedCodeWords } from '../lib/materials/b
 import { CARD, COPPER, FAINT, HAIR, INK, MUTED, PAPER, PORTAL_FONT } from '../lib/portal/portalTheme'
 
 /** The tab's title, the company after the page as a box's own page has it. */
-const BOX_SCAN_TAB_TITLE = 'Scan a label · Click Plumbing & Electrical'
+const BOX_SCAN_TAB_TITLE = 'Open a box · Click Plumbing & Electrical'
 
 export default function BoxScan() {
   const { user, loading } = useAuth()
@@ -42,11 +42,11 @@ export default function BoxScan() {
       <main style={{ width: '100%', maxWidth: 420, display: 'grid', gap: '0.9rem' }}>
         <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: COPPER }}>Click Plumbing &amp; Electrical</div>
         <header>
-          <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.1, fontWeight: 800 }}>Scan a label</h1>
-          <p style={{ margin: '6px 0 0', color: MUTED, fontSize: 15, lineHeight: 1.5 }}>Point your camera at the label on a cage or box. It opens here. Your camera app reads the code, with nothing to install.</p>
+          <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.1, fontWeight: 800 }}>Open a box</h1>
+          <p style={{ margin: '6px 0 0', color: MUTED, fontSize: 15, lineHeight: 1.5 }}>Use the code printed on the label of your box or cage.</p>
         </header>
         <form onSubmit={open} style={{ display: 'grid', gap: 8 }}>
-          <label htmlFor="box-scan-code" style={{ color: MUTED, fontSize: 14 }}>Or type the code under the QR code</label>
+          <label htmlFor="box-scan-code" style={{ color: MUTED, fontSize: 14 }}>Code under the QR code</label>
           <input
             id="box-scan-code"
             value={typed}
@@ -65,6 +65,7 @@ export default function BoxScan() {
           {slip ? <div style={{ color: '#b42318', fontSize: 14 }} data-testid="box-scan-slip">{slip}</div> : null}
           <button type="submit" style={press} data-testid="box-scan-open">Open the box</button>
         </form>
+        <p style={{ margin: 0, color: MUTED, fontSize: 14 }}>Prefer to scan? Open your phone’s camera and point it at the QR code.</p>
         <p style={{ margin: '10px 0 0', color: FAINT, fontSize: 12.5, lineHeight: 1.45 }}>
           Work here? <Link to="/sign-in" style={{ color: 'var(--text-link)', fontWeight: 700, textDecoration: 'none' }}>Sign in</Link> to see every job's boxes.
         </p>

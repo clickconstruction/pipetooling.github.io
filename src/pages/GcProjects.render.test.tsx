@@ -325,7 +325,7 @@ async function renderGcAt<T>(url: string, loaded: () => Promise<T>): Promise<T> 
   return loaded()
 }
 
-describe('GcProjects: New here?', () => {
+describe('GcProjects: Tour GC projects', () => {
   beforeEach(() => {
     window.localStorage.clear()
     vi.mocked(recordNavClick).mockClear()
@@ -371,12 +371,12 @@ describe('GcProjects: New here?', () => {
     expect(window.localStorage.getItem(GC_NEW_HERE_SEEN_KEY)).toBe('1')
   })
 
-  it('stays shut once seen, and opens on New here?', async () => {
+  it('stays shut once seen, and opens on Tour GC projects', async () => {
     window.localStorage.setItem(GC_NEW_HERE_SEEN_KEY, '1')
     await renderSettled(<GcProjects />, loadedEmpty)
     expect(screen.queryByRole('dialog', { name: 'GC mode' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'New here?' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tour GC projects' }))
     expect(await screen.findByRole('dialog', { name: 'GC mode' })).toBeTruthy()
     expect(recordNavClick).toHaveBeenCalledWith(expect.any(String), 'dev', 'gc_new_here', 'opened?by=button&of=10')
   })
@@ -1559,12 +1559,12 @@ describe('the plans band and the foot (to-do #108, PR 4)', () => {
 })
 
 describe('GC projects’ ? (punch list #187 PR 4)', () => {
-  it('sits beside New here? and opens the card of what each part holds, with the guide as its door', async () => {
+  it('sits beside Tour GC projects and opens the card of what each part holds, with the guide as its door', async () => {
     await renderSettled(<GcProjects />, loadedEmpty)
     fireEvent.click(await screen.findByRole('button', { name: 'What this page holds' }))
     const card = screen.getByTestId('legend-card-gc-projects')
     expect(card.textContent).toContain('The Project Board')
-    expect(card.textContent).toContain('New here?')
+    expect(card.textContent).toContain('Tour GC projects')
     expect((screen.getByTestId('legend-card-gc-projects-guide') as HTMLAnchorElement).getAttribute('href')).toBe('/help?g=see-where-every-gc-project-stands&via=legend')
     fireEvent.click(within(card).getByRole('button', { name: 'Close' }))
     expect(screen.queryByTestId('legend-card-gc-projects')).toBeNull()

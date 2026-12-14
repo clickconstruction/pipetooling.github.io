@@ -27,7 +27,7 @@ describe('BoxScan (the bare /b page, v2.6799)', () => {
     document.title = 'ClickTooling'
     const view = mount()
     // The tab read the app's name, where a box's own page reads the box and the company.
-    expect(document.title).toBe('Scan a label · Click Plumbing & Electrical')
+    expect(document.title).toBe('Open a box · Click Plumbing & Electrical')
     view.unmount()
     // Nothing else sets the title, so a name left behind stayed on the tab through the sign-in and after it.
     expect(document.title).toBe('ClickTooling')
