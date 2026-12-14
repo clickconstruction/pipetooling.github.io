@@ -8,7 +8,7 @@ ALTER TABLE public.astra_runs
  ADD COLUMN IF NOT EXISTS previous_ticket bigint;
 
 -- Leave the company default and personal exclusions in force. The exception
--- requires a saved, explicitly Beside me, assigned plumbing bid and active seat.
+-- requires a saved, explicitly Beside me, assigned plumbing bid. Pausing the seat must not invalidate a completed draft.
 CREATE OR REPLACE FUNCTION public.robots_beside_refusal(p_bid_id uuid, p_user uuid)
 RETURNS text
 LANGUAGE plpgsql
@@ -42,7 +42,7 @@ BEGIN
        WHERE b.id=p_bid_id AND b.estimator_id=p_user AND lower(t.name)='plumbing'
          AND b.twin_source_bid_id IS NULL AND b.bid_date_sent IS NULL AND b.outcome IS NULL
          AND b.adopted_into_bid_id IS NULL AND b.working_board_archived_at IS NULL
-         AND EXISTS (SELECT FROM public.astra_seat())
+         AND EXISTS (SELECT FROM public.twin_credentials c WHERE c.astra_only AND c.revoked_at IS NULL)
      ) THEN
     RETURN 'Beside me is for ZZ test bids only, for now.';
   END IF;

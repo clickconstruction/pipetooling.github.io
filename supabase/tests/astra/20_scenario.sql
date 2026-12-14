@@ -17,7 +17,7 @@ INSERT INTO public.service_types(id,name) SELECT k(6),'Plumbing'
  WHERE NOT EXISTS (SELECT FROM public.service_types WHERE name='Plumbing');
 INSERT INTO public.bids(id,created_by,estimator_id,service_type_id,project_name,materials_model,plans_link,robot_way)
  SELECT k(i),k(1),k(1),(SELECT id FROM public.service_types WHERE name='Plumbing' LIMIT 1),
- 'ZZ Test Northline '||i,'rough','https://example.invalid/synthetic.pdf',CASE WHEN i=13 THEN 'blind' ELSE 'beside' END
+ (CASE WHEN i IN (10,11) THEN 'Fictional Northline ' ELSE 'ZZ Test Northline ' END)||i,'rough','https://example.invalid/synthetic.pdf',CASE WHEN i=13 THEN 'blind' ELSE 'beside' END
  FROM generate_series(10,13) i;
 SELECT set_config('request.jwt.claim.sub',k(4)::text,true);
 SET LOCAL ROLE authenticated;
@@ -31,6 +31,10 @@ BEGIN
  ASSERT astra_bid(k(10),'request')->>'state'='queued';
  ASSERT astra_bid(k(11),'request')->>'state'='queued';
  ASSERT astra_fleet()->>'queued'='2';
+ PERFORM astra_bid(k(11),'front',(astra_bid(k(11))->>'event')::uuid);
+ ASSERT astra_fleet()#>>'{rows,0,id}'=k(11)::text;
+ PERFORM astra_bid(k(11),'undo_front',(astra_bid(k(11))->>'event')::uuid);
+ ASSERT astra_fleet()#>>'{rows,0,id}'=k(10)::text;
  ASSERT astra_fleet()->>'checkedAt' IS NULL;
  PERFORM set_config('request.jwt.claim.sub',k(2)::text,true);
  ASSERT astra_fleet() IS NULL AND astra_bid(k(10)) IS NULL;
