@@ -49,7 +49,7 @@ function AssignedCounts({ surface, state, ...props }: Props & { surface: AstraSu
   }
   if (!view.closed && view.state === 'review' && view.event && view.result?.kind === 'draft') {
     return <Compare key={view.event} {...props} event={view.event} lines={view.result.lines}
-      status={view} open={open} refresh={() => void read()} />
+      status={view} visibilityBusy={busy} choose={mode => void read('visibility', view.event, mode)} open={open} refresh={() => void read()} />
   }
   const line = surface.line(props.bid)
   return <div className="astra-counts"><div className="ac-pad">
@@ -58,7 +58,8 @@ function AssignedCounts({ surface, state, ...props }: Props & { surface: AstraSu
   </div></div>
 }
 
-function Compare({ bid, version, rows, reload, event, status, lines, open, openPage, refresh }: Props & {
+function Compare({ bid, version, rows, reload, event, status, lines, open, openPage, refresh, visibilityBusy, choose }: Props & {
+  visibilityBusy: boolean; choose: (mode: string) => void
   event: string; status: AstraBid; lines: AstraLine[]; open: () => void; refresh: () => void
 }) {
   const [folded, fold] = useState(false)
@@ -72,8 +73,8 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   const summary = !ready ? 'Fixture draft' : !pending ? 'Reviewed in Counts' : folded ? pending + ' to check'
     : different + ' different · ' + matches + (matches === 1 ? ' match' : ' matches')
   return <section className="astra-counts" aria-label="Compare Astra counts">
-    {status.view?.visibility && <div className="ac-pad"><AstraVisibility view={status.view} busy={busy || status.busy}
-      choose={mode=>void status.read('visibility',event,mode)} /></div>}
+    {status.visibility && <div className="ac-pad"><AstraVisibility view={status} busy={busy || visibilityBusy}
+      choose={choose} /></div>}
     <div className="ac-band ac-head">
       <span className="ac-flex"><b className="ac-flex"><Bot size={18} /> Astra</b><span role="status">{summary}</span></span>
       <button type="button" className="ac-link" onClick={() => fold(!folded)} aria-expanded={!folded}>

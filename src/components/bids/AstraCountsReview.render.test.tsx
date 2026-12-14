@@ -94,3 +94,16 @@ it('never offers a quantity change when the plans have changed', async () => {
   expect(screen.queryByText(/in Counts$/)).toBeNull()
   expect(rpc).toHaveBeenCalledTimes(1)
 })
+
+it('can hide a visible automatic comparison from Counts without requesting a fresh run', async () => {
+  rpc.mockResolvedValueOnce({ data: { ...review, visibility: 'beside' } })
+    .mockResolvedValueOnce(response(slot))
+    .mockResolvedValueOnce({ data: { state: 'review', event: 'turn', enabled: false, visibility: 'end' } })
+  show()
+  await screen.findByText('Lav')
+  fireEvent.click(screen.getByRole('button', { name: 'Show me at the end' }))
+  await screen.findByText(/draft is hidden/)
+  expect(screen.queryByText('Lav')).toBeNull()
+  expect(rpc).toHaveBeenLastCalledWith('astra_bid',
+    { p_bid: 'bid', p_action: 'visibility', p_event: 'turn', p_answer: 'end' })
+})
