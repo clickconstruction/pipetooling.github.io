@@ -8,6 +8,7 @@ from pathlib import Path
 import plistlib
 import shutil
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import Mock, patch
 import uuid
@@ -123,6 +124,29 @@ class Runner(unittest.TestCase):
         self.assertEqual(self.once(), "held")
         self.launch.assert_not_called()
 
+    def test_heartbeat_loss(self):
+        def delayed(op, **data):
+            if op == "pulse" and not any(x[0]=="pulse" for x in self.ops):
+                self.ops.append((op,data))
+                raise TimeoutError()
+            return self.edge(op, **data)
+        self.assertEqual(rounds.run_once(delayed,self.root,"fake","fake",login=self.login,
+            model=self.launch,raster=lambda *_:["p1.png"]),"saved")
+        self.launch.assert_called_once()
+        self.assertEqual(self.ops[2], self.ops[3])
+
+    def test_heartbeat_outage_is_bounded(self):
+        def delayed(op, **data):
+            if op == "pulse":
+                self.ops.append((op,data))
+                raise TimeoutError()
+            return self.edge(op, **data)
+        self.assertEqual(rounds.run_once(delayed,self.root,"fake","fake",login=self.login,
+            model=self.launch,raster=lambda *_:["p1.png"]),"held")
+        self.launch.assert_not_called()
+        self.assertEqual(sum(x[0]=="pulse" for x in self.ops),2)
+        self.assertEqual(self.ops[-1][1]["reason"],"interrupted")
+
     def test_stop_before_launch(self):
         self.pulse = "lost"
         self.assertEqual(self.once(), "held")
@@ -192,6 +216,45 @@ print(json.dumps({'type':'turn.completed'}))
             with self.assertRaisesRegex(rounds.Hold, "timeout"):
                 rounds.invoke(self.stub(True), self.root, None, ["p.png"], ["base-only"], lambda _: None)
 
+
+@unittest.skipUnless(shutil.which("pdftoppm") and shutil.which("pdfinfo"), "Poppler absent")
+class Drawings(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.pdf = PDF
+        self.exe = shutil.which("pdftoppm")
+        self.pulse = Mock()
+
+    def test_real_render_renews(self):
+        with patch.object(rounds, "PULSE", 0.005):
+            files = rounds.render(self.pdf, self.base, self.exe, self.pulse)
+        self.assertEqual(len(files), 1)
+        self.assertTrue(files[0].read_bytes().startswith(b"\x89PNG"))
+        self.pulse.assert_called_with("reading")
+
+    def test_stopped_render(self):
+        self.pulse.side_effect = rounds.Hold("lost")
+        with patch.object(rounds, "PULSE", 0.001):
+            with self.assertRaisesRegex(rounds.Hold, "lost"):
+                rounds.render(self.pdf, self.base, self.exe, self.pulse)
+
+    def test_over_limit(self):
+        with patch.object(rounds, "PAGES", 0):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe)
+        self.assertFalse(list(self.base.glob("*.png")))
+
+    def test_incomplete(self):
+        with patch.object(subprocess, "run", return_value=Mock(stdout=b"Pages: 2\n")):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe)
+
+    def test_deadline(self):
+        with patch.object(rounds,"PULSE",0.001), patch("rounds.time.monotonic",side_effect=[0,301]):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe, self.pulse)
 
 if __name__ == "__main__":
     unittest.main()

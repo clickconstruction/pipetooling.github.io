@@ -13,4 +13,6 @@ for _ in $(seq 1 90); do docker exec "$NAME" pg_isready -U postgres -h localhost
 sleep 5
 pgtest_migrate
 psql_as postgres -f - < supabase/migrations/20261214174501_astra_auto_pickup.sql
+psql_as postgres -f - < supabase/migrations/20261214194404_astra_plan_recovery.sql
+psql_as postgres -f - < supabase/migrations/20261214194404_astra_plan_recovery.sql
 psql_as postgres -f - < supabase/tests/astra/20_scenario.sql

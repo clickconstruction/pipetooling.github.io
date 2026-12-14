@@ -81,4 +81,4 @@ Check every count against the PDF page and sheet. Verify the Robot Default rates
 
 ## If work stops
 
-A changed plan set needs a fresh count. If the worker was interrupted, check the last turn with the operator. Choose **Request a fresh count** to start over. **Cancel request** closes this turn. Saved quantities stay in Counts.
+If an automatic count stops on the first plan read, Astra can try that file once more after ten minutes. Automatic pickup must still be on. A new plan set can start a new count. If the worker was interrupted, check the last turn with the operator. Choose **Request a fresh count** to start over. **Cancel request** closes this turn. Saved quantities stay in Counts.

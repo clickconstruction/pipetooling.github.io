@@ -52,6 +52,21 @@ BEGIN
  ASSERT a->>'visibility'='later' AND a->'result' IS NULL;
  ASSERT astra_bid(k(10),'visibility',(a->>'event')::uuid,'beside')#>>'{result,question}'='Include alternate?';
 END $$;
+RESET ROLE;
+UPDATE public.bids SET robot_requested_at=now() WHERE id=k(11);
+DO $$
+DECLARE t jsonb:=astra_round(k(5),'{"op":"claim"}');
+BEGIN
+ ASSERT t->>'state'='claimed';
+ ASSERT astra_round(k(5),t||'{"op":"fail","reason":"plans"}')->>'state'='saved';
+ ASSERT astra_round(k(5),'{"op":"claim"}')->>'state'='idle';
+ UPDATE astra_runs SET updated_at=now()-interval '11 minutes' WHERE bid_id=k(11);
+ t:=astra_round(k(5),'{"op":"claim"}');
+ ASSERT t->>'state'='claimed' AND (SELECT count(*)=2 FROM astra_runs WHERE bid_id=k(11));
+ ASSERT astra_round(k(5),t||'{"op":"fail","reason":"plans"}')->>'state'='saved';
+ UPDATE astra_runs SET updated_at=now()-interval '11 minutes' WHERE bid_id=k(11);
+ ASSERT astra_round(k(5),'{"op":"claim"}')->>'state'='idle';
+END $$;
 ROLLBACK TO automatic;
 SELECT set_config('request.jwt.claim.sub',k(1)::text,true);
 DO $$

@@ -1,4 +1,4 @@
-"""One request-only turn. No daemon, inbound port, third-party packages or API key."""
+"""One claimed Astra turn. No daemon, inbound port, third-party packages or API key."""
 import argparse
 import base64
 import contextlib
@@ -74,7 +74,8 @@ class Edge:
         message = {"jsonrpc": "2.0", "id": request_id, "method": "tools/call",
                    "params": {"name": "astra_round", "arguments": {"op": op, **args}}}
         # Fixed HTTPS origin. Never follow a redirect with a twin credential.
-        with contextlib.closing(http.client.HTTPSConnection("mcp.clicktooling.com", timeout=65)) as conn:
+        timeout = 15 if op == "pulse" else 65
+        with contextlib.closing(http.client.HTTPSConnection("mcp.clicktooling.com", timeout=timeout)) as conn:
             conn.request("POST", "/twin", json.dumps(message),
                          {"Content-Type": "application/json", "X-Twin-Token": self.key})
             response = conn.getresponse()
@@ -115,15 +116,36 @@ def validate(body, pages):
     return body
 
 
-def render(pdf, folder, poppler):
+def render(pdf, folder, poppler, pulse=None):
     path = folder / "set.pdf"
     path.write_bytes(pdf)
-    # Render one more than the limit so an over-limit file never looks complete.
-    subprocess.run([poppler, "-png", "-scale-to", "2200", "-l", str(PAGES + 1),
-                    str(path), str(folder / "sheet")], check=True, timeout=65,
-                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Inspect the page count before rendering large vector drawings. No PDF metadata leaves this process.
+    info = subprocess.run([str(Path(poppler).with_name("pdfinfo")), str(path)], check=True,
+                          stdin=subprocess.DEVNULL, capture_output=True, timeout=15, env={"LC_ALL": "C"})
+    count = re.search(rb"^Pages:\s+(\d+)\s*$", info.stdout, re.MULTILINE)
+    if not count or not 1 <= int(count[1]) <= PAGES:
+        raise Hold("plans")
+    deadline = time.monotonic() + 300
+    with subprocess.Popen([poppler, "-png", "-scale-to", "2200", "-l", str(PAGES + 1),
+                           str(path), str(folder / "sheet")], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
+        try:
+            while True:
+                try:
+                    code = proc.wait(timeout=PULSE)
+                    break
+                except subprocess.TimeoutExpired:
+                    if time.monotonic() >= deadline:
+                        raise Hold("plans")
+                    if pulse:
+                        pulse("reading")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+        if code:
+            raise Hold("plans")
     images = sorted(folder.glob("sheet-*.png"), key=lambda p: int(p.stem.split("-")[-1]))
-    if not 1 <= len(images) <= PAGES:
+    if [int(p.stem.split("-")[-1]) for p in images] != list(range(1, int(count[1]) + 1)):
         raise Hold("plans")
     return images
 
@@ -204,8 +226,19 @@ def run_once(edge, root, binary, poppler, *, login=logged_in, model=invoke, rast
     ids = {key: uuid_text(ticket[key]) for key in ("run", "event", "lease")}
 
     def pulse(step):
-        if edge("pulse", **ids, step=step)["state"] != "active":
-            raise Hold("lost")
+        # Only repeat a heartbeat on transport loss. A stopped or invalidated lease is final.
+        for attempt in range(2):
+            try:
+                reply = edge("pulse", **ids, step=step)
+            except (OSError, http.client.HTTPException):
+                if not attempt:
+                    continue
+                raise Hold("interrupted")
+            except Hold as exc:
+                raise Hold("interrupted") from exc
+            if reply.get("state") != "active":
+                raise Hold("interrupted")
+            return
 
     reason = "login"
     try:
@@ -229,10 +262,13 @@ def run_once(edge, root, binary, poppler, *, login=logged_in, model=invoke, rast
             raise Hold("invalid")
         evidence = {"fixture_names": data["names"],
                     "decisions": [{"question": h["question"]["question"], "answer": h["answer"]} for h in history]}
+        reason = "interrupted"
         pulse("reading")
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             folder = Path(tmp)
-            images = raster(pdf, folder, poppler)
+            reason = "plans"
+            images = raster(pdf, folder, poppler, pulse)
+            reason = "interrupted"
             pulse("checking")
             reason = "model"
             session, body = model(binary, folder, thread, images, evidence, pulse)
@@ -243,7 +279,7 @@ def run_once(edge, root, binary, poppler, *, login=logged_in, model=invoke, rast
             result = validate(body, len(images))
             payload = dict(ids, thread=uuid_text(session), digest=digest, result=result)
     except Exception as exc:
-        if isinstance(exc, Hold) and str(exc) in ("login", "plans", "changed", "model", "timeout", "invalid"):
+        if isinstance(exc, Hold) and str(exc) in ("login", "plans", "changed", "model", "timeout", "invalid", "interrupted"):
             reason = str(exc)
         with contextlib.suppress(Exception):
             edge("fail", **ids, reason=reason)
