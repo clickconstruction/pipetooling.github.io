@@ -138,9 +138,10 @@ describe('open robot questions', () => {
     expect(m.get('bid-human')![0]!.kind).toBe('plans')
   })
 
-  it('a decision asked on the shell stays on the shell', () => {
+  it('a decision on the shell can be drafted on the human bid', () => {
     const m = openRobotQuestionsByBidId([question({ id: 'dec', kind: 'decision', about_bid_id: 'bid-twin' })], sourceByTwin)
-    expect([...m.keys()]).toEqual(['bid-twin'])
+    expect([...m.keys()]).toEqual(['bid-human'])
+    expect(m.get('bid-human')?.[0]?.id).toBe('dec')
   })
 
   it('a plans ask on a bid with no pairing stays where it was asked', () => {

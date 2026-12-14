@@ -1,3 +1,4 @@
+import { RobotRfi } from './RobotRfi'
 import { useState } from 'react'
 import type { Bid } from '../../types/bids'
 import { robotGaps } from '../../lib/bids/robotRowState'
@@ -228,6 +229,8 @@ export function RobotNeedsSheet({ bid, questions, onClose, onEditBid, onAnswer, 
                     {q.topic ? <span style={{ marginLeft: '0.4rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>· {q.topic}</span> : null}
                   </div>
                   {answerRow(q, 'Your answer — the robot reads it on its next run')}
+                  <RobotRfi kind="twin" bidId={bid.id} source={q.id} question={q.question}
+                    onUse={text => { setFreeText(p => ({ ...p, [q.id]: true })); setDrafts(p => ({ ...p, [q.id]: text })) }} />
                 </li>
               ))}
             </ul>

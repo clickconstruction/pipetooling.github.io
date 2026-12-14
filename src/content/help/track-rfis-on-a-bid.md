@@ -22,6 +22,19 @@ Drafts are just drafts. Nothing reaches the GC until a person approves it.
 While counting in CountTooling, drop a note reading `RFI: cleanout shown twice — which governs?` right on the spot. Back in the bid, one paste turns it (and every other flag) into queued questions with their sheet references attached.
 :::
 
+## When a robot asks you
+
+If you need the GC to answer, choose {{button:gray|Draft an RFI}} on the question.
+Check the drawing, location, wording and impact.
+Remove private details and add anything missing.
+Choose {{button:purple|Save draft}} to return to your question.
+This saves one draft on the bid and sends nothing.
+
+Open the numbered RFI on the question to edit it or record a reply.
+After recording the reply, choose {{button:gray|Use reply for review}} to put it in the answer box.
+Check the text before you answer the robot.
+For Astra, choose {{button:purple|Answer and resume}} when ready.
+
 ## Approving and sending
 
 1. Click {{button:gray|Approve}} on a draft. Pick which GCs it goes to. Every bidding GC is checked by default. Pick how it's going out: *email*, *PlanHub Q&A* or *phone*.

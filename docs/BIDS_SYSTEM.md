@@ -1709,6 +1709,11 @@ Account managers can print or download their assigned projects for field referen
 ## RFI Tab
 
 ### Purpose
+Choose **Draft an RFI** in a robot question to open the prefilled modal on the same sheet.
+Save returns to the question with a link to the numbered RFI.
+The same record appears in the queue on the human bid.
+See [question links](migrations/20261214085313_robot_question_rfi.md).
+
 Generate Request for Information (RFI) documents for bids. RFIs formalize questions or clarifications needed from architects, engineers, or GCs before or during construction.
 
 ### Workflow

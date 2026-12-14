@@ -1,0 +1,78 @@
+.robot-rfi,
+.robot-rfi-dialog .rr-head,
+.robot-rfi-dialog .rr-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.robot-rfi {
+  font-size: 0.84rem;
+}
+.robot-rfi-dialog {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--surface);
+  width: min(35rem, calc(100% - 1rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+}
+.robot-rfi-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.robot-rfi-dialog::backdrop {
+  background: rgba(20, 25, 45, 0.48);
+}
+.robot-rfi-dialog .rr-head {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.robot-rfi-dialog h3 {
+  margin: 0 0 0.25rem;
+}
+.robot-rfi-dialog .rr-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.robot-rfi-dialog .rr-actions {
+  padding: 1rem;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+.robot-rfi-dialog .rr-body > label {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+.robot-rfi-dialog label > :is(input:not([type='checkbox']), textarea) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 0.6rem;
+  background: var(--surface);
+  color: inherit;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.robot-rfi-dialog [role='alert'] {
+  padding: 0.6rem;
+  color: var(--text-red-700);
+}
+.robot-rfi-dialog button {
+  min-height: 40px;
+}

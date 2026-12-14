@@ -52,5 +52,5 @@ export function useAstraBid(id: string | null, refresh?: () => void) {
     return () => window.clearInterval(timer)
   }, [polling, read])
 
-  return { view, busy, problem, read }
+  return { view, busy, problem, read, bidId: id }
 }

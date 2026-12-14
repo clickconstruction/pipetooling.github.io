@@ -31,9 +31,10 @@ it('requests work, answers the displayed event and approves only the returned dr
     { state: 'ready', event: null },
     { state: 'queued', event: '1' },
     { state: 'waiting', event: '1', result: { kind: 'question', question: 'Include P1?' } },
+    null,
     { state: 'review', event: '2', result: { kind: 'draft', lines: [{ name: 'Lav', count: 2, page: 1, source: 'P1' }] } },
     { state: 'approved', event: '2' },
-  ]) rpc.mockResolvedValueOnce({ data: { ...data, enabled: true }, error: null })
+  ]) rpc.mockResolvedValueOnce({ data: data && { ...data, enabled: true }, error: null })
   show(bid)
   fireEvent.click(await screen.findByText('Ask Astra to count'))
   await screen.findByText('In line for the next free turn.')
