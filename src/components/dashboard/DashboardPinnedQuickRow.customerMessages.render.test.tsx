@@ -81,7 +81,8 @@ describe('DashboardPinnedQuickRow · the Customers line on Needs You', () => {
     await settle()
     expect(seen[seen.length - 1]!.customerMessagesEnabled).toBe(false)
     expect(asked.every((enabled) => !enabled)).toBe(true)
-    expect(screen.queryByText('Customers')).toBeNull()
+    expect(screen.queryByText('3 customers need a reply')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Review messages' })).toBeNull()
   })
 
   it.each(['dev', 'master_technician', 'assistant', 'controller', 'estimator'] as const)('on, %s gets the line', async (role) => {
@@ -90,22 +91,27 @@ describe('DashboardPinnedQuickRow · the Customers line on Needs You', () => {
     const last = seen[seen.length - 1]!
     expect(last.customerMessagesEnabled).toBe(true)
     expect(last.customerMessages).toEqual(COUNTS)
-    expect(screen.getByText('Customers')).toBeTruthy()
-    expect(screen.getByText('3 need a reply, 1 we owe, 2 to sort.')).toBeTruthy()
+    expect(screen.getByText('3 customers need a reply')).toBeTruthy()
+    expect(screen.getByText('1 follow-up owed. 2 to sort by job or teammate.')).toBeTruthy()
+    expect(screen.getByText('3')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Review messages' })).toBeTruthy()
   })
 
-  it.each(['primary', 'superintendent', 'subcontractor'] as const)('on, %s does not', async (role) => {
+  it.each(['primary', 'superintendent', 'subcontractor', 'helpers'] as const)('on, %s does not', async (role) => {
     renderWithProviders(<DashboardPinnedQuickRow {...props} role={role} />)
     await settle()
     const last = seen[seen.length - 1]!
     expect(last.customerMessagesEnabled).toBe(false)
     expect(last.customerMessages ?? null).toBeNull()
+    expect(asked.every((enabled) => !enabled)).toBe(true)
+    expect(screen.queryByText('3 customers need a reply')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Review messages' })).toBeNull()
   })
 
   it('the line opens Messages on its customers', async () => {
     renderWithProviders(<DashboardPinnedQuickRow {...props} role="assistant" />)
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: /^Messages/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Review messages' }))
     expect(navigate).toHaveBeenCalledWith('/messages?kind=customer')
   })
 })
