@@ -102,10 +102,24 @@ BEGIN
  DELETE FROM app_settings;
  ASSERT astra_round(key(5),claim)->>'state'='idle';
  ASSERT (SELECT count(*)=3 FROM astra_runs WHERE automatic);
+ -- Wait ten minutes, then let only the untouched preflight run try again.
+ UPDATE astra_runs SET updated_at=now()-interval '11 minutes', history='[{}]' WHERE bid_id=key(11);
+ ASSERT astra_round(key(5),claim)->>'state'='idle';
+ UPDATE astra_runs SET history='[]', step='model' WHERE bid_id=key(11);
+ ASSERT astra_round(key(5),claim)->>'state'='idle';
+ UPDATE astra_runs SET step='plans' WHERE bid_id=key(11);
+ UPDATE twin_credentials SET astra_auto=false WHERE id=key(5);
+ ASSERT astra_round(key(5),claim)->>'state'='idle';
+ UPDATE twin_credentials SET astra_auto=true WHERE id=key(5);
+ t:=astra_round(key(5),claim);
+ ASSERT t->>'state'='claimed' AND (SELECT count(*)=2 FROM astra_runs WHERE bid_id=key(11));
+ ASSERT astra_round(key(5),t||'{"op":"fail","reason":"plans"}')->>'state'='saved';
+ UPDATE astra_runs SET updated_at=now()-interval '11 minutes' WHERE bid_id=key(11);
+ ASSERT astra_round(key(5),claim)->>'state'='idle';
  -- One changed set restarts a held automatic count, retaining history and ignoring slider changes.
  UPDATE bids SET plans_link='replacement.pdf' WHERE id=key(11);
  t:=astra_round(key(5),claim);
- ASSERT t->>'state'='claimed' AND (SELECT count(*)=2 FROM astra_runs WHERE bid_id=key(11));
+ ASSERT t->>'state'='claimed' AND (SELECT count(*)=3 FROM astra_runs WHERE bid_id=key(11));
  ASSERT astra_round(key(5),t||jsonb_build_object('op','finish','thread',key(33),'digest',repeat('c',64),
   'result','{"kind":"draft","lines":[{"page":1,"name":"Lav","count":3,"source":"P1"}]}'::jsonb))->>'state'='saved';
  ASSERT astra_bid(key(11))#>>'{result,lines,0,count}'='3';
@@ -114,7 +128,7 @@ BEGIN
  ASSERT astra_round(key(5),claim)->>'state'='idle';
  UPDATE price_book_entries SET total_price=46;
  ASSERT astra_round(key(5),claim)->>'state'='claimed';
- ASSERT (SELECT count(*)=3 FROM astra_runs WHERE bid_id=key(11));
+ ASSERT (SELECT count(*)=4 FROM astra_runs WHERE bid_id=key(11));
  ASSERT (SELECT count(*)=1 FROM twin_shadow_runs WHERE reference_bid_id=key(11) AND status='open');
 END $$;
 ROLLBACK;
