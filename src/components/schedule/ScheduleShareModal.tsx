@@ -502,8 +502,8 @@ export function ScheduleShareModal({
                 fontSize: '0.85rem',
                 borderRadius: 6,
                 border: '1px solid var(--border-strong)',
-                background: tab === t ? 'var(--text-blue-700)' : 'var(--surface)',
-                color: tab === t ? 'var(--surface)' : 'var(--text-700)',
+                background: tab === t ? '#1d4ed8' : 'var(--surface)',
+                color: tab === t ? '#fff' : 'var(--text-700)',
                 fontWeight: tab === t ? 600 : 400,
                 cursor: 'pointer',
               }}
