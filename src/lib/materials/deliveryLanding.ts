@@ -1,15 +1,14 @@
 /**
  * An arrived order lands in Unsorted (punch list #502, the owner's call 502-U1): what the database answered, and the
- * one line the arrival sheet says of it. The database decides everything (`delivery_land_order`, migration
- * `20261210223800`): it lands a load's parts only where its typed order number is the name of exactly one Materials
- * purchase order, once. Any other load lands nothing, and the office lands it from the bill as before, so the sheet
- * says nothing new for it. Pure.
+ * one line the arrival sheet says of it. A single explicit purchase order wins. Only without a pick does an exact, unique
+ * typed name match. The posting and its receipt are one transaction per job and order. A missing answer does not tell
+ * us whether that transaction committed. Retry only with the original arrival id.
  */
 
 /** Why nothing landed, as the function names it. */
-export type LandingWhy = 'no_number' | 'no_match' | 'many' | 'empty' | 'already' | 'no_place'
+export type LandingWhy = 'no_number' | 'no_match' | 'many' | 'empty' | 'already' | 'no_place' | 'changed' | 'unconfirmed'
 
-const WHYS: readonly LandingWhy[] = ['no_number', 'no_match', 'many', 'empty', 'already', 'no_place']
+const WHYS: readonly LandingWhy[] = ['no_number', 'no_match', 'many', 'empty', 'already', 'no_place', 'changed', 'unconfirmed']
 
 export interface Landing {
   /** How many lines landed on the job's ledger. 0 when nothing did. */
@@ -42,12 +41,14 @@ export function landedWords(landing: Landing | null | undefined): string {
     const from = landing.order ? ` from order ${landing.order}` : ''
     return `${lines}${from} landed in Unsorted. Put the parts away from there.`
   }
+  if (landing.why === 'unconfirmed') return 'No open inventory update for this delivery. Check the job with the office.'
+  if (landing.why === 'changed') return 'The order changed. No parts were added. Ask the office to check the bill.'
   if (landing.why === 'already' && landing.order) return `Order ${landing.order} landed in Unsorted with an earlier load.`
   return ''
 }
 
 /** What the sheet says when the landing itself failed. The arrival is kept either way. */
-export const LANDING_FAILED = 'The arrival is kept. Its parts did not land in Unsorted.'
+export const LANDING_FAILED = 'Arrival saved. We could not confirm the inventory update.'
 
 /** Whether a press is one the sheet asks the database to land: an order's load, all of it here. */
 export function shouldLand(load: { source: 'wait' | 'order' }, answer: 'all' | 'short'): boolean {

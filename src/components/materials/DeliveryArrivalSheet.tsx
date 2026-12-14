@@ -50,8 +50,9 @@ import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import type { TicketScreensIo } from '../../lib/tickets/ticketScreensIo'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
-import { LANDING_FAILED, landedWords, shouldLand } from '../../lib/materials/deliveryLanding'
-import { loadJob } from '../../lib/materials/onSiteStore'
+import { startInventory } from '../../lib/materials/deliveryInventoryUpdate'
+import { DeliveryInventory } from './DeliveryInventory'
+import { shouldLand } from '../../lib/materials/deliveryLanding'
 import { tellOfficeOfShortLoad, toldOfficeWords } from '../../lib/materials/deliveryShortTold'
 import type { JobTold } from '../../lib/jobChanges/tellJob'
 import { supabase } from '../../lib/supabase'
@@ -59,11 +60,11 @@ import { supabase } from '../../lib/supabase'
 /** The longest the press waits for the phone's place. */
 export const ARRIVAL_FIX_WAIT_MS = 2500
 
-type Kept = { answer: ArrivalAnswer; arrivalId: string; hour: string; missing: string | null; ticket: 'none' | 'tied' | 'onPhone'; ticketError: string | null }
+type Kept = { inventory?: ReturnType<typeof startInventory>; answer: ArrivalAnswer; arrivalId: string; hour: string; missing: string | null; ticket: 'none' | 'tied' | 'onPhone'; ticketError: string | null }
 /** `asking`: the field for what is missing is open. `busy`: the answer being sent. */
-type LoadState = { asking: boolean; busy: ArrivalAnswer | null; words: string; error: string | null; kept: Kept | null; landed: string; landError: string | null; toldOffice: string }
+type LoadState = { asking: boolean; busy: ArrivalAnswer | null; words: string; error: string | null; kept: Kept | null; toldOffice: string }
 
-const START: LoadState = { asking: false, busy: null, words: '', error: null, kept: null, landed: '', landError: null, toldOffice: '' }
+const START: LoadState = { asking: false, busy: null, words: '', error: null, kept: null, toldOffice: '' }
 
 const body: CSSProperties = { overflowY: 'auto', minHeight: 0, padding: '0.5rem 1rem 1rem', display: 'grid', gap: '0.75rem' }
 const card: CSSProperties = { display: 'grid', gap: '0.5rem', padding: '0.75rem 0.85rem', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)' }
@@ -114,12 +115,7 @@ export interface DeliveryArrivalSheetProps {
 
 const tellOfficeOverSupabase = (arrivalId: string): Promise<JobTold | null> => tellOfficeOfShortLoad(supabase, arrivalId)
 
-/** The site ledger this phone holds for the job, read again without its loading state. */
-const readLedgerAgain = (jobId: string): void => {
-  void loadJob(jobId, { force: true, quiet: true })
-}
-
-export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onChanged, onClose, io = supabaseDeliveryArrivalIo, today = todayYmdInAppTz(), now = Date.now, askFix = requestMyFix, fixWaitMs = ARRIVAL_FIX_WAIT_MS, ticketIo, ticketCaptureIo, onLanded = readLedgerAgain, tellOffice = tellOfficeOverSupabase }: DeliveryArrivalSheetProps) {
+export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onChanged, onClose, io = supabaseDeliveryArrivalIo, today = todayYmdInAppTz(), now = Date.now, askFix = requestMyFix, fixWaitMs = ARRIVAL_FIX_WAIT_MS, ticketIo, ticketCaptureIo, onLanded, tellOffice = tellOfficeOverSupabase }: DeliveryArrivalSheetProps) {
   const [shown] = useState(() => [...loads])
   const [states, setStates] = useState<Record<string, LoadState>>({})
   const stateOf = (key: string): LoadState => states[key] ?? START
@@ -140,18 +136,6 @@ export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onC
     })
   }, [askFix])
 
-  // An order with all of it here: the database lands its parts in Unsorted where it can know what came. The arrival
-  // is kept before this runs, so a landing that fails says so under the kept words and undoes nothing.
-  const land = async (key: string, arrivalId: string) => {
-    try {
-      const landing = await io.land(arrivalId)
-      patch(key, { landed: landedWords(landing), landError: null })
-      if (landing && landing.landed > 0) onLanded(jobId)
-    } catch (e) {
-      patch(key, { landError: `${LANDING_FAILED} ${formatErrorMessage(e, '')}`.trim() })
-    }
-  }
-
   const press = async (load: JobLoad, answer: ArrivalAnswer) => {
     const before = stateOf(load.key)
     if (before.busy || before.kept) return
@@ -162,9 +146,9 @@ export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onC
       await Promise.race([fixSettled.current, new Promise<void>((done) => setTimeout(done, fixWaitMs))])
       const arrivalId = await io.arrive(arriveArgs({ jobId, load, answer, missing, fix: fix.current }))
       const hour = arrivalHour({ on: today, at: new Date(now()).toISOString(), answer, missing })
-      patch(load.key, { busy: null, asking: false, error: null, kept: { answer, arrivalId, hour, missing, ticket: 'none', ticketError: null } })
+      const inventory = shouldLand(load, answer) ? startInventory(io, arrivalId, jobId, onLanded) : undefined
+      patch(load.key, { busy: null, asking: false, error: null, kept: { inventory, answer, arrivalId, hour, missing, ticket: 'none', ticketError: null } })
       onChanged()
-      if (shouldLand(load, answer)) void land(load.key, arrivalId)
       // A short load: the office is told, once. Best effort, and the sheet adds the count when one comes back.
       if (answer === 'short') void tellOffice(arrivalId).then((told) => patch(load.key, { toldOffice: toldOfficeWords(told) }))
     } catch (e) {
@@ -216,15 +200,8 @@ export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onC
                       {s.toldOffice}
                     </div>
                   ) : null}
-                  {s.landed ? (
-                    <div style={under} role="status" data-testid="arrival-landed">
-                      {s.landed}
-                    </div>
-                  ) : null}
-                  {s.landError ? (
-                    <p role="alert" style={alertText} data-testid="arrival-land-error">
-                      {s.landError}
-                    </p>
+                  {s.kept.inventory ? (
+                    <DeliveryInventory key={s.kept.arrivalId} arrivalId={s.kept.arrivalId} jobId={jobId} io={io} first={s.kept.inventory} onLanded={onLanded} />
                   ) : null}
                   {s.kept.ticket === 'tied' ? (
                     <div style={under} role="status" data-testid="arrival-ticket-tied">

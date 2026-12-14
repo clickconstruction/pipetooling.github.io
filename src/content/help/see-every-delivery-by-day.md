@@ -93,6 +93,12 @@ A short load stays where it was on the list. The work it holds stays held until 
 
 An estimator who is not on the load's job cannot press. The sheet says so.
 
+## If parts did not show up
+
+A whole load from one matched order puts the parts in **Unsorted**. If you took it in and the update stopped, look above the list for the order and time. A retry can still show up the next day.
+
+Check the job first. If the parts already came in from the bill, leave them alone. Otherwise press **Retry inventory**. The app keeps the same arrival. [See how it matches an order](/help/say-a-delivery-came#when-the-parts-land-in-unsorted).
+
 ## Call the rep
 
 :::steps
@@ -145,5 +151,5 @@ Open [Materials, Deliveries](/materials?tab=deliveries) and look under **Needs a
 
 - No truck is followed on a map. The list knows the day the supplier gave.
 - You cannot take a press back on this page. Clear a schedule's delivery on its schedule. Clear the delivered day on the order log.
-- A load that came is not put on the site's ledger for you. The office lands it, as before.
+- A load with no clear match needs the office to add the parts from the bill.
 - A load does not hold a stage when its line's stage comes from the takeoff. That load is late only once its day has passed.

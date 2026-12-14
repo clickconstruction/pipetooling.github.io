@@ -49,6 +49,24 @@ const rowOf = (title: string) => screen.getAllByTestId('delivery-row').find((r) 
 afterEach(() => cleanup())
 
 describe('MaterialsDeliveriesTab', () => {
+  it('reopens a saved receipt across days without posting on read or recording another arrival', async () => {
+    const land = vi.fn(async () => ({ landed: 0, order: null, why: 'changed' as const }))
+    const pending = vi.fn(async () => [{ id: 'past-1', order: 'PO-18', jobId: 'job-cedar', jobName: 'Cedar', on: '2026-12-02', at: '2026-12-02T12:00:00Z' }])
+    const arrivalIo: DeliveryArrivalIo = { loads: vi.fn(), arrive: vi.fn(), setTicket: vi.fn(), pending, land }
+    mount({ read: vi.fn(async () => []) }, arrivalIo)
+    await screen.findByText(/Cedar · PO-18/)
+    cleanup()
+    mount({ read: vi.fn(async () => []) }, arrivalIo)
+    const retry = await screen.findByRole('button', { name: 'Retry inventory' })
+    expect(land).not.toHaveBeenCalled()
+    fireEvent.click(retry)
+    await screen.findByText(/The order changed/)
+    expect(land.mock.calls).toEqual([['past-1']])
+    expect(arrivalIo.arrive).not.toHaveBeenCalled()
+    expect(arrivalIo.setTicket).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Retry inventory' })).toBeNull()
+  })
+
   it('draws the sections in order, each with its count, and each load under its day', async () => {
     const io = mount()
     await screen.findByRole('heading', { name: /Needs a call/ })

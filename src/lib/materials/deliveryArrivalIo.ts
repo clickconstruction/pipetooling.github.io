@@ -4,12 +4,19 @@
  * here decides anything: `deliveryArrival.ts`, `deliveryLanding.ts` and the database do. The press is safe to send
  * again: the same press sent twice keeps one row, and the same landing sent twice lands once.
  */
+import { fetchAllRows } from '../supabasePaging'
 import { supabase } from '../supabase'
 import { checkSupabaseError, withSupabaseRetry } from '../../utils/errorHandling'
 import { jobLoadsFromRows, type ArriveArgs, type JobLoad } from './deliveryArrival'
 import { landingOf, type Landing } from './deliveryLanding'
 
+export type PendingInventory = { id: string; jobId: string; order: string; on: string; at: string; jobName: string | null }
+
 export interface DeliveryArrivalIo {
+  /** After an uncertain result, check for the committed receipt before proposing a second call. */
+  receipt?: (arrivalId: string) => Promise<Landing | null>
+  /** Only the recipient can retry. Finished orders are absent from the normal due-load feed. */
+  pending?: (userId: string, jobId?: string) => Promise<PendingInventory[]>
   /** The job's loads due today or overdue and not in. None for a person who may not take a delivery on the job. */
   loads: (jobId: string) => Promise<JobLoad[]>
   /** The press. It answers the arrival's id, and throws with the database's reason when it is refused. */
@@ -18,7 +25,7 @@ export interface DeliveryArrivalIo {
   setTicket: (arrivalId: string, ticketId: string) => Promise<void>
   /**
    * An order's parts into the job's Unsorted place, by the person who pressed (call 502-U1). The database lands them
-   * only where the load's typed number names exactly one Materials purchase order, and says why when it lands none.
+   * from one explicit pick, or without a pick from one exact name, and says why when nothing lands.
    */
   land: (arrivalId: string) => Promise<Landing | null>
 }
@@ -31,6 +38,39 @@ export async function fetchJobLoads(jobId: string): Promise<JobLoad[]> {
 
 export const supabaseDeliveryArrivalIo: DeliveryArrivalIo = {
   loads: fetchJobLoads,
+  receipt: async (arrivalId) => {
+    const read = await supabase.from('delivery_arrivals')
+      .select('landed_at, landed_lines, landed_order, pending_inventory')
+      .eq('id', arrivalId).maybeSingle()
+    checkSupabaseError(read, 'check the saved delivery')
+    const row: unknown = read.data
+    if (row && typeof row === 'object' && 'landed_at' in row && row.landed_at && 'landed_lines' in row && 'landed_order' in row) {
+      return landingOf({ landed: row.landed_lines, order: row.landed_order })
+    }
+    if (row && typeof row === 'object' && 'pending_inventory' in row && row.pending_inventory) return null
+    return { landed: 0, order: null, why: 'unconfirmed' }
+  },
+  pending: async (userId, jobId) => {
+    // Separate from today's loads. A failed post can survive midnight, a later shift, or a device change.
+    // Validate this migration's new marker at the boundary before offering any write.
+    const rows = await fetchAllRows<unknown>((from, to) => {
+      let query = supabase.from('delivery_arrivals')
+        .select('id, job_id, by_user, arrived_on, arrived_at, pending_inventory, landed_at, source, answer, job:jobs_ledger!delivery_arrivals_job_id_fkey(job_name)')
+        .eq('by_user', userId).eq('source', 'order').eq('answer', 'all')
+        .is('landed_at', null).not('pending_inventory', 'is', null)
+      if (jobId) query = query.eq('job_id', jobId)
+      return query.order('arrived_at').order('id').range(from, to)
+    }, 'read unfinished inventory updates')
+    return rows.flatMap((value) => {
+      if (!value || typeof value !== 'object') return []
+      const row = value as Record<string, unknown>
+      if (row.by_user !== userId || (jobId && row.job_id !== jobId) || row.source !== 'order' || row.answer !== 'all' || row.landed_at !== null) return []
+      const { id, job_id, pending_inventory, arrived_on, arrived_at, job } = row
+      if (typeof id !== 'string' || !id || typeof job_id !== 'string' || !job_id || typeof pending_inventory !== 'string' || !pending_inventory.trim() || typeof arrived_on !== 'string' || typeof arrived_at !== 'string') return []
+      const jobName = job && typeof job === 'object' && 'job_name' in job && typeof job.job_name === 'string' ? job.job_name : null
+      return [{ id, jobId: job_id, order: pending_inventory, on: arrived_on, at: arrived_at, jobName }]
+    })
+  },
   arrive: async (args) => {
     // A wait names no lines and an order no wait, and a press with no place sends none: the function's own defaults.
     const { p_wait_id, p_missing, p_lat, p_lng, p_accuracy_m, ...rest } = args

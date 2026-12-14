@@ -1,0 +1,39 @@
+import type { DeliveryArrivalIo } from './deliveryArrivalIo'
+import { LANDING_FAILED, landedWords, type Landing } from './deliveryLanding'
+import { loadJob } from './onSiteStore'
+import { formatErrorMessage } from '../../utils/errorHandling'
+
+export const inventoryChanged = new EventTarget()
+export const refresh = () => { inventoryChanged.dispatchEvent(new Event('refresh')) }
+
+export type Result = { message: string; retry: boolean; blocked?: boolean }
+
+/** Start on receipt, even if the sheet was closed during the arrival write. A lost reply may mean a committed post. */
+export async function postInventory(io: DeliveryArrivalIo, arrivalId: string, jobId: string, onLanded?: (jobId: string) => void): Promise<Result> {
+  let landing: Landing | null = null
+  let detail = ''
+  try {
+    landing = await io.land(arrivalId)
+  } catch (error) {
+    detail = formatErrorMessage(error, '')
+    if (error && typeof error === 'object' && 'code' in error && error.code === '42501') {
+      return { message: 'Only the person who took this delivery can update inventory while they still have access to this job. Ask the office for help.', retry: false, blocked: true }
+    }
+  }
+  if (!landing && io.receipt) {
+    // The connection may have dropped after commit. The original RPC is still safe if this read fails too.
+    landing = await io.receipt(arrivalId).catch(() => null)
+  }
+  if (!landing) return { message: [LANDING_FAILED, detail].filter(Boolean).join(' '), retry: true }
+  if (landing.why === 'no_place') return { message: 'Arrival saved. Ask the office to free the box name Unsorted, then retry.', retry: true }
+  if (landing.landed || landing.why === 'already') {
+    if (onLanded) onLanded(jobId)
+    else void loadJob(jobId, { force: true, quiet: true })
+  }
+  return { message: landedWords(landing), retry: false, blocked: landing.why === 'changed' || landing.why === 'unconfirmed' }
+}
+
+/** Refresh if the first attempt finished after the sheet closed. Nothing is persisted in this browser. */
+export function startInventory(io: DeliveryArrivalIo, arrivalId: string, jobId: string, onLanded?: (jobId: string) => void) {
+  return postInventory(io, arrivalId, jobId, onLanded).finally(refresh)
+}
