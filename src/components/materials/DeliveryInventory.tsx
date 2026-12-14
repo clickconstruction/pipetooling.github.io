@@ -15,10 +15,11 @@ type InventoryProps = {
   jobId: string
   onLanded?: (jobId: string) => void
   first?: Promise<Result>
+  onSettled?: () => void
 }
 
 /** Reopened rows never start a write by themselves. Only the button calls the inventory RPC, never the arrival RPC. */
-export function DeliveryInventory({ io, arrivalId, jobId, first, onLanded }: InventoryProps) {
+export function DeliveryInventory({ io, arrivalId, jobId, first, onLanded, onSettled }: InventoryProps) {
   const [result, setResult] = useState<Result | null>(first ? null : { message: 'Arrival saved. Inventory update pending.', retry: true })
   const running = useRef(false)
   useEffect(() => {
@@ -31,6 +32,7 @@ export function DeliveryInventory({ io, arrivalId, jobId, first, onLanded }: Inv
     setResult(null)
     const next = await postInventory(io, arrivalId, jobId, onLanded, true)
     if (first) refresh()
+    onSettled?.()
     setResult(next.message ? next : { message: 'No parts added. The office can check the bill.', retry: false })
     running.current = false
   }
@@ -47,7 +49,7 @@ export function DeliveryInventory({ io, arrivalId, jobId, first, onLanded }: Inv
   )
 }
 
-export function DeliveryRecovery({ userId, jobId, io }: { userId: string; jobId?: string; io?: DeliveryArrivalIo }) {
+export function DeliveryRecovery({ userId, jobId, io, onSettled }: { onSettled?: () => void; userId: string; jobId?: string; io?: DeliveryArrivalIo }) {
   const [rows, setRows] = useState<PendingInventory[]>([])
   const [failed, setFailed] = useState(false)
   const [version, bump] = useState(0)
@@ -73,7 +75,7 @@ export function DeliveryRecovery({ userId, jobId, io }: { userId: string; jobId?
       {rows.map((row) => (
         <div key={row.id} style={note}>
           <strong>{[row.jobName, row.order, shortDate(row.on), arrivalHour({ on: row.on, at: row.at, answer: 'all', missing: null })].filter(Boolean).join(' · ')}</strong>
-          <DeliveryInventory io={io} arrivalId={row.id} jobId={row.jobId} />
+          <DeliveryInventory onSettled={onSettled} io={io} arrivalId={row.id} jobId={row.jobId} />
         </div>
       ))}
     </section>

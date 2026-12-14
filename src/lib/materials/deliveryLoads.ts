@@ -4,8 +4,8 @@
  *
  *   * **A delivery wait on a GC project's schedule** (`waitLoads`). The bars it holds are named as the Schedule
  *     window names them: a bar's own label, else its trade and its line. The job is the project's billing job.
- *   * **An ordered line of a job's procurement log** (`orderLoads`, Submittals → Procure). One load is one purchase
- *     order's lines due the same day. A line with no purchase order number is a load of its own.
+ *   * **An ordered line of a job's procurement log** (`orderLoads`, Submittals → Procure). A load groups one bid's
+ *     supplier reference and due day. Each unnumbered line stands alone, even when the same order is picked.
  *   * **The rep** (`withReps`): the supply house whose name the load carries, then that job's account rep, else the
  *     house's default contact. A load whose house is not found, or whose rep has no phone, carries no rep.
  *
@@ -100,7 +100,7 @@ export function waitLoads(rows: WaitLoadRows): DeliveryLoad[] {
 
 // ---------- Source 2: the ordered lines of the procurement log ----------
 
-export type OrderLineLite = Pick<Tables<'bid_procurement_items'>, 'id' | 'bid_id' | 'label' | 'tag' | 'part_key' | 'po_ref' | 'stage' | 'ordered_on' | 'expected_on' | 'delivered_on' | 'sort_order' | 'created_at'>
+export type OrderLineLite = Pick<Tables<'bid_procurement_items'>, 'id' | 'bid_id' | 'label' | 'tag' | 'part_key' | 'po_ref' | 'stage' | 'ordered_on' | 'expected_on' | 'delivered_on' | 'sort_order' | 'created_at'> & { purchase_order_id?: string | null }
 export type OrderJobLite = Pick<Tables<'jobs_ledger'>, 'id' | 'bid_id' | 'hcp_number' | 'click_number' | 'job_name' | 'created_at'>
 export type SubmittalRevLite = Pick<Tables<'bid_submittals'>, 'id' | 'bid_id' | 'rev_number'>
 export type SubmittalItemLite = Pick<

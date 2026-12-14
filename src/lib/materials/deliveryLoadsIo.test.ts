@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 type Row = Record<string, unknown>
 type Call = { table: string; op: 'select' | 'update'; patch?: Row; filters: Array<[string, ...unknown[]]> }
 
-const db = vi.hoisted(() => ({ tables: {} as Record<string, Array<Record<string, unknown>>>, updated: {} as Record<string, Array<Record<string, unknown>>>, calls: [] as Call[] }))
+const db = vi.hoisted(() => ({ failNames: false, tables: {} as Record<string, Array<Record<string, unknown>>>, updated: {} as Record<string, Array<Record<string, unknown>>>, calls: [] as Call[] }))
 
 vi.mock('../supabase', () => {
   /** A query that answers like PostgREST for what the reader uses: `eq`, `in`, the order, a page, and an update's rows. */
@@ -22,6 +22,7 @@ vi.mock('../supabase', () => {
     }
     const answer = () => {
       if (call.op === 'update') return { data: db.updated[table] ?? [], error: null, status: 200 }
+      if (table === 'purchase_orders' && db.failNames) return { data: null, error: { code: '42501', message: 'Not allowed' }, status: 403 }
       let rows = db.tables[table] ?? []
       for (const [name, column, value] of call.filters) {
         if (name === 'eq') rows = rows.filter((r) => r[column as string] === value)
@@ -61,6 +62,7 @@ const tablesRead = () => db.calls.filter((c) => c.op === 'select').map((c) => c.
 const filterOf = (table: string, name: string) => db.calls.find((c) => c.table === table)?.filters.find((f) => f[0] === name)
 
 beforeEach(() => {
+  db.failNames = false
   db.tables = {}
   db.updated = {}
   db.calls = []
@@ -134,6 +136,7 @@ describe('the read', () => {
         jobId: 'job-tam',
         projectId: null,
         lineIds: ['l1'],
+        orderInfo: { label: 'Supplier ref PO-118', conflict: false },
         from: 'Pecan Supply Co',
         orderedOn: '2026-12-03',
         expectedOn: '2026-12-10',
@@ -186,5 +189,92 @@ describe('Set the day', () => {
   it('a load with nothing to write to sends nothing', async () => {
     await expect(io.setDay({ ...waitLoad, projectId: null }, '2026-12-11')).rejects.toThrow(DELIVERY_NO_WRITE)
     expect(db.calls).toEqual([])
+  })
+})
+
+describe('Deliveries · order and receipt evidence (#502)', () => {
+  const item = (id: string, pick: string | null = 'north', ref = '88', day: string | null = TODAY) => ({
+    id, bid_id: 'bid', tag: null, label: 'Elbow ' + id, part_key: null, stage: null, ordered_on: '2026-12-01', expected_on: day,
+    sort_order: 0, created_at: TODAY, delivered_on: null, po_ref: ref, purchase_order_id: pick,
+  })
+  beforeEach(() => {
+    db.tables = {
+      purchase_orders: [{ id: 'north', name: 'Copper run' }, { id: 'south', name: 'Garden' }],
+      jobs_ledger: [{ id: 'job', bid_id: 'bid', job_name: 'North', created_at: TODAY }],
+    }
+  })
+
+  it('groups as before, names the selected order and supplier number, and detects conflicting picks by id', async () => {
+    db.tables.bid_procurement_items = [item('a'), item('b', null), item('c', 'north', '89'), item('d', 'south', '89'), item('e', null, '')]
+    const rows = await io.read(TODAY)
+    expect(rows.map(r => r.lineIds)).toEqual([['a', 'b'], ['c', 'd'], ['e']])
+    expect(rows[0]?.orderInfo?.label).toBe('Linked order · Copper run · Supplier ref 88')
+    expect(rows[1]?.orderInfo?.conflict).toBe(true)
+    expect(rows[1]?.orderInfo?.label).toBe('Supplier ref 89 · Different orders linked. Check Procure.')
+    expect(rows[2]?.orderInfo?.label).toBe('No linked order or supplier number')
+    expect(db.calls.filter(c => c.table === 'purchase_orders')).toHaveLength(1)
+    expect(filterOf('purchase_orders', 'in')).toEqual(['in', 'id', ['north', 'south']])
+  })
+
+  it('keeps loads visible on a hidden order or failed lookup without guessing a name or exposing the id', async () => {
+    db.tables.bid_procurement_items = [item('a', 'hidden-id', 'Garden')]
+    const [hidden] = await io.read(TODAY)
+    expect(hidden?.orderInfo?.label).toBe('Linked order unavailable · Supplier ref Garden')
+    expect(JSON.stringify(hidden)).not.toContain('hidden-id')
+    db.failNames = true
+    expect((await io.read(TODAY))[0]?.orderInfo?.label).toMatch(/Could not read the linked order/)
+  })
+
+  it('skips the names on the Dashboard and pages the target IDs on the tab', async () => {
+    db.tables.bid_procurement_items = Array.from({ length: 151 }, (_, i) => item('l' + i, 'p' + i, ''))
+    expect((await io.read(TODAY, false))[0]?.orderInfo).toBeUndefined()
+    expect(tablesRead()).not.toContain('purchase_orders')
+    expect(await io.read(TODAY)).toHaveLength(151)
+    expect(db.calls.filter(c => c.table === 'purchase_orders')).toHaveLength(2)
+  })
+
+  const receipt = {
+    id: 'r1', job_id: 'job', source: 'order', line_ids: ['a'], answer: 'all', by_name: 'Lee', arrived_on: TODAY,
+    arrived_at: TODAY + 'T12:00:00Z', landed_at: TODAY + 'T12:01:00Z', landed_order_id: 'north',
+  }
+
+  it('distinguishes the full order posted for one receipt from other loads of the same job, including blank references', async () => {
+    db.tables.bid_procurement_items = [{ ...item('a'), delivered_on: TODAY }, item('b', 'north', '88', '2026-12-12'), item('c', 'north', ''), item('d', 'north', '')]
+    db.tables.delivery_arrivals = [receipt]
+    const rows = await io.read(TODAY)
+    expect(rows.map(l => l.lineIds)).toEqual([['a'], ['b'], ['c'], ['d']])
+    expect(rows[0]?.inventoryNote).toMatch(/This receipt posted the whole order/)
+    for (const r of rows.slice(1)) {
+      expect(r.inventoryNote).toBe('This order already posted to this job.')
+      expect(r.arrival).toBeNull()
+    }
+  })
+
+  it('never treats a manual date, partial overlap, another job or repeat receipts as proof for a load', async () => {
+    db.tables.bid_procurement_items = [{ ...item('a', null), delivered_on: TODAY }]
+    for (const attempts of [[], [{ ...receipt, line_ids: ['a', 'b'] }], [{ ...receipt, job_id: 'other' }], [receipt, { ...receipt, id: 'r2' }]]) {
+      db.tables.delivery_arrivals = attempts
+      expect((await io.read(TODAY))[0]?.inventoryNote).toMatch(/unconfirmed/)
+    }
+    db.tables.delivery_arrivals = [receipt]
+    const [typed] = await io.read(TODAY)
+    expect(typed?.orderInfo?.label).toBe('Supplier ref 88')
+    expect(typed?.inventoryNote).toMatch(/This receipt posted/)
+  })
+
+  it('uses the saved pending marker without displaying its private label, and keeps a later changed pick separate', async () => {
+    db.tables.bid_procurement_items = [{ ...item('a', 'south'), delivered_on: TODAY }]
+    db.tables.delivery_arrivals = [{ ...receipt, landed_at: null, landed_order_id: null, pending_inventory: 'Private order' }]
+    const [pending] = await io.read(TODAY)
+    expect(pending?.inventoryNote).toMatch(/pending/)
+    expect(JSON.stringify(pending)).not.toContain('Private order')
+    db.tables.delivery_arrivals = [receipt]
+    expect((await io.read(TODAY))[0]?.inventoryNote).toMatch(/different order/)
+    db.tables.bid_procurement_items = [item('c')]
+    db.tables.delivery_arrivals = [{ ...receipt, job_id: 'other' }]
+    db.tables.jobs_ledger!.push({ id: 'other', bid_id: 'other-bid', job_name: 'Annex', created_at: TODAY })
+    db.tables.bid_procurement_items.push({ ...item('d', null), bid_id: 'other-bid' })
+    expect((await io.read(TODAY)).find(r => r.jobId === 'job')?.inventoryNote).toBeUndefined()
+    expect(db.calls.every(c => c.op === 'select')).toBe(true)
   })
 })
