@@ -7,9 +7,9 @@ order: 86
 ---
 **Sheet** on **Bids → Takeoffs** keeps the sheet you know. It adds a rail that explains what Pricing is about to work from.
 
-The first time you open a bid on this device, a box appears. It asks **How do you want to cost this takeoff?** Click {{button:outline|Sheet}} or press **2** and it opens. Your pick is remembered, so the box does not come back. From then on bids open straight in the view you chose.
+The first time you open a takeoff in this browser, a box appears. It asks **How do you want to cost this takeoff?** Click {{button:outline|Sheet}} or press **2** and it opens. After you choose, the box stays out of the way.
 
-The {{chip:blue|Sheet}} pill switches any time. It sits at the right end of the title row, beside **Print**. {{chip:gray|One at a time}} is the guided pass. The classic Old tab retired in September 2026.
+Look for **Switch view** beside **Print**. Choose **Sheet** for the whole takeoff or **One at a time** for the guided pass. The blue button shows your current view. You keep your costs and your place. This browser remembers the last view you chose for the next bid. The classic Old tab retired in September 2026.
 
 ## The sheet
 
@@ -67,4 +67,4 @@ Parts are **priced again at today's lowest catalog price**. The earlier bid's ha
 
 {{button:outline|One at a time}} in the strip switches to the guided pass. It opens on the fixture you were on. That is the last row you clicked or edited. If you touched nothing, it is the row at the top of your screen.
 
-Its **Sheet view** button brings you back here. The sheet scrolls to that fixture and flashes the row. The pills beside **Print** hop the same way.
+Its **Sheet view** button brings you back here. The sheet scrolls to that fixture and flashes the row. The buttons under **Switch view** beside **Print** work the same way.
