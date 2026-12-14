@@ -49,9 +49,10 @@ Blue means working and amber needs your attention.
 Green means done and gray means the step is still ahead.
 A count can finish while the last three bars stay gray.
 
-The timer shows Astra’s latest turn when recorded.
-Waiting in line and waiting for your answer do not count.
-After you answer, the timer restarts at pickup.
+While Astra works, the timer shows the current turn.
+After you answer, that timer restarts at pickup.
+A finished draft shows **elapsed** time beside the bars.
+It includes time in line and time waiting for answers.
 Open the status for exact times.
 
 ## Compare fixtures in Counts
@@ -61,7 +62,13 @@ Keep working while you wait.
 Choose **Review in Counts** on the robot sheet to return to your worksheet.
 
 Check differences first.
-Open the PDF page and read the source.
+Press a PDF reference in the draft or in Counts to preview the sheet.
+Choose a room or detail to find its label.
+If the label is unclear, check the whole page.
+Choose **Fit** to zoom back out.
+Close the preview to return to your count.
+If the file has changed, check the plan set before using the draft.
+Open **Assumptions and exclusions** for scope notes.
 Keep your number or use the suggested quantity.
 Check for another name before adding a new fixture.
 Confirm a match or skip a new fixture to leave your worksheet alone.

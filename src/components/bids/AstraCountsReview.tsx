@@ -7,6 +7,7 @@ import type { AstraBid, AstraLine } from '../../lib/bids/astraBid'
 import { compareCounts } from '../../lib/bids/astraCounts'
 import { AstraSurfaceContext, type AstraSurface } from './AstraSurface'
 import { AstraVisibility } from './AstraVisibility'
+import { AstraSource } from './AstraSource'
 import { AstraBidPanel } from './AstraBidPanel'
 import './AstraCountsReview.css'
 
@@ -65,6 +66,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   const [folded, fold] = useState(false)
   const { snapshot, busy, problem, run } = useAstraCounts(bid, event, version, reload)
   useEffect(() => { void run() }, [run, rows, status])
+  const digest = status.result?.kind === 'draft' ? status.result.planDigest : null
   const ready = snapshot?.outcome === 'ready' && Array.isArray(snapshot.lines) && snapshot.lines.length === lines.length
   const items = ready ? compareCounts(lines, snapshot.lines, rows) : []
   const different = items.filter(i => i.group === 'difference').length
@@ -87,7 +89,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
         ? 'Open the selected, unlocked base version for this draft.' : snapshot
           ? 'The draft changed. Open the full draft to check its fixtures.' : 'Checking the worksheet…'}</div>}
       {items.map(({ line, slot, index, warning, group, reload: outOfSync }) => {
-        const page = openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
+        const page = digest ? <AstraSource bid={bid} line={line} digest={digest} /> : openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
           PDF page {line.page} <ArrowUpRight size={14} /></button> : 'PDF page ' + line.page
         const keep = () => void run('keep', index, slot.stamp)
         if (group === 'done') return <div className="ac-band" key={index}>
@@ -101,7 +103,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
           <div className="ac-info">
             <div className="ac-flex">{group === 'match' && <Check size={16} />}<b>{line.name}</b>
               {group === 'match' && <span>Both counted {line.count}</span>}</div>
-            <div className="ac-flex ac-source">{page}<span>{line.source}</span></div>
+            <div className="ac-flex ac-source">{page}{!digest && <span>{line.source}</span>}</div>
             {(warning || slot.changed) && <div className="ac-alert">{warning || 'Edited since the request. Your latest value is shown.'}</div>}
           </div>
           {warning ? <div className="ac-flex"><b>Suggested {line.count}</b>

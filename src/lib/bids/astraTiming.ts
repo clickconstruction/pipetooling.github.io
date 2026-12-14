@@ -18,17 +18,20 @@ export function elapsedTime(start: number, end: number) {
   return Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '')
 }
 
-// Pickup resets when the estimator answers. This is the latest turn only.
-// A heartbeat, time in the queue or a later approval cannot stand in for a missing timestamp.
+// A completed draft spans the entire request, including queue and answer time.
+// Live work and older servers report the current turn. Never time a draft from a heartbeat.
 export function astraTiming(row: AstraRow, asOf: string) {
   const running = row.state === 'running'
   if (!running && row.state !== 'review' && row.state !== 'approved') return null
-  const start = Date.parse(row.pickupAt ?? '')
-  const end = Date.parse(running ? asOf : row.completedAt ?? '')
+  const total = !running && !!row.requestedAt
+  const start = Date.parse((total ? row.requestedAt : row.pickupAt) ?? '')
+  const legacy = total && !row.pickupAt && row.state === 'review' ? row.legacyDraftAt : null
+  const end = Date.parse(running ? asOf : row.completedAt ?? legacy ?? '')
   const elapsed = elapsedTime(start, end)
   if (!elapsed) return null
   const day = date.format(start)
   const finish = running ? '' : ' – ' + (day === date.format(end) ? '' : date.format(end) + ' ') + clock.format(end)
-  const hint = (running ? 'Started ' : 'Latest turn · ') + day + ' ' + clock.format(start) + finish + ' CT'
-  return { elapsed, hint }
+  const label = running ? 'Started ' : total ? 'Request to draft · ' : 'Latest turn · '
+  const hint = label + day + ' ' + clock.format(start) + finish + ' CT'
+  return { elapsed: total ? elapsed + ' elapsed' : elapsed, hint }
 }

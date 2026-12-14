@@ -18,7 +18,7 @@ export type AstraBid = {
   state: 'ready' | 'queued' | 'running' | 'waiting' | 'review' | 'held' | 'stale' | 'reassigned' | 'approved' | 'cancelled'
   step?: string
   result?: { kind: 'question'; question: string } | {
-    kind: 'draft'; lines: AstraLine[]; assumptions: string; exclusions: string; uncertainty: string
+    kind: 'draft'; planDigest?: string | null; lines: AstraLine[]; assumptions: string; exclusions: string; uncertainty: string
   } | null
 }
 

@@ -23,6 +23,20 @@
   width: 11rem;
   max-width: 100%;
 }
+[data-robot-meter] {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  width: 100%;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+[data-robot-meter] [data-robot-bar] {
+  flex: 1;
+  min-width: 3rem;
+  margin-top: 0;
+}
 [data-robot-open]:is(:hover, :focus-visible) {
   outline: 2px solid var(--text-violet-700);
   outline-offset: 2px;

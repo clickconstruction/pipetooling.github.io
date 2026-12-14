@@ -1996,6 +1996,8 @@ A tech reads only their own row;
 ### Astra review in Counts (v2.9746)
 
 Only the assigned active human with write access and an eligible open Astra draft can compare or choose a quantity.
+The plan fingerprint travels only with a visible draft.
+Opening a citation uses the existing plan access check and grants no worksheet or approval rights.
 The eligible roles are dev, master technician, assistant, controller and estimator.
 The server checks the current draft event, bid ownership, plan revision, selected version and worksheet fingerprint.
 The private request snapshot and log have no client table access.

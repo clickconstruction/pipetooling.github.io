@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Maximize, Minus, Plus, X } from 'lucide-react'
+import type { PDFDocumentLoadingTask } from 'pdfjs-dist'
+import { supabase } from '../../lib/supabase'
+import { getPdfLoadingTask } from '../../lib/pdfjsDocument'
+import { findSourceLabel, linkedReferences, matchesPlan, sourceReferences, type EvidenceLine, type PageLabel, type SourceTarget } from '../../lib/bids/astraSource'
+
+type Props = {
+  bid: string
+  line: EvidenceLine
+  digest: string
+  target: SourceTarget | null
+  close: () => void
+}
+type Drawing = { width: number; height: number; labels: PageLabel[] }
+
+export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [retry, setRetry] = useState(0)
+  const [problem, setProblem] = useState('')
+  const [drawing, setDrawing] = useState<Drawing | null>(null)
+  const [focus, setFocus] = useState(target)
+  const [zoom, setZoom] = useState(1)
+  const { heading, targets } = sourceReferences(line.source)
+  const hit = drawing && focus && findSourceLabel(drawing.labels, focus)
+  const page = line.page
+
+  useEffect(() => {
+    const modal = dialog.current!
+    const previous = document.activeElement
+    modal.showModal()
+    return () => {
+      modal.close()
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    let task: PDFDocumentLoadingTask | undefined
+    const load = async () => {
+      const { data, error, response } = await supabase.functions.invoke('plan-fetch', { body: { bid }, signal })
+      if (signal.aborted) return
+      if (error || !(data instanceof Blob)) throw new Error('plan')
+      const partial = response?.headers?.has('X-Plan-Note') || Number(response?.headers?.get('X-Plan-Parts') ?? 1) !== 1
+      const bytes = !partial && data.size <= 12 * 1024 * 1024 && await data.arrayBuffer()
+      if (!bytes || !await matchesPlan(bytes, digest)) {
+        if (!signal.aborted) setProblem('The current PDF does not match this draft. Check the plan set before using these counts.')
+        return
+      }
+      if (signal.aborted) return
+      const loading = await getPdfLoadingTask(bytes)
+      if (signal.aborted) { await loading.destroy(); return }
+      task = loading
+      const doc = await task.promise
+      if (!Number.isInteger(page) || page < 1 || page > doc.numPages) {
+        if (!signal.aborted) setProblem('This page is missing from the plan. Check the source before using this count.')
+        return
+      }
+      const sheet = await doc.getPage(page)
+      const original = sheet.getViewport({ scale: 1 })
+      const scale = Math.min(4, 3900 / Math.max(original.width, original.height))
+      const viewport = sheet.getViewport({ scale })
+      const el = canvas.current
+      if (!el || signal.aborted) return
+      const ctx = el.getContext('2d')
+      if (!ctx) throw new Error('canvas')
+      el.width = Math.ceil(viewport.width)
+      el.height = Math.ceil(viewport.height)
+      await sheet.render({ canvasContext: ctx, canvas: el, viewport }).promise
+      // A scanned page or broken text layer is still a useful drawing.
+      const text = await sheet.getTextContent().catch(() => null)
+      if (signal.aborted) return
+      const labels: PageLabel[] = []
+      for (const item of text?.items ?? []) {
+        if (!('str' in item) || !item.str.trim() || original.rotation !== 0) continue
+        const [a, b, c, d, x, y] = item.transform
+        if (b || c || a <= 0 || d <= 0) continue
+        const [left, baseline] = original.convertToViewportPoint(x, y)
+        labels.push({ text: item.str, x: left, y: baseline - item.height, width: item.width, height: item.height * 1.3 })
+      }
+      setDrawing({ width: original.width, height: original.height, labels })
+    }
+    void load().catch(() => {
+      if (!signal.aborted) setProblem('Could not open this bid’s PDF. Check plan access and try again.')
+    })
+    return () => { controller.abort(); void task?.destroy() }
+  }, [bid, digest, page, retry])
+
+  const left = hit && drawing ? hit.x / drawing.width : 0
+  const top = hit && drawing ? hit.y / drawing.height : 0
+  const width = hit && drawing ? hit.width / drawing.width : 0
+  const height = hit && drawing ? hit.height / drawing.height : 0
+  // Zoom a room into view with space above its label for the plan symbols.
+  const factor = Math.min(6, Math.max(1, zoom * (hit && focus?.kind === 'room' ? 2.3 : 1)))
+  useEffect(() => {
+    const box = frame.current
+    if (!box || !drawing) return
+    const center = () => {
+      box.scrollLeft = hit ? (left + width / 2) * box.scrollWidth - box.clientWidth / 2 : (box.scrollWidth - box.clientWidth) / 2
+      box.scrollTop = hit ? top * box.scrollHeight - box.clientHeight * (focus?.kind === 'room' ? 0.72 : 0.22) : 0
+    }
+    center()
+    const resize = new ResizeObserver(center)
+    resize.observe(box)
+    return () => resize.disconnect()
+  }, [drawing, factor, focus, left, top, width, hit])
+
+  const select = (item: SourceTarget | null) => { setFocus(item); setZoom(1) }
+  return createPortal(
+    <dialog className="astra-preview" ref={dialog} aria-label={'Plan preview · ' + line.name}
+      onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) close() }}
+      onKeyDown={e => e.stopPropagation()} onCancel={e => { e.preventDefault(); close() }}>
+      <div className="ap-layout">
+        <div className="ap-title">
+          <div><b>{line.count}{line.unit ? ' ' + line.unit : ''} × {line.name}</b>
+            <div className="ap-muted">PDF page {page}{heading && ' · ' + heading}</div></div>
+          <button type="button" onClick={close} aria-label="Close plan preview"><X size={18} /></button>
+        </div>
+        {drawing && <div className="ap-controls">
+          <button type="button" aria-label="Fit page" title="Fit page" onClick={() => select(null)}><Maximize size={15} /> Fit</button>
+          <button type="button" aria-label="Zoom out" disabled={factor <= 1} onClick={() => setZoom(zoom / 1.5)}><Minus size={16} /></button>
+          <button type="button" aria-label="Zoom in" disabled={factor >= 6} onClick={() => setZoom(zoom * 1.5)}><Plus size={16} /></button>
+          {targets.map(t => <button type="button" key={t.label} aria-pressed={focus?.label === t.label}
+            onClick={() => select(t)}>{t.label}</button>)}
+        </div>}
+        {problem ? <div role="alert" className="ap-status">{problem}
+          <button type="button" onClick={() => { setProblem(''); setRetry(r => r + 1) }}>Try again</button>
+        </div> : !drawing ? <div role="status" className="ap-status">Opening PDF page {page}…</div> : null}
+        {drawing && focus && !hit && <div role="status" className="ap-muted ap-note">Page {page} · No unique label for {focus.label}. Check the sheet.</div>}
+        <div ref={frame} className="ap-frame" hidden={!drawing} tabIndex={0} role="region" aria-label="Plan sheet">
+          <div style={{ position: 'relative', width: factor * 100 + '%' }}>
+            <canvas ref={canvas} aria-label={'PDF page ' + page} />
+            {hit && <span className="ap-marker" aria-hidden="true" style={{
+              left: left * 100 + '%', top: top * 100 + '%', width: width * 100 + '%', height: height * 100 + '%',
+            }} />}
+          </div>
+        </div>
+        <div className="ap-caption">
+          {linkedReferences(line.source).map(({ part, target: t }, i) => t ?
+            <button type="button" className="ap-reference" key={i} onClick={() => select(t)}>{part}</button> : part)}
+        </div>
+      </div>
+    </dialog>, document.body)
+}

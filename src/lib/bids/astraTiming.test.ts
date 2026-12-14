@@ -41,6 +41,17 @@ describe('Astra bid status', () => {
     }
     expect(summary({ state: 'stale' }).bar).toBeNull()
   })
+  it('times the whole request including the wait for answers, even on the original pilot', () => {
+    const requestedAt = '2026-12-14T08:34:35.112Z'
+    const legacyDraftAt = '2026-12-14T08:36:20.594Z'
+    const legacy = { requestedAt, pickupAt: null, completedAt: null, legacyDraftAt }
+    expect(summary(legacy).line).toBe('1m 45s elapsed')
+    expect(summary(legacy).timeHint).toContain('Request to draft')
+    expect(summary({ ...legacy, state: 'approved' }).line).toBe('')
+    expect(summary({ ...legacy, state: 'held' }).line).toBe('')
+    expect(summary({ ...legacy, legacyDraftAt: null }).line).toBe('')
+    expect(summary({ requestedAt, pickupAt: '2026-12-14T08:36:03Z', completedAt: legacyDraftAt, state: 'approved' }).line).toBe('1m 45s elapsed')
+  })
   it('keeps short and long intervals legible', () => {
     expect(elapsedTime(0, 800)).toBe('<1s')
     expect(elapsedTime(0, 60000)).toBe('1m')

@@ -442,15 +442,20 @@ The ten workflow steps still expand in place.
 
 The five bars track plans, counts, takeoff, pricing and the final number.
 A question pauses Counts and a draft awaits review in amber.
-The latest turn runs from pickup to the current fleet snapshot or recorded completion.
-An answer starts a fresh timed turn at pickup.
+The running timer starts when the worker picks up the current turn.
+A finished draft shows elapsed time from the initial request until the draft is ready, including the queue and answers.
+An early draft with no worker timestamps uses the review transition only while still in review.
 The compact summary omits missing times and keeps the approval warning on the draft.
 The status sheet gives the recorded times in Central time.
 
 ### Review Astra in Counts (v2.9746)
 
 An assigned estimator can request a count, answer a question and compare the returned fixtures above the sheet.
-Check the PDF citation before choosing a quantity.
+Select the PDF citation, room or detail in the draft or Counts to preview the verified sheet.
+The preview checks the PDF digest, uses the saved page number and marks only a unique matching text label.
+A missing or ambiguous label leaves the full page available to inspect.
+A changed or partial PDF blocks the preview.
+Check the sheet before choosing a quantity.
 Each choice applies to one fixture and the selected base version.
 Keep, skip and confirm do not edit Counts.
 Undo checks for later edits and for work linked to a new row.

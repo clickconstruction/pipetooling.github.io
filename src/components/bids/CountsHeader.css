@@ -73,6 +73,11 @@
   min-height: 36px;
 }
 .counts-head-actions #counts-import-tooling:disabled { cursor: wait; opacity: 0.7; }
+.counts-head-actions [data-robot-meter] [data-robot-bar] {
+  min-width: min(5.25rem, 32%);
+}
+.counts-head-actions [data-robot-meter] { justify-content: center; width: 12rem; margin: 0 auto; }
+.counts-head-actions [data-robot-open]:has([data-robot-meter]) { align-items: center; }
 @container (max-width: 39rem) {
   .counts-head-title { grid-template-columns: minmax(0, 1fr) auto; }
   .counts-head-title h2 { font-size: 1.1rem; }
