@@ -1,8 +1,8 @@
-# Astra manual rounds
+# Astra rounds
 
-Assigned estimators can explicitly request an eligible unsent plumbing bid set to Beside me. The checker picks up explicit requests and answers only. With scheduling off, run a manual round for each turn. Keep the first attended check synthetic.
+Assigned estimators can explicitly request an eligible unsent plumbing bid set to Beside me. A dev can enable Automatic Astra pickup on the Bid Board. After explicit requests and replies, the next idle check takes one eligible bid, including an unassigned bid. Turning it off leaves the current turn and requested work alone. A new seat starts with pickup off. With scheduling off, run a manual round for each turn. Keep the first attended check synthetic.
 
-The checker starts **one** Codex CLI turn for an explicit request or answer. It never controls an existing personal desktop chat. Once installed, it checks every 60 seconds while the operator is logged in and the Mac is awake. Each idle tick makes one HTTPS request to twin-mcp and launches no model. One busy turn occupies the worker. A question releases it. An answered bid moves to the front without interrupting the current turn. The latest answer goes first. Fresh requests keep their arrival order.
+The checker starts **one** Codex CLI turn for each claimed bid or reply. It never controls an existing personal desktop chat. Once installed, it checks every 60 seconds while the operator is logged in and the Mac is awake. Each idle tick makes one HTTPS request to twin-mcp and launches no model. One busy turn occupies the worker. A question releases it. An answered bid moves to the front without interrupting the current turn. The latest answer goes first. Fresh requests keep their arrival order.
 
 ## Try it offline
 
@@ -18,7 +18,7 @@ The Python tests stub Codex and the network. A real Poppler test uses a generate
 
 ## Operator setup after approval
 
-1. Verify the organization permits this use of the intended ChatGPT account, including unattended execution, usage limits and data handling. Use a dedicated macOS login on a protected rounds Mac, no shared account credentials, no unrelated tools or managed connectors. Confirm the intended workspace and Astra High access interactively. Install Python 3.10+, Poppler and Codex CLI. Check `codex login status` under the background user. The checker expects a ChatGPT login, strips provider environment variables and refuses to fall back to API billing. See [non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode) and [authentication](https://learn.chatgpt.com/docs/auth). A status check cannot establish plan eligibility or remaining usage.
+1. Verify the organization permits this use of the intended ChatGPT account, including unattended execution, usage limits and data handling. Use a dedicated macOS login on a protected rounds Mac, no shared account credentials, no unrelated tools or managed connectors. Confirm the intended workspace and Astra Extra High access interactively. Install Python 3.10+, Poppler and Codex CLI. Check `codex login status` under the background user. The checker expects a ChatGPT login, strips provider environment variables and refuses to fall back to API billing. See [non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode) and [authentication](https://learn.chatgpt.com/docs/auth). A status check cannot establish plan eligibility or remaining usage.
 2. After merge, follow the repo's `supabase db push` process, then deploy **twin-login, drive-intake, plan-fetch and twin-mcp** and the client. Confirm all four versions before provisioning. Keep ordinary robots on separate twins. Under **Settings → Digital twins**, choose an unused estimator twin with no open work or other keys. Choose **Issue key → Issue Astra test key**. This reserves the single test seat. Never paste the key in chat, a connector, a plist or a shell command.
 3. Copy the reviewed worker to a stable private location. Run the following as the intended background user. The configure prompt accepts a hidden paste and refuses to replace an existing key. Clear the clipboard afterward.
 

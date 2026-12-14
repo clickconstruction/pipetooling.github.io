@@ -4784,6 +4784,8 @@ both read-only appliers and the twin write fence run.
 
 ### Robot rounds (v2.5733, punch list #142)
 
+Only active human dev writers see the pickup switch or can call set_astra_pickup successfully. The server checks the Console’s personal permission before revealing a result. Automatic pickup needs no estimator. Only the assigned human can open its work. A trainee can compare after sending, with no approval or adoption through that comparison.
+
 Assigned dev, estimator, master technician, assistant and controller users can request an Astra count on an eligible saved plumbing bid set to Beside me.
 Only the current owner can move or undo an active queue ticket.
 Operators see status without draft access on other bids.

@@ -147,6 +147,8 @@ Outside this linear workflow: the **Followup** tab's eight lenses — **By build
 ## Bid Board Tab
 
 ### Purpose
+**Automatic Astra pickup** (v2.9752) is a dev switch on the Bid Board. On each idle check the worker can claim one ready plumbing bid, including an unassigned bid, after manual work. The estimator visibility slider controls access to questions and counts. Choose later and Show me at the end withhold the result until sending or an allowed change to Bid beside me. A changed plan or fixture book starts a fresh automatic count. See [the pickup migration](migrations/20261214174501_astra_auto_pickup.md).
+
 **Robot pipeline** (v2.9747) opens from either board. The assigned estimator can opt a saved plumbing bid into Beside me and request a fixture count. Astra uses server positions across the queue, including private work. Pickup and finish times are recorded at claim and draft completion. Existing robot estimates use claim and lock times. Team filters intersect owner or stage with robot status.
 
 **Team board** opens by default when both views are available (v2.9748). The browser remembers a choice of **Classic** for the signed-in account. A link to a bid keeps Classic open for that visit without changing the saved choice. It shares the board's trade, development, search, marks, archive exclusions and role checks. Worklist groups the outgoing bids, including separate GC letters still to send. A personal Pass hides a row only in Worklist. Pipeline retains all stages. Followup owns the call queue. Incoming links to specific bids use Classic for the existing scroll and highlight.

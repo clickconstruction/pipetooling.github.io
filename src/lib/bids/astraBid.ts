@@ -1,4 +1,4 @@
-export type AstraAction = 'request' | 'answer' | 'approve' | 'cancel'
+export type AstraAction = 'visibility' | 'request' | 'answer' | 'approve' | 'cancel'
 export type AstraLine = {
   name: string
   count: number
@@ -11,6 +11,9 @@ export type AstraLine = {
 
 export type AstraBid = {
   event: string | null
+  visibility?: 'beside' | 'later' | 'end' | null
+  training?: boolean
+  closed?: boolean
   enabled: boolean
   state: 'ready' | 'queued' | 'running' | 'waiting' | 'review' | 'held' | 'stale' | 'reassigned' | 'approved' | 'cancelled'
   step?: string
@@ -29,6 +32,9 @@ const problems: Record<string, string> = {
 }
 
 export function astraMessage(view: AstraBid): string {
+  if(view.closed) return 'Sent bid · For comparison only. Your worksheet stays unchanged.'
+  if(view.visibility && view.state==='ready') return 'Ready for automatic pickup. No request needed.'
+  if(view.visibility && view.visibility!=='beside' && ['waiting','review'].includes(view.state)) return view.state==='waiting' ? 'Astra paused on a question. The question is hidden.' : 'Astra finished the count. The draft is hidden.'
   switch (view.state) {
     case 'ready': return 'Ask for a fixture count from a single plumbing PDF. You review the result.'
     case 'queued': return view.enabled ? 'In line for the next free turn.' : 'The checker is stopped. Your place is saved.'
@@ -49,6 +55,8 @@ export function astraMessage(view: AstraBid): string {
 }
 
 export function astraActions(view: AstraBid): AstraAction[] {
+  if(view.closed || (view.visibility && view.state==='ready')) return []
+  if(view.visibility && view.visibility!=='beside') return view.training || ['approved','cancelled'].includes(view.state) ? [] : ['cancel']
   switch (view.state) {
     case 'waiting': return ['answer', 'cancel']
     case 'review': return ['approve', 'cancel']

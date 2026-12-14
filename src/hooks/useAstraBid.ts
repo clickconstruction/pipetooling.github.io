@@ -45,7 +45,7 @@ export function useAstraBid(id: string | null, refresh?: () => void) {
     return () => { ++pending.value }
   }, [read])
 
-  const polling = view && !['ready', 'approved', 'cancelled', 'reassigned'].includes(view.state)
+  const polling = view && !view.closed && (view.state === 'ready' ? !!view.visibility : !['approved', 'cancelled', 'reassigned'].includes(view.state))
   useEffect(() => {
     if (!polling) return
     const timer = window.setInterval(() => void read(), 15000)

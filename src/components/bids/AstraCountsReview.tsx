@@ -6,6 +6,7 @@ import type { BidCountRow } from '../../types/bids'
 import type { AstraBid, AstraLine } from '../../lib/bids/astraBid'
 import { compareCounts } from '../../lib/bids/astraCounts'
 import { AstraSurfaceContext, type AstraSurface } from './AstraSurface'
+import { AstraVisibility } from './AstraVisibility'
 import { AstraBidPanel } from './AstraBidPanel'
 import './AstraCountsReview.css'
 
@@ -38,7 +39,7 @@ function AssignedCounts({ surface, state, ...props }: Props & { surface: AstraSu
   if (!view || problem) return <div className="astra-counts"><div className="ac-band" role="alert">
     {problem}<button type="button" disabled={busy} onClick={() => void read()}>Refresh</button>
   </div></div>
-  if (view.state === 'ready' || view.state === 'cancelled' || view.state === 'approved') {
+  if (!view.visibility && (view.state === 'ready' || view.state === 'cancelled' || view.state === 'approved')) {
     return <div className="astra-counts ac-offer">
       {view.state === 'approved' && <button type="button" className="ac-link" onClick={open}>View approved draft</button>}
       {view.enabled && <button type="button" disabled={busy} onClick={() => void read('request', view.event)}>
@@ -46,7 +47,7 @@ function AssignedCounts({ surface, state, ...props }: Props & { surface: AstraSu
       </button>}
     </div>
   }
-  if (view.state === 'review' && view.event && view.result?.kind === 'draft') {
+  if (!view.closed && view.state === 'review' && view.event && view.result?.kind === 'draft') {
     return <Compare key={view.event} {...props} event={view.event} lines={view.result.lines}
       status={view} open={open} refresh={() => void read()} />
   }
@@ -71,6 +72,8 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   const summary = !ready ? 'Fixture draft' : !pending ? 'Reviewed in Counts' : folded ? pending + ' to check'
     : different + ' different · ' + matches + (matches === 1 ? ' match' : ' matches')
   return <section className="astra-counts" aria-label="Compare Astra counts">
+    {status.view?.visibility && <div className="ac-pad"><AstraVisibility view={status.view} busy={busy || status.busy}
+      choose={mode=>void status.read('visibility',event,mode)} /></div>}
     <div className="ac-band ac-head">
       <span className="ac-flex"><b className="ac-flex"><Bot size={18} /> Astra</b><span role="status">{summary}</span></span>
       <button type="button" className="ac-link" onClick={() => fold(!folded)} aria-expanded={!folded}>

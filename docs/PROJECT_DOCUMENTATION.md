@@ -1289,6 +1289,8 @@ uuid3           | Supply House C    | 0
 
 ### Astra fixture review
 
+[Automatic pickup](migrations/20261214174501_astra_auto_pickup.md) lives on the dedicated seat. Automatic runs record their origin and can await assignment. The bid stores the end-only choice alongside its robot mode.
+
 The private `astra_runs.count_start` records worksheet fingerprints at request time.
 The private `astra_runs.count_log` records the estimator’s decisions without altering the original result.
 [astra_counts](migrations/20261214082811_astra_counts_review.md) handles the assigned estimator’s comparison and single fixture edits.

@@ -2760,6 +2760,10 @@ The audit behind it, with a gate / role / confirm recommendation per door for th
 
 ## Workflow Concepts
 
+### Automatic Astra pickup
+
+A dev switch on the Bid Board. When idle, Astra takes a ready plumbing bid even if no estimator has chosen when to see its work. An estimator in independent practice waits until sending to see the result.
+
 ### Astra review in Counts
 
 A comparison of the assigned estimator’s saved worksheet and a current fixture draft.
