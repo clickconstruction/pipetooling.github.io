@@ -4460,6 +4460,13 @@ The plan preview uses the read-only viewer.
 Personal choices stay in this browser.
 No new database permissions.
 
+## Robot question RFIs (v2.9749)
+
+Writable human dev, master_technician, assistant, controller and estimator users may draft from an open estimator question on its bid.
+Astra requires the assigned estimator and current waiting event.
+The invoker function uses the existing bid, queue and ledger policies.
+The modal grants no new access to other roles, archived accounts, read-only logins or digital twins.
+
 ## Bid Board job chips (v2.2741)
 
 The J#### chip in the Bid Board's Links column (the job made from a bid's signed proposal) renders only for `dev`, `master_technician`, `assistant`, and `controller` — the roles that can open Jobs.

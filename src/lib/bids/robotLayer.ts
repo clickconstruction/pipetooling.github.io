@@ -91,10 +91,8 @@ export function estimatorLaneQuestions<T extends { audience?: string | null }>(r
 }
 
 /**
- * Open questions by the bid they sit on. v2.3212: a PLANS ask the robot filed on its ZZ
- * shell is a task on the HUMAN bid (the shell copies the human's plans link), so it is keyed
- * to the source row — the amber icon the estimator actually sees. Other questions stay on
- * the bid they were asked about.
+ * Show a shell's questions on its human bid. Preserve the original question ID
+ * for a single answer or a linked RFI, including when a topic spans several bids.
  */
 export function openRobotQuestionsByBidId(
   rows: readonly OpenRobotQuestionRow[],
@@ -104,7 +102,7 @@ export function openRobotQuestionsByBidId(
   for (const r of rows) {
     if (!r.about_bid_id) continue
     const kind = effectiveTwinQuestionKind(r)
-    const key = kind === 'plans' ? (sourceByTwin.get(r.about_bid_id) ?? r.about_bid_id) : r.about_bid_id
+    const key = sourceByTwin.get(r.about_bid_id) ?? r.about_bid_id
     const list = m.get(key) ?? []
     list.push({ id: r.id, question: r.question, topic: r.topic ?? null, created_at: r.created_at, choices: r.choices, recommended: r.recommended ?? null, kind })
     m.set(key, list)

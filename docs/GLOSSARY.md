@@ -4018,6 +4018,12 @@ Its address is `person=<id>` beside `tab=bid-board`.
 
 **Database**: `bids` table
 
+### Robot question RFI
+
+A numbered request for information linked to one estimator question on the human bid.
+Opening the editor leaves the question open.
+The estimator can use the GC reply when deciding how to answer.
+
 ### CountTooling projects (Bids → Counts, Edit Bid)
 The CountTooling projects behind a bid's counts (v2.5517–v2.5520, combine two counts on one bid): one `bid_count_sources` row per project (the view link, its `t=<uuid>` token, the project's name from the copy's heading, the last copy's scope, who imported it, first and last import), and each count row's share per project in `bids_count_rows.source_shares` (`{"<source id>": <count>}`;
 null = typed here, no project).

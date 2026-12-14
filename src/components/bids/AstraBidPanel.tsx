@@ -1,3 +1,4 @@
+import { RobotRfi } from './RobotRfi'
 import { useState } from 'react'
 import { astraActions, astraMessage, type AstraAction } from '../../lib/bids/astraBid'
 import type { useAstraBid } from '../../hooks/useAstraBid'
@@ -5,7 +6,7 @@ import { BTN, BTN_PRIMARY } from './twinConsoleStyles'
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
-export function AstraBidPanel({ view, busy, problem, read, queueStatus }: ReturnType<typeof useAstraBid> & { queueStatus?: string }) {
+export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId }: ReturnType<typeof useAstraBid> & { queueStatus?: string }) {
   const [answer, setAnswer] = useState('')
   if (!view) return null
   const result = view.result
@@ -26,6 +27,9 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus }: Return
         </label>
       ) : null}
       {result?.kind === 'question' && <small>Your answer moves this bid to the front. Astra finishes its current bid first.</small>}
+      {view.state === 'waiting' && result?.kind === 'question' && view.event && bidId && (
+        <RobotRfi kind="astra" bidId={bidId} source={view.event} question={result.question} onUse={setAnswer} />
+      )}
       {result?.kind === 'draft' ? (
         <>
           <strong>Fixture draft · Robot Default rates</strong>
