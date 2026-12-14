@@ -324,6 +324,89 @@ export type Database = {
           },
         ]
       }
+      astra_runs: {
+        Row: {
+          bid_id: string
+          created_at: string
+          credential_id: string
+          digest: string | null
+          enqueued_at: string
+          event_id: string
+          expires_at: string | null
+          history: NonNullable<Json>
+          id: string
+          lease: string | null
+          owner_id: string
+          queue_order: number
+          result: Json | null
+          revision: string
+          shadow_id: string
+          state: string
+          step: string | null
+          thread_id: string | null
+          updated_at: string
+          astra_current: boolean | null
+        }
+        ComputedFields: "astra_current"
+        Insert: {
+          bid_id: string
+          created_at?: string
+          credential_id: string
+          digest?: string | null
+          enqueued_at?: string
+          event_id?: string
+          expires_at?: string | null
+          history?: NonNullable<Json>
+          id?: string
+          lease?: string | null
+          owner_id: string
+          queue_order?: number
+          result?: Json | null
+          revision: string
+          shadow_id: string
+          state?: string
+          step?: string | null
+          thread_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          bid_id?: string
+          created_at?: string
+          credential_id?: string
+          digest?: string | null
+          enqueued_at?: string
+          event_id?: string
+          expires_at?: string | null
+          history?: NonNullable<Json>
+          id?: string
+          lease?: string | null
+          owner_id?: string
+          queue_order?: number
+          result?: Json | null
+          revision?: string
+          shadow_id?: string
+          state?: string
+          step?: string | null
+          thread_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "astra_runs_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "astra_runs_shadow_id_fkey"
+            columns: ["shadow_id"]
+            isOneToOne: true
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_annotations: {
         Row: {
           author_id: string | null
@@ -46901,6 +46984,8 @@ export type Database = {
       }
       twin_credentials: {
         Row: {
+          astra_checked_at: string | null
+          astra_only: boolean
           created_at: string
           created_by: string | null
           id: string
@@ -46915,6 +47000,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          astra_checked_at?: string | null
+          astra_only?: boolean
           created_at?: string
           created_by?: string | null
           id?: string
@@ -46928,6 +47015,8 @@ export type Database = {
           twin_user_id: string
         }
         Update: {
+          astra_checked_at?: string | null
+          astra_only?: boolean
           created_at?: string
           created_by?: string | null
           id?: string
@@ -50601,6 +50690,58 @@ export type Database = {
       assistants_share_master: {
         Args: { assistant_a: string; assistant_b: string }
         Returns: boolean
+      }
+      astra_bid: {
+        Args: {
+          p_action?: string
+          p_answer?: string
+          p_bid: string
+          p_event?: string
+        }
+        Returns: Json
+      }
+      astra_current: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["astra_runs"]["Row"],
+            Database["public"]["Tables"]["astra_runs"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      astra_fleet: { Args: Record<PropertyKey, never>; Returns: Json }
+      astra_priority: {
+        Args: { thread: string; ticket: number }
+        Returns: number
+      }
+      astra_revision: {
+        Args: { p_bid: string; p_owner: string }
+        Returns: string
+      }
+      astra_round: { Args: { p_command: Json; p_cred: string }; Returns: Json }
+      astra_seat: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          astra_checked_at: string | null
+          astra_only: boolean
+          created_at: string
+          created_by: string | null
+          id: string
+          label: string
+          last_seen_at: string | null
+          last_used_at: string | null
+          revoked_at: string | null
+          stopped_at: string | null
+          stopped_by: string | null
+          token_hash: string
+          twin_user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "twin_credentials"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       attributor_allocate_transaction_to_job: {
         Args: {
