@@ -10,7 +10,9 @@ export function AstraSource({ bid, line, digest }: {
   digest: string
 }) {
   const [preview, open] = useState<{ target: SourceTarget | null } | null>(null)
-  const { heading, targets } = sourceReferences(line.source)
+  const refs = sourceReferences(line.source)
+  const heading = line.count == null ? line.name : refs.heading
+  const targets = refs.targets
   const detail = targets.find(t => t.kind === 'detail' && heading.toLowerCase().includes(t.label.toLowerCase()))
   return (
     <span className="astra-links">

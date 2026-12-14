@@ -108,7 +108,7 @@
   max-height: 16dvh;
   overflow-wrap: anywhere;
 }
-.astra-preview button.ap-reference, .astra-draft button.ap-reference {
+.astra-preview button.ap-reference, .astra-draft button.ap-reference, .astra-estimate button.ap-reference {
   display: inline;
   min-height: 0;
   padding: 0;

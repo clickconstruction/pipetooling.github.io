@@ -120,8 +120,8 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
       onKeyDown={e => e.stopPropagation()} onCancel={e => { e.preventDefault(); close() }}>
       <div className="ap-layout">
         <div className="ap-title">
-          <div><b>{line.count}{line.unit ? ' ' + line.unit : ''} × {line.name}</b>
-            <div className="ap-muted">PDF page {page}{heading && ' · ' + heading}</div></div>
+          <div><b>{line.count != null && <>{line.count}{line.unit ? ' ' + line.unit : ''} × </>}{line.name}</b>
+            <div className="ap-muted">PDF page {page}{line.count != null && heading && ' · ' + heading}</div></div>
           <button type="button" onClick={close} aria-label="Close plan preview"><X size={18} /></button>
         </div>
         {drawing && <div className="ap-controls">
@@ -144,10 +144,10 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
             }} />}
           </div>
         </div>
-        <div className="ap-caption">
+        {line.count != null && <div className="ap-caption">
           {linkedReferences(line.source).map(({ part, target: t }, i) => t ?
             <button type="button" className="ap-reference" key={i} onClick={() => select(t)}>{part}</button> : part)}
-        </div>
+        </div>}
       </div>
     </dialog>, document.body)
 }

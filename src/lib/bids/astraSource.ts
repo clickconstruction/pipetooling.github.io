@@ -1,5 +1,5 @@
 export type SourceTarget = { label: string; key: string; kind: 'room' | 'detail' }
-export type EvidenceLine = { name: string; page: number; count: number; unit?: string; source: string }
+export type EvidenceLine = { name: string; page: number; count?: number; unit?: string; source: string }
 export type PageLabel = { text: string; x: number; y: number; width: number; height: number }
 
 // A citation is plain text, never a URL or a page selector. Only the saved numeric page

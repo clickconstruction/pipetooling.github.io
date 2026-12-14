@@ -76,6 +76,32 @@ class Runner(unittest.TestCase):
         self.ticket.update(thread=self.thread, digest=hashlib.sha256(PDF).hexdigest(),
                            history=[{"question": {"question": "Which?"}, "answer": "base"}])
 
+    def test_full_bid_uses_own_thread_and_book(self):
+        self.ticket.update(full=True,thread=self.thread,digest=hashlib.sha256(PDF).hexdigest(),counts=DRAFT)
+        def bridge(op, **data):
+            reply=self.edge(op,**data)
+            if op == 'inputs':
+                reply['names']={'entries':['Lav',rounds.TRAVEL],'miles':22,'labor':{'Lav':2}}
+            return reply
+        self.launch.return_value=(self.thread,{'kind':'estimate','sheets':['P1 fixture scope'],
+            'items':[{'ref':1,'section':'fixture','page':1,'book':1,'hours':4,'qty':2}]})
+        self.assertEqual(rounds.run_once(bridge,self.root,'fake','fake',login=self.login,
+                         model=self.launch,raster=lambda *_:['one.png']),'saved')
+        self.assertEqual(self.ops[-1][1]['result']['items'][0]['entry'],'Lav')
+        self.assertEqual([d['step'] for op,d in self.ops if op=='pulse'],['reading','takeoff','pricing'])
+        self.assertEqual(self.launch.call_args.args[2],self.thread)
+        self.assertNotIn('rate',self.launch.call_args.args[4]['fixtures'][0])
+
+    def test_reject_partial_bid(self):
+        ev=rounds.bid_evidence(DRAFT,{'entries':['Lav',rounds.TRAVEL],'miles':10},1)
+        row={'ref':1,'section':'fixture','page':1,'book':1,'hours':4,'qty':2}
+        for items in [[dict(row,book=2)],[dict(row,qty=1)],[dict(row),dict(row)],[],[dict(row,page=2)]]:
+            with self.assertRaises(rounds.Hold):
+                rounds.prepare_bid({'kind':'estimate','sheets':['P1'],'items':items},ev,10)
+        with self.assertRaisesRegex(rounds.Hold,'pricing'):
+            rounds.bid_evidence(DRAFT,{'entries':['Lav'],'miles':10},1)
+        self.assertEqual(rounds.prepare_bid({'kind':'question','question':'Which tier?'},ev,10)['kind'],'question')
+
     def test_no_idle_cli(self):
         for state in ("idle", "busy", "stopped", "stale"):
             self.ticket["state"] = state

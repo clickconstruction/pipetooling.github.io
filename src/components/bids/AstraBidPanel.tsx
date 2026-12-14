@@ -1,3 +1,4 @@
+import { AstraEstimatePanel } from './AstraEstimatePanel'
 import { AstraVisibility } from './AstraVisibility'
 import { RobotRfi } from './RobotRfi'
 import { useState } from 'react'
@@ -6,19 +7,19 @@ import type { useAstraBid } from '../../hooks/useAstraBid'
 import { BTN, BTN_PRIMARY } from './twinConsoleStyles'
 import { AstraFixtureDraft } from './AstraFixtureDraft'
 
-export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId }: ReturnType<typeof useAstraBid> & { queueStatus?: string }) {
+export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, comparisonValue }: ReturnType<typeof useAstraBid> & { queueStatus?: string; comparisonValue?: number | null }) {
   const [answer, setAnswer] = useState('')
   if (!view) return null
   const result = view.result
   const actions = astraActions(view)
   const labels: Record<AstraAction, string> = {
     visibility: 'Save visibility',
-    request: view.event ? 'Request a fresh count' : 'Ask Astra to count',
+    request: view.event ? 'Request a fresh bid' : 'Ask Astra to bid',
     answer: 'Answer and resume', approve: 'Approve internal draft', cancel: 'Cancel request',
   }
   return (
     <section aria-label="Astra fixture count" style={{ display: 'grid', gap: '0.75rem', fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
-      {result?.kind !== 'draft' && <strong>Astra · Plumbing fixtures</strong>}
+      {result?.kind !== 'draft' && <strong>Astra · Plumbing bid</strong>}
       <AstraVisibility view={view} busy={busy} choose={mode=>void read('visibility',view.event,mode)} />
       {!(view.state === 'review' && !view.closed && result?.kind === 'draft') &&
         <div role="status">{view.state === 'queued' && queueStatus ? queueStatus : astraMessage(view)}</div>}
@@ -34,7 +35,9 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId }:
       {view.state === 'waiting' && result?.kind === 'question' && view.event && bidId && (
         <RobotRfi kind="astra" bidId={bidId} source={view.event} question={result.question} onUse={setAnswer} />
       )}
-      {result?.kind === 'draft' && <AstraFixtureDraft bid={bidId} result={result} />}
+      {result?.kind === 'draft' && (result.estimate
+        ? <AstraEstimatePanel bid={bidId} digest={result.planDigest} estimate={result.estimate} value={comparisonValue} />
+        : <AstraFixtureDraft bid={bidId} result={result} />)}
       {view.state === 'review' && !view.closed && result?.kind === 'draft' &&
         <small role="status">{astraMessage(view)}</small>}
       {problem ? <div role="alert">{problem}</div> : null}

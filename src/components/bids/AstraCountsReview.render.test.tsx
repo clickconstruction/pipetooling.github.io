@@ -42,7 +42,7 @@ it('requires a click to request work and resumes the displayed question', async 
     .mockResolvedValueOnce({ data: { state: 'waiting', event: 'ask', result: { kind: 'question', question: 'Include the alternate?' } } })
     .mockResolvedValueOnce({ data: { state: 'queued', enabled: true, event: 'reply' } })
   show()
-  const ask = await screen.findByText('Ask Astra to count')
+  const ask = await screen.findByText('Ask Astra to bid')
   expect(rpc).toHaveBeenCalledTimes(1)
   fireEvent.click(ask)
   fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Base only' } })

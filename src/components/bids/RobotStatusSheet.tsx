@@ -199,7 +199,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{line.timeHint} · {line.line}</span>
               )}
             </div>
-            <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra}
+            <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra} comparisonValue={bid.bid_value}
               queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
           </> : row ? <section role="status">
             <p>{astra.problem || 'Checking this request with Astra…'}</p>
