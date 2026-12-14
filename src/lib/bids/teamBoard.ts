@@ -2,7 +2,6 @@ import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { BidFlow } from './bidFlow'
 import type { GcPacket } from './gcPackets'
 import type { SubmissionSectionKey } from './submissionSections'
-import { followupNeedsCall, resolveBidFollowup } from './bidNextFollowup'
 
 export function canTryTeamBoard(role?: string | null) {
   return !!role && ['dev', 'master_technician', 'assistant', 'controller', 'estimator'].includes(role)
@@ -33,11 +32,9 @@ export const groups = {
   late: 'Past due',
   today: 'Due today',
   check: 'Check back',
-  calls: 'Calls due',
   upcoming: 'Upcoming',
   missing: 'No deadline',
-  handoff: 'Won · handoff',
-  later: 'Later follow-up',
+  pending: 'Sent · awaiting decision',
   pass: 'Passed here',
   won: 'Won',
   startedOrComplete: 'Started or complete',
@@ -51,8 +48,6 @@ export function teamTask(
   packets: GcPacket[],
   saved: Trial,
   today: string,
-  now: string,
-  builderNextYmd?: string | null,
 ) {
   const trial = saved.stage === stage ? saved : { stage }
   const separate = packets.filter((p) => !p.sharedLetter)
@@ -60,20 +55,6 @@ export function teamTask(
   const sent = separate.filter((p) => p.sentOn).length
   const partial = (stage === 'pending' || stage === 'unsent') && sent > 0 && remaining.length > 0
   const outgoing = stage === 'unsent' || partial
-  const followup =
-    stage === 'pending'
-      ? resolveBidFollowup(
-          {
-            sentIso: b.bid_date_sent,
-            lastContactIso: b.last_contact,
-            bidNextYmd: b.next_followup_on,
-            builderNextYmd,
-          },
-          today,
-          now,
-        )
-      : null
-  const call = !!followup && followupNeedsCall(followup)
   const passed = stage === 'unsent' && !partial && trial.decision === 'pass'
   const decide =
     stage === 'unsent' &&
@@ -81,72 +62,47 @@ export function teamTask(
     !trial.decision &&
     !flow.loading &&
     !flow.steps.some((s) => s.state === 'done' && s.key !== 'drive')
-  const handoff =
-    (stage === 'won' || stage === 'startedOrComplete') && (flow.next?.key === 'job' || flow.next?.key === 'accounts')
-  const wait = !passed && (outgoing || followup || handoff) ? trial.wait : undefined
+  // Followup owns calls. A submitted project only belongs here while a separate GC still needs a letter.
+  const active = outgoing && !passed
+  const wait = active ? trial.wait : undefined
   const check = !!wait?.until && wait.until <= today
-  const date = outgoing ? b.bid_due_date : followup?.dueYmd
-  // A personal wait must never move a hard deadline or promised call out of view.
-  const group: keyof typeof groups = passed
-    ? 'pass'
-    : outgoing && date && date <= today
-      ? date === today
-        ? 'today'
-        : 'late'
-      : call
-        ? 'calls'
-        : check
-          ? 'check'
-          : outgoing
-            ? date
-              ? 'upcoming'
-              : 'missing'
-            : followup
-              ? 'later'
-              : handoff
-                ? 'handoff'
-                : stage === 'startedOrComplete'
-                  ? 'startedOrComplete'
-                  : stage === 'lost'
-                    ? 'lost'
-                    : 'won'
-  const action = passed
-    ? 'Reconsider'
-    : partial
-      ? 'Submit letter'
-      : decide
-        ? 'Go/no-go'
-        : followup
-          ? 'Log call'
-          : handoff
-            ? flow.next?.key === 'job'
-              ? 'Open job'
-              : 'Job accounts'
-            : !outgoing
-              ? 'Details'
-              : !b.estimator_id && !b.estimator
-                ? 'Assign estimator'
-                : flow.loading
-                  ? 'Inspect bid'
-                  : flow.next?.key === 'sent'
-                    ? 'Send bid'
-                    : (flow.next?.label ?? 'Details')
+  const date = b.bid_due_date
+  function groupForBid(): keyof typeof groups {
+    if (passed) return 'pass'
+    if (!outgoing) return stage
+    if (date && date <= today) return date === today ? 'today' : 'late'
+    if (check) return 'check'
+    return date ? 'upcoming' : 'missing'
+  }
+  // A filed PDF can advance the legacy strip all the way to Send even when no amount is recorded.
+  const needsPrice = !(Number(b.bid_value) > 0) && ['review', 'letter', 'filed', 'sent'].includes(flow.next?.key ?? '')
+  const assign = !b.estimator_id && !(Array.isArray(b.estimator) ? b.estimator[0] : b.estimator)
+  function nextAction() {
+    if (passed) return 'Reconsider'
+    if (partial) return 'Submit letter'
+    if (decide) return 'Go/no-go'
+    if (stage === 'pending') return 'Log call'
+    if (!outgoing) return flow.next?.key === 'accounts' ? 'Job accounts' : 'Details'
+    if (assign) return 'Assign estimator'
+    if (flow.loading) return 'Inspect bid'
+    if (needsPrice) return 'Check price'
+    return flow.next?.key === 'sent' ? 'Send bid' : (flow.next?.label ?? 'Details')
+  }
   return {
-    group,
+    group: groupForBid(),
     outgoing,
-    action,
+    action: nextAction(),
     decide,
     partial,
     remaining,
     sent,
     total: separate.length,
-    followup,
-    call,
     date,
     wait,
     check,
-    active: !passed && (outgoing || call || check || handoff),
-    canWait: !passed && !!(outgoing || followup || handoff),
+    active,
+    assign,
+    needsPrice,
   }
 }
 

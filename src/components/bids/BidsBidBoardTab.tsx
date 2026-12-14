@@ -1,3 +1,4 @@
+import { RobotLineBar } from './RobotLineView'
 import { BidTeamBoard } from './BidTeamBoard'
 import { canTryTeamBoard } from '../../lib/bids/teamBoard'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -853,13 +854,14 @@ export function BidsBidBoardTab({
   }
 
   /** The robot's line under the bid's name: has a robot picked it up, and where is it (`BidRobotLine`). */
-  function renderRobotLine(bid: BidWithBuilder) {
+  function renderRobotLine(bid: BidWithBuilder, separateBar = false) {
     if (!robotReadiness) return null
-    return <BidRobotLine bid={bid} doors={robotReadiness} onOpenCounts={(b) => onOpenBidTab(b, 'counts')} thumb={narrowViewport} />
+    return <BidRobotLine separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b) => onOpenBidTab(b, 'counts')} thumb={narrowViewport} />
   }
 
   /** Counts button · bid number (+ unread-notes badge) · Edit gear. */
-  function renderBidBoardBidNumberCluster(bid: BidWithBuilder) {
+  function renderBidBoardBidNumberCluster(bid: BidWithBuilder, stacked = false) {
+    const robotParts = stacked ? robotLineOf?.(bid)?.bar : null
     const notesUnreadRaw = bidBoardNotesUnreadByBidId[bid.id] ?? 0
     const badgeText = notesUnreadRaw > 9 ? '9+' : notesUnreadRaw > 0 ? String(notesUnreadRaw) : null
     const actionStyle: React.CSSProperties = {
@@ -912,7 +914,7 @@ export function BidsBidBoardTab({
       )
     }
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem', whiteSpace: 'nowrap' }}>
+      <span className={stacked ? 'bt-shortcuts' : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem', whiteSpace: 'nowrap' }}>
         {badgeText != null ? (
           <span
             title={`${notesUnreadRaw} unread note${notesUnreadRaw === 1 ? '' : 's'}`}
@@ -938,7 +940,7 @@ export function BidsBidBoardTab({
           </span>
         ) : null}
         {/* v2.3200: the jump icons keep their doors; the flow hairline runs under them (docs: see-where-a-bid-is-in-the-flow). */}
-        <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch' }}>
+        <span className={stacked ? 'bt-jumps' : undefined} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem' }}>
             {BID_BOARD_JUMP_TABS.filter((j) => canSeePricingTabs || (j.tab !== 'pricing' && j.tab !== 'cover-letter')).map((j) => (
               <button
@@ -956,6 +958,7 @@ export function BidsBidBoardTab({
             ))}
           </span>
           <BidFlowStrip variant="hairline" flow={deriveBidFlow(bid, bidFlowFactsFor(bid))} bidLabel={label ?? undefined} />
+          {robotParts && <RobotLineBar parts={robotParts} orange />}
         </span>
         {robotReadiness ? renderRobotIcon(bid, actionStyle) : null}
         {numberNode}
@@ -1565,6 +1568,66 @@ export function BidsBidBoardTab({
     )
   }
 
+  // Keep the same GC, plan readiness, development, scoring and permit controls on both boards.
+  function renderProjectContext(bid: BidWithBuilder, separateBar = false) {
+    return (
+      <>
+        {renderRobotLine(bid, separateBar)}
+        {renderGcSentBadge(bid.id)}
+        {gcRowsWorthShowing(gcPacketsByBid[bid.id]) ? (
+          // Bids by GC (in-cell, v2.2183): one line per GC — name · sent · state pill — in place of the GC name.
+          <div style={{ alignSelf: 'stretch', minWidth: 0 }}><BidBoardGcLines bidId={bid.id} bidLabel={bidDisplayName(bid)} bidOutcome={bid.outcome ?? null} packets={gcPacketsByBid[bid.id] ?? []} onChanged={onReloadBids} gcNoteCounts={gcNoteCounts} roomStates={roomStatesByBid?.[bid.id]} jobLink={jobsByBidId?.get(bid.id) ?? null} dense /></div>
+        ) : (bid.customers || bid.bids_gc_builders) ? (
+          <button
+            type="button"
+            onClick={() => onOpenGcBuilderOrCustomer(bid)}
+            title={bid.customers?.name ?? bid.bids_gc_builders?.name ?? undefined}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-blue-500)',
+              cursor: 'pointer',
+              padding: 0,
+              textDecoration: 'none',
+              font: 'inherit',
+              maxWidth: '100%',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              textAlign: 'left',
+            }}
+          >
+            {bid.customers?.name ?? bid.bids_gc_builders?.name ?? '—'}
+          </button>
+        ) : (
+          '-'
+        )}
+        {bid.customer_id ? <GcDifficultyChip standing={gcDifficulty.get(bid.customer_id)} customerId={bid.customer_id} onRate={canRateGc ? () => setRateSheetBid(bid) : undefined} /> : null}
+        {renderScoreHoldChip(bid)}
+        {/* The house line is a press (v2.8766): it opens the development in a window over the board. */}
+        <DevelopmentLinePress bid={bid} style={{ display: 'inline-flex' }} />
+        {!gcRowsWorthShowing(gcPacketsByBid[bid.id]) && (recipientsByBidId[bid.id]?.length ?? 0) > 0 ? (
+          <span
+            title={`Also sent to: ${recipientsByBidId[bid.id]!.map((r) => r.name).join(', ')}`}
+            style={{
+              fontSize: '0.6875rem',
+              fontWeight: 600,
+              padding: '0.05rem 0.4rem',
+              borderRadius: 999,
+              background: 'var(--bg-muted)',
+              color: 'var(--text-700)',
+            }}
+          >
+            +{recipientsByBidId[bid.id]!.length} GC{recipientsByBidId[bid.id]!.length === 1 ? '' : 's'}
+          </span>
+        ) : null}
+        {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
+        {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
+        {permitNews?.chips.get(bid.id) ? <span title="What the city has on this bid's address" style={{ minWidth: 0, maxWidth: '100%' }}><PermitNewsChip bidId={bid.id} news={permitNews} /></span> : null}
+      </>
+    )
+  }
+
   function renderBidBoardTableRow(bid: BidWithBuilder, hideBidColumn: boolean) {
     const expanded = expandedBidBoardBidId === bid.id
     const colCount = hideBidColumn ? 6 : 7
@@ -1616,58 +1679,7 @@ export function BidsBidBoardTab({
               >
                 {bid.project_name ?? '-'}
               </span>
-              {renderRobotLine(bid)}
-              {renderGcSentBadge(bid.id)}
-              {gcRowsWorthShowing(gcPacketsByBid[bid.id]) ? (
-                // Bids by GC (in-cell, v2.2183): one line per GC — name · sent · state pill — in place of the GC name.
-                <div style={{ alignSelf: 'stretch', minWidth: 0 }}><BidBoardGcLines bidId={bid.id} bidLabel={bidDisplayName(bid)} bidOutcome={bid.outcome ?? null} packets={gcPacketsByBid[bid.id] ?? []} onChanged={onReloadBids} gcNoteCounts={gcNoteCounts} roomStates={roomStatesByBid?.[bid.id]} jobLink={jobsByBidId?.get(bid.id) ?? null} dense /></div>
-              ) : (bid.customers || bid.bids_gc_builders) ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenGcBuilderOrCustomer(bid)}
-                  title={bid.customers?.name ?? bid.bids_gc_builders?.name ?? undefined}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-blue-500)',
-                    cursor: 'pointer',
-                    padding: 0,
-                    textDecoration: 'none',
-                    font: 'inherit',
-                    maxWidth: '100%',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    textAlign: 'left',
-                  }}
-                >
-                  {bid.customers?.name ?? bid.bids_gc_builders?.name ?? '—'}
-                </button>
-              ) : (
-                '-'
-              )}
-              {bid.customer_id ? <GcDifficultyChip standing={gcDifficulty.get(bid.customer_id)} customerId={bid.customer_id} onRate={canRateGc ? () => setRateSheetBid(bid) : undefined} /> : null}
-              {renderScoreHoldChip(bid)}
-              {/* The house line is a press (v2.8766): it opens the development in a window over the board. */}
-              <DevelopmentLinePress bid={bid} style={{ display: 'inline-flex' }} />
-              {!gcRowsWorthShowing(gcPacketsByBid[bid.id]) && (recipientsByBidId[bid.id]?.length ?? 0) > 0 ? (
-                <span
-                  title={`Also sent to: ${recipientsByBidId[bid.id]!.map((r) => r.name).join(', ')}`}
-                  style={{
-                    fontSize: '0.6875rem',
-                    fontWeight: 600,
-                    padding: '0.05rem 0.4rem',
-                    borderRadius: 999,
-                    background: 'var(--bg-muted)',
-                    color: 'var(--text-700)',
-                  }}
-                >
-                  +{recipientsByBidId[bid.id]!.length} GC{recipientsByBidId[bid.id]!.length === 1 ? '' : 's'}
-                </span>
-              ) : null}
-              {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
-              {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
-              {permitNews?.chips.get(bid.id) ? <span title="What the city has on this bid's address" style={{ minWidth: 0, maxWidth: '100%' }}><PermitNewsChip bidId={bid.id} news={permitNews} /></span> : null}
+              {renderProjectContext(bid)}
             </div>
           </td>
           {/* v2.4264: the value reads at the estimator name's size, in tabular figures — the owner could not read it at the cell's 11px. */}
@@ -2053,24 +2065,23 @@ export function BidsBidBoardTab({
           {team && authUser && onLastContactClick ? (
             <BidTeamBoard key={authUser.id} userId={authUser.id} buckets={bidBoardBuckets} packets={gcPacketsByBid}
               flow={b => deriveBidFlow(b, bidFlowFactsFor(b))} value={boardValueFor}
-              number={b => b.bid_number ? formatBidLedgerNumberLabel(resolveBidLedgerPrefix(b.service_type_id, ledgerPrefixMap), b.bid_number) : null}
-              unread={bidBoardNotesUnreadByBidId}
+              shortcuts={b => renderBidBoardBidNumberCluster(b, true)}
+              context={b => renderProjectContext(b, true)}
+              links={b => renderBidBoardLinksCluster(b, narrowViewport)}
+              due={b => renderBidBoardDueChip(b)}
+              contact={b => <>{renderBidBoardLastContact(b, bidBoardLastContactParts(b.last_contact))}{renderBidFollowupChip(b, 'short')}</>}
+              price={b => onOpenBidTab(b, 'pricing')}
               mark={b => bidMarksForMe.has(b.id) ? <>{renderBidMarkInitial(b)} For you</> : (
                 <button type="button" aria-label="Mark bid" aria-pressed={isBidMarkedOrForMe(b.id)} onClick={() => toggleBidMark(b.id)}>
                   {isBidMarkedOrForMe(b.id) ? '◆' : '◇'}
                 </button>
               )}
               expanded={expandedBidBoardBidId} expand={toggleBidBoardRowExpanded}
-              details={b => <>
-                <div className="bt-line">{renderBidBoardBidNumberCluster(b)}{renderBidBoardLinksCluster(b, narrowViewport)}{renderGcSentBadge(b.id)}</div>
-                {renderRobotLine(b)}
-                {renderBidBoardExpandedContent(b)}
-              </>}
+              details={renderBidBoardExpandedContent}
               alternate={renderAlternateAddOnChip} edit={onEditBid} call={onLastContactClick}
               step={(b, step) => { if (bidFlowDoorAllowed(step.door)) openBidFlowDoor(b, step.door, step) }}
               letter={b => onOpenBidTab(b, 'cover-letter')}
               sets={b => planSetsForBid(planSetsByBid?.get(b.id) ?? [], b).length} picker={setPlanSetsModalBid}
-              searching={!!bidBoardSearchQuery.trim()}
             />
           ) : <>
           <nav

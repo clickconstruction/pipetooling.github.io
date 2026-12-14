@@ -19,7 +19,7 @@ import { ToastProvider } from '../contexts/ToastContext'
 import { ConfirmDialogProvider } from '../contexts/ConfirmDialogContext'
 import { ThemeProvider } from '../contexts/ThemeContext'
 
-const smoke = vi.hoisted(() => ({ role: 'dev' as string }))
+const smoke = vi.hoisted(() => ({ role: 'dev' as string, unsent: false }))
 
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub, SMOKE_AUTH_USER_ID } = await import('../test/renderSmokeMocks')
@@ -66,7 +66,7 @@ vi.mock('../lib/supabase', async () => {
       bid_value: 100000,
       outcome: null,
       bid_due_date: '2026-08-01',
-      bid_date_sent: '2026-08-01',
+      bid_date_sent: smoke.unsent ? null : '2026-08-01',
       last_contact: '2026-08-10T15:00:00Z',
       customer_id: builder.id,
       gc_builder_id: null,
@@ -131,6 +131,7 @@ function renderBidsAt(url: string, role: string) {
 }
 
 afterEach(() => {
+  smoke.unsent = false
   cleanup()
 })
 
@@ -187,21 +188,39 @@ describe('Bids — the By builder lens’s View submissions door', () => {
 })
 
 describe('Bid Board view switch', () => {
-  it('starts in Classic and keeps personal waits through a round trip without losing the bid', async () => {
+  it('keeps the active bid, its file slots and a personal wait through a Classic round trip', async () => {
+    smoke.unsent = true
+    await landOnBoard('estimator')
+    const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+    press('Team board')
+    expect(screen.getByRole('button', { name: /^Worklist 1/ })).toBeTruthy()
+    expect(document.querySelectorAll('[data-bid-board-link-slots] [data-link-kind]')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: /^Photos:/ })).toBeTruthy()
+    press('Set next step')
+    fireEvent.change(screen.getByLabelText('Waiting on'), { target: { value: 'Supplier quote' } })
+    press('Save wait')
+    press('Classic')
+    press('Team board')
+    press(/^Waiting 1/)
+    press('Waiting on Supplier quote')
+    press('Resolve wait')
+    press('Classic')
+  })
+
+  it('starts in Classic, excludes submitted bids from Worklist and keeps all the doors in Pipeline', async () => {
     await landOnBoard('estimator')
     const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
     expect(screen.getByRole('button', { name: 'Classic' }).getAttribute('aria-pressed')).toBe('true')
     press('Team board')
     press(/^Pipeline 1/)
-    press('Set next step')
-    fireEvent.change(screen.getByLabelText('Waiting on'), { target: { value: 'Supplier quote' } })
-    press('Save wait')
+    for (const name of ['Counts', 'Takeoffs', 'Labor', 'Pricing', 'Cover Letter']) {
+      expect(screen.getByRole('button', { name: new RegExp('Open in ' + name + ' — Jarvis Burgers', 'i') })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: /^Worklist 0/ })).toBeTruthy()
+    expect(document.querySelector('[data-bid-board-link-slots]')).toBeTruthy()
     press('Classic')
     expect(lastContactDoors().length).toBeGreaterThan(0)
     press('Team board')
-    press(/^Waiting 1/)
-    press('Waiting on Supplier quote')
-    press('Resolve wait')
     press(/^Pipeline 1/)
     press('Log call')
     await waitFor(() => expect(onByStatus()).toBe(true))

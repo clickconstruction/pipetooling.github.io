@@ -5,7 +5,6 @@ import type { GcPacket } from './gcPackets'
 import { canTryTeamBoard, plumbingFloorPage, readTrial, teamTask, type Trial } from './teamBoard'
 
 const today = '2026-12-14'
-const now = today + 'T15:00:00Z'
 const draft = { bid_due_date: today, bid_date_sent: null, drive_link: 'drive', estimator_id: 'a' } as BidWithBuilder
 const sent = { ...draft, bid_date_sent: '2026-12-01', last_contact: '2026-12-03T15:00:00Z' }
 const facts = { hasRfq: false, hasCounts: false, hasRoom: false, hasTakeoffLines: false, hasPriceAssignments: false }
@@ -29,35 +28,49 @@ describe('Team board spike', () => {
       expect(canTryTeamBoard(role)).toBe(false)
   })
   it('suggests evaluation only after facts arrive and before estimating starts', () => {
-    const check = (flow: ReturnType<typeof deriveBidFlow>) => teamTask(draft, 'unsent', flow, [], trial, today, now)
+    const check = (flow: ReturnType<typeof deriveBidFlow>) => teamTask(draft, 'unsent', flow, [], trial, today)
     expect(check(deriveBidFlow(draft)).decide).toBe(false)
     expect(check(deriveBidFlow(draft, facts)).action).toBe('Go/no-go')
     expect(check(deriveBidFlow(draft, { ...facts, hasCounts: true })).decide).toBe(false)
   })
   it('keeps a deadline visible through a wait, Go advances and Pass is reversible', () => {
     const flow = deriveBidFlow(draft, facts)
-    expect(teamTask(draft, 'unsent', flow, [], { ...trial, decision: 'go' }, today, now)).toMatchObject({
+    expect(teamTask(draft, 'unsent', flow, [], { ...trial, decision: 'go' }, today)).toMatchObject({
       group: 'today',
       action: 'Send RFQ',
       wait: trial.wait,
     })
-    expect(teamTask(draft, 'unsent', flow, [], { ...trial, decision: 'pass' }, today, now)).toMatchObject({
+    expect(teamTask(draft, 'unsent', flow, [], { ...trial, decision: 'pass' }, today)).toMatchObject({
       active: false,
       group: 'pass',
     })
-    expect(teamTask({ ...draft, bid_due_date: null }, 'unsent', flow, [], trial, '2026-12-18', now).group).toBe('check')
+    expect(teamTask({ ...draft, bid_due_date: null }, 'unsent', flow, [], trial, '2026-12-18').group).toBe('check')
   })
-  it('drops stale personal state on send and respects builder and bid dates', () => {
-    const task = (b: BidWithBuilder) =>
-      teamTask(b, 'pending', deriveBidFlow(b, facts), [], { ...trial, decision: 'pass' }, today, now, '2026-12-21')
-    expect(task(sent)).toMatchObject({ wait: undefined, group: 'later', active: false })
-    expect(task({ ...sent, next_followup_on: today })).toMatchObject({ group: 'calls', active: true })
+  it('keeps calls and job handoffs out of the active list, even with a check-back', () => {
+    for (const stage of ['pending', 'won', 'startedOrComplete', 'lost'] as const) {
+      const b = { ...sent, next_followup_on: today, outcome: stage === 'pending' ? null : 'won' }
+      const flow = deriveBidFlow(b, { ...facts, jobAccounts: { jobId: null, missingHouses: [] } })
+      const task = teamTask(b, stage, flow, [], { stage, wait: { on: 'GC', until: today } }, today)
+      expect(task).toMatchObject({ active: false, group: stage, wait: undefined })
+    }
+  })
+  it('does not recommend sending a filed, unpriced draft', () => {
+    const b = { ...draft, bid_submission_link: 'file' }
+    const flow = deriveBidFlow(b, facts)
+    expect(flow.next?.key).toBe('sent')
+    expect(teamTask(b, 'unsent', flow, [], trial, today).action).toBe('Check price')
   })
   it('keeps a real unsent letter on the deadline, excluding shared and closed packets', () => {
     const task = (p: GcPacket) =>
-      teamTask(sent, 'pending', deriveBidFlow(sent, facts), [packet('First', today), p], trial, today, now)
-    expect(task(packet('Second', null))).toMatchObject({ group: 'today', action: 'Submit letter', sent: 1, total: 2 })
-    expect(task(packet('Second', null, true)).partial).toBe(false)
+      teamTask(sent, 'pending', deriveBidFlow(sent, facts), [packet('First', today), p], trial, today)
+    expect(task(packet('Second', null))).toMatchObject({
+      active: true,
+      group: 'today',
+      action: 'Submit letter',
+      sent: 1,
+      total: 2,
+    })
+    expect(task(packet('Second', null, true)).active).toBe(false)
     expect(task({ ...packet('Second', null), outcome: 'lost' }).partial).toBe(false)
   })
   it('ignores malformed and stale storage', () => {
