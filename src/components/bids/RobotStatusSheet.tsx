@@ -302,10 +302,10 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
 
 /** The seven steps as a bar: the done ones green, the lit one blue (amber when quiet), the rest gray; the last word under it. */
 function ProgressBar({ progress }: { progress: RobotProgress }) {
-  const tone = progress.tone === 'amber' ? '#d97706' : progress.tone === 'green' ? '#16a34a' : '#2563eb'
+  const tone = progress.tone === 'amber' ? 'var(--text-amber-700)' : progress.tone === 'green' ? 'var(--text-green-700)' : 'var(--text-blue-700)'
   return (
     <div data-testid="robot-progress-bar" style={{ marginTop: '0.45rem' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 3.375rem), 1fr))', gap: '0.6rem 4px', overflowWrap: 'anywhere' }}>
         {progress.steps.map((s) => (
           <div
             key={s.key}
@@ -313,7 +313,7 @@ function ProgressBar({ progress }: { progress: RobotProgress }) {
             data-state={s.state}
             style={{ fontSize: '0.64rem', lineHeight: 1.2, textAlign: 'center', color: s.state === 'now' ? tone : s.state === 'done' ? 'var(--text-700)' : 'var(--text-muted)', fontWeight: s.state === 'now' ? 700 : 400 }}
           >
-            <div style={{ height: 6, borderRadius: 3, marginBottom: 4, background: s.state === 'done' ? '#16a34a' : s.state === 'now' ? tone : 'var(--border)', boxShadow: s.state === 'now' ? `0 0 0 2px ${tone}38` : undefined }} />
+            <div style={{ height: 6, borderRadius: 3, marginBottom: 4, background: s.state === 'done' ? 'var(--text-green-700)' : s.state === 'now' ? tone : 'var(--border)', boxShadow: s.state === 'now' ? `0 0 0 2px color-mix(in srgb, ${tone} 22%, transparent)` : undefined }} />
             {s.label}
             {s.detail ? <><br />{s.detail}</> : null}
           </div>

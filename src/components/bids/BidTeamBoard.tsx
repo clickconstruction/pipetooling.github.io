@@ -1,3 +1,4 @@
+import { EmptyState } from '../EmptyState'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { BidWithBuilder as Bid } from '../../types/bidWithBuilder'
 import type { BidFlow, BidFlowStep } from '../../lib/bids/bidFlow'
@@ -364,14 +365,15 @@ export function BidTeamBoard(p: Props) {
       </div>
       {storageError && <p role="alert">Local storage unavailable. Your changes last until you leave this view.</p>}
       {!grouped.size && (
-        <p>
-          Nothing matches this list.{' '}
-          {view !== 'Pipeline' && (
-            <button type="button" onClick={() => setTab('Pipeline')}>
-              Check Pipeline ({scoped.length})
-            </button>
-          )}
-        </p>
+        <EmptyState
+          main="No bids match this list."
+          compact
+          next={view !== 'Pipeline' && scoped.length
+            ? { label: `Check Pipeline (${scoped.length})`, onPress: () => setTab('Pipeline') }
+            : selected !== '*'
+              ? { label: 'Show everyone', onPress: () => setFilter('*') }
+              : undefined}
+        />
       )}
       {[...grouped].map(([key, list]) => {
         const priced = list.filter((r) => r.value != null)
