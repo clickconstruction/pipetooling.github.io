@@ -56937,6 +56937,15 @@ export type Database = {
         Args: { p_for: string; p_step: string }
         Returns: string
       }
+      quo_attention: {
+        Args: { p_contact?: string; p_job?: string; p_since?: string }
+        Returns: Json
+      }
+      quo_call_log: { Args: { p_filter: Json }; Returns: Json }
+      quo_field_callback: {
+        Args: { p_ask?: boolean; p_job: string }
+        Returns: string
+      }
       quo_place_number: {
         Args: { p_name: string; p_value: string }
         Returns: {
