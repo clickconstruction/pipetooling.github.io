@@ -22,7 +22,23 @@
 .bt-tabs {
   margin: 0.35rem 0 0.6rem;
 }
-.bt-tabs select:first-of-type {
+.bt-tabs .bt-filter {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-muted);
+}
+.bt-filter > svg {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.bt-filter:is(:hover, :focus-within) {
+  color: var(--text-strong);
+}
+.bt-tabs .bt-filter:first-of-type {
   margin-left: auto;
 }
 .bt-line:is(.bt-tabs, .bt-switch) > button,
@@ -38,6 +54,21 @@
   padding: 0.42rem 0.65rem;
   cursor: pointer;
   max-width: 100%;
+}
+.bt-board .bt-tabs .bt-filter select {
+  width: 100%;
+  text-overflow: ellipsis;
+  appearance: none;
+  padding-inline-end: var(--bt-arrow-space, 36px);
+}
+@media (forced-colors: active) {
+  .bt-board .bt-tabs .bt-filter select {
+    appearance: auto;
+    padding-inline-end: 4px;
+  }
+  .bt-filter > svg {
+    display: none;
+  }
 }
 .bt-edit input {
   width: auto;
@@ -356,7 +387,7 @@
     padding: 0.42rem;
     font-size: 0.8rem;
   }
-  .bt-tabs select:first-of-type {
+  .bt-tabs .bt-filter:first-of-type {
     margin-left: 0;
   }
   .bt-grid {
