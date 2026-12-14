@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Search, X } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Plus, Search, X } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 import { useOptionalAuth } from '../../hooks/useAuth'
@@ -96,6 +96,7 @@ function Comparison({ bid, version, counts, close, onSaved }: Props & { close: (
   const s = products.find((p) => p.id === id)
   const eligible = counts.filter((c) => c.count > 0 && c.split_material_cents == null && !c.percent_rule)
   const row = eligible.find((c) => c.id === rowId)
+  useEffect(() => verify(false), [row?.count, row?.fixture, row?.plan_tag])
   const o = list.find((v) => v.id === chosen)
   function reset() {
     verify(false)
@@ -286,15 +287,20 @@ function Comparison({ bid, version, counts, close, onSaved }: Props & { close: (
       }}
     >
       <div className="fp-row">
-        <h2>Fixture prices</h2>
+        <div>
+          <small>{bid.project_name} · Takeoffs</small>
+          <h2>Fixture prices</h2>
+        </div>
         <button type="button" disabled={busy} onClick={close} aria-label="Close fixture prices">
           <X size={18} />
         </button>
       </div>
-      <p>{bid.project_name} · Takeoffs</p>
-      <button type="button" disabled={busy} onClick={() => editor(true)}>
-        Review fixture schedule
-      </button>
+
+      {!s && (
+        <button type="button" disabled={busy} onClick={() => editor(true)}>
+          Review fixture schedule
+        </button>
+      )}
       {!s && !busy && (
         <p>
           Review a schedule from the plans or paste the fixture rows. Confirm the manufacturer and exact model before
@@ -303,31 +309,44 @@ function Comparison({ bid, version, counts, close, onSaved }: Props & { close: (
       )}
       {s && (
         <>
-          <label>
-            Specified product
+          <div className="fp-row fp-section">
+            <label htmlFor="fp-product">Specified product</label>
+            <button type="button" disabled={busy} onClick={() => editor(true)}>
+              Review fixture schedule
+            </button>
+          </div>
+          <span className="fp-select">
             <select
+              id="fp-product"
               value={id}
               disabled={busy}
               onChange={(e) => change(products.find((p) => p.id === e.target.value))}
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {[p.tag, p.description, p.manufacturer, p.model].filter(Boolean).join(' · ')}
+                  {[p.tag, p.description || p.manufacturer, p.model].filter(Boolean).join(' · ')}
                 </option>
               ))}
             </select>
-          </label>
+            <ChevronDown size={16} aria-hidden="true" />
+          </span>
           {s.confirmed_at && s.manufacturer && s.model ? (
             <>
-              <p>
-                Only the model goes to General Plumbing Supply and Plumbing Planet. Check finish, unit and
-                availability. Prices exclude tax and freight.
-              </p>
-              <button type="button" disabled={busy} onClick={() => search()}>
-                Check 2 online stores
-              </button>
+              <div className="fp-row fp-model">
+                <strong>
+                  {s.manufacturer} {s.model}
+                </strong>
+                <button type="button" disabled={busy} onClick={() => search()}>
+                  <Search size={15} aria-hidden="true" />
+                  Check 2 online stores
+                </button>
+              </div>
+              <p className="fp-note">Only the model goes to General Plumbing Supply and Plumbing Planet.</p>
               <details>
-                <summary>Compare another store</summary>
+                <summary>
+                  <Plus size={15} aria-hidden="true" />
+                  Compare another store
+                </summary>
                 <a
                   href={
                     'https://www.google.com/search?tbm=shop&q=' +
@@ -363,26 +382,35 @@ function Comparison({ bid, version, counts, close, onSaved }: Props & { close: (
           )}
           <label>
             Apply one per fixture
-            <select
-              disabled={busy}
-              value={rowId}
-              onChange={(e) => {
-                target(e.target.value)
-                verify(false)
-              }}
-            >
-              <option value="">Choose count row</option>
-              {eligible.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.plan_tag} {c.fixture} × {c.count}
-                </option>
-              ))}
-            </select>
+            <span className="fp-select">
+              <select
+                disabled={busy}
+                value={rowId}
+                onChange={(e) => {
+                  target(e.target.value)
+                  verify(false)
+                }}
+              >
+                <option value="">Choose count row</option>
+                {eligible.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.plan_tag} {c.fixture} × {c.count}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} aria-hidden="true" />
+            </span>
           </label>
+          {list.length > 0 && (
+            <div className="fp-row fp-caption">
+              <small>Seller and source</small>
+              <small>Before tax and freight</small>
+            </div>
+          )}
           {list.map((a) => {
             const unavailable = !a.available || Date.now() - Date.parse(a.checked) > 604800000
             return (
-              <div className="fp-offer" key={a.id}>
+              <div className="fp-offer" key={a.id} data-picked={chosen === a.id}>
                 <label>
                   <input
                     type="radio"
@@ -430,7 +458,7 @@ function Comparison({ bid, version, counts, close, onSaved }: Props & { close: (
                   checked={verified}
                   onChange={(e) => verify(e.target.checked)}
                 />{' '}
-                I verified the exact model, selling unit, price and scope at the source.
+                I checked the model, finish, unit and price at the source.
               </label>
               <button
                 className="fp-save"

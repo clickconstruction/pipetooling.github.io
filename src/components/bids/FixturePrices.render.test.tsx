@@ -88,7 +88,7 @@ it.each([false, true])('selects only available offers and confirms the save, Par
   if (only) fireEvent.click(screen.getByLabelText('Save to Parts only'))
   const save = screen.getByRole('button', { name: only ? 'Save to Parts' : 'Save to Parts & add to bid' })
   expect((save as HTMLButtonElement).disabled).toBe(true)
-  fireEvent.click(screen.getByLabelText(/I verified/))
+  fireEvent.click(screen.getByLabelText(/I checked/))
   fireEvent.click(save)
   await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
   expect(rpc).toHaveBeenCalledWith('choose_fixture_price', {
