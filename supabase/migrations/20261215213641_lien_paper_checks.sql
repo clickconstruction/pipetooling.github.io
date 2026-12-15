@@ -165,7 +165,12 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE facts jsonb; review jsonb;
 BEGIN
   IF NEW.kind<>'affidavit' OR NEW.voided_at IS NOT NULL OR NEW.status='sent' THEN RETURN NEW; END IF;
-  IF TG_OP='UPDATE' AND OLD.status='sent' AND NEW.void_of_filing_ids IS NOT NULL THEN RETURN NEW; END IF;
+  -- Voiding a filing can restore an existing approval by hand or by trigger.
+  IF TG_OP='UPDATE' AND OLD.status='sent' AND NEW.status='approved' AND OLD.approved_at IS NOT NULL
+    AND (NEW.job_id,NEW.kind,NEW.fields,NEW.months,NEW.approved_at,NEW.approved_by,NEW.approval_mode,NEW.signed_at,NEW.printed_at)
+      IS NOT DISTINCT FROM (OLD.job_id,OLD.kind,OLD.fields,OLD.months,OLD.approved_at,OLD.approved_by,OLD.approval_mode,OLD.signed_at,OLD.printed_at)
+    AND EXISTS (SELECT FROM public.job_lien_filings WHERE id=OLD.sent_filing_id AND voided_at IS NOT NULL)
+    THEN RETURN NEW; END IF;
   IF (NEW.status='approved' AND (TG_OP='INSERT' OR OLD.status IS DISTINCT FROM NEW.status OR OLD.job_id<>NEW.job_id OR OLD.kind<>NEW.kind
         OR OLD.fields IS DISTINCT FROM NEW.fields OR OLD.months IS DISTINCT FROM NEW.months))
     OR (NEW.signed_at IS NOT NULL AND (TG_OP='INSERT' OR OLD.signed_at IS DISTINCT FROM NEW.signed_at))
