@@ -223,11 +223,9 @@ The call lands in the thread as our line. Only the team sees it. The row leaves 
 
 ## Say you answered from your own mailbox
 
-Sometimes you answer a person from your own mailbox, not from bids@ or the team inbox. The app does not read your mailbox. The thread still reads *Our move*. A strip above the box asks **Answered them from your own mailbox?** It shows while the move is ours and we owe them nothing.
+Sometimes you answer a person from your own mailbox, not from bids@ or the team inbox. The app does not read your mailbox. The thread still reads *Our move*. A strip above the box asks **Answered them from your own mailbox?** It shows while the move is ours and we owe them nothing. If they asked another question after your email, saving it leaves the thread on *Our move*. The steps below assume your reply came last.
 
 Press {{button:outline|Find my sent mail}}. The app reads your own Sent folder through My email. It lists each email you sent them in the last 30 days. Press {{button:outline|Save it}} on the right one. The email lands on the thread as ours, under your name. The move becomes theirs. An email already on the thread says so instead. This door needs **Show my mail** on. The guide [tag an email onto a job from your own mail](/help/save-an-email-to-a-job-from-your-own-mail) shows the switch.
-
-The move changes only if your email came last. If they wrote again, the thread still reads *Our move*.
 
 Press {{button:outline|I answered, write it down}} when there is no mail to find. Type one line of what you told them, or leave it blank. Press {{button:outline|Write it down}}. The answer lands on the thread as our line. Only the team sees it. The move becomes theirs.
 
