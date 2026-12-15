@@ -211,7 +211,6 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
   const { data, todayYmd, authUserId, authName, onChanged, onOpenEditJob, onOpenJob, onPutGcOnNotice, onCalendarChanged, isMobile, leader, office, setCheckedMonths, coverNote, setCoverNote, housesInLetter, setHousesInLetter, releaseId, setByHandOpen, rulePick, setRulePick, detailsOpen, setDetailsOpen, busy, run, touchDraft, editing, setEditing, paperRef, editInputRef, payEditing, setPayEditing, payPaperRef, payInputRef, claimOpenSignal, paneScrolled, setPaneScrolled, stripRef, paneRef, activeGate, pickGate, kindOpen, setKindOpen, kindBusy, setNoticeFootHome, entries, suppliers, selected, job, gc, address, property, ownerName, stopOpen, setStopOpen, pickKind, promise, gcHasPriorNotice, wm, item, storedDraft, months, monthsList, openBalance, supplierJob, correction, lastSentAt, claimed, wordingDiff, wordingEditedBy, wordingLocked, paneSignature, signClearedLine, docHtml, onPaperClick, commitEdit, claimNumber, noticeRelease, releaseHtml, coverHtml, payPage, claimBills, unbilled, billFromHere, billWhy, payChangedCount, payHtml, onPayPaperClick, commitPayEdit, pageTotal, noticePageNumber, noteMissed, gcOpenTotal, toggleRelease, partedBandNode, saveRule, openPreview, counts, relightPages, pageLabel, monthCards, monthGrid, gates, gateVerdict, gateByKey, gatesFold, timeline, stopPaperFor, footInPane, stripChips, pressStripChip, stripChipStyle, simpleApprove, bandAct, onBandAct, paneHead, goToSection, relightPane } = ctx
   // The last day's window, opened from under the timeline's LAST WORK stop (v2.7684). It closes when another job is picked.
   const [lastWorkOpen, setLastWorkOpen] = useState(false)
-  const [toOwner, toGc] = lienDestinations(property.owner, gc, storedDraft)
   const selectedJobId = selected?.jobId ?? null
   // The press beside the GC's name (v2.7806): the office's, on a computer, on a job with a GC, when the desk was handed the run window.
   const gcPress = lienGcNoticePress({ office, handed: !!onPutGcOnNotice, isMobile, gcId: selected?.gcCustomerId, gcName: gc?.name })
@@ -227,7 +226,11 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
     affidavitMonths: lienLastWorkAffidavitMonths(data?.affidavits.entries.find((a) => a.jobId === selectedJobId)),
     propertyKind: selected?.propertyKind ?? '',
   }
-  return selected ? (
+  if (!selected) return (
+    <div style={{ padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{isMobile ? '' : 'Pick a job on the left.'}</div>
+  )
+  const [toOwner, toGc] = lienDestinations(property.owner, gc, storedDraft)
+  return (
     <div
       ref={paneRef}
       data-lien-desk-pane
@@ -801,7 +804,5 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       {/* The pane's foot room (v2.4747): a row, not the pane's bottom padding, so a section head stuck to the bottom sits on the edge with no gap under it. */}
       <div aria-hidden data-lien-desk-pane-foot style={{ height: '0.3rem' }} />
     </div>
-  ) : (
-    <div style={{ padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{isMobile ? '' : 'Pick a job on the left.'}</div>
   )
 }
