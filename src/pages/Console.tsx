@@ -45,8 +45,8 @@ import { CONSOLE_FOLDED_KEY, allFolded, consoleView, firstWaitingStep, parseFold
  * `useBridgeReading`). A line it does not read yet says so and keeps its press. The owner and a
  * dev open it, as they open the Bridge. The rules are `lib/console`.
  *
- * Still to come on this card: the Bridge's dollars a week on its five bands and its narrowest step in red, each
- * desk's top line, the rest of the people's side, the robots' side, and the tab in the Bridge's row.
+ * That reading also supplies the weekly amounts and the narrowest step on the bands and third tile.
+ * The desks’ top lines, more people and robot counts and the tab in the Bridge’s row are separate work.
  */
 
 const WIRED: ReadonlySet<string> = new Set<string>([...FUNNEL_READERS, ...MARKET_READERS, ...SALES_READERS, ...BUILD_READERS, ...BILL_READERS, ...COLLECT_READERS, ...DESK_READERS])
@@ -143,8 +143,8 @@ export default function Console() {
   const view = useMemo(() => {
     const sides = funnelSides(snapshot.counts, doors, Date.now(), new Set(failedParts))
     const bands = [sides, marketSides(market.input), salesSides(sales.input), buildSides(build.input), billSides(bill.input), collectSides(collect.input), deskSides(desks.input)]
-    return consoleView({ reads: new Map(bands.flatMap((b) => [...b.reads])), wired: WIRED, ratios: sides.ratios, closed: new Map(bands.flatMap((b) => [...b.closed])) })
-  }, [snapshot.counts, doors, failedParts, market.input, sales.input, build.input, bill.input, collect.input, desks.input])
+    return consoleView({ flow: desks.flow, reads: new Map(bands.flatMap((b) => [...b.reads])), wired: WIRED, ratios: sides.ratios, closed: new Map(bands.flatMap((b) => [...b.closed])) })
+  }, [snapshot.counts, doors, failedParts, market.input, sales.input, build.input, bill.input, collect.input, desks.input, desks.flow])
 
   const keep = useCallback((next: ConsoleBandKey[]) => {
     setFolded(next)
@@ -160,7 +160,7 @@ export default function Console() {
   if (gate === 'wait') return null
   if (gate === 'away') return <Navigate to="/dashboard" replace />
 
-  const { tiles } = view
+  const { tiles, stuck } = view
   const readHere = readHereWords(view.lines)
   const firstPending = firstWaitingStep(view.bands)
   const jumpToWaiting = () => {
@@ -209,10 +209,11 @@ export default function Console() {
           ) : null}
         </Tile>
         <Tile label="Where it is stuck" edge="#b91c1c" word="var(--text-red-700)" testId="console-tile-stuck">
-          <span style={{ ...tileBig, fontSize: '1rem', lineHeight: 1.3 }}>The Bridge names the narrowest step.</span>
-          <span style={tileSmall}>
-            The Console does not read it yet. <Link to={BRIDGE_PATH}>Open the Bridge</Link>
-          </span>
+          <div role="status">
+            <strong style={tileBig}>{stuck.title}</strong>
+            {stuck.detail ? <span style={tileSmall}>The narrowest step. <WorkedOutValue>{stuck.detail}</WorkedOutValue></span> : null}
+          </div>
+          <Link style={{ ...tileSmall, color: 'var(--text-link)', textDecoration: 'underline' }} to={BRIDGE_PATH}>Open the Bridge</Link>
         </Tile>
       </div>
 
