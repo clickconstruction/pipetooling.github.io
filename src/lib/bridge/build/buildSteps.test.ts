@@ -125,7 +125,15 @@ describe('buildBuildSteps (punch list #334, PR 1)', () => {
 
   describe('the jobs that wait, with a reason (v2.8723, punch list #192 write A)', () => {
     const emptyReads = { blocks: [], names: new Map<string, string>(), lifetimeHours: new Map<string, number>() }
-    const withWait = buildBuildSteps(buildBuildDesk({ ...input, reads: { ...emptyReads, waits: [{ jobId: '2087', reason: 'gc_not_ready', note: '', sinceYmd: '2026-10-26', markedByName: 'Dana Office' }] } }))
+    const reads: BuildDeskInput['reads'] = { ...emptyReads, waits: [{ jobId: '2087', reason: 'gc_not_ready', note: '', sinceYmd: '2026-10-26', markedByName: 'Dana Office' }] }
+    const withWait = buildBuildSteps(buildBuildDesk({ ...input, reads }))
+
+    it('distinguishes an empty weekly list from the jobs still waiting', () => {
+      const waitingOnly = buildBuildSteps(buildBuildDesk({ ...input, openJobs: input.openJobs.filter((j) => j.id === '2087'), reads }))
+      expect(waitingOnly.nothingWaiting).toBe('No jobs need action this week.')
+      expect(waitingOnly.waits?.label).toBe('Waiting, with a reason (1)')
+      expect(withWait.nothingWaiting).toBe('')
+    })
 
     it('leave the quiet list and its money, and wait behind a press of their own at the foot', () => {
       const quiet = (st: BuildSteps) => st.groups[2].rows.map((r) => r.id)
