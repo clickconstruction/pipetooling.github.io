@@ -762,3 +762,17 @@ describe('a notice whose stored paper and bills have parted is held (v2.7517)', 
     expect(runNoticeProblems(n).some((p) => p.startsWith('The paper claims'))).toBe(false)
   })
 })
+
+it('uses both notice overrides on the physical envelopes without changing the shared property', () => {
+  const d = data([approved])
+  const before = JSON.stringify(d.addressesById)
+  const notice = buildLienDeskRun(d.queue.piles.ready, d, null, () => 'ZZ Test', TODAY)[0]!.fields
+  const owner = { name: 'ZZ Test Oak', address: 'Oak box' }
+  const original_contractor = { name: 'ZZ Test Ash', address: 'Ash box', email: 'ash@example.test' }
+  const changed = { ...approved, fields: { notice, noticeRecipients: { owner, original_contractor } } }
+  const entries = d.queue.piles.ready.map(e => ({ ...e, item: changed }))
+  const run = buildLienDeskRun(entries, d, null, () => 'ZZ Test', TODAY)
+  expect(runEnvelopes(run).map(e => e.address).sort()).toEqual(['Ash box', 'Oak box'])
+  expect(runCourtesyCopies(run[0]!)).toMatchObject([original_contractor])
+  expect(JSON.stringify(d.addressesById)).toBe(before)
+})

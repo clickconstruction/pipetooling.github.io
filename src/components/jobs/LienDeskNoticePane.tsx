@@ -1,3 +1,4 @@
+import { lienDestinations } from '../../lib/jobs/lienDestinations'
 import { ReviewIssue } from './ReviewIssue'
 import type React from 'react'
 import { useEffect, useState } from 'react'
@@ -225,7 +226,11 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
     affidavitMonths: lienLastWorkAffidavitMonths(data?.affidavits.entries.find((a) => a.jobId === selectedJobId)),
     propertyKind: selected?.propertyKind ?? '',
   }
-  return selected ? (
+  if (!selected) return (
+    <div style={{ padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{isMobile ? '' : 'Pick a job on the left.'}</div>
+  )
+  const [toOwner, toGc] = lienDestinations(property.owner, gc, storedDraft)
+  return (
     <div
       ref={paneRef}
       data-lien-desk-pane
@@ -669,9 +674,9 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       <div data-lien-pane-body="envelope" style={{ display: 'grid', gap: '0.6rem' }}>
       {/* The envelope as one card (v2.7427): who the paper goes to, what rides with the notice, the key to the shaded boxes and the preview door. */}
       <LienEnvelopeCard
-        ownerName={ownerName || 'the owner of record'}
-        contractorName={gc?.name || 'the original contractor'}
-        courtesyEmail={gc?.email || null}
+        ownerName={[toOwner.name || 'the owner of record', toOwner.address].filter(Boolean).join(' · ')}
+        contractorName={[toGc.name || 'the original contractor', toGc.address].filter(Boolean).join(' · ')}
+        courtesyEmail={toGc.email || null}
         cover={{
           checked: coverNote,
           disabled: item != null && item.status !== 'drafted',
@@ -799,7 +804,5 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       {/* The pane's foot room (v2.4747): a row, not the pane's bottom padding, so a section head stuck to the bottom sits on the edge with no gap under it. */}
       <div aria-hidden data-lien-desk-pane-foot style={{ height: '0.3rem' }} />
     </div>
-  ) : (
-    <div style={{ padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{isMobile ? '' : 'Pick a job on the left.'}</div>
   )
 }

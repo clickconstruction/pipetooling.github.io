@@ -1,4 +1,5 @@
 import { consolidate, stripeBillingRequest } from './consolidation.ts'
+import { checkLienInput, isLienPacketTool, lienPacketReply, lienPacketTools } from '../_shared/devMcpLienPacket.ts'
 import { matterTools, isMatterTool, matterLog, runMatterTool } from '../_shared/matterTools.ts'
 import type { MatterArgs } from '../_shared/matterContext.ts'
 import { withMatterDrive } from '../_shared/matterDrive.ts'
@@ -163,7 +164,7 @@ import { backfillAfterFilter, backfillApplyReply, backfillBatch, backfillCommitm
 // The note each server version carries (what it added and why, in the words of the day) lives in
 // docs/dev-mcp/SERVER_NOTES.md, oldest first, and a new version adds its note there. They were comments here until
 // they weighed 44 KB of this function's upload, which the deploy refuses past 5 MB (npm run check:edge-bundles).
-const SERVER_VERSION = '0.148.0'
+const SERVER_VERSION = '0.149.0'
 const UUID_SHAPE = /^[0-9a-fA-F-]{36}$/
 
 /** v2.7987 (punch list #315, upgrade 3a): what a person-file plan takes for the approvals list, and what its description says of it. */
@@ -171,6 +172,7 @@ const KEEP_PROPS = { keep: { type: 'boolean', description: 'true keeps this plan
 const KEEP_NOTE = ' keep: true with words keeps the plan for a yes after the dry run: the reply answers kept_id, the plan shows on People → HR under Waiting on you, and any session applies it on the owner\'s yes (list_kept_plans). A counsel-only plan is never kept.'
 const TOOLS: McpTool[] = [
   ...matterTools,
+  ...lienPacketTools,
   {
     name: 'whoami',
     description: 'Who this key reads as (name, email, role) and the limits of the door, in a short reply. Call it first: every other verb sees exactly what this person sees in the app. detail: true also names every write verb and every table the door never reads.',
@@ -1778,6 +1780,7 @@ function evidenceDriveNext(drive: Record<string, unknown>): string {
 /** A document's bytes never reach the log (v2.6004), nor an evidence file's (v2.6426): the base64 is replaced by its length. */
 function argsForLog(name: string, args: Record<string, unknown>): Record<string, unknown> {
   if (name === 'plan_bill_consolidation' || name === 'apply_bill_consolidation') return { job_id: (args.consolidation as Record<string, unknown>)?.job_id, plan_hash: args.plan_hash }
+  if (isLienPacketTool(name)) return { restricted: true }
   if (matterLog(name, args)) return { restricted: true }
   // v2.7511: a lien filing's long words (what the paper says, why it matched) stay out of the log, so an apply's plan_hash is
   // never lost to the 4,000-character cut that priorApply reads through.
@@ -2199,6 +2202,18 @@ async function matterVerb(who: Identity, jwt: () => Promise<string>, name: strin
 
 /** One read verb, as `who`. `jwt` is minted lazily: the catalog verbs never need a session. */
 async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, args: Record<string, unknown>, hooks: Hooks = NO_HOOKS): Promise<Outcome> {
+  if (isLienPacketTool(name)) {
+    if (who.role !== 'dev') return refused('Notice review requires your own dev login.')
+    try { checkLienInput(name, args) } catch (e) { return refused(e instanceof Error ? e.message : 'Check the review inputs.') }
+    const res = await restPost(await jwt(), 'rpc/dev_lien_packet_review', { p_action: name, p_input: args })
+    if (!res.ok) {
+      const error = res.body as { code?: string; message?: string } | null
+      return refused(error?.code === 'P0001' && error.message ? error.message : 'Check the job, reviewed sources and current plan.')
+    }
+    const reply = lienPacketReply(name, res.body as Record<string, unknown>)
+    if (replyText(reply).length > REPLY_MAX_CHARS) return refused('The complete review exceeds the reply limit. No partial plan returned.')
+    return ok(reply, { target: String(args.job_id) })
+  }
   if (isMatterTool(name)) return matterVerb(who, jwt, name, args, hooks)
   switch (name) {
     case 'whoami':
@@ -2208,7 +2223,7 @@ async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, 
             who,
             rowLimit: ROWS_MAX_LIMIT,
             neverRead: [...DENIED_TABLES],
-            writeVerbs: [...Object.keys(WRITE_VERBS), ...matterTools.map(t => t.name).filter(v => /^(plan|apply)_/.test(v))],
+            writeVerbs: [...Object.keys(WRITE_VERBS), ...[...matterTools, ...lienPacketTools].map(t => t.name).filter(v => /^(plan|apply)_/.test(v))],
             tables: Object.keys(CATALOG_TABLES).length,
             rpcs: Object.keys(CATALOG_RPCS).length,
             server: `pipetooling-dev-mcp ${SERVER_VERSION}`,
@@ -6976,6 +6991,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
   try {
     if (name === 'view_as') {
       const verb = String(args.verb ?? '')
+      if (isLienPacketTool(verb)) return finish(refused('Notice review requires your own dev login.'))
       if (isMatterTool(verb)) return finish(refused('Restricted matter tools require your own login.'))
       if (reviewVerb(verb)) return finish(refused('Job investigations run only under your own identity.'))
       if (!verb || verb === 'view_as') return finish(refused('view_as needs a `verb` — any read verb of this server except view_as.'))

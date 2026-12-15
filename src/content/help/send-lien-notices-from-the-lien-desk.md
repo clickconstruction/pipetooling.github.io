@@ -302,6 +302,12 @@ The four gates · ✓ Ready to go out · All 4 clear
 Supply houses · 1 house owed · $6,258
 :::
 
+Check both names and mailing addresses before you ask for approval.
+A developer can change an address for just one draft.
+That change leaves the property record alone.
+Check the courtesy email again when the name changes.
+Reload the draft if someone else changed an address while you had it open.
+
 The pane shows what goes in the envelope, page by page.
 
 1. Counsel's cover letter is page 1 while its box is ticked. Untick it, and the page leaves.

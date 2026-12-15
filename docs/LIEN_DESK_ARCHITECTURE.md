@@ -37,6 +37,9 @@ A grouped run requires a job selection.
 > `runTakenBack`, `signatureCleared` and `redrawn` stay inside the hash, since each is written with the clear.
 > `lienFieldsHash.records.test.ts` holds the list to the four writers' own output.
 
+> The [notice review tools](dev-mcp/README.md#reviewing-a-lien-notice) and both run builders use lienDestinations for notice-specific envelopes.
+> The signed draft holds noticeRecipients and the printed snapshot retains the effective addresses.
+
 > **v2.7517 / v2.7520 (a notice whose stored paper and bills have parted, the owner's report of 2026-11-16 of a packet that stated two amounts):** a desk item keeps the paper as drafted in `fields.notice` and the run prints it whole, while the pay page, the divider and the invoices read the bills as they stand.
 > [`lienNoticeParted.ts`](../src/lib/jobs/lienNoticeParted.ts) is the one rule: `lienNoticeParted(paper, now, source)` sets the stored money beside what the desk would draw today (the claim, the retainage inside it, the split by month), with `lienNoticePartedWords`, `lienNoticePartedHold` and `runNoticePrintRefusal`, the answer every print route asks.
 > `buildLienDeskRun` and `buildLienRetainageRun` set `RunNotice.parted`;
