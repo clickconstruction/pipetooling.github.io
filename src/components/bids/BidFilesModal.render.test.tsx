@@ -7,7 +7,7 @@
  * app, and a refusal keeps the box with its reason; Add a set opens the form's plan sets field; a training account
  * is offered no change; one photo opened shows alone and comes back to the rows.
  */
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders, settle, useAuthModuleMock } from '../../test/renderSmokeMocks'
 import type { BidFilesIo } from '../../lib/bids/bidFilesIo'
@@ -38,6 +38,7 @@ vi.mock('../../lib/photos/reportPhotosIo', () => ({
 const opened = vi.hoisted(() => ({ urls: [] as string[] }))
 vi.mock('../../lib/openInExternalBrowser', () => ({ openInExternalBrowser: (url: string) => void opened.urls.push(url) }))
 
+import { dispatchLanded } from '../../hooks/useOutboxReplay'
 import { BidFilesModal, type BidFilesLinks } from './BidFilesModal'
 
 const bid = { id: '00000000-0000-0000-0000-00000306b005', label: 'b598 Quarry Road Storage Bunker' }
@@ -268,6 +269,32 @@ describe('BidFilesModal', () => {
     expect(document.querySelector('[data-bid-file-set]')).toBeNull()
     expect(document.querySelector('[data-bid-file-edit]')).toBeNull()
     expect(rowOf('count').textContent).toContain('Not linked yet')
+  })
+
+  it('keeps the selected photo after replay and restores all Files rows if it disappears', async () => {
+    const a = photo({ name: 'North' })
+    const c = photo({ id: 'p3', name: 'East', drive_file_id: 'drive-c', taken_at: '2026-11-07T10:00:00Z' })
+    let photos = [a]
+    const io = makeIo()
+    io.load = async () => ({ photos, folder: null, driveWhy: null, adopted: 0, previews: {} })
+    const replay = async () => {
+      await act(async () => { dispatchLanded({ pressId: 'sync', kind: 'bid-photos', result: { bid_id: bid.id, added: 1 } }) })
+    }
+    open(full, 'photos', { io })
+    fireEvent.click(await screen.findByRole('button', { name: /^North · .*: open the photo$/ }))
+    photos = [c, { ...a, name: 'North wall' }]
+    await replay()
+    expect(screen.getByRole('heading', { name: 'North wall' })).toBeTruthy()
+    expect(document.querySelector('[data-bid-photo-open="p1"]')).toBeTruthy()
+    expect(document.querySelector('[data-bid-file-row]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'The photo before' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'The next photo' })).toBeNull()
+    photos = [c]
+    await replay()
+    expect(screen.getByRole('heading', { name: 'Files' })).toBeTruthy()
+    expect(document.querySelectorAll('[data-bid-file-row]')).toHaveLength(5)
+    expect(document.querySelector('[data-bid-photo-tile="p3"]')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Back to the photos' })).toBeNull()
   })
 
   it('shows one opened photo alone and comes back to the rows', async () => {

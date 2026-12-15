@@ -13,7 +13,7 @@
  * press and keeps what the function held on the screen with its reason; someone else's photo offers no Rename and no
  * Remove; a training account is offered none of it.
  */
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SMOKE_AUTH_USER_ID, renderWithProviders, settle, useAuthModuleMock } from '../../test/renderSmokeMocks'
 import type { BidPhotoFolderState } from '../../lib/bids/bidPhotos'
@@ -158,6 +158,72 @@ describe('BidPhotosWindow', () => {
     expect(document.querySelectorAll('[data-shot-tile]')).toHaveLength(0)
     expect(screen.getByText('2 photos · 2 not in Drive yet')).toBeTruthy()
     expect(screen.getAllByText('Not in Drive yet')).toHaveLength(2)
+  })
+
+  it('keeps the same photo and navigates the refreshed newest-first order after replay', async () => {
+    const a = row({ id: 'a', name: 'North' })
+    const b = row({ id: 'b', name: 'South', drive_file_id: 'drive-b', taken_at: '2026-11-05T10:00:00Z' })
+    const c = row({ id: 'c', name: 'East', drive_file_id: 'drive-c', taken_at: '2026-11-07T10:00:00Z' })
+    let photos = [b, a]
+    const io = makeIo({})
+    io.load = async () => ({ photos, folder: folder('ready'), driveWhy: null, previews: {}, adopted: 0 })
+    const replay = async () => {
+      await act(async () => { dispatchLanded({ pressId: 'sync', kind: 'bid-photos', result: { bid_id: bid.id, added: 1 } }) })
+    }
+    const before = () => screen.queryByRole('button', { name: 'The photo before' })
+    const next = () => screen.queryByRole('button', { name: 'The next photo' })
+    const check = (id: string, name: string) => {
+      expect(document.querySelector('[data-bid-photo-open]')?.getAttribute('data-bid-photo-open')).toBe(id)
+      expect(screen.getByRole('heading', { name })).toBeTruthy()
+    }
+    renderWithProviders(<BidPhotosWindow bid={bid} onClose={() => undefined} io={io} />)
+    fireEvent.click(await screen.findByRole('button', { name: /^North · .*: open the photo$/ }))
+    check('a', 'North')
+    expect(before()).toBeNull()
+
+    photos = [b, { ...a, name: 'North wall' }, c]
+    await replay()
+    check('a', 'North wall')
+    fireEvent.click(before()!)
+    check('c', 'East')
+    expect(before()).toBeNull()
+    fireEvent.click(next()!)
+    check('a', 'North wall')
+    fireEvent.click(next()!)
+    check('b', 'South')
+    expect(next()).toBeNull()
+    fireEvent.click(before()!)
+    check('a', 'North wall')
+
+    photos = [c, b]
+    await replay()
+    expect(screen.getByRole('heading', { name: 'Photos' })).toBeTruthy()
+    expect(document.querySelector('[data-bid-photo-open]')).toBeNull()
+    expect(document.querySelectorAll('[data-bid-photo-tile]')).toHaveLength(2)
+    photos = [c, b, a]
+    await replay()
+    expect(document.querySelector('[data-bid-photo-open]')).toBeNull()
+    expect(document.querySelectorAll('[data-bid-photo-tile]')).toHaveLength(3)
+  })
+
+  it('drops the viewer and previous grid immediately when switching bids, even with the same photo ID', async () => {
+    const first = makeIo({ photos: [row({ name: 'North' })] })
+    const second = makeIo({ photos: [row({ name: 'South' })] })
+    let finish!: (value: BidPhotosRead) => void
+    const pending = new Promise<BidPhotosRead>((resolve) => { finish = resolve })
+    const io = { ...first, load: (id: string) => id === bid.id ? first.load(id) : pending }
+    const show = (id: string) => <BidPhotosWindow bid={{ id, label: id }} onClose={() => undefined} io={io} />
+    const view = renderWithProviders(show(bid.id))
+    fireEvent.click(await screen.findByRole('button', { name: /^North · .*: open the photo$/ }))
+    view.rerender(show('other'))
+    expect(document.querySelector('[data-bid-photo-open], [data-bid-photo-tile]')).toBeNull()
+    expect(screen.getByText('Reading the photos…')).toBeTruthy()
+    await act(async () => { finish(await second.load('other')) })
+    expect(screen.getByRole('button', { name: /^South · .*: open the photo$/ })).toBeTruthy()
+    expect(document.querySelector('[data-bid-photo-open]')).toBeNull()
+    view.rerender(show(bid.id))
+    await screen.findByRole('button', { name: /^North · .*: open the photo$/ })
+    expect(document.querySelector('[data-bid-photo-open]')).toBeNull()
   })
 
   it('draws what the bid has and opens one', async () => {

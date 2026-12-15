@@ -110,6 +110,8 @@ A picture the app filed from a text or a report shows by its caption, with who s
 
 Press a photo to see it large. Press **‹** or **›** for the one before or after. Press {{button:outline|Open in Drive ↗}} to open the file in Drive.
 
+Your photo stays open when more photos arrive. The arrows follow the new order. If someone removes the open photo, you see the tiles again.
+
 Press {{button:outline|Open in Drive ↗}} over the grid to open the whole photo folder.
 
 ## Rename a photo

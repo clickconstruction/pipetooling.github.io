@@ -133,13 +133,14 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
   const authUserId = user?.id ?? null
   const phone = useNarrowViewport640()
 
-  const [read, setRead] = useState<BidPhotosRead | null>(null)
+  const [loaded, setRead] = useState<(BidPhotosRead & { bidId: string }) | null>(null)
+  const read = enabled && loaded?.bidId === bid.id ? loaded : null
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [tick, setTick] = useState(0)
   const [adding, setAdding] = useState(false)
   const [held, setHeld] = useState<HeldFile[]>([])
   const [over, setOver] = useState(false)
-  const [open, setOpen] = useState<number | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const pickRef = useRef<HTMLInputElement>(null)
   const changedRef = useRef(onChanged)
   changedRef.current = onChanged
@@ -167,10 +168,11 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
     if (!enabled) return
     let live = true
     setFailure(null)
+    setRead((r) => r?.bidId === bid.id ? r : null)
     io.load(bid.id).then(
       (r) => {
         if (!live) return
-        setRead(r)
+        setRead({ ...r, bidId: bid.id })
         // The read took pictures on from the Drive folder: the board's count is behind until it reads again.
         if (r.adopted > 0) changedRef.current?.()
       },
@@ -210,7 +212,7 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
     photos,
     previews: read?.previews ?? {},
     caller,
-    setPhotos: (next) => setRead((r) => (r ? { ...r, photos: next(r.photos) } : r)),
+    setPhotos: (next) => setRead((r) => (r?.bidId === bid.id ? { ...r, photos: next(r.photos) } : r)),
     reread: () => setTick((t) => t + 1),
     onChanged,
   })
@@ -289,21 +291,29 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
   }
 
   const pickFiles = () => pickRef.current?.click()
-  const openRow = open != null ? photos[open] : null
+  // Outbox replay can insert photos ahead of the one being viewed.
+  const index = openId === null ? -1 : photos.findIndex((row) => row.id === openId)
+  const openRow = photos[index]
+  const previous = photos[index - 1]
+  const next = photos[index + 1]
+  useEffect(() => {
+    // A removed photo must stay closed even if a later read restores it.
+    if (openId !== null && !openRow) setOpenId(null)
+  }, [openId, openRow])
 
   const footer = openRow ? (
     <div style={S.footerRow}>
-      <button type="button" style={S.secondaryBtn} onClick={() => setOpen(null)}>
+      <button type="button" style={S.secondaryBtn} onClick={() => setOpenId(null)}>
         Back to the photos
       </button>
       <span style={{ display: 'flex', gap: '0.5rem' }}>
-        {open != null && open > 0 ? (
-          <button type="button" style={S.secondaryBtn} onClick={() => setOpen(open - 1)} aria-label="The photo before">
+        {previous ? (
+          <button type="button" style={S.secondaryBtn} onClick={() => setOpenId(previous.id)} aria-label="The photo before">
             ‹
           </button>
         ) : null}
-        {open != null && open < photos.length - 1 ? (
-          <button type="button" style={S.secondaryBtn} onClick={() => setOpen(open + 1)} aria-label="The next photo">
+        {next ? (
+          <button type="button" style={S.secondaryBtn} onClick={() => setOpenId(next.id)} aria-label="The next photo">
             ›
           </button>
         ) : null}
@@ -380,7 +390,7 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
 
         {openRow ? (
           <div data-bid-photo-open={openRow.id} style={{ display: 'grid', gap: '0.5rem', justifyItems: 'center' }}>
-            <BidPhotoFull bidId={bid.id} row={openRow} preview={read?.previews[openRow.id] ?? null} io={io} />
+            <BidPhotoFull key={openRow.id} bidId={bid.id} row={openRow} preview={read?.previews[openRow.id] ?? null} io={io} />
             <p style={sub}>{[gridTileWords(openRow, today).who, gridTileWords(openRow, today).waiting].filter(Boolean).join(' · ')}</p>
             {!openRow.filed_at && openRow.fail_why ? <p style={{ ...sub, color: 'var(--text-amber-800)' }}>{openRow.fail_why}</p> : null}
           </div>
@@ -523,7 +533,7 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
                 ) : null}
                 {host.tiles.length === 0 && phone && !changes.selecting ? addControls : null}
                 <div style={grid}>
-                  {photos.map((row, index) => {
+                  {photos.map((row) => {
                     const mayChange = changes.mine.has(row.id)
                     const preview = read.previews[row.id] ?? null
                     return (
@@ -539,7 +549,7 @@ export function useBidPhotosPanel({ bid, onClose, onChanged, io: ioProp, enabled
                         items={bidPhotoMenu(row, mayChange, Boolean(preview))}
                         selecting={changes.selecting}
                         picked={changes.picked.has(row.id)}
-                        onOpen={() => setOpen(index)}
+                        onOpen={() => setOpenId(row.id)}
                         onToggle={() => changes.toggle(row.id)}
                         onMenu={(item) => {
                           if (item === 'drive') openInExternalBrowser(drivePhotoUrl(row.drive_file_id as string))
