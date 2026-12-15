@@ -243,9 +243,12 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 ### F6 Status & dates (highest-risk region)
 - **Due:** date input (clearing it clears the time), "+ Add due time" / time input + remove (`dueTimeOpen`).
 - **Sent:** with versions → `BidGcSentPanel` (per-GC send records; writes the roll-ups itself — `bids.bid_date_sent` = first send, which a sync trigger also enforces server-side, and `bids.outcome` through `lib/bids/gcPacketOutcome.ts`; `onOutcomeRollupChanged` → `setOutcome` + `onOutcomeRollupPersisted`; `onRollupDateChanged` → parent `onGcRollupDateChanged`, which resets attestation and may offer the robot envelope); without → the hand-typed Bid Date Sent + an IIFE (782–807) deriving "Sent N days ago" and "Acknowledged by …" from `pendingAttestationForDate` / `pendingBidDateSentAttestation` / `editingBid.bid_date_sent_attested_by`.
+  In v2.9802 the sent date opens a `ChangeableValue` for that packet’s latest send, while the first date and shared-letter dates remain read-only.
+  The panel confirms the updated versions, ledger refresh and bid date before notifying the form, and blocks another insert after an uncertain result until a fresh read.
 - **Last contact:** `BidLogContactControl` when editing (a contact is a ledger entry), raw `datetime-local` for New Bid.
 - **Win / Loss:** `OUTCOME_SEGMENTS`; Won/Lost locked (`perGcLocked` 829) when the bid has versions; Lost → `BidLossCategoryChips` + free text + nudge; Won → Start Date; editing → `BidWonJobActions` (its Job block carries the money line since v2.5647, the note atop).
-- **Tests:** `BidWonJobActions.render.test.tsx`, `bidLossCategories.test.ts`; `bidDateSentDisplay.test.ts` (6, since v2.8969: `calendarDaysSinceSentDay` and `sentDayLine`, with `normalizeBidDateInput` and `bidAttestationDisplayName` called by no test); the attestation IIFE, `BidGcSentPanel` (443) and `BidLogContactControl` (187) have none.
+- **Tests:** `BidWonJobActions.render.test.tsx`, `bidLossCategories.test.ts`; `bidDateSentDisplay.test.ts` (6, since v2.8969: `calendarDaysSinceSentDay` and `sentDayLine`, with `normalizeBidDateInput` and `bidAttestationDisplayName` called by no test); `BidGcSentPanel.render.test.tsx` covers the date editor and write failures.
+  The attestation IIFE and `BidLogContactControl` (187) have none.
 - **Approach:** Stage A the attestation line and the lock rule first; then `BidFormStatusDates` owning `dueTimeOpen` + `bidHasVersions` (effect 216–231 moves with it) and receiving `setLoggingContact`.
 
 ### F7 Location / F8 Files & links

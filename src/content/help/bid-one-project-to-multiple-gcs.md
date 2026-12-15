@@ -2,7 +2,7 @@
 title: bid one project to multiple GCs
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: bids, versions, GC, builder, cover letter, multiple GCs, packets, pricing, price option, alternate, won, lost, outcome, also sent to, job, import, winning GC
+keywords: sent date, correct a sent date, bids, versions, GC, builder, cover letter, multiple GCs, packets, pricing, price option, alternate, won, lost, outcome, also sent to, job, import, winning GC
 order: 71
 ---
 The one sentence: versions draft this bid for different GCs. Price options send more than one price to the same GC.
@@ -39,7 +39,24 @@ On **Pricing**, the Workbench shows the packet you are on. It reads *This GC —
 3. The row above the form is **Addressed to**. It lists every GC on the bid. A chip marked *same letter* is a builder from the *Also sent to* list. Pick their chip to head the letter with their name and address. Nothing else in the letter changes. Their copy rides the bid's sent date. The note under the row offers **track separately** when they need their own prices. **+ GC** adds another builder to *Also sent to* without leaving the letter. {{button:outline|Print 3 letters}} under the letter prints one addressed copy per GC with a page break between them.
 4. {{button:blue|Mark sent to Brund & Assoc.}} stamps that GC's packets with today's date and their ★ value. A GC whose packet has no prices yet gets a *No prices yet* note. Its Mark sent stays off.
 
-**Every GC keeps its own sent record. The bid has one sent date, by one rule.** The bid's board date is the earliest send to any GC by any lane. A lane can be a Mark sent. It can be the bid room's first link send. On a bid with no versions, it can be the hand stamp. That is the day the bid left the building. It never moves when you mark a later GC. Sending a room link never moves a date you set by hand. On the Cover Letter of a bid that already has a date, the button reads {{button:blue|Move sent date to today}}. It asks first. That is the only thing that moves it. On every board and lens the bid counts **once**, whatever the number of GCs. The GC packets show up as the second figure. It reads *101 bids · 107 GC packets*. The board value stays with the bid's own GC's ★ base. So marking another GC's packet never overwrites it. In **Edit Bid**, the old single "Bid Date Sent" box is now a per-GC list on any bid with versions. Each GC shows its sent date with {{button:blue|Mark sent}}. **✎ Date…** sets or corrects when that letter actually went out, sent or phoned in. **Un-send…** removes one that was recorded by mistake. Un-sending the last GC puts the bid back on the Unsent/Working board.
+**Every GC keeps its own sent record. The bid has one sent date, by one rule.** The bid's board date is the earliest send to any GC by any lane. A lane can be a Mark sent. It can be the bid room's first link send. On a bid with no versions, it can be the hand stamp. That is the day the bid left the building. It never moves when you mark a later GC. Sending a room link never moves a date you set by hand. On the Cover Letter of a bid that already has a date, the button reads {{button:blue|Move sent date to today}}. It asks first. You can also correct a GC’s sent date in **Edit Bid**. On every board and lens the bid counts **once**, whatever the number of GCs. The GC packets show up as the second figure. It reads *101 bids · 107 GC packets*. The board value stays with the bid's own GC's ★ base. So marking another GC's packet never overwrites it.
+
+## Correct a sent date
+
+In **Edit Bid**, a bid with versions shows a row for each GC under **Sent**.
+
+1. Press the underlined sent date beside the GC whose letter went out. On a keyboard, move to the date and press Enter.
+2. Choose the day the letter went out.
+3. Press **Keep** or Enter. **Cancel** or Escape leaves the date alone and keeps Edit Bid open.
+
+Only the versions sent on that GC’s latest date move.
+The **first** date above the rows comes from the earliest send.
+A GC marked **same letter** shares a date with the bid.
+
+For a packet with no date, press **Mark sent** for today or **✎ Date…** for another day.
+**Un-send…** removes a send recorded by mistake.
+Un-sending the last GC puts the bid back on the Unsent/Working board.
+If the app asks you to reopen the bid, check the dates there before trying again.
 
 ## Track each GC's answer
 

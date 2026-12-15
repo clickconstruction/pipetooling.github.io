@@ -3,8 +3,8 @@ import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
-import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../../lib/bids/updateGuard'
-import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
+import { bidUpdateRefused } from '../../lib/bids/updateGuard'
+import { APP_CALENDAR_TZ, todayYmdInAppTz } from '../../utils/dateUtils'
 import { firstSentOn, latestSendByVersion, type VersionSendRow } from '../../lib/bids/versionSends'
 import { sentDateAfterLedgerWrite } from '../../lib/bids/bidSentDate'
 import { recordBidSentLane } from '../../lib/bids/bidSentTelemetry'
@@ -17,6 +17,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { BidLossCategoryChips } from './BidLossCategoryChips'
 import { LOSS_UNCATEGORIZED_NUDGE, bidLossCategoryLabel, type BidLossCategoryKey } from '../../lib/bidLossCategories'
 import { Money } from '../Money'
+import { ChangeableValue, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
  * Edit Bid → per-GC sent panel (v2.2407, Option A): on a bid with versions, "sent" lives with
@@ -74,12 +75,14 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
   const [contactEntries, setContactEntries] = useState<ContactEntryLike[]>([])
   const [gcNames, setGcNames] = useState<Record<string, string>>({})
   const [recipients, setRecipients] = useState<Array<{ customerId: string; name: string }>>([])
+  const [sendError, setSendError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [busyKey, setBusyKey] = useState<string | null>(null)
   // The LIVE roll-up date (the prop is the modal-open snapshot): after an un-send the
   // pre-per-GC fallback must not resurrect the deleted send from the stale prop.
   const [liveBidDateSent, setLiveBidDateSent] = useState<string | null>(currentBidDateSent)
-  /** Which packet's inline date editor is open, and its draft value. */
+  // Only unsent packets need a separate Date… press. Existing dates own their draft in ChangeableValue.
+  const [dateKeys, setDateKeys] = useState<Record<string, number>>({})
   const [dateEditKey, setDateEditKey] = useState<string | null>(null)
   const [dateDraft, setDateDraft] = useState('')
   /** Which packet's inline Lost… editor is open (Phase 2), and its drafts. */
@@ -96,6 +99,7 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
     ])
     const vs = (vRes.data ?? []) as GcVersionLike[]
     setVersions(vs)
+    setSendError(sRes.error || !sRes.data ? 'Could not read the sent dates. Reopen this bid to try again.' : null)
     setSends((sRes.data ?? []) as VersionSendRow[])
     setContactEntries((cRes.data ?? []) as ContactEntryLike[])
     type RecRow = { customer_id: string; customers: { name: string | null } | { name: string | null }[] | null }
@@ -113,12 +117,14 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
   }
   useEffect(() => {
     setLoaded(false)
+    setDateEditKey(null)
     setLiveBidDateSent(currentBidDateSent)
     void loadAll()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bidId])
 
   if (!loaded || versions.length === 0) return null
+  if (sendError) return <div role="alert">{sendError}</div>
 
   const latestSends = latestSendByVersion(sends)
   const packets = groupVersionsByGc(versions, {
@@ -134,48 +140,68 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
   // Phase 1: per-GC latest CONTACT (method entries only; null/own-id entries fold into '').
   const contactByGc = lastContactByGc(contactEntries, ownGcCustomerId ?? null)
 
-  const today = () =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: APP_CALENDAR_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  // Opening one field discards any other packet's draft without remounting the focused field.
+  function selectDate(key: string) {
+    setDateKeys((keys) => Object.fromEntries(realPackets.map((p) => [p.key, (keys[p.key] ?? 0) + (p.key === key ? 0 : 1)])))
+    setDateEditKey(null)
+  }
 
-  /**
-   * After any send write: refresh, derive the roll-up under the ONE sent-date rule
-   * (`bidSentDate.ts`: earliest ledger row; null once the last row is un-sent — the same rule
-   * the server trigger enforces), and mirror it onto the bid + parent form.
-   */
-  async function syncRollupAfterWrite() {
-    const { data } = await supabase.from('bid_version_sends').select('bid_version_id, sent_on, value, is_alternate, created_at').eq('bid_id', bidId)
-    const rows = (data ?? []) as VersionSendRow[]
-    setSends(rows)
-    const first = sentDateAfterLedgerWrite(rows)
-    const rollupRows = await withSupabaseRetry(async () => supabase.from('bids').update({ bid_date_sent: first }).eq('id', bidId).select('id'), 'per-GC sent roll-up')
-    if (bidUpdateRefused(rollupRows)) {
-      showToast(BID_UPDATE_NOT_APPLIED_MESSAGE, 'error')
-      return
+  // A failed or incomplete refresh is not an empty ledger. Publish only a confirmed first date.
+  async function syncRollupAfterWrite(ids: string[], sentOn: string | null) {
+    try {
+      const rows = await withSupabaseRetry(
+        async () => supabase.from('bid_version_sends').select('bid_version_id, sent_on, value, is_alternate, created_at').eq('bid_id', bidId),
+        'refresh per-GC sends',
+      )
+      if (!rows) throw new Error('Missing sends')
+      const confirmed = sentOn === null
+        ? !rows.some((r) => ids.includes(r.bid_version_id))
+        : ids.every((id) => rows.some((r) => r.bid_version_id === id && r.sent_on === sentOn))
+      const remaining = sentOn === null ? sends.filter((r) => !ids.includes(r.bid_version_id)) : sends
+      if (!confirmed || rows.length < remaining.length) throw new Error('Incomplete sends')
+      const first = sentDateAfterLedgerWrite(rows)
+      const rollupRows = await withSupabaseRetry(
+        async () => supabase.from('bids').update({ bid_date_sent: first }).eq('id', bidId).select('id, bid_date_sent'),
+        'per-GC sent roll-up',
+      )
+      if (bidUpdateRefused(rollupRows) || rollupRows?.[0]?.bid_date_sent !== first) throw new Error('Unconfirmed first date')
+      setSends(rows)
+      setLiveBidDateSent(first)
+      onRollupDateChanged(first)
+      window.dispatchEvent(new Event('bid-version-sends-changed'))
+    } catch {
+      throw new Error('The send record may have changed. Reopen the bid to check the first sent date.')
     }
-    setLiveBidDateSent(first)
-    onRollupDateChanged(first)
-    window.dispatchEvent(new Event('bid-version-sends-changed'))
+  }
+
+  async function recordGcSent(p: GcPacket, dateStr: string) {
+    const userId = (await supabase.auth.getUser()).data.user?.id ?? null
+    // History permits multiple sends. Never replay an insert after an ambiguous result.
+    try {
+      await withSupabaseRetry(
+        async () => supabase.from('bid_version_sends').insert(
+          p.versions.map((v) => ({ bid_id: bidId, bid_version_id: v.id, sent_on: dateStr, value: null, is_alternate: false, created_by: userId })),
+        ),
+        'per-GC mark sent',
+        { maxRetries: 0 },
+      )
+      await syncRollupAfterWrite(p.versions.map((v) => v.id), dateStr)
+    } catch {
+      const message = `Could not confirm the send to ${p.name}. Reopen the bid to check the sent dates before trying again.`
+      setSendError(message)
+      throw new Error(message)
+    }
+    recordBidSentLane(authUser?.id, authRole, 'ledger')
+    showToast(`${p.name} marked sent ${dateStr}.`, 'success')
   }
 
   async function markGcSent(p: GcPacket, dateStr: string) {
     setBusyKey(p.key)
     try {
-      const userId = (await supabase.auth.getUser()).data.user?.id ?? null
-      try {
-        await withSupabaseRetry(
-          async () =>
-            supabase.from('bid_version_sends').insert(
-              p.versions.map((v) => ({ bid_id: bidId, bid_version_id: v.id, sent_on: dateStr, value: null, is_alternate: false, created_by: userId })),
-            ),
-          'per-GC mark sent',
-        )
-      } catch (e) {
-        showToast('Could not record the send: ' + (formatErrorMessage(e)), 'error')
-        return
-      }
-      await syncRollupAfterWrite()
-      recordBidSentLane(authUser?.id, authRole, 'ledger')
-      showToast(`${p.name} marked sent ${dateStr}.`, 'success')
+      await recordGcSent(p, dateStr)
+      setDateEditKey(null)
+    } catch (e) {
+      showToast(formatErrorMessage(e), 'error')
     } finally {
       setBusyKey(null)
     }
@@ -184,32 +210,23 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
   async function editGcDate(p: GcPacket, dateStr: string) {
     setBusyKey(p.key)
     try {
-      const ids = p.versions.map((v) => v.id)
-      // Latest send date this packet actually carries in rows (not the pre-per-GC fallback).
-      let latestReal: string | null = null
-      for (const v of ids) {
-        const s = latestSends[v]
-        if (s && (!latestReal || s.sentOn > latestReal)) latestReal = s.sentOn
+      // Move only versions sharing this packet's latest send. A legacy date has no ledger row yet.
+      const previous = p.sentOn
+      if (!previous) return
+      const ids = p.versions.filter((v) => latestSends[v.id]?.sentOn === previous).map((v) => v.id)
+      if (ids.length === 0) return await recordGcSent(p, dateStr)
+      const changed = await withSupabaseRetry(
+        async () => supabase.from('bid_version_sends').update({ sent_on: dateStr })
+          .eq('bid_id', bidId).in('bid_version_id', ids).eq('sent_on', previous).select('bid_version_id, sent_on'),
+        'per-GC send date edit',
+      )
+      if (!ids.every((id) => changed?.some((r) => r.bid_version_id === id && r.sent_on === dateStr))) {
+        throw new Error('Could not confirm the date change. Reopen the bid to check this packet.')
       }
-      if (latestReal) {
-        try {
-          await withSupabaseRetry(
-            async () => supabase.from('bid_version_sends').update({ sent_on: dateStr }).in('bid_version_id', ids).eq('sent_on', latestReal),
-            'per-GC send date edit',
-          )
-        } catch (e) {
-          showToast('Could not change the date: ' + (formatErrorMessage(e)), 'error')
-          return
-        }
-        await syncRollupAfterWrite()
-        showToast(`${p.name}'s send moved to ${dateStr}.`, 'success')
-      } else {
-        await markGcSent(p, dateStr)
-        return
-      }
+      await syncRollupAfterWrite(ids, dateStr)
+      showToast(`${p.name}'s send moved to ${dateStr}.`, 'success')
     } finally {
       setBusyKey(null)
-      setDateEditKey(null)
     }
   }
 
@@ -235,8 +252,10 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
         showToast('Could not un-send: ' + (formatErrorMessage(e)), 'error')
         return
       }
-      await syncRollupAfterWrite()
+      await syncRollupAfterWrite(ids, null)
       showToast(`${p.name} un-sent.`, 'success')
+    } catch (e) {
+      showToast(formatErrorMessage(e), 'error')
     } finally {
       setBusyKey(null)
     }
@@ -306,7 +325,7 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
         {sentCount > 0 ? (
           <>
             <b>{sentCount} of {realPackets.length} GC{realPackets.length === 1 ? '' : 's'} sent</b>
-            {derivedFirst ? <> · first {derivedFirst}</> : null}
+            {derivedFirst ? <> · first <WorkedOutValue>{derivedFirst}</WorkedOutValue></> : null}
             <span style={{ color: 'var(--text-muted)' }}> — rolled up from the rows below</span>
           </>
         ) : (
@@ -315,12 +334,32 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
       </div>
       <div style={{ border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
         {packets.map((p, i) => {
-          const busy = busyKey === p.key
+          const busy = busyKey != null
           const editing = dateEditKey === p.key
           return (
             <div key={p.key || 'own'} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', padding: '0.45rem 0.6rem', borderBottom: i < packets.length - 1 ? '1px solid var(--border)' : 'none', fontSize: '0.85rem' }}>
               <b style={{ overflowWrap: 'anywhere' }}>{p.name}</b>
-              <span style={chipStyle(p.sentOn != null)}>{p.sentOn != null ? `sent ${p.sentOn}` : 'not sent'}</span>
+              {p.sentOn && !p.sharedLetter ? (
+                <span
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 }}
+                  onClickCapture={(e) => {
+                    if (e.target instanceof Element && e.target.closest('[data-value="changeable"]')) selectDate(p.key)
+                  }}
+                >
+                  <span style={chipStyle(true)}>sent</span>
+                  <ChangeableValue
+                    key={`${bidId}:${dateKeys[p.key] ?? 0}`}
+                    type="date"
+                    label={`Sent date for ${p.name}`}
+                    text={p.sentOn}
+                    value={p.sentOn}
+                    off={(busy && busyKey !== p.key) || lostEditKey === p.key ? true : undefined}
+                    onKeep={(date) => editGcDate(p, date)}
+                  />
+                </span>
+              ) : (
+                <span style={chipStyle(p.sentOn != null)}>{p.sentOn ? <>sent <WorkedOutValue>{p.sentOn}</WorkedOutValue></> : 'not sent'}</span>
+              )}
               {p.sentValue != null ? <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}><Money amount={p.sentValue} /></span> : null}
               {(() => {
                 const lc = contactByGc[p.key === '' ? '' : (p.gcId ?? '')]
@@ -358,7 +397,7 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
               ) : editing ? (
                 <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                   <input type="date" value={dateDraft} onChange={(e) => setDateDraft(e.target.value)} style={{ font: 'inherit', fontSize: '0.8rem', padding: '0.12rem 0.3rem', border: '1px solid var(--border-strong)', borderRadius: 5 }} aria-label={`Sent date for ${p.name}`} />
-                  <button type="button" disabled={busy || !dateDraft} onClick={() => void editGcDate(p, dateDraft)} style={{ ...rowBtnStyle, background: '#2563eb', border: 'none', color: '#fff', fontWeight: 700 }}>
+                  <button type="button" disabled={busy || !dateDraft} onClick={() => void markGcSent(p, dateDraft)} style={{ ...rowBtnStyle, background: '#2563eb', border: 'none', color: '#fff', fontWeight: 700 }}>
                     {busy ? 'Saving…' : 'Save'}
                   </button>
                   <button type="button" onClick={() => setDateEditKey(null)} style={rowBtnStyle}>Cancel</button>
@@ -390,11 +429,11 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void markGcSent(p, today())}
+                      onClick={() => void markGcSent(p, todayYmdInAppTz())}
                       title={`Record that ${p.name}'s letter went out today`}
                       style={{ ...rowBtnStyle, background: '#2563eb', border: 'none', color: '#fff', fontWeight: 700 }}
                     >
-                      {busy ? 'Marking…' : 'Mark sent'}
+                      {busyKey === p.key ? 'Marking…' : 'Mark sent'}
                     </button>
                   ) : null}
                   {/* Phase 2: this GC's answer, right where its send lives. */}
@@ -412,18 +451,21 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
                       ↩ waiting
                     </button>
                   )}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setDateEditKey(p.key)
-                      setDateDraft(p.sentOn ?? today())
-                    }}
-                    title="Set or correct the date this GC's letter actually went out (sent or phoned in)"
-                    style={rowBtnStyle}
-                  >
-                    ✎ Date…
-                  </button>
+                  {p.sentOn == null && (
+                    <button
+                      type="button"
+                      disabled={busyKey != null}
+                      onClick={() => {
+                        selectDate(p.key)
+                        setDateEditKey(p.key)
+                        setDateDraft(todayYmdInAppTz())
+                      }}
+                      title="Set the date this GC's letter actually went out (sent or phoned in)"
+                      style={rowBtnStyle}
+                    >
+                      ✎ Date…
+                    </button>
+                  )}
                   {p.sentOn != null ? (
                     <button type="button" disabled={busy} onClick={() => void unsendGc(p)} style={{ ...rowBtnStyle, color: 'var(--text-red-700)' }}>
                       Un-send…
