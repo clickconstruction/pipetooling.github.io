@@ -47,6 +47,8 @@ function addressRow(overrides: Partial<CustomerAddressRow>): CustomerAddressRow 
     parcel_looked_up_at: null,
     owner_confirmed_at: null,
     owner_confirmed_by: null,
+    owner_review_changed_at: null,
+    owner_review_current: null,
     is_primary: false,
     lien_public_answer: null,
     lien_public_answered_at: null,

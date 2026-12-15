@@ -139,6 +139,7 @@ type LienDeskItemRow = {
   offer_pct: number
   offer_set_at: string | null
   offer_set_by: string | null
+  owner_review_legacy: boolean
   printed_at: string | null
   printed_by: string | null
   pulled_back_at: string | null

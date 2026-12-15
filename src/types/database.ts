@@ -9847,6 +9847,8 @@ export type Database = {
           owner_mode: string
           owner_name: string
           owner_phone: string
+          owner_review_changed_at: string | null
+          owner_review_current: boolean | null
           parcel_id: string
           parcel_looked_up_at: string | null
           parcel_source: string
@@ -9884,6 +9886,8 @@ export type Database = {
           owner_mode?: string
           owner_name?: string
           owner_phone?: string
+          owner_review_changed_at?: string | null
+          owner_review_current?: boolean | null
           parcel_id?: string
           parcel_looked_up_at?: string | null
           parcel_source?: string
@@ -9920,6 +9924,8 @@ export type Database = {
           owner_mode?: string
           owner_name?: string
           owner_phone?: string
+          owner_review_changed_at?: string | null
+          owner_review_current?: boolean | null
           parcel_id?: string
           parcel_looked_up_at?: string | null
           parcel_source?: string
@@ -24371,6 +24377,7 @@ export type Database = {
           offer_pct: number
           offer_set_at: string | null
           offer_set_by: string | null
+          owner_review_legacy: boolean
           printed_at: string | null
           printed_by: string | null
           pulled_back_at: string | null
@@ -24424,6 +24431,7 @@ export type Database = {
           offer_pct?: number
           offer_set_at?: string | null
           offer_set_by?: string | null
+          owner_review_legacy?: boolean
           printed_at?: string | null
           printed_by?: string | null
           pulled_back_at?: string | null
@@ -24472,6 +24480,7 @@ export type Database = {
           offer_pct?: number
           offer_set_at?: string | null
           offer_set_by?: string | null
+          owner_review_legacy?: boolean
           printed_at?: string | null
           printed_by?: string | null
           pulled_back_at?: string | null
@@ -30160,6 +30169,56 @@ export type Database = {
           {
             foreignKeyName: "lien_owner_record_requests_updated_by_fkey"
             columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lien_owner_reviews: {
+        Row: {
+          changed_at: string | null
+          job_id: string
+          property_change: string | null
+          property_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string | null
+          job_id: string
+          property_change?: string | null
+          property_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          changed_at?: string | null
+          job_id?: string
+          property_change?: string | null
+          property_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lien_owner_reviews_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "lien_owner_reviews_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lien_owner_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -51622,6 +51681,10 @@ export type Database = {
         Args: { p_entry_id: string }
         Returns: string
       }
+      confirm_lien_owner: {
+        Args: { p_job_id: string; p_snapshot: Json }
+        Returns: undefined
+      }
       contact_channel_key: {
         Args: { p_kind: string; p_value: string }
         Returns: string
@@ -54976,10 +55039,21 @@ export type Database = {
         Args: { p_month: string; p_property_kind: string }
         Returns: string
       }
+      lien_mail_ready: {
+        Args: { p_job_id: string; p_prepared_at: string; p_sources: string[] }
+        Returns: boolean
+      }
       lien_notice_deadline: {
         Args: { p_month: string; p_property_kind: string }
         Returns: string
       }
+      lien_notice_dispatch_ready: {
+        Args: { p_job_id: string }
+        Returns: boolean
+      }
+      lien_owner_norm: { Args: { parts: string[] }; Returns: string[] }
+      lien_owner_review: { Args: { p_job_id: string }; Returns: Json }
+      lien_owner_reviews_for_jobs: { Args: { p_jobs: string[] }; Returns: Json }
       lien_packet_sources: { Args: { p_job: string }; Returns: Json }
       lien_retainage_deadline: { Args: { p_ended_on: string }; Returns: string }
       lien_retainage_standing: {

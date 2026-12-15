@@ -32,7 +32,7 @@ import { correctionSetValues, lienNoticeValues, propertyKindLineValues, sharedWi
 import { LIEN_NOTICE_FIELD_GUIDE, wordingLineText, type LienNoticeFieldKey } from '../../lib/jobs/lienNoticePreview'
 import { LIEN_RELEASE_PARAGRAPH_READ_BY_COUNSEL, type NoticeRelease } from '../../lib/jobs/lienNoticeRelease'
 import { type LienNoticeSignature } from '../../lib/jobs/lienNoticeSignature'
-import { type ResolvedLienProperty } from '../../lib/jobs/lienProperty'
+import { type CustomerAddressRow, type ResolvedLienProperty } from '../../lib/jobs/lienProperty'
 import { type LienStripChip, type LienStripChipAct, type LienStripChipTone } from '../../lib/jobs/lienStripChips'
 import { type LienTimeline, type LienTimelineStep } from '../../lib/jobs/lienTimeline'
 import { jobsSharingProperty, normalizePropertyKind, type PropertyKind } from '../../lib/jobs/propertyKind'
@@ -124,7 +124,7 @@ export type LienNoticePaneContext = {
   selected: LienDeskEntry | null
   job: LienDeskJob | undefined
   gc: LienDeskGc | undefined
-  address: { address: string; county: string; county_source: string; created_at: string | null; customer_id: string; homestead: boolean; homestead_answered_at: string | null; id: string; is_primary: boolean; jp_precinct: string; jp_precinct_at: string | null; jp_precinct_note: string; jp_precinct_source: string; legal_description: string; lien_public_answer: string | null; lien_public_answered_at: string | null; lien_public_answered_by: string | null; lien_public_reason: string | null; note: string | null; owner_company: string; owner_confirmed_at: string | null; owner_confirmed_by: string | null; owner_email: string; owner_mailing_address: string; owner_mode: string; owner_name: string; owner_phone: string; parcel_id: string; parcel_looked_up_at: string | null; parcel_source: string; parcel_tax_year: string; property_kind: string; sequence_order: number; updated_at: string | null; } | null
+  address: CustomerAddressRow | null
   property: ResolvedLienProperty
   ownerName: string
   stopOpen: number | null
