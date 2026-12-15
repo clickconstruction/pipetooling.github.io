@@ -7,9 +7,9 @@ import { ValuesInPlaceOff } from '../valuesInPlace/ValuesInPlace'
 import { BidWindowModal } from './BidWindowModal'
 import { BidGcSentPanel } from './BidGcSentPanel'
 
-const mock = vi.hoisted(() => ({ rpc: vi.fn(), parent: vi.fn(), from: vi.fn(), toast: vi.fn(), rollup: vi.fn(), close: vi.fn(), lane: vi.fn() }))
-vi.mock('../../lib/supabase', () => ({ supabase: { rpc: mock.rpc, from: mock.from, auth: { getUser: async () => ({ data: { user: { id: 'tester' } } }) } } }))
-vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'tester' }, role: 'estimator' }) }))
+const mock = vi.hoisted(() => ({ actor: 0, rpc: vi.fn(), parent: vi.fn(), from: vi.fn(), toast: vi.fn(), rollup: vi.fn(), close: vi.fn(), lane: vi.fn() }))
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc: mock.rpc, from: mock.from, auth: { getUser: async () => ({ data: { user: { id: String(mock.actor) } } }) } } }))
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: String(mock.actor) }, role: 'estimator' }) }))
 vi.mock('../../contexts/ToastContext', async (load) => ({ ...await load<typeof import('../../contexts/ToastContext')>(), useToastContext: () => ({ showToast: mock.toast }) }))
 vi.mock('../../contexts/ConfirmDialogContext', async (load) => ({
   ...await load<typeof import('../../contexts/ConfirmDialogContext')>(), useConfirmDialog: () => async () => true,
@@ -50,6 +50,7 @@ function reply(result: unknown) {
 }
 
 beforeEach(() => {
+  mock.actor++ // Each case starts with a separate board session.
   vi.clearAllMocks()
   mock.from.mockReset()
   mock.rpc.mockReset()
@@ -64,9 +65,9 @@ afterEach(() => {
   cleanup()
 })
 
-function open(sends = original, off = false, readFailed = false, bidDate: string | null = first, rows = versions, originalDay: string | null = null, snapshot = bidDate) {
+function open(sends = original, off = false, readFailed = false, bidDate: string | null = first, rows = versions, originalDay: string | null = null, snapshot = bidDate, bidId = 'sample') {
   const responses: Record<string, unknown> = {
-    bids: [{ id: 'sample', bid_date_sent: bidDate, bid_original_sent_on: originalDay }],
+    bids: [{ id: bidId, bid_date_sent: bidDate, bid_original_sent_on: originalDay }],
     bid_versions: rows,
     bid_version_sends: sends,
     bid_gc_recipients: [{ customer_id: 'shared', customers: { name: 'Grove Works' } }],
@@ -75,9 +76,9 @@ function open(sends = original, off = false, readFailed = false, bidDate: string
   }
   mock.from.mockImplementation((table: string) => reply(readFailed && table === 'bid_version_sends' ? refused : ok(responses[table])))
   renderWithProviders(
-    <BidWindowModal bidId="sample" onRequestClose={mock.close} onNavigateToBidsTab={vi.fn()}>
+    <BidWindowModal bidId={bidId} onRequestClose={mock.close} onNavigateToBidsTab={vi.fn()}>
       <ValuesInPlaceOff off={off}>
-        <BidGcSentPanel bidId="sample" ownGcName="Fern Works" currentBidDateSent={snapshot} onParentRead={mock.parent} onRollupDateChanged={mock.rollup} />
+        <BidGcSentPanel bidId={bidId} ownGcName="Fern Works" currentBidDateSent={snapshot} onParentRead={mock.parent} onRollupDateChanged={mock.rollup} />
       </ValuesInPlaceOff>
     </BidWindowModal>,
   )
@@ -376,6 +377,38 @@ describe('the date in a sent packet', () => {
     expect(mock.rollup).not.toHaveBeenCalled()
     expect(mock.toast).not.toHaveBeenCalledWith(expect.anything(), 'success')
     expect(mock.close).not.toHaveBeenCalled()
+  })
+
+  it.each([first, '2026-10-30'])('refreshes the board once when reopening an uncertain change with first date %s', async (date) => {
+    const saved = date === first ? moved : [sibling, prior, day('b', date), day('c', date), original[4]!]
+    open()
+    await edit(date === first ? revised : date)
+    answers(ok(null))
+    fireEvent.keyDown(input(), { key: 'Enter' })
+    await screen.findByRole('alert')
+    cleanup()
+
+    open(original, false, false, first, versions, null, first, 'another-bid')
+    await press()
+    cleanup()
+    open(saved, false, true, date, versions, null, first)
+    await screen.findByRole('alert')
+    cleanup()
+    expect(event).not.toHaveBeenCalled()
+    expect(mock.parent).not.toHaveBeenCalled()
+
+    open(saved, false, false, date, versions, null, first)
+    expect((await press()).textContent).toBe(date === first ? revised : '2026-11-07')
+    expect(mock.parent).toHaveBeenCalledWith(date)
+    expect(event).toHaveBeenCalledTimes(1)
+    cleanup()
+    open(saved, false, false, date)
+    await press()
+    expect(event).toHaveBeenCalledTimes(1)
+    expect(mock.parent).toHaveBeenCalledTimes(1)
+    expect(mock.rpc).toHaveBeenCalledTimes(1)
+    expect(mock.rollup).not.toHaveBeenCalled()
+    expect(mock.toast).not.toHaveBeenCalledWith(expect.anything(), 'success')
   })
 
   it('records a genuine first send when there is no previous bid date or history', async () => {

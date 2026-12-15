@@ -117,10 +117,15 @@ async function readVersions(bidId: string) {
   return rows
 }
 
+// The board outlives Edit Bid. Keep only the IDs needing a verified refresh
+// in this tab, so closing the window cannot discard an uncertain write.
+const pendingPacketReads = new Set<string>()
+
 export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, onOutcomeRollupChanged, currentBidDateSent, onRollupDateChanged, onParentRead }: PanelProps) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
   const { user: authUser, role: authRole } = useAuth()
+  const recoveryKey = `${authUser?.id}:${bidId}`
   const [versions, setVersions] = useState<GcVersionLike[]>([])
   const [sends, setSends] = useState<PacketSend[]>([])
   const [contactEntries, setContactEntries] = useState<ContactEntryLike[]>([])
@@ -180,10 +185,11 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
       setGcNames(names)
     }
     if (!active.current) return
-    if (parent.bid_date_sent !== currentBidDateSent || sendError) onParentRead?.(parent.bid_date_sent)
-    // The board subscribes by bid ID. A recovered packet can change even
-    // when the first sent date and the board's list of bids stay the same.
-    if (sendError) window.dispatchEvent(new Event('bid-version-sends-changed'))
+    // Consume only after a complete read, whether by Check or by reopening.
+    // A packet can change while the first sent date and board IDs stay the same.
+    const recovered = pendingPacketReads.delete(recoveryKey) || !!sendError
+    if (parent.bid_date_sent !== currentBidDateSent || recovered) onParentRead?.(parent.bid_date_sent)
+    if (recovered) window.dispatchEvent(new Event('bid-version-sends-changed'))
     setSendError(null)
     setLoaded(true)
   }
@@ -284,6 +290,7 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
   }
 
   function requireFreshRead() {
+    pendingPacketReads.add(recoveryKey)
     const message = 'The send history may have changed. Check the saved dates before trying again. Your other edits stay here.'
     setSendError(message)
     return new Error(message)
