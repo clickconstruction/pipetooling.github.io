@@ -62,6 +62,8 @@ Removing the last GC send returns the bid to Unsent/Working only if there is no 
 If a change is refused, your date stays in the box so you can correct it or cancel.
 If the result is uncertain, press **Check sent dates** to read the saved dates before trying again.
 Your other edits stay in the form.
+If the Bid Board shows **unverified**, press **Retry GC dates**.
+Wait for the dates to load before deciding whether to send another letter.
 
 ## Track each GC's answer
 

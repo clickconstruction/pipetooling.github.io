@@ -190,6 +190,7 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
     const recovered = pendingPacketReads.delete(recoveryKey) || !!sendError
     if (parent.bid_date_sent !== currentBidDateSent || recovered) onParentRead?.(parent.bid_date_sent)
     if (recovered) window.dispatchEvent(new Event('bid-version-sends-changed'))
+    else window.dispatchEvent(new CustomEvent('bid-packet-dates-verified', { detail: { bidId, userId: authUser?.id } }))
     setSendError(null)
     setLoaded(true)
   }

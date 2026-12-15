@@ -20,6 +20,17 @@ import type { BidBoardJobLink } from '../../lib/bids/bidBoardJobLinks'
 import { BidWonJobActions } from './BidWonJobActions'
 import { askAndRecordAcceptedAlternates } from '../../lib/bids/acceptedAlternatesWrite'
 
+export function BidPacketHistoryNotice({ status, retry }: { status: GcPacket['historyStatus']; retry: () => void }) {
+  if (!status) return null
+  if (status === 'checking') return <div role="status">Checking GC sent dates…</div>
+  return (
+    <div role="alert" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: 10, marginBottom: 8, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', borderRadius: 6 }}>
+      GC history did not load. Packet dates and sent counts are unverified.
+      <button type="button" onClick={retry}>Retry GC dates</button>
+    </div>
+  )
+}
+
 export function gcRowsWorthShowing(packets: GcPacket[] | undefined): boolean {
   if (!packets) return false
   // An unsplit bid with only "Also sent to" GCs keeps its +N GCs pill; the lines need a real packet to anchor to.
@@ -184,12 +195,12 @@ export function BidBoardGcLines({ bidId, bidLabel, bidOutcome, packets, onChange
     <div style={{ display: 'grid', gap: dense ? '0.1rem' : '0.15rem', fontSize: dense ? '0.72rem' : '0.76rem', color: 'var(--text-muted)', minWidth: 0 }}>
       {packets.map((p) => {
         const state: PacketOutcome = p.outcome === 'won' || p.outcome === 'lost' ? p.outcome : null
-        const dateLabel = p.sentOn ? `sent ${fmtSentShort(p.sentOn)}` : p.bidDateOnly ? `bid ${fmtSentShort(p.bidDateOnly)}` : 'not sent'
-        const title = [p.name, dateLabel, p.sentValue != null ? `★ $${formatCurrency(p.sentValue)}` : null, p.versions.length > 1 ? `${p.versions.length} versions` : null].filter(Boolean).join(' · ')
+        const dateLabel = p.historyStatus === 'checking' ? 'checking…' : p.historyStatus ? 'unverified' : p.sentOn ? `sent ${fmtSentShort(p.sentOn)}` : p.bidDateOnly ? `bid ${fmtSentShort(p.bidDateOnly)}` : 'not sent'
+        const title = [p.name, dateLabel, p.lastVerifiedSentOn ? `last verified ${fmtSentShort(p.lastVerifiedSentOn)}` : null, p.sentValue != null ? `★ $${formatCurrency(p.sentValue)}` : null, p.versions.length > 1 ? `${p.versions.length} versions` : null].filter(Boolean).join(' · ')
         if (p.sharedLetter) {
           return (
             <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'nowrap', minWidth: 0 }} title={`${p.name} — on the bid’s “Also sent to” list: same letter as ${primaryName}. Give it its own packet (＋ Add GC) to track its answer.`}>
-              <span style={{ whiteSpace: 'nowrap', minWidth: '4.2rem', color: p.sentOn ? 'var(--text-green-600)' : 'var(--text-faint)' }}>{p.sentOn ? `sent ${fmtSentShort(p.sentOn)}` : 'same letter'}</span>
+              <span style={{ whiteSpace: 'nowrap', minWidth: '4.2rem', color: p.sentOn ? 'var(--text-green-600)' : 'var(--text-faint)' }}>{p.historyStatus ? dateLabel : p.sentOn ? `sent ${fmtSentShort(p.sentOn)}` : 'same letter'}</span>
               {gcNameButton(p)}
               {noteBadge(p)}
             </div>
@@ -199,7 +210,7 @@ export function BidBoardGcLines({ bidId, bidLabel, bidOutcome, packets, onChange
           <>
             {/* v2.2217: states LEFT of the name (fixed-width date column), then the clickable name → per-GC notes. */}
             <span style={{ color: p.sentOn ? 'var(--text-green-600)' : 'var(--text-faint)', whiteSpace: 'nowrap', flex: '0 0 auto', minWidth: '4.2rem', fontVariantNumeric: 'tabular-nums' }}>{dateLabel}</span>
-            <GcOutcomePill value={state} gcName={p.name} busy={busyKey === p.key} onChange={(next) => void change(p, next)} />
+            {p.historyStatus ? <span>{state ?? 'waiting'}</span> : <GcOutcomePill value={state} gcName={p.name} busy={busyKey === p.key} onChange={(next) => void change(p, next)} />}
             {/* Tier-1 #8: a pill that reads won is a Won moment — the job is one tap away. */}
             {state === 'won' ? <BidWonJobActions bidId={bidId} compact knownJob={jobLink} /> : null}
             {gcNameButton(p)}

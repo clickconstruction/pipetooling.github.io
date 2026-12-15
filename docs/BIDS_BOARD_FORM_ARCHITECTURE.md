@@ -246,6 +246,8 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
   In v2.9802 the sent date opens a `ChangeableValue` for that packet’s latest send, while the first date and shared-letter dates remain read-only.
   The invoker RPC `change_gc_packet_sent_on` locks the bid and versions and compares the GC membership, previous dates and full send history before writing.
   A counted read of the versions and ledger plus a separate read of the parent must agree before success.
+  The board verifies version and send reads together. Failed or incomplete history suppresses recipient dates and packet counts until **Retry GC dates** or a successful panel read triggers another check.
+  Only the same user, role, bid IDs and version ownership can retain a previous date as an unverified tooltip.
   **Check sent dates** reloads the panel and resets only the saved date baseline, without offering a robot action or replaying a write.
   The [migration](../supabase/migrations/20261215175010_bid_original_sent_on.sql) preserves a bid-only date when the first packet is recorded and an existing mixed date strictly earlier than all recorded sends.
   A date equal to the ledger minimum is treated as derived because it cannot independently prove another send.

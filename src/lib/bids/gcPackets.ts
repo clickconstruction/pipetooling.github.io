@@ -40,6 +40,8 @@ export type GcPacket<V extends GcVersionLike = GcVersionLike> = {
   sharedLetter?: boolean
   /** A historical bid-wide display only. No recipient-specific send was recorded. */
   bidDateOnly?: string
+  historyStatus?: 'checking' | 'unavailable'
+  lastVerifiedSentOn?: string | null
 }
 
 /**

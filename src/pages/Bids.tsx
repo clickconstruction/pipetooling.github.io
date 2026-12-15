@@ -56,6 +56,7 @@ import { useBidDateSentAttestation } from '../hooks/useBidDateSentAttestation'
 import { BidDeleteConfirmModal } from '../components/bids/BidDeleteConfirmModal'
 import { BidEvaluateChecklistModal } from '../components/bids/BidEvaluateChecklistModal'
 import { BidSentAttestationModal } from '../components/bids/BidSentAttestationModal'
+import { BidPacketHistoryNotice } from '../components/bids/BidBoardGcRows'
 import { BidsBidBoardTab } from '../components/bids/BidsBidBoardTab'
 import { canResearchPermits } from '../lib/research/permitResearch'
 import { BidRfiTab } from '../components/bids/BidRfiTab'
@@ -294,7 +295,7 @@ export default function Bids() {
   }
 
   // Bids by GC (v2.2162/v2.2164): one packet load for the board, the Followup lenses and By builder.
-  const { packetsByBid: gcPacketsByBid, noteCounts: gcNoteCounts, roomStatesByBid } = useBidGcPackets(bids, bidGcRecipientsByBidId)
+  const { packetsByBid: gcPacketsByBid, noteCounts: gcNoteCounts, roomStatesByBid, historyStatus, reload: retryGcDates } = useBidGcPackets(bids, bidGcRecipientsByBidId)
 
   // Bid Board
   // The Bid window's own state (hooks/useBidWindowState): open, face, bid, focus, saving, close guard, refresh key, delete window.
@@ -2106,6 +2107,7 @@ export default function Bids() {
       )}
 
       {/* Bid Board Tab */}
+      {activeTab === 'bid-board' && <BidPacketHistoryNotice status={historyStatus} retry={retryGcDates} />}
       {activeTab === 'bid-board' && plansWaitingBids(peopleBids, serviceTypes).length > 0 ? (
         // v2.4165 · the line the Robot Board already carries, on the board estimators live on.
         <div data-testid="plans-waiting-line" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', margin: '0 0 0.75rem', padding: '0.55rem 0.85rem', border: '1px solid var(--bg-amber-tint)', background: 'var(--bg-amber-tint)', borderRadius: 8, fontSize: '0.875rem', color: 'var(--text-amber-800)' }}>
