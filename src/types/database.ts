@@ -23092,6 +23092,68 @@ export type Database = {
           },
         ]
       }
+      job_closeout_runs: {
+        Row: {
+          actor: string
+          created_at: string
+          credit_id: string | null
+          facts_hash: string
+          finished_at: string | null
+          job_id: string
+          ledger_at: string | null
+          phase: string
+          plan: NonNullable<Json>
+          plan_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          created_at?: string
+          credit_id?: string | null
+          facts_hash: string
+          finished_at?: string | null
+          job_id: string
+          ledger_at?: string | null
+          phase: string
+          plan: NonNullable<Json>
+          plan_hash: string
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          credit_id?: string | null
+          facts_hash?: string
+          finished_at?: string | null
+          job_id?: string
+          ledger_at?: string | null
+          phase?: string
+          plan?: NonNullable<Json>
+          plan_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_closeout_runs_actor_fkey"
+            columns: ["actor"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_closeout_runs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_closeout_runs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_collect_payment_flows: {
         Row: {
           certified_at: string | null
@@ -51665,6 +51727,10 @@ export type Database = {
         }
         Returns: Json
       }
+      closeout_revision: {
+        Args: { f: Json; paid_bill?: string }
+        Returns: string
+      }
       company_owner_user_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -52201,6 +52267,17 @@ export type Database = {
       dev_clock_session_image: { Args: { p_session_id: string }; Returns: Json }
       dev_clock_session_write: {
         Args: { p: Json; p_dry_run?: boolean }
+        Returns: Json
+      }
+      dev_closeout_step: {
+        Args: {
+          p_actor: string
+          p_credit?: string
+          p_hash?: string
+          p_job: string
+          p_plan?: Json
+          p_step: string
+        }
         Returns: Json
       }
       dev_doc_history: {
@@ -54319,6 +54396,7 @@ export type Database = {
         Returns: string
       }
       job_closed_to_me: { Args: { p_job_id: string }; Returns: boolean }
+      job_closeout_facts: { Args: { j: string }; Returns: Json }
       job_is_zz_test: { Args: { p_job_id: string }; Returns: boolean }
       job_lead_contact: {
         Args: { p_job_id: string }
@@ -55034,6 +55112,10 @@ export type Database = {
         }
         Returns: number
       }
+      lien_dispatch_blocks: {
+        Args: { p_jobs: string[]; p_sources?: string[] }
+        Returns: Json
+      }
       lien_fallback_month: { Args: { p_created_at: string }; Returns: string }
       lien_filing_deadline: {
         Args: { p_month: string; p_property_kind: string }
@@ -55064,6 +55146,7 @@ export type Database = {
           why_off: string
         }[]
       }
+      lien_run_review: { Args: { p_jobs: string[] }; Returns: Json }
       lien_sign_code_status: { Args: { p_user_id: string }; Returns: Json }
       lien_void_memory_since: {
         Args: Record<PropertyKey, never>
