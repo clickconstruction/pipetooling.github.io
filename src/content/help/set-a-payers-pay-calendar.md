@@ -37,6 +37,8 @@ There are two shorter ways from a billed row. Press the *Pays in* words under th
 
 Once a calendar is set, the line reads like *In by month end, paid the 10th*. Press the line to change the calendar.
 
+Wait for the calendar and payment history to load. If the window shows an error, press **Retry**. The dates stay hidden and Save stays off until the read succeeds. If the payer has no payments on record, you can still check the contract dates and save.
+
 ## Fill it in
 
 :::steps

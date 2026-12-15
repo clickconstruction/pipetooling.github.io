@@ -130,8 +130,7 @@ export default function PayCalendarModal({
   /** The development's other jobs, and whether the save reaches them too. */
   const [otherJobIds, setOtherJobIds] = useState<string[]>([])
   const [alsoOthers, setAlsoOthers] = useState(false)
-  const [loaded, setLoaded] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
 
   const jobId = job?.id ?? null
@@ -144,7 +143,17 @@ export default function PayCalendarModal({
   const offered = useMemo(() => normalizePayCalendar((JSON.parse(initialKey) as PayCalendarInitial | null)?.calendar ?? null), [initialKey])
   const offeredFrom = offered ? (initial?.from ?? '').trim() || null : null
 
+  // Hide the previous payer's results immediately, even before the new effect runs.
+  const request = useMemo(
+    () => ({ payerId, jobId, developmentId, initialKey, hasJob, role, attempt }),
+    [payerId, jobId, developmentId, initialKey, hasJob, role, attempt],
+  )
+  const [result, setResult] = useState<{ request: typeof request; error: string | null } | null>(null)
+  const loaded = result?.request === request && result.error === null
+  const loadError = result?.request === request ? result.error : null
+
   useEffect(() => {
+    const { payerId, jobId, developmentId, initialKey, hasJob } = request
     let cancelled = false
     void (async () => {
       try {
@@ -160,6 +169,8 @@ export default function PayCalendarModal({
         setJobRow(forJob)
         const jobRows = rows.filter((r) => r.jobId != null)
         setOwnJobRows(jobRows)
+        setOwnJobFacts(new Map())
+        setAlsoOthers(false)
         // Their names come after the window has drawn: a list of jobs is not worth holding the form for.
         if (jobRows.length) {
           void loadPayCalendarJobs(supabase, jobRows.map((r) => r.jobId as string)).then((facts) => {
@@ -179,16 +190,15 @@ export default function PayCalendarModal({
         )
         setReceipts(paid)
         setOtherJobIds(devJobs.filter((id) => id !== jobId))
+        setResult({ request, error: null })
       } catch (e) {
-        if (!cancelled) setLoadError(formatErrorMessage(e, 'Could not read the pay calendar'))
-      } finally {
-        if (!cancelled) setLoaded(true)
+        if (!cancelled) setResult({ request, error: formatErrorMessage(e) || 'Could not read the pay calendar.' })
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [payerId, jobId, developmentId, initialKey, hasJob])
+  }, [request])
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -207,11 +217,11 @@ export default function PayCalendarModal({
 
   const todayYmd = todayYmdInAppTz()
   const preview = useMemo(() => payCalendarPreview(form, todayYmd), [form, todayYmd])
-  const ready = canSet && loaded && !loadError && !saving
-  const onJob = scope === 'job' && hasJob
+  const ready = canSet && loaded && !saving
+  const onJob = loaded && scope === 'job' && hasJob
   const editable = ready && !(onJob && jobOff)
   const set = (patch: Partial<PayCalendar>) => setForm((f) => ({ ...f, ...patch }))
-  const stored = onJob ? jobRow : payerRow
+  const stored = loaded ? (onJob ? jobRow : payerRow) : null
   // On a job's side the record is that job's own payments once it has two (punch list #341, PR 3); until then, and on the payer's side, the payer's.
   const record = useMemo(() => recordFor(receipts, { calendar: form, from: onJob && jobId ? 'job' : 'payer', payerCalendar: payerRow?.calendar ?? null, jobId: onJob ? jobId : null }), [receipts, form, onJob, jobId, payerRow])
 
@@ -224,6 +234,7 @@ export default function PayCalendarModal({
   }
 
   const save = async () => {
+    if (!ready) return
     setSaving(true)
     try {
       const calendar: PayCalendarSave = onJob && jobOff ? { off: true } : { ...form, clause: form.clause.trim(), words: form.words.trim() }
@@ -335,22 +346,25 @@ export default function PayCalendarModal({
           Pay calendar · {payerName}
         </h2>
         <p style={{ margin: '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-          For a payer whose contract says when they pay: {payTermsKindsWords(PAY_CALENDAR_DAYS_AFTER_OFFERED || paysDaysAfter(form))}. Leave it unset for one with no such terms.
+          For a payer whose contract says when they pay: {payTermsKindsWords(PAY_CALENDAR_DAYS_AFTER_OFFERED || (loaded && paysDaysAfter(form)))}. Leave it unset for one with no such terms.
         </p>
 
         {loadError ? (
-          <p role="alert" style={{ ...boxStyle, background: 'var(--bg-red-tint)', color: 'var(--text-red-600)' }}>
-            {loadError}
-          </p>
+          <div role="alert" style={{ ...boxStyle, background: 'var(--bg-red-tint)', color: 'var(--text-red-600)' }}>
+            <div>{loadError}</div>
+            <button type="button" className="payCalPress" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+          </div>
+        ) : !loaded ? (
+          <p role="status">Reading the pay calendar and payment history…</p>
         ) : null}
 
-        {offered ? (
+        {loaded && offered ? (
           <p data-testid="pay-calendar-offered" style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', color: 'var(--text-700)' }}>
             Filled in from {offeredFrom ?? 'a draft'}. Check it, then save.
           </p>
         ) : null}
 
-        {hasJob ? (
+        {loaded && hasJob ? (
           <>
             <div style={labelStyle}>This calendar is for</div>
             <div role="radiogroup" aria-label="This calendar is for" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -371,9 +385,9 @@ export default function PayCalendarModal({
           </>
         ) : null}
 
-        <PayCalendarFields form={form} onChange={set} disabled={!editable} />
+        {loaded && <PayCalendarFields form={form} onChange={set} disabled={!editable} />}
 
-        {onJob && jobOff ? (
+        {!loaded ? null : onJob && jobOff ? (
           <div data-testid="pay-calendar-preview" style={{ ...boxStyle, background: 'var(--bg-blue-tint)', color: 'var(--text-blue-800)' }}>
             This job reads the usual guess: the bill date plus how long they take to pay.
           </div>
@@ -385,7 +399,7 @@ export default function PayCalendarModal({
             </div>
             <div data-testid="pay-calendar-record" style={{ ...boxStyle, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }}>
               <span style={{ fontWeight: 700 }}>{record?.of === 'job' ? 'This job’s record against this. ' : 'Their record against this. '}</span>
-              {loaded ? recordWords(record, payerName) : 'Reading their payments…'}
+              {recordWords(record, payerName)}
             </div>
           </>
         )}
@@ -399,7 +413,7 @@ export default function PayCalendarModal({
           </label>
         ) : null}
 
-        {!onJob && ownJobRows.length > 0 ? (
+        {loaded && !onJob && ownJobRows.length > 0 ? (
           <div data-testid="pay-calendar-own-jobs" style={{ ...boxStyle, border: '1px solid var(--border)', padding: '0.5rem 0.7rem' }}>
             <div style={{ fontWeight: 700 }}>
               {ownJobRows.length} {ownJobRows.length === 1 ? 'job does' : 'jobs do'} not follow this
@@ -450,10 +464,10 @@ export default function PayCalendarModal({
             </button>
           ) : null}
         </div>
-        <p style={{ margin: '0.6rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+        {loaded && <p style={{ margin: '0.6rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
           {canSet ? (onJob ? (job ? 'Only this job’s bills read it.' : 'It sets when the job is created. Only this job’s bills read it.') : ownJobRows.length > 0 ? 'Every other bill this payer pays reads it.' : 'Every bill this payer pays reads it.') : 'The office sets this.'}
           {storedWords ? ` ${storedWords}` : ''}
-        </p>
+        </p>}
       </div>
     </div>
   )

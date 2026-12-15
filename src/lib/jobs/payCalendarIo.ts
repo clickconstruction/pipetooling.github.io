@@ -6,9 +6,10 @@
  * screen stands either side of the push.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Database } from '../../types/database'
+import type { Database, Json } from '../../types/database'
+import { withSupabaseRetry } from '../../utils/errorHandling'
 import { parsePaySpeedsRpc } from './billedExpectedPay'
-import { parseBillDueDayRow, parsePayCalendarRow, payCalendarSavePayload, type BillDueDayDbRow, type PayCalendar, type PayCalendarDbRow, type PayCalendarReceipt, type PayCalendarRow } from './payCalendar'
+import { parseBillDueDayRow, parsePayCalendarRow, payCalendarDaysBetween, payCalendarSavePayload, type BillDueDayDbRow, type PayCalendar, type PayCalendarDbRow, type PayCalendarReceipt, type PayCalendarRow } from './payCalendar'
 import { payCalendarJobOf, type PayCalendarJob, type PayCalendarJobInput } from './payCalendarJob'
 import { effectiveInvoiceParty, payerCustomerId } from './billToParty'
 
@@ -128,19 +129,25 @@ export async function savePayCalendar(db: Db, args: { payerId: string; jobId?: s
   if (error) throw error
 }
 
-/**
- * The payer's measured payments, newest first, at most 12: the day each bill went in, the day
- * its money landed and the job it was for, so a job's own can be picked out (`recordFor`). Empty when the payer has none, when the reader may not see pay speeds, or
- * when the read fails: the window then says there is no payment on record, never an error.
- */
+/** Only a successful, usable read can establish that this payer has no measured payments. */
 export async function loadPayerReceipts(db: Db, payerId: string): Promise<PayCalendarReceipt[]> {
-  try {
-    const { data, error } = await db.rpc('get_customer_pay_speeds' as never, { p_customer_ids: [payerId] } as never)
-    if (error) return []
-    return (parsePaySpeedsRpc(data as unknown)?.receipts[payerId] ?? []).map((r) => ({ billedYmd: r.billedYmd, paidYmd: r.paidYmd, jobId: r.jobId }))
-  } catch {
-    return []
-  }
+  const data = await withSupabaseRetry<Json>(
+    () => db.rpc('get_customer_pay_speeds', { p_customer_ids: [payerId] }),
+    'read payment history',
+    { maxRetries: 0 }, // The window offers Retry for the whole read.
+  )
+  // The scoped RPC returns null on a refusal and an empty receipts map for no payments.
+  const receipts = data && typeof data === 'object' && !Array.isArray(data) ? data.receipts : null
+  const unreadable = new Error('Could not read payment history.')
+  if (!receipts || typeof receipts !== 'object' || Array.isArray(receipts)) throw unreadable
+  if (Object.keys(receipts).length === 0) return []
+  const rows = receipts[payerId]
+  if (!Array.isArray(rows)) throw unreadable
+
+  // The shared parser skips unusable rows. Do not score an incomplete history as a complete one.
+  const paid = parsePaySpeedsRpc(data)?.receipts[payerId] ?? []
+  if (paid.length !== rows.length || paid.some((r) => payCalendarDaysBetween(r.billedYmd, r.paidYmd) == null)) throw unreadable
+  return paid.map(({ billedYmd, paidYmd, jobId }) => ({ billedYmd, paidYmd, jobId }))
 }
 
 type AcceptanceRow = { invoice_id?: string | null; accepted_on?: string | null }

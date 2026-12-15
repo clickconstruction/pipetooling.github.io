@@ -32,18 +32,15 @@ export type PayCalendarOpenOptions = {
 const PayCalendarModalContext = createContext<PayCalendarModalContextValue | null>(null)
 
 export function PayCalendarModalProvider({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState<{ id: string; name: string; job: PayCalendarJob | null; jobToBe: PayCalendarJobToBe | null; initial: PayCalendarOpenOptions['initial']; zIndex: number | undefined; instanceKey: number } | null>(null)
-  const onSavedRef = useRef<(() => void) | undefined>(undefined)
+  const [open, setOpen] = useState<(PayCalendarOpenOptions & { id: string; name: string; instanceKey: number }) | null>(null)
+  const nextInstance = useRef(0)
 
   const openPayCalendar = useCallback((payer: { id: string; name: string }, options?: PayCalendarOpenOptions) => {
-    onSavedRef.current = options?.onSaved
-    setOpen((prev) => ({ id: payer.id, name: payer.name, job: options?.job ?? null, jobToBe: options?.jobToBe ?? null, initial: options?.initial ?? null, zIndex: options?.zIndex, instanceKey: (prev?.instanceKey ?? 0) + 1 }))
+    // A save can finish after another request opens, even for the same payer.
+    setOpen({ ...options, id: payer.id, name: payer.name, instanceKey: ++nextInstance.current })
   }, [])
 
-  const closePayCalendar = useCallback(() => {
-    onSavedRef.current = undefined
-    setOpen(null)
-  }, [])
+  const closePayCalendar = useCallback(() => setOpen(null), [])
 
   return (
     <PayCalendarModalContext.Provider value={{ openPayCalendar, closePayCalendar }}>
@@ -57,11 +54,11 @@ export function PayCalendarModalProvider({ children }: { children: ReactNode }) 
           jobToBe={open.jobToBe}
           initial={open.initial}
           zIndex={open.zIndex}
-          onClose={closePayCalendar}
-          onSaved={() => onSavedRef.current?.()}
+          onClose={() => setOpen((current) => current === open ? null : current)}
+          onSaved={open.onSaved}
           // The payer's window lists the jobs that carry their own calendar (punch list #341); a press reopens it on that job,
           // and the screen that opened the window is still told of a save.
-          onOpenJob={(job) => openPayCalendar({ id: open.id, name: open.name }, { job, onSaved: onSavedRef.current, zIndex: open.zIndex })}
+          onOpenJob={(job) => openPayCalendar({ id: open.id, name: open.name }, { job, onSaved: open.onSaved, zIndex: open.zIndex })}
         />
       )}
     </PayCalendarModalContext.Provider>
