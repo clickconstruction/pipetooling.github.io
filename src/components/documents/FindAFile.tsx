@@ -89,13 +89,16 @@ export function FindAFile({
     )
   }
 
+  const edit = (value: string) => {
+    // Invalidate both callbacks immediately, including during the next debounce.
+    seq.current += 1
+    setState({ kind: 'idle' })
+    setWords(value)
+  }
+
   useEffect(() => {
     const w = words.trim()
-    if (w.length < FIND_MIN_CHARS) {
-      seq.current += 1
-      setState({ kind: 'idle' })
-      return
-    }
+    if (w.length < FIND_MIN_CHARS) return
     const t = setTimeout(() => run(w), debounceMs)
     return () => clearTimeout(t)
     // `run` reads io from props; the effect re-arms on the words alone.
@@ -108,7 +111,7 @@ export function FindAFile({
         {FIND_WORDS.title}
       </h2>
       <p style={{ margin: 0, ...small, ...muted }}>{FIND_WORDS.hint}</p>
-      <input type="search" aria-label={FIND_WORDS.label} placeholder={FIND_WORDS.placeholder} value={words} onChange={(e) => setWords(e.target.value)} style={inputStyle} />
+      <input type="search" aria-label={FIND_WORDS.label} placeholder={FIND_WORDS.placeholder} value={words} onChange={(e) => edit(e.target.value)} style={inputStyle} />
 
       {state.kind === 'searching' ? <p style={{ margin: 0, ...small, ...muted }}>{FIND_WORDS.searching}</p> : null}
 
@@ -123,7 +126,16 @@ export function FindAFile({
 
       {state.kind === 'done' && state.read.noRoot ? <p style={{ margin: 0, ...small, color: 'var(--text-amber-800)' }}>{FIND_WORDS.noRoot}</p> : null}
 
-      {state.kind === 'done' && !state.read.noRoot && state.read.hits.length === 0 ? <EmptyState compact {...emptyFindWords(state.words)} /> : null}
+      {state.kind === 'done' && state.read.driveIncomplete ? (
+        <p role="status" style={{ margin: 0, ...small, color: 'var(--text-amber-800)' }}>
+          {FIND_WORDS.incomplete}{' '}
+          <button type="button" style={quiet} onClick={() => run(state.words)}>
+            {FIND_WORDS.retry}
+          </button>
+        </p>
+      ) : null}
+
+      {state.kind === 'done' && !state.read.noRoot && !state.read.driveIncomplete && state.read.hits.length === 0 ? <EmptyState compact {...emptyFindWords(state.words)} /> : null}
 
       {state.kind === 'done' && state.read.hits.length > 0 ? (
         <>

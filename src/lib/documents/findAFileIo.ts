@@ -33,31 +33,29 @@ export async function searchDrive(words: string): Promise<FindAFileRead> {
   const r = (await supabase.functions.invoke('drive-link', { body: { action: 'search', words } })) as FnResult
   const problem = await fnProblem(r, FIND_WORDS.failed)
   if (problem) throw new Error(problem)
+  if (!Array.isArray((r.data as { hits?: unknown } | null)?.hits)) throw new Error(FIND_WORDS.failed)
   return findAFileFromAnswer(r.data)
 }
 
 /**
  * Both asked at once: the index answers in a tenth of a second and Drive in seconds, so the box hears the index's hits as
- * soon as they come (`onFirst`) and the answer is them with Drive's behind. Drive refusing costs the floor alone while the
- * index answered.
+ * soon as they come (`onFirst`). If Drive fails, keep the index hits but mark the search incomplete even at zero hits.
  */
 export async function searchJobFiles(words: string, onFirst?: (read: FindAFileRead) => void): Promise<FindAFileRead> {
   const asked = searchDrive(words).then(
     (read) => ({ ok: true as const, read }),
     (error: unknown) => ({ ok: false as const, error }),
   )
-  const index = await searchIndex(words)
+  const index = await searchIndex(words).catch(() => null)
   if (index && index.hits.length > 0) onFirst?.(index)
   const drive = await asked
-  if (index && index.hits.length > 0) {
-    if (!drive.ok) return index
-    // Hits by the words lead and Drive fills in behind; hits by meaning alone put Drive's own finds first, since a
-    // loose match by meaning must never hide the file Drive found by its name.
-    return needsDriveBehind(index) ? driveBehindMeaning(index, drive.read) : driveBehindIndex(index, drive.read)
+  if (!drive.ok) {
+    if (!index) throw drive.error
+    return { ...index, driveIncomplete: true }
   }
-  if (drive.ok) return drive.read
-  if (index) return index
-  throw drive.error
+  if (!index?.hits.length) return drive.read
+  // Hits by the words lead. A loose match by meaning must never hide a file Drive found by name.
+  return needsDriveBehind(index) ? driveBehindMeaning(index, drive.read) : driveBehindIndex(index, drive.read)
 }
 
 export const supabaseFindAFileIo: FindAFileIo = { search: searchJobFiles }
