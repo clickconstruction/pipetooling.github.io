@@ -451,6 +451,16 @@ export async function getBrief(args, call, registerFor, options = {}) {
     )
     if (bills) {
       financials.bill_comparison = bills.invoices
+      if (bills.combined) {
+        financials.consolidated_invoice = bills.combined
+        decisions.unshift(
+          'Use only combined Stripe invoice ' +
+            bills.combined.number +
+            ' for $' +
+            bills.combined.open.toFixed(2) +
+            '. The original links are void. Do not rebill these balances.',
+        )
+      }
       review.conflicts.push(...bills.conflicts)
       gaps.push(...bills.gaps)
       if (bills.conflicts.length)

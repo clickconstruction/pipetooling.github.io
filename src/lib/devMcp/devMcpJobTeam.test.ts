@@ -79,9 +79,9 @@ describe('the team verbs are on the allowlist, and the write is the form\'s own'
     expect(planVerbFor('apply_job_team')).toBe('plan_job_team')
     expect(stateGuarded('apply_job_team')).toBe(true)
     expect(SERVER).toContain('plan_job_team → apply_job_team')
-    expect(SERVER).toContain("const SERVER_VERSION = '0.147.0'")
+    expect(SERVER).toContain("const SERVER_VERSION = '0.148.0'")
     expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
-    expect(Object.keys(WRITE_VERBS)).toHaveLength(162)
+    expect(Object.keys(WRITE_VERBS)).toHaveLength(164)
   })
 
   it('writes the rows the Team row writes, one at a time, as the dev and never the service role', () => {
@@ -89,7 +89,7 @@ describe('the team verbs are on the allowlist, and the write is the form\'s own'
     expect(jobTeamRow(JOB, BEN)).toEqual({ job_id: JOB, user_id: BEN })
     expect(FORM_WRITES).toContain(`supabase.from('${JOB_TEAM_TABLE}').insert({ job_id: jobId, user_id: uid })`)
     expect(FORM_WRITES).toContain(`supabase.from('${JOB_TEAM_TABLE}').delete().eq('job_id', jobId).eq('user_id', uid)`)
-    const branch = SERVER.slice(SERVER.indexOf("case 'apply_job_team': {"), SERVER.indexOf("case 'plan_bill':"))
+    const branch = SERVER.slice(SERVER.indexOf("case 'apply_job_team': {"), SERVER.indexOf("case 'plan_bill_consolidation':"))
     expect(branch).toContain("restRows(session, 'POST', JOB_TEAM_TABLE, 'select=id', jobTeamRow(p.job_id, person.id))")
     expect(branch).toContain('restDelete(session, JOB_TEAM_TABLE, `job_id=eq.${p.job_id}&user_id=eq.${person.id}`)')
     expect(branch.indexOf('for (const person of dry.toAdd)')).toBeLessThan(branch.indexOf('for (const person of dry.toRemove)'))

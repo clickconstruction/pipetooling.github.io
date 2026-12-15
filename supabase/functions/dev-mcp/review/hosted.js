@@ -2,7 +2,7 @@ import { getBrief } from './brief.js'
 import { searchEvidence } from './evidence.js'
 import { resolveJob } from './sources.js'
 import { sourceRegister } from './register.js'
-import { compareBalances } from './balances.js'
+import { compareBalances, checkReplacement } from './balances.js'
 import { memory } from './evidence-store.js'
 
 export function office(user) {
@@ -55,8 +55,22 @@ export async function hostedReview(
     return getBrief(request, call, registerFor, {
       base: memory(admin, who.userId, id, 'brief'),
       providers: { env },
-      checkBalances: (financials) =>
-        compareBalances(financials, id, reader, keyFor),
+      checkBalances: async (financials) => {
+        const report = await compareBalances(financials, id, reader, keyFor)
+        if (!report.invoices.length) return report
+        const { data, error } = await admin
+          .from('job_bill_consolidations')
+          .select('replacement,plan,plan_hash,state')
+          .eq('job_id', id)
+          .maybeSingle()
+        if (error) {
+          report.gaps.push(
+            'Consolidation registry unavailable. Verify Stripe before sharing any bill.',
+          )
+          return report
+        }
+        return checkReplacement(report, data, keyFor)
+      },
     })
   }
   if (

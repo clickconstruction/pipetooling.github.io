@@ -190,3 +190,46 @@ it('retains conflicting reviewed parcels and postal exceptions when external che
   )
   expect(report.verification.coverage).toContain('0 of 1')
 })
+
+it('only clears an original link warning after checking both the void and replacement', async () => {
+  const { checkReplacement } = await import(base + 'balances.js')
+  const report = {
+    invoices: [
+      { invoice_id: id, mode: 'live', ledger_open: 7, status: 'void' },
+    ],
+    gaps: [],
+    conflicts: [{ code: 'bill_balance' }],
+  }
+  const saved = {
+    replacement: 'in_Z',
+    plan_hash: 'hash',
+    state: 'collecting',
+    plan: {
+      mode: 'live',
+      lines: [{ id, due: 700, number: 'example' }],
+      total: 700,
+      customer: 'cus_Z',
+    },
+  }
+  const fetcher = async () => ({
+    ok: true,
+    json: async () => ({
+      id: 'in_Z',
+      livemode: true,
+      currency: 'usd',
+      total: 700,
+      amount_remaining: 700,
+      number: 'combined',
+      customer: 'cus_Z',
+      status: 'open',
+      metadata: { pt_consolidation: 'hash' },
+    }),
+  })
+  const check = () => checkReplacement(report, saved, () => 'test', fetcher)
+  expect((await check()).combined.open).toBe(7)
+  saved.plan.total = 500
+  expect((await check()).conflicts).toHaveLength(2)
+  saved.plan.total = 700
+  report.invoices[0]!.status = 'open'
+  expect((await check()).combined).toBeUndefined()
+})

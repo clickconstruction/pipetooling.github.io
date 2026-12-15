@@ -101,3 +101,78 @@ export async function compareBalances(
     gaps: gaps.sort(),
   }
 }
+
+// Check a registry entry only after job authorization. A saved draft alone
+// never clears conflicts. Keep hosted invoice URLs out of history and prompts.
+export async function checkReplacement(report, saved, keyFor, fetcher = fetch) {
+  if (!saved || saved.state === 'paid') return report
+  const { replacement, plan, state } = saved
+  const hold = () => ({
+    ...report,
+    conflicts: [
+      ...report.conflicts,
+      {
+        code: 'replacement_pending',
+        summary:
+          'A consolidated invoice is pending or could not be verified. Hold every link and check Stripe before billing.',
+        sources: ['Stripe', 'ClickTooling'],
+      },
+    ],
+  })
+  if (
+    state !== 'collecting' ||
+    !/^in_[a-zA-Z0-9]+$/.test(replacement) ||
+    report.gaps.length ||
+    report.invoices.length !== plan.lines.length ||
+    !plan.lines.every((l) =>
+      report.invoices.some(
+        (i) =>
+          i.invoice_id === l.id &&
+          i.status === 'void' &&
+          i.mode === plan.mode &&
+          Math.round(i.ledger_open * 100) === l.due,
+      ),
+    )
+  )
+    return hold()
+  try {
+    const key = keyFor(plan.mode)
+    if (!key) return hold()
+    const response = await fetcher(
+      'https://api.stripe.com/v1/invoices/' + replacement,
+      {
+        headers: {
+          Authorization: 'Bearer ' + key,
+          'Stripe-Version': '2024-06-20',
+        },
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
+      },
+    )
+    if (!response.ok) return hold()
+    const inv = await response.json()
+    if (
+      inv.id !== replacement ||
+      inv.livemode !== (plan.mode === 'live') ||
+      inv.customer !== plan.customer ||
+      inv.status !== 'open' ||
+      inv.currency !== 'usd' ||
+      !inv.number ||
+      inv.amount_remaining !== plan.total ||
+      inv.total !== plan.total ||
+      inv.metadata?.pt_consolidation !== saved.plan_hash
+    )
+      return hold()
+    return {
+      ...report,
+      conflicts: report.conflicts.filter((c) => c.code !== 'bill_balance'),
+      combined: {
+        number: inv.number,
+        open: plan.total / 100,
+        originals: plan.lines.map((l) => l.number),
+      },
+    }
+  } catch {
+    return hold()
+  }
+}
