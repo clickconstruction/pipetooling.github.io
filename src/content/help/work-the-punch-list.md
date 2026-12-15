@@ -99,7 +99,7 @@ The heading counts the cards in the list. This device remembers the view and the
 
 The search field sits beside the **View** choice. You type in it and the cards narrow as you type. The search works in all three views.
 
-- A search finds a card by its number. You type *#343* or *343*.
+- Type *#46* or *46* to find cards by number. In **By number**, press **Jump to #46** to go straight to that card. The other matches stay in order. The link appears only when your filters show that card.
 - A search finds a card by its name, its summary or its **Next** line.
 - A search finds a card by a shipped version, like *v2.7150*, or by its group's name.
 - Capital letters and accents do not matter.
