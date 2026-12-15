@@ -47,7 +47,7 @@ The block under the bills is **③ Other money on the job**. It holds a payment 
 
 ## Collecting several open bills together
 
-A developer can use ClickTooling’s **plan_bill_consolidation** to preview the balances of two to ten open Stripe bills for one job and one payer. Check the prior deposits, each remaining amount and the total. Confirm the customer has no payment in progress.
+Ask a developer to preview the balances with **plan_bill_consolidation**. It covers two to ten open Stripe bills for one job and one payer. Check the prior deposits, each remaining amount and the total. Confirm the customer has no payment in progress.
 
 Only approve **apply_bill_consolidation** if you want to permanently disable all the listed Stripe links. The developer receives one card payment link. No email goes out. Ask the payer to use only the new link. After payment the original bills show their shares of that payment.
 
