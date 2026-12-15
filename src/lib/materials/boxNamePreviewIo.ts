@@ -63,7 +63,9 @@ async function verifyOffice() {
 }
 
 async function readSite(jobId: string) {
-  const anchor = await withSupabaseRetry(() => supabase.from('jobs_ledger').select('id, development_id').eq('id', jobId).single(), 'read job site')
+  const anchor = await withSupabaseRetry<{ id: string; development_id: string | null } | null>(
+    () => supabase.from('jobs_ledger').select('id, development_id').eq('id', jobId).single(), 'read job site',
+  )
   requireFull(anchor?.id === jobId)
   const site = anchor.development_id
   requireFull(site === null || (typeof site === 'string' && site.trim()))
