@@ -6187,7 +6187,7 @@ describe('LienDesk · the master signs on someone else’s screen with his code 
     const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
     expect(titles).toEqual(['Waiting on someone else · 1 paper'])
     expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-row="notice:j650"]')).toBeTruthy()
-    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftThe notice was sent to Malachi Whites for approval on Sep 14. Nothing moves until Malachi Whites answers.StepsReview issueLien window ›')
+    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftThe notice was sent to Malachi Whites for approval on Sep 14. Nothing moves until Malachi Whites answers.StepsCommunicationsReview issueLien window ›')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
     cleanup()
     // Ready, signed by Malachi's code on Robert's screen and not yet confirmed: Robert's footer draws no Yes, it was me; Malachi's own does.

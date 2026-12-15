@@ -3081,3 +3081,5 @@ For questions or issues:
 2. Review conversation history in agent transcripts
 3. Check Supabase logs via MCP: `mcp_supabase_get_logs`
 4. Review RLS policies via Supabase dashboard
+
+**Restricted matter communications** (v2.9767). A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies. Scope and exhibits stay separate from job tags, shared documents and firm access. See [matter review](dev-mcp/MATTER_REVIEW.md).
