@@ -205,6 +205,41 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     const doors = () => [...document.querySelectorAll<HTMLElement>('[data-lien-retainage-door]')].map((d) => d.textContent)
     const ENDED = { lien_contract_ended_on: '2099-01-05', lien_retainage_held: 1250 } as never
 
+    it.each([true, false])('opens only the recorded retainage page, closes and reopens one viewer (phone %s)', async phone => {
+      const before = window.matchMedia
+      const sb = (await import('../../lib/supabase')).supabase as unknown as { from: (table: string) => unknown }
+      const from = sb.from.bind(sb)
+      const filing = {
+        id: 'ret-copy', job_id: job().id, kind: 'retainage_53_057', filed_at: '2026-12-02', created_at: '2026-12-02T19:00:00Z',
+        voided_at: null, by_hand: true, amount: 1250, months_covered: [], sends: [],
+        fields: { noticeDate: '2026-12-02', projectDescription: 'ZZ Test Pine Annex', claimantName: 'ZZ Test Elm',
+          laborMaterialsType: 'Plumbing', originalContractorName: 'ZZ Test Brook', contractedWithIfDifferent: '',
+          claimAmount: '1250.00', contactPerson: 'Test Office', claimantAddress: '12 Example St' },
+      }
+      const spy = vi.spyOn(sb, 'from').mockImplementation(table => table === 'job_lien_filings'
+        ? { select: () => ({ eq: () => ({ order: async () => ({ data: [filing], error: null }) }) }) }
+        : from(table))
+      if (phone) window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 640px'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
+      try {
+        const onClose = vi.fn()
+        renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ lien_contract_ended_on: '2026-11-13', lien_retainage_held: 1250 })} initialTab="retainage" onClose={onClose} />)
+        const door = await screen.findByRole('button', { name: /See the page as it was mailed/ })
+        expect(screen.queryByTestId('lien-stop-paper')).toBeNull()
+        for (const close of ['button', 'escape']) {
+          fireEvent.click(door)
+          const viewer = screen.getByTestId('lien-stop-paper')
+          expect(within(viewer).getByTestId('lien-stop-paper-page').textContent).toContain('ZZ Test Pine Annex')
+          if (close === 'button') fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
+          else fireEvent.keyDown(window, { key: 'Escape' })
+          expect(screen.queryByTestId('lien-stop-paper')).toBeNull()
+          expect(onClose).not.toHaveBeenCalled()
+        }
+      } finally {
+        spy.mockRestore()
+        window.matchMedia = before
+      }
+    })
+
     it('opened from the Pipeline, the desk door is drawn once the database says the desk lists the job, and it goes to the desk', async () => {
       const { asked, restore } = await answerStanding([{ job_id: 'job-4102', on_desk: true, why_off: null }])
       const onOpenLienDesk = vi.fn()

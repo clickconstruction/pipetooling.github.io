@@ -1447,6 +1447,7 @@ export default function LienInstrumentsModal({
   // so the band slides away with the paper like the top of any page and the bar stays at the top. Nothing folds, so nothing leaps.
   // Until the paper's pane is drawn (a read still out) there is no slot, and both stand where they always did.
   const bandInPaper = lienWindowBandInPaper(isMobile) && headSlot != null
+  const stopViewer = timeline && stopOpen != null ? <LienStopPaperWindow steps={timeline.steps} index={stopOpen} onIndex={setStopOpen} onClose={() => setStopOpen(null)} jobLabel={`${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`} paperFor={stopPaperFor} timeline={timeline} /> : null
   const headBand = (
     <>
           <p style={{ margin: isMobile ? 0 : '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
@@ -1471,7 +1472,7 @@ export default function LienInstrumentsModal({
             ) : (
               <div data-lien-window-timeline style={{ marginTop: '0.6rem', border: '1px solid var(--border)', borderRadius: 9, padding: '0.55rem 0.8rem 0.5rem', background: 'var(--surface)' }}>
                 <LienTimelineStrip timeline={timeline} nextDoor={nextStepButton} onChangeLastWork={canSetLastWork && !lastWorkOpen ? () => setLastWorkOpen(true) : undefined} onOpenStep={(s) => setStopOpen(Math.max(0, timeline.steps.findIndex((x) => x.key === s.key)))} />
-                {stopOpen != null ? <LienStopPaperWindow steps={timeline.steps} index={stopOpen} onIndex={setStopOpen} onClose={() => setStopOpen(null)} jobLabel={`${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`} paperFor={stopPaperFor} timeline={timeline} /> : null}
+                {stopViewer}
               </div>
             )
           ) : !property ? (
@@ -1662,6 +1663,8 @@ export default function LienInstrumentsModal({
         {...unsavedWords.watch}
         data-lien-window-card
       >
+        {/* Keep the mailed retainage page outside the phone header, which hides its contents when folded. */}
+        {isMobile ? stopViewer : null}
         {recordSheetOpen ? (
           <DemandRecordSendSheet
             headline={`Demand letter · ${demandMoney(fields.outstanding)}`}
