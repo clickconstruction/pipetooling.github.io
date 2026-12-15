@@ -184,7 +184,7 @@ describe('GcTradeAsks', () => {
 
 // v2.8440: Take the ask back… on an ask the company has not heard about, behind a confirm whose button names the act.
 describe('GcTradeAsks · Take the ask back… (v2.8440)', () => {
-  /** The clinic's sitework with one more company asked a minute ago: no email sent, nothing opened, no contact. */
+  /** The clinic's sitework with one more company asked a minute ago and no opening or contact visible on the board. */
   function withFreshAsk() {
     const base = clinicBoardRows()
     return clinicBoardRows({
@@ -203,9 +203,11 @@ describe('GcTradeAsks · Take the ask back… (v2.8440)', () => {
     expect(document.querySelector('[data-gc-ask-back="i1"]')).toBeNull()
     expect(document.querySelector('[data-gc-ask-back="i2"]')).not.toBeNull()
     const cell = document.querySelector('[data-gc-ask-back="i9"]') as HTMLElement
-    fireEvent.click(within(cell).getByRole('button', { name: 'Take the ask back…' }))
+    const press = within(cell).getByRole('button', { name: 'Take the ask back…' })
+    expect(press.getAttribute('title')).toContain('even by email, we keep it as withdrawn. Otherwise we delete it.')
+    fireEvent.click(press)
     const ask = await screen.findByRole('alertdialog', { name: 'Take the Sitework ask back from ZZ Test trade no page, delete me?' })
-    expect(within(ask).getByText(/has not opened this ask, sent a quote or heard from us about it\. The ask is deleted/)).toBeTruthy()
+    expect(within(ask).getByText(/emails about this ask even if they don’t appear here.*we keep it.*Otherwise we delete the ask/)).toBeTruthy()
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(w.takeBack).not.toHaveBeenCalled()
@@ -214,18 +216,20 @@ describe('GcTradeAsks · Take the ask back… (v2.8440)', () => {
     const again = await screen.findByRole('alertdialog', { name: 'Take the Sitework ask back from ZZ Test trade no page, delete me?' })
     fireEvent.click(within(again).getByRole('button', { name: 'Take the ask back' }))
     await waitFor(() => expect(w.takeBack).toHaveBeenCalledWith('i9'))
+    expect(w.takeBack).toHaveBeenCalledTimes(1)
   })
 
-  it('a refusal from the server draws its reason beside the press', async () => {
+  it('a statement of work blocks withdrawal and the server reason appears beside the button', async () => {
     const w = backWrites()
     // A Supabase refusal is a plain object, never an Error: the row must still read its reason.
-    vi.mocked(w.takeBack).mockRejectedValueOnce({ message: 'ZZ Test trade no page, delete me stays asked on Sitework, since we emailed them about it. Close an ask they heard about with Will not do it or Cannot do it.', code: 'P0001' })
+    vi.mocked(w.takeBack).mockRejectedValueOnce({ message: 'ZZ Test trade no page, delete me stays asked on Sitework, since a statement of work names this ask.', code: 'P0001' })
     renderWithProviders(<GcTradeAsks state={boardStateFromRows(withFreshAsk())} projectId="p1" packageId="k1" writes={w} />)
     const cell = document.querySelector('[data-gc-ask-back="i9"]') as HTMLElement
     fireEvent.click(within(cell).getByRole('button', { name: 'Take the ask back…' }))
     const ask = await screen.findByRole('alertdialog', { name: 'Take the Sitework ask back from ZZ Test trade no page, delete me?' })
     fireEvent.click(within(ask).getByRole('button', { name: 'Take the ask back' }))
-    await within(cell).findByText('The ask did not come back: ZZ Test trade no page, delete me stays asked on Sitework, since we emailed them about it. Close an ask they heard about with Will not do it or Cannot do it.')
+    await within(cell).findByText('The ask did not come back: ZZ Test trade no page, delete me stays asked on Sitework, since a statement of work names this ask.')
+    expect(w.takeBack).toHaveBeenCalledWith('i9')
     expect((within(cell).getByRole('button', { name: 'Take the ask back…' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
