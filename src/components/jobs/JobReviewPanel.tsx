@@ -118,7 +118,7 @@ function Findings({ report: r }: { report: Report }) {
             ? 'First review'
             : r.review.changed.length
               ? 'Changed sections · ' + r.review.changed.join(', ')
-              : 'No changes found in visible sections'}
+              : 'Visible sections are unchanged. Check coverage below for missing records.'}
         </strong>
       )}
       {amount != null && <h3>Open on job · {money(amount)}</h3>}
