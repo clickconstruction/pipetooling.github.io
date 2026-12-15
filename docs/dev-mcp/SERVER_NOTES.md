@@ -192,3 +192,5 @@ v2.7447 (punch list #335, the owner's calls of 2026-11-14 and 2026-11-16), no ne
 Office users can use the two review operations from the app under their own job access.
 Workspace searches remain developer-only.
 Review checkpoints are private to the reader and job.
+
+0.148.0 (v2.9769) adds plan_bill_consolidation and apply_bill_consolidation. The replacement collects the open balances once. The webhook allocates the receipt to the original bills.

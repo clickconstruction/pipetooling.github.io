@@ -62,8 +62,8 @@ describe('the verbs', () => {
       expect(SERVER).toContain(`name: '${v}',`)
     }
     expect(isNoticeNumbersVerb('plan_lien_service')).toBe(false)
-    expect(Object.keys(WRITE_VERBS)).toHaveLength(162)
-    expect(SERVER).toContain("const SERVER_VERSION = '0.147.0'")
+    expect(Object.keys(WRITE_VERBS)).toHaveLength(164)
+    expect(SERVER).toContain("const SERVER_VERSION = '0.148.0'")
     expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
     expect(README).toContain('`plan_notice_numbers(notice \\| notices)` · `apply_notice_numbers(notice, plan_hash)`')
     expect(EDGE).toContain('**v2.7687 (server 0.99.0)')

@@ -1051,6 +1051,8 @@ The frontend (`src/pages/DevLogin.tsx`, v2.1526) no longer follows the returned 
 
 ### dev-mcp
 
+**v2.9769 (server 0.148.0)** adds the developer-only bill consolidation plan and apply pair. Job, customer, invoices and payment reads use the developer session. The service client owns the replacement registry. Only a verified draft may precede voids. Only confirmed voids and a locked ledger recheck permit finalization.
+
 **v2.9768 (server 0.147.0)**
 The two job review operations also accept a signed-in office session after verifying the user and job.
 They use fixed internal reads under that session and a private service store for checkpoints.
@@ -6687,6 +6689,8 @@ interface Body {
 ---
 
 ### stripe-webhook
+
+**v2.9769** routes signed consolidated invoice payments through advance_job_bill_consolidation before ordinary event deduplication. The RPC checks the stored invoice ID, mode, customer, amount and balances under lock. A failed allocation can retry. One transaction marks all participating bills paid.
 
 > **v2.8428 — a bill paid from a bank account says so**: on `invoice.paid` / `invoice.payment_succeeded`, for a bill the office did not mark paid itself, the function retrieves the paying charge in the event's mode (`inv.charge`, else the payment intent's `latest_charge`) and reads `payment_method_details.type`. [`_shared/stripePaidMethod.ts`](../supabase/functions/_shared/stripePaidMethod.ts) answers what to pass: a debit on a bank account (`us_bank_account` and its kin) passes `p_payment_type: 'Bank debit'` with `p_internal_note: 'Stripe'`, since `mark_invoice_paid_from_stripe` writes the note *Stripe* by itself only when it is told nothing. A card passes nothing and its row is written as before. Best effort: no charge, no key or no answer from Stripe records the payment without the type and never holds it up. One more Stripe read for each paid bill. No migration.
 

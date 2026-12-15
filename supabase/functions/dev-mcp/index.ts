@@ -1,3 +1,4 @@
+import { consolidate, stripeBillingRequest } from './consolidation.ts'
 import { matterTools, isMatterTool, matterLog, runMatterTool } from '../_shared/matterTools.ts'
 import type { MatterArgs } from '../_shared/matterContext.ts'
 import { withMatterDrive } from '../_shared/matterDrive.ts'
@@ -162,7 +163,7 @@ import { backfillAfterFilter, backfillApplyReply, backfillBatch, backfillCommitm
 // The note each server version carries (what it added and why, in the words of the day) lives in
 // docs/dev-mcp/SERVER_NOTES.md, oldest first, and a new version adds its note there. They were comments here until
 // they weighed 44 KB of this function's upload, which the deploy refuses past 5 MB (npm run check:edge-bundles).
-const SERVER_VERSION = '0.147.0'
+const SERVER_VERSION = '0.148.0'
 const UUID_SHAPE = /^[0-9a-fA-F-]{36}$/
 
 /** v2.7987 (punch list #315, upgrade 3a): what a person-file plan takes for the approvals list, and what its description says of it. */
@@ -826,6 +827,16 @@ const TOOLS: McpTool[] = [
     name: 'apply_job_team',
     description: "Change the team you planned: the same team plus the plan_hash from plan_job_team. Reads the job and its team again first and writes only when they still match, so a team changed by anyone since refuses. Then the inserts one at a time and the deletes one at a time, as you. A row the table refuses does not stop the rest: it is named under held with the table's reason, and the others land. Reads the team back and replies with who was added, who was taken off, who was held and why, and the team as it reads now. The same plan cannot land twice: once a row lands the team no longer matches it.",
     inputSchema: { type: 'object', properties: { team: { type: 'object' }, plan_hash: { type: 'string' } }, required: ['team', 'plan_hash'] },
+  },
+  {
+    name: 'plan_bill_consolidation',
+    description: 'Dev only. Preview replacing all open job invoices with one card invoice, keeping ledger history and payments. Verify the payer, each balance and the total. No changes.',
+    inputSchema: { type: 'object', properties: { consolidation: { type: 'object', description: '{job_id: UUID, mode: live or test, expected_cents: integer USD cents, items: [{id: ledger invoice UUID, label: customer-facing text}]}. 2 to 10 bills.' } }, required: ['consolidation'] },
+  },
+  {
+    name: 'apply_bill_consolidation',
+    description: 'Only with explicit approval to permanently void each listed Stripe original. Same consolidation and plan_hash. Verify draft, void originals, finalize once and return a hosted link. No send or charge. Retry identical input to resume.',
+    inputSchema: { type: 'object', properties: { consolidation: { type: 'object' }, plan_hash: { type: 'string' } }, required: ['consolidation','plan_hash'] },
   },
   {
     name: 'plan_bill',
@@ -1766,6 +1777,7 @@ function evidenceDriveNext(drive: Record<string, unknown>): string {
 
 /** A document's bytes never reach the log (v2.6004), nor an evidence file's (v2.6426): the base64 is replaced by its length. */
 function argsForLog(name: string, args: Record<string, unknown>): Record<string, unknown> {
+  if (name === 'plan_bill_consolidation' || name === 'apply_bill_consolidation') return { job_id: (args.consolidation as Record<string, unknown>)?.job_id, plan_hash: args.plan_hash }
   if (matterLog(name, args)) return { restricted: true }
   // v2.7511: a lien filing's long words (what the paper says, why it matched) stay out of the log, so an apply's plan_hash is
   // never lost to the 4,000-character cut that priorApply reads through.
@@ -1983,6 +1995,7 @@ const composite = (out: unknown, target: string): Outcome =>
 
 /** What the server knows that a verb may not read for itself: the call log, for the one-apply-per-plan rule. */
 type Hooks = {
+  billingAdmin?: Admin
   priorApply: (verb: string, hash: string) => Promise<{ target: string | null; at: string | null } | null>
   /** v2.6792: the auth account's stamps by id (service role, timestamps alone) — the account verbs' and get_login_state's read; null where no account stands. */
   authState: (userId: string) => Promise<AuthState | null>
@@ -2966,6 +2979,44 @@ async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, 
       // Nothing landed at all: the reply is the same words, logged as an error so the call log does not read as a change.
       if (!outcomes.some((o) => o.landed)) return { log: { status: 'error', target, error: 'no team row landed' }, text: replyText(reply), isError: true }
       return ok(reply, { target })
+    }
+    case 'plan_bill_consolidation':
+    case 'apply_bill_consolidation': {
+      const admin = hooks.billingAdmin
+      if (!admin || who.role !== 'dev') return refused('Use your own developer key.')
+      const { data: profile } = await admin.from('users').select('role,archived_at,is_digital_twin,is_sample,read_only').eq('id',who.userId).single()
+      if (!profile || !office(profile) || profile.role !== 'dev' || profile.read_only) return refused('An active developer is required.')
+      const session = await jwt()
+      const request = args.consolidation as Record<string, unknown>
+      const mode = request?.mode
+      if (mode !== 'live' && mode !== 'test') return refused('Choose live or test.')
+      const secret = stripeApiKeyForMode(mode)
+      if (!secret) return refused('Stripe is not configured for this mode.')
+      const result = await consolidate({
+        rows: async (table, query) => {
+          const res = await restGet(session, table, query)
+          if (!res.ok || !Array.isArray(res.body)) throw new Error('Cannot verify the ledger as this developer.')
+          return res.body
+        },
+        stripe: stripeBillingRequest(secret),
+        existing: async job => {
+          const { data, error } = await admin.from('job_bill_consolidations').select('replacement,plan,plan_hash,state,created_by').eq('job_id',job).maybeSingle()
+          if (error) throw new Error('Cannot check existing consolidations.')
+          return data
+        },
+        reserve: async saved => {
+          const { error } = await admin.from('job_bill_consolidations').insert({ ...saved, job_id:saved.plan.job })
+          if (error) throw new Error('Reservation failed. Check existing drafts before retrying.')
+        },
+        activate: async saved => {
+          const { data,error } = await admin.rpc('advance_job_bill_consolidation', {
+            p_replacement:saved.replacement, p_customer:saved.plan.customer, p_mode:saved.plan.mode,
+            p_cents:saved.plan.total, p_settle:false,
+          })
+          if (error || data !== 'collecting') throw new Error('Ledger recheck failed after voiding. Draft held for review.')
+        },
+      },who.userId,request,name==='apply_bill_consolidation',args.plan_hash)
+      return ok(result,{ target:String(request.job_id) })
     }
     case 'plan_bill':
     case 'apply_bill': {
@@ -6938,7 +6989,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       return finish({ ...out, text: out.isError ? out.text : `// read as ${target.name ?? target.email} (${target.role})\n${out.text}`, log: { ...out.log, target: `${verb}${out.log.target ? `:${out.log.target}` : ''}` } }, target.userId)
     }
     const me: Identity = { userId: dev.userId, email: dev.email, name: dev.name, role: 'dev' }
-    return finish(await runVerb(me, () => sessionFor(admin, me), name, args, { priorApply: (verb, hash) => priorApply(admin, verb, hash), authState: (userId) => authStateById(admin, userId) }))
+    return finish(await runVerb(me, () => sessionFor(admin, me), name, args, { billingAdmin: admin, priorApply: (verb, hash) => priorApply(admin, verb, hash), authState: (userId) => authStateById(admin, userId) }))
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
     return finish({ log: { status: 'error', error: message }, text: `Tool error: ${message}`, isError: true })
