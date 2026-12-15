@@ -262,7 +262,10 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
         rerender(modal(id, refresh))
         await settle()
       }
-      const expectClosed = () => {
+      const expectClosed = (failed = false) => {
+        expect(document.body.textContent).not.toContain('The retainage notice is still to send.')
+        expect(screen.getByText(failed ? /Close the Lien window and reopen it/ : /Reading this job’s lien records/)).toBeTruthy()
+        expect(document.querySelector('[data-lien-retainage-tab]')).toBeNull()
         expect(document.querySelector('[data-lien-retainage-door="page"]')).toBeNull()
         expect(screen.queryByTestId('lien-stop-paper')).toBeNull()
       }
@@ -281,15 +284,26 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
         await t.change('job-8204')
         t.expectClosed()
         await t.answer(1, null)
-        t.expectClosed()
+        t.expectClosed(true)
         await t.change(null)
         await t.change('job-8204')
         await t.answer(2, 'Wrong job', 'job-4102')
-        t.expectClosed()
+        t.expectClosed(true)
         await t.change('job-8204', true)
         await t.answer(3, 'Second copy')
         t.show('Second copy')
       } finally { t.restore() }
+    })
+
+    it.each(['empty', 'voided'])('shows the ordinary unsent status after a confirmed %s result', async kind => {
+      const spy = await stubFilings(async id => ({
+        data: kind === 'empty' ? [] : [{ ...mailed(id, 'Void copy'), voided_at: '2026-12-03T19:00:00Z' }], error: null,
+      }))
+      try {
+        renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(ENDED)} initialTab="retainage" />)
+        expect(await screen.findByText('The retainage notice is still to send.')).toBeTruthy()
+        expect(document.querySelector('[data-lien-retainage-door="page"]')).toBeNull()
+      } finally { spy.mockRestore() }
     })
 
     it('ignores delayed copies and warnings after A → B → A, even when the job ID matches again', async () => {

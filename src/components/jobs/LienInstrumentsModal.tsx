@@ -238,8 +238,10 @@ export default function LienInstrumentsModal({
   // A fresh visit even for A → B → A. Match during render so neither a page nor its button can paint under another job.
   const filingJobId = open ? job?.id : undefined
   const visit = useMemo(() => ({ jobId: filingJobId }), [filingJobId])
-  const [filingRead, setFilingRead] = useState<{ visit: typeof visit; rows: JobLienFilingRow[] } | null>(null)
-  const filings = useMemo(() => filingRead?.visit === visit ? filingRead.rows : [], [filingRead, visit])
+  const [filingRead, setFilingRead] = useState<{ visit: typeof visit; rows: JobLienFilingRow[] | null } | null>(null)
+  // No answer yet, a failed first read, and a confirmed empty list mean different things on Retainage.
+  const currentRead = filingRead?.visit === visit ? filingRead : null
+  const filings = useMemo(() => currentRead?.rows ?? [], [currentRead])
   const [stop, setStop] = useState<{ visit: typeof visit; index: number } | null>(null)
   const stopOpen = stop?.visit === visit ? stop.index : null
   const setStopOpen = (index: number | null) => setStop(index == null ? null : { visit, index })
@@ -394,7 +396,9 @@ export default function LienInstrumentsModal({
       if (!data || data.some(row => row.job_id !== jobId)) throw new Error(LIEN_WINDOW_FILINGS_UNREAD)
       setFilingRead({ visit, rows: data })
     } catch {
-      if (latestRead.current === request) showToast(LIEN_WINDOW_FILINGS_UNREAD, 'error')
+      if (latestRead.current !== request) return
+      setFilingRead(previous => previous?.visit === visit ? previous : { visit, rows: null })
+      showToast(LIEN_WINDOW_FILINGS_UNREAD, 'error')
     }
   }, [visit, showToast])
 
@@ -2216,6 +2220,10 @@ export default function LienInstrumentsModal({
         ) : !affidavitFormRead ? (
           <div data-lien-window-form-reading style={{ padding: '1rem 1.25rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             Reading the affidavit’s draft…
+          </div>
+        ) : activeTab === 'retainage' && !currentRead?.rows ? (
+          <div role="status" style={{ padding: '1rem 1.25rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+            {currentRead ? 'Could not read this job’s lien records. Close the Lien window and reopen it to try again.' : 'Reading this job’s lien records…'}
           </div>
         ) : activeTab === 'retainage' ? (
           <LienRetainageTab tab={retainageTab} isMobile={isMobile} onDoor={onRetainageDoor} />

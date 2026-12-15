@@ -227,6 +227,9 @@ A grouped run requires a job selection.
 > On a phone the Retainage tab opens the same `LienStopPaperWindow` as the desktop timeline, outside the collapsible header so folding it cannot hide the mailed copy (v2.9796).
 > Each opening of a job owns its filing records and open stop, even when the same modal returns to an earlier job.
 > Only the latest request for that opening may supply records or raise a read warning, and every returned row must match the job.
+> Retainage waits for a confirmed read before showing a mailing status.
+> A failed first read explains how to retry.
+> Empty and void-only results still count as confirmed.
 > A failed refresh keeps the current opening's confirmed rows (finding 817).
 > Since v2.9295 (finding 874) the tab and the path's retainage stop count from `retainageContractFacts`, the day our contract ended and the retainage held as the window's own read of the job has them once it lands, since Edit Job writes both straight to the job and an opener's row can be a save behind.
 > Since v2.9361 (finding 892) who the job contracted with follows the same rule: `gcCustomerId` in `LienInstrumentsModal` is the GC on the window's own read of the job, and `isSub`, the strip's notice step, the work months, the tabs' job, the original contractor's name and address and the read of the GC's customer row and email all count from it, never from the opener's row.
