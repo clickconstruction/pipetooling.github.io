@@ -17,11 +17,11 @@ describe('Round up in Pricing', () => {
   })
   it('rounds one part across rows including unsnapped lines, deducting the previous extra', () => {
     expect(pipeOrder(group, counts, 'a', rule)).toMatchObject({ needed: 71, ordered: 80, packs: 4, extra: 9, costChange: 0, rows: 2, singleRun: false })
-    expect(group.lines[1].order_increment).toBeNull()
+    expect(group.lines[1]?.order_increment).toBeNull()
     expect(pipeOrder(group, counts, 'a', { increment: 100, unit: 'ft_coil' })?.costChange).toBe(100)
   })
   it('respects per-fixture quantities and rejects missing or zero counts', () => {
-    const g = { ...group, lines: [{ ...group.lines[0], quantity: 2 }] }
+    const g = { ...group, lines: [{ ...group.lines[0]!, quantity: 2 }] }
     expect(pipeOrder(g, counts, 'a', rule)).toMatchObject({ needed: 62, ordered: 80, singleRun: false, costChange: 50 })
     expect(pipeOrder(group, new Map([['a', 31]]), 'a', rule)).toBeNull()
     expect(pipeOrder(null, new Map([['a', 0]]), 'a', rule)).toBeNull()

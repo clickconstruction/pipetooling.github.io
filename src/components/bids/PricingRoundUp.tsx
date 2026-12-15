@@ -37,7 +37,7 @@ export function PricingRoundUp(props: Props) {
     loadPipeGroups({ bidId, versionId, rowId }).then(parts => {
       if (!active) return
       setGroups(parts)
-      setPartId(parts.length === 1 ? parts[0].part.id : '')
+      setPartId(parts.length === 1 ? parts[0]?.part.id ?? '' : '')
     }).catch(e => { if (active) setError(formatErrorMessage(e, 'Could not read the takeoff')) })
     return () => { active = false }
   }, [bidId, versionId, rowId, attempt])

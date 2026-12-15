@@ -1397,7 +1397,7 @@ describe('BidsPricingTab render smoke', () => {
 })
 
 describe('Round up from the Pricing count', () => {
-  const rows: Props['pricingCountRows'] = [{ ...COUNT_ROWS[2], fixture: 'ft of 2IN VENT STEEL', count: 71, kind: null }, COUNT_ROWS[0]]
+  const rows: Props['pricingCountRows'] = [{ ...COUNT_ROWS[2]!, fixture: 'ft of 2IN VENT STEEL', count: 71, kind: null }, COUNT_ROWS[0]!]
   function mountPipe(sent = false) {
     const props = pricedProps({ pricingCountRows: rows, pricingRowsForGrid: gridRows({ countRows: rows }) }, makeBid({ bid_date_sent: sent ? '2026-12-01' : null }))
     renderWithProviders(<BidsPricingTab {...props} />)
