@@ -22,6 +22,10 @@ The send waits a moment while the link is made. The link takes photos and video 
 
 You can type it too. `/show`, `/photo` and `/video` open the same ask.
 
+## Copy from the First looks page
+
+The owner and developers can also make a link on **First looks**. Choose {{button:outline|Copy message with link}} for the full request or {{button:outline|Copy the link}} for the URL alone. That page sends nothing. Paste what you copied into the person's thread and send it there.
+
 ## The three presses over the box
 
 Three presses sit at the right of the Text, Email, Note and Call row. They show on a text to a customer, a lead or a new number.

@@ -153,7 +153,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
       <div style={eyebrow}>Punch list 319 · a spike · the owner and the developers</div>
       <h1 style={{ margin: '4px 0 6px', fontSize: 24 }}>First looks</h1>
       <p style={{ margin: 0, maxWidth: '70ch', color: 'var(--text-700)' }}>
-        Make a link, open it on a phone, and add photos and a short video. What comes in shows here, with how each upload went. Nothing is texted from this page. Copy the ask and send it from the person's thread.
+        Make a link, open it on a phone, and add photos and a short video. What comes in shows here, with how each upload went. Choose “Copy message with link” for the full request or “Copy the link” for the URL alone. This page sends nothing. Paste what you copied and send it from the person's thread.
       </p>
 
       <div style={cardStyle}>
