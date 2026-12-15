@@ -30324,6 +30324,49 @@ export type Database = {
         }
         Relationships: []
       }
+      lien_paper_events: {
+        Row: {
+          actor: string | null
+          detail: NonNullable<Json>
+          id: string
+          job_id: string
+          kind: string
+          recorded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          detail: NonNullable<Json>
+          id?: string
+          job_id: string
+          kind: string
+          recorded_at?: string
+        }
+        Update: {
+          actor?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          job_id?: string
+          kind?: string
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lien_paper_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "lien_paper_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lien_print_stands: {
         Row: {
           change_key: string
@@ -55133,10 +55176,26 @@ export type Database = {
         Args: { p_job_id: string }
         Returns: boolean
       }
+      lien_number_collision: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["job_lien_filings"]["Row"],
+            Database["public"]["Tables"]["job_lien_filings"]["ComputedFields"]
+          >
+          s: Json
+        }
+        Returns: boolean
+      }
+      lien_number_key: { Args: { s: Json }; Returns: string }
       lien_owner_norm: { Args: { parts: string[] }; Returns: string[] }
       lien_owner_review: { Args: { p_job_id: string }; Returns: Json }
       lien_owner_reviews_for_jobs: { Args: { p_jobs: string[] }; Returns: Json }
       lien_packet_sources: { Args: { p_job: string }; Returns: Json }
+      lien_paper_check: {
+        Args: { p_job: string; p_paper: Json }
+        Returns: Json
+      }
+      lien_paper_facts: { Args: { jid: string }; Returns: Json }
       lien_retainage_deadline: { Args: { p_ended_on: string }; Returns: string }
       lien_retainage_standing: {
         Args: { p_job_id: string; p_within_days?: number }
@@ -55148,6 +55207,13 @@ export type Database = {
       }
       lien_run_review: { Args: { p_jobs: string[] }; Returns: Json }
       lien_sign_code_status: { Args: { p_user_id: string }; Returns: Json }
+      lien_tracking_conflicts: {
+        Args: { p_job: string }
+        Returns: {
+          filing_id: string
+          recipient: string
+        }[]
+      }
       lien_void_memory_since: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -57638,6 +57704,16 @@ export type Database = {
           p_payment_type?: string
         }
         Returns: Json
+      }
+      record_lien_paper_review: {
+        Args: {
+          p_job: string
+          p_paper: Json
+          p_reason: string
+          p_scope: string
+          p_token: string
+        }
+        Returns: undefined
       }
       record_ncns_and_reject_sessions_for_day: {
         Args: {
