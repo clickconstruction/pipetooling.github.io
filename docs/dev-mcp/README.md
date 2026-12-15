@@ -1,5 +1,8 @@
 # dev-mcp — the MCP server a dev's agent reads PipeTooling through
 
+[Restricted matter review and communications](MATTER_REVIEW.md) · server 0.146.0
+
+
 ---
 file: docs/dev-mcp/README.md
 type: Integration guide

@@ -1,7 +1,7 @@
 /**
  * The Legal desk's address (punch list #182, PR 1): the desk is a page at `/legal-desk`, and
  * what it shows is in the address, so a reload keeps your place and the address bar is the
- * link to paste. `?account=<payer key>` is the account, `&tab=` one of the seven tabs by a plain
+ * link to paste. `?account=<payer key>` is the account, `&tab=` one of the eight tabs by a plain
  * name, `&view=map` the county map, and since v2.6166 `&doc=<id>` with `&tab=evidence` the
  * Evidence row to land on (Show on Evidence from the Timeline), lit when the tab opens. The default
  * view and the default tab are never written, and `doc` rides only with its tab.
@@ -18,18 +18,19 @@
  * address (punch list #434: a lower layer reads nothing from one above it, `npm run check:layers`).
  * `src/components/jobs/legal/legalDeskShared.tsx` exports them again.
  */
-export const TABS = ['narrative', 'account', 'paper', 'evidence', 'fees_steps', 'timeline', 'themes'] as const
+export const TABS = ['narrative', 'account', 'paper', 'evidence', 'communications', 'fees_steps', 'timeline', 'themes'] as const
 export type Tab = (typeof TABS)[number]
 export type DeskView = 'accounts' | 'map'
 
 export const LEGAL_DESK_PATH = '/legal-desk'
 
-/** The seven tabs by the names the address uses. `fees` is the old name of `firm` and still reads; `themes` is By theme (v2.6588). */
+/** The eight tabs by the names the address uses. `fees` is the old name of `firm` and still reads; `themes` is By theme (v2.6588). */
 const TAB_BY_ADDRESS: Record<string, Tab> = {
   narrative: 'narrative',
   account: 'account',
   paper: 'paper',
   evidence: 'evidence',
+  communications: 'communications',
   firm: 'fees_steps',
   fees: 'fees_steps',
   timeline: 'timeline',
@@ -41,6 +42,7 @@ const ADDRESS_BY_TAB: Record<Tab, string> = {
   account: 'account',
   paper: 'paper',
   evidence: 'evidence',
+  communications: 'communications',
   fees_steps: 'firm',
   timeline: 'timeline',
   themes: 'themes',
@@ -101,6 +103,11 @@ export function legalDeskRedirect(search: URLSearchParams): string | null {
   if (legal == null || legal === '') return null
   const account = legal === '1' || legal === 'true' ? null : legal
   return legalDeskHref({ account, tab: legalDeskTabFromWord(search.get('legalTab')) })
+}
+
+// A scoped door also works for matters whose jobs never entered Collections.
+export function communicationsHref(scope: { job: string } | { matter: string }): string {
+  return LEGAL_DESK_PATH + '?' + new URLSearchParams({ tab: 'communications', ...scope }).toString()
 }
 
 /** The Pipeline's own address; its one-shot doors (`?stagesJob=`, `?chase=1`, `?lienwindow=`) ride on it. */
