@@ -24118,6 +24118,59 @@ export type Database = {
           },
         ]
       }
+      job_issue_entries: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          entry_no: number
+          id: string
+          job_id: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          entry_no?: never
+          id: string
+          job_id: string
+          kind: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          entry_no?: never
+          id?: string
+          job_id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_issue_entries_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_issue_entries_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_issue_entries_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_lien_affidavit_months: {
         Row: {
           job_id: string
