@@ -105,6 +105,7 @@ lien-release-sign
 lien-early-on-check
 lien-retainage-standing
 lien-packet-review
+verified-job-closeout
 lien-void-paper
 legal-firm-coverage
 job-warranty

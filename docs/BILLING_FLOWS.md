@@ -105,6 +105,8 @@ Audit table (baseline): `job_id` FK CASCADE, `from_status`, `to_status`, `change
 
 ## Invoices (`jobs_ledger_invoices`)
 
+[Verified job closeout](./dev-mcp/README.md#verified-job-closeout) covers evidenced final bill corrections and matching existing deposits to Stripe without creating a receipt.
+
 ### Shape and statuses
 
 Created in the baseline migration; one later ALTER (`supabase/migrations/20260730165312_stripe_mode_on_invoices.sql`, v2.1114). Key columns: `job_id` (FK CASCADE), `amount` numeric(12,2), `status` CHECK `ready_to_bill`/`billed`/`paid` (default `ready_to_bill` = "draft bill"), `sequence_order`, `billed_at`, `estimated_bill_date`, `is_primary_rtb_bundle` (the ensure-RPC remainder line), Stripe group (`stripe_invoice_id`, `stripe_invoice_status`, `hosted_invoice_url`, `stripe_invoice_memo`, `stripe_invoice_footer`, and **`stripe_mode`** — CHECK `'live'`/`'test'`, stamped by `create-stripe-invoice`, NULL = pre-v2.1114 legacy treated as live; the row is the authority on its own mode, see below), `external_send_channel` CHECK NULL/`housecallpro`/`physical`/`stripe_manual`/`stripe` + `external_send_note`, `sent_to_customer_at`, and the five `agreed_write_down_*` audit columns. Row type: `src/types/database.ts`.

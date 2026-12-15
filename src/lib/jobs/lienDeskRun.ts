@@ -107,6 +107,8 @@ export type RunNotice = {
   recipients: RunRecipient[]
   /** A missing or stale job review or a paper made before the change holds every copy. */
   ownerUnconfirmed: boolean
+  dispatchBlock?: string
+  dispatchWarning?: string
   ownerHold?: string | null
   /** The pay offer (v2.4713): the leader's discount on each enclosed bill paid in full by a day, carried from the desk item to the pay page; absent or null = none. */
   offer?: LienPayOffer | null
@@ -241,6 +243,8 @@ export function buildLienDeskRun(
     out.push({
       itemId: item.id,
       jobId: e.jobId,
+      dispatchBlock: data.dispatchBlocks?.[e.jobId],
+      dispatchWarning: data.dispatchWarnings?.[e.jobId],
       kind: 'notice_53_056',
       mailBy: e.earliestDeadline,
       propertyId: job?.customer_address_id ?? null,
@@ -321,6 +325,8 @@ export function buildLienRetainageRun(
     out.push({
       itemId: item.id,
       jobId: e.jobId,
+      dispatchBlock: data.dispatchBlocks?.[e.jobId],
+      dispatchWarning: data.dispatchWarnings?.[e.jobId],
       kind: 'retainage_53_057',
       // What was mailed (v2.7525): the retainage notice keeps its scans as the monthly notice does.
       mailedCopies: parseLienMailedCopies((item as { mailed_copies?: unknown }).mailed_copies),
@@ -369,8 +375,20 @@ export const RUN_OWNER_UNCONFIRMED_PROBLEM = OWNER_REVIEW_HOLD
 /** The run's word for a notice the leader has not signed (v2.5086): the envelope is held, and the run does not record it. */
 export const RUN_UNSIGNED_PROBLEM = 'Unsigned: the leader signs it from his phone, types his code or draws it here with Leader here, sign ▸, or signed the paper with a pen — record that with He signed the paper ▸.'
 
+export function duplicateRecipientTracking(recipients: readonly Pick<RunRecipient, 'tracking' | 'method' | 'key'>[]): boolean {
+  const seen = new Map<string, string>()
+  for (const r of recipients) {
+    const number = r.tracking?.replace(/[^a-z0-9]/gi, '').toUpperCase()
+    if (!number || r.method === 'email') continue
+    if (seen.has(number) && seen.get(number) !== r.key) return true
+    seen.set(number, r.key)
+  }
+  return false
+}
+
 export function runNoticeProblems(n: RunNotice): string[] {
   const out: string[] = []
+  if (n.dispatchBlock) out.push(n.dispatchBlock)
   // v2.7517: the stored paper and the bills have parted, so the signed pages would state a claim the rest of the packet
   // contradicts. First, since it is the one hold that is about what the paper says. A notice already printed is not held
   // for it: the paper is out of the printer as it was, and the row keeps the door that takes it back.

@@ -542,14 +542,20 @@ describe('the line item the price rides on (v2.8555, punch list #293)', () => {
     expect(seen.some((q) => q.startsWith('jobs_ledger_fixtures'))).toBe(false)
     expect(without.lines).toBeNull()
   })
+  it('requires an evidenced correction for a changed billed or paid price', () => {
+    for (const status of ['billed', 'paid']) {
+      expect(jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row({ status }), named: {}, lines: [LINE] }))
+        .toMatchObject({ ok: false, refused: expect.stringContaining('plan_billing_correction') })
+    }
+  })
   it('the plan for a job the seat made before: the same price, the line it never had, and nothing else', async () => {
-    const dry = jobUpdateDryRun(up({ set: { revenue: 1 } }), { job: row(), named: {}, lines: [] })
+    const dry = jobUpdateDryRun(up({ set: { revenue: 1 } }), { job: row({ status: 'working' }), named: {}, lines: [] })
     if (!dry.ok) throw new Error(dry.refused)
     expect(dry.reply).toMatchObject({ changes: [], patch: {}, status: null, line_item: { write: 'insert', name: 'ZZ TEST seat walk', count: 1, line_unit_price: 1, words: expect.stringContaining('JP9293 has a price and no line item') } })
     // With the line down the same call is a no-op again, and the hash follows the lines.
-    expect(jobUpdateDryRun(up({ set: { revenue: 1 } }), { job: row(), named: {}, lines: [LINE] })).toMatchObject({ ok: false, refused: expect.stringContaining('Nothing to apply') })
-    const moved = jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row(), named: {}, lines: [LINE] })
-    const movedOther = jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row(), named: {}, lines: [{ ...LINE, id: 'line-2' }] })
+    expect(jobUpdateDryRun(up({ set: { revenue: 1 } }), { job: row({ status: 'working' }), named: {}, lines: [LINE] })).toMatchObject({ ok: false, refused: expect.stringContaining('Nothing to apply') })
+    const moved = jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row({ status: 'working' }), named: {}, lines: [LINE] })
+    const movedOther = jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row({ status: 'working' }), named: {}, lines: [{ ...LINE, id: 'line-2' }] })
     if (!moved.ok || !movedOther.ok) throw new Error('refused')
     expect(moved.reply).toMatchObject({ changes: [{ column: 'revenue', before: 1, after: 25 }], patch: { revenue: 25 }, line_item: { write: 'update', id: 'line-1', before: 1, line_unit_price: 25 } })
     const p1 = up({ set: { revenue: 25 } })
@@ -557,13 +563,13 @@ describe('the line item the price rides on (v2.8555, punch list #293)', () => {
     expect(String((moved.reply.not_done as string[])[0])).toContain('line items')
   })
   it('the plan refuses lines it may not change, lines it did not read, and a line_name with no line to name', () => {
-    expect(jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row({ revenue: 5 }), named: {}, lines: [LINE, { ...LINE, id: 'l2', line_unit_price: 4 }] })).toMatchObject({ ok: false, refused: expect.stringContaining('JP9293 carries 2 line items') })
-    expect(jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row(), named: {}, lines: null })).toMatchObject({ ok: false, refused: expect.stringContaining('were not read') })
-    expect(jobUpdateDryRun(up({ set: { revenue: 25 }, line_name: 'Swap' }), { job: row(), named: {}, lines: [LINE] })).toMatchObject({ ok: false, refused: expect.stringContaining('already has its line items') })
-    expect(jobUpdateDryRun(up({ set: { revenue: 0 }, line_name: 'Swap' }), { job: row(), named: {}, lines: [] })).toMatchObject({ ok: false, refused: expect.stringContaining('no line at a price of 0') })
+    expect(jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row({ status: 'working', revenue: 5 }), named: {}, lines: [LINE, { ...LINE, id: 'l2', line_unit_price: 4 }] })).toMatchObject({ ok: false, refused: expect.stringContaining('JP9293 carries 2 line items') })
+    expect(jobUpdateDryRun(up({ set: { revenue: 25 } }), { job: row({ status: 'working' }), named: {}, lines: null })).toMatchObject({ ok: false, refused: expect.stringContaining('were not read') })
+    expect(jobUpdateDryRun(up({ set: { revenue: 25 }, line_name: 'Swap' }), { job: row({ status: 'working' }), named: {}, lines: [LINE] })).toMatchObject({ ok: false, refused: expect.stringContaining('already has its line items') })
+    expect(jobUpdateDryRun(up({ set: { revenue: 0 }, line_name: 'Swap' }), { job: row({ status: 'working' }), named: {}, lines: [] })).toMatchObject({ ok: false, refused: expect.stringContaining('no line at a price of 0') })
     expect(jobUpdateInput('plan_job_update', { update: { job_id: JOBID, status: 'paid', line_name: 'Swap' } })).toMatchObject({ ok: false, error: expect.stringContaining('give set.revenue') })
     expect(up({ set: { revenue: 25 }, line_name: ' The  swap ' })).toMatchObject({ line_name: 'The swap' })
-    expect(jobUpdateDryRun(up({ set: { revenue: 25 }, line_name: 'Swap' }), { job: row(), named: {}, lines: [] })).toMatchObject({ ok: true, reply: { line_item: { write: 'insert', name: 'Swap', line_unit_price: 25 } } })
+    expect(jobUpdateDryRun(up({ set: { revenue: 25 }, line_name: 'Swap' }), { job: row({ status: 'working' }), named: {}, lines: [] })).toMatchObject({ ok: true, reply: { line_item: { write: 'insert', name: 'Swap', line_unit_price: 25 } } })
   })
   it('the words after say the line that was written, or that it was not and the door', () => {
     const job = { id: JOBID, job_name: 'ZZ TEST seat walk', click_number: '9293' }
@@ -593,7 +599,7 @@ describe('the line item the price rides on (v2.8555, punch list #293)', () => {
     expect(pricePatch).toBeGreaterThan(lineWrite)
     expect(update).toContain('The line item was not written, so nothing was changed')
     expect(update).toContain('jobUpdateAppliedWords(job, landed, status, line)')
-    expect(SERVER).toContain("const SERVER_VERSION = '0.149.0'")
+    expect(SERVER).toContain("const SERVER_VERSION = '0.150.0'")
   })
 })
 

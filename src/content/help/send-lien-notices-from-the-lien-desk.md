@@ -11,6 +11,9 @@ On a job with a GC, every unpaid month needs its own § 53.056 notice. It is due
 
 ## Start on To do
 
+
+A signed unconditional final waiver stops a new notice. Check the waiver and payment records with the office before mailing. A hold for review also stops the paper. Keep past mail receipts on file. Check each tracking number against its envelope when two recipients show the same number.
+
 Open the Lien desk from the orange gavel on the Pipeline's stage bar. The ☰ **Section tools** menu and the {{button:outline|⋯}} menu list **Lien desk** too. So does the **Collections** header. The Dashboard's lien cards open it on their own list. The desk opens on **To do**, its first view. The desk is a page of its own. The address names the tab and the notice you are on. You can paste it to a teammate. Hold ⌘ or Ctrl when you press the gavel to open the desk in a new tab. Press {{button:outline|← Pipeline}} at the top left to go back. The browser's Back button goes back too. On a phone the Notices list fills the screen. Press a notice to open it on its own screen. Press {{button:outline|← Notices}} to go back to the list. To do is one list of every lien paper that needs someone to act. The {{button:outline|?}} at the end of the title line opens a card that says what each part of the desk holds. The card ends with a link to this guide.
 
 - **Start here** leads the list in a blue ring. It holds the rows you can move that are due today or past their last day. Those rows are not shown again below it.

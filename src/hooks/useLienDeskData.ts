@@ -505,7 +505,25 @@ export function useLienDeskData(
           courtesyRepliedAtByJob = await readCourtesyRepliesByJob(sources).catch(() => undefined)
           if (cancelled) return
         }
+        const dispatchBlocks: Record<string, string> = {}
+        const dispatchWarnings: Record<string, string> = {}
+        if (!light && jobIds.length) {
+          try {
+            const review = await withSupabaseRetry<{ blocks: Record<string, string>; warnings: Record<string, string> }>(
+              () => (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc('lien_run_review', { p_jobs: jobIds }),
+              'lien desk: verify dispatch',
+            )
+            if (!review?.blocks || review.blocks.unknown) throw new Error('Missing dispatch checks')
+            Object.assign(dispatchBlocks, review.blocks)
+            Object.assign(dispatchWarnings, review.warnings)
+          } catch {
+            for (const id of jobIds) dispatchBlocks[id] = 'Refresh the desk to check signed waivers before mailing.'
+          }
+        }
+        if (cancelled) return
         setData({
+          dispatchBlocks,
+          dispatchWarnings,
           queue,
           summary: summaryWithBatches,
           rows,

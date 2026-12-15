@@ -38,6 +38,7 @@ export type LienRunRecipientCell = {
 }
 
 export type LienRunRow = {
+  dispatchWarning?: string
   itemId: string
   jobId: string
   jobNumber: string
@@ -132,6 +133,7 @@ export function lienRunChecklistRows(input: LienRunChecklistInput): LienRunRow[]
     const waitsOn: LienRunWaitsOn = !printedOk ? 'print' : signed === null ? 'sign' : !mailed ? 'mail' : null
     return {
       itemId: n.itemId,
+      dispatchWarning: n.dispatchWarning,
       jobId: n.jobId,
       jobNumber: n.jobNumber,
       label: n.label,
