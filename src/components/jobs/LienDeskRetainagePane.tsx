@@ -1,3 +1,4 @@
+import { lienDestinations } from '../../lib/jobs/lienDestinations'
 import { ReviewIssue } from './ReviewIssue'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LienJobHeading } from './LienJobNumber'
@@ -25,7 +26,7 @@ import { lienLeaderPressWords } from '../../lib/jobs/lienLeaderPress'
 import { lienFooter } from '../../lib/jobs/lienFooterMenu'
 import { LienFootMenu } from './LienFootMenu'
 import { LienWordRecordRow } from './LienWordRecordRow'
-import { buildLienRetainageNoticeFieldsForJob, homesteadStatementApplies, lienRetainageCoverLetter } from '../../lib/jobs/lienNoticeDraft'
+import { parseLienDeskDraftFields, buildLienRetainageNoticeFieldsForJob, homesteadStatementApplies, lienRetainageCoverLetter } from '../../lib/jobs/lienNoticeDraft'
 import { coverLetterKindFor } from '../../lib/jobs/gcOnNotice'
 import { runCoverNoteBlocks } from '../../lib/jobs/lienDeskRun'
 import type { LienDeskData } from '../../hooks/useLienDeskData'
@@ -221,7 +222,10 @@ export default function LienDeskRetainagePane({
       setBusy(false)
     }
   }
-  const ensureDraft = () => saveLienDeskDraft({ itemId: item?.id ?? null, jobId: entry.jobId, months: [], fields: { notice: fields, gcEmail: gc?.email ?? '' }, coverNote: true, userId: authUserId, kind: 'retainage_53_057' })
+  const draft = parseLienDeskDraftFields(item?.fields)
+  const [toOwner, toGc] = lienDestinations(property.owner, gc, draft)
+  const draftFields = { notice: fields, gcEmail: gc?.email ?? '', ...(draft?.noticeRecipients ? { noticeRecipients: draft.noticeRecipients } : {}) }
+  const ensureDraft = () => saveLienDeskDraft({ itemId: item?.id ?? null, jobId: entry.jobId, months: [], fields: draftFields, coverNote: true, userId: authUserId, kind: 'retainage_53_057' })
   const policy = gc?.policy ?? 'ask'
   const submit = () => {
     const outcome = submitOutcome({ policy, earliestDeadline: entry.deadline }, { promiseYmd: promise?.promisedYmd ?? null, gcHasPriorNotice: Boolean(entry.gcCustomerId && data.gcsWithPriorNotice.has(entry.gcCustomerId)), gcHeldBefore: Boolean(entry.gcCustomerId && data.gcsHeldBefore.has(entry.gcCustomerId)) }, todayYmd)
@@ -248,7 +252,7 @@ export default function LienDeskRetainagePane({
       'Sign and approve',
       async () => {
         const id = await ensureDraft()
-        const signed = await signLienDeskItem({ itemId: id, fields: { notice: fields, gcEmail: gc?.email ?? '' }, signer: { userId: authUserId, printedName: authName }, payload: { mode: 'type' }, onDevice: null, approve: true })
+        const signed = await signLienDeskItem({ itemId: id, fields: draftFields, signer: { userId: authUserId, printedName: authName }, payload: { mode: 'type' }, onDevice: null, approve: true })
         if (!signed.ok) throw new Error(signed.message)
       },
       `Signed and approved. ${LIEN_RUN_NOW_TO_MAIL}`,
@@ -355,7 +359,7 @@ export default function LienDeskRetainagePane({
     ) : (
       <>
         <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-          ✉ Certified mail to <WorkedOutValue>{ownerName || 'the owner of record'}</WorkedOutValue> and <WorkedOutValue>{gc?.name ?? 'the original contractor'}</WorkedOutValue> · {blocked ? 'Blocked until every gate above is clear.' : leader ? foot.primary?.line : policy === 'send' && !promise ? `${gc?.name ?? 'This GC'} has a standing "send" rule — approved on submit, into the run.` : promise ? <>They promised {worked(formatYmdMonthDay(promise.promisedYmd))} — {press.name} decides between paper and their word.</> : foot.primary?.line} {fuse}
+          ✉ Certified mail to <WorkedOutValue>{[toOwner.name || 'the owner of record', toOwner.address].filter(Boolean).join(' · ')}</WorkedOutValue> and <WorkedOutValue>{[toGc.name || 'the original contractor', toGc.address].filter(Boolean).join(' · ')}</WorkedOutValue> · {blocked ? 'Blocked until every gate above is clear.' : leader ? foot.primary?.line : policy === 'send' && !promise ? `${gc?.name ?? 'This GC'} has a standing "send" rule — approved on submit, into the run.` : promise ? <>They promised {worked(formatYmdMonthDay(promise.promisedYmd))} — {press.name} decides between paper and their word.</> : foot.primary?.line} {fuse}
         </div>
         {/* One press per footer (v2.7324): his word waits behind He already okayed it ▾; the one press is the leader's okay or the office's ask. */}
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>

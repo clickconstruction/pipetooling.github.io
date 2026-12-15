@@ -1,3 +1,4 @@
+import { lienDestinations } from '../../lib/jobs/lienDestinations'
 import { ReviewIssue } from './ReviewIssue'
 import type React from 'react'
 import { useEffect, useState } from 'react'
@@ -210,6 +211,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
   const { data, todayYmd, authUserId, authName, onChanged, onOpenEditJob, onOpenJob, onPutGcOnNotice, onCalendarChanged, isMobile, leader, office, setCheckedMonths, coverNote, setCoverNote, housesInLetter, setHousesInLetter, releaseId, setByHandOpen, rulePick, setRulePick, detailsOpen, setDetailsOpen, busy, run, touchDraft, editing, setEditing, paperRef, editInputRef, payEditing, setPayEditing, payPaperRef, payInputRef, claimOpenSignal, paneScrolled, setPaneScrolled, stripRef, paneRef, activeGate, pickGate, kindOpen, setKindOpen, kindBusy, setNoticeFootHome, entries, suppliers, selected, job, gc, address, property, ownerName, stopOpen, setStopOpen, pickKind, promise, gcHasPriorNotice, wm, item, storedDraft, months, monthsList, openBalance, supplierJob, correction, lastSentAt, claimed, wordingDiff, wordingEditedBy, wordingLocked, paneSignature, signClearedLine, docHtml, onPaperClick, commitEdit, claimNumber, noticeRelease, releaseHtml, coverHtml, payPage, claimBills, unbilled, billFromHere, billWhy, payChangedCount, payHtml, onPayPaperClick, commitPayEdit, pageTotal, noticePageNumber, noteMissed, gcOpenTotal, toggleRelease, partedBandNode, saveRule, openPreview, counts, relightPages, pageLabel, monthCards, monthGrid, gates, gateVerdict, gateByKey, gatesFold, timeline, stopPaperFor, footInPane, stripChips, pressStripChip, stripChipStyle, simpleApprove, bandAct, onBandAct, paneHead, goToSection, relightPane } = ctx
   // The last day's window, opened from under the timeline's LAST WORK stop (v2.7684). It closes when another job is picked.
   const [lastWorkOpen, setLastWorkOpen] = useState(false)
+  const [toOwner, toGc] = lienDestinations(property.owner, gc, storedDraft)
   const selectedJobId = selected?.jobId ?? null
   // The press beside the GC's name (v2.7806): the office's, on a computer, on a job with a GC, when the desk was handed the run window.
   const gcPress = lienGcNoticePress({ office, handed: !!onPutGcOnNotice, isMobile, gcId: selected?.gcCustomerId, gcName: gc?.name })
@@ -669,9 +671,9 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       <div data-lien-pane-body="envelope" style={{ display: 'grid', gap: '0.6rem' }}>
       {/* The envelope as one card (v2.7427): who the paper goes to, what rides with the notice, the key to the shaded boxes and the preview door. */}
       <LienEnvelopeCard
-        ownerName={ownerName || 'the owner of record'}
-        contractorName={gc?.name || 'the original contractor'}
-        courtesyEmail={gc?.email || null}
+        ownerName={[toOwner.name || 'the owner of record', toOwner.address].filter(Boolean).join(' · ')}
+        contractorName={[toGc.name || 'the original contractor', toGc.address].filter(Boolean).join(' · ')}
+        courtesyEmail={toGc.email || null}
         cover={{
           checked: coverNote,
           disabled: item != null && item.status !== 'drafted',

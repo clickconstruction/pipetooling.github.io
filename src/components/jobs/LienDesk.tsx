@@ -1,3 +1,4 @@
+import { lienDestinations } from '../../lib/jobs/lienDestinations'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { PhysicalInvoiceIssuer } from '../../lib/physicalInvoiceIssuer'
@@ -1604,6 +1605,7 @@ export default function LienDesk({
   const draftFields = (): LienDeskDraftFields => ({
     notice: noticeFields,
     gcEmail: gc?.email ?? '',
+    ...(storedDraft?.noticeRecipients ? { noticeRecipients: storedDraft.noticeRecipients } : {}),
     // A re-save keeps what Put a GC on notice wrote on the item (v2.3522 — these used to be dropped).
     ...(storedDraft?.batchReason ? { batchReason: storedDraft.batchReason } : {}),
     ...(storedDraft?.coverLetter ? { coverLetter: storedDraft.coverLetter } : {}),
@@ -2356,7 +2358,8 @@ export default function LienDesk({
     const jobId = selected.jobId
     const filings = data.filingsByJob[jobId] ?? []
     const filedWords = (verb: string, ymd: string | null, iso: string) => `${verb} ${formatYmdMonthDay(ymd ?? calendarYmdInAppTzFromIso(iso))}`
-    const envelope = `To ${ownerName || 'the owner of record'} and ${gc?.name || 'the original contractor'} by certified mail${gc?.email ? ` · courtesy PDF to ${gc.email}` : ''}`
+    const [toOwner, toGc] = lienDestinations(property.owner, gc, storedDraft)
+    const envelope = `To ${toOwner.name || 'the owner of record'} at ${toOwner.address} and ${toGc.name || 'the original contractor'} at ${toGc.address} by certified mail${toGc.email ? ` · courtesy PDF to ${toGc.email}` : ''}`
     const before = gatesFold ? [] : gates.filter((g) => g.tone !== 'ok').map((g) => ({ key: g.key, words: `${g.label}: ${g.value}` }))
     const go = (k: 'affidavit' | 'retainage', label: string) => ({ label, onPress: () => { setStopOpen(null); setKind(k) } })
     const jobNo = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) : ''

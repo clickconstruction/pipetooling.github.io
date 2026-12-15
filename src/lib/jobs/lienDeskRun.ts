@@ -3,18 +3,20 @@ import { buildLienNoticeBlocks, FILING_PRINT_TIGHT_LEADING, FILING_SIGNATURE_FON
 import { filingDocumentPayload } from './lienFilingDocumentLink'
 import { claimSplit, claimSplitWords, correctedClaim } from './lienClaimCorrection'
 import { lienNoticeParted, lienNoticePartedHold, runNoticePrintRefusal, type LienNoticeMoney, type LienNoticeParted } from './lienNoticeParted'
-import { demandDate, demandMoney } from '../jobsDocuments/demandLetter'
+import { noticeLetter, retainageLetter } from './lienPacketContent'
+import { demandDate } from '../jobsDocuments/demandLetter'
 import type { PhysicalInvoiceIssuer } from '../physicalInvoiceIssuer'
 import { effectiveJobLedgerNumber } from '../ledgerDisplayPrefixes'
-import { lienPropertyOwnerDisplayName, resolveLienProperty } from './lienProperty'
+import { lienDestinations } from './lienDestinations'
+import { resolveLienProperty } from './lienProperty'
 import { ownerFromRollUnconfirmed } from './ownerConfirm'
 import type { LienDeskEntry } from './lienDesk'
 import type { LienDeskData } from './lienDeskData'
-import { buildLienNoticeFieldsForJob, buildLienRetainageNoticeFieldsForJob, describeNoticeMonths, homesteadStatementApplies, lienRetainageCoverLetter, parseLienDeskDraftFields } from './lienNoticeDraft'
+import { buildLienNoticeFieldsForJob, buildLienRetainageNoticeFieldsForJob, describeNoticeMonths, homesteadStatementApplies, parseLienDeskDraftFields } from './lienNoticeDraft'
 import type { LienRetainageEntry } from './lienDeskRetainage'
-import { affidavitMonthWordFor, coverLetterKindFor, coverLetterParagraphs, counselCoverLetterTemplate, fillCoverLetter } from './gcOnNotice'
-import { lienSupplierLetterParagraphFor, type LienSupplierJob } from './lienJobSuppliers'
-import { conditionalReleaseParagraph, noticeReleaseEnclosureWords, noticeReleaseLabel, noticeReleasePageHtml, type NoticeRelease } from './lienNoticeRelease'
+import { coverLetterParagraphs } from './gcOnNotice'
+import type { LienSupplierJob } from './lienJobSuppliers'
+import { noticeReleaseEnclosureWords, noticeReleaseLabel, noticeReleasePageHtml, type NoticeRelease } from './lienNoticeRelease'
 import { recipientViaDocsmit, runEnvelopes, type RunEnvelope } from './runEnvelopes'
 import { RUN_PAPER_CSS, runDividerHtml, runMailing, runPageFoot, runSheetHtml } from './lienRunPaper'
 import { payPageBlocks, type PayPageAssets, type PayPageRow } from './lienNoticePayPage'
@@ -49,6 +51,7 @@ export const RUN_SEND_METHODS: ReadonlyArray<{ key: RunSendMethod; label: string
 
 export type RunRecipient = {
   key: 'owner' | 'original_contractor'
+  source?: string
   label: string
   name: string
   address: string
@@ -209,7 +212,6 @@ export function buildLienDeskRun(
     const gc = e.gcCustomerId ? data.gcsById[e.gcCustomerId] : undefined
     const address = job?.customer_address_id ? data.addressesById[job.customer_address_id] ?? null : null
     const property = resolveLienProperty(address, data.ownerByJob[e.jobId] ?? null)
-    const ownerName = lienPropertyOwnerDisplayName(property.owner)
     const draft = parseLienDeskDraftFields(item.fields)
     const months = item.months.length ? item.months.slice().sort() : e.dueMonths
     // The paper as the desk would draw it today (v2.7517): the claim from the bills less a figure set by hand, its split
@@ -232,9 +234,6 @@ export function buildLienDeskRun(
     const fields = draft?.notice ?? jobFields
     const jobNumber = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—' : '—'
     const name = (job?.job_name ?? '').trim()
-    // The owner's email as the property resolves it (v2.6497): the override's, else the property record's.
-    const ownerEmail = property.owner.email
-    const gcEmail = draft?.gcEmail || gc?.email || ''
     const phone = signerPhoneFor ? signerPhoneFor(job?.master_user_id ?? null) : (issuer?.phone ?? '').trim()
     const release = draft?.releaseId ? (opts?.releases?.get(draft.releaseId) ?? null) : null
     out.push({
@@ -263,17 +262,12 @@ export function buildLienDeskRun(
       },
       // Counsel's letter everywhere (v2.3828): the box on the desk now turns counsel's letter on or off; the short routine note is gone.
       coverNote: null,
-      coverLetter: item.cover_note || draft?.coverLetter ? fillCoverLetter(counselCoverLetterTemplate({ stored: draft?.coverLetter, gcName: gc?.name ?? fields.originalContractorName, claimantName: fields.claimantName, property }), { property: (job?.job_address ?? '').trim(), months: describeNoticeMonths(months), job: jobNumber, amount: demandMoney(fields.claimAmount), staleNote: draft?.staleNote ?? '', contact: fields.contactPerson, phone, affidavitMonth: affidavitMonthWordFor(property?.propertyKind), trade: job?.service_type?.name, supplyHouses: draft?.housesInLetter === false ? '' : lienSupplierLetterParagraphFor(opts?.suppliers?.get(e.jobId), { propertyKind: property.propertyKind ?? '', todayYmd, payerName: gc?.name ?? fields.originalContractorName, claim: moneyNumber(fields.claimAmount) }), conditionalRelease: release ? conditionalReleaseParagraph(demandMoney(fields.claimAmount)) : '' }) : null,
+      coverLetter: noticeLetter({ fields, property, job, gc, draft, months, jobNumber, phone, todayYmd, supplier: opts?.suppliers?.get(e.jobId), release: !!release, cover: item.cover_note }),
       ownerUnconfirmed: property.owner.source === 'property_record' && ownerFromRollUnconfirmed(address),
       offer: lienOfferFromItem(item),
       release,
       ...(draft?.payLines ? { payLines: draft.payLines } : {}),
-      recipients: (
-        [
-          { key: 'owner', label: 'Owner of record', name: ownerName, address: property.owner.mailingAddress, email: ownerEmail, method: 'certified_mail', tracking: '' },
-          { key: 'original_contractor', label: 'Original contractor', name: gc?.name ?? fields.originalContractorName, address: gc?.address ?? '', email: gcEmail, method: 'certified_mail', tracking: '', courtesy: gcEmail.trim() !== '' },
-        ] satisfies RunRecipient[]
-      ).map((r) => runRecipientWithPiece(r, data.mailPiecesByItem?.[item.id])),
+      recipients: lienDestinations(property.owner, gc, draft, fields.originalContractorName).map((r) => runRecipientWithPiece(r, data.mailPiecesByItem?.[item.id])),
     })
   }
   return out
@@ -304,7 +298,6 @@ export function buildLienRetainageRun(
     const retPhone = (signerPhoneFor ? signerPhoneFor(job?.master_user_id ?? null) : '') || (issuer?.phone ?? '').trim()
     const address = job?.customer_address_id ? data.addressesById[job.customer_address_id] ?? null : null
     const property = resolveLienProperty(address, data.ownerByJob[e.jobId] ?? null)
-    const ownerName = lienPropertyOwnerDisplayName(property.owner)
     const draft = parseLienDeskDraftFields(item.fields)
     // The § 53.057 form as the desk would draw it today (v2.7517): the retainage on the job is its figure.
     const jobFields = buildLienRetainageNoticeFieldsForJob({
@@ -321,9 +314,6 @@ export function buildLienRetainageRun(
     const fields = draft?.notice ?? jobFields
     const jobNumber = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—' : '—'
     const name = (job?.job_name ?? '').trim()
-    // The owner's email as the property resolves it (v2.6497): the override's, else the property record's.
-    const ownerEmail = property.owner.email
-    const gcEmail = draft?.gcEmail || gc?.email || ''
     out.push({
       itemId: item.id,
       jobId: e.jobId,
@@ -350,23 +340,12 @@ export function buildLienRetainageRun(
       },
       // Counsel's letter everywhere (v2.3844): the retainage notice's cover is a letter in counsel's form, not the old one-paragraph note.
       coverNote: null,
-      coverLetter: item.cover_note ? lienRetainageCoverLetter({ claimantName: fields.claimantName, gcName: gc?.name ?? fields.originalContractorName, property: (job?.job_address ?? '').trim(), amount: demandMoney(fields.claimAmount), inClaim: e.inClaim, endedHow: e.contractEndedHow, endedOn: e.contractEndedOn ? demandDate(e.contractEndedOn) : '', paymentBond: e.paymentBond, kind: coverLetterKindFor(property), contact: fields.contactPerson, phone: retPhone, trade: job?.service_type?.name }) : null,
+      coverLetter: retainageLetter({ fields, property, job, gc, e, phone: retPhone, cover: item.cover_note }),
       ownerUnconfirmed: property.owner.source === 'property_record' && ownerFromRollUnconfirmed(address),
-      recipients: (
-        [
-          { key: 'owner', label: 'Owner of record', name: ownerName, address: property.owner.mailingAddress, email: ownerEmail, method: 'certified_mail', tracking: '' },
-          { key: 'original_contractor', label: 'Original contractor', name: gc?.name ?? fields.originalContractorName, address: gc?.address ?? '', email: gcEmail, method: 'certified_mail', tracking: '', courtesy: gcEmail.trim() !== '' },
-        ] satisfies RunRecipient[]
-      ).map((r) => runRecipientWithPiece(r, data.mailPiecesByItem?.[item.id])),
+      recipients: lienDestinations(property.owner, gc, draft, fields.originalContractorName).map((r) => runRecipientWithPiece(r, data.mailPiecesByItem?.[item.id])),
     })
   }
   return out
-}
-
-/** The form's Claim amount as a number ("17585.00" or "$17,585.00"); 0 when it is not one. */
-function moneyNumber(s: string): number {
-  const n = Number(String(s ?? '').replace(/[$,\s]/g, ''))
-  return Number.isFinite(n) ? n : 0
 }
 
 /** "Notice of claim for unpaid labor or materials (Tex. Prop. Code § 53.056)" / the retainage form's name — the cover page's "Enclosed:" line and the run's words. */

@@ -180,6 +180,37 @@ Kernel first: what a verb may name and how it becomes a GET is pure code in `sup
 
 [`to-dos/mcp-servers.md`](../../to-dos/mcp-servers.md) is the handoff — what is built and live, and a build brief for the one PR still open (sign in instead of a key; the writes over the dev-gated RPCs shipped as PR 6, v2.3722), with its own verify recipe, plus the gotchas that cost a day the first time. The board shows the same file at `/punch-list`.
 
+## Reviewing a lien notice
+
+On the authenticated developer endpoint, call `whoami` first. Start with `get_lien_recipients({job_id})` for notice IDs and the linked property ID.
+Add `item_id` for the effective paper destinations, electronic contacts, default courtesy PDF, proof and last review.
+The address for one role comes from its notice replacement first. Otherwise the job owner takes precedence over the property owner and the contractor comes from the GC customer.
+The courtesy address normally comes from the draft before the customer.
+The run still lets the office turn a courtesy copy off.
+
+`preview_lien_packet({job_id,item_id})` reads a single monthly or retainage notice, its stored form, letter, current claim, release and ordered enclosures.
+The preview neither renders QR codes nor requests live Stripe data. It leaves optional combining to the run.
+A null comparison means the baseline is unavailable. Approval comparisons start with this release.
+A print comparison requires that exact desk item in the saved snapshot. Older copies can lack destinations.
+The normal desk gates and signatures still decide whether it can go.
+
+Both plan tools require a reviewed `evidence` object with `source`, `source_id` (the exact external reference), `date` in YYYY-MM-DD and `detail` describing what you checked.
+Supply `entry_id` for a job source. The server checks its job and rejects withdrawals.
+External references are reviewer attestations. The server does not retrieve them.
+Read every conflict, affected job and electronic destination before applying.
+Pass the same request plus the returned `plan_hash`. A changed source or plan requires a new review.
+
+* `plan_lien_recipients` and `apply_lien_recipients` take `job_id`, `item_id`, `evidence` and `set` keyed by `owner` or `original_contractor`, or both.
+  Each replacement needs `name` and `address`. Include `email` explicitly to keep a contact for the new addressee.
+  A missing email turns off that copy's electronic contact. Both certified copies remain.
+  Only a draft with no approval, signature, print or mailing can change. This changes the envelope, leaving the form wording and shared records alone.
+* `plan_property_verification` and `apply_property_verification` take `job_id`, `property_id`, `evidence` and `set`.
+  Review owner_mode, owner_name, owner_company, owner_mailing_address, county, parcel_id, parcel_tax_year and legal_description together.
+  The existing property_record tools remain available for ordinary edits. Verification keeps evidence even for an unchanged fact and never confirms the owner.
+
+For a developer client with an enabled_tools allowlist include the six exact names above and refresh the MCP session after deployment.
+Read-only connectors keep their existing allowlists. The job brief server and view_as cannot call these tools.
+
 ## Reviewing a job
 
 Connect any supported agent to this hosted server and refresh its tool list.

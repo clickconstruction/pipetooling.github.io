@@ -1051,6 +1051,8 @@ The frontend (`src/pages/DevLogin.tsx`, v2.1526) no longer follows the returned 
 
 ### dev-mcp
 
+**v2.9776 (server 0.149.0)** adds [notice reads and reviewed edits](dev-mcp/README.md#reviewing-a-lien-notice) through dev_lien_packet_review under the developer JWT. The log omits the evidence and addresses.
+
 **v2.9769 (server 0.148.0)** adds the developer-only bill consolidation plan and apply pair. Job, customer, invoices and payment reads use the developer session. The service client owns the replacement registry. Only a verified draft may precede voids. Only confirmed voids and a locked ledger recheck permit finalization.
 
 **v2.9768 (server 0.147.0)**
