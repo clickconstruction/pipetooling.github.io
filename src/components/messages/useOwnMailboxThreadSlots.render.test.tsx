@@ -14,7 +14,7 @@ import { owedStore } from '../../lib/followUp/owedStore'
 import type { MyMailRow } from '../../lib/myMail/contract'
 import type { JobTile } from '../../lib/messages/jobTiles'
 import type { OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
-import type { ThreadMessage } from '../../lib/messages/thread'
+import { courtOf, type ThreadMessage } from '../../lib/messages/thread'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { OpenThreadContext, type OpenThread } from '../gc/messages/openThread'
 import { MessagesRereadContext } from '../gc/messages/useMessagesReread'
@@ -157,7 +157,7 @@ describe('useOwnMailboxThreadSlots: the strip above the box (punch list #207, v2
     fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Save it' }))
     await waitFor(() => expect(io.tag).toHaveBeenCalledWith('t-1', { kind: 'bid', id: 'b-oak' }))
     await waitFor(() => expect(reread).toHaveBeenCalledTimes(1))
-    expect(within(above).getByRole('status').textContent).toBe('Saved to the job. Their move now.')
+    expect(within(above).getByRole('status').textContent).toBe('Saved to the job.')
     expect(within(above).queryByRole('button', { name: 'Save it' })).toBeNull()
   })
 
@@ -219,5 +219,32 @@ describe('useOwnMailboxThreadSlots: the strip above the box (punch list #207, v2
     fireEvent.click(within(third.above).getByRole('button', { name: 'Not now' }))
     expect(within(third.above).queryByRole('textbox')).toBeNull()
     expect(within(third.above).getByRole('button', { name: 'Find my sent mail' })).toBeTruthy()
+  })
+
+  it.each([
+    { newerQuestion: true, move: 'Our move' },
+    { newerQuestion: false, move: 'Their move' },
+  ])('confirms just the save when the refreshed thread says $move', async ({ newerQuestion, move }) => {
+    const io = fakeIo()
+    const reread = vi.fn()
+    const nowIso = '2026-11-08T15:00:00Z'
+    const later = newerQuestion ? [line('m-4', 'in', '2026-11-07T21:00:00Z')] : []
+    const view = (lines: readonly ThreadMessage[]) => (
+      <MessagesRereadContext.Provider value={reread}>
+        <OpenThreadContext.Provider value={{ contact: RUSTY, lines, jobFilter: OAK.key, rail: [OAK.key], tiles: { [OAK.key]: OAK }, userNames: {}, nowIso, searchJobs: async () => [] }}>
+          <Harness io={io} contact={RUSTY} />
+        </OpenThreadContext.Provider>
+      </MessagesRereadContext.Provider>
+    )
+    const { rerender } = renderWithProviders(view([...THEIRS_LAST, ...later]))
+    fireEvent.click(screen.getByRole('button', { name: 'Find my sent mail' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Save it' }))
+    await waitFor(() => expect(reread).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('status').textContent).toBe('Saved to the job.')
+
+    const refreshed = [...THEIRS_LAST, line('m-3', 'out', sentRow().at), ...later]
+    rerender(view(refreshed))
+    expect(courtOf(refreshed, RUSTY.id, nowIso).word.split(' · ')[0]).toBe(move)
+    expect(screen.queryByRole('status')?.textContent).toBe(newerQuestion ? 'Saved to the job.' : undefined)
   })
 })
