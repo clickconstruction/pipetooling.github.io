@@ -1,3 +1,4 @@
+import { isArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import { briefTool } from './review/tool.js'
 import { evidenceTool } from './review/evidence.js'
 import { hostedReview, office } from './review/hosted.js'
@@ -6800,6 +6801,7 @@ const reviewVerb = (name: string) => name === 'get_job_case_brief' || name === '
 async function reviewCaller(admin: Admin, token: string): Promise<Identity | null> {
   const { data, error } = await admin.auth.getUser(token)
   if (error || !data.user) return null
+  if (await isArchivedCaller(admin, data.user.id)) return null
   const { data: profile } = await admin.from('users').select('id,name,email,archived_at,role,is_digital_twin,is_sample,read_only').eq('id', data.user.id).maybeSingle()
   if (!profile || !office(profile) || profile.read_only) return null
   return { userId: profile.id, email: profile.email, name: profile.name, role: profile.role }
