@@ -35,6 +35,8 @@ INSERT INTO public.jobs_ledger(id,master_user_id,service_type_id,hcp_number,job_
   VALUES (:'job',:'master',:'service','9127','Handoff workshop','Fictional Workshop','gc',1000,0,'waiting',:'bid');
 INSERT INTO public.jobs_ledger_team_members(job_id,user_id) VALUES (:'job',:'crew');
 SET LOCAL ROLE authenticated;
+SELECT handoff_test.check_result(NOT has_schema_privilege('authenticated','job_handoff_private','USAGE')
+  AND NOT has_schema_privilege('anon','job_handoff_private','USAGE'),'no direct API access to handoff tables');
 SELECT handoff_test.seat(:'estimator');
 SELECT handoff_test.check_result(public.estimator_jobs(p_bid=>:'bid')->0->>'id'=:'job','estimator finds linked job');
 SELECT handoff_test.check_result(NOT EXISTS(SELECT FROM public.jobs_ledger WHERE id=:'job'),'office ledger stays private');
@@ -62,11 +64,11 @@ SELECT handoff_test.check_result(public.job_handoff(:'job')->'notes' @> '[{"body
 RESET ROLE;
 SELECT handoff_test.check_result(NOT EXISTS(SELECT FROM public.jobs_ledger_thread_notes
   WHERE job_id=:'job' AND body LIKE '%SAMPLE-TEST%'),'no code in notes');
-SELECT vault_id AS stored FROM app_private.site_entry WHERE job_id=:'job' \gset
+SELECT vault_id AS stored FROM job_handoff_private.site_entry WHERE job_id=:'job' \gset
 SELECT handoff_test.check_result(EXISTS(SELECT FROM vault.secrets WHERE id=:'stored' AND secret <> 'SAMPLE-TEST'),'encrypted at rest');
-SELECT handoff_test.check_result(EXISTS(SELECT FROM app_private.handoff_event
+SELECT handoff_test.check_result(EXISTS(SELECT FROM job_handoff_private.handoff_event
   WHERE job_id=:'job' AND actor=:'crew' AND action='reveal'),'audit records reveal');
-UPDATE app_private.site_entry SET through_day=public.app_today()-1 WHERE job_id=:'job';
+UPDATE job_handoff_private.site_entry SET through_day=public.app_today()-1 WHERE job_id=:'job';
 SELECT handoff_test.check_result(EXISTS(SELECT FROM cron.job WHERE jobname='retire-job-entries' AND active),'hourly cleanup registered');
 SELECT command FROM cron.job WHERE jobname='retire-job-entries' \gexec
 SELECT handoff_test.check_result(NOT EXISTS(SELECT FROM vault.secrets WHERE id=:'stored'),'cleanup retires expired value');
