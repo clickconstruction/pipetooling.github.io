@@ -205,7 +205,7 @@ describe('Named document archive (#277)', () => {
     expect(reader.getByText('Archived · Read only')).toBeTruthy()
     expect(reader.getByText('Read the file.')).toBeTruthy()
     expect(reader.queryByRole('button', { name: /Edit|Copy|Archive|Transcribes|Change the record/ })).toBeNull()
-    io.archive.mockImplementationOnce(async () => { io.documents = [row({})]; return { ok: true } })
+    io.archive.mockImplementationOnce(async () => { io.documents = [row({ updated_at: '2026-12-02T20:00:00Z' })]; return { ok: true } })
     await click('Restore')
     await screen.findByRole('tab', { name: 'Documents (2)' })
     expect(io.archive).toHaveBeenLastCalledWith({ personId: 'p-marcus', docId: 'doc-1', archive: false, expectUpdatedAt: stamp })
@@ -326,6 +326,8 @@ describe('Named document archive (#277)', () => {
     await screen.findByRole('button', { name: 'Restore' })
     await click('‹ Documents')
     fireEvent.click(screen.getByText('Archived (1)'))
+    const restored = await io.loadPersonDocument('doc-1')
+    io.loadPersonDocument.mockResolvedValueOnce({ ...restored, document: { ...restored.document, updated_at: '2026-12-02T20:00:00Z' } })
     await click('Open Interview guide')
     await screen.findByRole('tab', { name: 'Documents (2)' })
     expect(screen.getByRole('button', { name: 'Edit the document' })).toBeTruthy()
@@ -350,5 +352,77 @@ describe('Named document archive (#277)', () => {
     if (pending) await act(async () => refreshed())
     expect(screen.getByRole('tab', { name: /Documents/ }).textContent).toBe('Documents (1)')
     expect(screen.queryByRole('button', { name: 'Edit the document' })).toBeNull()
+  })
+
+  const refresh = (changeKey: number) => (
+    <PersonFilePanel personId="p-marcus" userId="u-marcus" personName="Sample" viewer={VIEWER} initialView="narrative" changeKey={changeKey} />
+  )
+  const delayList = (documents: unknown[]) => {
+    let finish!: () => void
+    io.index.mockImplementationOnce(() => new Promise(resolve => {
+      finish = () => resolve({ documents, heldWhy: null })
+    }))
+    return () => act(async () => finish())
+  }
+
+  it.each([
+    { restore: false, detailFirst: true },
+    { restore: false, detailFirst: false },
+    { restore: true, detailFirst: true },
+    { restore: true, detailFirst: false },
+  ])('keeps the person refresh when another document opens %o', async ({ restore, detailFirst }) => {
+    const stamp = '2026-12-15T17:00:00Z'
+    const other = { id: 'doc-2', title: 'Checklist' }
+    io.documents = [row({}), row({ ...other, archived_at: restore ? stamp : null })]
+    const { rerender } = renderWithProviders(refresh(0))
+    await screen.findByRole('button', { name: 'Open Interview guide' })
+    const finish = delayList([row({}), row({ ...other, updated_at: stamp, archived_at: restore ? null : stamp })])
+    await act(async () => rerender(refresh(1)))
+    if (!detailFirst) await finish()
+    await click('Open Interview guide')
+    if (detailFirst) await finish()
+    expect(screen.getByTestId('hr-doc-open')).toBeTruthy()
+    await click('‹ Documents')
+    expect(screen.getByRole('tab', { name: /Documents/ }).textContent).toBe(restore ? 'Documents (3)' : 'Documents (2)')
+    expect(Boolean(screen.queryByText('Archived (1)'))).toBe(!restore)
+    expect(screen.getByText('Checklist').closest('details') !== null).toBe(!restore)
+  })
+
+  it.each([true, false])('keeps the newest version of the selected document across overlapping reads (detail first %s)', async detailFirst => {
+    const first = '2026-12-15T17:00:00.000001Z'
+    const second = '2026-12-15T17:00:00.000002Z'
+    io.documents = [row({}), row({ id: 'other', title: 'Other' })]
+    const { rerender } = renderWithProviders(refresh(0))
+    await screen.findByRole('button', { name: 'Open Interview guide' })
+    const finish = delayList([row({ updated_at: first }), row({ id: 'other', title: 'Other', updated_at: first, archived_at: first })])
+    await act(async () => rerender(refresh(1)))
+    const original = await io.loadPersonDocument('doc-1')
+    io.loadPersonDocument.mockResolvedValueOnce({ ...original, document: { ...original.document, updated_at: second, archived_at: second } })
+    if (!detailFirst) await finish()
+    await click('Open Interview guide')
+    if (detailFirst) await finish()
+    expect(screen.getByRole('tab', { name: /Documents/ }).textContent).toBe('Documents (1)')
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeTruthy()
+    await click('‹ Documents')
+    expect(screen.getByText('Archived (2)')).toBeTruthy()
+  })
+
+  it('does not let a delayed detail roll back a newer archived version in the pending list', async () => {
+    const stamp = '2026-12-15T17:00:00.000002Z'
+    io.documents = [row({})]
+    const { rerender } = renderWithProviders(refresh(0))
+    await screen.findByRole('button', { name: 'Open Interview guide' })
+    const finish = delayList([row({ updated_at: stamp, archived_at: stamp })])
+    await act(async () => rerender(refresh(1)))
+    const original = await io.loadPersonDocument('doc-1')
+    let deliver!: () => void
+    io.loadPersonDocument.mockImplementationOnce(() => new Promise(resolve => { deliver = () => resolve(original) }))
+    io.loadPersonDocument.mockResolvedValueOnce({ ...original, document: { ...original.document, updated_at: stamp, archived_at: stamp } })
+    await click('Open Interview guide')
+    await finish()
+    await act(async () => deliver())
+    expect(screen.getByRole('tab', { name: /Documents/ }).textContent).toBe('Documents (1)')
+    expect(screen.queryByRole('button', { name: 'Edit the document' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeTruthy()
   })
 })

@@ -244,6 +244,16 @@ export type PersonFilePanelProps = {
   viewKey?: number
 }
 
+// Postgres versions can be one microsecond apart. Date.parse handles the offset
+// and whole milliseconds, then the remaining digits break a tie.
+function newerDocument(a: PersonDocumentIndexRow, b: PersonDocumentIndexRow): boolean {
+  if (a.updated_at === b.updated_at) return false
+  const delta = Date.parse(a.updated_at) - Date.parse(b.updated_at)
+  if (delta !== 0) return delta > 0
+  const fraction = (stamp: string) => (/\.(\d+)/.exec(stamp)?.[1] ?? '').padEnd(6, '0')
+  return fraction(a.updated_at) > fraction(b.updated_at)
+}
+
 export function PersonFilePanel({ personId, userId, personName, viewer, changeKey = 0, onChanged, initialView = 'timeline', viewKey = 0, initialThemeId = null, onThemePicked }: PersonFilePanelProps) {
   const { user: authUser, role, archivedCaller, loading: authLoading, readOnly } = useAuth()
   const canReadNamed = viewer.isDev && role === 'dev' && !!authUser?.id && !authLoading && !archivedCaller && !!personId
@@ -531,7 +541,16 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     const index = ++scope.index
     const r = await loadPersonDocuments(scope.personId)
     if (currentScope.current !== scope || index !== scope.index) return
-    setIndexRows(r.documents.filter(row => row.person_id === scope.personId))
+    // Only a newer list request supersedes this list. Merge each matching row
+    // independently so opening one document cannot freeze the rest of the file.
+    const incoming = r.documents.filter(row => row.person_id === scope.personId)
+    setIndexRows(rows => {
+      const known = new Map(rows.map(row => [row.id, row]))
+      return incoming.map(row => {
+        const current = known.get(row.id)
+        return current && newerDocument(current, row) ? current : row
+      })
+    })
     setDocumentsHeld(r.heldWhy)
   }, [scope])
 
@@ -553,9 +572,9 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
       }
       // A fresh detail read may be newer than the list, for example after a lost reply.
       const doc = r.document
-      ++scope.index
       setIndexRows(rows => {
         const listed = rows.find(item => item.id === id)
+        if (listed && newerDocument(listed, doc)) return rows
         if (listed && listed.updated_at === doc.updated_at && listed.archived_at === doc.archived_at) return rows
         const { content, ...metadata } = doc
         return [...rows.filter(item => item.id !== id), { ...metadata, sections: extractHrDocHeadings(content).length }]
