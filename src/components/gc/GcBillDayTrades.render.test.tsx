@@ -105,6 +105,28 @@ describe('GcBillDayTrades (Money → Bill day → From the trades)', () => {
     expect(today.textContent).toContain('Conditional waivers · 3 of 6 in')
   })
 
+  it('gives each phone milestone a column and keeps the full dates available', async () => {
+    const matchMedia = window.matchMedia
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ ...matchMedia(query), matches: query === '(max-width: 760px)' }))
+    try {
+      show()
+      await screen.findByRole('button', { name: 'The dates in full ›' })
+      const timeline = document.querySelector<HTMLElement>('[data-bill-day-marks]')!
+      expect(timeline.style.display).toBe('grid')
+      const marks = [...timeline.querySelectorAll<HTMLElement>('[data-mark]')]
+      expect(marks.map((m) => m.querySelector('strong')?.textContent)).toEqual(['Trades by', 'Today', 'Walk by', 'Bill day', 'Owner pays'])
+      for (const mark of marks) {
+        expect(mark.style.position).not.toBe('absolute')
+        expect(mark.style.whiteSpace).not.toBe('nowrap')
+        expect(mark.querySelector('div')?.textContent).toBeTruthy()
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'The dates in full ›' }))
+      expect(document.querySelector('[data-bill-day-dates]')?.textContent).toContain('Mon Oct 19')
+    } finally {
+      media.mockRestore()
+    }
+  })
+
   it('folds the dates and the gates until asked', async () => {
     show()
     await waitFor(() => expect(document.querySelector('[data-bill-day-top]')).not.toBeNull())
