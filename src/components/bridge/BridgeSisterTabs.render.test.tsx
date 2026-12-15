@@ -11,7 +11,7 @@ import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { BridgeSisterTabs, HOLD_WIDTH_CSS } from './BridgeSisterTabs'
 import type { UserRole } from '../../hooks/useAuth'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
-import { monthOfDay, monthsBefore } from '../../lib/scoreboard/scoreboardMonths'
+import { monthName, monthOfDay, monthYearWords, monthsBefore } from '../../lib/scoreboard/scoreboardMonths'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 
 // The row's one read: the newest month the morning pull kept, for the value on The Scoreboard's tab.
@@ -167,6 +167,27 @@ describe('BridgeSisterTabs', () => {
     }
   })
 
+  it.each(['/bridge', '/scoreboard', '/punch-list'])('dates the previous place on %s on desktop and phone', async (route) => {
+    const previous = monthsBefore(THIS_MONTH, 1)
+    const reading = monthRow(previous, 12345)
+    const words = `${monthName(previous).slice(0, 3)} #12,345`
+    const name = `The Scoreboard, our place in ${monthYearWords(previous)} was #12,345`
+    months.loadNewestScoreMonth.mockResolvedValue(reading)
+    for (const phone of [false, true]) {
+      setScreen(phone)
+      // Exercise the first read at a desk and the cached first paint on a phone.
+      months.newestScoreMonthKnown.mockReturnValue(phone ? reading : undefined)
+      renderWithProviders(<BridgeSisterTabs role="dev" />, { route })
+      if (phone) expect(screen.getByTestId('bridge-sister-pill-scoreboard').textContent).toBe(words)
+      const tab = await screen.findByRole('link', { name })
+      expect(within(tab).getByTestId('bridge-sister-pill-scoreboard').textContent).toBe(words)
+      expect(tab.getAttribute('aria-current')).toBe(route === '/scoreboard' ? 'page' : null)
+      expect(screen.getByRole('heading', { level: 1 }).contains(tab)).toBe(route === '/scoreboard')
+      cleanup()
+    }
+    expect(months.loadNewestScoreMonth).toHaveBeenCalledTimes(2)
+  })
+
   it('draws the value at once on a page opened later in the session, and none when the month holds no place or is too old', async () => {
     months.newestScoreMonthKnown.mockReturnValue(monthRow(THIS_MONTH, 9))
     months.loadNewestScoreMonth.mockResolvedValue(monthRow(THIS_MONTH, 9))
@@ -189,7 +210,7 @@ describe('BridgeSisterTabs', () => {
   })
 
   it('reads nothing for a login that cannot open The Scoreboard', () => {
-    for (const role of ['assistant', 'estimator', 'subcontractor'] as const) {
+    for (const role of ['assistant', 'controller', 'estimator', 'superintendent', 'primary', 'helpers', 'subcontractor', null] as const) {
       setScreen(false)
       renderWithProviders(<BridgeSisterTabs role={role} />, { route: '/punch-list' })
       expect(screen.queryByTestId('bridge-sister-pill-scoreboard')).toBeNull()

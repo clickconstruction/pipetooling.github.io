@@ -15,6 +15,7 @@ import type { UserRole } from '../../types/userRole'
 import { BRIDGE_PATH } from '../devBridgeLanding'
 import { isOwnerOrDev } from '../doorRoles'
 import { canOpenScoreboard, SCOREBOARD_PATH } from '../scoreboard/scoreboardAccess'
+import type { ScoreboardPill } from '../scoreboard/scoreboardMonths'
 import { canOpenPunchList, PUNCH_LIST_PATH } from '../todos/punchListAccess'
 
 export type SisterPageKey = 'bridge' | 'scoreboard' | 'punch-list'
@@ -65,14 +66,14 @@ export interface SisterTab {
   /** The open page's tab. */
   lit: boolean
   /** A small value the tab carries beside its words: our place on *The Scoreboard* (punch list #466, step 4). Null on a tab with none. */
-  pill: string | null
+  pill: ScoreboardPill | null
 }
 
 /**
  * The row for one login at one address: the pages they may open, in order, with the open one lit. `scoreboardPill` is
- * our place as the morning's row holds it, *#14*, and rides The Scoreboard's tab on every sister page.
+ * our place, dated when it is last month's, and rides The Scoreboard's tab on every sister page.
  */
-export function sisterTabsFor(input: { role: UserRole | null | undefined; pathname: string; phone: boolean; scoreboardPill?: string | null }): SisterTab[] {
+export function sisterTabsFor(input: { role: UserRole | null | undefined; pathname: string; phone: boolean; scoreboardPill?: ScoreboardPill | null }): SisterTab[] {
   const open = sisterPageAt(input.pathname)
   return SISTER_PAGES.filter((p) => p.canOpen(input.role)).map((p) => ({
     key: p.key,

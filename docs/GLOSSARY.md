@@ -2491,7 +2491,9 @@ The open tab is a blue pill (`pageTabStyle`), the page's name and its one top he
 The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
 The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
 On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
-Since v2.9440 a tab may carry a small value beside its words (`SisterTab.pill`): The Scoreboard's carries our place, *#14*, from the newest row of `scoreboard_months`, read once a session for a login that may open the page (`tabPill`, `loadNewestScoreMonth`), and none when that row holds no place or is older than last month.
+The Scoreboard tab reads the newest row of `scoreboard_months` once a session for a login that can open the page (`loadNewestScoreMonth`).
+Its `SisterTab.pill` shows this month's place as *#14* and last month's as *Nov #14*, with the full month and year in the accessible name (`tabPill`, v2.9786).
+A missing place or an older reading leaves the tab without a number.
 The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
 Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 

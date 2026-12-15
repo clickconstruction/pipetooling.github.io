@@ -47,9 +47,12 @@ A phone leaves the **Moved** column out.
 
 ## Our place on the tab
 
-**The Scoreboard** tab carries our place as a small number, like *#14*. You can see it from the Bridge and the Punch list too.
+You can read our place on **The Scoreboard** tab from the Bridge and the Punch list too.
 
-- The number is the morning's place, by every plumbing permit over twelve months in all five cities.
+- **#14** means this month’s place is 14.
+- **Nov #14** means the latest place is from November, the previous month.
+- The tab leaves out a place older than last month.
+- The rank comes from each plumber’s permit count over twelve months in all five cities.
 - The number does not change when you press a switch or a city on the page.
 - A name added to our names today counts from the next morning.
 - The tab carries no number while no counted permit names us.

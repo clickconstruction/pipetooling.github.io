@@ -5,15 +5,15 @@ import { useIsMobile } from '../../hooks/useIsMobile'
 import { SISTER_TABS_NAME, sisterTabsFor } from '../../lib/bridge/sisterPages'
 import { pageTabStyle } from '../../lib/pageTabStyle'
 import { canOpenScoreboard } from '../../lib/scoreboard/scoreboardAccess'
-import { tabPill, tabPillName, type ScoreMonth } from '../../lib/scoreboard/scoreboardMonths'
+import { tabPill, tabPillName, type ScoreboardPill, type ScoreMonth } from '../../lib/scoreboard/scoreboardMonths'
 import { loadNewestScoreMonth, newestScoreMonthKnown } from '../../lib/scoreboard/scoreboardMonthsIo'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 
-/** A phone's side room on a tab, the drawing's: the page tabs' own 1.5rem would not leave room for the tabs still to come. */
-const PHONE_SIDE_PAD = '0.7rem'
+/** On narrow phones reserve room for all three labels and a dated rank before sharing the spare width among six sides. */
+const PHONE_SIDE_PAD = 'clamp(3px, (100cqi - 20rem) / 6, 0.7rem)'
 
 /** The row sits at the page's left edge, above everything the page draws itself. One line at every width: it never wraps and never slides. */
-const row: CSSProperties = { display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'nowrap', minWidth: 0, margin: '0 0 0.6rem' }
+const row: CSSProperties = { containerType: 'inline-size', display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'nowrap', minWidth: 0, margin: '0 0 0.6rem' }
 
 /** The open tab is the page's one heading. It takes the row's type, so it draws as a tab and reads as the page's name. */
 const heading: CSSProperties = { display: 'flex', margin: 0, fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', flexShrink: 0 }
@@ -40,7 +40,7 @@ function tabStyle(lit: boolean, phone: boolean): CSSProperties {
     alignItems: 'center',
     justifyContent: 'center',
     fontFamily: 'inherit',
-    fontSize: '0.875rem',
+    fontSize: phone ? 'clamp(0.75rem, 3.9cqi, 0.875rem)' : '0.875rem',
     lineHeight: 1.25,
     textDecoration: 'none',
     whiteSpace: 'nowrap',
@@ -58,7 +58,7 @@ function pillStyle(lit: boolean): CSSProperties {
     fontWeight: 700,
     lineHeight: 1.35,
     borderRadius: 999,
-    padding: '0 6px',
+    padding: '0 clamp(3px, 5cqi - 0.8rem, 6px)',
     fontVariantNumeric: 'tabular-nums',
     border: `1px solid ${lit ? 'white' : 'var(--text-green-700)'}`,
     color: lit ? 'white' : 'var(--text-green-700)',
@@ -69,7 +69,7 @@ function pillStyle(lit: boolean): CSSProperties {
  * Our place for The Scoreboard's tab (punch list #466, step 4): the newest row the morning pull kept, read once a
  * session and only for a login that may open the page. A page drawn later in the session starts with it.
  */
-function useScoreboardPill(role: UserRole | null | undefined): string | null {
+function useScoreboardPill(role: UserRole | null | undefined): ScoreboardPill | null {
   const may = canOpenScoreboard(role)
   const [newest, setNewest] = useState<ScoreMonth | null | undefined>(() => newestScoreMonthKnown())
   useEffect(() => {
@@ -111,7 +111,7 @@ export function BridgeSisterTabs({ role }: { role: UserRole | null | undefined }
                   {t.label}
                 </span>
                 <span data-testid={`bridge-sister-pill-${t.key}`} style={pillStyle(t.lit)}>
-                  {t.pill}
+                  {t.pill.text}
                 </span>
               </span>
             ) : (
