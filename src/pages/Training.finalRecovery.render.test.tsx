@@ -107,6 +107,9 @@ describe('Final check recovery', () => {
   it('recovers a committed pass after the response was lost without submitting again', async () => {
     io.rpc.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } })
     const page = await submit(courses[0]!)
+    const pending = document.querySelector('[data-final-result="pending"]')?.textContent
+    expect(pending).not.toContain('nothing was saved')
+    expect(pending).toContain('Check your connection')
     io.latest = io.rpc.mock.calls[0]![1].p_attempt_id
     page.unmount()
     await open(courses[0]!)

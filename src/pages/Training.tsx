@@ -16,7 +16,7 @@ import { LessonCheck } from '../components/training/LessonCheck'
 import { FinalCheck } from '../components/training/FinalCheck'
 import { Chip } from '../components/training/Chip'
 import { BTN, BTN_DISABLED, BTN_PRIMARY, BTN_QUIET, VERDICT_TONES, inlineBold } from '../components/training/trainingUi'
-import { formatErrorMessage } from '../utils/errorHandling'
+import { errorKindOf, formatErrorMessage } from '../utils/errorHandling'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../components/OfflineRetryPanel'
 
@@ -187,7 +187,11 @@ export default function Training() {
         showToast('Passed. Your training is recorded.', 'success')
         return true
       } catch (e) {
-        if (currentSave.current === attemptId) setFinalError(formatErrorMessage(e, 'Could not record the pass'))
+        if (currentSave.current === attemptId) {
+          setFinalError(errorKindOf(e) === 'network'
+            ? 'Check your connection. Your pass may already be recorded.'
+            : formatErrorMessage(e, 'Could not record the pass'))
+        }
         return false
       } finally {
         if (currentSave.current === attemptId) {
