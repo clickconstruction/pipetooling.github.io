@@ -11,6 +11,11 @@ audience: Developers, AI Agents
 last_updated: 2026-12-08
 ---
 
+The run and the two delivery functions check signed unconditional final waivers and closeout holds before new notice dispatches.
+A combined paper carries the block from each job.
+The run flags duplicate tracking across recipients.
+[Verified job closeout](./dev-mcp/README.md#verified-job-closeout) checks paid status and proof before setting one unsent item aside.
+
 > **Line numbers are as of `bc5f56a52b`** (the `mapped_at` commit), where the file is 3,019 lines.
 > The map was re-drawn whole on 2026-11-17, after thirteen cuts took the file from 5,371 lines to 3,019 in one day.
 > The map before it was anchored to a 2,251-line file at `f423bd6e5`.

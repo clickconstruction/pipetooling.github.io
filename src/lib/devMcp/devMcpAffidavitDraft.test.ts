@@ -100,7 +100,7 @@ describe('the verbs — in the table, on the server, in the docs', () => {
     expect(isAffidavitDraftVerb('plan_notice_by_hand')).toBe(false)
     expect(planVerbFor('apply_affidavit_draft')).toBe('plan_affidavit_draft')
     expect(Object.keys(WRITE_VERBS)).toHaveLength(164)
-    expect(SERVER).toContain("const SERVER_VERSION = '0.149.0'")
+    expect(SERVER).toContain("const SERVER_VERSION = '0.150.0'")
     expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
     expect(SERVER).toContain('plan_affidavit_draft → apply_affidavit_draft (a lien affidavit drafted on the Lien desk as its Affidavits pane saves one')
     expect(README).toContain('`plan_affidavit_draft(affidavit)` · `apply_affidavit_draft(affidavit, plan_hash)`')

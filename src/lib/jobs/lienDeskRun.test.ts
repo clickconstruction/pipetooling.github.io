@@ -54,6 +54,15 @@ function data(items: LienDeskItemRow[]): LienDeskData {
 }
 
 describe('buildLienDeskRun', () => {
+  it('carries a signed waiver block even after printing and keeps review warnings separate', () => {
+    const d = data([approved])
+    d.dispatchBlocks = { [approved.job_id]: 'Signed waiver' }
+    d.dispatchWarnings = { [approved.job_id]: 'Returned mail' }
+    const n = buildLienDeskRun(d.queue.piles.ready, d, null, () => '', TODAY)[0]!
+    expect(n.dispatchWarning).toBe('Returned mail')
+    expect(runNoticeProblems({ ...n, printedAt: '2026-10-16' })).toEqual(['Signed waiver'])
+  })
+
   it('turns every approved entry into a notice with two statutory recipients, its months and its cover note', () => {
     const d = data([approved])
     const run = buildLienDeskRun(d.queue.piles.ready, d, null, () => 'Robert Douglas, Master Plumber', TODAY)

@@ -55,6 +55,8 @@ serve(async (req) => {
 
     const body = (await req.json()) as {
       job_id?: string
+      source_ids?: string[]
+      covered_job_ids?: string[]
       to_email?: string
       recipient_label?: string
       subject?: string
@@ -108,6 +110,12 @@ serve(async (req) => {
     const htmlBody = lienFilingEmailHtml(textPlain)
 
     const attachments = pdfBase64 ? [{ filename: lienFilingAttachmentName(pdfFilename), content: pdfBase64 }] : []
+    if (emailType !== 'demand_letter') {
+      const { data: blocks, error } = await userClient.rpc('lien_dispatch_blocks', {
+        p_jobs: [jobId, ...(Array.isArray(body.covered_job_ids) ? body.covered_job_ids : [])], p_sources: body.source_ids ?? [],
+      })
+      if (error || !blocks || Object.keys(blocks).length) return jsonResponse({ error: 'Review the waiver and closeout holds before sending.' }, 409)
+    }
     if (emailType === 'lien_filing_notice') {
       const ids = new Set([jobId, ...(Array.isArray(body.covered_job_ids) ? body.covered_job_ids : [])])
       for (const id of ids) {

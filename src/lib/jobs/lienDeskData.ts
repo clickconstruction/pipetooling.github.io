@@ -87,6 +87,8 @@ export type LienDeskGc = {
 }
 
 export type LienDeskData = {
+  dispatchWarnings?: Record<string, string>
+  dispatchBlocks?: Record<string, string>
   queue: LienDeskQueue
   summary: LienDeskNeedsYou
   rows: LienNoticeMonthRow[]

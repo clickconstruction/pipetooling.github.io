@@ -196,3 +196,5 @@ Review checkpoints are private to the reader and job.
 0.148.0 (v2.9769) adds plan_bill_consolidation and apply_bill_consolidation. The replacement collects the open balances once. The webhook allocates the receipt to the original bills.
 
 0.149.0 (v2.9776) adds get_lien_recipients, preview_lien_packet, plan_lien_recipients, apply_lien_recipients, plan_property_verification and apply_property_verification. See [reviewing a lien notice](README.md#reviewing-a-lien-notice) for the inputs, scope and historical limits.
+
+0.150.0 (v2.9779) adds the three job reconciliation reads and five preview and apply pairs in the [closeout guide](README.md#verified-job-closeout). The journal rechecks the signed-in developer, deposit allocations and selected paper before each change.
