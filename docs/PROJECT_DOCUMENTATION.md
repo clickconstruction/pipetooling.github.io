@@ -480,6 +480,12 @@ WHERE proname IN (
 
 ## Database Schema
 
+### Job case reviews
+
+The append-only job_issue_entries history can include a dated review_source.
+Only the review service accesses job_review_memory, keyed by reader, job and slot.
+See [shared job review](./migrations/20261215015631_shared_job_review.md).
+
 ### Core Tables
 
 #### `public.users`

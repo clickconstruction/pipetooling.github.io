@@ -209,6 +209,13 @@ The whole path runs from moving a job to Collections to the matter closing. It i
 
 Choose {{button:outline|Review issue}} under the job name in the Job window. On the Lien desk, look beside the job. On the Legal desk, look beside the account actions. For a group of jobs, choose one first. The same job opens the same office history in all three places.
 
+Choose {{button:outline|Case brief}} to check balances, filing dates, property records and gaps.
+Choose {{button:outline|Changes}} to compare with your previous brief.
+Use {{button:outline|Find evidence}} for excerpts, then open the original before relying on it.
+Company mail requires developer access.
+Add a reviewed source to an entry to keep the date and link with the job.
+Withdraw an outdated source with a new entry to preserve the original history.
+
 Choose **Note**, **Decision**, **Next step**, **Resolved** or **Reopened**. Write what happened, where the evidence is and who will follow up. Choose {{button:blue|Save entry}}. Add a new entry to correct an earlier one. **Refresh** checks for recent changes and **Show older entries** loads more history.
 
 Only the office can see this history. Saving an entry sends nothing and leaves filings, deadlines and the legal matter unchanged. Jobs with entries keep their history when combined and cannot be permanently deleted while they hold entries.

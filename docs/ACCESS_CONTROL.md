@@ -4668,6 +4668,9 @@ A signed-in active developer needs explicit matter ownership and current source 
 Scope and exhibits stay separate from job tags, shared documents and firm access.
 See [matter review](dev-mcp/MATTER_REVIEW.md).
 The office can read and append job_issue_entries for a job it can read through can_read_job_activity(job_id, true) (v2.9766).
+The two shared job reviews check the actual active office reader, financial job access and row policies again per request.
+Only developers can include company mail or inspect its attachments.
+The private job_review_memory table is denied to client roles and to generic MCP reads.
 These entries stay outside job thread notes, counsel packets and client portals.
 
 

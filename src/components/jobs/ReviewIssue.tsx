@@ -14,6 +14,12 @@ import {
   type IssueJob,
   type IssueKind,
 } from '../../lib/jobs/jobIssueHistory'
+import { JobReviewPanel, SourceEditor } from './JobReviewPanel'
+import {
+  sourceUrl,
+  sourceForSave,
+  type ReviewSource,
+} from '../../lib/jobs/jobIssueHistory'
 import './ReviewIssue.css'
 
 const stamp = new Intl.DateTimeFormat('en-US', {
@@ -70,6 +76,7 @@ function IssueDialog({
   const [job, setJob] = useState<IssueJob | null>(
     jobs.length === 1 ? (jobs[0] ?? null) : null,
   )
+  const [source, setSource] = useState<ReviewSource | null>(null)
   const [body, setBody] = useState('')
   const [saving, setSaving] = useState(false)
   const [discard, setDiscard] = useState(false)
@@ -84,7 +91,7 @@ function IssueDialog({
   }, [])
   function requestClose() {
     if (saving) return
-    if (body.trim()) setDiscard(true)
+    if (body.trim() || source) setDiscard(true)
     else close()
   }
   return (
@@ -132,6 +139,8 @@ function IssueDialog({
             key={job.id}
             job={job}
             io={io}
+            source={source}
+            setSource={setSource}
             body={body}
             setBody={setBody}
             saving={saving}
@@ -154,6 +163,8 @@ function IssueDialog({
 function History({
   job,
   io,
+  source,
+  setSource,
   body,
   setBody,
   saving,
@@ -161,6 +172,8 @@ function History({
 }: {
   job: IssueJob
   io: IssueHistoryIo
+  source: ReviewSource | null
+  setSource: (v: ReviewSource | null) => void
   body: string
   setBody: (v: string) => void
   saving: boolean
@@ -214,11 +227,21 @@ function History({
     setSaveError('')
     setSaved(false)
     try {
+      const review_source = sourceForSave(source, text)
       const prior = pending.current
       const draft =
-        prior && prior.body === text && prior.kind === kind
+        prior &&
+        prior.body === text &&
+        prior.kind === kind &&
+        JSON.stringify(prior.review_source) === JSON.stringify(review_source)
           ? prior
-          : { job_id: job.id, id: crypto.randomUUID(), kind, body: text }
+          : {
+              job_id: job.id,
+              id: crypto.randomUUID(),
+              kind,
+              body: text,
+              ...(review_source && { review_source }),
+            }
       pending.current = draft
       const entry = await io.append(draft)
       pending.current = null
@@ -226,6 +249,7 @@ function History({
         entry,
         ...(prev ?? []).filter((e) => e.id !== entry.id),
       ])
+      setSource(null)
       setBody('')
       setKind('note')
       setSaved(true)
@@ -244,6 +268,7 @@ function History({
 
   return (
     <>
+      <JobReviewPanel jobId={job.id} />
       <div className="issueCompose">
         <label>
           Entry type{' '}
@@ -262,6 +287,12 @@ function History({
             ))}
           </select>
         </label>
+        <SourceEditor
+          source={source}
+          setSource={setSource}
+          entries={entries ?? []}
+          disabled={saving}
+        />
         <textarea
           aria-label="Case entry"
           rows={3}
@@ -317,6 +348,22 @@ function History({
               </time>
             </div>
             <p>{entry.body}</p>
+            {entry.review_source && (
+              <small>
+                {entry.review_source.kind} · {entry.review_source.as_of}{' '}
+                {sourceUrl(entry.review_source.url) && (
+                  <a
+                    href={sourceUrl(entry.review_source.url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open source
+                  </a>
+                )}
+                {entry.review_source.target &&
+                  'Entry ' + entry.review_source.target}
+              </small>
+            )}
           </li>
         ))}
       </ol>

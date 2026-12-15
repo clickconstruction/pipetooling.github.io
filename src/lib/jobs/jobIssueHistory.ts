@@ -11,11 +11,35 @@ export const issueKinds = {
 } as const
 export type IssueKind = keyof typeof issueKinds
 export type IssueJob = { id: string; label: string }
+export type ReviewSource = {
+  kind: 'deed' | 'permit' | 'parcel' | 'tracking' | 'alias' | 'withdraw'
+  url?: string
+  as_of?: string
+  address?: string
+  county?: string
+  lot?: string
+  parcel_id?: string
+  tracking?: string
+  name?: string
+  fact?: string
+  target?: string
+}
+export function sourceUrl(url?: string) {
+  if (!url) return
+  try {
+    const link = new URL(url)
+    if (link.protocol === 'https:' && !link.username && !link.password)
+      return link.href
+  } catch {
+    return
+  }
+}
 export type IssueDraft = {
   id: string
   job_id: string
   kind: IssueKind
   body: string
+  review_source?: ReviewSource | null
 }
 export type IssueEntry = IssueDraft & {
   entry_no: number
@@ -37,7 +61,7 @@ export function issueJobs(jobs: readonly IssueJob[]): IssueJob[] {
 // The generated schema follows the migration after deployment.
 const db = supabase as unknown as SupabaseClient
 const fields =
-  'id,entry_no,job_id,kind,body,created_at,author:users!author_id(name)'
+  'id,entry_no,job_id,kind,body,review_source,created_at,author:users!author_id(name)'
 export const issueHistoryIo: IssueHistoryIo = {
   async list(jobId, before) {
     return withSupabaseRetry(() => {
@@ -71,10 +95,31 @@ export const issueHistoryIo: IssueHistoryIo = {
           .single<IssueEntry>(),
       'confirm saved issue entry',
     )
-    if (entry.body !== draft.body || entry.kind !== draft.kind)
+    const sameSource = (value?: ReviewSource | null) =>
+      JSON.stringify(
+        Object.entries(value ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+      )
+    if (
+      entry.body !== draft.body ||
+      entry.kind !== draft.kind ||
+      sameSource(entry.review_source) !== sameSource(draft.review_source)
+    )
       throw new Error(
         'This entry changed. Refresh the history before saving again.',
       )
     return entry
   },
+}
+
+export function sourceForSave(source: ReviewSource | null, text: string) {
+  if (!source) return
+  if (source.kind === 'withdraw') {
+    if (!source.target) throw new Error('Choose a source to withdraw.')
+    return source
+  }
+  if (!source.as_of || !sourceUrl(source.url))
+    throw new Error('Enter the review date and an HTTPS source link.')
+  if (source.kind === 'tracking' && !/^\d{18,34}$/.test(source.tracking ?? ''))
+    throw new Error('Enter a USPS tracking number without spaces.')
+  return { ...source, fact: text.slice(0, 240) }
 }

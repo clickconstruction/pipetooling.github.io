@@ -10,6 +10,9 @@ import {
 vi.mock('../../lib/supabase', async () => ({
   supabase: (await import('../../test/renderSmokeMocks')).makeSupabaseStub(),
 }))
+vi.mock('../../hooks/useAuth', async () =>
+  (await import('../../test/renderSmokeMocks')).useAuthModuleMock(),
+)
 afterEach(cleanup)
 const a = { id: 'job-a', label: 'Willow clinic' }
 const b = { id: 'job-b', label: 'Aspen bakery' }
@@ -104,4 +107,107 @@ describe('Shared office case', () => {
     await screen.findByText(/Start this job/)
     expect(io.append).not.toHaveBeenCalled()
   })
+})
+
+it('checks a job on demand, keeps a mismatch visible and requests the original next page', async () => {
+  const { supabase } = await import('../../lib/supabase')
+  const invoke = vi
+    .spyOn(supabase.functions, 'invoke')
+    .mockResolvedValue({
+      data: {
+        result: {
+          content: [
+            {
+              text: JSON.stringify({
+                coverage_report: 'Partial coverage.',
+                conflicts: [{ summary: 'Reconcile bill first.' }],
+                next_cursor: 'second',
+              }),
+            },
+          ],
+        },
+      },
+      error: null,
+    })
+  renderWithProviders(<ReviewIssue jobs={[a]} io={setup()} />)
+  press('Review issue')
+  await write('')
+  expect(invoke).not.toHaveBeenCalled()
+  press('Changes')
+  await screen.findByText('Reconcile bill first.')
+  expect(invoke).toHaveBeenCalledWith(
+    'dev-mcp',
+    expect.objectContaining({
+      body: expect.objectContaining({
+        params: {
+          name: 'get_job_case_brief',
+          arguments: {
+            job_id: a.id,
+            parts: ['verification'],
+            changes_only: true,
+          },
+        },
+      }),
+    }),
+  )
+  press('Find evidence')
+  fireEvent.change(screen.getByLabelText('Evidence phrase'), {
+    target: { value: 'closing' },
+  })
+  press('Search')
+  await waitFor(() => expect(invoke).toHaveBeenCalledTimes(2))
+  await screen.findByText('Partial coverage.')
+  fireEvent.change(screen.getByLabelText('Evidence phrase'), {
+    target: { value: 'other' },
+  })
+  press('Next matches')
+  expect(invoke).toHaveBeenLastCalledWith(
+    'dev-mcp',
+    expect.objectContaining({
+      body: expect.objectContaining({
+        params: {
+          name: 'search_job_evidence',
+          arguments: expect.objectContaining({
+            q: 'closing',
+            cursor: 'second',
+            job_id: a.id,
+          }),
+        },
+      }),
+    }),
+  )
+  await screen.findByText('Partial coverage.')
+  invoke.mockRestore()
+})
+it('keeps a dated source attached to the same entry and rejects unsafe links', async () => {
+  const io = setup()
+  renderWithProviders(<ReviewIssue jobs={[a]} io={io} />)
+  press('Review issue')
+  await write('Recorded lot')
+  press('Add a reviewed source')
+  fireEvent.change(screen.getByLabelText('Reviewed on'), {
+    target: { value: '2026-10-01' },
+  })
+  fireEvent.change(screen.getByLabelText('Source link'), {
+    target: { value: 'javascript:void()' },
+  })
+  press('Save entry')
+  await screen.findByRole('alert')
+  expect(io.append).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText('Source link'), {
+    target: { value: 'https://example.org/deed' },
+  })
+  press('Save entry')
+  await screen.findByText('Open source')
+  expect(io.append).toHaveBeenCalledWith(
+    expect.objectContaining({
+      job_id: a.id,
+      review_source: {
+        kind: 'deed',
+        as_of: '2026-10-01',
+        url: 'https://example.org/deed',
+        fact: 'Recorded lot',
+      },
+    }),
+  )
 })
