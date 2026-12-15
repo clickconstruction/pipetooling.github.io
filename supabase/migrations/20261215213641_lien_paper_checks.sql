@@ -35,9 +35,11 @@ RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = public 
     SELECT FROM public.job_lien_filings other
     CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(other.sends)='array' THEN other.sends ELSE '[]' END) t
     WHERE other.voided_at IS NULL AND public.lien_number_key(t)=public.lien_number_key(s)
-    AND (other.id<>f.id OR t->>'recipient' IS DISTINCT FROM s->>'recipient')
+    AND (other.id<>f.id OR (t->>'recipient',t->>'destination',t->>'sent_on',t->>'method',t->>'piece_id')
+      IS DISTINCT FROM (s->>'recipient',s->>'destination',s->>'sent_on',s->>'method',s->>'piece_id'))
     AND NOT coalesce(t->>'recipient'=s->>'recipient' AND (
       (other.packet_id=f.packet_id AND other.kind=f.kind AND t->>'sent_on'=s->>'sent_on'
+        AND t->>'method'=s->>'method' AND t->>'piece_id' IS NOT DISTINCT FROM s->>'piece_id'
         AND t->>'destination' IS NOT DISTINCT FROM s->>'destination')
       OR (nullif(t->>'piece_id','')=s->>'piece_id' AND EXISTS (
         SELECT FROM public.mail_pieces m WHERE m.id::text=s->>'piece_id' AND m.recipient=s->>'recipient'
@@ -76,7 +78,8 @@ BEGIN
       IF TG_OP='UPDATE' AND OLD.voided_at IS NULL AND NEW.packet_id IS NOT DISTINCT FROM OLD.packet_id
         AND NEW.job_id=OLD.job_id AND EXISTS (SELECT FROM jsonb_array_elements(previous) t
           WHERE public.lien_number_key(t)=k AND t->>'recipient'=s->>'recipient'
-          AND t->>'destination' IS NOT DISTINCT FROM s->>'destination' AND t->>'piece_id' IS NOT DISTINCT FROM s->>'piece_id') THEN CONTINUE; END IF;
+          AND t->>'destination' IS NOT DISTINCT FROM s->>'destination' AND t->>'piece_id' IS NOT DISTINCT FROM s->>'piece_id'
+          AND t->>'method'=s->>'method' AND t->>'sent_on' IS NOT DISTINCT FROM s->>'sent_on') THEN CONTINUE; END IF;
       PERFORM pg_advisory_xact_lock(hashtextextended('lien-envelope-'||k,0));
       IF public.lien_number_collision(NEW,s) THEN
         RAISE EXCEPTION 'Tracking ending % already belongs to another envelope. Check each receipt or leave this number blank and add it later.',right(k,4);

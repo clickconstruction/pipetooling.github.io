@@ -39,6 +39,11 @@ describe('separate work and the mailed record', () => {
     const sends = [owner, contractor]
     expect(conflictingTracking(sends)).toBe(true)
     expect(conflictingTracking([owner, owner])).toBe(false)
+    const addresses = [{ ...owner, destination: 'Box A' }, { ...owner, destination: 'Box B' }]
+    expect(conflictingTracking(addresses)).toBe(true)
+    const fixed = withTracking(addresses, 'owner', '9400-4567', 1)
+    expect(fixed[0]).toEqual(addresses[0])
+    expect(conflictingTracking(fixed)).toBe(false)
     expect(lienMailProof({ kind: 'notice_53_056', sends, documentUrl: 'https://example.test/copy' })).toMatchObject({ complete: false })
     const corrected = withTracking(sends, 'original_contractor', '9400 1235')
     expect(conflictingTracking(corrected)).toBe(false)

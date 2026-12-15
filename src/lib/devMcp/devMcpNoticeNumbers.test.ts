@@ -71,7 +71,7 @@ describe('the verbs', () => {
 
   it('write what the desk’s add the number door writes: the sends alone, on a live notice', () => {
     expect(EDITOR).toContain("supabase.from('job_lien_filings').update({ sends } as never).eq('id', filing.id)")
-    expect(EDITOR).toContain('const sends = withTracking(filing.sends, recipient, tracking)')
+    expect(EDITOR).toContain('const sends = withTracking(filing.sends, recipient, tracking, index)')
     expect(SERVER).toContain("await restRows(session, 'PATCH', 'job_lien_filings', `id=eq.${write.filingId}&kind=in.(notice_53_056,retainage_53_057)&voided_at=is.null&select=id`, { sends: write.sends }, 'return=representation')")
   })
 })

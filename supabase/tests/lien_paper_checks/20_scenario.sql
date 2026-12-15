@@ -52,6 +52,11 @@ BEGIN
     INSERT INTO job_lien_filings(job_id,kind,amount,by_hand,sends) VALUES(j,'notice_53_056',33500,true,s||dup);
     ASSERT false;
   EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Tracking ending%'; END;
+  BEGIN
+    INSERT INTO job_lien_filings(job_id,kind,amount,by_hand,sends) VALUES(j,'notice_53_056',33500,true,
+      jsonb_set(s,'{0,destination}','"Box A"') || jsonb_set(s,'{0,destination}','"Box B"'));
+    ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Tracking ending%'; END;
   INSERT INTO job_lien_filings(job_id,kind,amount,by_hand,printed_claim,packet_id,sends,months_covered)
     VALUES (j,'notice_53_056',33500,true,67000,packet,s,ARRAY['2026-06']),(j2,'notice_53_056',33500,true,67000,packet,s,ARRAY['2026-06']);
   BEGIN

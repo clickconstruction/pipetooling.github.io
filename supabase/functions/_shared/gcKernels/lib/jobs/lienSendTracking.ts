@@ -17,13 +17,14 @@ export function trackingKey(value: string | null | undefined) {
   return (value ?? '').replace(/[^a-z0-9]/gi, '').toUpperCase()
 }
 
-export function conflictingTracking(sends: readonly Pick<LienSendLike, 'tracking' | 'recipient' | 'method'>[]) {
+export function conflictingTracking(sends: readonly LienSendLike[]) {
   const seen = new Map<string, string>()
   for (const s of sends) {
     const number = trackingKey(s.tracking)
     if (!number || !trackedMethod(s.method)) continue
-    if (seen.has(number) && seen.get(number) !== s.recipient) return true
-    seen.set(number, s.recipient)
+    const envelope = JSON.stringify([s.recipient, s.destination, s.sent_on, s.method, s.piece_id])
+    if (seen.has(number) && seen.get(number) !== envelope) return true
+    seen.set(number, envelope)
   }
   return false
 }
@@ -94,9 +95,9 @@ export function trackingShape(method: string, tracking: string): TrackingShape {
 }
 
 /** The same sends with one recipient's number filled in — what the "add the number" door writes back. */
-export function withTracking(raw: unknown, recipient: string, tracking: string): LienSendLike[] {
+export function withTracking(raw: unknown, recipient: string, tracking: string, copyIndex?: number): LienSendLike[] {
   // Preserve the envelope snapshot, receipts and any provider metadata on corrections.
-  return Array.isArray(raw) ? raw.filter(s => typeof s?.recipient === "string" && typeof s.method === "string").map(s => s.recipient === recipient ? { ...s, tracking: tracking.trim() } : s) : []
+  return Array.isArray(raw) ? raw.filter(s => typeof s?.recipient === "string" && typeof s.method === "string").map((s, index) => s.recipient === recipient && (copyIndex == null || index === copyIndex) ? { ...s, tracking: tracking.trim() } : s) : []
 }
 
 export const LIEN_SEND_RECIPIENT_WORDS: Record<string, string> = { owner: 'Owner of record', original_contractor: 'Original contractor' }
