@@ -235,6 +235,20 @@ INSERT INTO public.job_promised_pay_dates (job_id, promised_date, marked_at) VAL
 -- Lien paper: a notice filing, a release and a demand letter on the source. Desk items: a live notice on both (the
 -- source's comes over voided, and the target's activity names it with its months), an affidavit and a sent notice on
 -- the source alone. A claim correction on the source; the target holds the one it took in the first combine.
+-- A live notice requires a reviewed job and property, even in a release or void scenario.
+SELECT cr.as_user('00000000-0000-0000-0000-000000252a02');
+DO $$
+DECLARE customer uuid := '00000000-0000-0000-0000-000000252c01'; site uuid := gen_random_uuid(); j uuid;
+BEGIN
+  INSERT INTO public.customer_addresses (id,customer_id,address,parcel_id,owner_company,owner_mailing_address)
+    VALUES (site,customer,'ZZ Test Site','P1','ZZ Test Birch','Box 9');
+  FOR j IN SELECT id FROM public.jobs_ledger WHERE id IN ('00000000-0000-0000-0000-000000252b01','00000000-0000-0000-0000-000000252b03') LOOP
+    UPDATE public.jobs_ledger SET customer_id=customer, customer_address_id=site, job_address='ZZ Test Site' WHERE id=j;
+    UPDATE public.job_property_owners SET mailing_address='Box 9' WHERE job_id=j;
+    PERFORM public.confirm_lien_owner(j,public.lien_owner_review(j)->'snapshot');
+  END LOOP;
+END $$;
+
 INSERT INTO public.job_lien_filings (id, job_id, kind, amount) VALUES ('00000000-0000-0000-0000-000000252105', '00000000-0000-0000-0000-000000252b03', 'notice_53_056', 900);
 INSERT INTO public.job_lien_releases (id, job_id, form_type, amount) VALUES ('00000000-0000-0000-0000-000000252106', '00000000-0000-0000-0000-000000252b03', 'conditional_progress', 400);
 INSERT INTO public.job_demand_letters (id, job_id, amount) VALUES ('00000000-0000-0000-0000-000000252107', '00000000-0000-0000-0000-000000252b03', 900);

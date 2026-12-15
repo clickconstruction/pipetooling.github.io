@@ -61,18 +61,18 @@ The **Payment forecast** on Jobs → Pipeline shows it per month: open a row's c
 
 ## The app finds the owner; you confirm it
 
-A § 53.056 notice goes to the **owner of record** at a mailing address. The county appraisal roll already knows both. The appraisal roll is the county's list of who owns each property. So on **Jobs → Pipeline**, the Fix-ups strip shows {{chip:yellow|Owner of record to confirm · 35}}. It shows whenever an open GC job has no confirmed owner on its property record, with or without approved hours. Click it and the list looks every property up on the roll as it opens. It reads *Looking up 12 of 31…* meanwhile. The list is grouped by property and sorted by the first notice due. So one click covers every job at that address, now and later.
+A § 53.056 notice goes to the **owner of record** at a mailing address. The county appraisal roll already knows both. The appraisal roll is the county's list of who owns each property. So on **Jobs → Pipeline**, the Fix-ups strip shows {{chip:yellow|Owner of record to confirm · 35}}. It shows whenever an open GC job has no confirmed owner on its property record, with or without approved hours. Click it and the list looks every property up on the roll as it opens. It reads *Looking up 12 of 31…* meanwhile. The list is grouped by property and sorted by the first notice due. Review each job after saving the facts.
 
 :::example One row of the list
 **628 Tarrow Rd, San Antonio** · J258 · J608 · RLC- Dunmere Mallin · Bexar {{chip:yellow|due Sep 15}}
 **Rilvo Sorn Zelmar & Kestmere Quillan Fenna** · Mail to 704 Garwick Ct, San Antonio 78209 · Bexar Appraisal District · 2025 · *this parcel on Bexar CAD ↗* {{button:blue|Use}}
 :::
 
-- {{button:blue|Use}} saves the owner, mailing address, legal description and where they came from on the property record. It links every job at that address to it. It marks the owner **confirmed**. A value someone already typed is never overwritten. Use confirms it.
+- {{button:blue|Use}} saves the owner, mailing address, legal description and where they came from on the property record. It links every job at that address to it. A name someone already typed stays in place. Check it against the parcel on the Lien desk.
 - {{button:blue|Use all found}} in the footer does the whole pile in one click. It skips rows that read as a **public owner** on purpose. Press their own Use with your eyes open.
 - The chips say what the roll reads as. {{chip:red|public owner — bond claim, not a lien}} is a city, county, school district or the State. A mechanic's lien does not attach there. The remedy is a claim on the GC's payment bond. A payment bond is a bonding company's promise to pay the subs when the GC does not. {{chip:yellow|landlord · AXO Schertz is the tenant}} means the notice goes to the owner and the customer is copied. {{chip:red|likely homestead}} is an individual who gets mail at the property. A homestead lien needs a contract signed by both spouses and recorded before work starts. Confirm the exemption on the CAD page and talk to the attorney. CAD is the county appraisal district.
 - A row the roll cannot place reads *No parcel under the pin — paste the CAD page…*. It opens the property record's paste box right there. Open the district's page, select all, copy, paste, then {{button:blue|Save the owner}}.
-- A saved row turns green and stays for the sitting. The footer reads *k of N confirmed*. The chip's count falls as you go. The Lien desk's *Needs the owner* pile empties with it.
+- A saved row turns green and stays for the sitting. The footer counts saved rows. Open the Lien desk to confirm each owner.
 
 The roll lags sales and carries no exemptions. So the CAD link sits on every row for the day-of-filing check.
 
@@ -91,7 +91,7 @@ The roll lags sales and carries no exemptions. So the CAD link sits on every row
 
 The address is laid out the way the envelope will read. First the owner, then street, then city. A *c/o* line sits after the owner when the roll names one. The districts write that line as a leading **%**. On a phone the facts drop under the address and the button runs the full width.
 
-- {{button:blue|Save this owner}} does exactly what {{button:blue|Use}} does on the list. It saves the owner with its provenance on the property record. Provenance is where the answer came from. When the job has no customer row it creates one on the GC. It links this job and every other job at that address. It marks the owner confirmed. The row then reads the linked property with its ✓ lien-ready mark.
+- {{button:blue|Save this owner}} does exactly what {{button:blue|Use}} does on the list. It saves the owner with its provenance on the property record. Provenance is where the answer came from. When the job has no customer row it creates one on the GC. It links this job and every other job at that address. Check the owner and parcel on the Lien desk next.
 - *Not right? Paste the CAD page…* opens the same paste box. A site the roll cannot place reads *No parcel under the pin*, with *Paste the CAD page instead…*. A street the map cannot find reads *The map has no street by that name*. Check the street name, then look up again.
 - A direct job, a homeowner who hired you, gets no box. They are the owner of record already.
 - When the roll suggests the site is the owner's home, the box says so right there. It shows {{chip:red|likely homestead}} and reads *Likely a homestead — the owners get mail at the property. A lien on a homestead needs a contract signed by both spouses and recorded with the county before work starts. Confirm the exemption on the CAD page and talk to the attorney before the crew goes out.* It is a hint, not a finding. The roll carries no exemptions. That is why the CAD link sits beside it.
@@ -101,10 +101,10 @@ The address is laid out the way the envelope will read. First the owner, then st
 The same answer meets you in two more places, so no notice is ever blocked on a missing owner:
 
 - **Bill Customer** is one. Billing a GC job is a last chance to catch a missing owner before the notice is due. When the job has no confirmed owner, the Send-to block shows one green line on every bill. It reads *Owner of record for 5498 Cinder Valley Dr: Sample Station Ltd (Guadalupe Appraisal District 2025) — not yet on the job.* Then {{button:green|Use}} *it so the lien notice can be mailed when it is due.* It never holds up the bill. A roll miss reads *No owner of record on file — paste the county's page…* and opens the paste box right there.
-- **The Lien desk** is the other. An item in *Needs the owner* shows *Found at:* with the district and year, the chips, the CAD link and {{button:blue|Use this owner}}. {{button:outline|Find the owner ›}} stays as the fallback. Once Use this owner is pressed the row moves to *To send for Master approval* on its own.
+- **The Lien desk** is the other. An item in *Needs the owner* shows *Found at:* with the district and year, the chips, the CAD link and {{button:blue|Use this owner}}. {{button:outline|Find the owner ›}} stays as the fallback. Press {{button:blue|Confirm}} to compare the owner and parcel before sending the notice for approval.
 
 :::example Save owners from the appraisal roll automatically (Settings → Jobs, bills and liens, master and dev)
-Off on day one. When it is on, every night the app looks up every open GC job with **no owner at all**, hours or not, and saves the roll's answer as *from the roll · unconfirmed* — the property record fills in with its provenance, but nobody has looked at it yet. The Lien desk drafts on it and says so — *Owner from the roll (2025) · unconfirmed · confirm on Guadalupe CAD ↗* {{button:blue|Confirm}} — and **Record the run refuses** until a person presses Confirm on every notice in the run. Owners someone typed or pressed Use on are never touched. Turn it on after the first sitting shows the roll is right.
+When this setting is on, the app saves missing owners from the roll overnight. Check each answer in gate 1 before approval.
 :::
 
 ## A public property

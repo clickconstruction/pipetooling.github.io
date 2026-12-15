@@ -1,4 +1,5 @@
 import { lienDestinations } from '../../lib/jobs/lienDestinations'
+import LienDeskOwnerPane from './LienDeskOwnerPane'
 import { ReviewIssue } from './ReviewIssue'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LienJobHeading } from './LienJobNumber'
@@ -448,6 +449,11 @@ export default function LienDeskRetainagePane({
       </div>
       {heads.head('gates')}
       <div data-lien-pane-body="gates" data-lien-retainage-gates style={{ display: 'grid', gap: '0.35rem' }}>
+        {ownerName && entry.gates.some(g => g.key === 'owner' && !g.ok) ? (
+          <LienDeskOwnerPane job={job} jobId={entry.jobId} gcName={gc?.name ?? ''} gcCustomerId={entry.gcCustomerId}
+            address={address} owner={property.owner} ownerName={ownerName} userId={authUserId}
+            onChanged={onChanged} onOpenEditJob={id => onOpenEditJob(id, 'property-record')} />
+        ) : null}
         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }} data-lien-retainage-window><ValueSentence text={lienDayValues(lienRetainageWindowWords(endedWords))} /></div>
         {/* One fact a line (punch list #399): the gate's own words on the left, its value on the right. A value a person types opens its field right there. */}
         <div style={{ fontSize: '0.8125rem' }} data-lien-retainage-facts>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ownerReviewHold, type OwnerReview } from '../../lib/jobs/lienOwnerReview'
+import { readOwnerReview } from '../../lib/jobs/lienOwnerReviewIo'
 import { landOnWhenThere } from '../../lib/landOn'
 import { lienMailProofLandingFocus, lienMailProofSelectors, lienMailProofWindowSpot, type LienMailProofLanding } from '../../lib/jobs/lienMailProofDoor'
 import { LIEN_SERVE_FORM_WORDS, lienServeFormHead } from '../../lib/jobs/lienServeStage'
@@ -710,6 +712,14 @@ export default function LienFilingTabs({
   // notice printed in the run are the same pages. The notice here is drawn fresh from the job, so no signature prints:
   // the desk's signature is bound to its own approved draft, not to this paper. `signature` is left out, never null,
   // which the run reads as unsigned and holds.
+  const [ownerReview, setOwnerReview] = useState<OwnerReview | null>(null)
+  useEffect(() => {
+    let active = true
+    setOwnerReview(null)
+    void readOwnerReview(job.id).then(review => { if (active) setOwnerReview(review) }).catch(() => undefined)
+    return () => { active = false }
+  }, [job.id, linkedAddress, jobOwnerRow])
+  const ownerHold = ownerReviewHold({ ownerReview, job_address: job.job_address }, linkedAddress, property.owner)
   const oneOffNotice = useMemo((): RunNotice => {
     const recipients: RunRecipient[] = [{ key: 'owner', label: 'Owner of record', name: ownerName.trim(), address: (property.owner.mailingAddress ?? '').trim(), email: '', method: 'certified_mail', tracking: '' }]
     if (originalContractorName.trim()) recipients.push({ key: 'original_contractor', label: 'Original contractor', name: originalContractorName.trim(), address: affidavitFields.originalContractorAddress.trim(), email: '', method: 'certified_mail', tracking: '' })
@@ -726,9 +736,10 @@ export default function LienFilingTabs({
       coverNote: null,
       coverLetter: null,
       recipients,
-      ownerUnconfirmed: false,
+      ownerUnconfirmed: Boolean(ownerHold),
+      ownerHold,
     }
-  }, [ownerName, property.owner.mailingAddress, originalContractorName, affidavitFields.originalContractorAddress, job.id, job.job_name, jobNumber, noticeMonthKeys, noticeFields, docExtras])
+  }, [ownerHold, ownerName, property.owner.mailingAddress, originalContractorName, affidavitFields.originalContractorAddress, job.id, job.job_name, jobNumber, noticeMonthKeys, noticeFields, docExtras])
   const oneOffPlan = useMemo(() => {
     const invoiceSections = enclosedDocs.length > 0 ? { [job.id]: noticeInvoicePrintSections(enclosedDocs) } : undefined
     // Each copy's pay page by the run's own rule: the owner's copy carries it, the contractor's as the run decides.
@@ -839,6 +850,10 @@ export default function LienFilingTabs({
 
   const downloadPdf = useCallback(async () => {
     if (!currentDoc || pdfBusy) return
+    if (currentDoc.kind === 'notice_53_056' && ownerHold) {
+      showToast(ownerHold, 'error')
+      return
+    }
     setPdfBusy(true)
     try {
       const blob = await withNoticeEnclosure(await filingDocPdfBlob(currentDoc.blocks, { footer: filingDocFooter(currentDoc.kind) }))
@@ -859,7 +874,7 @@ export default function LienFilingTabs({
     } finally {
       setPdfBusy(false)
     }
-  }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure, job.id])
+  }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure, job.id, ownerHold])
 
   const insertFiling = useCallback(
     async (payload: Record<string, unknown>, successMsg: string): Promise<boolean> => {

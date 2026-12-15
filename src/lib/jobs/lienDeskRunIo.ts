@@ -53,7 +53,7 @@ async function emailNoticePdf(n: RunNotice, recipientKey: 'owner' | 'original_co
   let binary = ''
   for (let i = 0; i < buf.length; i += 0x8000) binary += String.fromCharCode(...buf.subarray(i, i + 0x8000))
   const { data, error } = await supabase.functions.invoke('send-lien-filing-email', {
-    body: { job_id: n.jobId, to_email: toEmail, recipient_label: recipientKey, pdf_base64: btoa(binary), pdf_filename: filingPdfFilename(n.kind, n.jobNumber), ...(words ? { subject: words.subject, email_text: words.text } : {}) },
+    body: { job_id: n.jobId, covered_job_ids: (n as CombinedRunNotice).parts?.map(part => part.jobId), to_email: toEmail, recipient_label: recipientKey, pdf_base64: btoa(binary), pdf_filename: filingPdfFilename(n.kind, n.jobNumber), ...(words ? { subject: words.subject, email_text: words.text } : {}) },
   })
   if (error || (data as { error?: string } | null)?.error) throw new Error((data as { error?: string } | null)?.error || 'email failed')
   return ((data as { resend_email_id?: string | null } | null)?.resend_email_id ?? '') || 'sent'
@@ -138,6 +138,7 @@ export async function recordLienDeskRun(
   const result: RunRecordResult = { recorded: [], failed: [], releaseFailed: [], courtesySent: [], courtesyFailed: [], offers: [] }
   for (const n of notices) {
     try {
+      if (n.ownerUnconfirmed) throw new Error(n.ownerHold ?? 'Review the owner first.')
       const sends: RunSendRecord[] = []
       for (const r of n.recipients) {
         let tracking = r.tracking.trim()

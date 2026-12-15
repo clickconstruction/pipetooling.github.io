@@ -5853,6 +5853,8 @@ The kernel is [`_shared/subStatementMake.ts`](../supabase/functions/_shared/subS
 
 ### send-lien-filing-email
 
+Notice attachments require [owner review](migrations/20261215064406_lien_owner_review.md) for the job and every combined job in `covered_job_ids`. Demand letters and plain reminders retain their own rules.
+
 > **v2.6261 — the courtesy notice before a lien** (punch list #231): `email_type: 'lien_courtesy'` is the plain reminder the Lien desk sends from day 7 after a sent notice — the caller's `subject` and `email_text` from [`lienCourtesyNotice.ts`](../src/lib/jobs/lienCourtesyNotice.ts), **no attachment** (the PDF guard is skipped for this kind alone), logged under that type and filed as a sent copy of kind `lien_courtesy`. Caller: [`lienCourtesyIo.ts`](../src/lib/jobs/lienCourtesyIo.ts). Until this is deployed the function refuses the missing PDF and the desk records that refusal as the reason the email did not go. **Redeploy required.**
 
 > **v2.5092 — a reply reaches the office**: every email goes with `reply_to: LIEN_FILING_REPLY_TO` (`office@clickplumbing.com`, [`_shared/lienFilingEmail.ts`](../supabase/functions/_shared/lienFilingEmail.ts)): the notice of claim, the run's courtesy copy and the demand letter. The sender has no mailbox, so a reply reached no one before. The run's courtesy preview names the same address. **Redeploy required.**
@@ -7575,6 +7577,8 @@ Each text goes through `sendText` (`_shared/quoLines.ts`), the path `quo-send` a
 ---
 
 ### mail-send-docsmit
+
+For monthly and retainage notices, [owner review](migrations/20261215064406_lien_owner_review.md) checks every source job at prepare, send and resend. A piece prepared before a material edit must be replaced.
 
 **Purpose** (v2.5381, the Docsmit train PR 3 — `docs/DOCSMIT_LIEN_RUN_PLAN.md`): the office's door to Docsmit, the certified-mail provider, one `action` per call. The run window's **Mail through Docsmit** (PR 5b, v2.5454) calls it to send a lien notice's envelopes as US-Letter PDFs and read back the USPS number, the acceptance scan and the delivery into `mail_pieces` (migration `20261013120000`, v2.5379). The HTTP lives in `_shared/docsmitClient.ts` (token, the three-call send, the reads); the pure rules in `_shared/mailSend.ts` (the status fold, which a vitest case holds equal to `src/lib/mail/mailPiece.ts`); the read-back shared with `mail-poll` in `_shared/mailDocsmitRefresh.ts`. The token Docsmit gives is never returned; the secrets never leave the function.
 

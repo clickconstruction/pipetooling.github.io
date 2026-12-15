@@ -888,7 +888,7 @@ export function JobFormEditFactRows(props: JobFormEditFactRowsProps) {
               linked ? (
                 <span>
                   {linked.address}
-                  {linkedReady ? <span style={{ color: 'var(--text-green-700)', fontWeight: 700 }}> ✓ lien-ready</span> : null}
+                  {linkedReady ? <span style={{ color: 'var(--text-green-700)', fontWeight: 700 }}> Property fields filled</span> : null}
                 </span>
               ) : customerAddressId ? (
                 '…'

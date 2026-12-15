@@ -44,7 +44,8 @@ A grouped run requires a job selection.
 > [`lienNoticeParted.ts`](../src/lib/jobs/lienNoticeParted.ts) is the one rule: `lienNoticeParted(paper, now, source)` sets the stored money beside what the desk would draw today (the claim, the retainage inside it, the split by month), with `lienNoticePartedWords`, `lienNoticePartedHold` and `runNoticePrintRefusal`, the answer every print route asks.
 > `buildLienDeskRun` and `buildLienRetainageRun` set `RunNotice.parted`;
 > `runEnvelopeHold` holds the envelope, `runNoticeProblems` holds the checklist row, and `combineNoticesByProperty` carries the hold from any job on the paper.
-> A notice already printed is not held.
+> A notice already printed is exempt from the money hold.
+> Since v2.9770 the [owner review](migrations/20261215064406_lien_owner_review.md) holds even a signed or printed notice until its owner and parcel are reviewed and any outdated paper is taken back.
 > The way back is v2.7520: `LienDesk.tsx` draws a band over a parted paper past a draft (`data-lien-desk-parted`, `lienNoticePartedBand` in [`lienNoticeRedraw.ts`](../src/lib/jobs/lienNoticeRedraw.ts)) and **Redraw from the bills ▸** (`data-lien-desk-redraw`, `canRedrawItem`: awaiting, approved or held, not printed), which asks (`lienNoticeRedrawConfirm`), then `redrawLienDeskItem` in `lienDeskIo.ts` writes `fieldsRedrawn` (today's paper and `fields.redrawn`) with `LIEN_DESK_SIGNATURE_CLEAR`;
 > the status stands.
 > The desk's signing presses sign what the pane shows (`fieldsToSign` over `lienNoticeSignFields`, the row rewritten first when its hash differs), and the notice's date is today's until the paper is signed, printed or sent (`paperDateStands`).

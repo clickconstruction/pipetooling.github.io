@@ -14,6 +14,12 @@ const clear: LienDeskGatesInput = {
 }
 
 describe('buildLienDeskGates', () => {
+  it('holds a commercial notice even with a full name and mailing address when the review is stale', () => {
+    const { gates, verdict } = buildLienDeskGates({ ...clear, ownerHold: 'Review the parcel' })
+    expect(gates[0]).toMatchObject({ tone: 'blocker', title: 'Review the parcel' })
+    expect(verdict).toMatchObject({ ready: false, blockers: 1 })
+  })
+
   it('keeps the four gates in their fixed slots', () => {
     const { gates } = buildLienDeskGates(clear)
     expect(gates.map((g) => [g.n, g.key])).toEqual([[1, 'owner'], [2, 'gc'], [3, 'kind'], [4, 'months']])

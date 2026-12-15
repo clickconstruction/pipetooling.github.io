@@ -179,6 +179,20 @@ SELECT leo.same('and three releases with money still open, one for each of the t
 SELECT leo.same('the second lien''s confirmation is the last allowed one''s, untouched by the six', leo.funds('00000000-0000-0000-0000-000000437c02'), 'reworded by controller');
 SELECT leo.same('and the first lien carries none, taken off last by a controller', leo.funds('00000000-0000-0000-0000-000000437c01'), '-');
 
+-- A live notice requires a reviewed job and property, even in a release or void scenario.
+SELECT leo.as_user('00000000-0000-0000-0000-0000004370d2');
+DO $$
+DECLARE customer uuid := gen_random_uuid(); site uuid := gen_random_uuid(); j uuid;
+BEGIN
+  INSERT INTO public.customers (id,name,master_user_id) VALUES (customer,'ZZ Test Birch',auth.uid());
+  INSERT INTO public.customer_addresses (id,customer_id,address,parcel_id,owner_company,owner_mailing_address)
+    VALUES (site,customer,'ZZ Test Site','P1','ZZ Test Birch','Box 9');
+  FOR j IN SELECT '00000000-0000-0000-0000-000000437b01'::uuid LOOP
+    UPDATE public.jobs_ledger SET customer_id=customer, customer_address_id=site, job_address='ZZ Test Site' WHERE id=j;
+    PERFORM public.confirm_lien_owner(j,public.lien_owner_review(j)->'snapshot');
+  END LOOP;
+END $$;
+
 -- ── everything else is as it was: the assistant, who is office and not one of the three ──────────
 SET LOCAL ROLE authenticated;
 SELECT leo.as_user('00000000-0000-0000-0000-0000004370d4');

@@ -1,3 +1,4 @@
+import LienDeskOwnerPane from './LienDeskOwnerPane'
 import { ReviewIssue } from './ReviewIssue'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LienJobHeading } from './LienJobNumber'
@@ -752,6 +753,11 @@ export default function LienDeskAffidavitPane({
       </div>
       {heads.head('gates')}
       <div data-lien-pane-body="gates" data-lien-affidavit-gates style={{ display: 'grid', gap: '0.35rem' }}>
+        {ownerName && entry.gates.some(g => g.key === 'owner' && !g.ok) ? (
+          <LienDeskOwnerPane job={job} jobId={entry.jobId} gcName={gc?.name ?? ''} gcCustomerId={entry.gcCustomerId}
+            address={address} owner={property.owner} ownerName={ownerName} userId={authUserId}
+            onChanged={onChanged} onOpenEditJob={id => onOpenEditJob(id)} />
+        ) : null}
         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }} data-lien-affidavit-window><ValueSentence text={lienDayValues(lienAffidavitWindowWords({ lastMonth: entry.lastMonth, fromCreation: Boolean(entry.lastMonthFromCreation), fromBill: Boolean(entry.lastMonthFromBill) }, workMonthLabel))} /></div>
         {/* Every row is a press (v2.7313, `lienGateRow`): it opens the fact's own home at the right line. A failed gate keeps its named door; a passed one shows its fact and ends in Change ›. */}
         <div style={{ display: 'grid', gap: '0.15rem' }}>
