@@ -3,7 +3,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { PunchListWaiting, WAITING_WHO_KEY } from './PunchListWaiting'
-import type { PickMap, PickRecord } from '../../lib/todos/punchListView'
+import type { PickPatch } from '../../hooks/usePunchListPicks'
+import { withPick, type PickMap, type PickRecord } from '../../lib/todos/punchListView'
 import type { BoardItem } from '../../lib/todos/todoBoard'
 
 const row = (over: Partial<BoardItem>): BoardItem => ({
@@ -124,10 +125,36 @@ describe('PunchListWaiting', () => {
     expect(onSave).toHaveBeenLastCalledWith('pace-card-shown', { note: 'Label the two bars.' })
   })
 
-  it('puts a card back in the list when its question changed after the answer', () => {
-    draw({ [WALK.slug]: rec('do', 'An older question.') })
-    expect(screen.getByTestId('punch-waiting-row-396')).toBeTruthy()
-    expect(within(screen.getByTestId('punch-answer-396')).getByRole('button', { name: 'Go ahead' }).getAttribute('aria-pressed')).toBe('false')
+  it('explains why a card waits again and clears the cue after a fresh answer', () => {
+    const old = rec('change', 'An older question.', 'Old instructions.')
+    const onSave = vi.fn<(slug: string, patch: PickPatch) => void>()
+    const view = (saved: PickRecord) => (
+      <PunchListWaiting items={ITEMS} visible={() => true} picks={{ [WALK.slug]: saved }} onSave={onSave} role="master_technician" firstName="Max" />
+    )
+    const { rerender } = render(view(old))
+    const card = within(screen.getByTestId('punch-waiting-row-396'))
+    const group = card.getByRole('group', { name: `Answer for ${WALK.name}`, description: 'Question changed' })
+    expect(screen.getAllByText('Question changed')).toHaveLength(1)
+    expect(within(group).getAllByRole('button', { pressed: false })).toHaveLength(3)
+    expect(card.queryByRole('textbox')).toBeNull()
+    expect(card.queryByText(old.byName)).toBeNull()
+    expect(card.queryByText(old.answersAsk)).toBeNull()
+    expect(card.queryByText(old.note)).toBeNull()
+    expect(onSave).not.toHaveBeenCalled()
+
+    fireEvent.click(within(group).getByRole('button', { name: 'Change' }))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledWith(WALK.slug, { pick: 'change', answersAsk: WALK.ask!.question })
+    const fresh = withPick(old, onSave.mock.calls[0]![1], '2026-12-15T12:00:00Z')
+    expect(fresh.note).toBe(old.note)
+    rerender(view(fresh))
+    expect(screen.queryByTestId('punch-waiting-row-396')).toBeNull()
+    fireEvent.click(screen.getByTestId('punch-waiting-answered'))
+    expect(screen.queryByText('Question changed')).toBeNull()
+    const answer = screen.getByRole('group', { name: `Answer for ${WALK.name}` })
+    expect(answer.hasAttribute('aria-describedby')).toBe(false)
+    expect(within(answer).getByRole('button', { name: 'Change', pressed: true })).toBeTruthy()
+    expect(onSave).toHaveBeenCalledTimes(1)
   })
 
   it('says so on a row whose pictures are older than the card\'s newest shipped work', () => {

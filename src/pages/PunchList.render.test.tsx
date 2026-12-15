@@ -37,7 +37,7 @@ const { items } = vi.hoisted(() => {
   })
 
   const items: BoardItem[] = [
-    row({ slug: 'receipt', number: 299, group: 'ready', name: 'A receipt by text', summary: 'A PDF on a phone.', next: 'Send the first one.', ver: 'v2.7120' }),
+    row({ slug: 'receipt', number: 299, group: 'ready', name: 'A receipt by text', summary: 'A PDF on a phone.', next: 'Send the first one.', ver: 'v2.7120', ask: { who: 'office', kind: 'look', question: 'Read the new receipt.' } }),
     row({ slug: 'ledger', number: 347, group: 'gated', name: 'Subs Ledger', summary: 'Match a payment to the bank line.', next: 'The owner picks.', ver: 'v2.7239' }),
     row({ slug: 'bill', number: 343, group: 'close', name: 'Bill a customer', summary: 'Who gets the bill.', next: 'Delete the folder.', flagged: true }),
     row({ slug: 'pointer', number: 5, group: 'gated', pointer: true, size: 'a sitting', name: 'Owner decisions pending', summary: 'A standing list.', next: 'Read it.' }),
@@ -53,7 +53,11 @@ vi.mock('../hooks/useAuth', async () => {
   return useAuthModuleMock()
 })
 vi.mock('../hooks/usePunchListPicks', () => ({
-  usePunchListPicks: () => ({ picks: {}, shared: true, save: async () => {} }),
+  usePunchListPicks: () => ({
+    picks: { receipt: { pick: 'change', answersAsk: 'Check the first draft.', note: 'Old note.', at: '', by: 'u1', byName: 'Max Sample' } },
+    shared: true,
+    save: async () => {},
+  }),
 }))
 // The ticks have a smoke of their own (PunchList.ticks.render.test.tsx); here nobody has ticked a card.
 vi.mock('../hooks/usePunchListTicks', () => ({
@@ -75,6 +79,16 @@ const groupRows = () => screen.queryAllByTestId('punch-flagged').length + docume
 /** The grouped row that carries a name; the Shortlist and the Burndown say the name too, so the rows are read apart. */
 const rowNamed = (name: string): Element | null => [...document.querySelectorAll('article.punch-row')].find((a) => a.textContent?.includes(name)) ?? null
 const numberRows = () => screen.getAllByTestId('punch-number-row').map((li) => li.getAttribute('data-number'))
+
+describe('PunchList answers on the board', () => {
+  it.each(['group', 'number'])('describes the unanswered control in the %s view', (view) => {
+    renderWithProviders(<PunchList />, { route: `/punch-list?view=${view}&q=299` })
+    if (view === 'number') fireEvent.click(screen.getByTestId('punch-number-next'))
+    const group = screen.getByRole('group', { name: 'Answer for A receipt by text', description: 'Question changed' })
+    expect(within(group).getAllByRole('button', { pressed: false })).toHaveLength(3)
+    expect(screen.queryByDisplayValue('Old note.')).toBeNull()
+  })
+})
 
 describe('PunchList search', () => {
   it('opens on the search the address carries and narrows the groups to the matching cards', () => {

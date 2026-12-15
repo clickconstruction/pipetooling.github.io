@@ -76,7 +76,7 @@ You answer on the row with {{button:green|Go ahead}}, {{button:amber|Change}} or
 
 An answered card leaves the list. The card folds into **Answered** at the foot. You press **Answered** to see those cards and change an answer.
 
-An answer belongs to its question. When a card asks a new question, the card comes back to the list.
+An answer belongs to its question. If the wording changes, the card returns to the list with **Question changed** above the buttons. Answer the new question to clear the message.
 
 The pills over the list show whose questions you see. **Me** is yours. **Everyone** is every question. This device remembers the pill.
 

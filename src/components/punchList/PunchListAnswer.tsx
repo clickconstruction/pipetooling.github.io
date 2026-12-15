@@ -1,7 +1,7 @@
-import type { CSSProperties } from 'react'
+import { useId, type CSSProperties } from 'react'
 import type { PickPatch } from '../../hooks/usePunchListPicks'
 import { byLine, type PickRecord } from '../../lib/todos/punchListView'
-import { ANSWER_LABEL, ANSWER_PICKS, answerOf, answerPatch, type AnswerPick, type AskedCard } from '../../lib/todos/punchListWaiting'
+import { ANSWER_LABEL, ANSWER_PICKS, answerOf, answerPatch, questionChanged, type AnswerPick, type AskedCard } from '../../lib/todos/punchListWaiting'
 
 /**
  * The answer to a card's question (punch list #438): Go ahead, Change, Not now. It is the board's own
@@ -19,13 +19,25 @@ export function PunchListAnswer({
   onSave: (slug: string, patch: PickPatch) => void | Promise<void>
 }) {
   const answer = answerOf(item, rec)
-  // The note belongs to the answer: one left under an older question is not this question's.
+  const changed = questionChanged(item, rec)
+  const changedId = useId()
+  // Notes persist on the card. Keep them hidden while the new question waits.
   const note = answer ? (rec?.note ?? '') : ''
   const who = answer ? byLine(rec) : ''
   const noteId = `punch-answer-note-${item.slug}`
   return (
     <div data-testid={`punch-answer-${item.number}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <div role="group" aria-label={`Answer for ${item.name}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', border: '1px solid var(--border-strong)', borderRadius: 6, overflow: 'hidden' }}>
+      {changed && (
+        <span id={changedId} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-strong)' }}>
+          Question changed
+        </span>
+      )}
+      <div
+        role="group"
+        aria-label={`Answer for ${item.name}`}
+        aria-describedby={changed ? changedId : undefined}
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', border: '1px solid var(--border-strong)', borderRadius: 6, overflow: 'hidden' }}
+      >
         {ANSWER_PICKS.map((p, i) => {
           const pressed = answer === p
           return (

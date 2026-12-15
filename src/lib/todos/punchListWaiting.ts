@@ -35,8 +35,16 @@ export function isAsked(item: BoardItem): item is AskedCard {
  * question changed, or a Drop from the sorting control, is no answer.
  */
 export function answerOf(item: Pick<AskedCard, 'ask'>, rec: PickRecord | undefined): AnswerPick | '' {
-  if (!rec || rec.answersAsk !== item.ask.question) return ''
-  return rec.pick === 'do' || rec.pick === 'change' || rec.pick === 'later' ? rec.pick : ''
+  return rec?.answersAsk === item.ask.question ? answerPick(rec.pick) : ''
+}
+
+function answerPick(pick: PickRecord['pick']): AnswerPick | '' {
+  return pick === 'do' || pick === 'change' || pick === 'later' ? pick : ''
+}
+
+/** Only a saved answer with earlier wording explains why the card is waiting again. */
+export function questionChanged(item: Pick<AskedCard, 'ask'>, rec: PickRecord | undefined): boolean {
+  return !!rec?.answersAsk?.trim() && rec.answersAsk !== item.ask.question && answerPick(rec.pick) !== ''
 }
 
 /** Toggle: pressing the pressed answer takes it back. */
