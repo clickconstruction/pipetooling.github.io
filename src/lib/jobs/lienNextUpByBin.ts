@@ -120,6 +120,11 @@ function foldRows(rows: ReadonlyArray<LienNextUpRow>, bin: LienRowBin, rules: Re
   return out
 }
 
+// The phone's two print buttons use the same rows. The desk also checks the print plan for holds.
+export function isPhoneReadyAffidavit(r: LienNextUpRow, binFor: (row: LienNextUpRow) => LienRowBin | null): r is LienNextUpRow & { jobId: string } {
+  return r.kind === 'affidavit' && r.action === 'file_affidavit' && !!r.button && !!r.jobId && !r.jobs && binFor(r)?.key === 'affidavit:ready'
+}
+
 /**
  * On phone To do only the ready-to-file stack folds. Pass just those rows through the desktop rule so unrelated
  * bins keep their order. Keep the originals for the phone's job screens, paper doors and individual actions.
@@ -127,7 +132,7 @@ function foldRows(rows: ReadonlyArray<LienNextUpRow>, bin: LienRowBin, rules: Re
 export function phoneReadyAffidavits(rows: ReadonlyArray<LienNextUpRow>, binFor: (row: LienNextUpRow) => LienRowBin | null, folds: ReadonlyArray<LienBinFoldRule> = []) {
   const rule = folds.find(f => f.bin === 'affidavit:ready' && f.action === 'file_affidavit')
   if (!rule) return null
-  const members = rows.filter(r => r.kind === 'affidavit' && r.action === rule.action && r.button && r.jobId && !r.jobs && binFor(r)?.key === rule.bin)
+  const members = rows.filter(r => isPhoneReadyAffidavit(r, binFor))
   if (members.length < 2) return null
   const stack = foldLienRows(members, binFor, [rule]).find(isLienFoldRow)
   if (!stack) return null

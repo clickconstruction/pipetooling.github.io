@@ -83,9 +83,9 @@ import { lienOfferChipWords, lienOfferDayProblem, lienOfferFromItem, type LienPa
 import { setLienDeskItemOffer } from '../../lib/jobs/lienPayOfferIo'
 import { lienRunEntriesFor, lienRunMailEntriesFor, lienNextUpCount, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
 import { lapsedLienIdsOf, lienFlowPresses, type LienFlow } from '../../lib/jobs/lienInPlace'
-import { lienBoardChipFor, lienBoardDoorWords, lienBoardLeaderBinPress, lienBoardPickWords, lienBoardRowInPick, type LienBoardBinKey, type LienBoardChip, type LienBoardKind } from '../../lib/jobs/lienBoard'
+import { lienBoardChipFor, lienBoardDoorWords, lienBoardLeaderBinPress, lienBoardPickWords, lienBoardRowInPick, type LienBoardBinKey, type LienBoardPick, type LienBoardChip, type LienBoardKind } from '../../lib/jobs/lienBoard'
 import { lienFlowUnderLine } from '../../lib/jobs/lienBoardFlow'
-import { lienBinFolds } from '../../lib/jobs/lienNextUpByBin'
+import { isPhoneReadyAffidavit, lienBinFolds } from '../../lib/jobs/lienNextUpByBin'
 import LienClosedWindow, { type LienClosedPaper } from './LienClosedWindow'
 import LienLapsedWindow from './LienLapsedWindow'
 import LienCounselWindow from './LienCounselWindow'
@@ -634,6 +634,8 @@ export default function LienDesk({
   useEffect(() => {
     if (openPropertyDoor) openProperty(openPropertyDoor.addressId)
   }, [openPropertyDoor, openProperty])
+  // The phone stack carries the exact jobs across the tab change. By paper searches different words and has no Board pick.
+  const [phoneStack, setPhoneStack] = useState<{ find: string; jobIds: ReadonlySet<string>; pick: LienBoardPick | null } | null>(null)
   const [affPile, setAffPile] = useState<LienAffidavitPile | null>(null)
   // The print bar's amber press (v2.7209): the list narrowed to the ready papers a gate holds out of the print.
   const [affHeldOnlyPicked, setAffHeldOnlyPicked] = useState(false)
@@ -1165,7 +1167,8 @@ export default function LienDesk({
   const counselCalledLiens = liens?.counselCalled ?? []
   const actOnNextUp = (row: LienNextUpRow) => {
     const t = row.target
-    setMobileListShown(false)
+    const openStack = isMobile && t.open === 'affidavit_pile' && t.pile === 'ready'
+    setMobileListShown(openStack)
     // Not lienable… (v2.7526): a held row's quiet door opens the window that takes this one job off the lien path. It is
     // read first, since the row it stands on is a held affidavit's, whose own press goes to the property record.
     if (t.open === 'job_path') {
@@ -1202,6 +1205,10 @@ export default function LienDesk({
     } else if (t.open === 'serve_copies') {
       openServeAll()
     } else if (t.open === 'affidavit_pile') {
+      if (openStack && row.jobs) {
+        setAffSelectedJobId(null)
+        setPhoneStack({ find, pick: boardPick, jobIds: new Set(row.jobs.map(j => j.jobId)) })
+      }
       // A folded row's press (punch list #362, step 4): the Affidavits list at that pile, where the batch press of the same name stands.
       setAffHeldOnlyPicked(false)
       setAffPile(t.pile)
@@ -1915,8 +1922,23 @@ export default function LienDesk({
 
   const counts = data?.queue.counts
   // By paper → Lien affidavits (v2.7585): what the list shows and its three batch presses live in `useLienDeskAffidavits`.
-  const aff = useLienDeskAffidavits({ data, todayYmd, authUserId, issuer, signerNameFor, onChanged, finding, findWords, findFactsFor, oneColumn, affPile, setAffPile, affHeldOnlyPicked, setAffHeldOnlyPicked, affSelectedJobId, openNone: offList?.kind === 'affidavit' })
-  const { affPrintPlanAll, affHeldOnly, affVisible, affSelected, affShown, affPrintPlan, affCount, affPilesShown, affSendPlanAll, affHelpSheet, affNoticeRecord, affNoticeCopies, affNoticeCopyCount, printReadyAffidavits } = aff
+  const stackOpen = isMobile && kind === 'affidavit' && affPile === 'ready' && !affHeldOnlyPicked
+  useEffect(() => {
+    if (!stackOpen) setPhoneStack(null)
+  }, [stackOpen])
+  // Keep the exact stack on arrival. If the search changes, apply it within the original Board pick.
+  const phonePrint = useMemo(() => {
+    if (!isMobile || !office || !board) return null
+    const stack = stackOpen ? phoneStack : null
+    if (stack && stack.find === find) return { jobIds: stack.jobIds, boardPicked: !!stack.pick }
+    if (kind !== 'next' && !stack) return null
+    const pick = stack ? stack.pick : boardPick
+    const rows = stack ? nextUpRowsFound.filter(r => !pick || lienBoardRowInPick(pick, r)) : nextUpRowsShown
+    const jobIds = new Set(rows.flatMap(r => isPhoneReadyAffidavit(r, rowBin) ? [r.jobId] : []))
+    return { jobIds, boardPicked: !!pick }
+  }, [isMobile, office, board, stackOpen, phoneStack, find, kind, boardPick, nextUpRowsFound, nextUpRowsShown, rowBin])
+  const aff = useLienDeskAffidavits({ phonePrint, data, todayYmd, authUserId, issuer, signerNameFor, onChanged, finding, findWords, findFactsFor, oneColumn, affPile, setAffPile, affHeldOnlyPicked, setAffHeldOnlyPicked, affSelectedJobId, openNone: offList?.kind === 'affidavit' })
+  const { affPrintPlanAll, affHeldOnly, affVisible, affSelected, affPrintShown, affPrintPlan, affCount, affPilesShown, affSendPlanAll, affHelpSheet, affNoticeRecord, affNoticeCopies, affNoticeCopyCount, printReadyAffidavits } = aff
   const retEntries = data?.retainage.entries ?? []
   // What the Retainage list shows and which row is open (`lienRetainageListView`, v2.7583).
   const { visible: retVisible, selected: retSelected, pilesShown: retPilesShown } = lienRetainageListView({ entries: retEntries, pile: retPile, finding, matches: (e, pileLabel) => lienFindMatch(findFactsFor(e.jobId, e.gcCustomerId, [pileLabel]), findWords).ok, selectedJobId: retSelectedJobId, oneColumn, openNone: offList?.kind === 'retainage' })
@@ -1936,7 +1958,7 @@ export default function LienDesk({
       ? {
           notice: lienBoardNoticePrint({ toPrint: (counts?.ready ?? 0) + retReady, waits: readyWaits, printed: counts?.printed ?? 0 }),
           // A held paper stands in Ready to file as a marked chip (v2.7783), so the line under the bin counts only the papers in that pile on the earlier form.
-          affidavit: lienBoardAffidavitPrint({ ready: affPrintPlan.ready.length, held: affPrintPlan.gated.length, earlierForm: affPrintPlan.held.filter((e) => e.pile === 'ready').length, stack: { helpSheet: affHelpSheet, noticeRecord: affNoticeRecord, noticeCopies: affNoticeCopies && affNoticeCopyCount > 0 }, shown: Boolean(affShown) }),
+          affidavit: lienBoardAffidavitPrint({ ready: affPrintPlan.ready.length, held: affPrintPlan.gated.length, earlierForm: affPrintPlan.held.filter((e) => e.pile === 'ready').length, stack: { helpSheet: affHelpSheet, noticeRecord: affNoticeRecord, noticeCopies: affNoticeCopies && affNoticeCopyCount > 0 }, shown: Boolean(affPrintShown) }),
         }
       : null
   const openWholeRun = () => {
@@ -3061,8 +3083,10 @@ export default function LienDesk({
   // A ready bin can also contain a held paper. Only the print plan's eligible jobs belong in the phone stack.
   const phoneReadyJobs = new Set(isMobile ? affPrintPlanAll.ready.map(e => e.jobId) : [])
   const phoneBin = (row: LienNextUpRow) => row.jobId && phoneReadyJobs.has(row.jobId) ? rowBin(row) : null
+  const foldPrint = isMobile ? affPrintPlan : affPrintPlanAll
+  const foldButton = isMobile ? `${aff.affPrintWords.button} ›` : lienAffidavitPrintDoorWords(affPrintPlanAll)
   const nextUpList = (view: 'act' | 'date') => (
-    <LienDeskNextUp canOpenHistory={authRole === 'dev'} canReviewIssue={office} scrolls={view === 'act' ? doNow.listScrolls : false} amountFor={phoneAmountFor} rows={view === 'act' ? nextUpRowsShown : nextUpRows} markTitle={(t) => <LienFindMarked text={t} words={findWords} />} loading={loading && !data} isMobile={isMobile} onAct={actOnNextUp} onOpenJob={onOpenJob} zoomFor={(row) => (row.jobId ? zoomFor(row.jobId, row.kind === 'affidavit' ? 'affidavit' : row.kind === 'notice' ? 'notice' : 'either') : null)} foldsOpen={finding} waitingOn={nextUpWaitingOn} sendTo={nextUpSendTo} onOpenLienWindow={(door) => (door.paper === 'release' && onOpenLienRelease ? onOpenLienRelease(door.jobId, door.lienId) : door.paper === 'retainage' && onOpenLienRetainage ? onOpenLienRetainage(door.jobId, data?.retainage.entries.find((e) => e.jobId === door.jobId)?.pile ?? null) : (door.paper === 'affidavit' || door.paper === 'release' ? (onOpenLienAffidavit ?? onOpenLienInstruments) : door.paper === 'retainage' ? (onOpenCalendarJob ?? onOpenLienInstruments) : onOpenLienInstruments)(door.jobId))} stageFor={rowStage} noticeFor={rowNotice} byDate={view === 'date'} byBin={board && (!isMobile || view === 'act') ? { binFor: isMobile ? phoneBin : rowBin, folds: lienBinFolds({ office, serveOwed: serveJobs.length, serveButton: serveDoor, printReady: affPrintPlanAll.ready.length, printButton: lienAffidavitPrintDoorWords(affPrintPlanAll), sendReady: affSendPlanAll.ready.length }) } : null} remind={office && reminderWords && waitingRows.length > 0 ? { button: reminderWords.button, dead: reminderWords.dead, busy: reminding, onPress: () => void remindLeader() } : null} factsFor={stepFactsFor} viewerIsLeader={leader} leadsRow={leadsRow} onOpenRow={isMobile ? openJobScreen : undefined} onOpenPaper={(row) => setPaperOpen(Math.max(0, paperRows.findIndex((r) => r.key === row.key)))} gapsFor={paperGapCount} />
+    <LienDeskNextUp canOpenHistory={authRole === 'dev'} canReviewIssue={office} scrolls={view === 'act' ? doNow.listScrolls : false} amountFor={phoneAmountFor} rows={view === 'act' ? nextUpRowsShown : nextUpRows} markTitle={(t) => <LienFindMarked text={t} words={findWords} />} loading={loading && !data} isMobile={isMobile} onAct={actOnNextUp} onOpenJob={onOpenJob} zoomFor={(row) => (row.jobId ? zoomFor(row.jobId, row.kind === 'affidavit' ? 'affidavit' : row.kind === 'notice' ? 'notice' : 'either') : null)} foldsOpen={finding} waitingOn={nextUpWaitingOn} sendTo={nextUpSendTo} onOpenLienWindow={(door) => (door.paper === 'release' && onOpenLienRelease ? onOpenLienRelease(door.jobId, door.lienId) : door.paper === 'retainage' && onOpenLienRetainage ? onOpenLienRetainage(door.jobId, data?.retainage.entries.find((e) => e.jobId === door.jobId)?.pile ?? null) : (door.paper === 'affidavit' || door.paper === 'release' ? (onOpenLienAffidavit ?? onOpenLienInstruments) : door.paper === 'retainage' ? (onOpenCalendarJob ?? onOpenLienInstruments) : onOpenLienInstruments)(door.jobId))} stageFor={rowStage} noticeFor={rowNotice} byDate={view === 'date'} byBin={board && (!isMobile || view === 'act') ? { binFor: isMobile ? phoneBin : rowBin, folds: lienBinFolds({ office, serveOwed: serveJobs.length, serveButton: serveDoor, printReady: foldPrint.ready.length, printButton: foldButton, sendReady: affSendPlanAll.ready.length }) } : null} remind={office && reminderWords && waitingRows.length > 0 ? { button: reminderWords.button, dead: reminderWords.dead, busy: reminding, onPress: () => void remindLeader() } : null} factsFor={stepFactsFor} viewerIsLeader={leader} leadsRow={leadsRow} onOpenRow={isMobile ? openJobScreen : undefined} onOpenPaper={(row) => setPaperOpen(Math.max(0, paperRows.findIndex((r) => r.key === row.key)))} gapsFor={paperGapCount} />
   )
   return (
     <section aria-label="Lien desk" data-lien-desk-page style={{ display: 'contents' }}>

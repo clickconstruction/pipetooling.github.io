@@ -60,6 +60,8 @@ export type LienDeskAffidavitsInput = {
   signerNameFor: (masterUserId: string | null) => string
   /** The desk re-reads after a write. */
   onChanged: () => void
+  /** Matching To do jobs for the phone print, independent of By paper search and selection. */
+  phonePrint?: { jobIds: ReadonlySet<string>; boardPicked: boolean } | null
   /** The find box: whether words are typed, the words, and what a row offers the find. */
   finding: boolean
   findWords: ReadonlyArray<string>
@@ -86,7 +88,7 @@ export type LienDeskAffidavitsView = ReturnType<typeof useLienDeskAffidavits>
  * and notice records (v2.6918). Each rule is the kernel it was (`lienAffidavitBatch.ts`, `lienAffidavitRedraw.ts`,
  * `lienAffidavitPrintBar.ts`). No read of its own.
  */
-export function useLienDeskAffidavits({ data, todayYmd, authUserId, issuer, signerNameFor, onChanged, finding, findWords, findFactsFor, oneColumn, affPile, setAffPile, affHeldOnlyPicked, setAffHeldOnlyPicked, affSelectedJobId, openNone = false }: LienDeskAffidavitsInput) {
+export function useLienDeskAffidavits({ phonePrint, data, todayYmd, authUserId, issuer, signerNameFor, onChanged, finding, findWords, findFactsFor, oneColumn, affPile, setAffPile, affHeldOnlyPicked, setAffHeldOnlyPicked, affSelectedJobId, openNone = false }: LienDeskAffidavitsInput) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
   // Redraw on the short form, for every ready paper at once (punch list #305): the press in flight, and the papers that did not take with their reasons.
@@ -104,13 +106,19 @@ export function useLienDeskAffidavits({ data, todayYmd, authUserId, issuer, sign
   const affHeldJobIds = new Set(affPrintPlanAll.gated.map((g) => g.entry.jobId))
   const affHeldOnly = affHeldOnlyPicked && affHeldJobIds.size > 0
   const affVisibleAll = LIEN_AFFIDAVIT_PILES.flatMap((p) => affEntries.filter((e) => e.pile === p.key && (affHeldOnly ? affHeldJobIds.has(e.jobId) : affPile == null || affPile === p.key)))
-  const affVisible = affVisibleAll.filter((e) => !finding || lienFindMatch(findFactsFor(e.jobId, e.gcCustomerId, [workMonthShort(e.lastMonth), e.pile]), findWords).ok)
+  const narrowPrint = phonePrint && (finding || affPrintPlanAll.ready.some(e => !phonePrint.jobIds.has(e.jobId))) ? phonePrint : null
+  const affVisible = affVisibleAll.filter((e) => {
+    if (narrowPrint && e.pile === 'ready') return narrowPrint.jobIds.has(e.jobId)
+    return !finding || lienFindMatch(findFactsFor(e.jobId, e.gcCustomerId, [workMonthShort(e.lastMonth), e.pile]), findWords).ok
+  })
   const affSelected = openNone ? null : (affVisible.find((e) => e.jobId === affSelectedJobId) ?? (!oneColumn ? affVisible[0] : undefined) ?? null)
   // While a find is typed (punch list #353, part 1) both batch presses take only the rows the list shows, and say so; with nothing typed they take every paper as before.
   const affShownKey = finding ? affVisible.map((e) => e.jobId).join('\n') : null
   const affShown = useMemo((): LienAffidavitShown | null => (affShownKey == null ? null : { jobIds: new Set(affShownKey.split('\n').filter(Boolean)) }), [affShownKey])
   const affBatchEntries = lienAffidavitShownEntries(affEntries, affShown)
-  const affPrintPlan = affShown ? lienAffidavitPrintPlan(affBatchEntries) : affPrintPlanAll
+  // Keep the print count and generated papers on the same IDs, including a Board pick without search text.
+  const affPrintShown = narrowPrint ?? affShown
+  const affPrintPlan = affPrintShown ? lienAffidavitPrintPlan(lienAffidavitShownEntries(affEntries, affPrintShown)) : affPrintPlanAll
   const affCount = affEntries.filter((e) => e.pile !== 'filed').length
   // Redraw every ready affidavit on the short form (punch list #305): the ready earlier-form papers, the ones left in other piles, and the words.
   const redrawPlan = lienAffidavitRedrawPlan(affEntries)
@@ -165,7 +173,9 @@ export function useLienDeskAffidavits({ data, todayYmd, authUserId, issuer, sign
   const [affNoticeRecord, setAffNoticeRecord] = useLienNoticeRecordChoice()
   // A copy of each notice behind the records: off until someone ticks it, since a batch has many notices behind it.
   const [affNoticeCopies, setAffNoticeCopies] = useLienNoticeCopiesBatchChoice()
-  const affPrintWords = lienAffidavitPrintWords(affPrintPlan, affShown ? { hiddenReady: affPrintPlanAll.ready.length - affPrintPlan.ready.length } : null)
+  // Clearing a search cannot restore papers outside a Board selection.
+  const hiddenReady = narrowPrint?.boardPicked ? 0 : affPrintPlanAll.ready.length - affPrintPlan.ready.length
+  const affPrintWords = lienAffidavitPrintWords(affPrintPlan, affPrintShown ? { hiddenReady } : null)
   // The bar's status line and its amber press (v2.7209).
   const affPrintStatus = lienAffidavitPrintBarStatus({ ready: affPrintPlan.ready.length, gated: affPrintPlan.gated.length })
   const affHeldStrip = useRef<HTMLDivElement>(null)
@@ -209,7 +219,7 @@ export function useLienDeskAffidavits({ data, todayYmd, authUserId, issuer, sign
     }))
   }, [data, affPrintIssuer, issuer?.countyClerksText, askFor, signerNameFor, todayYmd])
   // The shown rows alone while a find is typed (punch list #353): a paper the find hides is not printed and not listed as held, since nobody held it.
-  const affPrintPapers = useMemo((): LienAffidavitPrintPaper[] => (data ? affPapersOf(lienAffidavitShownEntries(data.affidavits.entries, affShown)) : []), [data, affShown, affPapersOf])
+  const affPrintPapers = useMemo((): LienAffidavitPrintPaper[] => (data ? affPapersOf(lienAffidavitShownEntries(data.affidavits.entries, affPrintShown)) : []), [data, affPrintShown, affPapersOf])
   // Every ready paper on the desk, whatever a find hides: the run's one print takes its own jobs from these (punch list #362, step 6).
   const affPapersAll = useMemo((): LienAffidavitPrintPaper[] => (data ? affPapersOf(data.affidavits.entries) : []), [data, affPapersOf])
   /** How many papers the run's print takes for these jobs: the count on its press, before any document is built. */
@@ -264,6 +274,7 @@ export function useLienDeskAffidavits({ data, todayYmd, authUserId, issuer, sign
     affVisible,
     affSelected,
     affShown,
+    affPrintShown,
     affPrintPlan,
     affCount,
     affPilesShown,

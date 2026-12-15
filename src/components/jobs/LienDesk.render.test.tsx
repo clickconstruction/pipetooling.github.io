@@ -3407,27 +3407,62 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     expect(submitManyMock.mock.calls[0]![0].map((p) => p.jobId)).toEqual(['j651'])
   })
 
-  it.each([3, 2])('phone To do opens the %i eligible jobs in one stack and leaves any earlier form separate', async count => {
+  it.each(['all', 'earlier form', 'find after selecting a job', 'Board pick', 'To do wording'])('phone To do opens and previews only the stack’s own affidavits · %s', async scenario => {
     const before = window.matchMedia
     window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 640px'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
     try {
       openPrintMock.mockClear()
+      const earlier = scenario === 'earlier form'
+      const select = scenario === 'find after selecting a job'
+      const board = scenario === 'Board pick'
+      const query = select ? 'Jul' : scenario === 'To do wording' ? 'approved' : ''
+      const count = earlier || select || board ? 2 : 3
       const ids = ['j650', 'j651', 'j652']
       const d = three(ids.map((job_id, i) => ({
-        ...draft(i < count ? { notice: {}, affidavitForm: 'short' } : { notice: {} }), id: 'paper-' + job_id, job_id,
+        ...draft(earlier && i === 2 ? { notice: {} } : { notice: {}, affidavitForm: 'short' }), id: 'paper-' + job_id, job_id,
       }) as LienDeskItemRow))
       for (const e of d.affidavits.entries) Object.assign(e, { deadline: '2026-09-16', daysLeft: 2, severity: 'red' })
+      // By paper finds July on all three jobs. To do sees it only in the first two names.
+      for (const id of ids.slice(0, 2)) d.jobsById[id]!.job_name = 'July ' + id
+      if (board) for (const e of d.affidavits.entries) {
+        if (e.jobId !== 'j652') Object.assign(e, { deadline: '2026-09-13', daysLeft: -1 })
+      }
       const onOpenRow = vi.fn()
       renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="next" onOpenRow={onOpenRow} />)
       await settle()
-      const print = document.querySelector('[data-lien-next-up-section="print"]') as HTMLElement
-      expect(print.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(1 + ids.length - count)
-      if (count === 2) expect(print.querySelector('[data-lien-next-up-row="affidavit:j652"]')).toBeTruthy()
-      fireEvent.click(within(print).getByRole('button', { name: new RegExp(count + ' affidavits approved and ready to file') }))
+      if (select) {
+        fireEvent.click(document.querySelector('[data-lien-next-up-fold]')!)
+        fireEvent.click(document.querySelector('[data-lien-next-up-row="affidavit:j652"] [data-lien-next-up-act]')!)
+        await settle()
+        expect(document.querySelector('[data-lien-desk-back-to-list]')).toBeTruthy()
+        fireEvent.click(document.querySelector('[data-lien-desk-title]')!)
+        await settle()
+      }
+      if (query) fireEvent.change(screen.getByTestId('lien-desk-find-input'), { target: { value: query } })
+      if (board) fireEvent.click(document.querySelector('[data-lien-board-tile-line-press="late"]')!)
+      await settle()
+      const print = document.querySelector('[data-lien-next-up-fold]')!.closest<HTMLElement>('[data-lien-next-up-section]')!
+      expect(print.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(query ? count + 1 : earlier ? 2 : 1)
+      if (earlier) expect(print.querySelector('[data-lien-next-up-row="affidavit:j652"]')).toBeTruthy()
+      if (!query) fireEvent.click(within(print).getByRole('button', { name: new RegExp(count + ' affidavits approved and ready to file') }))
       const stack = within(print).getByRole('group', { name: /affidavits approved and ready to file/ })
       for (const id of ids.slice(0, count)) fireEvent.click(stack.querySelector('[data-lien-next-up-open="affidavit:' + id + '"]')!)
       expect(onOpenRow.mock.calls).toEqual(ids.slice(0, count).map(id => ['affidavit:' + id]))
+      const label = 'Print ' + count + (query || board ? ' shown' : '') + ' for notarization'
+      fireEvent.click(within(print).getByRole('button', { name: label + ' ›' }))
+      await settle()
       expect(openPrintMock).not.toHaveBeenCalled()
+      const bar = document.querySelector<HTMLElement>('[data-lien-affidavit-print-all]')!
+      expect(bar).toBeTruthy()
+      expect(document.querySelector('[data-lien-desk-back-to-list]')).toBeNull()
+      fireEvent.click(bar.querySelector('[data-lien-affidavit-print-fold]')!)
+      openPrintMock.mockReturnValueOnce(false)
+      fireEvent.click(within(bar).getByRole('button', { name: label }))
+      const html = openPrintMock.mock.calls[0]![0]
+      expect(html.match(/SWORN TO AND SUBSCRIBED BEFORE ME/g)).toHaveLength(count)
+      const preview = new DOMParser().parseFromString(html, 'text/html')
+      const numbers = Array.from(preview.querySelectorAll('tr > td:nth-child(2) > strong'), el => el.textContent?.split(' · ')[0])
+      expect(numbers.sort()).toEqual(ids.slice(0, count).map(id => id.slice(1)))
     } finally {
       window.matchMedia = before
     }
