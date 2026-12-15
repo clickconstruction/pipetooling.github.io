@@ -470,7 +470,7 @@ export function useLienDeskData(
         }
         // A clerk record may have landed since the window read. Keep the original day for suit and service.
         const affidavits = buildLienAffidavitQueue(affidavitRows.map(r => {
-          const filedOn = filingsByJob[r.job_id]?.filter(f => f.kind === 'affidavit' && !f.voided_at).map(f => f.filed_at || '').sort().at(-1)
+          const filedOn = filingsByJob[r.job_id]?.filter(f => f.kind === 'affidavit' && !f.voided_at).map(f => f.filed_at || '').sort().pop()
           return filedOn ? { ...r, filed: true, filedOn } : r
         }), allItems, todayYmd)
         // The months set by hand per job (v2.7270): the affidavit pane, the help sheet and the papers read them. A failed read (the table not pushed yet) leaves none, never the desk dark.
