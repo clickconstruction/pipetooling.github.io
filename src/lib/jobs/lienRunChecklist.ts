@@ -1,5 +1,6 @@
 import { batchWords, countedLabel, type BatchNoun, type BatchHeldWhy, type BatchWords } from '../batchWords'
-import { recipientMailed, recipientViaDocsmit, RUN_UNSIGNED_PROBLEM, runNoticeProblems, type RunNotice, type RunRecipient, type RunSendMethod } from './lienDeskRun'
+import { TRACKING_CONFLICT } from './lienSendTracking'
+import { conflictingRunItems, recipientMailed, recipientViaDocsmit, RUN_UNSIGNED_PROBLEM, runNoticeProblems, type RunNotice, type RunRecipient, type RunSendMethod } from './lienDeskRun'
 import { shortDay } from './lienFootChip'
 import { APP_ORIGIN } from '../appOrigin'
 import { LIEN_DESK_PATH } from '../lien/lienDeskRoute'
@@ -116,6 +117,7 @@ export function lienRunNothingToClaim(n: Pick<RunNotice, 'amount' | 'fields' | '
 
 /** One row per notice in the run, in the run's order. */
 export function lienRunChecklistRows(input: LienRunChecklistInput): LienRunRow[] {
+  const conflicts = conflictingRunItems(input.notices)
   return input.notices.map((n) => {
     const now = input.printedNow?.get(n.itemId) ?? null
     const printed: LienRunTickPrinted | null = now ?? (n.printedAt ? { at: n.printedAt, by: n.printedBy ?? null } : null)
@@ -124,11 +126,11 @@ export function lienRunChecklistRows(input: LienRunChecklistInput): LienRunRow[]
     const recipients = n.recipients.map(recipientCell)
     const paperless = recipients.length > 0 && recipients.every((r) => !r.needsNumber)
     const numbers = recipients.filter((r) => r.needsNumber && r.tracking.trim()).map((r) => r.tracking.trim())
-    const everyMailed = recipients.length > 0 && recipients.every((r) => r.mailed)
+    const everyMailed = !conflicts.has(n.itemId) && recipients.length > 0 && recipients.every((r) => r.mailed)
     const mailed: LienRunTickMailed | null = everyMailed ? { tracking: numbers.join(' · ') || (paperless ? 'by email' : 'by hand'), sentOn: null } : null
     // The run's holds, less the signature: Signed is a tick here, never a red hold. Nothing to claim comes first: an address can be fixed, a paid job cannot be put on notice.
     const nothing = lienRunNothingToClaim(n)
-    const held = nothing ?? runNoticeProblems(n).filter((p) => p !== RUN_UNSIGNED_PROBLEM)[0] ?? null
+    const held = nothing ?? (conflicts.has(n.itemId) ? TRACKING_CONFLICT : null) ?? runNoticeProblems(n).filter((p) => p !== RUN_UNSIGNED_PROBLEM)[0] ?? null
     const printedOk = printed != null || paperless
     const waitsOn: LienRunWaitsOn = !printedOk ? 'print' : signed === null ? 'sign' : !mailed ? 'mail' : null
     return {

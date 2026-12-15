@@ -270,7 +270,7 @@ export function useLienDeskData(
         // while that GC's row has no address, any job holds while its owner is a public body, and a residential property
         // holds while nobody has answered the homestead question (the gate asks only a residential one).
         const affidavitRows: LienAffidavitRow[] = withHomesteadAnswer(withPublicOwner(withContractorAddress(affidavitRowsKept, gcsById), affidavitAddressIdByJob, affidavitPropertiesById), affidavitAddressIdByJob, affidavitPropertiesById)
-        const affidavits = buildLienAffidavitQueue(affidavitRows, allItems, todayYmd)
+
         // The jobs ride along (v2.6376): an entry the RPC has no month row for reads its GC and customer from the job row —
         // and (v2.6380), on the open desk, its money: what the job's sent bills still owe, by the RPC's own rule, from the
         // bills and payments of just those jobs. A failed read leaves the figure to the RPC's, never the desk dark.
@@ -468,6 +468,11 @@ export function useLienDeskData(
           gcsWithPriorNotice = new Set((priorNoticeRows as unknown[]).map(gcOf).filter((v): v is string => Boolean(v)))
           gcsHeldBefore = new Set((heldRows as unknown[]).map(gcOf).filter((v): v is string => Boolean(v)))
         }
+        // A clerk record may have landed since the window read. Keep the original day for suit and service.
+        const affidavits = buildLienAffidavitQueue(affidavitRows.map(r => {
+          const filedOn = filingsByJob[r.job_id]?.filter(f => f.kind === 'affidavit' && !f.voided_at).map(f => f.filed_at || '').sort().pop()
+          return filedOn ? { ...r, filed: true, filedOn } : r
+        }), allItems, todayYmd)
         // The months set by hand per job (v2.7270): the affidavit pane, the help sheet and the papers read them. A failed read (the table not pushed yet) leaves none, never the desk dark.
         let affidavitMonthsByJob: Record<string, LienAffidavitMonthsByHand> = {}
         if (!light && jobIds.length) {

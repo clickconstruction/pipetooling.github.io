@@ -26,6 +26,12 @@ The run flags duplicate tracking across recipients.
 > The regions under them say where each thing lives now.
 
 ## What this surface is
+
+A recorded affidavit wins over stale drafts in buildLienAffidavitQueue, and affidavitDeadlineWords uses the clerk and service dates.
+LienPaperReview compares the actual paper with lien_paper_check before approval and fresh output, while the filing and service recorders stay independent.
+The reviewer checks actual scans, resolves the scope and explains differences, with a new review after a material change.
+The lien_paper_events history keeps the comparison and per-filing changes to envelope evidence.
+
 ReviewIssue opens the same history by job ID from desktop next actions, the phone job screen and all three paper panes (v2.9766).
 A grouped run requires a job selection.
 

@@ -119,10 +119,10 @@ describe('LienNoticeByHandPane', () => {
       type('Tracking — owner of record', OWNER_NO)
       expect(screen.getByTestId('by-hand-number-shape-owner').textContent).toBe('✓ 22 digits · certified')
       expect(screen.queryByTestId('by-hand-number-shape-original_contractor')).toBeNull()
-      // The same number in the second box is said, and does not stop the record.
+      // The same number in the second box stops the record.
       type('Tracking — original contractor', OWNER_NO.replace(/ /g, ''))
       expect(screen.getByTestId('by-hand-same-number').textContent).toContain('Each envelope has its own label')
-      expect((screen.getByTestId('by-hand-record') as HTMLButtonElement).disabled).toBe(false)
+      expect((screen.getByTestId('by-hand-record') as HTMLButtonElement).disabled).toBe(true)
       type('Tracking — original contractor', GC_NO)
       expect(screen.queryByTestId('by-hand-same-number')).toBeNull()
       fireEvent.click(screen.getByTestId('by-hand-record'))

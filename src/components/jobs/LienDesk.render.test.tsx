@@ -12,7 +12,7 @@ import { letterTwoByJobFrom } from '../../lib/jobs/lienLetterTwo'
 import type { CourtesyRecord } from '../../lib/jobs/lienCourtesyNotice'
 import { ownerCallByJobFrom } from '../../lib/jobs/lienOwnerCall'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { lienFieldsHash } from '../../lib/jobs/lienNoticeSignature'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import LienDesk from './LienDesk'
@@ -37,6 +37,10 @@ vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
   return useAuthModuleMock()
 })
+vi.mock('../../lib/jobs/lienPaperReviewIo', () => ({
+  requireReviewed: vi.fn().mockResolvedValue(undefined),
+  reviewedOnly: vi.fn(async (papers: unknown[]) => papers),
+}))
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
   return { supabase: makeSupabaseStub() }
@@ -3538,7 +3542,7 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     await settle()
     expect(bar().querySelector('[data-lien-affidavit-print-ready]')?.textContent).toBe('1 ready to print')
     expect(bar().querySelector('[data-lien-affidavit-print-all-hidden]')?.textContent).toBe('2 more ready papers are not shown. Clear the find to print them too.')
-    fireEvent.click(within(bar()).getByRole('button', { name: 'Print 1 shown for notarization' }))
+    await act(async () => { fireEvent.click(within(bar()).getByRole('button', { name: 'Print 1 shown for notarization' })) })
     expect(openPrintMock).toHaveBeenCalledTimes(1)
     const html = openPrintMock.mock.calls[0]![0]
     expect(html.match(/SWORN TO AND SUBSCRIBED BEFORE ME/g)).toHaveLength(1)
@@ -3772,7 +3776,7 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     expect(bar.querySelector('[data-lien-affidavit-print-ready]')?.getAttribute('title')).toBe('2 affidavits on the short form are ready to file.')
     expect(bar.querySelector('[data-lien-affidavit-print-held]')).toBeNull()
     expect(bar.querySelector('[data-lien-affidavit-print-all-foot]')?.textContent).toBe('1 ready affidavit is on the earlier form and is left out. Redraw it, or print it from its own Lien window.')
-    fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' }))
+    await act(async () => { fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' })) })
     expect(openPrintMock).toHaveBeenCalledTimes(1)
     const html = openPrintMock.mock.calls[0]![0]
     expect(html.match(/<div class="filing-paper[^"]*"/g)).toEqual(['<div class="filing-paper filing-tight"', '<div class="filing-paper filing-next-paper filing-tight"'])
@@ -3809,7 +3813,7 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     // The notice records have a box of their own (punch list #322): with both unticked the papers print alone.
     fireEvent.click(within(bar.querySelector('[data-lien-affidavit-notice-record]') as HTMLElement).getByRole('checkbox'))
     expect(window.localStorage.getItem('pt.lienNoticeRecord.v1')).toBe('off')
-    fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' }))
+    await act(async () => { fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' })) })
     expect(openPrintMock.mock.calls[0]![0]).not.toContain('lien-help')
     expect(fileCopyMock).toHaveBeenCalledTimes(2)
     window.localStorage.removeItem('pt.lienHelpSheet.v1')
@@ -3838,7 +3842,7 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     // The three chips keep the order the boxes had: help sheet, notice record, copies.
     expect(within(within(bar).getByRole('group', { name: 'Print with' })).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual(['Help sheet', 'Notice record', 'Notice copies, 1 page'])
     expect(copiesBox.checked).toBe(false)
-    fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' }))
+    await act(async () => { fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' })) })
     let html = openPrintMock.mock.calls[0]![0]
     expect(html.indexOf('data-lien-help="batch"')).toBeLessThan(html.indexOf('data-lien-help="records"'))
     expect(html.indexOf('data-lien-help="records"')).toBeLessThan(html.indexOf('<div class="filing-paper'))
@@ -3853,7 +3857,7 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     // Ticked, a copy of the notice prints behind the records, named by its paper's row, and still in front of every paper.
     fireEvent.click(copiesBox)
     expect(window.localStorage.getItem('pt.lienNoticeCopiesBatch.v1')).toBe('on')
-    fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' }))
+    await act(async () => { fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' })) })
     html = openPrintMock.mock.calls[1]![0]
     expect(html.match(/data-lien-help="notice-copy"/g)).toHaveLength(1)
     expect(html).toContain('Copy of notice 1 · do not mail or file this page')
@@ -3937,7 +3941,7 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     expect(tip.hidden).toBe(true)
     fireEvent.change(county, { target: { value: 'Travis' } })
     expect(tip.textContent).toBe('Both county lines print Travis County. Signing somewhere else? Type that county for this print.')
-    fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' }))
+    await act(async () => { fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' })) })
     const html = openPrintMock.mock.calls[0]![0]
     expect(html.match(/SWORN TO AND SUBSCRIBED BEFORE ME/g)).toHaveLength(2)
     // On the two papers, behind the help sheet (whose small picture of the paper names the county too).
@@ -3981,7 +3985,7 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     await settle()
     expect(bar.querySelector('[data-lien-affidavit-print-all-sheet="j651"]')).toBeTruthy()
     // The flag holds nothing back: the press keeps its count and prints both papers.
-    fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' }))
+    await act(async () => { fireEvent.click(within(bar).getByRole('button', { name: 'Print 2 for notarization' })) })
     expect(openPrintMock).toHaveBeenCalledTimes(1)
     expect(openPrintMock.mock.calls[0]![0].match(/SWORN TO AND SUBSCRIBED BEFORE ME/g)).toHaveLength(2)
   })
@@ -3992,7 +3996,7 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     openPrintMock.mockImplementationOnce(() => false)
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={three([draft({ notice: {}, affidavitForm: 'short' })])} initialKind="affidavit" />)
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: 'Print 1 for notarization' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Print 1 for notarization' })) })
     expect(openPrintMock).toHaveBeenCalledTimes(1)
     expect(fileCopyMock).not.toHaveBeenCalled()
   })

@@ -137,7 +137,9 @@ const NUMBER = '9407 1118 9876 5432 1098'
  */
 function printAndNumber() {
   if (onePress().getAttribute('data-act') === 'print' && !onePress().disabled) fireEvent.click(onePress())
-  for (const box of screen.getAllByLabelText(/— tracking$/) as HTMLInputElement[]) if (!box.value) fireEvent.change(box, { target: { value: NUMBER } })
+  for (const [index, box] of (screen.getAllByLabelText(/— tracking$/) as HTMLInputElement[]).entries()) {
+    if (!box.value) fireEvent.change(box, { target: { value: NUMBER.slice(0, -3) + String(index).padStart(3, '0') } })
+  }
 }
 
 describe('LienDeskRunModal', () => {
@@ -214,7 +216,7 @@ describe('LienDeskRunModal', () => {
     held.recipients[0] = { ...held.recipients[0]!, name: '', address: '' }
     const onClose = vi.fn()
     const ready = notice({ printedAt: '2026-09-13T16:00:00Z' })
-    ready.recipients = ready.recipients.map((r) => ({ ...r, tracking: NUMBER }))
+    ready.recipients = ready.recipients.map((r, i) => ({ ...r, tracking: NUMBER.slice(0, -1) + i }))
     renderRun(<LienDeskRunModal notices={[ready, held]} issuer={null} todayYmd="2026-09-14" userId="u1" onClose={onClose} onRecorded={() => {}} />)
     await settle()
     const button = onePress()

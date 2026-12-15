@@ -30,7 +30,7 @@ export type LienRunPrintHookInput = {
   /** How many affidavits the batch prints for these jobs. */
   affidavitCount: (jobIds: ReadonlySet<string>) => number
   /** The batch for these jobs, with what its help sheet names as left out; null when it prints nothing. */
-  affidavitsRun: (run: { jobIds: ReadonlySet<string>; leftOut: ReadonlyArray<LienHelpLeftOut> }) => LienRunAffidavitsRun | null
+  affidavitsRun: (run: { jobIds: ReadonlySet<string>; leftOut: ReadonlyArray<LienHelpLeftOut> }) => LienRunAffidavitsRun | null | Promise<LienRunAffidavitsRun | null>
   issuer: PhysicalInvoiceIssuer | null
   todayYmd: string
   stripeMode: BillingStripeModePref
@@ -112,10 +112,11 @@ export function useLienRunPrint({ run, open, noticesFor, affidavitCount, affidav
   const both = noticeCount > 0 && affidavits > 0
   const mode: 'one' | 'two' = both && (!canStack || refused) ? 'two' : 'one'
 
-  const print = (which: 'all' | 'notices' | 'affidavits' = 'all') => {
+  const print = async (which: 'all' | 'notices' | 'affidavits' = 'all') => {
     if (reading) return
     const packet = which !== 'affidavits' && notices.length > 0 ? lienRunReadyPacket({ notices, todayYmd, issuer, enclosures, guideCode: lienRunGuideCode() }) : null
-    const batch = which !== 'notices' && affidavitJobIds.size > 0 ? affidavitsRun({ jobIds: affidavitJobIds, leftOut: plan.affidavitLeftOut }) : null
+    const readBatch = which !== 'notices' && affidavitJobIds.size > 0 ? affidavitsRun({ jobIds: affidavitJobIds, leftOut: plan.affidavitLeftOut }) : null
+    const batch = readBatch instanceof Promise ? await readBatch : readBatch
     if (!packet && !batch) return
     const dayWords = demandDate(todayYmd)
     const html = lienRunStackHtml({
@@ -149,9 +150,10 @@ export function useLienRunPrint({ run, open, noticesFor, affidavitCount, affidav
   }
 
   // One changed affidavit again, alone: the batch for its job, printed and filed as the batch's own press does it.
-  const reprintAffidavit = (jobId: string) => {
+  const reprintAffidavit = async (jobId: string) => {
     if (!plan.affidavitJobIds.has(jobId)) return
-    const batch = affidavitsRun({ jobIds: new Set([jobId]), leftOut: [] })
+    const readBatch = affidavitsRun({ jobIds: new Set([jobId]), leftOut: [] })
+    const batch = readBatch instanceof Promise ? await readBatch : readBatch
     if (!batch) return
     if (!openHtmlPrintWindow(batch.html)) {
       showToast(LIEN_RUN_PRINT_WORDS.blocked, 'error')
