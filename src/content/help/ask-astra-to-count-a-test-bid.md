@@ -27,7 +27,7 @@ For independent practice, a developer can turn off Beside me for an estimator in
 
 Open the robot on the [Bid Board](/bids). Choose {{button:purple|Bid alongside Astra}} and confirm to check the bid in Counts. Use **Resume in Counts** to keep working. **Return to question** takes you back to an answer you started.
 
-For a quick look, choose **Show estimate for 5 seconds** and confirm. The number is an estimate you still need to check. Choose **Hide now** or leave the window to hide it sooner. Both choices count as help on this bid. They leave your other bids alone. Neither accepts a count or sends a bid.
+For a quick look, choose **Show estimate for 5 seconds** and confirm. The number is an estimate you still need to check. Choose **Hide now** or leave the window to hide it sooner. Both choices count as help on this bid only. Neither choice accepts a count or sends a bid.
 
 You need a current total to take a peek. To see the breakdown after joining, choose **Open full comparison**.
 
