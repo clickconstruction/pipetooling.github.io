@@ -1,3 +1,5 @@
+import { useLienOwnerReview } from '../../hooks/useLienOwnerReview'
+import { ownerGatePrompt } from '../../lib/jobs/lienOwnerPrompt'
 import LienDeskOwnerPane from './LienDeskOwnerPane'
 import { ReviewIssue } from './ReviewIssue'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -187,6 +189,7 @@ export default function LienDeskAffidavitPane({
   onOpenLienContract?: (jobId: string) => void
 }) {
   const { showToast } = useToastContext()
+  const { reviewOwner } = useLienOwnerReview(onChanged)
   const leader = isLienLeader(authRole)
   const office = isLienOffice(authRole)
   const [busy, setBusy] = useState(false)
@@ -242,6 +245,7 @@ export default function LienDeskAffidavitPane({
   const address = job?.customer_address_id ? data.addressesById[job.customer_address_id] ?? null : null
   const property = useMemo(() => resolveLienProperty(address ?? null, data.ownerByJob[entry.jobId] ?? null), [address, data.ownerByJob, entry.jobId])
   const ownerName = lienPropertyOwnerDisplayName(property.owner)
+  const ownerPrompt = ownerGatePrompt(job?.ownerReview)
   const promise = data.promisesByJob[entry.jobId] ?? null
   const label = job ? `${effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—'}${(job.job_name ?? '').trim() ? ` · ${(job.job_name ?? '').trim()}` : ''}` : entry.jobId.slice(0, 8)
   // The job's master by name (v2.4856): the word row and the record say *on Malachi's word*.
@@ -492,6 +496,7 @@ export default function LienDeskAffidavitPane({
     const fix = (focus: 'owner' | 'legal' | 'homestead_answer') => (onFixProperty ? onFixProperty(entry.jobId, focus) : onOpenEditJob(entry.jobId))
     switch (act) {
       case 'gate:owner':
+        if (office && ownerPrompt?.review) return void reviewOwner(entry.jobId)
         return fix('owner')
       case 'gate:legal':
         return fix('legal')
@@ -540,6 +545,7 @@ export default function LienDeskAffidavitPane({
   const paneRef = useRef<HTMLDivElement | null>(null)
   const paneHeads = lienAffidavitPaneSections({
     nextWords: timeline.next.words,
+    ownerGap: ownerPrompt?.gap,
     gates: entry.gates,
     noticeStanding,
     window: { lastMonth: entry.lastMonth, fromCreation: Boolean(entry.lastMonthFromCreation), fromBill: Boolean(entry.lastMonthFromBill) },
@@ -763,7 +769,8 @@ export default function LienDeskAffidavitPane({
         <div style={{ display: 'grid', gap: '0.15rem' }}>
           {entry.gates.map((g) => {
             const row = lienGateRow(g, gateFacts, gateDoors)
-            const open =
+            const ownerAction = !g.ok && g.key === 'owner' && office ? ownerPrompt?.action : null
+            const open = ownerAction ? () => onBandAct('gate:owner') :
               row.door === 'property_owner' || row.door === 'property_legal' || row.door === 'property_homestead'
                 ? () => (onFixProperty ? onFixProperty(entry.jobId, row.door === 'property_owner' ? 'owner' : row.door === 'property_legal' ? 'legal' : 'homestead_answer') : onOpenEditJob(entry.jobId))
                 : row.door === 'contractor' && contractorDoor
@@ -778,7 +785,7 @@ export default function LienDeskAffidavitPane({
                 className="lienGateRow"
                 onClick={open ?? undefined}
                 disabled={!open}
-                title={row.title || undefined}
+                title={ownerAction || row.title || undefined}
                 data-lien-gate-row={g.key}
                 data-lien-gate-ok={g.ok ? 'yes' : 'no'}
                 {...(!g.ok && g.key === 'homestead_answer' ? { 'data-lien-affidavit-homestead-door': '' } : {})}
@@ -786,7 +793,7 @@ export default function LienDeskAffidavitPane({
               >
                 <span aria-hidden="true" style={{ fontWeight: 700, color: g.ok ? 'var(--text-green-800)' : 'var(--text-red-600)' }}>{g.ok ? '✓' : '✗'}</span>
                 <span className="lienGateWords">{g.label}{row.fact ? <> — <ValueSentence text={row.factValues} /></> : ''}</span>
-                {open ? <span className="lienGateDoor" data-open={g.ok ? 'yes' : 'no'}>{row.doorWords}</span> : null}
+                {open ? <span className="lienGateDoor" data-open={g.ok ? 'yes' : 'no'}>{ownerAction ? ownerAction + ' ›' : row.doorWords}</span> : null}
               </button>
             )
           })}

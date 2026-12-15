@@ -2821,7 +2821,7 @@ describe('LienDesk reads the roll (v2.3450)', () => {
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650.map((r) => ({ ...r, has_owner: true })), [], true, { owner_confirmed_at: null, parcel_source: 'Guadalupe Appraisal District', parcel_tax_year: '2025', parcel_id: '12345' })} onChanged={onChanged} />)
     await settle()
     expect(screen.getByTestId('lien-desk-owner-pane').getAttribute('data-state')).toBe('unconfirmed')
-    expect(screen.getByText(/Review owner, parcel and addresses \(2025\)/)).toBeTruthy()
+    expect(screen.getByText(/Review the owner and parcel \(2025\)/)).toBeTruthy()
     expect(screen.getByRole('button', { name: /confirm on Guadalupe CAD/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /to approve ▸/ })).toBeNull()
     fireEvent.click(screen.getByTestId('lien-desk-owner-confirm'))
@@ -2832,6 +2832,28 @@ describe('LienDesk reads the roll (v2.3450)', () => {
 })
 
 describe('LienDesk affidavits (v2.3412)', () => {
+  it.each(['', '0012-A'])('points a saved owner to the parcel field or explicit review (parcel %s)', async (parcel) => {
+    const d = data([], [], true, { parcel_id: parcel, owner_confirmed_at: null, parcel_looked_up_at: '2026-09-01T12:00:00Z' })
+    d.jobsById.j650!.ownerReview!.complete = Boolean(parcel)
+    const row: LienAffidavitRow = { job_id: 'j650', last_month: '2026-05', deadline: '2026-09-15', is_sub: true, noticed: true, filed: false, open_balance: 33_500, customer_id: 'axo', gc_customer_id: 'lowbeck', property_kind: 'non_residential', has_owner: false, has_legal: true, homestead: false, desk_item_id: null, desk_status: null }
+    d.affidavitRows = [row]
+    d.affidavits = buildLienAffidavitQueue([row], [], TODAY)
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="affidavit" />)
+    await settle()
+    const act = document.querySelector('[data-lien-timeline-act="gate:owner"]')!
+    expect(act.textContent).toBe(parcel ? 'Review the owner and parcel ›' : 'Add the parcel ID ›')
+    expect(document.querySelector('[data-lien-pane-head="gates"]')?.textContent).toContain(parcel ? 'owner confirmation missing' : 'parcel ID missing')
+    expect(stampMock).not.toHaveBeenCalled()
+    fireEvent.click(act)
+    if (parcel) {
+      await waitFor(() => expect(stampMock).toHaveBeenCalledWith('j650'))
+      expect(screen.queryByTestId('lien-paper-property-window')).toBeNull()
+    } else {
+      expect(document.activeElement).toBe(await screen.findByLabelText('Parcel ID'))
+      expect(stampMock).not.toHaveBeenCalled()
+    }
+  })
+
   it('switches to the affidavit kind, lists the window with its missing gates, and offers the property door', async () => {
     const affRow: LienAffidavitRow = { job_id: 'j650', last_month: '2026-05', deadline: '2026-09-15', is_sub: true, noticed: false, filed: false, open_balance: 33_500, customer_id: 'axo', gc_customer_id: 'lowbeck', property_kind: '', has_owner: false, has_legal: false, homestead: false, desk_item_id: null, desk_status: null }
     const d = data([])
