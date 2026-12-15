@@ -20,6 +20,11 @@ const row = (over: Partial<LienNextUpRow>): LienNextUpRow => ({
 })
 
 describe('LienDeskNextUp', () => {
+  it.each([true, false])('links Communications to one job with mobile=%s', (isMobile) => {
+    render(<LienDeskNextUp canOpenHistory rows={[row({})]} loading={false} isMobile={isMobile} onAct={vi.fn()} />)
+    expect(screen.getByRole('link', { name: 'Communications' }).getAttribute('href')).toBe('/legal-desk?tab=communications&job=j1')
+  })
+
   it('draws a section an act, each row with its tag, words, day and one button', () => {
     const onAct = vi.fn()
     const rows = [

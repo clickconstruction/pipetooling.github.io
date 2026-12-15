@@ -105,7 +105,7 @@ describe('the verbs — in the table, on the server, in the docs', () => {
     expect(planVerbFor('apply_claim_by_hand')).toBe('plan_claim_by_hand')
     expect(stateGuarded('apply_claim_by_hand')).toBe(true)
     expect(Object.keys(WRITE_VERBS)).toHaveLength(162)
-    expect(SERVER).toContain("const SERVER_VERSION = '0.146.0'")
+    expect(SERVER).toContain("const SERVER_VERSION = '0.147.0'")
     expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
     expect(SERVER).toContain("plan_claim_by_hand → apply_claim_by_hand (0.145.0: a job's lien claim set by hand or cleared")
     expect(README).toContain('`plan_claim_by_hand(claim)` · `apply_claim_by_hand(claim, plan_hash)`')

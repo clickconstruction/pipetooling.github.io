@@ -80,6 +80,7 @@ import { partiesStrip, venueBlock, type PartyDoor, type VenueBlock } from '../..
 import type { LegalMapOpenOn } from './LegalDeskMapView'
 
 import { TABS, type Tab, TAB_LABELS, MUTED, NUM, TH, TD, btn, btnPrimary, FIRM_GROUP, SEG, FIRM_SEG, FIRM_SEG_NONE, VIEW_SEG, VIEW_SEG_ON, type DeskView, EMPTY_COUNTIES, EMPTY_MATTERS, SEG_RED, SEG_AMBER, sheetInput, pill, FIX_LABEL, type Sheet, daysAgo, LegalMoneySmallCents } from './legalDeskShared'
+import LegalCommunications from './LegalCommunications'
 import { type PlanActs, PacketTab } from './LegalDeskPacketTab'
 import MatterThemesView from './MatterThemesView'
 import { ErrorDoorButton, ErrorDoorCard } from '../../help/ErrorDoor'
@@ -115,6 +116,7 @@ const TAB_STRIP_PHONE_HEIGHT = 40
 const ACCOUNTS_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-700)', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' }
 
 export type LegalDeskProps = {
+  onOpenArchive?: (matter: string) => void
   /** Every job the board has in Collections (all payers). */
   collectionsJobs: JobWithDetails[]
   /** Punch list #94 (v2.4794): the Collections jobs the office gave up on — the rail's *Given up on* group, never released to the firm. */
@@ -171,6 +173,14 @@ export type LegalDeskProps = {
   onFocusJob: (jobId: string) => void
   /** After a write-down succeeds — reload the board so balances and the row follow. */
   onAfterWriteDown: () => void | Promise<void>
+}
+
+function PrivateEvidence(props: React.ComponentProps<typeof LegalCommunications>) {
+  const [open, setOpen] = useState(false)
+  return <div style={{marginBlock:12}}>
+    <button type="button" style={btn} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close private Evidence' : 'Search private Evidence'}</button>
+    {open && <LegalCommunications {...props} initialView="evidence" />}
+  </div>
 }
 
 export default function LegalDesk(props: LegalDeskProps) {
@@ -1024,7 +1034,7 @@ export default function LegalDesk(props: LegalDeskProps) {
       style={stacked
         ? { display: 'flex', gap: 2, borderBottom: '1px solid var(--border)', overflowX: 'auto', position: 'sticky', top: -12, zIndex: 1, background: 'var(--surface)', margin: '-12px -12px 10px', padding: '0 6px' }
         : { display: 'flex', gap: 2, borderBottom: '1px solid var(--border)', overflowX: 'auto', margin: '16px 0 4px' }}>
-      {TABS.filter((t) => t !== 'themes' || themesTabShown).map((t) => (
+      {TABS.filter((t) => (t !== 'themes' || themesTabShown) && (t !== 'communications' || canMarkReady)).map((t) => (
         <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => pressTab(t)} data-testid={`legal-desk-tab-${t}`}
           style={{ flex: 'none', whiteSpace: 'nowrap', border: 'none', background: 'none', padding: '8px 12px', fontSize: '0.84rem', fontWeight: tab === t ? 600 : 500, color: tab === t ? 'var(--text)' : 'var(--text-muted)', borderBottom: tab === t ? '2px solid var(--text-base)' : '2px solid transparent', cursor: 'pointer' }}>
           {TAB_LABELS[t]}{t === 'themes' && themesMarkedCount > 0 ? ` (${themesMarkedCount})` : ''}
@@ -1056,6 +1066,12 @@ export default function LegalDesk(props: LegalDeskProps) {
             </div>
           </div>
           <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', minWidth: 0, flexWrap: stacked ? 'wrap' : undefined }}>
+            {props.onOpenArchive && legal?.matters?.some(m => m.stage === 'in_house') ? (
+              <select aria-label="Open in-house communications" value="" style={{ ...btn, maxWidth: 175 }} onChange={e => props.onOpenArchive?.(e.target.value)}>
+                <option value="" disabled>In-house history…</option>
+                {legal.matters.filter(m => m.stage === 'in_house').map(m => <option key={m.id} value={m.id}>{m.payer_name}</option>)}
+              </select>
+            ) : null}
             <div role="group" aria-label="View" data-legal-view-group style={FIRM_GROUP}>
               <button type="button" className="legalDeskSeg" onClick={() => pressView('accounts')} aria-pressed={view === 'accounts'} data-legal-view="accounts" style={view === 'accounts' ? VIEW_SEG_ON : VIEW_SEG}>Accounts</button>
               <button type="button" className="legalDeskSeg" onClick={() => pressView('map')} aria-pressed={view === 'map'} data-legal-view="map" title="Every Collections account on the county map, with the firm that covers each county" style={{ ...(view === 'map' ? VIEW_SEG_ON : VIEW_SEG), borderLeft: '1px solid var(--border)' }}>Map</button>
@@ -1336,7 +1352,14 @@ export default function LegalDesk(props: LegalDeskProps) {
                 {stacked ? null : tabStrip}
 
                 <div ref={tabContentRef} style={{ scrollMarginTop: TAB_STRIP_PHONE_HEIGHT }}>
-                {packet && tab === 'themes' && matter ? (
+                {tab === 'evidence' && matter && matter.stage === 'in_house' && canMarkReady && (
+                  <PrivateEvidence matterId={matter.id} jobs={selected.jobs} entries={legal?.entriesByMatter.get(matter.id) ?? []} canWrite={stored && canEditReview && !closed} key={matter.id} />
+                )}
+                {tab === 'communications' ? (
+                  matter && (!initialPayerKey || initialPayerKey === selected.key)
+                    ? <LegalCommunications matterId={matter.id} jobs={selected.jobs} entries={legal?.entriesByMatter.get(matter.id) ?? []} canWrite={stored && canEditReview && !closed} />
+                    : <p>Private history requires an in-house matter and explicit access.</p>
+                ) : packet && tab === 'themes' && matter ? (
                   themesTabShown ? (
                     <MatterThemesView
                       matterName={matter.payer_name}

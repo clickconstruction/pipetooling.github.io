@@ -1338,6 +1338,11 @@ Kernels: [`jobContractCovers.ts`](../src/lib/jobs/jobContractCovers.ts), [`jobCo
 Drawn by `AddJobContractSheet`, `JobContractSiblingOffer` and `CustomerAgreementsCard`, read through `useJobContractPapers`.
 
 ### Their paper (Contracts and the Legal desk, v2.6698)
+
+**Restricted matter communications** (v2.9767).
+A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies.
+Scope and exhibits stay separate from job tags, shared documents and firm access.
+See [matter review](dev-mcp/MATTER_REVIEW.md).
 A contract on the other side's own form — a GC's subcontract — that we signed and they did not countersign, recorded as it is (punch list #173;
 job 891 taught it).
 A `job_contracts` row with `kind = 'their_paper'`: what the paper is, who signed it for us and when and how, whether they countersigned (`their_signed_on`), whether **they rely on it** (`relied_on_on` + `relied_on_what`: their notice, their pay application — the office's flag), the file (a Drive link or an upload) and its **key terms** with clause references (termination, notice to proceed, default and cure, retainage release, payment contingency, the pay calendar since v2.7039, change orders, venue, fees and arbitration), typed by the office;

@@ -1051,11 +1051,14 @@ The frontend (`src/pages/DevLogin.tsx`, v2.1526) no longer follows the returned 
 
 ### dev-mcp
 
+**v2.9768 (server 0.147.0)**
 The two job review operations also accept a signed-in office session after verifying the user and job.
 They use fixed internal reads under that session and a private service store for checkpoints.
 The invoice comparison reads Stripe balances for visible job invoices in their recorded mode.
 Verification uses fixed Texas parcel services and optional USPS_ACCESS_TOKEN or USPS_CLIENT_ID and USPS_CLIENT_SECRET.
 The [review guide](./dev-mcp/README.md#reviewing-a-job) covers missing providers and manual follow-up.
+
+**v2.9767 (server 0.146.0)** adds restricted [matter tools](dev-mcp/MATTER_REVIEW.md). The authenticated user calls only the fixed matter_scope and matter_archive RPCs. Apply both migrations before deploying this function. No view_as, generic table reads or archive content in the general call log. Job-visible tagging uses a separate explicit destination.
 
 > **v2.8126 (server version unchanged) — the seat's ceiling is 10 MB** (the owner, 2026-11-20: "Yes, run the probe", then "Yes, raise to 10 MB"): a one-time job (`zz-bundle-size-probe.yml`, v2.8123, removed here) deployed a throwaway function bundled twice and deleted it. 14 MB of made-up source went up at 7.81 MB compressed, was stored at 28.80 MB unpacked, was accepted and booted in 182 ms, so Supabase's 20 MB is not on the unpacked size: it is on the compressed upload or on the raw source. `BUNDLED_UPLOAD_CEILINGS` now holds `dev-mcp` to 10 MB of raw source, about 7.7 MB compressed at the seat's ratio, inside what the probe proved on both readings; from 4.49 MB at about 0.25 MB a day that is about three weeks of room. Every other function keeps 4.5 MB. Tests: `src/lib/edgeUploadGraph.test.ts`.
 >

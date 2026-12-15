@@ -4662,6 +4662,11 @@ dev only before) — the ⚙ dials and *Use for everyone* render for `isOwnerOrD
 A dev's exploration of other settings is per device (localStorage) and never changes what anyone else sees.
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
+
+**Restricted matter communications** (v2.9767).
+A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies.
+Scope and exhibits stay separate from job tags, shared documents and firm access.
+See [matter review](dev-mcp/MATTER_REVIEW.md).
 The office can read and append job_issue_entries for a job it can read through can_read_job_activity(job_id, true) (v2.9766).
 The two shared job reviews check the actual active office reader, financial job access and row policies again per request.
 Only developers can include company mail or inspect its attachments.
