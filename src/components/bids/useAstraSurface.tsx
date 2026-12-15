@@ -64,6 +64,7 @@ export function useAstraSurface(
     return {
       fleet: f,
       identity,
+      viewer: id ? { id, ops: role === 'dev' } : undefined,
       refresh,
       open,
       row: (key: string) => byId.get(key),
@@ -107,5 +108,5 @@ export function useAstraSurface(
         </>
       ),
     }
-  }, [f, refresh, identity, error, role, bids, users, show])
+  }, [f, refresh, id, identity, error, role, bids, users, show])
 }

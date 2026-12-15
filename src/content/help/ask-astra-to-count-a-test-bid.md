@@ -23,6 +23,16 @@ Open the robot on your assigned bid. You can leave the slider alone while Astra 
 
 For independent practice, a developer can turn off Beside me for an estimator in the robot Console. That person sees results only after sending. The worker can still count. Changing visibility does not restart a count. A question that needs a decision can pause a count while hidden.
 
+## Join a bid or glance at the estimate
+
+Open the robot on the [Bid Board](/bids). Choose {{button:purple|Bid alongside Astra}} and confirm to check the bid in Counts. Use **Resume in Counts** to keep working. **Return to question** takes you back to an answer you started.
+
+For a quick look, choose **Show estimate for 5 seconds** and confirm. The number is an estimate you still need to check. Choose **Hide now** or leave the window to hide it sooner. Both choices count as help on this bid. They leave your other bids alone. Neither accepts a count or sends a bid.
+
+You need a current total to take a peek. To see the breakdown after joining, choose **Open full comparison**.
+
+A developer can take an automatic bid with no estimator. Confirm the assignment first. You stay assigned after the number disappears. If someone else owns the bid, ask them to check it.
+
 ## Request a bid by hand
 
 Save the bid with one readable PDF of up to 16 pages and 12 MB. Open the robot status on the bid. If the bid is Blind, choose **Change** and **Beside me**. Leave a blind estimate in progress alone. Changing the choice does not request work.

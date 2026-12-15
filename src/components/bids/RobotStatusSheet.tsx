@@ -14,6 +14,7 @@ import type { RobotSteps } from '../../lib/bids/robotSteps'
 import { CHECK_OPEN_LABEL, checkMinutes } from '../../lib/bids/robotFixturesCheck'
 import { ROBOT_WAY_CHANGE_LABEL, ROBOT_WAY_HEADING, ROBOT_WAY_WORDS, type RobotWay, type RobotWayColumn } from '../../lib/bids/robotWay'
 import { RobotWayChoice } from './RobotWayChoice'
+import { AstraAlongside } from './AstraAlongside'
 import { AstraBidPanel } from './AstraBidPanel'
 import { useAstraBid } from '../../hooks/useAstraBid'
 
@@ -67,6 +68,7 @@ type RobotStatusSheetProps = {
   /** Punch list #468, step 3: the bid's six steps with the robot under each, drawn at the top of the sheet. */
   robotSteps?: RobotSteps | null
   /** The step that waits on her: the bid on Counts, where the check is. */
+  onReloadBids?: () => void
   onOpenCheck?: (bid: Bid) => void
   /**
    * Punch list #468, step 2: the choice of three, where Leave this one to me is, for a bid this person may set
@@ -92,7 +94,8 @@ function fmtWhen(iso: string | null): string | null {
 
 /**
  * The robot-icon click on a live bid: where the robot is on this bid, as a
- * timeline. Blind-safe — the sealed number is never read here. Once the bid
+ * timeline. Ordinary sealed numbers stay private. Astra has a separate,
+ * owner-confirmed preview of an assisted total only. Once the bid
  * is sent and scored, the comparison door opens from the same sheet.
  * v2.5732: with a progress row the second step opens into the seven-step bar
  * (the run's own seven steps, as the robot reports them), the last word and the Mac it
@@ -105,7 +108,7 @@ export function RobotStatusSheet(props: RobotStatusSheetProps) {
   return <RobotStatusSheetBody key={props.input.bid.id + (surface?.identity ?? '') + (surface?.row?.(props.input.bid.id)?.mine ?? '') + (props.way?.current ?? '')} {...props} input={props.input} />
 }
 
-function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, robotSteps = null, onOpenCheck, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
+function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, robotSteps = null, onOpenCheck, onReloadBids, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
   const closeButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const previous = document.activeElement
@@ -120,6 +123,22 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
   const line = surface?.line(bid.id)
   const canAsk = row?.mine !== false && (row?.mine || /^ZZ Test /i.test(bid.project_name ?? '') || (way?.current === 'beside' && input.serviceTypeName?.toLowerCase() === 'plumbing')) && (!bid.bid_date_sent || !!row?.automatic)
   const astra = useAstraBid(canAsk ? bid.id : null, surface?.refresh)
+  const panel = useRef<HTMLDivElement>(null)
+  const [full, setFull] = useState(false)
+  const alongside = row && surface?.viewer && onOpenCheck && (!row.mine || astra.view) ? (
+    <AstraAlongside viewer={surface.viewer} bid={bid} row={row} twinId={twin?.id}
+      view={astra.view} disabled={astra.busy} full={full} setFull={setFull}
+      onSaved={() => { surface.refresh?.(); onReloadBids?.() }}
+      onOpen={updated => {
+        // Keep an in-progress answer mounted. Hidden questions open on Counts.
+        const answer = panel.current?.querySelector('textarea')
+        if (astra.view?.result?.kind === 'question' && answer) {
+          answer.focus()
+          return
+        }
+        onOpenCheck(updated)
+      }} />
+  ) : null
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
   const label = `b${bid.bid_number ?? '?'} · ${bid.project_name ?? 'bid'}`
@@ -189,10 +208,11 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
         </div>
 
         {line?.bar && row && (row.mine ? row.state === astra.view?.state : true) && <AstraStages parts={line.bar} />}
-        {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.detail ?? line?.line}</p></section>
-          : astra.view ? <>
+        {row && !row.mine ? <section><b>{line?.head}</b>{alongside ?? <p>{line?.detail ?? line?.line}</p>}</section>
+          : astra.view ? <div ref={panel}>
+            {alongside}
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
-              {astra.view.state === 'review' && !astra.view.closed && astra.view.result?.kind === 'draft' && onOpenCheck && (
+              {!alongside && astra.view.state === 'review' && !astra.view.closed && astra.view.result?.kind === 'draft' && onOpenCheck && (
                 <button type="button" style={btn(true)} onClick={() => onOpenCheck(bid)}>Review in Counts</button>
               )}
               {line?.timeHint && row?.state === astra.view.state && (
@@ -200,8 +220,9 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
               )}
             </div>
             <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra} comparisonValue={bid.bid_value}
+              collapseEstimate={alongside && !astra.view.closed && astra.view.state === 'review' ? !full : undefined}
               queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
-          </> : row ? <section role="status">
+          </div> : row ? <section role="status">
             <p>{astra.problem || 'Checking this request with Astra…'}</p>
             <button type="button" onClick={() => { void astra.read(); surface?.refresh?.() }}>Refresh</button>
           </section> : <>

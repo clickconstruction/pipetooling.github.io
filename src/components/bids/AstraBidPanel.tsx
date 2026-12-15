@@ -7,21 +7,30 @@ import type { useAstraBid } from '../../hooks/useAstraBid'
 import { BTN, BTN_PRIMARY } from './twinConsoleStyles'
 import { AstraFixtureDraft } from './AstraFixtureDraft'
 
-export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, comparisonValue }: ReturnType<typeof useAstraBid> & { queueStatus?: string; comparisonValue?: number | null }) {
+export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, comparisonValue, collapseEstimate }: ReturnType<typeof useAstraBid> & { collapseEstimate?: boolean; queueStatus?: string; comparisonValue?: number | null }) {
   const [answer, setAnswer] = useState('')
   if (!view) return null
   const result = view.result
-  const actions = astraActions(view)
+  const folded = collapseEstimate && result?.kind === 'draft' && !!result.estimate
+  const actions = astraActions(view).filter(action => !folded || action !== 'approve')
   const labels: Record<AstraAction, string> = {
     visibility: 'Save visibility',
     request: view.event ? 'Request a fresh bid' : 'Ask Astra to bid',
     answer: 'Answer and resume', approve: 'Approve internal draft', cancel: 'Cancel request',
   }
+  const visibility = <AstraVisibility view={view} busy={busy} choose={mode=>void read('visibility',view.event,mode)} />
+  const reviewSettings = collapseEstimate !== undefined && view.state === 'review'
+    && !!view.visibility && !view.closed && !view.training
   return (
     <section aria-label="Astra fixture count" style={{ display: 'grid', gap: '0.75rem', fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
-      {result?.kind !== 'draft' && <strong>Astra · Plumbing bid</strong>}
-      <AstraVisibility view={view} busy={busy} choose={mode=>void read('visibility',view.event,mode)} />
-      {!(view.state === 'review' && !view.closed && result?.kind === 'draft') &&
+      {!reviewSettings && result?.kind !== 'draft' && <strong>Astra · Plumbing bid</strong>}
+      {reviewSettings ? <details>
+        <summary style={{ fontSize: '0.8rem', cursor: 'pointer', color: 'var(--text-muted)', paddingBlock: 6 }}>
+          Visibility · {view.visibility === 'beside' ? 'Bid beside me' : view.visibility === 'end' ? 'Show me at the end' : 'Choose later'}
+        </summary>
+        {visibility}
+      </details> : visibility}
+      {!reviewSettings && !(view.state === 'review' && !view.closed && result?.kind === 'draft') &&
         <div role="status">{view.state === 'queued' && queueStatus ? queueStatus : astraMessage(view)}</div>}
       {view.closed && result?.kind==='question' && <p>{result.question}</p>}
       {!view.closed && result?.kind === 'question' ? (
@@ -36,9 +45,9 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, c
         <RobotRfi kind="astra" bidId={bidId} source={view.event} question={result.question} onUse={setAnswer} />
       )}
       {result?.kind === 'draft' && (result.estimate
-        ? <AstraEstimatePanel bid={bidId} digest={result.planDigest} estimate={result.estimate} value={comparisonValue} />
+        ? <AstraEstimatePanel collapsed={collapseEstimate} bid={bidId} digest={result.planDigest} estimate={result.estimate} value={comparisonValue} />
         : <AstraFixtureDraft bid={bidId} result={result} />)}
-      {view.state === 'review' && !view.closed && result?.kind === 'draft' &&
+      {!folded && view.state === 'review' && !view.closed && result?.kind === 'draft' &&
         <small role="status">{astraMessage(view)}</small>}
       {problem ? <div role="alert">{problem}</div> : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>

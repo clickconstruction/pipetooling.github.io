@@ -10,7 +10,8 @@ const sections = {
   demolition: 'Demolition', other: 'Other scope',
 } as const
 
-export function AstraEstimatePanel({ estimate: e, value, bid, digest }: {
+export function AstraEstimatePanel({ estimate: e, value, bid, digest, collapsed }: {
+  collapsed?: boolean
   estimate: AstraEstimate; value?: number | null; bid?: string | null; digest?: string | null
 }) {
   const evidence = (x: AstraEstimate['items'][number]) => ({
@@ -18,6 +19,8 @@ export function AstraEstimatePanel({ estimate: e, value, bid, digest }: {
   })
   const note = (text: string) => <AstraNote bid={bid} digest={digest} text={text} lines={e.items.map(evidence)} />
   const [entry, setEntry] = useState('')
+  // Keep a typed comparison mounted while the sheet hides all robot amounts.
+  if (collapsed) return null
   const amount = entry.trim() ? Number(entry.replace(/[$,]/g, '')) : value
   const delta = amount && amount > 0 && Number.isFinite(amount) ? Math.round((e.total - amount) * 100) / 100 : null
   const check = e.items.filter(x => x.match === 'proxy' || x.method === 'modeled' || x.method === 'allowance')

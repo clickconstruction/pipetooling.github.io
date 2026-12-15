@@ -1295,6 +1295,15 @@ uuid3           | Supply House C    | 0
 - **Layout**: No visible page title; visually hidden **`h1`**; tabs and full-width search sit tight under the app header ([`Documents.tsx`](../src/pages/Documents.tsx)).
 - **Access**: Same route guards as other office pages — see [`layoutRouteAccess.ts`](../src/lib/layoutRouteAccess.ts) and nav in [`Layout.tsx`](../src/components/Layout.tsx) (Documents nav link for estimator, primary, dev, master, assistant; superintendents may open **`/documents`** via URL if allowed by **`SUPERINTENDENT_PATHS`**).
 
+### Review a bid alongside Astra
+
+Bids → Robot on a bid → **Bid alongside Astra** opens that bid in Counts.
+Existing reviewers can resume or return to a pending question.
+A dev may explicitly claim an unassigned automatic bid.
+**Show estimate for 5 seconds** reveals just the unverified total on a current assisted bid.
+**Open full comparison** is a separate choice after joining.
+Neither viewing action approves or sends anything.
+
 ### Astra fixture review
 
 [Automatic pickup](migrations/20261214174501_astra_auto_pickup.md) lives on the dedicated seat. Automatic runs record their origin and can await assignment. The bid stores the end-only choice alongside its robot mode.
