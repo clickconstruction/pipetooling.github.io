@@ -1,8 +1,8 @@
 /**
  * Training's reads and writes (punch list #111): the catalog (`training_courses`), a person's own record
  * (`training_lesson_passes`, `training_passes`) and the two write doors (`training_pass_lesson`,
- * `training_finish_course_once`, migrations 20261015060000 and 20261215080510). Every read fails soft while the migration is not on
- * prod (`missing: true`), so the client may deploy first. The rows are typed by hand until the types
+ * `training_finish_course_once`, migrations 20261015060000 and 20261215080510). Reads still handle a missing catalog.
+ * Final saves require the new function before release. The rows are typed by hand until the types
  * regenerate after the push; the client is reached untyped for that reason alone.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -85,7 +85,7 @@ export type MyTraining = {
 export async function loadMyTraining(userId: string): Promise<MyTraining> {
   const [lessons, passes] = await Promise.all([
     db.from('training_lesson_passes').select('course_slug, lesson_key').eq('user_id', userId),
-    db.from('training_passes').select('id, course_slug, passed_on, content_version').eq('user_id', userId).order('passed_at', { ascending: false }),
+    db.from('training_passes').select('id, course_slug, passed_on, content_version').eq('user_id', userId).order('passed_at', { ascending: false }).order('id', { ascending: false }),
   ])
   if (lessons.error || passes.error) {
     const err = lessons.error ?? passes.error
@@ -186,6 +186,7 @@ export async function passLesson(courseSlug: string, lessonKey: string, tries: n
 
 export type FinishCourseArgs = {
   attemptId: string
+  previousId: string | null
   userId: string
   retakeFrom: string | null
   courseSlug: string
@@ -196,10 +197,11 @@ export type FinishCourseArgs = {
   answers: Record<string, number>
 }
 
-/** The signed-in person passed the final check. Returns the original recording day even when retrying after midnight. */
-export async function finishCourse(a: FinishCourseArgs): Promise<string> {
+/** Return the original recording day on replay, or null if another pass or a changed cutoff superseded this attempt. */
+export async function finishCourse(a: FinishCourseArgs): Promise<string | null> {
   const { data, error } = await db.rpc('training_finish_course_once', {
     p_attempt_id: a.attemptId,
+    p_previous_id: a.previousId,
     p_user_id: a.userId,
     p_retake_from: a.retakeFrom,
     p_course_slug: a.courseSlug,
@@ -209,6 +211,7 @@ export async function finishCourse(a: FinishCourseArgs): Promise<string> {
     p_pass: a.pass,
     p_answers: a.answers,
   })
+  if (error?.code === 'PT409') return null
   if (error) throw rpcError(error, 'Could not record the pass')
   if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('The pass was not confirmed.')
   return data

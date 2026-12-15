@@ -37,6 +37,8 @@ Fourteen right passes. A pass is recorded with the day and your score. Your Trai
 
 If you see **Save unconfirmed**, press {{button:blue|Retry save}} to send the same answers again. You can return to **Final check** in the same tab, even after a refresh. If the browser says it cannot keep the answers, stay on the page. Wait for **Recorded** before closing the tab.
 
+If you passed in another tab, the older attempt cannot change your renewal date. The page checks your record again. Press {{button:blue|Start a new final check}} only if you want another attempt.
+
 ## When a course comes due
 
 A pass is good for a set time, usually a year. Thirty days before it runs out, your card turns amber and says the day. Press {{button:blue|Take it again}} to pass the course again. A fresh pass starts the clock again.

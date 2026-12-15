@@ -8,6 +8,7 @@ const note: ReleaseNote = {
   highlights: [
     'If the save is unconfirmed, reopen Final check in the same tab to see your questions, answers and score.',
     'Retry save checks the same attempt so a lost response cannot give you two passes.',
+    'If another tab already recorded a newer pass, the older tab refreshes your record and leaves the renewal date alone.',
   ],
 }
 

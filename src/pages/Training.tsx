@@ -66,6 +66,7 @@ export default function Training() {
   const [reading, setReading] = useState(false)
   const [railOpen, setRailOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [superseded, setSuperseded] = useState(false)
   const [finalError, setFinalError] = useState<string | null>(null)
   const currentSave = useRef<string | null>(null)
   const [checkSeed, setCheckSeed] = useState(() => Date.now() % 1_000_000)
@@ -170,18 +171,26 @@ export default function Training() {
   useEffect(() => {
     setSaving(false)
     setFinalError(null)
+    setSuperseded(false)
     return () => { currentSave.current = null }
   }, [course, userId])
 
   const onFinalPassed = useCallback(
-    async (r: FinalCheckResult, answers: Record<string, number>, attemptId: string): Promise<boolean> => {
+    async (r: FinalCheckResult, answers: Record<string, number>, attemptId: string, previousId: string | null): Promise<boolean> => {
       if (!course || !loaded || !userId || currentSave.current) return false
       currentSave.current = attemptId
       setFinalError(null)
       setSaving(true)
       try {
-        const passedOn = await finishCourse({ attemptId, userId, retakeFrom: loaded.policy?.retakeFrom ?? null, courseSlug: course.slug, contentVersion: course.contentVersion, score: r.right, total: r.total, pass: course.finalPass, answers })
+        const passedOn = await finishCourse({ attemptId, previousId, userId, retakeFrom: loaded.policy?.retakeFrom ?? null, courseSlug: course.slug, contentVersion: course.contentVersion, score: r.right, total: r.total, pass: course.finalPass, answers })
         if (currentSave.current !== attemptId) return true
+        if (passedOn === null) {
+          // The server rejected an obsolete attempt. Retire only its snapshot and reread the actual standing.
+          setSuperseded(true)
+          setLoaded(null)
+          setReloadKey((n) => n + 1)
+          return true
+        }
         const pass = { id: attemptId, slug: course.slug, passedOn, contentVersion: course.contentVersion }
         setLoaded((prev) => prev ? { ...prev, passes: [pass, ...prev.passes] } : prev)
         showToast('Passed. Your training is recorded.', 'success')
@@ -364,7 +373,12 @@ export default function Training() {
         </nav>
 
         <main style={{ padding: '1rem 1.25rem 1.5rem', maxWidth: '72ch', minWidth: 0 }}>
-          {showFinal ? (
+          {showFinal && superseded ? (
+            <div data-final-result="superseded">
+              <p role="status">Your training record changed. No new pass was added from this attempt.</p>
+              <button type="button" className="trainingPress" style={BTN_PRIMARY} onClick={() => setSuperseded(false)}>Start a new final check</button>
+            </div>
+          ) : showFinal ? (
             <FinalCheck
               key={`${loaded.userId}:${course.slug}:${course.contentVersion}:${loaded.policy?.retakeFrom}`}
               scope={{ course, userId: loaded.userId, retakeFrom: loaded.policy?.retakeFrom ?? null, latestId: loaded.passes[0]?.id ?? null }}

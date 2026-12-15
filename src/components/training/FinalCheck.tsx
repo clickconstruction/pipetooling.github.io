@@ -22,7 +22,7 @@ export function FinalCheck({
   onReadAgain,
 }: {
   scope: FinalScope
-  onPassed: (r: FinalCheckResult, answers: Record<string, number>, attemptId: string) => Promise<boolean>
+  onPassed: (r: FinalCheckResult, answers: Record<string, number>, attemptId: string, previousId: string | null) => Promise<boolean>
   saving: boolean
   saveError: string | null
   /** "Recorded, due again Oct 16, 2027." once the pass is on record; null before. */
@@ -58,7 +58,7 @@ export function FinalCheck({
       const next = attempt ?? pendingFinal(scope, seed, picks, drawn, r.right)
       setAttempt(next)
       setStored(keepFinal(scope, next))
-      if (await onPassed(r, picks, next.id)) forgetFinal(scope, next.id)
+      if (await onPassed(r, picks, next.id, next.previous)) forgetFinal(scope, next.id)
     } finally {
       inFlight.current = false
     }

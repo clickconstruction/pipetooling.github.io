@@ -2059,7 +2059,8 @@ The private request snapshot and log have no client table access.
   no UPDATE or DELETE on a pass for `authenticated`.
   **`training_pass_lesson`**, **`training_finish_course`** and **`training_finish_course_once`** run as SECURITY INVOKER under the caller’s RLS and write fences.
   Both final checks refuse a score under the bar.
-  The retryable function checks the signed-in user and retake date and only acknowledges an existing attempt for the same learner, course, version, score, total and answers.
+  The retryable function checks the signed-in user and retake date, serializes submissions per learner and course, and checks the expected previous pass before inserting.
+  A replay must match the recorded learner, course, version, score, total and answers.
 - **`training_state_for(user)`** (SECURITY DEFINER, authenticated + service_role): the SQL twin of `src/lib/training/trainingState.ts`, own rows for anyone, everyone's for `training_office()`.
   **`training_standings(slug)`**: everyone active who must take the course with their colour, office only;
   samples, twins and archived accounts left out.

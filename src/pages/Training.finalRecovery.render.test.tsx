@@ -21,7 +21,7 @@ vi.mock('../lib/training/trainingIo', async (original) => {
     }),
     loadMyTraining: async () => ({
       lessonPasses: Object.fromEntries(TRAINING_COURSES.map(({ slug, lessons }) => [slug, lessons.map((l) => l.key)])),
-      passes: io.latest ? [{ slug: 'osha-30-refresher', id: io.latest, passedOn: '2026-12-15' }] : [],
+      passes: io.latest ? TRAINING_COURSES.map(({ slug }) => ({ slug, id: io.latest, passedOn: '2026-12-15' })) : [],
     }),
   }
 })
@@ -100,6 +100,40 @@ describe('Final check recovery', () => {
     await screen.findByText('Final check passed')
     expect(io.rpc).toHaveBeenCalledTimes(3)
     expect(io.rpc.mock.calls[2]).toEqual(io.rpc.mock.calls[0])
+    expect(io.rpc.mock.calls[1]).toEqual(io.rpc.mock.calls[0])
+    expect(sessionStorage.length).toBe(0)
+  })
+
+  it.each(courses)('refreshes the standing when another tab supersedes the pending save for %s', async (slug) => {
+    io.rpc.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } })
+    await submit(slug)
+    const first = io.rpc.mock.calls[0]![1]
+    expect(first.p_score).toBe(14)
+    io.latest = crypto.randomUUID() // another tab recorded its own 18/20
+    io.rpc.mockResolvedValueOnce({ error: { code: 'PT409', message: 'The training record changed.' } })
+    fireEvent.click(screen.getByText('Retry save'))
+    await settle()
+    expect(screen.queryByText('Retry save')).toBeNull()
+    expect(io.rpc.mock.calls[1]![1]).toEqual(first)
+    expect(first.p_previous_id).toBeNull()
+    expect(sessionStorage.length).toBe(0)
+    expect(screen.getByText('Final check passed')).toBeTruthy()
+    expect(document.querySelector('[data-final-result="superseded"]')?.textContent).toContain('record changed')
+    expect(document.querySelector('[data-final-result="passed"]')).toBeNull()
+    expect(screen.queryByText(/14 of 20 right/)).toBeNull()
+    fireEvent.click(screen.getByText('Start a new final check'))
+    expect(screen.getByText('0 of 20 answered')).toBeTruthy()
+    expect(io.rpc).toHaveBeenCalledTimes(2)
+  })
+
+  it('binds a future retake and its lost-response retry to the original prior pass', async () => {
+    io.latest = crypto.randomUUID()
+    io.rpc.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } })
+    await submit(courses[0]!, 18)
+    expect(io.rpc.mock.calls[0]![1].p_previous_id).toBe(io.latest)
+    io.rpc.mockResolvedValueOnce({ data: '2026-12-16', error: null })
+    fireEvent.click(screen.getByText('Retry save'))
+    await screen.findByText(/Passed. 18 of 20 right/)
     expect(io.rpc.mock.calls[1]).toEqual(io.rpc.mock.calls[0])
     expect(sessionStorage.length).toBe(0)
   })
