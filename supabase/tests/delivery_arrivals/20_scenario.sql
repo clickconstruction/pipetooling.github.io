@@ -213,9 +213,9 @@ SELECT da.same('and the statement block of training mode',
 SELECT da.same('a deleted wait, project or job takes its arrivals with it, and a deleted ticket, account or landed purchase order leaves them',
   (SELECT string_agg(confrelid::regclass::text || ' ' || confdeltype::text, ', ' ORDER BY confrelid::regclass::text) FROM pg_constraint WHERE conrelid = 'public.delivery_arrivals'::regclass AND contype = 'f'),
   'counter_tickets n, gc_schedule_waits c, jobs_ledger c, projects c, purchase_orders n, users n');
-SELECT da.same('the functions run as their owner, and the gate with row security off',
+SELECT da.same('only the landing wrapper reads as the caller',
   (SELECT string_agg(p.proname || ' ' || p.prosecdef::text, ', ' ORDER BY p.proname) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'delivery\_%'),
-  'delivery_arrival_set_ticket true, delivery_arrive true, delivery_can_touch_job true, delivery_land_order true, delivery_loads_for_job true, delivery_order_bid_of_job true');
+  'delivery_arrival_set_ticket true, delivery_arrive true, delivery_can_touch_job true, delivery_land_order false, delivery_loads_for_job true, delivery_order_bid_of_job true');
 SELECT da.same('a signed-in caller runs five of them and not the internal one, and nobody signed out runs any',
   (SELECT string_agg(p.proname || ' ' || has_function_privilege('authenticated', p.oid, 'EXECUTE')::text || ' ' || has_function_privilege('anon', p.oid, 'EXECUTE')::text, ', ' ORDER BY p.proname)
    FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'delivery\_%'),
@@ -355,7 +355,7 @@ SELECT da.same('no Materials order is named PO-7 yet: nothing lands', da.land(da
 INSERT INTO public.material_parts (id, name, manufacturer, service_type_id) VALUES
   (da.id('aa'), 'Water heater, 50 gal', 'Bradford Da', da.id('f9')), (da.id('ab'), 'Expansion tank', NULL, da.id('f9'));
 INSERT INTO public.purchase_orders (id, name, created_by, service_type_id) VALUES (da.id('ac'), 'PO-7', da.id('01'), da.id('f9'));
-SELECT da.same('the order has no parts: nothing lands, and it is named', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'all')), '0 PO-7 empty');
+SELECT da.same('empty order stays unnamed for a helper', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'all')), '0 - empty');
 INSERT INTO public.purchase_order_items (purchase_order_id, part_id, quantity, price_at_time, sequence_order) VALUES
   (da.id('ac'), da.id('aa'), 6, 0, 1), (da.id('ac'), da.id('ab'), 2.4, 0, 2);
 INSERT INTO public.purchase_orders (id, name, created_by, service_type_id) VALUES (da.id('ad'), ' po-7', da.id('01'), da.id('f9'));
@@ -363,13 +363,91 @@ SELECT da.same('two orders carry the number: nothing lands', da.land(da.id('05')
 DELETE FROM public.purchase_orders WHERE id = da.id('ad');
 SELECT da.same('nothing is on the job''s ledger yet', COALESCE(da.landed_rows(), '-'), '-');
 
+-- A picked order with a name wholly independent of the typed supplier reference.
+SAVEPOINT privacy;
+UPDATE public.purchase_orders SET name = 'Private-502' WHERE id = da.id('ac');
+UPDATE public.bid_procurement_items SET purchase_order_id = da.id('ac') WHERE id IN (da.id('88'), da.id('83'));
+SELECT da.same('the master sees no orders', da.ask(da.id('02'), 'SELECT count(*) FROM public.purchase_orders'), '0');
+SELECT da.same('the office can read this order', da.ask(da.id('01'), 'SELECT name FROM public.purchase_orders'), 'Private-502');
+SELECT da.refused('the match helper cannot be queried directly',
+  da.ask(da.id('02'), 'SELECT public.materials_arrival_order(ARRAY[da.id(''88'')])'), 'permission denied');
+SELECT da.same('the posting core is a definer closed to anonymous callers',
+  (SELECT (prosecdef AND NOT has_function_privilege('anon', oid, 'EXECUTE'))::text
+   FROM pg_proc WHERE oid = 'app_private.delivery_land_order_core(uuid)'::regprocedure), 'true');
+SELECT set_config('request.path', '/rpc/delivery_land_order_core', true);
+SELECT da.refused('the API cannot call the internal writer by name',
+  da.ask(da.id('02'), 'SELECT app_private.delivery_land_order_core(NULL)'), 'Post through delivery_land_order');
+SELECT set_config('request.path', '/rpc/delivery_land_order', true);
+
+-- Exercise the upgrade itself with genuine old writes, including a still-open receipt.
+SAVEPOINT upgrade;
+:recovery_sql
+INSERT INTO da.got VALUES ('old', da.press(da.id('02'), da.id('41'), 'order', NULL, ARRAY[da.id('88')], 'all'));
+SELECT da.same('old posting exposed the name', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'old')), '2 Private-502 -');
+INSERT INTO da.got VALUES ('late', da.press(da.id('02'), da.id('41'), 'order', NULL, ARRAY[da.id('83')], 'all'));
+SELECT da.same('the old pending row contained the name',
+  da.ask(da.id('02'), 'SELECT pending_inventory FROM public.delivery_arrivals WHERE pending_inventory IS NOT NULL'), 'Private-502');
+INSERT INTO public.job_material_movements (job_id, part_name, quantity, reason, to_container_id, source, by_user_id, at)
+  SELECT job_id, 'Independent bill', 1, 'delivered', id, 'Private-502', da.id('02'), now() - interval '1 day'
+  FROM public.job_containers WHERE job_id = da.id('41') AND kind = 'unsorted';
+:privacy_sql
+:privacy_sql
+SELECT da.same('old completed and pending receipts have no name in their entire row',
+  da.ask(da.id('02'), 'SELECT count(*) FROM public.delivery_arrivals a WHERE to_jsonb(a)::text LIKE ''%Private-502%'''), '0');
+SELECT da.same('old movement copies cleared, independent bill source intact',
+  da.ask(da.id('02'), 'SELECT string_agg(source, '','' ORDER BY source) FROM public.job_material_movements'), 'Delivery,Delivery,Private-502');
+SELECT da.same('cleanup preserves the fingerprint for the old open receipt',
+  (SELECT (inventory_stamp = (public.materials_arrival_order(line_ids)->>'stamp'))::text
+   FROM public.delivery_arrivals WHERE id::text = (SELECT id FROM da.got WHERE label = 'late')), 'true');
+SELECT da.same('old completed receipt replays without a name', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'old')), '2 - -');
+SELECT da.same('old request stays eligible', da.ask(da.id('02'), 'SELECT pending_inventory FROM public.delivery_arrivals WHERE pending_inventory IS NOT NULL'), 'Delivery');
+SELECT da.same('old duplicate identifies the earlier load privately', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'late')), '0 - already');
+SELECT da.same('no new movements on upgrade or replay', (SELECT count(*)::text FROM public.job_material_movements), '3');
+ROLLBACK TO SAVEPOINT upgrade;
+
+INSERT INTO da.got VALUES ('private', da.press(da.id('02'), da.id('41'), 'order', NULL, ARRAY[da.id('88')], 'all'));
+SELECT da.same('pending JSON carries a neutral marker',
+  da.ask(da.id('02'), 'SELECT jsonb_agg(pending_inventory) FROM public.delivery_arrivals WHERE by_user = auth.uid() AND pending_inventory IS NOT NULL AND landed_at IS NULL'), '["Delivery"]');
+-- Reproduce the legacy name collision without changing the label after creation.
+INSERT INTO public.job_containers (id, job_id, label, kind, created_by)
+  VALUES (da.id('da'), da.id('41'), 'Unsorted', 'unsorted', da.id('01'));
+UPDATE public.job_containers SET kind = 'box' WHERE id = da.id('da');
+SELECT da.same('blocked destination hides the name', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'private')), '0 - no_place');
+SAVEPOINT owns;
+UPDATE public.purchase_orders SET created_by = da.id('02') WHERE id = da.id('ac');
+SELECT da.same('blocked destination names a readable order', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'private')), '0 Private-502 no_place');
+ROLLBACK TO SAVEPOINT owns;
+DELETE FROM public.job_containers WHERE id = da.id('da');
+SELECT da.same('exact restricted posting JSON contains neither name nor internal order id',
+  da.ask(da.id('02'), format('SELECT public.delivery_land_order(%L)', (SELECT id FROM da.got WHERE label = 'private'))),
+  '{"landed":2,"order":null,"why":null}'::jsonb::text);
+SELECT da.same('direct receipt contains no copy of the restricted label',
+  da.ask(da.id('02'), 'SELECT count(*) FROM public.delivery_arrivals a WHERE landed_at IS NOT NULL AND to_jsonb(a)::text NOT LIKE ''%Private-502%'''), '1');
+SELECT da.same('movement sources visible to this recipient are neutral',
+  da.ask(da.id('02'), 'SELECT string_agg(source, '','') FROM public.job_material_movements'), 'Delivery,Delivery');
+SELECT da.same('restricted replay hides the name', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'private')), '2 - -');
+UPDATE public.purchase_orders SET created_by = da.id('02'), name = 'Renamed-502' WHERE id = da.id('ac');
+SELECT da.same('same role now owns the order', da.ask(da.id('02'), 'SELECT name FROM public.purchase_orders'), 'Renamed-502');
+SELECT da.same('authorized replay uses the current name', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'private')), '2 Renamed-502 -');
+UPDATE public.purchase_orders SET created_by = da.id('01') WHERE id = da.id('ac');
+SELECT da.same('loss of access hides it again', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'private')), '2 - -');
+UPDATE public.purchase_orders SET created_by = da.id('02') WHERE id = da.id('ac');
+DELETE FROM public.purchase_orders WHERE id = da.id('ac');
+SELECT da.same('a deleted order replays only the count', da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'private')), '2 - -');
+UPDATE public.users SET archived_at = now() WHERE id = da.id('02');
+SELECT da.refused('archived recipients cannot replay completed receipts',
+  da.land(da.id('02'), (SELECT id FROM da.got WHERE label = 'private')), 'An archived account cannot land a delivery.');
+SELECT da.same('one movement per matched line across all replays', (SELECT count(*)::text FROM public.job_material_movements), '2');
+ROLLBACK TO SAVEPOINT privacy;
+RELEASE SAVEPOINT privacy;
+
 -- New receipts alone get recovery work. Use the real press, fail the second ledger row, then retry only inventory.
 SAVEPOINT recovery;
 SELECT da.same('older, unmatched and partial receipts have no pending marker',
   (SELECT count(*)::text FROM public.delivery_arrivals WHERE pending_inventory IS NOT NULL), '0');
 INSERT INTO da.got VALUES ('retry', da.press(da.id('04'), da.id('41'), 'order', NULL, ARRAY[da.id('88')], 'all'));
 SELECT da.same('a whole matching load is pending even if the phone closes before the post',
-  (SELECT pending_inventory FROM public.delivery_arrivals WHERE id::text = (SELECT id FROM da.got WHERE label = 'retry')), 'PO-7');
+  (SELECT pending_inventory FROM public.delivery_arrivals WHERE id::text = (SELECT id FROM da.got WHERE label = 'retry')), 'Delivery');
 SELECT da.same('the same press returns the saved receipt',
   da.press(da.id('04'), da.id('41'), 'order', NULL, ARRAY[da.id('88')], 'all'), (SELECT id FROM da.got WHERE label = 'retry'));
 SELECT da.refused('another crew member cannot recover the posting',
@@ -387,6 +465,9 @@ ROLLBACK TO SAVEPOINT edited;
 UPDATE public.bid_procurement_items SET purchase_order_id = da.id('ac') WHERE id = da.id('89');
 INSERT INTO da.got VALUES ('other', da.press(da.id('01'), da.id('42'), 'order', NULL, ARRAY[da.id('89')], 'all'));
 SELECT da.same('explicit pick wins on the second job', da.land(da.id('01'), (SELECT id FROM da.got WHERE label = 'other')), '2 PO-7 -');
+SELECT da.same('office replay still names the visible order', da.land(da.id('01'), (SELECT id FROM da.got WHERE label = 'other')), '2 PO-7 -');
+SELECT da.same('a shared movement stays neutral even when the poster sees the order',
+  (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('42') AND source = 'Delivery'), '2');
 
 CREATE FUNCTION da.fail_second() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -401,8 +482,8 @@ SELECT da.same('delivered date survives and receipt stays pending',
   (SELECT (i.delivered_on IS NOT NULL AND a.landed_at IS NULL AND a.pending_inventory IS NOT NULL)::text
    FROM public.delivery_arrivals a JOIN public.bid_procurement_items i ON i.id = ANY(a.line_ids)
    WHERE a.id::text = (SELECT id FROM da.got WHERE label = 'retry')), 'true');
-SELECT da.same('retry posts both lines', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'retry')), '2 PO-7 -');
-SELECT da.same('lost response returns the same receipt', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'retry')), '2 PO-7 -');
+SELECT da.same('retry posts both lines', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'retry')), '2 - -');
+SELECT da.same('lost response returns the same receipt', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'retry')), '2 - -');
 SELECT da.same('successful posting clears recovery', (SELECT count(*)::text FROM public.delivery_arrivals WHERE pending_inventory IS NOT NULL), '0');
 SELECT da.same('both jobs have exactly their own two rows',
   (SELECT string_agg(n::text, ',') FROM (SELECT count(*) n FROM public.job_material_movements WHERE job_id IN (da.id('41'), da.id('42')) GROUP BY job_id) q), '2,2');
@@ -413,16 +494,16 @@ SELECT da.same('an earlier unmatched receipt is not stocked when the office late
 -- Receive a fresh matching load via the same path as the phone.
 UPDATE public.bid_procurement_items SET delivered_on = NULL WHERE id IN (da.id('81'), da.id('82'));
 INSERT INTO da.got VALUES ('fresh', da.press(da.id('05'), da.id('41'), 'order', NULL, ARRAY[da.id('81'), da.id('82')], 'all'));
-SELECT da.same('Otis lands it: two lines from PO-7', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'fresh')), '2 PO-7 -');
+SELECT da.same('Otis lands it: two lines from PO-7', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'fresh')), '2 - -');
 SELECT da.same('the rows: Delivered, in Unsorted, from the order, by Otis, the quantity a whole number',
   da.landed_rows(),
-  'Expansion tank x2 - delivered PO-7 by Otis Helper Da in unsorted Unsorted; Water heater, 50 gal x6 Bradford Da delivered PO-7 by Otis Helper Da in unsorted Unsorted');
+  'Expansion tank x2 - delivered Delivery by Otis Helper Da in unsorted Unsorted; Water heater, 50 gal x6 Bradford Da delivered Delivery by Otis Helper Da in unsorted Unsorted');
 SELECT da.same('the rows carry Otis and their parts',
   (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41') AND by_user_id = da.id('05') AND part_id IN (da.id('aa'), da.id('ab'))), '2');
 SELECT da.same('the arrival keeps what landed',
-  (SELECT a.landed_lines::text || ' ' || a.landed_order || ' ' || (a.landed_order_id = da.id('ac'))::text || ' ' || (a.landed_at IS NOT NULL)::text FROM public.delivery_arrivals a WHERE a.id::text = (SELECT id FROM da.got WHERE label = 'fresh')),
-  '2 PO-7 true true');
-SELECT da.same('the same landing sent again answers the same and writes nothing', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'fresh')), '2 PO-7 -');
+  (SELECT a.landed_lines::text || ' ' || (a.landed_order IS NULL)::text || ' ' || (a.landed_order_id = da.id('ac'))::text || ' ' || (a.landed_at IS NOT NULL)::text FROM public.delivery_arrivals a WHERE a.id::text = (SELECT id FROM da.got WHERE label = 'fresh')),
+  '2 true true true');
+SELECT da.same('the same landing sent again answers the same and writes nothing', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'fresh')), '2 - -');
 SELECT da.same('still two rows, and one Unsorted',
   (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41')) || ' ' || (SELECT count(*)::text FROM public.job_containers WHERE job_id = da.id('41') AND kind = 'unsorted'), '2 1');
 
@@ -430,7 +511,7 @@ SELECT da.same('still two rows, and one Unsorted',
 INSERT INTO public.delivery_arrivals (id, source, line_ids, job_id, answer, by_user, by_name) VALUES
   (da.id('ae'), 'order', ARRAY[da.id('88')], da.id('41'), 'all', da.id('04'), 'Hector Helper Da'),
   (da.id('af'), 'order', ARRAY[da.id('83')], da.id('41'), 'all', da.id('04'), 'Hector Helper Da');
-SELECT da.same('PO-7 landed on this job already: its other load lands nothing', da.land(da.id('04'), da.id('ae')::text), '0 PO-7 already');
+SELECT da.same('PO-7 landed on this job already: its other load lands nothing', da.land(da.id('04'), da.id('ae')::text), '0 - already');
 SELECT da.same('a load with no typed number lands nothing', da.land(da.id('04'), da.id('af')::text), '0 - no_number');
 SELECT da.same('Some is missing lands nothing', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'short')), '0 - no_number');
 SELECT da.same('still two rows on the ledger', (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41')), '2');
@@ -442,21 +523,21 @@ INSERT INTO public.purchase_order_items (purchase_order_id, part_id, quantity, p
   (da.id('ba'), da.id('ab'), 3, 0, 1), (da.id('bb'), da.id('aa'), 1, 0, 1);
 UPDATE public.bid_procurement_items SET purchase_order_id = da.id('ba') WHERE id = da.id('83');
 INSERT INTO da.got VALUES ('pick', da.press(da.id('04'), da.id('41'), 'order', NULL, ARRAY[da.id('83')], 'all'));
-SELECT da.same('a line with a pick and no typed number lands its picked order', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'pick')), '1 Job Parts 1139 -');
+SELECT da.same('a line with a pick and no typed number lands its picked order', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'pick')), '1 - -');
 UPDATE public.bid_procurement_items SET purchase_order_id = da.id('bb') WHERE id = da.id('88');
 INSERT INTO da.got VALUES ('picked-over-typed', da.press(da.id('04'), da.id('41'), 'order', NULL, ARRAY[da.id('88')], 'all'));
-SELECT da.same('a picked order wins over the typed number, whose own order landed already', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'picked-over-typed')), '1 Copy of Job Parts 1139 -');
-SELECT da.same('each picked order''s part is on the ledger from its order, by Hector',
-  (SELECT string_agg(m.part_name || ' x' || m.quantity || ' ' || m.source || ' by ' || m.by_name, '; ' ORDER BY m.source)
+SELECT da.same('a picked order wins over the typed number, whose own order landed already', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'picked-over-typed')), '1 - -');
+SELECT da.same('each picked order''s part is on the ledger without its order name, by Hector',
+  (SELECT string_agg(m.part_name || ' x' || m.quantity || ' ' || m.source || ' by ' || m.by_name, '; ' ORDER BY m.part_name)
    FROM public.job_material_movements m WHERE m.job_id = da.id('41') AND m.by_user_id = da.id('04')),
-  'Water heater, 50 gal x1 Copy of Job Parts 1139 by Hector Helper Da; Expansion tank x3 Job Parts 1139 by Hector Helper Da');
+  'Expansion tank x3 Delivery by Hector Helper Da; Water heater, 50 gal x1 Delivery by Hector Helper Da');
 INSERT INTO public.delivery_arrivals (id, source, line_ids, job_id, answer, by_user, by_name) VALUES
   (da.id('bc'), 'order', ARRAY[da.id('84'), da.id('85')], da.id('41'), 'all', da.id('04'), 'Hector Helper Da');
 UPDATE public.bid_procurement_items SET purchase_order_id = da.id('ba') WHERE id = da.id('84');
 UPDATE public.bid_procurement_items SET purchase_order_id = da.id('bb') WHERE id = da.id('85');
 SELECT da.same('two picked orders on one load: nothing lands', da.land(da.id('04'), da.id('bc')::text), '0 - many');
 UPDATE public.bid_procurement_items SET purchase_order_id = NULL WHERE id = da.id('85');
-SELECT da.same('one pick among a load''s lines is the load''s order, and an order lands once a job', da.land(da.id('04'), da.id('bc')::text), '0 Job Parts 1139 already');
+SELECT da.same('one pick among a load''s lines is the load''s order, and an order lands once a job', da.land(da.id('04'), da.id('bc')::text), '0 - already');
 SELECT da.same('four rows on the ledger', (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41')), '4');
 DELETE FROM public.purchase_orders WHERE id = da.id('bb');
 SELECT da.same('a deleted order empties the pick on its line',
