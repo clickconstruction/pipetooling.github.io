@@ -157,7 +157,7 @@ Several conversations saved close together show as one row with a count.
 You do not have to save the mail you send. The app reads your Sent every five minutes.
 
 - Send a mail from your own Gmail to a person on exactly one open job. The mail lands on that job as ours, under your name.
-- Send a mail to a company with one open job. The mail lands on that job too.
+- If the person has no open job, the app checks the part after @ in their address. It must match just one customer with one open job. If several customers share it, pick the job yourself.
 - A mail to someone the app does not know lands nowhere. So does a mail to yourself or to a teammate.
 - Mail to a person with several open jobs waits for you to pick one. This applies even when one job has a star. Save it yourself on the tab.
 - Mail you sent before this shipped is left alone.
