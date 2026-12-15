@@ -8,9 +8,9 @@ summary: >
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: Fix partial saves in the Procure bulk actions. Keep failed lines selected for retry. Then finish the bulk order picker and explain the selected order or a missed posting on Deliveries. The short-load push test still needs a typed yes.
+next: Check Procure #11381 and Deliveries #11382 together on test loads. Hold #11382 until the independent privacy checks for #11404 pass. A real short-load office alert needs a separate typed yes.
 size: M as a train of four (S · M · M · S)
-blocker: The office notification check for a short load still requires an explicit typed yes.
+blocker: Hold #11382 for independent privacy checks on #11404. A real office notification for a short load requires separate, explicit typed approval.
 ---
 
 # A delivery has a day, an arrival and a place
@@ -226,11 +226,15 @@ Call 502-U2, a load finds its purchase order by a pick (Taunya took it on 2026-1
 
 **Procure check, December 13.** The single-line picker passed all five checks on test records. Two delivered rows remained on a test job because there was no way to remove them from Unsorted.
 
-### Bulk saves on Procure · still open
+### Check Procure and Deliveries together
 
 In an offline reproduction with three selected lines, A and C saved and B failed. Both bulk ordering actions and **Mark delivered** reported the error, then success for all three and cleared the selection. No production records were involved. See [the row writer and bulk actions](../../src/components/bids/SubmittalProcurementPanel.tsx).
 
-Show **2 of 3 saved**, keep B selected and retry only B. Cover all three actions before adding the bulk purchase order picker. This happens when saving procurement lines, before the separate arrival recovery below.
+Use isolated test records for these draft changes. **Keep [Deliveries #11382](https://github.com/clickconstruction/pipetooling.github.io/pull/11382) on hold** until [the privacy fix #11404](https://github.com/clickconstruction/pipetooling.github.io/pull/11404) passes an independent check.
+
+- [ ] **[Procure #11381](https://github.com/clickconstruction/pipetooling.github.io/pull/11381).** For both bulk order actions and **Mark delivered**, make only B fail. Expect **2 of 3 saved**. Only B stays selected. Retry B alone without duplicating A or C.
+- [ ] **Order handoff.** Pick an order on selected lines and on a group. Check that a reader with access sees the same order on Deliveries, distinct from the typed supplier reference. For two loads on one job, distinguish inventory posted on this receipt from inventory already posted for that order.
+- [ ] **Privacy.** Repeat with a recipient who can see the arrival but cannot read the order. Keep the order unnamed on the delivery row, the **Retry inventory** panel and the inventory result, even if a saved receipt contains its name. Check a failed lookup too. The load stays visible and the same recipient can still retry an eligible posting.
 
 ### Recovery after a saved arrival
 
@@ -243,7 +247,7 @@ On an isolated test job, interrupt the inventory update after saving a whole arr
 On a ZZ Test GC project with two test deliveries, one due today that holds tomorrow's work:
 
 1. Open Materials → Deliveries. That one is first, under *Needs a call*. Change the other's day on its row and see it move. Put the day back the same way.
-2. On a phone on that job, press **Some is missing** and take the ticket's photo. The office is told. The work stays held.
+2. Use a simulated notification. On a phone, press **Some is missing** and photograph the test ticket. Check that the office would be notified once and the work stays held. Skip this step if it would notify the real office without a separate, explicit typed yes for that alert.
 3. On the other, press **All of it is here**. The tab shows the hour. The site's ledger has the load in Unsorted. The work it held is free.
 
 ## What it rests on

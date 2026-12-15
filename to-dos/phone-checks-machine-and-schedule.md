@@ -6,10 +6,10 @@ status: Both changes are live as of 2026-12-14. The physical checks are still op
 summary: >
   A helper needs to confirm which machine checks open from a label. A dispatcher needs to
   compare both schedule previews with the phone’s message composer, without sending a text.
-next: Record each phone result separately. If one passes, keep the other check open until confirmed.
+next: Use only designated test equipment. Record the permitted scan, blocked scan and two native text drafts separately. Leave each unconfirmed check open.
 ask: dev · walk · Can a helper open only the permitted machine check, and do both schedule links open correctly in a phone draft with no recipient?
 size: XS
-blocker: A helper with two test labels and a dispatcher with a phone.
+blocker: A helper with two labels for designated test machines and a dispatcher with a phone and a test schedule.
 ver: v2.9739 · v2.9745
 mockup: not required — real camera and messaging app handoffs
 ---
@@ -18,17 +18,16 @@ mockup: not required — real camera and messaging app handoffs
 
 ## Machine labels · [#11347](https://github.com/clickconstruction/pipetooling.github.io/pull/11347) ([v2.9739](../docs/recent-features/v2.9739.md))
 
-The approved rule covers all signed-in roles within their existing machine access. The tests covered routing and denied access. A real scan is still owed.
+**Use only designated test machines.** Opening an assigned machine can start an unfinished inspection even without submission. Do not sign or submit anything. All signed-in roles keep their existing machine access.
 
-- [ ] On a helper’s phone, scan a test label they can access. Sign in if prompted. Check the machine identity and inspection screen. Do not submit the check.
-- [ ] Scan a test label outside that helper’s access. The first machine must disappear. Confirm the prompt to ask Dispatch and no inspection or equipment creation form.
+- [ ] **Permitted label.** Use the helper’s phone camera to scan the assigned test machine. Sign in as the helper if prompted. Confirm the right machine and inspection screen. Leave the inspection unsigned and unsubmitted.
+- [ ] **Blocked label.** On the same phone, scan a second test machine outside the helper’s access. The first machine must disappear. Confirm the prompt to ask Dispatch. No inspection or equipment creation form should open.
 
 ## Schedule text · [#11355](https://github.com/clickconstruction/pipetooling.github.io/pull/11355) ([v2.9745](../docs/recent-features/v2.9745.md))
 
-Browser checks covered the draft, date, copy fallback and sign-in return. They stopped before the native messaging app. Use a test schedule and cancel each draft without sending.
+Use a test schedule. In Schedule → ⋯ → Share schedule → **Text**, select a date. For each mode, use **Open messages…** and compare the date, text and full link in the phone’s messaging app with the preview. Confirm the recipient field is blank and cancel each draft without sending. Test the preview links separately in a browser with test accounts.
 
-- [ ] In Schedule → ⋯ → Share schedule → Text, choose a date and **Their own schedule**. Press **Open messages…**. Check the draft against the preview, including the selected day. Leave the recipient blank.
-- [ ] Repeat for **Dispatch board**. Confirm the entire link survives, including the week, day and day view. Leave the recipient blank. Confirm **Copy text** matches the preview.
-- [ ] Open the preview links directly in a browser using test accounts. Check that the personal link shows only the signed-in recipient’s assignments and the board still requires Dispatch access.
+- [ ] **Their own schedule.** After sign-in, confirm the link opens the selected day and shows only the signed-in person’s assignments.
+- [ ] **Dispatch board.** Confirm the link preserves the week, selected day and day view. Only staff with Dispatch access should see the board. Check that **Copy text** matches the preview.
 
-Record the phone type and pass or failure for each section, without phone numbers, real links or customer data. Retire the card only after both checks pass.
+Record the phone type and a separate result for each scan and each draft, including the link and access checks. Leave out phone numbers, real links and customer data. Keep the card open until all four checks pass.
