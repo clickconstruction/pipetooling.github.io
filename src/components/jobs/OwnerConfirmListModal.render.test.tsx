@@ -97,7 +97,7 @@ describe('OwnerConfirmListModal', () => {
 
     // Use all: the landlord row counts, the public row does not.
     expect(screen.getByTestId('owner-confirm-use-all').textContent).toBe('Use all 1 found')
-    expect(screen.getByTestId('owner-confirm-footer').textContent).toBe('0 of 3 confirmed · 2 found and waiting on you · 1 need a paste')
+    expect(screen.getByTestId('owner-confirm-footer').textContent).toBe('0 of 3 saved · review each parcel on the Lien desk · 2 found and waiting on you · 1 need a paste')
 
     // The paste door unfolds the record panel under the miss row.
     fireEvent.click(screen.getByTestId('owner-confirm-paste-door'))
@@ -121,6 +121,6 @@ describe('OwnerConfirmListModal', () => {
     expect(call.userId).toBe('u1')
     expect(onSaved).toHaveBeenCalled()
     expect(screen.getByText(/Sample Station Ltd · saved/)).toBeTruthy()
-    expect(screen.getByTestId('owner-confirm-footer').textContent).toBe('1 of 1 confirmed · 0 found and waiting on you · 0 need a paste')
+    expect(screen.getByTestId('owner-confirm-footer').textContent).toBe('1 of 1 saved · review each parcel on the Lien desk · 0 found and waiting on you · 0 need a paste')
   })
 })

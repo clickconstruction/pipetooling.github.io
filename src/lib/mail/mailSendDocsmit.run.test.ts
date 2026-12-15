@@ -13,12 +13,14 @@ const box: { handler: Handler | null } = { handler: null }
 const db = new FakeDb()
 const docsmit = new FakeDocsmit()
 const storage = new FakeStorage()
+const ownerCheck = vi.fn(async (_name: string, _args: unknown) => ({ data: true, error: null }))
 const auth = { user: { id: 'u-taunya' } as { id: string } | null }
 
 vi.mock('https://deno.land/std@0.168.0/http/server.ts', () => ({ serve: (h: Handler) => void (box.handler = h) }))
 vi.mock('https://esm.sh/@supabase/supabase-js@2', () => ({
   createClient: () => ({
     auth: { getUser: async () => ({ data: { user: auth.user }, error: auth.user ? null : { message: 'no' } }) },
+    rpc: (name: string, args: unknown) => name === 'lien_mail_ready' ? ownerCheck(name, args) : Promise.resolve({ data: null, error: null }),
     from: (name: string) => db.from(name),
   }),
 }))
@@ -44,6 +46,7 @@ afterAll(() => {
 })
 beforeEach(() => {
   db.tables = { users: [{ id: 'u-taunya', role: 'assistant', read_only: false }], app_settings: [], mail_pieces: [], job_lien_filings: [] }
+  ownerCheck.mockClear()
   db.writes = []
   db.nextId = 1
   docsmit.calls = []
@@ -163,6 +166,16 @@ describe('mail-send-docsmit (the Docsmit train, PR 3)', () => {
     const res = await post({ action: 'prepare', piece, pdf_path: 'mail/env-1.pdf' })
     expect(res.status).toBe(502)
     expect(db.tables.mail_pieces![0]).toMatchObject({ status: 'failed', problem: expect.stringMatching(/messages\/new answered 500: boom/) })
+  })
+
+  it('checks every source again on a prepared envelope and never sends a stale copy', async () => {
+    const created_at = '2026-10-01T11:00:00Z'
+    db.tables.mail_pieces = [{ ...piece, id: 'p1', provider: 'docsmit', status: 'prepared', provider_message_id: 'm-1', created_at, source_ids: ['f1', 'f2'] }]
+    ownerCheck.mockResolvedValueOnce({ data: false, error: null })
+    const res = await post({ action: 'send', piece_ids: ['p1'] })
+    expect(await res.json()).toMatchObject({ sent: [], skipped: [{ id: 'p1', why: expect.stringMatching(/owner/) }] })
+    expect(ownerCheck).toHaveBeenCalledWith('lien_mail_ready', { p_job_id: piece.job_id, p_sources: ['f1','f2'], p_prepared_at: created_at })
+    expect(docsmit.calls).toEqual([])
   })
 
   it('send: one at a time in order; a 402 stops the batch with the shortfall; a sent piece reads /parties once and marks the filing', async () => {

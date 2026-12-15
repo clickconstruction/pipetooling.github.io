@@ -1,3 +1,4 @@
+import { reviewLienOwner } from '../../lib/jobs/lienOwnerReviewIo'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { SIGNER_PHONE_FILL_WORDS } from '../../lib/jobs/lienSigner'
 import { AFFIDAVIT_PILE_WORDS, buildPlaybookGridRow, playbookGridHtml, PLAYBOOK_GRID_COLUMNS, type PlaybookGridRow } from '../../lib/jobs/lienOwnerCall'
@@ -42,7 +43,7 @@ import { lookLienClaimCorrection } from '../../lib/jobs/lienClaimCorrectionIo'
 import { getBillingStripeModePref } from '../../lib/billingStripeModePref'
 import { buildLienDeskRun } from '../../lib/jobs/lienDeskRun'
 import { eligibleForUseAll, propertyKey, readsAs, type OwnerToConfirmRow } from '../../lib/jobs/ownerConfirm'
-import { confirmOwnerForProperty, stampOwnerConfirmed } from '../../lib/jobs/ownerConfirmWrite'
+import { confirmOwnerForProperty } from '../../lib/jobs/ownerConfirmWrite'
 import { cachedLookupPropertyRecord, getCachedPropertyLookup } from '../../lib/customers/propertyLookupCache'
 import { propertyLookupErrorMessage, type PropertyLookupOutcome } from '../../lib/customers/propertyLookupClient'
 import { parcelProvenanceLine, titleCaseUpperWords } from '../../lib/customers/propertyRecord'
@@ -445,7 +446,7 @@ export default function GcOnNoticeModal({ open, gcId, onClose, todayYmd, authRol
     if (!job?.customer_address_id || busyKey) return
     setBusyKey(j.jobId)
     try {
-      await stampOwnerConfirmed(job.customer_address_id, authUserId)
+      if (!await reviewLienOwner(j.jobId, confirmDialog)) return
       refetch()
       onChanged()
     } catch (e) {
@@ -840,7 +841,7 @@ export default function GcOnNoticeModal({ open, gcId, onClose, todayYmd, authRol
                                     ) : j.ownerState === 'public' ? (
                                       <><span style={{ color: 'var(--text-red-600)', fontWeight: 700 }}>✗</span> {data.ownerLineByJob[j.jobId]}<div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 2 }}><span style={chip('var(--bg-red-tint)', 'var(--text-red-600)')}>public owner — bond claim, not a lien</span><span style={faint}>left out of the run · talk to the attorney</span></div></>
                                     ) : j.ownerState === 'unconfirmed' ? (
-                                      <><span style={{ color: 'var(--text-amber-800)', fontWeight: 700 }}>!</span> {data.ownerLineByJob[j.jobId]}<div style={faint}>from the roll · unconfirmed — the run refuses to record until someone confirms it</div></>
+                                      <><span style={{ color: 'var(--text-amber-800)', fontWeight: 700 }}>!</span> {data.ownerLineByJob[j.jobId]}<div style={faint}>Check the owner and parcel. Take back any outdated paper before sending.</div></>
                                     ) : !l ? (
                                       <><span style={{ color: 'var(--text-red-600)', fontWeight: 700 }}>✗</span> missing<div style={faint}>{progress ? 'waiting for the roll…' : 'not looked up'}</div></>
                                     ) : proposal?.found ? (

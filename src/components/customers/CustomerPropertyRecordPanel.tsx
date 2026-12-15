@@ -165,7 +165,7 @@ export default function CustomerPropertyRecordPanel({ address, fields, onChange,
         </button>
         {lienReady ? (
           <span style={{ fontSize: '0.6875rem', fontWeight: 700, color: 'var(--text-green-700)', border: '1px solid var(--border-green)', background: 'var(--bg-green-tint)', borderRadius: 6, padding: '0.05rem 0.4rem' }}>
-            ✓ lien-ready
+            Property fields filled
           </span>
         ) : (
           <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'var(--text-muted)' }}>

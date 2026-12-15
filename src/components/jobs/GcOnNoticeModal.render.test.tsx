@@ -425,6 +425,12 @@ describe('GcOnNoticeModal', () => {
     const queue = buildLienDeskQueue(base.rows, [approved], { harborline: 'ask' }, TODAY)
     // The owner has a mailing address, so both envelopes go out (v2.4971: an envelope with none is held, and a half-printed notice is never stamped).
     hookState.data = { ...base, desk: { ...base.desk, queue, items: [approved], ownerByJob: { j994: { owner_mode: 'building_owner', owner_name: 'D. & A. Miller', company_name: '', mailing_address: '212 Kettle Dr, Buda, TX 78610', owner_email: '' } }, gcsById: { harborline: base.gc! } } }
+    const j = hookState.data.desk.jobsById.j994!
+    const o = hookState.data.desk.ownerByJob.j994!
+    hookState.data.desk.addressesById['addr-kettle'] = { id: 'addr-kettle', parcel_id: 'P1', address: j.job_address } as never
+    j.ownerReview = { ready: true, complete: true, stale_paper: false, confirmed_at: TODAY, changed_at: null, snapshot: {
+      property: 'addr-kettle', site: j.job_address, job: j.job_address, parcel: 'P1', source: null, county: null, legal: null,
+      override: true, mode: o.owner_mode, name: o.owner_name, company: o.company_name, mailing: o.mailing_address, link_revision: null, property_revision: null } }
     refetch.mockClear()
     const onChanged = vi.fn()
     renderWithProviders(<GcOnNoticeModal {...baseProps} authRole="assistant" onChanged={onChanged} />)

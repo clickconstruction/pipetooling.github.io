@@ -108,6 +108,13 @@ serve(async (req) => {
     const htmlBody = lienFilingEmailHtml(textPlain)
 
     const attachments = pdfBase64 ? [{ filename: lienFilingAttachmentName(pdfFilename), content: pdfBase64 }] : []
+    if (emailType === 'lien_filing_notice') {
+      const ids = new Set([jobId, ...(Array.isArray(body.covered_job_ids) ? body.covered_job_ids : [])])
+      for (const id of ids) {
+        const { data, error } = await userClient.rpc('lien_notice_dispatch_ready', { p_job_id: id })
+        if (error || data !== true) return jsonResponse({ error: 'Review the owner and parcel before emailing this notice.' }, 409)
+      }
+    }
     const resendResponse = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {

@@ -221,9 +221,9 @@ export function lienRunBatchPlans(rows: ReadonlyArray<LienRunRow>): LienRunBatch
   const signReady: LienRunRow[] = []
   const signHeld: LienRunHeldRow[] = []
   const unsigned = rows.filter((r) => r.signed === null)
-  const firstLeader = unsigned.find((r) => !r.nothingToClaim && (r.printed || r.paperless))?.leader ?? null
+  const firstLeader = unsigned.find((r) => !r.held && !r.nothingToClaim && (r.printed || r.paperless))?.leader ?? null
   for (const r of unsigned) {
-    if (r.nothingToClaim) signHeld.push({ itemId: r.itemId, label: r.label, why: r.held ?? 'nothing to claim' })
+    if (r.held || r.nothingToClaim) signHeld.push({ itemId: r.itemId, label: r.label, why: r.held ?? 'nothing to claim' })
     else if (!r.printed && !r.paperless) signHeld.push({ itemId: r.itemId, label: r.label, why: 'not printed yet' })
     else if (!r.leader?.name) signHeld.push({ itemId: r.itemId, label: r.label, why: 'the job has no leader to name' })
     else if (firstLeader && r.leader.userId !== firstLeader.userId) signHeld.push({ itemId: r.itemId, label: r.label, why: `${r.leader.name}’s, on the next press` })

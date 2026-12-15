@@ -52,6 +52,7 @@ export interface LienGateVerdict {
 }
 
 export interface LienDeskGatesInput {
+  ownerHold?: string | null
   ownerName: string
   /** Whether any name the record gives for the owner is a public body (`lienOwnerIsPublic`, punch list #314); absent, the printed name alone is asked, as before. */
   ownerIsPublic?: boolean
@@ -95,7 +96,9 @@ export function buildLienDeskGates(input: LienDeskGatesInput): { gates: LienGate
         ? { n: 1, key: 'owner', label: 'Owner of record', value: 'No mailing address', tone: 'blocker', title: `Owner of record with a mailing address — ${owner} (mailing address missing)` }
         : isPublic
           ? { n: 1, key: 'owner', label: 'Owner of record', value: 'Public property', tone: 'blocker', title: `${owner} — a mechanic's lien does not attach to public property` }
-          : { n: 1, key: 'owner', label: 'Owner of record', value: owner, tone: 'ok', title: `Owner of record with a mailing address — ${owner}, ${mailing}` }
+          : input.ownerHold
+            ? { n: 1, key: 'owner', label: 'Owner of record', value: 'Review required', tone: 'blocker', title: input.ownerHold }
+            : { n: 1, key: 'owner', label: 'Owner of record', value: owner, tone: 'ok', title: `Owner of record with a mailing address — ${owner}, ${mailing}` }
 
   const gcGate: LienGate = gcName
     ? { n: 2, key: 'gc', label: 'Original contractor', value: gcName, tone: 'ok', title: `Original contractor: ${gcName}${input.gcAddress.trim() ? `, ${input.gcAddress.trim()}` : ' — no address on the customer'}` }
@@ -322,6 +325,7 @@ export function lienFootBlockedSentence(gate: Pick<LienGate, 'key' | 'value' | '
   if (!gate) return pickedMonths === 0 ? `${stop} Pick at least one month first.` : `${stop} Clear what the gates show first.`
   const v = gate.value.toLowerCase()
   if (gate.key === 'owner') {
+    if (v === 'review required') return `${stop} Check the owner, parcel, addresses and any old paper first.`
     if (v === 'missing') return `${stop} Enter the owner of record and a mailing address on the property record first.`
     if (v === 'no mailing address') return `${stop} Add the owner's mailing address on the property record first.`
     if (v === 'public property') return `${stop} This is public property, so no lien notice can go. Ask the attorney about the payment bond.`

@@ -11,6 +11,7 @@ export const MAIL_OPEN_STATUSES: ReadonlyArray<MailPieceStatus> = ['sent', 'mail
 
 /** The `mail_pieces` row as the functions read and write it. */
 export type MailPieceRow = {
+  created_at?: string
   id: string
   kind: string
   source_ids: string[]

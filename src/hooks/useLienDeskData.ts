@@ -1,3 +1,4 @@
+import { readOwnerReviews } from '../lib/jobs/lienOwnerReviewIo'
 import type { LienMailPieceRow } from '../lib/mail/lienMailPieces'
 import { readMailPiecesBySource } from '../lib/mail/lienMailPiecesIo'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -256,6 +257,7 @@ export function useLienDeskData(
             policyNote: (c.lien_notice_policy_note ?? '').trim(),
           }
         }
+        if (!light) await readOwnerReviews(jobs)
         const jobsById: Record<string, LienDeskJob> = {}
         for (const j of jobs) jobsById[j.id] = j
         // The property records under the affidavits (punch lists #305 and #314) are the ones read above, so the Dashboard's

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
-import { makeJob, renderWithProviders } from '../../test/renderSmokeMocks'
+import { makeJob, renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import LienFilingTabs from './LienFilingTabs'
 
 vi.mock('../../hooks/useAuth', async () => {
@@ -39,7 +39,12 @@ vi.mock('../../lib/sent/sentCopiesIo', async () => {
 })
 
 const job = makeJob({ id: 'job-412', click_number: '412', job_name: 'Ridgeway Builders', job_address: '18 Sample Ln, Marlow, TX 75001', status: 'billed', revenue: 2650, payments_made: 0, created_at: '2026-08-18T05:40:28Z', first_work_date: null, last_work_date: null, lien_last_work_on: null })
-const address = { id: 'addr-1', county: 'Alder', legal_description: 'SAMPLE ESTATES, BLOCK 2, LOT 4', owner_name: 'Jordan and Casey Sample', owner_company: '', owner_mailing_address: '9 Placeholder Ct, Marlow, TX 75001', owner_mode: 'homeowner', homestead: false, property_kind: 'non_residential' }
+vi.mock('../../lib/jobs/lienOwnerReviewIo', () => ({
+  readOwnerReview: async () => ({ ready: true, stale_paper: false, snapshot: {
+    property: address.id, site: job.job_address, job: job.job_address, parcel: address.parcel_id, county: address.county, legal: address.legal_description,
+    override: false, mode: address.owner_mode, name: address.owner_name, company: address.owner_company, mailing: address.owner_mailing_address } }),
+}))
+const address = { id: 'addr-1', parcel_id: 'P1', address: job.job_address, county: 'Alder', legal_description: 'SAMPLE ESTATES, BLOCK 2, LOT 4', owner_name: 'Jordan and Casey Sample', owner_company: '', owner_mailing_address: '9 Placeholder Ct, Marlow, TX 75001', owner_mode: 'homeowner', homestead: false, property_kind: 'non_residential' }
 const notice = { id: 'f-n', job_id: 'job-412', kind: 'notice_53_056', filed_at: null, serve_due: null, served_at: null, voided_at: null, county: '', recording_number: null, months_covered: ['2026-08'], sends: [{ recipient: 'owner', method: 'certified_mail', tracking: '9407 1', sent_on: '2026-10-14' }], fields: {}, created_at: '2026-10-14T15:00:00Z' }
 
 type Props = Parameters<typeof LienFilingTabs>[0]
@@ -268,8 +273,9 @@ describe('LienFilingTabs · the notice record and the copies of the notices prin
 describe('LienFilingTabs · a § 53.056 notice prints a set for each envelope behind its divider (the owner, 2026-11-16)', () => {
   const sections = (html: string) => [...html.matchAll(/<section style="[^"]*">([\s\S]*?)<\/section>(?=<section|<\/body>)/g)].map((m) => m[1]!)
 
-  it('the press says how many envelopes, and the print is the help sheet, then each divider and its pages', () => {
+  it('the press says how many envelopes, and the print is the help sheet, then each divider and its pages', async () => {
     renderWithProviders(<LienFilingTabs {...props({ activeTab: 'notice' })} />)
+    await settle()
     const press = screen.getByTestId('notice-print-envelopes')
     expect(press.textContent).toBe('Print 2 envelopes')
     expect(document.querySelector('[data-lien-notice-print-words]')?.textContent).toContain('The signature does not print from this window.')
@@ -305,8 +311,9 @@ describe('LienFilingTabs · a § 53.056 notice prints a set for each envelope be
     expect((body.html.match(/Copy for: /g) ?? []).length).toBe(2)
   })
 
-  it('reprints one envelope alone behind its divider, and the box turns the sheet off', () => {
+  it('reprints one envelope alone behind its divider, and the box turns the sheet off', async () => {
     renderWithProviders(<LienFilingTabs {...props({ activeTab: 'notice' })} />)
+    await settle()
     fireEvent.click(screen.getByTestId('notice-reprint-2'))
     const one = openPrintMock.mock.calls[0]![0]
     expect(one).not.toContain('data-lien-help="notice"')
@@ -320,8 +327,9 @@ describe('LienFilingTabs · a § 53.056 notice prints a set for each envelope be
     expect(sections(noSheet)[0]).toContain('data-run-divider="1"')
   })
 
-  it('a contractor with no mailing address is held with the reason, and the owner’s envelope prints 1 of 1', () => {
+  it('a contractor with no mailing address is held with the reason, and the owner’s envelope prints 1 of 1', async () => {
     renderWithProviders(<LienFilingTabs {...props({ activeTab: 'notice', originalContractorAddress: '' })} />)
+    await settle()
     expect(screen.getByTestId('notice-print-envelopes').textContent).toBe('Print 1 envelope · 1 held ▸')
     expect(document.querySelector('[data-lien-notice-print-words]')?.textContent).toContain('Original contractor: No mailing address.')
     expect(screen.queryByTestId('notice-reprint-1')).toBeNull()

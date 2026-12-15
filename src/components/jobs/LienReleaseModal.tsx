@@ -1619,7 +1619,7 @@ export default function LienReleaseModal({
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                   <span style={{ fontWeight: 700, color: 'var(--text-base)' }}>Property record:</span> {linkedAddress.address}
                   {customerAddressLienReady(linkedAddress) ? (
-                    <span style={{ marginLeft: '0.4rem', fontWeight: 700, color: 'var(--text-green-700)' }}>✓ lien-ready</span>
+                    <span style={{ marginLeft: '0.4rem', fontWeight: 700, color: 'var(--text-green-700)' }}>Property fields filled</span>
                   ) : (
                     <span style={{ marginLeft: '0.4rem', color: 'var(--text-amber-700)', fontWeight: 600 }}>
                       missing {customerAddressLienGaps(linkedAddress).join(', ')} — add on the customer's addresses

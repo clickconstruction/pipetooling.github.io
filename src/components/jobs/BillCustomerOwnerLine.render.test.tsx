@@ -31,7 +31,9 @@ const confirmMock = vi.fn()
 const stampMock = vi.fn()
 vi.mock('../../lib/jobs/ownerConfirmWrite', () => ({
   confirmOwnerForProperty: (input: unknown) => confirmMock(input),
-  stampOwnerConfirmed: (id: string, userId: string | null) => stampMock(id, userId),
+ }))
+vi.mock('../../lib/jobs/lienOwnerReviewIo', () => ({
+  reviewLienOwner: async (jobId: string) => { stampMock(jobId); return true },
 }))
 // The paste box is the property record panel's own (PR 1 reuses it too); here a marker is enough.
 vi.mock('../customers/CustomerPropertyRecordPanel', () => ({ default: () => <div data-testid="paste-panel-marker" /> }))
@@ -97,7 +99,7 @@ describe('BillCustomerOwnerLine', () => {
     await waitFor(() => expect(screen.getByTestId('bill-customer-owner-line').getAttribute('data-state')).toBe('unconfirmed'))
     expect(screen.getByText(/from the roll \(2025\), not yet confirmed/)).toBeTruthy()
     fireEvent.click(screen.getByTestId('bill-customer-owner-confirm'))
-    await waitFor(() => expect(stampMock).toHaveBeenCalledWith('addr1', 'u-taunya'))
+    await waitFor(() => expect(stampMock).toHaveBeenCalledWith('j650'))
     await waitFor(() => expect(screen.getByTestId('bill-customer-owner-line').getAttribute('data-state')).toBe('saved'))
     expect(lookupMock).not.toHaveBeenCalled()
   })

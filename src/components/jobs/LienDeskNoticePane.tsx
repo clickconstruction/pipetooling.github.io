@@ -35,7 +35,6 @@ import { type LienNoticeSignature } from '../../lib/jobs/lienNoticeSignature'
 import { type ResolvedLienProperty } from '../../lib/jobs/lienProperty'
 import { type LienStripChip, type LienStripChipAct, type LienStripChipTone } from '../../lib/jobs/lienStripChips'
 import { type LienTimeline, type LienTimelineStep } from '../../lib/jobs/lienTimeline'
-import { ownerFromRollUnconfirmed } from '../../lib/jobs/ownerConfirm'
 import { jobsSharingProperty, normalizePropertyKind, type PropertyKind } from '../../lib/jobs/propertyKind'
 import { rollMailingLines } from '../../lib/jobs/rollMailingLines'
 import { demandDate } from '../../lib/jobsDocuments/demandLetter'
@@ -416,16 +415,16 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
         active={activeGate?.key ?? null}
         activeAt={activeGate?.at ?? 0}
         onPick={pickGate}
-        open={property.owner.source === 'property_record' && ownerFromRollUnconfirmed(address) ? ['owner'] : []}
+        open={gateByKey.owner.value === 'Review required' ? ['owner'] : []}
         details={{
           owner: (
             <>
-              {gateByKey.owner.tone !== 'ok' && gateByKey.owner.value !== 'Public property' ? (
+              {gateByKey.owner.tone !== 'ok' && gateByKey.owner.value !== 'Public property' && gateByKey.owner.value !== 'Review required' ? (
                 <div>
                   Owner of record with a mailing address{ownerName ? <> — <WorkedOutValue>{ownerName}</WorkedOutValue>, mailing address missing</> : ''} — the statute sends the notice to the owner, so this comes first.
                 </div>
               ) : null}
-              {gateByKey.owner.tone === 'ok'
+              {gateByKey.owner.tone === 'ok' || gateByKey.owner.value === 'Review required'
                 ? (() => {
                     // The owner on file as the envelope will read (the roll's shape, v2.3658), where it came from, and the doors to check or change it.
                     const mailing = rollMailingLines(property.owner.mailingAddress)

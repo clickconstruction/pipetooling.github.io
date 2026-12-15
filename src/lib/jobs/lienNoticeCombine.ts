@@ -33,6 +33,7 @@ export type CombinedRunNotice = RunNotice & {
 export function combineKey(n: RunNotice): string {
   // A notice-specific destination must never be lost to the lead form.
   if (n.recipients.some((r) => r.source === 'notice')) return ''
+  if (n.ownerUnconfirmed) return ''
   const owner = n.recipients.find((r) => r.key === 'owner')
   const gc = n.fields.originalContractorName.trim().toLowerCase()
   const addr = propertyKey(owner?.address ?? '') || ''

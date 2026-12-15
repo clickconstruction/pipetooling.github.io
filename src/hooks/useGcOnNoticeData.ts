@@ -1,3 +1,5 @@
+import { ownerReviewHold } from '../lib/jobs/lienOwnerReview'
+import { readOwnerReviews } from '../lib/jobs/lienOwnerReviewIo'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { parseLienClaimCorrection } from '../lib/jobs/lienClaimCorrectionIo'
 import type { LienClaimCorrection } from '../lib/jobs/lienClaimCorrection'
@@ -17,7 +19,7 @@ import { isZzTestName } from '../lib/jobs/zzTestJobSweep'
 import { buildGcOnNotice, type GcNoticeJob, type GcNoticeOwnerState, type GcNoticeSummary, type GcUnpaidMonthRow } from '../lib/jobs/gcOnNotice'
 import { lienPropertyOwnerDisplayName, resolveLienProperty, type CustomerAddressRow, type JobPropertyOwnerLike } from '../lib/jobs/lienProperty'
 import { envelopeKey } from '../lib/jobs/runEnvelopes'
-import { ownerFromRollUnconfirmed, ownerKind, type OwnerToConfirmRow } from '../lib/jobs/ownerConfirm'
+import { ownerKind, type OwnerToConfirmRow } from '../lib/jobs/ownerConfirm'
 import { parsePromisedPayDatesRpc, type PromisedPayDate } from '../lib/jobs/billedExpectedPay'
 import { parseCustomerTerms, type CustomerPaymentTerms } from '../lib/customerPaymentTerms'
 import { LIEN_DESK_JOB_COLUMNS, type LienDeskData, type LienDeskGc, type LienDeskJob } from './useLienDeskData'
@@ -71,7 +73,7 @@ export type GcOnNoticeData = {
   legalMatterExists: boolean
 }
 
-function ownerStateFor(address: CustomerAddressRow | null, override: JobPropertyOwnerLike): GcNoticeOwnerState {
+function ownerStateFor(job: LienDeskJob | undefined, address: CustomerAddressRow | null, override: JobPropertyOwnerLike): GcNoticeOwnerState {
   const property = resolveLienProperty(address, override)
   const o = property.owner
   const name = o.ownerCompany || o.ownerName
@@ -81,7 +83,7 @@ function ownerStateFor(address: CustomerAddressRow | null, override: JobProperty
   if (property.publicAnswer === 'public') return 'public'
   if (!name || !o.mailingAddress) return 'missing'
   if (property.publicAnswer !== 'private' && ownerKind(name) === 'public') return 'public'
-  if (o.source === 'property_record' && ownerFromRollUnconfirmed(address)) return 'unconfirmed'
+  if (ownerReviewHold(job, address, o)) return 'unconfirmed'
   return 'on_file'
 }
 
@@ -209,6 +211,7 @@ export function useGcOnNoticeData(
         const ownerByJob: Record<string, JobPropertyOwnerLike> = {}
         for (const o of (ownerRows ?? []) as (NonNullable<JobPropertyOwnerLike> & { job_id: string })[]) ownerByJob[o.job_id] = o
         const promisesByJob = parsePromisedPayDatesRpc(promisesRaw) ?? {}
+        await readOwnerReviews(jobs)
         const jobsById: Record<string, LienDeskJob> = {}
         for (const j of jobs) jobsById[j.id] = j
         const gcsById: Record<string, LienDeskGc> = gc ? { [gc.id]: gc } : {}
@@ -245,7 +248,7 @@ export function useGcOnNoticeData(
         const ownerStateOf = (jobId: string): GcNoticeOwnerState => {
           const job = jobsById[jobId]
           const address = job?.customer_address_id ? addressesById[job.customer_address_id] ?? null : null
-          return ownerStateFor(address, ownerByJob[jobId] ?? null)
+          return ownerStateFor(job, address, ownerByJob[jobId] ?? null)
         }
         // The owner's envelope (v2.3720): the same name and mailing address the run mails to.
         const ownerKeyOf = (jobId: string): string => {

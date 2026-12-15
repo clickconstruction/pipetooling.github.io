@@ -185,7 +185,9 @@ vi.mock('signature_pad', () => ({
 }))
 vi.mock('../../lib/jobs/ownerConfirmWrite', () => ({
   confirmOwnerForProperty: (input: unknown) => confirmMock(input),
-  stampOwnerConfirmed: (id: string, userId: string | null) => stampMock(id, userId),
+}))
+vi.mock('../../lib/jobs/lienOwnerReviewIo', () => ({
+  reviewLienOwner: async (jobId: string) => { stampMock(jobId); return true },
 }))
 
 afterEach(cleanup)
@@ -242,7 +244,7 @@ function row(job_id: string, work_month: string, deadline: string, extra: Partia
 
 function data(rows: LienNoticeMonthRow[], items: LienDeskItemRow[] = [], hasOwnerAddress = false, addr: Record<string, unknown> = {}): LienDeskData {
   const queue = buildLienDeskQueue(rows, items, { lowbeck: 'ask' }, TODAY)
-  return {
+  const fixture: LienDeskData = {
     queue,
     summary: summarizeLienDeskForNeedsYou(queue),
     rows,
@@ -258,13 +260,20 @@ function data(rows: LienNoticeMonthRow[], items: LienDeskItemRow[] = [], hasOwne
     },
     gcsById: { lowbeck: { id: 'lowbeck', name: 'Lowbeck Contracting', address: '2904 Corporate Cr, Flower Mound, TX', email: 'office@lowbeck.test', policy: 'ask', policyNote: '' } },
     addressesById: hasOwnerAddress
-      ? ({ addr1: { id: 'addr1', address: '1204 Elwick Rd, Schertz, TX', county: 'Guadalupe', legal_description: 'Lot 1', property_kind: 'non_residential', homestead: false, owner_mode: 'building_owner', owner_name: '', owner_company: 'Elwick Holdings LLC', owner_mailing_address: '4 Example Way, Schertz, TX', ...addr } } as unknown as LienDeskData['addressesById'])
+      ? ({ addr1: { id: 'addr1', parcel_id: 'P1', address: '1204 Elwick Rd, Schertz, TX', county: 'Guadalupe', legal_description: 'Lot 1', property_kind: 'non_residential', homestead: false, owner_mode: 'building_owner', owner_name: '', owner_company: 'Elwick Holdings LLC', owner_mailing_address: '4 Example Way, Schertz, TX', ...addr } } as unknown as LienDeskData['addressesById'])
       : {},
     ownerByJob: {},
     promisesByJob: {},
     gcsWithPriorNotice: new Set(),
     gcsHeldBefore: new Set(), claimCorrectionsByJob: {}, affidavitMonthsByJob: {}, filingsByJob: {},
   }
+  const j = fixture.jobsById.j650!
+  const a = fixture.addressesById.addr1
+  if (a) j.ownerReview = { ready: a.owner_confirmed_at !== null, complete: true, stale_paper: false, changed_at: null, confirmed_at: a.owner_confirmed_at,
+    snapshot: { property: a.id, site: a.address, job: j.job_address, county: a.county, parcel: a.parcel_id, source: a.parcel_source,
+      legal: a.legal_description, override: false, mode: a.owner_mode, name: a.owner_name, company: a.owner_company,
+      mailing: a.owner_mailing_address, link_revision: null, property_revision: null } }
+  return fixture
 }
 
 const J650 = [row('j650', '2026-06', '2026-09-15'), row('j650', '2026-07', '2026-10-15'), row('j650', '2026-08', '2026-11-16')]
@@ -2807,17 +2816,16 @@ describe('LienDesk reads the roll (v2.3450)', () => {
     expect(lookupMock).not.toHaveBeenCalled()
   })
 
-  it('an owner the nightly run saved from the roll drafts, shows the provenance and the CAD check, and Confirm stamps the record', async () => {
+  it('an owner the nightly run saved from the roll blocks approval, shows the provenance and the CAD check, and Confirm stamps the record', async () => {
     const onChanged = vi.fn()
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650.map((r) => ({ ...r, has_owner: true })), [], true, { owner_confirmed_at: null, parcel_source: 'Guadalupe Appraisal District', parcel_tax_year: '2025', parcel_id: '12345' })} onChanged={onChanged} />)
     await settle()
     expect(screen.getByTestId('lien-desk-owner-pane').getAttribute('data-state')).toBe('unconfirmed')
-    expect(screen.getByText(/Owner from the roll \(2025\) · unconfirmed/)).toBeTruthy()
+    expect(screen.getByText(/Review owner, parcel and addresses \(2025\)/)).toBeTruthy()
     expect(screen.getByRole('button', { name: /confirm on Guadalupe CAD/ })).toBeTruthy()
-    // Drafting is allowed on it; only the run refuses (lienDeskRun.test.ts).
-    expect((screen.getByRole('button', { name: /to approve ▸/ }) as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.queryByRole('button', { name: /to approve ▸/ })).toBeNull()
     fireEvent.click(screen.getByTestId('lien-desk-owner-confirm'))
-    await waitFor(() => expect(stampMock).toHaveBeenCalledWith('addr1', 'u-taunya'))
+    await waitFor(() => expect(stampMock).toHaveBeenCalledWith('j650'))
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
     expect(lookupMock).not.toHaveBeenCalled()
   })

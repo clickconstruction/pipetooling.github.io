@@ -222,7 +222,7 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
           <span><span style={MUTED}>Balance</span> <b><MoneyText text={formatLegalMoney(a.totals.balance)} /></b></span>
         </div>
         <SectionTitle doors={customerDoor('Property record')}>Property record</SectionTitle>
-        <Table head={['Job', 'Address', 'County', 'Owner of record', 'Owner’s mailing address', 'Legal description', 'Parcel', 'Lien-ready']}
+        <Table head={['Job', 'Address', 'County', 'Owner of record', 'Owner’s mailing address', 'Legal description', 'Parcel', 'Property fields']}
           rows={a.properties.map((p) => [<b key="j">{p.jobLabels.join(', ')}</b>, propertySourceNote(p.source) ? <span key="a">{p.address || '—'} <span style={{ ...MUTED }}>· {propertySourceNote(p.source)}</span></span> : (p.address || '—'), p.county || '—', p.owner ? `${p.owner}${p.ownerSource === 'job_override' ? ' (job override)' : ''}` : '—', ownerMailingAddressCell(p), p.legalDescription || '—', p.parcelId || '—', p.gaps.length ? pill(`missing ${p.gaps.join(', ')}`, 'warn') : pill('complete', 'ok')])}
           empty="No jobs on this account." />
       </div>

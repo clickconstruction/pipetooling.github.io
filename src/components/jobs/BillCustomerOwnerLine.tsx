@@ -1,3 +1,5 @@
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
+import { reviewLienOwner } from '../../lib/jobs/lienOwnerReviewIo'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -6,8 +8,8 @@ import { propertyLookupErrorMessage, type PropertyLookupOutcome } from '../../li
 import { cachedLookupPropertyRecord, getCachedPropertyLookup } from '../../lib/customers/propertyLookupCache'
 import { emptyPropertyDraft } from '../../lib/customers/propertyDraft'
 import { applyProposalToFields, titleCaseUpperWords } from '../../lib/customers/propertyRecord'
-import { ownerFromRollUnconfirmed, rollProvenanceShort, shouldShowBillCustomerOwnerLine, type OwnerConfirmStateRow } from '../../lib/jobs/ownerConfirm'
-import { confirmOwnerForProperty, stampOwnerConfirmed, type OwnerConfirmSource } from '../../lib/jobs/ownerConfirmWrite'
+import { rowHasOwner, rollProvenanceShort, shouldShowBillCustomerOwnerLine, type OwnerConfirmStateRow } from '../../lib/jobs/ownerConfirm'
+import { confirmOwnerForProperty, type OwnerConfirmSource } from '../../lib/jobs/ownerConfirmWrite'
 import { formatErrorMessage } from '../../utils/errorHandling'
 
 /**
@@ -20,8 +22,7 @@ import { formatErrorMessage } from '../../utils/errorHandling'
  * gate on sending: the bill goes out whether or not anyone presses it. A roll
  * miss shows the amber paste sentence with the property record's paste box.
  * An owner the nightly run saved *from the roll · unconfirmed* offers
- * **Confirm** instead. Once confirmed the line is gone for every job at the
- * property.
+ * **Confirm** instead. Review checks the effective owner and parcel on this job.
  */
 
 type JobSlice = {
@@ -76,6 +77,7 @@ async function loadFacts(jobId: string): Promise<Facts | null> {
 }
 
 export default function BillCustomerOwnerLine({ jobId, userId }: { jobId: string; userId: string | null }) {
+  const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
   const [facts, setFacts] = useState<Facts | null>(null)
   const [lookup, setLookup] = useState<PropertyLookupOutcome | null>(null)
@@ -98,7 +100,7 @@ export default function BillCustomerOwnerLine({ jobId, userId }: { jobId: string
         if (!f?.show) return
         const address = (f.job.job_address ?? '').trim()
         // An unconfirmed owner already on the record needs no lookup — Confirm, not Use.
-        if (ownerFromRollUnconfirmed(f.record) || !address) return
+        if (rowHasOwner(f.record) || !address) return
         const hit = getCachedPropertyLookup(address)
         if (hit) {
           setLookup(hit)
@@ -149,14 +151,14 @@ export default function BillCustomerOwnerLine({ jobId, userId }: { jobId: string
   }
 
   // ---------- from the roll · unconfirmed (the nightly save): Confirm ----------
-  if (facts.record && ownerFromRollUnconfirmed(facts.record)) {
+  if (facts.record && rowHasOwner(facts.record)) {
     const r = facts.record
     const label = titleCaseUpperWords((r.owner_company ?? '').trim() || (r.owner_name ?? '').trim())
     const confirm = async () => {
       if (busy) return
       setBusy(true)
       try {
-        await stampOwnerConfirmed(r.id, userId)
+        if (!await reviewLienOwner(jobId, confirmDialog)) return
         setSaved(label)
         showToast(`Owner of record confirmed on ${street}.`, 'success')
       } catch (e) {
@@ -168,7 +170,7 @@ export default function BillCustomerOwnerLine({ jobId, userId }: { jobId: string
     return (
       <div style={{ ...line, color: 'var(--text-green-800)' }} data-testid="bill-customer-owner-line" data-state="unconfirmed">
         <span>
-          Owner of record for {street}: <strong>{label}</strong> — from the roll{(r as { parcel_tax_year?: string | null }).parcel_tax_year ? ` (${(r as { parcel_tax_year?: string | null }).parcel_tax_year})` : ''}, not yet confirmed.{' '}
+          Owner of record for {street}: <strong>{label}</strong> — {r.parcel_source ? 'from the roll' : 'on file'}{(r as { parcel_tax_year?: string | null }).parcel_tax_year ? ` (${(r as { parcel_tax_year?: string | null }).parcel_tax_year})` : ''}, not yet confirmed.{' '}
           <strong>Confirm</strong> it so the lien notice can be mailed when it is due.
         </span>
         <button type="button" style={useBtn} disabled={busy} onClick={() => void confirm()} data-testid="bill-customer-owner-confirm">

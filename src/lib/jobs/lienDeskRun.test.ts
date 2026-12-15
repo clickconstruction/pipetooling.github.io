@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY_LIEN_RETAINAGE_QUEUE } from './lienDeskRetainage'
 import { buildLienDeskQueue, type LienDeskItemRow, type LienNoticeMonthRow } from './lienDesk'
-import { buildLienDeskRun, buildLienRetainageRun, RUN_COVER_LETTER_CLASS, noticesFullyPrinted, recipientMailed, RUN_OWNER_UNCONFIRMED_PROBLEM, RUN_UNSIGNED_PROBLEM, runCopyHtml, runCopyKey, runCopyPages, runCourtesyCopies, runCourtesyEmailWords, runCourtesyResultWords, runCoverNoteBlocks, runDoorWords, runEnvelopeFacesHtml, runEnvelopeHtml, runFilingPayload, runNoticeBlocks, runNoticeProblems, runNoticeWhatWords, runOpening, runPacketHtml, runPagesHtml, runPayPageBlocks, runRecipientWithPiece, stepRunPreview, trackingShape } from './lienDeskRun'
+import { buildLienDeskRun, buildLienRetainageRun, RUN_COVER_LETTER_CLASS, noticesFullyPrinted, recipientMailed, RUN_OWNER_UNCONFIRMED_PROBLEM, RUN_UNSIGNED_PROBLEM, runCopyHtml, runCopyKey, runCopyPages, runCourtesyCopies, runCourtesyEmailWords, runCourtesyResultWords, runCoverNoteBlocks, runDoorWords, runEnvelopeFacesHtml, runEnvelopeHtml, runFilingPayload, runNoticeBlocks, runNoticeProblems, runNoticePrintRefusal, runNoticeWhatWords, runOpening, runPacketHtml, runPagesHtml, runPayPageBlocks, runRecipientWithPiece, stepRunPreview, trackingShape } from './lienDeskRun'
 import type { LienMailPieceRow } from '../mail/lienMailPieces'
 import type { LienRetainageEntry } from './lienDeskRetainage'
 import { runEnvelopes } from './runEnvelopes'
@@ -25,7 +25,7 @@ const unsigned = { ...approved, signed_at: null, signed_by: null, signer_printed
 function data(items: LienDeskItemRow[]): LienDeskData {
   const rows = [row('j650', '2026-06', '2026-09-15'), row('j650', '2026-07', '2026-10-15')]
   const queue = buildLienDeskQueue(rows, items, {}, TODAY)
-  return {
+  const fixture: LienDeskData = {
     queue,
     summary: { office: { jobs: 0, months: 0, dollars: 0, needsOwner: 0, earliestDeadline: null, ready: 1, next: { deadline: null, notices: 0, dollars: 0, gcIds: [], gcNames: [], toDraft: 0, needsOwner: 0, affidavitBy: null } }, leader: { jobs: 0, dollars: 0, earliestDeadline: null, affidavitBy: null }, held: 0, missed: { jobs: 0, months: 0, dollars: 0, lines: [], lateNotice: { jobs: 0, months: 0, dollars: 0, by: null }, gone: { jobs: 0, months: 0, dollars: 0 } } },
     rows,
@@ -38,12 +38,19 @@ function data(items: LienDeskItemRow[]): LienDeskData {
     ownerCallByJob: {},
     jobsById: { j650: { id: 'j650', hcp_number: '650', click_number: null, job_name: 'AXO Schertz', job_address: '1204 Elwick Rd, Schertz, TX', customer_id: 'axo', customer_name: 'AXO Schertz', gc_customer_id: 'lowbeck', customer_address_id: 'addr1', revenue: 33_500, payments_made: 0, master_user_id: 'u-robert', last_work_date: null } },
     gcsById: { lowbeck: { id: 'lowbeck', name: 'Lowbeck Contracting', address: '2904 Corporate Cr, Flower Mound, TX', email: 'office@lowbeck.test', policy: 'ask', policyNote: '' } },
-    addressesById: { addr1: { id: 'addr1', county: 'Guadalupe', legal_description: 'Lot 1', property_kind: 'non_residential', homestead: false, owner_mode: 'building_owner', owner_name: '', owner_company: 'Elwick Holdings LLC', owner_mailing_address: '4 Example Way, Schertz, TX' } as unknown as LienDeskData['addressesById'][string] },
+    addressesById: { addr1: { id: 'addr1', parcel_id: 'P1', county: 'Guadalupe', legal_description: 'Lot 1', property_kind: 'non_residential', homestead: false, owner_mode: 'building_owner', owner_name: '', owner_company: 'Elwick Holdings LLC', owner_mailing_address: '4 Example Way, Schertz, TX' } as unknown as LienDeskData['addressesById'][string] },
     ownerByJob: {},
     promisesByJob: {},
     gcsWithPriorNotice: new Set(),
     gcsHeldBefore: new Set(), claimCorrectionsByJob: {}, affidavitMonthsByJob: {}, filingsByJob: {},
   }
+  const j = fixture.jobsById.j650!
+  const a = fixture.addressesById.addr1!
+  j.ownerReview = { ready: true, complete: true, stale_paper: false, changed_at: null, confirmed_at: approved.approved_at,
+    snapshot: { property: a.id, site: a.address, job: j.job_address, county: a.county, parcel: a.parcel_id, source: a.parcel_source,
+      legal: a.legal_description, override: false, mode: a.owner_mode, name: a.owner_name, company: a.owner_company,
+      mailing: a.owner_mailing_address, link_revision: null, property_revision: null } }
+  return fixture
 }
 
 describe('buildLienDeskRun', () => {
@@ -99,23 +106,22 @@ describe('buildLienDeskRun', () => {
     expect(none.street).toBe('')
   })
 
-  it('an owner the nightly run saved from the roll blocks Record the run until a person confirms it (v2.3450)', () => {
-    const d = data([approved])
-    const addr = d.addressesById.addr1 as unknown as Record<string, unknown>
-    // Hand-typed owner (no provenance, backfilled confirmed): clean.
-    expect(buildLienDeskRun(d.queue.piles.ready, d, null, () => '', TODAY)[0]!.ownerUnconfirmed).toBe(false)
-    // From the roll, nobody looked: the run refuses.
-    d.addressesById.addr1 = { ...addr, parcel_source: 'Guadalupe Appraisal District', parcel_tax_year: '2025', owner_confirmed_at: null } as unknown as LienDeskData['addressesById'][string]
-    const n = buildLienDeskRun(d.queue.piles.ready, d, null, () => '', TODAY)[0]!
-    expect(n.ownerUnconfirmed).toBe(true)
-    expect(runNoticeProblems(n)).toEqual([RUN_OWNER_UNCONFIRMED_PROBLEM])
-    // Confirmed: clean again.
-    d.addressesById.addr1 = { ...addr, parcel_source: 'Guadalupe Appraisal District', owner_confirmed_at: '2026-09-15T14:00:00Z' } as unknown as LienDeskData['addressesById'][string]
-    expect(buildLienDeskRun(d.queue.piles.ready, d, null, () => '', TODAY)[0]!.ownerUnconfirmed).toBe(false)
-    // A job override is a person's own writing — never "from the roll".
-    d.addressesById.addr1 = { ...addr, parcel_source: 'Guadalupe Appraisal District', owner_confirmed_at: null } as unknown as LienDeskData['addressesById'][string]
-    d.ownerByJob.j650 = { owner_mode: 'building_owner', owner_name: '', company_name: 'Typed Owner LLC', mailing_address: '1 Main St', owner_email: '' }
-    expect(buildLienDeskRun(d.queue.piles.ready, d, null, () => '', TODAY)[0]!.ownerUnconfirmed).toBe(false)
+  it('fails closed on a missing review, mismatched override or a signed print from before the change', () => {
+    const d = data([{ ...approved, printed_at: approved.approved_at }])
+    const read = () => buildLienDeskRun(d.queue.piles.printed, d, null, () => '', TODAY)[0]!
+    const review = d.jobsById.j650!.ownerReview!
+    expect(read().ownerUnconfirmed).toBe(false)
+    review.ready = false
+    expect(runNoticeProblems(read())).toEqual([RUN_OWNER_UNCONFIRMED_PROBLEM])
+    review.ready = true
+    review.stale_paper = true
+    expect(runNoticePrintRefusal(read())).toMatch(/Take the old paper back/)
+    review.stale_paper = false
+    d.ownerByJob.j650 = { owner_mode: 'building_owner', owner_name: '', company_name: 'Example Maple LLC', mailing_address: 'Box 7' }
+    expect(read().ownerUnconfirmed).toBe(true)
+    d.ownerByJob.j650 = null
+    d.jobsById.j650!.ownerReview = null
+    expect(read().ownerUnconfirmed).toBe(true)
   })
 
   it('the packet is one document (v2.4971): the checklist sheet, then per envelope its divider, the cover page and the copy, every page with its foot', () => {
