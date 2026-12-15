@@ -31,7 +31,7 @@ const retired = { id: '2', job_id: 'b', label: 'G9', kind: 'box', description: n
 const current = [{ id: '1', jobId: 'a', label: 'CONCRETE MIX', kind: 'box' as const, createdAt: '2026-11-01', retiredAt: null }]
 const sites = new Map([['a', 'site'], ['b', 'site']])
 const read = () => readBoxNamePreview('a', sites, current)
-const page = (table: string, rows: Row[], start: number, end: number) => ({ data: rows.slice(start, end + 1), count: rows.length, error: null })
+const page = (_table: string, rows: Row[], start: number, end: number) => ({ data: rows.slice(start, end + 1), count: rows.length, error: null })
 
 beforeEach(() => {
   db.office = true
