@@ -48,6 +48,8 @@ export function useSubLaborLedger({
   const [laborJobs, setLaborJobs] = useState<LaborJob[]>([])
   const [laborJobNamesByJobId, setLaborJobNamesByJobId] = useState<Record<string, string>>({})
   const [laborJobAssigneesByJobId, setLaborJobAssigneesByJobId] = useState<Map<string, SubLaborSheetAssignee[]>>(new Map())
+  // Separate from action errors. Keep a failed payment read visible until a complete reload.
+  const [paymentReadError, setPaymentReadError] = useState<string | null>(null)
   const [laborJobsLoading, setLaborJobsLoading] = useState(false)
   /**
    * True after the first loadLaborJobs completes (success or error).
@@ -145,6 +147,7 @@ export function useSubLaborLedger({
       // read that failed is not drawn: the ledger keeps what it last read whole, and the page says why.
       const readFailure = subLedgerReadFailure({ lines: itemsRes.error, payments: paymentsRes.error })
       if (readFailure) {
+        if (paymentsRes.error) setPaymentReadError(formatErrorMessage(paymentsRes.error, 'Could not read payments'))
         setError(readFailure)
         setLaborJobsLoading(false)
         setLaborJobsLoadedOnce(true)
@@ -303,6 +306,7 @@ export function useSubLaborLedger({
       setLaborJobNamesByJobId({})
       setLaborJobAssigneesByJobId(new Map())
     }
+    if (!jobsErr) setPaymentReadError(null)
     setLaborJobsLoading(false)
     setLaborJobsLoadedOnce(true)
   }
@@ -536,6 +540,7 @@ export function useSubLaborLedger({
     laborJobAssigneesByJobId,
     laborJobsLoading,
     laborJobsLoadedOnce,
+    paymentReadError,
     laborJobDeletingId,
     loadLaborJobs,
     deleteLaborJob,
