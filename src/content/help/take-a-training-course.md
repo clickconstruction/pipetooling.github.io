@@ -27,7 +27,7 @@ The list of lessons sits on the left. On a phone, press **Lessons** to open the 
 
 Pick one answer for each of the four questions. A right pick turns green and says why. A wrong pick turns red and says why. Press {{button:outline|Try again}} to answer that question again. The answers are in a new order.
 
-The lesson is done when all four are right. The app records it. Press {{button:blue|Next lesson ›}} to go on, or stop and come back later. The course opens where you left off.
+When all four answers are right, wait for the lesson to save. If you see **Lesson not saved**, press {{button:outline|Retry save}}. Your answers stay on the page while the course is open. Wait for the tick before leaving the course. Press {{button:blue|Next lesson ›}} to go on, or stop and come back later. The course opens where you left off.
 
 ## Take the final check
 

@@ -148,7 +148,7 @@ beforeEach(() => {
   io.enabled = true
   io.passed = ['01-first']
   io.passes = []
-  io.passLesson.mockClear()
+  io.passLesson.mockReset()
   io.finishCourse.mockClear()
   io.catalogFailure = null
   io.catalogReads = 0
@@ -199,6 +199,72 @@ describe('Training page', () => {
     fireEvent.click(screen.getByText('Next lesson ›'))
     await screen.findByRole('heading', { level: 2, name: 'Third lesson' })
   })
+
+  it('keeps an unsaved lesson locked and retries the same answers and tries once, even after reading elsewhere', async () => {
+    let finish!: () => void
+    io.passLesson.mockRejectedValueOnce(new Error('Connection lost')).mockImplementationOnce(
+      () => new Promise<void>((resolve) => {
+        finish = () => {
+          io.passed.push('02-second')
+          resolve()
+        }
+      }),
+    )
+    const page = open()
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    fireEvent.click(screen.getAllByLabelText('Wrong one')[0]!)
+    fireEvent.click(screen.getByText('Try again'))
+    screen.getAllByLabelText('Right').forEach((input) => fireEvent.click(input))
+    await settle()
+    const expectUnsaved = () => {
+      expect(document.querySelector('[data-lesson-row="02-second"]')?.getAttribute('data-done')).toBe('false')
+      expect(screen.getByText('1 of 3 lessons completed')).toBeTruthy()
+      expect((screen.getByText('Next lesson ›') as HTMLButtonElement).disabled).toBe(true)
+      expect(document.querySelector('[data-check-progress]')?.textContent).not.toMatch(/done/i)
+      expect(document.querySelectorAll('[data-state="right"]')).toHaveLength(4)
+    }
+    expectUnsaved()
+    expect(screen.getByRole('alert').textContent).toContain('Connection lost')
+    fireEvent.click(document.querySelector('[data-lesson-row="01-first"]')!)
+    screen.getAllByLabelText('Right').forEach((input) => fireEvent.click(input))
+    expect(io.passLesson).toHaveBeenCalledTimes(1)
+    fireEvent.click(document.querySelector('[data-lesson-row="02-second"]')!)
+    expectUnsaved()
+    const retry = screen.getByRole('button', { name: 'Retry save' })
+    fireEvent.click(retry)
+    fireEvent.click(retry)
+    expectUnsaved()
+    expect(io.passLesson.mock.calls).toEqual([['fixture-course', '02-second', 2], ['fixture-course', '02-second', 2]])
+    finish()
+    await screen.findByText('2 of 3 lessons completed')
+    expect((screen.getByText('Next lesson ›') as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.queryByText('Retry save')).toBeNull()
+    expect(screen.getByText('All four right. This lesson is done.')).toBeTruthy()
+    page.unmount()
+    open()
+    await screen.findByRole('heading', { name: 'Third lesson' })
+    expect(document.querySelector('[data-lesson-row="02-second"]')?.getAttribute('data-done')).toBe('true')
+    expect(io.passLesson).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['dev', 'master_technician', 'assistant', 'controller', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent'])(
+    'keeps both final controls locked until the last lesson saves for %s',
+    async (role) => {
+      auth.role = role
+      io.passed.push('02-second')
+      io.passLesson.mockRejectedValueOnce(new Error('Connection lost'))
+      open()
+      await screen.findByRole('heading', { name: 'Third lesson' })
+      screen.getAllByLabelText('Right').forEach((input) => fireEvent.click(input))
+      await settle()
+      const locked = () => document.querySelectorAll('[data-final-row]:disabled, [data-next-lesson]:disabled')
+      expect(locked()).toHaveLength(2)
+      fireEvent.click(screen.getByText('Retry save'))
+      await screen.findByText('3 of 3 lessons completed')
+      expect(locked()).toHaveLength(0)
+      expect(io.passLesson).toHaveBeenCalledTimes(2)
+    },
+  )
 
   it('a course that is off is said so to a helper, and previewed by a dev', async () => {
     io.enabled = false

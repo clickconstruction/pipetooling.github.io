@@ -49,7 +49,13 @@ const WRAP: CSSProperties = { maxWidth: 1080, margin: '0 auto', padding: '0 var(
 
 export default function Training() {
   const { slug = '' } = useParams()
-  const { user, role, loading: authLoading } = useAuth()
+  const auth = useAuth()
+  // A late save belongs to the learner and course that started it.
+  return <CoursePage key={`${auth.user?.id}:${slug}`} slug={slug} auth={auth} />
+}
+
+function CoursePage({ slug, auth }: { slug: string; auth: ReturnType<typeof useAuth> }) {
+  const { user, role, loading: authLoading } = auth
   const { showToast } = useToastContext()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
@@ -148,16 +154,11 @@ export default function Training() {
 
   const onLessonPassed = useCallback(
     async (tries: number) => {
-      if (!course || !lesson || !loaded) return
-      if (loaded.passedKeys.has(lesson.key)) return
+      if (!course || !lesson || !loaded || loaded.passedKeys.has(lesson.key)) return
+      await passLesson(course.slug, lesson.key, tries)
       setLoaded((prev) => (prev ? { ...prev, passedKeys: new Set([...prev.passedKeys, lesson.key]) } : prev))
-      try {
-        await passLesson(course.slug, lesson.key, tries)
-      } catch (e) {
-        showToast(formatErrorMessage(e, 'Could not record the lesson'), 'error')
-      }
     },
-    [course, lesson, loaded, showToast],
+    [course, lesson, loaded],
   )
 
   const onFinalPassed = useCallback(

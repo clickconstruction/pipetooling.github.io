@@ -1,52 +1,73 @@
 /**
  * Check yourself (punch list #111): a lesson's four questions, one right answer each, in the course's own
  * wording. A pick answers at once: a right one says why in one line, a wrong one says why and offers Try again
- * with the options reshuffled. The lesson is done when all four are right; the page records it once, with how
+ * with the options reshuffled. The lesson is done when all four are right and the page records how
  * many tries it took. Pure state inside; the one side effect is `onPassed`.
  *
  * v2.5575: each question is a labelled group with the question as a heading inside the box (a legend wrapped
  * onto the border on a phone), and every answer row and press is 44 px tall on a touch screen (`trainingOption`,
  * `trainingPress` in index.css).
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { shuffleOptions, type CourseLesson, type CourseQuestion } from '../../lib/training/courseContent'
+import { formatErrorMessage } from '../../utils/errorHandling'
 import { BTN, inlineBold } from './trainingUi'
 
 type QuestionState = { seed: number; pick: number | null }
 
-export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson: CourseLesson; seed: number; alreadyPassed: boolean; onPassed: (tries: number) => void }) {
-  const [states, setStates] = useState<QuestionState[]>(() => lesson.questions.map((_, i) => ({ seed: seed + i, pick: null })))
-  const [tries, setTries] = useState(1)
-  const [reported, setReported] = useState(false)
+type Check = {
+  seed: number
+  states: QuestionState[]
+  tries: number
+  saving: boolean
+  error: string | null
+}
 
-  // A new lesson or a fresh seed starts the check over.
-  useEffect(() => {
-    setStates(lesson.questions.map((_, i) => ({ seed: seed + i, pick: null })))
-    setTries(1)
-    setReported(false)
-  }, [lesson.key, seed, lesson.questions])
-
-  const drawn: CourseQuestion[] = useMemo(() => lesson.questions.map((q, i) => shuffleOptions(q, states[i]?.seed ?? seed + i)), [lesson.questions, states, seed])
-
+export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson: CourseLesson; seed: number; alreadyPassed: boolean; onPassed: (tries: number) => Promise<void> }) {
+  // Keep a completed check through rail navigation until its write succeeds. A new
+  // visit to a recorded lesson still starts a fresh practice round.
+  const [checks, setChecks] = useState<Record<string, Check>>({})
+  const previous = checks[lesson.key]
+  const resume = previous && (previous.seed === seed || previous.saving || previous.error)
+  const check: Check = resume ? previous : {
+    seed,
+    states: lesson.questions.map((_, i) => ({ seed: seed + i, pick: null })),
+    tries: 1,
+    saving: false,
+    error: null,
+  }
+  const { states, tries, saving, error } = check
+  const update = (next: Check) => setChecks((prev) => ({ ...prev, [lesson.key]: next }))
+  const drawn: CourseQuestion[] = lesson.questions.map((q, i) => shuffleOptions(q, states[i]!.seed))
   const rightCount = drawn.filter((q, i) => {
-    const pick = states[i]?.pick
+    const pick = states[i]!.pick
     return pick != null && q.options[pick]?.right
   }).length
   const allRight = rightCount === drawn.length
+  const progress = !allRight
+    ? `${rightCount} of ${drawn.length} right`
+    : alreadyPassed
+      ? 'All four right. This lesson is done.'
+      : saving ? 'All four right. Saving lesson…' : 'All four right.'
 
-  useEffect(() => {
-    if (allRight && !reported) {
-      setReported(true)
-      onPassed(tries)
+  async function save(answered: Check) {
+    update({ ...answered, saving: true, error: null })
+    try {
+      await onPassed(answered.tries)
+      update({ ...answered, seed, saving: false, error: null })
+    } catch (e) {
+      update({ ...answered, saving: false, error: formatErrorMessage(e, 'Could not record the lesson') })
     }
-  }, [allRight, reported, onPassed, tries])
+  }
 
   const pick = (qi: number, oi: number) => {
-    setStates((prev) => prev.map((s, i) => (i === qi && s.pick == null ? { ...s, pick: oi } : s)))
+    if (states[qi]!.pick != null) return
+    const answered = { ...check, states: states.map((s, i) => (i === qi ? { ...s, pick: oi } : s)) }
+    if (!alreadyPassed && drawn[qi]!.options[oi]?.right && rightCount + 1 === drawn.length) void save(answered)
+    else update(answered)
   }
   const tryAgain = (qi: number) => {
-    setTries((t) => t + 1)
-    setStates((prev) => prev.map((s, i) => (i === qi ? { seed: s.seed * 31 + 7, pick: null } : s)))
+    update({ ...check, tries: tries + 1, states: states.map((s, i) => (i === qi ? { seed: s.seed * 31 + 7, pick: null } : s)) })
   }
 
   return (
@@ -104,9 +125,15 @@ export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson:
           </div>
         )
       })}
-      <p style={{ margin: '0.9rem 0 0', fontSize: '0.875rem', color: allRight ? 'var(--text-green-800)' : 'var(--text-muted)', fontWeight: allRight ? 600 : 400 }} data-check-progress>
-        {allRight ? (alreadyPassed ? 'All four right. This lesson is done.' : 'All four right. Lesson done.') : `Done when all four are right · ${rightCount} of ${drawn.length}`}
+      <p role="status" style={{ margin: '0.9rem 0 0', fontSize: '0.875rem', color: allRight && alreadyPassed ? 'var(--text-green-800)' : 'var(--text-muted)', fontWeight: allRight ? 600 : 400 }} data-check-progress>
+        {progress}
       </p>
+      {error && (
+        <div role="alert" style={{ marginTop: '0.5rem', color: 'var(--text-red-700)' }}>
+          <p>Lesson not saved. {error}</p>
+          <button type="button" className="trainingPress" style={BTN} onClick={() => void save(check)}>Retry save</button>
+        </div>
+      )}
     </section>
   )
 }
