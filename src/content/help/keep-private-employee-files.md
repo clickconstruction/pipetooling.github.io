@@ -252,7 +252,7 @@ Press {{button:outline|Open}} on a document to read it. Long ones have a **Jump 
 
 To set a named document aside, open it and press {{button:outline|Archive…}}. Press {{button:outline|Cancel}} to leave it in place. Press {{button:outline|Archive}} to move it out of the active count. Its history and links stay with it.
 
-Open **Archived** and press {{button:outline|Open}} to read it. Press {{button:outline|Restore}} to put it back before you edit it.
+Open **Archived** and press {{button:outline|Open}} to read it. Press {{button:outline|Restore}} to put it back before you edit it. Wait for the change to finish before editing. If the saved version changes while you edit, your draft stays visible and Save turns off. Press {{button:outline|Cancel}} to discard your edits.
 
 A file picked off your desk is read in your browser. Nothing leaves it until you press Add. The agent can change a named document too, one section at a time.
 

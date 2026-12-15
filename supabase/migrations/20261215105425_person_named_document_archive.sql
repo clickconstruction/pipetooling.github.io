@@ -61,3 +61,29 @@ CREATE OR REPLACE TRIGGER guard_person_document_archive
   BEFORE UPDATE ON public.documents FOR EACH ROW
   WHEN (OLD.person_id IS NOT NULL AND (OLD.archived_at IS NOT NULL OR NEW.archived_at IS NOT NULL))
   EXECUTE FUNCTION public.guard_person_document_archive();
+
+-- The same link rule applies to a direct write and the updatable person_documents view.
+-- Read under the writer's existing privileges. No evidence or matter row is changed.
+CREATE OR REPLACE FUNCTION public.guard_person_document_evidence()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
+DECLARE
+  restricted boolean;
+BEGIN
+  SELECT e.counsel_only INTO restricted
+    FROM public.person_file_evidence e
+   WHERE e.id = NEW.evidence_id AND e.person_id = NEW.person_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Choose an accessible evidence record for the same person.';
+  END IF;
+  IF restricted AND NEW.counsel_only IS NOT TRUE THEN
+    RAISE EXCEPTION 'A document linked to counsel-only evidence must remain counsel-only.';
+  END IF;
+  RETURN NEW;
+END
+$$;
+REVOKE ALL ON FUNCTION public.guard_person_document_evidence() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE TRIGGER guard_person_document_evidence
+  BEFORE INSERT OR UPDATE ON public.documents FOR EACH ROW
+  WHEN (NEW.person_id IS NOT NULL AND NEW.evidence_id IS NOT NULL)
+  EXECUTE FUNCTION public.guard_person_document_evidence();

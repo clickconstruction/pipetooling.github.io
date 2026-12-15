@@ -28,6 +28,7 @@ const TABLE_ROWS: Record<string, unknown[]> = {
 const GUIDE = '## Before the call\n\nRead the file.\n\n## During the call\n\nAsk, then listen.\n\n## After the call\n\nWrite it down the same day.'
 const io = vi.hoisted(() => ({
   documents: [] as unknown[],
+  index: vi.fn(async (documents: unknown[]) => ({ documents, heldWhy: null })),
   auth: {} as Record<string, unknown>,
   archive: vi.fn<() => Promise<{ ok: boolean; why?: string }>>(),
   loadPersonDocument: vi.fn(async (id: string) => ({ document: { id, person_id: 'p-marcus', title: 'Interview guide', content: '## Before the call\n\nRead the file.\n\n## During the call\n\nAsk, then listen.\n\n## After the call\n\nWrite it down the same day.', counsel_only: false, author_label: 'Robert', updated_by: 'u-dev', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-07T20:00:00Z', archived_at: null as string | null, chars: 90, sections: 3 }, why: null })),
@@ -57,7 +58,7 @@ vi.mock('../../../lib/people/personEvidenceIo', () => ({
   fileEvidenceToDrive: vi.fn(async () => ({ ok: true, why: null })),
 }))
 vi.mock('../../../lib/people/personDocumentsIo', () => ({
-  loadPersonDocuments: vi.fn(async () => ({ documents: io.documents, heldWhy: null })),
+  loadPersonDocuments: () => io.index(io.documents),
   loadPersonDocument: io.loadPersonDocument,
   savePersonDocument: io.savePersonDocument,
   setPersonDocumentArchived: io.archive,
@@ -270,5 +271,84 @@ describe('Named document archive (#277)', () => {
     await act(async () => finish())
     expect(screen.getByTestId('hr-doc-open')).toBeTruthy()
     expect(changed).not.toHaveBeenCalled()
+  })
+
+  it.each(['Timeline', 'Evidence'])('blocks editing while an archive is pending across %s', async tab => {
+    const { changed } = await open()
+    let finish!: () => void
+    io.archive.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ ok: true }) }))
+    await click('Archive')
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(tab) }))
+    fireEvent.click(screen.getByRole('tab', { name: /Documents/ }))
+    expect(screen.queryByRole('button', { name: 'Edit the document' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Archive…' })).toBeNull()
+    expect((screen.getByRole('button', { name: 'Archive' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Archiving the document…')).toBeTruthy()
+    io.documents = [row({ archived_at: '2026-12-01T20:00:00Z' })]
+    await act(async () => finish())
+    await screen.findByText('Archived (1)')
+    expect(io.archive).toHaveBeenCalledTimes(1)
+    expect(io.savePersonDocument).not.toHaveBeenCalled()
+    expect(changed).toHaveBeenCalledTimes(1)
+  })
+
+  const externalArchive = async () => {
+    const stamp = '2026-12-01T20:00:00Z'
+    const data = await io.loadPersonDocument('doc-1')
+    io.documents = [row({ updated_at: stamp, archived_at: stamp })]
+    io.loadPersonDocument.mockResolvedValueOnce({ ...data, document: { ...data.document, updated_at: stamp, archived_at: stamp } })
+  }
+
+  it('keeps a draft through external archive and opens the current read-only version on cancel', async () => {
+    const { rerender } = await open()
+    await click('Cancel')
+    await click('Edit the document')
+    const input = screen.getByLabelText('The document') as HTMLTextAreaElement
+    fireEvent.change(input, { target: { value: 'My unsaved words' } })
+    await externalArchive()
+    await act(async () => rerender(<PersonFilePanel personId="p-marcus" userId="u-marcus" personName="Sample" viewer={VIEWER} changeKey={2} initialView="narrative" />))
+    await screen.findByRole('tab', { name: 'Documents (1)' })
+    expect((screen.getByRole('button', { name: 'Save the document' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText(/Your draft is still here/)).toBeTruthy()
+    expect(input.value).toBe('My unsaved words')
+    await click('Cancel')
+    await screen.findByRole('button', { name: 'Restore' })
+    expect(screen.queryByRole('button', { name: 'Edit the document' })).toBeNull()
+    expect(io.savePersonDocument).not.toHaveBeenCalled()
+  })
+
+  it('reconciles an unconfirmed archive without replay and a subsequent external restore on reopen', async () => {
+    await open()
+    await externalArchive()
+    io.archive.mockResolvedValueOnce({ ok: false, why: 'Connection lost before confirmation.' })
+    await click('Archive')
+    await screen.findByRole('tab', { name: 'Documents (1)' })
+    await screen.findByRole('button', { name: 'Restore' })
+    await click('‹ Documents')
+    fireEvent.click(screen.getByText('Archived (1)'))
+    await click('Open Interview guide')
+    await screen.findByRole('tab', { name: 'Documents (2)' })
+    expect(screen.getByRole('button', { name: 'Edit the document' })).toBeTruthy()
+    expect(io.archive).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([false, true])('discards an old detail when a newer list refresh has started (pending %s)', async pending => {
+    io.documents = [row({})]
+    const { rerender } = renderWithProviders(panel())
+    const old = await io.loadPersonDocument('doc-1')
+    let release!: () => void
+    let refreshed!: () => void
+    io.loadPersonDocument.mockImplementationOnce(() => new Promise(resolve => { release = () => resolve(old) }))
+    await click('Open Interview guide')
+    io.documents = [row({ archived_at: '2026-12-12T00:00:00Z', updated_at: '2026-12-12T00:00:00Z' })]
+    if (pending) io.index.mockImplementationOnce(() => new Promise(resolve => {
+      refreshed = () => resolve({ documents: io.documents, heldWhy: null })
+    }))
+    await act(async () => rerender(<PersonFilePanel personId="p-marcus" userId="u-marcus" personName="Sample" viewer={VIEWER} changeKey={32} initialView="narrative" />))
+    if (!pending) expect(screen.getByRole('tab', { name: 'Documents (1)' })).toBeTruthy()
+    await act(async () => release())
+    if (pending) await act(async () => refreshed())
+    expect(screen.getByRole('tab', { name: /Documents/ }).textContent).toBe('Documents (1)')
+    expect(screen.queryByRole('button', { name: 'Edit the document' })).toBeNull()
   })
 })

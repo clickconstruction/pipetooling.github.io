@@ -309,6 +309,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   const [confirmArchive, setConfirmArchive] = useState(false)
   const [archiveError, setArchiveError] = useState<string | null>(null)
   const [archiving, setArchiving] = useState(false)
+  const [editError, setEditError] = useState<string | null>(null)
   const [documentsHeld, setDocumentsHeld] = useState<string | null>(null)
   const [openDoc, setOpenDoc] = useState<PersonDocumentRow | null>(null)
   const [addDoc, setAddDoc] = useState<{ how: 'write' | 'file' | 'paste'; title: string; text: string; counselOnly: boolean; fileName: string | null; why: string | null; saving: boolean } | null>(null)
@@ -495,6 +496,12 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     personId, caller: authUser?.id, canReadNamed, canWriteNamed,
     index: 0, reader: 0, saving: false,
   }), [personId, authUser?.id, canReadNamed, canWriteNamed])
+  const namedEdit = docEdit?.kind === 'document' ? docEdit : null
+  const indexedDoc = openDoc && indexRows.find(row => row.id === openDoc.id)
+  const staleDocument = !!openDoc && (!indexedDoc || indexedDoc.updated_at !== openDoc.updated_at || indexedDoc.archived_at !== openDoc.archived_at)
+  const namedDraft = useRef(namedEdit)
+  useLayoutEffect(() => { namedDraft.current = namedEdit }, [namedEdit])
+
   const currentScope = useRef<typeof scope | null>(null)
   useLayoutEffect(() => {
     currentScope.current = scope
@@ -506,14 +513,18 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     setTiePicking(false)
     setTieSaving(false)
     setArchiving(false)
+    setEditError(null)
     return () => { currentScope.current = null }
   }, [scope])
 
   useLayoutEffect(() => {
-    setConfirmArchive(false)
-    setArchiveError(null)
+    if (!scope.saving) setConfirmArchive(false)
     setTiePicking(false)
-  }, [openDoc, view])
+  }, [openDoc, view, scope])
+
+  useLayoutEffect(() => {
+    setArchiveError(null)
+  }, [openDoc?.id, scope])
 
   const reloadDocuments = useCallback(async () => {
     if (!scope.canReadNamed || !scope.personId || currentScope.current !== scope) return
@@ -532,21 +543,55 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     async (id: string) => {
       if (!canReadNamed || currentScope.current !== scope || scope.saving) return
       const reader = ++scope.reader
+      const index = scope.index
       const r = await loadPersonDocument(id)
-      if (currentScope.current !== scope || reader !== scope.reader) return
+      // A newer refresh owns the count even while its response is outstanding.
+      if (currentScope.current !== scope || reader !== scope.reader || index !== scope.index) return
       if (!r.document || r.document.id !== id || r.document.person_id !== personId) {
         showToast(`Could not open the document: ${r.why ?? 'it was not found'}`, 'error')
         return
       }
-      setDocEdit(null)
+      // A fresh detail read may be newer than the list, for example after a lost reply.
+      const doc = r.document
+      ++scope.index
+      setIndexRows(rows => {
+        const listed = rows.find(item => item.id === id)
+        if (listed && listed.updated_at === doc.updated_at && listed.archived_at === doc.archived_at) return rows
+        const { content, ...metadata } = doc
+        return [...rows.filter(item => item.id !== id), { ...metadata, sections: extractHrDocHeadings(content).length }]
+      })
+      setDocEdit(edit => edit?.kind === 'document' ? edit : null)
       setOpenDoc(r.document)
     },
     [canReadNamed, scope, personId, showToast],
   )
 
+  // External changes update counts immediately. Keep the local text and its original
+  // version until Cancel. A stale detail cannot authorize a new write.
+  useEffect(() => {
+    if (!openDoc || !staleDocument || namedEdit || archiving || docSaving || tieSaving) return
+    if (!indexedDoc) {
+      setOpenDoc(null)
+      return
+    }
+    const reader = ++scope.reader
+    const index = scope.index
+    void loadPersonDocument(openDoc.id).then(({ document }) => {
+      if (currentScope.current !== scope || scope.reader !== reader || scope.index !== index || namedDraft.current) return
+      if (document?.id !== openDoc.id || document.person_id !== scope.personId ||
+          document.updated_at !== indexedDoc.updated_at || document.archived_at !== indexedDoc.archived_at) {
+        setOpenDoc(null)
+        setDocumentsHeld('Open the document again to check its latest version.')
+        return
+      }
+      setOpenDoc(document)
+    })
+    return () => { if (scope.reader === reader) scope.reader++ }
+  }, [scope, openDoc, indexedDoc, staleDocument, namedEdit, archiving, docSaving, tieSaving])
+
   const changeArchive = async (d: PersonDocumentRow) => {
     if (!scope.caller || !scope.canWriteNamed || !scope.personId || d.person_id !== scope.personId || d !== openDoc || tieSaving || scope.saving || currentScope.current !== scope) return
-    if (!d.archived_at && !confirmArchive) return
+    if (staleDocument || namedDraft.current || docSaving || (!d.archived_at && !confirmArchive)) return
     scope.saving = true
     scope.reader++
     setArchiving(true)
@@ -554,13 +599,11 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     try {
       const result = await setPersonDocumentArchived({ personId: scope.personId, docId: d.id, archive: !d.archived_at, expectUpdatedAt: d.updated_at })
       if (currentScope.current !== scope) return
-      if (!result.ok) {
-        setArchiveError(result.why)
-        return
-      }
+      // An error or mismatched response can follow a committed change. Read, never replay.
+      if (!result.ok) setArchiveError(result.why)
       await reloadDocuments()
-      if (currentScope.current !== scope) return
-      setOpenDoc(null)
+      if (currentScope.current !== scope || !result.ok) return
+      if (!namedDraft.current) setOpenDoc(null)
       onChanged?.()
     } finally {
       scope.saving = false
@@ -1065,8 +1108,10 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
 
   /** v2.6713 (punch list #287): from a document's header, and since punch list #315 from an `Ev #41` in an entry's words, the Evidence tab scrolled to the record and lit for a moment. */
   const openEvidenceRecord = (id: string) => {
-    setOpenDoc(null)
-    setDocEdit(null)
+    if (!scope.saving && !namedDraft.current) {
+      setOpenDoc(null)
+      setDocEdit(null)
+    }
     setTiePicking(false)
     setEvFilter('all')
     setView('evidence')
@@ -1086,12 +1131,12 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   const openTranscript = (docId: string) => {
     setAddDoc(null)
     setView('narrative')
-    void openDocument(docId)
+    if (!namedDraft.current) void openDocument(docId)
   }
 
   /** The document names its record (or stands alone again) through the same function the seat writes with; the function holds the counsel rule too. */
   const tieRecord = async (d: PersonDocumentRow, evidenceId: string | null) => {
-    if (!personId || !canWriteNamed || d.archived_at || scope.saving || currentScope.current !== scope) return
+    if (!personId || !canWriteNamed || staleDocument || d.archived_at || scope.saving || currentScope.current !== scope) return
     const record = evidenceId ? evidenceById.get(evidenceId) ?? null : null
     const problem = evidenceId ? tieToRecordProblem(d, record) : null
     if (problem) {
@@ -1115,6 +1160,10 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
 
   /** A citation on a line (v2.6615): the Documents view on the narrative, scrolled to that section and lit for a moment. */
   const openNarrativeSection = (n: number) => {
+    if (namedDraft.current || scope.saving) {
+      setView('narrative')
+      return
+    }
     setOpenDoc(null)
     setDocEdit(null)
     setAddDoc(null)
@@ -1914,15 +1963,18 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
 
   const saveDoc = useCallback(async () => {
     if (!docEdit || !personId) return
+    if (docEdit.kind === 'document' && (scope.saving || staleDocument || docSaving)) return
     setDocSaving(true)
     try {
       if (docEdit.kind === 'document') {
         if (!canWriteNamed || !openDoc || openDoc.archived_at || openDoc.id !== docEdit.docId || currentScope.current !== scope) return
+        setEditError(null)
         // A named document (v2.6614): the same function, by its id; the list and the open document read again after.
         const out = await savePersonDocument({ personId, docId: docEdit.docId ?? null, title: docEdit.title ?? null, markdown: docEdit.draft, expectUpdatedAt: docEdit.loadedUpdatedAt })
         if (currentScope.current !== scope) return
         if (!out.ok) {
-          showToast(hrDocSaveFailureWords('document', out.why), 'error')
+          setEditError(hrDocSaveFailureWords('document', out.why))
+          await reloadDocuments()
           return
         }
         showToast('The document is saved. The prior version is in its history.', 'success')
@@ -1952,24 +2004,30 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     } finally {
       setDocSaving(false)
     }
-  }, [docEdit, personId, showToast, load, onChanged, reloadDocuments, openDocument, openDoc, canWriteNamed, scope])
+  }, [docEdit, personId, showToast, load, onChanged, reloadDocuments, openDocument, openDoc, canWriteNamed, scope, staleDocument, docSaving])
 
   /** The edit box (v2.6610), for one of the fixed two or, since v2.6614, a named document. */
   const renderEditor = (kind: HrDocTarget) => {
     if (!docEdit) return null
     const state = hrDocDraftWords(kind, docEdit.draft, docEdit.original)
-    const live = state.changed && !docSaving
+    const stale = kind === 'document' && staleDocument
+    const live = state.changed && !docSaving && !stale && !(kind === 'document' && archiving)
     return (
       <div style={{ ...CARD, maxWidth: '70ch', padding: '0.75rem 0.9rem' }} data-testid={`hr-doc-editor-${kind}`}>
         <textarea
           aria-label={`The ${kind}`}
           value={docEdit.draft}
+          readOnly={kind === 'document' && (stale || archiving || docSaving)}
           onChange={(e) => setDocEdit({ ...docEdit, draft: e.target.value })}
           rows={kind === 'summary' ? 14 : 28}
           autoFocus
           style={{ width: '100%', boxSizing: 'border-box', padding: '0.5rem 0.65rem', border: '1px solid var(--border-strong)', borderRadius: 7, fontSize: '0.82rem', lineHeight: 1.45, background: 'var(--bg-page)', color: 'var(--text-base)', resize: 'vertical', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}
         />
-        <p style={{ margin: '0.5rem 0', fontSize: '0.76rem', color: 'var(--text-muted)' }}>Markdown, as the agent writes it. {state.words}</p>
+        {stale ? (
+          <p role="alert">The saved version changed or could not be verified. Your draft is still here. Save is unavailable. Cancel discards your edits.</p>
+        ) : kind === 'document' && editError ? (
+          <p role="alert">{editError}</p>
+        ) : <p style={{ margin: '0.5rem 0', fontSize: '0.76rem', color: 'var(--text-muted)' }}>Markdown, as the agent writes it. {state.words}</p>}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', flexWrap: 'wrap' }}>
           <button
             type="button"
@@ -2235,7 +2293,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
       <div data-testid="hr-doc-transcribes" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center', marginBottom: '0.6rem', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
         {record ? (
           <>
-            <button type="button" aria-label={`Open the evidence record ${record.title}`} title="Open the record on the Evidence tab" onClick={() => openEvidenceRecord(record.id)} style={{ ...chip(FACT_TONE.gray), border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.72rem', fontWeight: 600 }}>
+            <button type="button" aria-label={`Open the evidence record ${record.title}`} title="Open the record on the Evidence tab" onClick={() => openEvidenceRecord(record.id)} style={{ ...chip(FACT_TONE.gray), border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.72rem', fontWeight: 600, minHeight: phoneTall(28), maxWidth: '100%', minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', borderRadius: 10 }}>
               {transcribedRecordWords(record, dayWordsWithYear)} ›
             </button>
             {record.files.map((f) => evidenceFileChip(f, record))}
@@ -2270,6 +2328,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   }
 
   const renderOpenDocument = (d: PersonDocumentRow) => {
+    if (staleDocument && !namedEdit) return <p role="status">Checking the latest document…</p>
     const headings = extractHrDocHeadings(d.content)
     const html = hrDocMarkdownToSafeHtml(d.content)
     const editing = canWriteNamed && !d.archived_at && docEdit?.kind === 'document' && docEdit.docId === d.id
@@ -2295,7 +2354,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     return (
       <section aria-label={d.title} data-testid="hr-doc-open">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
-          <button type="button" disabled={archiving} onClick={() => { setOpenDoc(null); setDocEdit(null) }} style={QUIET_PRESS}>
+          <button type="button" disabled={archiving || editing || tieSaving} onClick={() => setOpenDoc(null)} style={QUIET_PRESS}>
             ‹ Documents
           </button>
           <h3 style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>{d.title}</h3>
@@ -2308,12 +2367,17 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
           <span>{documentSizeWords({ chars: d.content.length, sections: headings.length })}</span>
           {!editing ? (
             <>
-              {canWriteNamed && !tiePicking && !tieSaving && !confirmArchive ? (
+              {canWriteNamed && !tiePicking && !tieSaving && !confirmArchive && !docSaving ? (
                 d.archived_at ? (
                   <button type="button" disabled={archiving} onClick={() => void changeArchive(d)} style={archivePress}>Restore</button>
-                ) : (
+                ) : archiving ? null : (
                   <>
-                    <button type="button" onClick={() => setDocEdit({ kind: 'document', docId: d.id, title: d.title, draft: d.content, original: d.content, loadedUpdatedAt: d.updated_at })} style={OUTLINE_PRESS}>
+                    <button type="button" onClick={() => {
+                      if (scope.saving || currentScope.current !== scope) return
+                      scope.reader++
+                      setEditError(null)
+                      setDocEdit({ kind: 'document', docId: d.id, title: d.title, draft: d.content, original: d.content, loadedUpdatedAt: d.updated_at })
+                    }} style={OUTLINE_PRESS}>
                       Edit the document
                     </button>
                     <button type="button" onClick={() => setConfirmArchive(true)} style={archivePress}>Archive…</button>
@@ -2344,6 +2408,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
             </div>
           </div>
         ) : null}
+        {archiving ? <p role="status">{d.archived_at ? 'Restoring the document…' : 'Archiving the document…'}</p> : null}
         {archiveError ? <p role="alert">{archiveError}</p> : null}
         {!editing ? renderTranscribes(d) : null}
         {editing ? (
