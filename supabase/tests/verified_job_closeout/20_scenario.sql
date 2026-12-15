@@ -61,8 +61,17 @@ BEGIN
     WHERE mercury_transaction_id=stopped;
   INSERT INTO jobs_ledger_payments(job_id,invoice_id,amount,mercury_transaction_id,paid_on,sequence_order) VALUES
     (j,old_bill,26800,d,current_date,1),(other,NULL,200,d,current_date,1),(j,b,5700,d2,current_date,2);
+  PERFORM set_config('request.jwt.claim.sub',actor::text,true);
+  INSERT INTO customer_addresses(id,customer_id,address,parcel_id,owner_company,owner_mailing_address)
+    VALUES (j,'00000000-0000-0000-0000-000000873c01','ZZ Test Site','ZZ-Parcel','ZZ Test Owner','ZZ Test Box');
+  UPDATE jobs_ledger SET customer_address_id=j,job_address='ZZ Test Site' WHERE id=j;
+  PERFORM confirm_lien_owner(j,lien_owner_review(j)->'snapshot');
+  ASSERT lien_notice_dispatch_ready(j);
   INSERT INTO job_lien_desk_items(id,job_id,kind,months,status,printed_at) VALUES
-    (i,j,'notice_53_056','{2026-10}','drafted',now()),(other_item,other,'notice_53_056','{2026-10}','drafted',null);
+    (i,j,'notice_53_056','{2026-10}','drafted',clock_timestamp()),(other_item,other,'notice_53_056','{2026-10}','drafted',null);
+  UPDATE customer_addresses SET owner_mailing_address='ZZ Test New Box' WHERE id=j;
+  ASSERT NOT lien_notice_dispatch_ready(j);
+  PERFORM set_config('request.jwt.claim.sub','',true);
   INSERT INTO job_lien_releases(job_id,form_type,amount,status,signed_at,signer_printed_name,signer_signature_mode,signer_user_id)
     VALUES(j,'unconditional_final',32500,'signed',now(),'Test Leader','code',actor);
   ASSERT lien_dispatch_blocks(ARRAY[j,other]) ? j::text;
