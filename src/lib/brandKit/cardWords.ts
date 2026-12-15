@@ -17,6 +17,10 @@ export const CARD_WORDS = {
   addPhoto: 'Add a photo',
   changePhoto: 'Change the photo',
   ringEmpty: 'Add a photo to fill the ring.',
+  readingPhoto: 'Reading the saved photo…',
+  savedPhotoFailed: 'The saved photo could not be read.',
+  savedPhotoOffline: 'No connection. Check your signal and press Retry.',
+  retryPhoto: 'Retry',
 
   nameLabel: 'Name on the card',
   nameHint: 'Your full name, as a customer should read it.',

@@ -27,6 +27,12 @@ The photo is kept whole. You can open the sheet again and move it at any time. T
 
 You can change your photo at any time. To take it off, press **Remove the photo…** under **Change the photo**. The app asks first. The photo comes off your card and your footer, and it cannot be brought back. The office can remove a teammate's photo the same way. The team's cards leave a person out until they have a photo again.
 
+## If your saved photo does not load
+
+Press {{button:outline|Retry}} to read just the saved photo again. Your edits to **Name on the card** and **Title** stay in place.
+
+The previews, downloads and copy button return when the photo loads. You can also press **Change the photo** to choose another picture.
+
 ## Check your words
 
 **Name on the card** is your full name, as a customer should read it. Your account name stands in when you leave it empty.

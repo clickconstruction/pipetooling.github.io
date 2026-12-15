@@ -25,6 +25,13 @@ vi.mock('../../hooks/useAuth', async () => {
   return useAuthModuleMock()
 })
 vi.mock('../../lib/storageSave', () => ({ saveBlobAs: vi.fn() }))
+vi.mock('../../lib/materials/photoShrink', () => ({
+  shrinkPhoto: async (file: File) => ({ blob: file, width: 400, height: 600, shrunk: false }),
+}))
+vi.mock('../../lib/brandKit/cardIo', async (real) => ({
+  ...(await real<typeof import('../../lib/brandKit/cardIo')>()),
+  readPicture: async () => ({ href: 'data:image/jpeg;base64,BBBB', w: 400, h: 600 }),
+}))
 
 const MARISOL: CardLoad = {
   facts: { name: 'Marisol', card_name: 'Marisol Vega', title: 'Office Manager', email: 'marisol@juniperplumbing.example', phone: '(512) 555-0142' },
@@ -112,6 +119,74 @@ describe('YourCardCard', () => {
     await waitFor(() => expect(renderer.pdf).toHaveBeenCalledTimes(1))
     const pages = (renderer.pdf.mock.calls[0] as unknown as [{ widthIn: number; heightIn: number }[]])[0]
     expect(pages.map((p) => [p.widthIn, p.heightIn])).toEqual([[4.25, 2.75], [4.25, 2.75]])
+  })
+
+  it('keeps drafts and holds every preview and file until Retry reads just the saved photo', async () => {
+    const io = fakeIo(MARISOL, THREE_LOOKS, THREE_SIZES)
+    const renderer = fakeRenderer()
+    io.photo.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new Error('The picture could not be read.'))
+    renderWithProviders(<YourCardCard role="assistant" userId="u-marisol" io={io} renderer={renderer} />)
+    expect((await screen.findByRole('alert')).textContent).toBe('The saved photo could not be read. No connection. Check your signal and press Retry.')
+    expect(screen.getByRole('button', { name: 'Change the photo' })).toBeTruthy()
+    expect(screen.queryByText(/Add a photo|No photo yet/)).toBeNull()
+    expect(footer()).toBe('')
+    expect(back()).toBe('')
+    expect(screen.queryByRole('button', { name: /Download|Copy the picture/ })).toBeNull()
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
+    fireEvent.change(screen.getByLabelText('Name on the card'), { target: { value: 'Marisol V.' } })
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Coordinator' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await screen.findByText(/The picture could not be read/)
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(footer()).toContain('Marisol V.'))
+    expect(footer()).toContain('Coordinator')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Download the picture' })).toHaveProperty('disabled', false)
+    expect(io.photo.mock.calls).toEqual([[MARISOL.photoPath], [MARISOL.photoPath], [MARISOL.photoPath]])
+    for (const read of [io.load, io.looks, io.sizes, renderer.ready]) expect(read).toHaveBeenCalledTimes(1)
+    for (const write of [io.saveFacts, io.savePhoto, io.saveCrop, io.removePhoto, io.saveLook, io.saveSize, renderer.png, renderer.pdf]) expect(write).not.toHaveBeenCalled()
+  })
+
+  it('retries the newly saved file without saving again or accepting the previous photo', async () => {
+    const io = fakeIo(MARISOL)
+    let finish = () => {}
+    io.photo.mockImplementationOnce(() => new Promise((resolve) => {
+      finish = () => resolve({ href: 'data:image/jpeg;base64,OLD', w: 400, h: 600 })
+    })).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    renderWithProviders(<YourCardCard role="assistant" userId="u-marisol" io={io} renderer={fakeRenderer()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change the photo' }))
+    const file = new File(['synthetic'], 'new.jpg', { type: 'image/jpeg' })
+    fireEvent.change(document.querySelector('input[type=file]:not([capture])')!, { target: { files: [file] } })
+    const save = screen.getByRole('button', { name: 'Save the photo' })
+    await waitFor(() => expect(save).toHaveProperty('disabled', false))
+    fireEvent.click(save)
+    expect((await screen.findByRole('alert')).textContent).toBe('The saved photo could not be read. No connection. Check your signal and press Retry.')
+    await act(async () => { finish() })
+    expect(footer()).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(footer()).toContain('Marisol Vega'))
+    expect(io.photo.mock.calls).toEqual([[MARISOL.photoPath], ['u-marisol/photo-2.jpg'], ['u-marisol/photo-2.jpg']])
+    expect(io.savePhoto).toHaveBeenCalledTimes(1)
+    expect(io.load).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not restore a removed photo when a pending retry finishes', async () => {
+    const io = fakeIo(MARISOL)
+    let finish = () => {}
+    io.photo.mockRejectedValueOnce(new Error('Offline')).mockImplementationOnce(() => new Promise((resolve) => {
+      finish = () => resolve({ href: 'data:image/jpeg;base64,BBBB', w: 400, h: 600 })
+    }))
+    renderWithProviders(<YourCardCard role="assistant" userId="u-marisol" io={io} renderer={fakeRenderer()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(screen.getByText('Reading the saved photo…')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the photo…' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove the photo' }))
+    await screen.findByRole('button', { name: 'Add a photo' })
+    await act(async () => { finish() })
+    expect(document.querySelector('[data-your-card-ring] img')).toBeNull()
+    expect(footer()).toContain('No photo yet')
+    expect(screen.getByRole('button', { name: 'Download the picture' })).toHaveProperty('disabled', true)
   })
 
   it('holds the presses and says why when there is no photo', async () => {
