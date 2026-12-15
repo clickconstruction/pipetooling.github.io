@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
 import { usePayCalendarModal } from '../../contexts/PayCalendarModalContext'
@@ -6,13 +6,7 @@ import { isStagesOfficeRole } from '../../lib/jobs/stagesRoleGates'
 import { PAY_TERMS_NOT_A_CALENDAR_NOTE, PAY_TERMS_SET_NOTE, draftPayTermsFromWords, type DraftPayTerms } from '../../lib/jobs/draftPayTerms'
 import { loadJobAndPayerForBid } from '../../lib/jobs/draftPayTermsIo'
 
-/**
- * The Dispatch row's two presses for pay terms an estimator sent on their own (punch list #323):
- * **Open the pay calendar** opens the window on the bid's job, filled in, with the payer's
- * record in front of the office, and a save closes the row and tells the estimator. **Not a
- * calendar payer** closes it with that answer. For the roles that set a calendar: an estimator
- * in the Dispatch group reads the row and gets neither press.
- */
+// Teams Inbox supplies the close callback. Other inboxes leave closure to the person adding the note.
 const btn = { padding: '0.35rem 0.75rem', background: 'var(--surface)', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600, flexShrink: 0, fontFamily: 'inherit' } as const
 
 export default function PayTermsRequestActions({
@@ -30,6 +24,7 @@ export default function PayTermsRequestActions({
   role: string | null | undefined
   onCloseRequestWithNote?: (requestId: string, note: string) => Promise<void> | void
 }) {
+  const guidanceId = useId()
   const opener = usePayCalendarModal()
   const { showToast } = useToastContext()
   const [busy, setBusy] = useState(false)
@@ -64,7 +59,8 @@ export default function PayTermsRequestActions({
           void open()
         }}
         disabled={busy}
-        title="Opens the pay calendar on this bid's job, filled in, with their record against it. Saving it closes this to-do."
+        aria-describedby={guidanceId}
+        title="Open this job’s pay calendar with the proposed terms."
         style={{ ...btn, border: '1px solid var(--border-blue)', color: 'var(--text-link)' }}
       >
         Open the pay calendar
@@ -77,12 +73,17 @@ export default function PayTermsRequestActions({
             e.stopPropagation()
             void onCloseRequestWithNote(requestId, PAY_TERMS_NOT_A_CALENDAR_NOTE)
           }}
-          title="Closes this to-do and tells the estimator no pay calendar was set"
+          title="Try to add a note and close this request without setting a calendar."
           style={{ ...btn, border: '1px solid var(--border-strong)', color: 'var(--text-700)', fontWeight: 500 }}
         >
           Not a calendar payer
         </button>
       ) : null}
+      <span id={guidanceId} style={{ width: '100%', fontSize: '0.8125rem', lineHeight: 1.4, color: 'var(--text-700)' }}>
+        {onCloseRequestWithNote
+          ? 'After you save, Dispatch tries to add a note and close this request.'
+          : 'Saving leaves this request open. Expand it, enter a note, then choose Add & Close.'}
+      </span>
     </>
   )
 }
