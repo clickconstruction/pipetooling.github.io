@@ -136,7 +136,7 @@ export function phoneReadyAffidavits(rows: ReadonlyArray<LienNextUpRow>, binFor:
   if (members.length < 2) return null
   const stack = foldLienRows(members, binFor, [rule]).find(isLienFoldRow)
   if (!stack) return null
-  const taken = new Set(members)
+  const taken = new Set<LienNextUpRow>(members)
   return { stack, members, rows: rows.flatMap(r => r === members[0] ? [stack] : taken.has(r) ? [] : [r]) }
 }
 
