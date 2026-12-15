@@ -1,3 +1,4 @@
+import { conflictingTracking, TRACKING_CONFLICT } from './lienSendTracking'
 import { lienRunStreetBeside } from './lienRunStreet'
 import { buildLienNoticeBlocks, FILING_PRINT_TIGHT_LEADING, FILING_SIGNATURE_FONT_LINK, filingDocHtml, filingHtmlHasTypedSignature, filingLetterheadFromIssuer, type FilingDocBlock, type FilingDocExtras, type LienNoticeFields, type LienNoticeInstrument } from '../jobsDocuments/lienFilingDocuments'
 import { filingDocumentPayload } from './lienFilingDocumentLink'
@@ -376,19 +377,13 @@ export const RUN_OWNER_UNCONFIRMED_PROBLEM = OWNER_REVIEW_HOLD
 export const RUN_UNSIGNED_PROBLEM = 'Unsigned: the leader signs it from his phone, types his code or draws it here with Leader here, sign ▸, or signed the paper with a pen — record that with He signed the paper ▸.'
 
 export function duplicateRecipientTracking(recipients: readonly Pick<RunRecipient, 'tracking' | 'method' | 'key'>[]): boolean {
-  const seen = new Map<string, string>()
-  for (const r of recipients) {
-    const number = r.tracking?.replace(/[^a-z0-9]/gi, '').toUpperCase()
-    if (!number || r.method === 'email') continue
-    if (seen.has(number) && seen.get(number) !== r.key) return true
-    seen.set(number, r.key)
-  }
-  return false
+  return conflictingTracking(recipients.map(r => ({ ...r, recipient: r.key })))
 }
 
 export function runNoticeProblems(n: RunNotice): string[] {
   const out: string[] = []
   if (n.dispatchBlock) out.push(n.dispatchBlock)
+  if (duplicateRecipientTracking(n.recipients)) out.push(TRACKING_CONFLICT)
   // v2.7517: the stored paper and the bills have parted, so the signed pages would state a claim the rest of the packet
   // contradicts. First, since it is the one hold that is about what the paper says. A notice already printed is not held
   // for it: the paper is out of the printer as it was, and the row keeps the door that takes it back.

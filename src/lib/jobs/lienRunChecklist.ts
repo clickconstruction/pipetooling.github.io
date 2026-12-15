@@ -1,5 +1,5 @@
 import { batchWords, countedLabel, type BatchNoun, type BatchHeldWhy, type BatchWords } from '../batchWords'
-import { recipientMailed, recipientViaDocsmit, RUN_UNSIGNED_PROBLEM, runNoticeProblems, type RunNotice, type RunRecipient, type RunSendMethod } from './lienDeskRun'
+import { duplicateRecipientTracking, recipientMailed, recipientViaDocsmit, RUN_UNSIGNED_PROBLEM, runNoticeProblems, type RunNotice, type RunRecipient, type RunSendMethod } from './lienDeskRun'
 import { shortDay } from './lienFootChip'
 import { APP_ORIGIN } from '../appOrigin'
 import { LIEN_DESK_PATH } from '../lien/lienDeskRoute'
@@ -124,7 +124,7 @@ export function lienRunChecklistRows(input: LienRunChecklistInput): LienRunRow[]
     const recipients = n.recipients.map(recipientCell)
     const paperless = recipients.length > 0 && recipients.every((r) => !r.needsNumber)
     const numbers = recipients.filter((r) => r.needsNumber && r.tracking.trim()).map((r) => r.tracking.trim())
-    const everyMailed = recipients.length > 0 && recipients.every((r) => r.mailed)
+    const everyMailed = !duplicateRecipientTracking(recipients) && recipients.length > 0 && recipients.every((r) => r.mailed)
     const mailed: LienRunTickMailed | null = everyMailed ? { tracking: numbers.join(' · ') || (paperless ? 'by email' : 'by hand'), sentOn: null } : null
     // The run's holds, less the signature: Signed is a tick here, never a red hold. Nothing to claim comes first: an address can be fixed, a paid job cannot be put on notice.
     const nothing = lienRunNothingToClaim(n)

@@ -234,7 +234,8 @@ function unsentPile(ready: boolean, noticeAlone: boolean): LienAffidavitPile {
  * filing recorded on the job, or a corrected last day of work, puts the paper back where it belongs by itself.
  */
 function pileFor(item: LienDeskItemRow | null, ready: boolean, filed: boolean, daysLeft: number, noticeAlone: boolean): LienAffidavitPile {
-  if (!filed && daysLeft < 0) return 'missed'
+  if (filed) return 'filed'
+  if (daysLeft < 0) return 'missed'
   if (item && item.voided_at == null) {
     switch (item.status) {
       case 'awaiting_approval':
@@ -251,7 +252,6 @@ function pileFor(item: LienDeskItemRow | null, ready: boolean, filed: boolean, d
         return unsentPile(ready, noticeAlone)
     }
   }
-  if (filed) return 'filed'
   return unsentPile(ready, noticeAlone)
 }
 
@@ -284,7 +284,7 @@ export function buildLienAffidavitQueue(rows: ReadonlyArray<LienAffidavitRow>, i
   }
   const entries: LienAffidavitEntry[] = []
   for (const r of rows) {
-    const item = live.get(r.job_id) ?? sent.get(r.job_id) ?? null
+    const item = sent.get(r.job_id) ?? (r.filed ? null : live.get(r.job_id)) ?? null
     const gates = affidavitGates(r)
     const ready = gates.every((g) => g.ok)
     const daysLeft = daysBetweenYmd(todayYmd, r.deadline) ?? 0
@@ -306,7 +306,7 @@ export function buildLienAffidavitQueue(rows: ReadonlyArray<LienAffidavitRow>, i
       gcCustomerId: r.gc_customer_id,
       propertyKind: r.property_kind,
       gates,
-      ready,
+      ready: ready && !filed,
       item,
       pile,
     })
