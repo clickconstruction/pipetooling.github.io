@@ -7,6 +7,7 @@ import { formatErrorMessage } from '../utils/errorHandling'
 import { loadJobs, readHandoff } from '../lib/jobHandoff/io'
 import { dayLabel, jobLabel, initials, type JobRow, type Detail } from '../lib/jobHandoff/model'
 import { useHandoffSave } from '../hooks/useHandoffSave'
+import { EmptyState } from '../components/EmptyState'
 import { AccessBox, NoteBox } from '../components/jobHandoff/Handoff'
 
 function Status({ job }: { job: JobRow }) {
@@ -46,7 +47,14 @@ function Job({
       if (!document.hidden) refresh((x) => x + 1)
     }
     window.addEventListener('focus', resume)
-    return () => window.removeEventListener('focus', resume)
+    // Estimators cannot subscribe to the full job thread. Read only the shared projection.
+    document.addEventListener('visibilitychange', resume)
+    const timer = window.setInterval(resume, 60000)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', resume)
+      document.removeEventListener('visibilitychange', resume)
+    }
   }, [])
   const { busy, save, message, error: saveError } = useHandoffSave(id, reload)
   useEffect(() => {
@@ -110,7 +118,7 @@ function Job({
                   </div>
                 </>
               ) : (
-                <small>Nothing scheduled</small>
+                <EmptyState compact main="Nothing scheduled yet." />
               )}
             </section>
             <div className="jh-main">
@@ -136,7 +144,7 @@ function Job({
                 </h3>
                 {job.active && <NoteBox reportDirty={dirtyNote} save={save} busy={busy || !!error} />}
                 <small>Latest notes shared with estimating · Up to 50</small>
-                {job.notes.length === 0 && <p>Nothing shared yet.</p>}
+                {job.notes.length === 0 && <EmptyState compact main="Nothing shared yet." />}
                 {job.notes.map((n) => (
                   <article key={n.id}>
                     <Avatar name={n.name || 'Team'} />
@@ -179,7 +187,7 @@ function Job({
                   <span>
                     {p.last
                       ? dayLabel(p.last) + (p.last.slice(0, 4) !== job.today.slice(0, 4) ? ', ' + p.last.slice(0, 4) : '')
-                      : 'No entry'}
+                      : 'Not recorded'}
                   </span>
                 </div>
               ))}

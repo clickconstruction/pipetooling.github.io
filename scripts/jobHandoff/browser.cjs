@@ -35,8 +35,20 @@ async function bundle() {
  import Crew from './src/components/jobMode/JobModeDetailsSection'
  import {JobHandoff} from './src/components/jobHandoff/Handoff'
  import {supabase} from './src/lib/supabase'
- const channel={on:()=>channel,subscribe:()=>channel,unsubscribe:()=>{}}
- supabase.channel=()=>channel;supabase.removeChannel=()=>{}
+ // Drive the real thread listener with an INSERT signal, never a note body.
+ const channels=new Set()
+ supabase.channel=()=>{
+   const listeners=[]
+   const channel={
+     listeners,
+     on(kind,filter,callback){if(kind==='postgres_changes'&&filter.table==='jobs_ledger_thread_notes') listeners.push(callback);return channel},
+     subscribe(){channels.add(channel);return channel},
+     unsubscribe(){channels.delete(channel)}
+   }
+   return channel
+ }
+ supabase.removeChannel=c=>c.unsubscribe()
+ window.signalNote=job_id=>{for(const c of channels) for(const fn of c.listeners) fn({new:{job_id}})}
  const job='${id(20)}'
  createRoot(document.getElementById('app')).render(<BrowserRouter>
  {window.viewer.role==='estimator'?<EstimatorJobs/>:window.viewer.role==='assistant'?<JobHandoff job={job} label="Willow Bend · Suite 200"/>:<Crew jobId={job} jobName="Willow Bend Dental" jobAddress="Willow Bend, Suite 200" hcpNumber="1042"/>}
@@ -95,7 +107,8 @@ async function bundle() {
   try {
     async function open(actor, role, width) {
       const page = await browser.newPage({ viewport: { width, height: 920 } })
-      page.setDefaultTimeout(5000)
+      page.setDefaultTimeout(8000)
+      await page.clock.install()
       page.on('pageerror', (e) => {
         errors.push(e.message)
         console.error(e.message.slice(0, 220))
@@ -171,6 +184,9 @@ async function bundle() {
     await choose(est, '1045')
     await click(est, 'Keep editing')
     assert.equal(await box.inputValue(), note)
+    const crew = await open(2, 'helpers', 390)
+    await see(crew, 'Earlier office note')
+    assert.equal(await crew.getByRole('button', { name: 'Reveal' }).count(), 0)
     await click(est, 'Post note')
     await see(est, note)
     await shot(est, 'Estimator')
@@ -185,27 +201,40 @@ async function bundle() {
     console.log(
       'PASS · estimator selected the right suite, protected draft, blocked a code in text, wrote one note and saved access',
     )
-    const crew = await open(2, 'helpers', 390)
+    await crew.evaluate((job) => window.signalNote(job), id(20))
     await see(crew, note)
+    await crew.clock.fastForward(60001)
+    await crew.getByRole('button', { name: 'Reveal' }).waitFor()
     await see(crew, 'Earlier office note')
     await see(crew, 'Site access updated.')
     await shot(crew, 'Field crew')
     await click(crew, 'Reveal')
     await see(crew, 'DEMO-971')
+    await crew.evaluate(() => window.dispatchEvent(new Event('blur')))
+    await crew.getByText('DEMO-971').waitFor({ state: 'detached' })
+    await click(crew, 'Reveal')
+    await see(crew, 'DEMO-971')
     await crew.waitForFunction(() => !document.body.innerText.includes('DEMO-971'), null, { timeout: 18000 })
     assert(!(await crew.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes('DEMO-971'))))
+    await choose(est, '1042')
+    await see(est, 'Manage')
+    await box.fill('Draft while awaiting a reply')
     await crew.locator('.jh summary').click()
     await crew.locator('.jh textarea').fill('We have the side entrance. Thank you.')
     await click(crew, 'Share with estimating')
     await see(crew, 'Posted to the job thread.')
-    await choose(est, '1042')
+    await est.clock.fastForward(60001)
     await see(est, 'We have the side entrance.')
+    assert.equal(await box.inputValue(), 'Draft while awaiting a reply')
+    await box.fill('')
     console.log('PASS · Job Mode read the shared job thread, revealed, re-masked and replied across two browser contexts')
     await click(est, 'Manage')
     await click(est, 'Remove')
     await click(est, 'Remove access')
     await see(est, 'Add code')
-    await crew.reload()
+    await crew.evaluate((job) => window.signalNote(job), id(20))
+    await crew.clock.fastForward(60001)
+    await crew.getByRole('button', { name: 'Reveal' }).waitFor({ state: 'detached' })
     await see(crew, 'Site access removed.')
     assert.equal(await crew.getByRole('button', { name: 'Reveal' }).count(), 0)
     const office = await open(4, 'assistant', 800)
@@ -220,7 +249,7 @@ async function bundle() {
     await shot(other, 'Estimator phone')
     await click(office, 'Remove link')
     await office.getByText('Remove link').waitFor({ state: 'detached' })
-    await click(other, 'Refresh job')
+    await other.clock.fastForward(60001)
     await see(other, 'Job unavailable.')
     assert.deepEqual(errors, [])
     console.log('PASS · removal, office delegation, 360px estimator and revocation')

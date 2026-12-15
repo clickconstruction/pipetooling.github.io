@@ -12,13 +12,13 @@ As an estimator, open **My jobs** from the menu or use the shortcut in **Message
 
 The list includes jobs you manage, jobs from bids you estimated or manage, and jobs from accepted estimates you wrote. **Open** covers waiting and working jobs. **History** is read only. Ask Dispatch for a temporary link if you are covering another job.
 
-**Last worked** uses completed time entries and can include work awaiting approval. A scheduled date shows the plan. **No entry** means there is no completed time entry for that person on this job.
+**Last worked** uses completed time entries and can include work awaiting approval. A scheduled date shows the plan. **Not recorded** means there is no completed time entry for that person on this job.
 
 ## Share a note
 
 On an open job, write the update and press {{button:blue|Post note}}. The existing job thread receives it. To reply from Job Mode or the office job window, open the estimating section and press **Share with estimating**. The regular job note box still works for its existing audience. The estimator sees the latest 50 shared notes and site access updates.
 
-Press **Refresh job** to check for replies. Posting records the note. If a crew needs to act immediately, reach them directly.
+An open job checks for replies every minute while visible. Press **Refresh job** to check sooner. Posting records the note. If a crew needs to act immediately, reach them directly.
 
 ## Give the crew an entry code
 
