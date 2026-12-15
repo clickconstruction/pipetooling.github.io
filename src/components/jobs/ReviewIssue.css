@@ -154,3 +154,56 @@
     padding: 12px;
   }
 }
+.issueReview,
+.issueFindings,
+.issueSources,
+.issueSources label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.issueReview {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.issueReview p {
+  margin: 0;
+  line-height: 1.45;
+}
+.issueReview article,
+.issueSources,
+.issueRisk {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+.issueReview .issueRisk {
+  color: var(--text-red-700);
+  border-color: currentColor;
+}
+.issueTools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.issueDialog :is(input, .issueTools button, .issueSources button, select) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.issueDialog input {
+  padding: 8px;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text-base);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.issueDialog a {
+  color: var(--text-blue-700);
+  text-decoration: underline;
+}

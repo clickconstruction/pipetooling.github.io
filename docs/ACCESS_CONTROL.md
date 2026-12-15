@@ -4663,6 +4663,9 @@ A dev's exploration of other settings is per device (localStorage) and never cha
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
 The office can read and append job_issue_entries for a job it can read through can_read_job_activity(job_id, true) (v2.9766).
+The two shared job reviews check the actual active office reader, financial job access and row policies again per request.
+Only developers can include company mail or inspect its attachments.
+The private job_review_memory table is denied to client roles and to generic MCP reads.
 These entries stay outside job thread notes, counsel packets and client portals.
 
 

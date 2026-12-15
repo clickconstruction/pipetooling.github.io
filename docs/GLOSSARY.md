@@ -1579,6 +1579,9 @@ Guide: *combine two duplicate jobs into one*.
 
 ### Job window (Job · Edit · Bill)
 **Review issue** opens the permanent office history for this job, also available from the Lien Desk and Legal Desk (v2.9766).
+**Case brief** gathers job records, evidence gaps and discrepancies on demand.
+**Changes** compares that scope with the same reader’s previous brief.
+**Find evidence** shows short excerpts and search coverage.
 
 One modal per job (v2.1675;
 since v2.6539 760px wide on a computer, where a title row comes first — the number chip, the name, the status chip, then a quiet line with the development, the customer, the prior numbers and the kind chip — and the tabs follow as an underlined strip that scrolls sideways;
