@@ -176,7 +176,7 @@ describe('DocumentsPhotosTab', () => {
     const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
     await screen.findByText('Show more')
     click('Show more')
-    await waitFor(() => expect(lastAsk().limit).toBe(200))
+    await waitFor(() => expect(lastAsk()).toMatchObject({ limit: 200 }))
     click('No time of its own')
     expect(lastAsk()).toEqual({ source: 'all', where: 'everywhere', noTime: true, typed: '', limit: 100 })
     click('Reports')
