@@ -10,7 +10,7 @@ A lien is a legal claim on the property for unpaid work. The job's Lien window w
 
 ## Check the paper before approval or printing
 
-Open **Compare work dates and mailed copies** on the affidavit. Check the earliest possible deadline right away. A bill or the day someone created the job can only suggest where to look. Use time records, work orders and field notes to verify the actual dates. If a later visit was a repair or separate work, set the original job’s last work day and review the other work independently. Keep uncertain work under review and ask counsel promptly.
+Open **Compare work dates and mailed copies** on the affidavit. Check the earliest possible deadline right away. A bill or the day someone created the job can only suggest where to look. Use time records, work orders and field notes to verify the actual dates. If a later visit was a repair or separate work, set the original job’s last work day. Review the other work separately. Keep uncertain work under review and ask counsel promptly.
 
 Open each mailed page. Match the months, names, addresses, receipts and the amount for this job. A combined total can be larger. Explain any payment, credit, missing copy or difference with the evidence that resolves it. Choose the scope and **Record verified evidence and resolution** only after checking the originals. Refresh and repeat when the record changes.
 
