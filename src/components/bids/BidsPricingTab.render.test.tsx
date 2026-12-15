@@ -1395,3 +1395,50 @@ describe('BidsPricingTab render smoke', () => {
     expect(screen.queryByRole('dialog', { name: 'Percent row' })).toBeNull()
   })
 })
+
+describe('Round up from the Pricing count', () => {
+  const rows: Props['pricingCountRows'] = [{ ...COUNT_ROWS[2], fixture: 'ft of 2IN VENT STEEL', count: 71, kind: null }, COUNT_ROWS[0]]
+  function mountPipe(sent = false) {
+    const props = pricedProps({ pricingCountRows: rows, pricingRowsForGrid: gridRows({ countRows: rows }) }, makeBid({ bid_date_sent: sent ? '2026-12-01' : null }))
+    renderWithProviders(<BidsPricingTab {...props} />)
+    return props
+  }
+  it('allows a no-cost pipe preview and requires an explicit customer price action', async () => {
+    mountPipe()
+    await settle()
+    expect(screen.getAllByRole('button', { name: /Round up/ })).toHaveLength(1)
+    fireEvent.click(button(/Round up/))
+    expect(await screen.findByText('Buy 80 ft')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Sold in feet'), { target: { value: '12' } })
+    expect(screen.getByText('Buy 72 ft')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Sold in feet'), { target: { value: '20' } })
+    expect(screen.queryByText('Save Sold in')).toBeNull()
+    fireEvent.click(screen.getByLabelText(/Price the full order/))
+    fireEvent.change(screen.getByLabelText(/Original sale price/), { target: { value: '30' } })
+    expect(db.writes).toHaveLength(0)
+    fireEvent.click(button(/Set sale to/))
+    await waitFor(() => expect(db.writes).toContainEqual(expect.objectContaining({ table: 'bid_count_row_custom_prices', payload: expect.objectContaining({ count_row_id: 'cr-fd', unit_price: 33.8 }) })))
+  })
+  it('uses the saved part length and writes only Sold in when requested', async () => {
+    db.tables.bids_takeoff_rough_part_lines = [{ id: 'l', count_row_id: 'cr-fd', part_id: 'p', quantity: 1, unit_price: 5, order_increment: 12, order_increment_unit: 'ft_stick', material_parts: { id: 'p', name: 'Vent', part_types: null } }]
+    mountPipe()
+    await settle()
+    fireEvent.click(button(/Round up/))
+    expect(await screen.findByText('Buy 72 ft')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Sold in feet'), { target: { value: '20' } })
+    fireEvent.click(button('Save Sold in'))
+    await settle()
+    expect(db.writes).toEqual([{ table: 'bids_takeoff_rough_part_lines', op: 'update', payload: { order_increment: 20, order_increment_unit: 'ft_stick' } }])
+    // The stub returns zero updated rows. Never report success on a refused write.
+    expect(screen.getByRole('alert').textContent).toContain('Some lines were not saved')
+  })
+  it('leaves sent bids read only', async () => {
+    mountPipe(true)
+    await settle()
+    fireEvent.click(button(/Round up/))
+    expect(await screen.findByText('Buy 80 ft')).toBeTruthy()
+    expect(screen.queryByLabelText(/Price the full order/)).toBeNull()
+    expect(screen.getByText(/Choose Revise to change/)).toBeTruthy()
+    expect(db.writes).toHaveLength(0)
+  })
+})
