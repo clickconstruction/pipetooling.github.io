@@ -203,8 +203,8 @@ You can skip the line. The terms stay with the job. The job's **Pay calendar** r
 
 Sometimes the job is already open, or the signed contract comes later. The estimator's won bid then shows *+ Send their pay terms to the office* beside the job's chip. In the Dispatch inbox, press {{button:outline|Open the pay calendar}} to check the proposed terms for that job.
 
-- **Dashboard or Dispatch Mode** — After you save, Teams Inbox tries to add a note and close the request. If the payer has no calendar, {{button:outline|Not a calendar payer}} tries to add that answer and close the request without setting a calendar.
-- **Quickfill or Checklist Review** — Saving leaves the request open. Expand the request, enter a note, then choose {{button:outline|Add & Close}}.
+- In **Dashboard or Dispatch Mode**, Teams Inbox tries to add a note and close the request after you save. If the payer has no calendar terms, choose {{button:outline|Not a calendar payer}}. Dispatch tries to record that answer and close the request without setting a calendar.
+- In **Quickfill or Checklist Review**, saving leaves the request open. Expand the request, enter a note, then choose {{button:outline|Add & Close}}.
 
 ## When they accepted a bill later
 
