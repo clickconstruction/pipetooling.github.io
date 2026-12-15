@@ -28,6 +28,7 @@ TABLE="$(ls supabase/migrations/*_bid_photos.sql | grep -v photo_save)"
 CRON="$(ls supabase/migrations/*_photo_save_bid_photos.sql)"
 VIEW="$(ls supabase/migrations/*_uploaded_photos_bid_branch.sql)"
 JOB_JOIN="$(ls supabase/migrations/*_uploaded_photos_message_job_join.sql)"
+TIME_SOURCE="$(ls supabase/migrations/*_uploaded_photos_time_source.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -46,7 +47,14 @@ psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql
 pgtest_migrate
 # A second run must change nothing: the table and indexes are IF NOT EXISTS, the policies dropped and remade by name,
 # the cron unscheduled before it is scheduled, the view CREATE OR REPLACE with the same columns.
-for again in "$TABLE" "$CRON" "$VIEW" "$JOB_JOIN"; do
+# PostgreSQL cannot replace a view with fewer columns. Replay both 30-column definitions and
+# their upgrade together, then roll back to test the actual migrated view and its grants.
+{
+  echo 'BEGIN; ALTER VIEW public.uploaded_photos RENAME TO uploaded_photos_current;'
+  cat "$VIEW" "$JOB_JOIN" "$TIME_SOURCE"
+  echo 'ROLLBACK;'
+} | psql_as postgres -f - >/dev/null
+for again in "$TABLE" "$CRON" "$TIME_SOURCE"; do
   psql_as postgres -f - < "$again" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $again"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 done
 out="$(psql_as postgres -f - < supabase/tests/bid_photos/20_scenario.sql 2>&1 || true)"
