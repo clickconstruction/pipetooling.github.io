@@ -235,12 +235,20 @@ export default function LienInstrumentsModal({
   const onOpenLienDesk = isStagesOfficeRole(authRole) && !deskHidesJob ? onOpenLienDeskFromHost : undefined
   const { showToast } = useToastContext()
   const [activeTab, setActiveTab] = useState<'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'>('demand')
-  const [filings, setFilings] = useState<JobLienFilingRow[]>([])
-  // A stop's paper (v2.4793): the timeline stop whose window is open; null when closed, and closed with the window.
-  const [stopOpen, setStopOpen] = useState<number | null>(null)
-  useEffect(() => {
-    if (!open) setStopOpen(null)
-  }, [open])
+  // A fresh visit even for A → B → A. Match during render so neither a page nor its button can paint under another job.
+  const filingJobId = open ? job?.id : undefined
+  const visit = useMemo(() => ({ jobId: filingJobId }), [filingJobId])
+  const [filingRead, setFilingRead] = useState<{ visit: typeof visit; rows: JobLienFilingRow[] } | null>(null)
+  const filings = useMemo(() => filingRead?.visit === visit ? filingRead.rows : [], [filingRead, visit])
+  const [stop, setStop] = useState<{ visit: typeof visit; index: number } | null>(null)
+  const stopOpen = stop?.visit === visit ? stop.index : null
+  const setStopOpen = (index: number | null) => setStop(index == null ? null : { visit, index })
+  // Invalidate in-flight reads at commit, including on close or unmount. An old callback cannot start a newer read.
+  const latestRead = useRef<{ visit: typeof visit } | null>(null)
+  useLayoutEffect(() => {
+    latestRead.current = { visit }
+    return () => { latestRead.current = null }
+  }, [visit])
   // The copy a stop window's card sent the reader to: from the desk as the window opens, or from this window's own stop window.
   const [land, setLand] = useState<(LienMailProofLanding & { at: number }) | null>(null)
   // The release step's press (finding 804): the tab lands on its own work, so the press shows on a tab already picked.
@@ -370,24 +378,25 @@ export default function LienInstrumentsModal({
   }, [job?.id])
 
   const loadFilings = useCallback(async () => {
-    if (!job?.id) {
-      setFilings([])
-      return
-    }
-    // A read that fails keeps the records the window holds (finding 817, v2.9240). It used to draw none, so a lien
-    // with a saved release read as *No recorded lien on this job* and its release could be saved a second time.
+    const { jobId } = visit
+    if (!jobId || latestRead.current?.visit !== visit) return
+    const request = { visit }
+    latestRead.current = request
+    // A failed refresh keeps this visit's confirmed records (finding 817), so a release cannot be saved twice.
     try {
       const { data, error } = await supabase
         .from('job_lien_filings')
         .select('*')
-        .eq('job_id', job.id)
+        .eq('job_id', jobId)
         .order('created_at', { ascending: false })
+      if (latestRead.current !== request) return
       if (error) throw error
-      setFilings((data ?? []) as JobLienFilingRow[])
+      if (!data || data.some(row => row.job_id !== jobId)) throw new Error(LIEN_WINDOW_FILINGS_UNREAD)
+      setFilingRead({ visit, rows: data })
     } catch {
-      showToast(LIEN_WINDOW_FILINGS_UNREAD, 'error')
+      if (latestRead.current === request) showToast(LIEN_WINDOW_FILINGS_UNREAD, 'error')
     }
-  }, [job?.id, showToast])
+  }, [visit, showToast])
 
   // The job's property (v2.5832), read first and on its own from the job's row: the kind was the last of five
   // reads and came from the opener's copy of the row, so the window drew the residential dates until it landed.

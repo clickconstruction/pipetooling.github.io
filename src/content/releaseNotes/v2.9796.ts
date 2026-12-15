@@ -7,6 +7,7 @@ const note: ReleaseNote = {
   kind: 'fix',
   highlights: [
     'In the Lien window, tap See the page as it was mailed on the Retainage tab to read the saved notice. Close the copy to return to the tab.',
+    'When you switch jobs, the copy closes. The next job’s mailed page is available once its records load.',
   ],
 }
 

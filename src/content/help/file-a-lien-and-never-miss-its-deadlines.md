@@ -136,7 +136,7 @@ The tab says where the notice stands. Under that line it lists the day our contr
 
 Press {{button:blue|Open it on the Lien desk ›}} to work on the notice. The notice is drafted, approved and mailed on the [Lien desk](/lien-desk). That press shows only while the Lien desk lists the job.
 
-A mailed notice shows the day it was mailed and each copy's mail number. Press **See the page as it was mailed ›** to read the paper. On a phone, tap **×** on the copy to return to **Retainage**.
+A mailed notice shows the day it was mailed and each copy's mail number. Press **See the page as it was mailed ›** to read the paper. On a phone, tap **×** on the copy to return to **Retainage**. If you switch jobs, the copy closes. The button appears once the new job’s mailed page is available.
 
 A job may read *No retainage is recorded on this job.* The day our contract ended is not set on that job. Press **Set the day our contract ended ›**. Edit Job opens on *Our contract on this job*, with a ring around it. Set the day there and save. Then close Edit Job. The Lien window opens again on the **Retainage** tab, and the tab counts the days.
 

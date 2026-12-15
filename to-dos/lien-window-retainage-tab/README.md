@@ -66,6 +66,8 @@ Three things on the page are for the owner to say. Each has the builder's pick.
 
 On a phone, **See the page as it was mailed ›** set the retainage stop but left the tab on screen. The phone now opens the existing viewer outside the folding header. Check the job number and saved page, close it, and open it again. Only one viewer should appear. An unmailed notice has no copy button. The question about the wait after saving remains open.
 
+The independent check found that the previous job’s copy could stay visible while the next read was pending or failed. On a phone and a computer, switch jobs with the viewer open and again after closing the window. The copy must close immediately. Confirm that only the new job’s records can open, even if the old request finishes last.
+
 ## What was built (v2.9276)
 
 - `lienRetainageTab.ts` answers the tab, and `LienRetainageTab.tsx` draws it. It writes nothing.
