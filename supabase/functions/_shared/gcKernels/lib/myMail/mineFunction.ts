@@ -1340,12 +1340,13 @@ export function sentSince(email: Pick<EmailIn, 'at'>, since: string): boolean {
 }
 
 /**
- * The job a sent mail lands on, by the guess's steps 3 and 4 alone (`guessJob` with no subject jobs): the party's
- * address on exactly one open job (a starred one first), or its domain one customer's with exactly one open job. The
- * subject is never read for the Sent side: a number in a subject is a person's hint to the tab, not a fact to act on.
+ * Automatic filing needs one open job. Stars and subject matches are suggestions for manual review.
+ * Only try the company domain when the person has no open jobs, never to break a tie.
  */
 export function sentPlacement(party: MyMailParty, facts: MyMailGuessFacts): MyMailGuess | null {
-  return guessJob({ subject: MY_MAIL_NO_SUBJECT, who: party }, { ...facts, subjectJobs: [], taggedJob: null })
+  const partyJobs = facts.partyJobs.filter(job => job.open)
+  if (new Set(partyJobs.map(job => job.chip.key)).size > 1) return null
+  return guessJob({ subject: MY_MAIL_NO_SUBJECT, who: party }, { ...facts, partyJobs, subjectJobs: [], taggedJob: null })
 }
 
 /** The grey line's words when the app placed a sent mail: who wrote to whom, where it went, why, and that later mail follows. */

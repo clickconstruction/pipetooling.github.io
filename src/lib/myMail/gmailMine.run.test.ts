@@ -1938,6 +1938,18 @@ describe('gmail-mine: the Sent side with no press (punch list #263 PR B)', () =>
     expect(placedLines()).toHaveLength(2)
   })
 
+  it('leaves a JP1077 reply unfiled when JP1081 is starred and both jobs are open', async () => {
+    marisol().my_mail_sent_read_at = '2026-11-01T00:00:00.000Z'
+    db.rows('contact_jobs').push({ contact_id: 'c-dale', bid_id: null, project_id: null, jobs_ledger_id: ELM, is_default: false })
+    google.boxes[MARISOL]!.mails = [sentMail('g-change', 't-change', '2026-11-02T10:00:00.000Z', DALE, 'Re: JP1077 Elm Court change', 'Approved.')]
+    expect((await cron({ action: 'follow' })).status).toBe(200)
+    expect(placedLines().map(l => l.jobs_ledger_id)).toEqual([])
+    expect(db.rows('email_tag_threads')).toEqual([])
+    expect(rpcs('email_write_line')).toHaveLength(0)
+    expect(gmailChanges()).toEqual([])
+    expect(marisol().my_mail_sent_read_at).toBe('2026-11-02T10:00:00.000Z')
+  })
+
   it('lands nowhere a mail to nobody the app knows, a note to self, and a mail whose party has two open jobs; the cursor still moves', async () => {
     marisol().my_mail_sent_read_at = '2026-11-01T00:00:00.000Z'
     // Kim, at an open mail service (so the domain step never runs), on two open jobs with no star: step 3 names none.

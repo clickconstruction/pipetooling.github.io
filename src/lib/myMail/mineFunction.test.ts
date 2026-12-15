@@ -552,6 +552,14 @@ describe('the Sent side with no press (punch list #263 PR B)', () => {
     expect(sentPlacement(dale, facts)).toEqual({ ...harbor, why: 'Dale Okafor is on this job' })
     expect(sentPlacement(dale, { ...facts, partyJobs: [] })).toEqual({ ...mill, why: 'ridgeway.example is Ridgeway Builders' })
     expect(sentPlacement(dale, { ...facts, partyJobs: [{ chip: harbor, star: false, open: true }, { chip: mill, star: false, open: true }], domainJobs: [] })).toBeNull()
+    const starred = { chip: harbor, star: true, open: true }
+    const other = { chip: mill, star: false, open: true }
+    // Neither a star nor a unique domain match can resolve two open jobs.
+    for (const partyJobs of [[starred, other], [other, starred], [{ ...starred, star: false }, other]]) {
+      expect(sentPlacement(dale, { ...facts, partyJobs })).toBeNull()
+    }
+    expect(sentPlacement(dale, { ...facts, partyJobs: [{ ...starred, open: false }, other] })?.key).toBe(mill.key)
+    expect(sentPlacement(dale, { ...facts, partyJobs: [{ ...starred, open: false }], domainJobs: [] })).toBeNull()
     // The subject's job alone never places a sent mail.
     expect(sentPlacement(dale, { ...facts, partyJobs: [], domainJobs: [] })).toBeNull()
   })

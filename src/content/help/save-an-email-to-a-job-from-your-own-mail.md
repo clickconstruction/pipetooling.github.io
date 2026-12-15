@@ -159,7 +159,7 @@ You do not have to save the mail you send. The app reads your Sent every five mi
 - Send a mail from your own Gmail to a person on exactly one open job. The mail lands on that job as ours, under your name.
 - Send a mail to a company with one open job. The mail lands on that job too.
 - A mail to someone the app does not know lands nowhere. So does a mail to yourself or to a teammate.
-- A mail to a person on two open jobs lands nowhere. Save it yourself on the tab.
+- Mail to a person with several open jobs waits for you to pick one. This applies even when one job has a star. Save it yourself on the tab.
 - Mail you sent before this shipped is left alone.
 
 The line on the thread says *from Wendi's mail · put here by the app*. A grey line says why the app put it there.

@@ -2,7 +2,7 @@
 /**
  * Punch list #207 (v2.6745): the *Answered them from your own mailbox?* strip above the reply box, over a fake io. It
  * shows while the court is ours by their last word alone, not on their move, not while we owe them something, and not
- * for someone off the office team. Find my sent mail asks My email for the person's Sent to their addresses, offers Tag
+ * for someone off the office team. Find my sent mail asks My email for the person's Sent to their addresses, offers Save
  * it on a mail not yet on a thread and says so on one that is, tags onto the job in view and reads the thread again; a
  * refusal shows the function's words and keeps the hand record open; I answered, write it down records the words
  * through the RPC and reads again. The people are made up; nothing here is a real row.
@@ -111,14 +111,15 @@ function mount(io: OwnMailboxAnswerIo, lines: readonly ThreadMessage[], over: Pa
     searchJobs: async () => [],
     ...over,
   }
-  renderWithProviders(
+  const view = (current: OpenThread) => (
     <MessagesRereadContext.Provider value={reread}>
-      <OpenThreadContext.Provider value={open}>
-        <Harness io={io} contact={RUSTY} />
+      <OpenThreadContext.Provider value={current}>
+        <Harness io={io} contact={current.contact} />
       </OpenThreadContext.Provider>
-    </MessagesRereadContext.Provider>,
+    </MessagesRereadContext.Provider>
   )
-  return { reread, above: screen.getByTestId('above') }
+  const { rerender } = renderWithProviders(view(open))
+  return { switchJob: (jobFilter: string | null) => rerender(view({ ...open, jobFilter })), reread, above: screen.getByTestId('above') }
 }
 
 describe('useOwnMailboxThreadSlots: the strip above the box (punch list #207, v2.6745)', () => {
@@ -134,14 +135,14 @@ describe('useOwnMailboxThreadSlots: the strip above the box (punch list #207, v2
 
     owedStore.publish('c-rusty', { what: 'the revised number', byYmd: '2026-11-10', byWords: null, markedBy: 'Wendi', markedAt: '2026-11-07T16:00:00Z' })
     expect(mount(fakeIo(), THEIRS_LAST).above.querySelector('[data-own-mailbox]')).toBeNull()
-    owedStore.unpublish('c-rusty')
     cleanup()
+    owedStore.unpublish('c-rusty')
 
     auth.role = 'technician'
     expect(mount(fakeIo(), THEIRS_LAST).above.querySelector('[data-own-mailbox]')).toBeNull()
   })
 
-  it('finds the sent mail to their address, offers Tag it on one not yet on a thread, tags onto the job in view and reads again', async () => {
+  it('finds the sent mail to their address, offers Save it on one not yet on a thread, tags onto the job in view and reads again', async () => {
     const io = fakeIo()
     const { above, reread } = mount(io, THEIRS_LAST)
     fireEvent.click(within(above).getByRole('button', { name: 'Find my sent mail' }))
@@ -159,6 +160,53 @@ describe('useOwnMailboxThreadSlots: the strip above the box (punch list #207, v2
     await waitFor(() => expect(reread).toHaveBeenCalledTimes(1))
     expect(within(above).getByRole('status').textContent).toBe('Saved to the job. Their move now.')
     expect(within(above).queryByRole('button', { name: 'Save it' })).toBeNull()
+  })
+
+  const elm: JobTile = { ...OAK, key: 'pipeline:elm', kind: 'pipeline', num: 'JP1077', name: 'Elm Court' }
+  const harbor: JobTile = { ...OAK, key: 'pipeline:harbor', kind: 'pipeline', num: 'JP1081', name: 'Harbor' }
+  function twoJobs(jobFilter: string | null) {
+    const io = fakeIo({ listSent: async () => ({
+      ok: true, address: 'sender@example.test', rows: [sentRow({ subject: 'Re: JP1077 Elm Court change' })], nextPageToken: null, folded: 0,
+    }) })
+    const rail = [harbor.key, elm.key]
+    const view = mount(io, THEIRS_LAST, {
+      contact: { ...RUSTY, jobIds: rail, defaultJobId: harbor.key }, jobFilter, rail, tiles: { [elm.key]: elm, [harbor.key]: harbor },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Find my sent mail' }))
+    return { ...view, io }
+  }
+
+  it('asks before saving a two-job reply, then uses the chosen job even when the other one is starred', async () => {
+    const { io, reread } = twoJobs(null)
+    fireEvent.click(await screen.findByRole('button', { name: 'Save it' }))
+    expect(io.tag).not.toHaveBeenCalled()
+    expect(reread).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /JP1077/ }))
+    await waitFor(() => expect(reread).toHaveBeenCalledTimes(1))
+    expect(io.tag).toHaveBeenCalledTimes(1)
+    expect(io.tag).toHaveBeenCalledWith('t-1', { kind: 'pipeline', id: 'elm' })
+  })
+
+  it('shows and honors a current explicit filter over a different star', async () => {
+    const { io } = twoJobs(elm.key)
+    const save = await screen.findByRole('button', { name: 'Save it' })
+    expect(screen.getByText('Save to JP1077 Elm Court')).toBeTruthy()
+    fireEvent.click(save)
+    await waitFor(() => expect(io.tag).toHaveBeenCalledWith('t-1', { kind: 'pipeline', id: 'elm' }))
+  })
+
+  it('requires a fresh choice if the filter switched after the search or the selected job is gone', async () => {
+    const { io, switchJob } = twoJobs(elm.key)
+    await screen.findByRole('list')
+    switchJob(harbor.key)
+    fireEvent.click(screen.getByRole('button', { name: 'Save it' }))
+    expect(io.tag).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /JP1077/ })).toBeTruthy()
+    cleanup()
+    const stale = twoJobs('pipeline:gone')
+    fireEvent.click(await screen.findByRole('button', { name: 'Save it' }))
+    expect(stale.io.tag).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /JP1077/ })).toBeTruthy()
   })
 
   it('shows the function\'s refusal in its own words and keeps the hand record, and says so when nothing was found', async () => {
