@@ -208,7 +208,7 @@ Three short lists follow, each named by what to do. Each row is one job with one
 
 A list shows its first rows. Press **Show all** under a list for the rest.
 
-Presses at the foot open the rest. **What moved** lists the jobs whose percent rose. **Waiting, with a reason** lists the jobs you marked as waiting, and shows only when one waits. **Every open job** holds the whole list, worst first, under its tiles. Press a row there to read why, with its doors. **How this is counted** gives the rules. **Open the Schedule ›** and **Open Stages ›** sit at the bottom.
+Presses at the foot open the rest. **What moved** lists the jobs whose percent rose. If the desk says “No jobs need action this week,” open **Waiting, with a reason** to see jobs on hold. This list appears only when a job is waiting. **Every open job** holds the whole list, worst first, under its tiles. Press a row there to read why, with its doors. **How this is counted** gives the rules. **Open the Schedule ›** and **Open Stages ›** sit at the bottom.
 
 Esc closes the window.
 
