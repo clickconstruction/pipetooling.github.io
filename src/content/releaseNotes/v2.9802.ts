@@ -8,8 +8,8 @@ const note: ReleaseNote = {
   roles: ['dev', 'master_technician', 'assistant', 'controller', 'estimator'],
   highlights: [
     'Press the underlined sent date beside a contractor. Choose the right day and press Keep.',
-    'Escape cancels the change and leaves Edit Bid open.',
-    'The first date still comes from the earliest send across all the contractors.',
+    'Before saving, Escape cancels the change and leaves Edit Bid open.',
+    'An older bid keeps its original sent date when you record a new contractor’s letter.',
   ],
 }
 

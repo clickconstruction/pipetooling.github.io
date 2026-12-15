@@ -10,7 +10,7 @@ import { latestSendByVersion, type VersionSendRow } from '../lib/bids/versionSen
 import { countGcNotes } from '../lib/bids/bidGcNotes'
 import { summarizeBidRooms, type BidRoomStateSummary, type RoomDocumentLike, type RoomEventLike, type RoomRevisionLike, type RoomRowLike } from '../lib/bids/bidRoomState'
 
-type BidLite = { id: string; bid_date_sent: string | null; customers?: { name?: string | null } | null; bids_gc_builders?: { name?: string | null } | null }
+type BidLite = { id: string; bid_original_sent_on?: string | null; bid_date_sent: string | null; customers?: { name?: string | null } | null; bids_gc_builders?: { name?: string | null } | null }
 
 export function useBidGcPackets(bids: ReadonlyArray<BidLite>, recipientsByBid?: Record<string, ReadonlyArray<{ customerId: string; name: string }>>): { packetsByBid: Record<string, GcPacket[]>; noteCounts: Record<string, number>; roomStatesByBid: Record<string, Record<string, BidRoomStateSummary>>; reload: () => void } {
   const [versions, setVersions] = useState<Array<GcVersionLike & { bid_id: string }>>([])
@@ -95,7 +95,7 @@ export function useBidGcPackets(bids: ReadonlyArray<BidLite>, recipientsByBid?: 
       const vs = byBid.get(b.id) ?? []
       const recipients = recipientsByBid?.[b.id]
       if (vs.length === 0 && !(recipients && recipients.length > 0)) continue
-      out[b.id] = groupVersionsByGc(vs, { bidGcName: b.customers?.name ?? b.bids_gc_builders?.name ?? null, gcNames, latestSends: latest, bidDateSent: b.bid_date_sent, recipients })
+      out[b.id] = groupVersionsByGc(vs, { bidGcName: b.customers?.name ?? b.bids_gc_builders?.name ?? null, gcNames, latestSends: latest, bidDateSent: b.bid_date_sent, originalSentOn: b.bid_original_sent_on ?? null, recipients })
     }
     return out
   }, [versions, sends, gcNames, bids, recipientsByBid])

@@ -184,7 +184,8 @@ export function BidBoardGcLines({ bidId, bidLabel, bidOutcome, packets, onChange
     <div style={{ display: 'grid', gap: dense ? '0.1rem' : '0.15rem', fontSize: dense ? '0.72rem' : '0.76rem', color: 'var(--text-muted)', minWidth: 0 }}>
       {packets.map((p) => {
         const state: PacketOutcome = p.outcome === 'won' || p.outcome === 'lost' ? p.outcome : null
-        const title = [p.name, p.sentOn ? `sent ${fmtSentShort(p.sentOn)}` : 'not sent', p.sentValue != null ? `★ $${formatCurrency(p.sentValue)}` : null, p.versions.length > 1 ? `${p.versions.length} versions` : null].filter(Boolean).join(' · ')
+        const dateLabel = p.sentOn ? `sent ${fmtSentShort(p.sentOn)}` : p.bidDateOnly ? `bid ${fmtSentShort(p.bidDateOnly)}` : 'not sent'
+        const title = [p.name, dateLabel, p.sentValue != null ? `★ $${formatCurrency(p.sentValue)}` : null, p.versions.length > 1 ? `${p.versions.length} versions` : null].filter(Boolean).join(' · ')
         if (p.sharedLetter) {
           return (
             <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'nowrap', minWidth: 0 }} title={`${p.name} — on the bid’s “Also sent to” list: same letter as ${primaryName}. Give it its own packet (＋ Add GC) to track its answer.`}>
@@ -197,7 +198,7 @@ export function BidBoardGcLines({ bidId, bidLabel, bidOutcome, packets, onChange
         const line = (
           <>
             {/* v2.2217: states LEFT of the name (fixed-width date column), then the clickable name → per-GC notes. */}
-            <span style={{ color: p.sentOn ? 'var(--text-green-600)' : 'var(--text-faint)', whiteSpace: 'nowrap', flex: '0 0 auto', minWidth: '4.2rem', fontVariantNumeric: 'tabular-nums' }}>{p.sentOn ? `sent ${fmtSentShort(p.sentOn)}` : 'not sent'}</span>
+            <span style={{ color: p.sentOn ? 'var(--text-green-600)' : 'var(--text-faint)', whiteSpace: 'nowrap', flex: '0 0 auto', minWidth: '4.2rem', fontVariantNumeric: 'tabular-nums' }}>{dateLabel}</span>
             <GcOutcomePill value={state} gcName={p.name} busy={busyKey === p.key} onChange={(next) => void change(p, next)} />
             {/* Tier-1 #8: a pill that reads won is a Won moment — the job is one tap away. */}
             {state === 'won' ? <BidWonJobActions bidId={bidId} compact knownJob={jobLink} /> : null}

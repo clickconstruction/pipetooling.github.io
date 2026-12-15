@@ -4139,6 +4139,7 @@ a lost bid *needs a reason* when `lossReasonState` in `bidLossCategories.ts` fin
 **Date**: [`bidSentDate.ts`](../src/lib/bids/bidSentDate.ts) — *the earliest successful send to a GC via any lane* (send-ledger row, bid-room first send, hand stamp);
 a later lane never moves a recorded date.
 The **Move sent date to today** button asks first, and [correcting a sent date](../src/content/help/bid-one-project-to-multiple-gcs.md#correct-a-sent-date) in Edit Bid recalculates the first send from the records.
+An earlier bid-wide date is kept separately as `bid_original_sent_on` and does not identify a GC.
 Lanes leave `ui_nav_clicks` rows `bid_sent` / `#lane=ledger|room|hand`.
 Journey map Tier-2 #20, decision 8.
 

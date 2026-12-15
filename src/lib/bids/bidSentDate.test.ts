@@ -46,7 +46,7 @@ describe('bidSentDate — one rule for the sent date', () => {
     )
   })
 
-  it('versioned bids: the ledger is the record — earliest row; null once the last row is un-sent', () => {
+  it('removing the last packet retains only an independent bid date', () => {
     const rows = [
       { bid_version_id: 'v1', sent_on: '2026-08-20', value: null },
       { bid_version_id: 'v2', sent_on: '2026-08-12', value: null },
@@ -56,8 +56,8 @@ describe('bidSentDate — one rule for the sent date', () => {
     expect(sentDateAfterLedgerWrite(rows, '2026-08-01')).toBe('2026-08-01')
     // …a later hand date is not (the ledger row is the earlier truth).
     expect(sentDateAfterLedgerWrite(rows, '2026-08-30')).toBe('2026-08-12')
-    // Un-send everything → back to Unsent / Working, whatever the bid used to say.
-    expect(sentDateAfterLedgerWrite([], '2026-08-01')).toBeNull()
+    expect(sentDateAfterLedgerWrite([])).toBeNull()
+    expect(sentDateAfterLedgerWrite([], '2026-08-01')).toBe('2026-08-01')
   })
 
   it('telemetry target names the lane', () => {

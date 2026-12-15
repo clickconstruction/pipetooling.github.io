@@ -50,13 +50,18 @@ In **Edit Bid**, a bid with versions shows a row for each GC under **Sent**.
 3. Press **Keep** or Enter. **Cancel** or Escape leaves the date alone and keeps Edit Bid open.
 
 Only the versions sent on that GC’s latest date move.
-The **first** date above the rows comes from the earliest send.
+The **first** date above the rows is the earliest recorded send.
+A **bid date** is a date saved before individual letters were tracked.
+It stays on file because it does not tell us which GC got the letter.
+You can still record a send for a GC added later.
 A GC marked **same letter** shares a date with the bid.
 
 For a packet with no date, press **Mark sent** for today or **✎ Date…** for another day.
 **Un-send…** removes a send recorded by mistake.
-Un-sending the last GC puts the bid back on the Unsent/Working board.
-If the app asks you to reopen the bid, check the dates there before trying again.
+Removing the last GC send returns the bid to Unsent/Working only if there is no original bid date.
+If a change is refused, your date stays in the box so you can correct it or cancel.
+If the result is uncertain, press **Check sent dates** to read the saved dates before trying again.
+Your other edits stay in the form.
 
 ## Track each GC's answer
 

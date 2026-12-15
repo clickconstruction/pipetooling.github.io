@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { defaultCopySourceId, groupVersionsByGc, perGcSentSummary, rollUpOutcome } from './gcPackets'
+import { defaultCopySourceId, groupVersionsByGc, perGcSentSummary, rollUpOutcome, type GcVersionLike } from './gcPackets'
+import { bidSentCounts } from './bidSentCounts'
+import { cascadePackets, wonCascadePlan } from './wonCascade'
 import { getSubmissionSectionKey } from './submissionSections'
 
 const v = (id: string, customer_id: string | null, sort_order: number, extra: Record<string, unknown> = {}) => ({ id, name: id, customer_id, sort_order, ...extra })
 
 describe('groupVersionsByGc', () => {
+  it('shows the original bid date without counting or auto-losing an unconfirmed GC', () => {
+    const packets = groupVersionsByGc<GcVersionLike>([v('fern', null, 0), v('birch', 'b', 1)], {
+      bidGcName: 'Fern', gcNames: { b: 'Birch' }, bidDateSent: '2026-11-01', originalSentOn: '2026-11-01',
+      latestSends: { birch: { sentOn: '2026-11-12', value: 100, isAlternate: false } },
+    })
+    expect(packets[0]).toMatchObject({ bidDateOnly: '2026-11-01', sentOn: null })
+    expect(perGcSentSummary(packets)).toEqual({ sent: 1, total: 2, complete: false })
+    expect(bidSentCounts([{ id: 'test', bid_date_sent: '2026-11-01', outcome: null }], {
+      scope: { kind: 'all' }, packetsByBid: { test: packets },
+    }).packetsSent).toBe(1)
+    expect(wonCascadePlan({ outcome: null }, cascadePackets(packets), 'b').willLose).toEqual([])
+  })
   it('groups by GC with the bid GC first, names from the customer map, and per-packet send state', () => {
     const g = groupVersionsByGc(
       [v('brund', 'c-brund', 1, { outcome: 'lost' }), v('spc', null, 0), v('brund-ve', 'c-brund', 2)],

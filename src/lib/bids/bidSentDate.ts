@@ -35,16 +35,12 @@ export function earliestSentDate(dates: ReadonlyArray<string | null | undefined>
 }
 
 /**
- * Versioned bids: the roll-up after any ledger write (insert, date edit, un-send). The ledger
- * IS the send record, so the date is the earliest row and null once the last row goes — the
- * same rule the `sync_bid_date_sent_from_sends` trigger enforces server-side. A legacy hand
- * date that predates every row is folded in (the bid did leave the building then); with no
- * rows left nothing is kept — un-sending the last GC returns the bid to Unsent / Working.
+ * The independent original is a bid-wide send with no recorded version.
+ * Never pass the last derived date here. A correction or last deletion must
+ * be able to move that result, including back to the original or to null.
  */
-export function sentDateAfterLedgerWrite(rows: ReadonlyArray<VersionSendRow>, currentDateSent: string | null = null): string | null {
-  const fromRows = firstSentOn(rows)
-  if (fromRows == null) return null
-  return earliestSentDate([fromRows, currentDateSent])
+export function sentDateAfterLedgerWrite(rows: ReadonlyArray<VersionSendRow>, originalSentOn: string | null = null): string | null {
+  return earliestSentDate([firstSentOn(rows), originalSentOn])
 }
 
 export type LaneStampResult = {

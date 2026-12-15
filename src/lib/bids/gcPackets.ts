@@ -38,6 +38,8 @@ export type GcPacket<V extends GcVersionLike = GcVersionLike> = {
    * bid's GC. Shown for completeness; its answer is tracked with the bid until it gets its own packet.
    */
   sharedLetter?: boolean
+  /** A historical bid-wide display only. No recipient-specific send was recorded. */
+  bidDateOnly?: string
 }
 
 /**
@@ -66,6 +68,7 @@ export function groupVersionsByGc<V extends GcVersionLike>(
     gcNames: Record<string, string>
     latestSends: Record<string, LatestSend>
     bidDateSent: string | null
+    originalSentOn?: string | null
     /** "Also sent to" GCs (bid_gc_recipients); those without a version become shared-letter packets. */
     recipients?: ReadonlyArray<{ customerId: string; name: string }>
   },
@@ -81,15 +84,21 @@ export function groupVersionsByGc<V extends GcVersionLike>(
     g.versions.push(v)
   }
   groups.sort((a, b) => (a.key === '' ? -1 : b.key === '' ? 1 : 0))
-  const anySends = Object.keys(opts.latestSends).length > 0
+  const anySends = versions.some((v) => opts.latestSends[v.id])
+  const original = opts.originalSentOn ?? (anySends ? null : opts.bidDateSent)
   for (const g of groups) {
     let best: LatestSend | null = null
     for (const v of g.versions) { const s = opts.latestSends[v.id]; if (s && (!best || s.sentOn > best.sentOn)) best = s }
     if (best) { g.sentOn = best.sentOn; g.sentValue = best.value }
-    else if (!anySends && opts.bidDateSent) {
+    else if (original) {
       // Pre-per-GC bids: the bid's sent date applies to versions that existed then, not to packets added later.
-      const existedThen = g.versions.some((v) => !v.created_at || calendarYmdInAppTzFromIso(v.created_at) <= opts.bidDateSent!)
-      if (existedThen) g.sentOn = opts.bidDateSent
+      const existedThen = g.versions.some((v) => !v.created_at || calendarYmdInAppTzFromIso(v.created_at) <= original)
+      if (existedThen) {
+        // Legacy consumers that do not load the independent date retain their old
+        // fallback. The board and Edit Bid supply it (including an explicit null).
+        if (opts.originalSentOn === undefined) g.sentOn = original
+        else g.bidDateOnly = original
+      }
     }
     g.outcome = g.versions.find((v) => v.outcome)?.outcome ?? null
   }

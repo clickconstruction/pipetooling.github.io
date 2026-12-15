@@ -2821,12 +2821,18 @@ export default function Bids() {
             bidDateSent={bidDateSent}
             handleBidDateSentInputChange={attestation.handleInputChange}
             handleBidDateSentBlur={attestation.handleBlur}
-            onGcRollupDateChanged={(d) => {
+            onGcRollupDateChanged={(d, readback) => {
               // v2.2407: the per-GC panel rewrote the derived roll-up in the DB — mirror it into
               // the form state so Save writes the same value and attestation never trips.
               const norm = d ?? ''
               attestation.resetTo(norm)
               const sentBidId = editingBid?.id ?? null
+              // Replace only the persisted date baseline. Preserve the user's other form drafts.
+              setEditingBid((current) => current && current.id === sentBidId ? { ...current, bid_date_sent: d } : current)
+              if (readback) {
+                void loadBids()
+                return
+              }
               void loadBids().then(() => { if (sentBidId && norm) void offerRobotEnvelope(sentBidId) })
             }}
             pendingAttestationForDate={attestation.pendingForDate}
