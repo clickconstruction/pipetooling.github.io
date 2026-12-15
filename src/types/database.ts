@@ -22391,6 +22391,62 @@ export type Database = {
           },
         ]
       }
+      job_bill_consolidations: {
+        Row: {
+          created_at: string
+          created_by: string
+          job_id: string
+          plan: NonNullable<Json>
+          plan_hash: string
+          replacement: string
+          settled_at: string | null
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          job_id: string
+          plan: NonNullable<Json>
+          plan_hash: string
+          replacement: string
+          settled_at?: string | null
+          state?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          job_id?: string
+          plan?: NonNullable<Json>
+          plan_hash?: string
+          replacement?: string
+          settled_at?: string | null
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_bill_consolidations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_bill_consolidations_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_bill_consolidations_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_book_entries: {
         Row: {
           created_at: string | null
@@ -50704,6 +50760,16 @@ export type Database = {
           p_version_name: string
         }
         Returns: number
+      }
+      advance_job_bill_consolidation: {
+        Args: {
+          p_cents: number
+          p_customer: string
+          p_mode: string
+          p_replacement: string
+          p_settle: boolean
+        }
+        Returns: string
       }
       amend_stage_checklist_record: {
         Args: { p_record_id: string; p_why: string }
