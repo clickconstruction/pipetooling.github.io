@@ -29,7 +29,7 @@ Or press {{button:outline|Bill day · 3 of 7}} on a building job's card. The lin
 
 - **The bar** shows the trades' draws by where they stand. A draw that is in counts at what it asked. A draw not in counts at what the schedule says it comes to by bill day.
 - **To the owner** on the right is what we bill the owner, as it stands. Before bill day it comes from the forecast. On the day it comes from the draft.
-- **The dates** under the bar run from the cut-off to the day the owner pays, with today among them. The dates are evenly spaced, so read the order.
+- **The dates** under the bar run from the cut-off to the day the owner pays, with today among them. The dates are evenly spaced, so read the order. On a phone, read each date below its label.
 - **The ring** counts the gates that are clear, out of seven. **Today** lists the first three still open, each with its own buttons.
 
 Press **The dates in full** for each date with what happens on it. Press **the gates** under the ring for all seven.
