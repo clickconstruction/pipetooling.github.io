@@ -121,6 +121,21 @@ function foldRows(rows: ReadonlyArray<LienNextUpRow>, bin: LienRowBin, rules: Re
 }
 
 /**
+ * On phone To do only the ready-to-file stack folds. Pass just those rows through the desktop rule so unrelated
+ * bins keep their order. Keep the originals for the phone's job screens, paper doors and individual actions.
+ */
+export function phoneReadyAffidavits(rows: ReadonlyArray<LienNextUpRow>, binFor: (row: LienNextUpRow) => LienRowBin | null, folds: ReadonlyArray<LienBinFoldRule> = []) {
+  const rule = folds.find(f => f.bin === 'affidavit:ready' && f.action === 'file_affidavit')
+  if (!rule) return null
+  const members = rows.filter(r => r.kind === 'affidavit' && r.action === rule.action && r.button && r.jobId && !r.jobs && binFor(r)?.key === rule.bin)
+  if (members.length < 2) return null
+  const stack = foldLienRows(members, binFor, [rule]).find(isLienFoldRow)
+  if (!stack) return null
+  const taken = new Set(members)
+  return { stack, members, rows: rows.flatMap(r => r === members[0] ? [stack] : taken.has(r) ? [] : [r]) }
+}
+
+/**
  * The rows with the desk's folds applied (punch list #460, step D), for a list that is not grouped by bin: papers
  * that share one act in one bin are still one row with one press, so twelve affidavits ready to file read as one
  * under *Print and mail*. A row with no bin is passed through. The order is the bins', then the rows with none.

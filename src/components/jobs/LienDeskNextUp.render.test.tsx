@@ -866,18 +866,18 @@ describe('LienDeskNextUp · the list by what you do, with the desk’s folds (pu
     const remind = { button: 'Remind Malachi of 1 paper', dead: false, onPress: vi.fn() }
     draw({ isMobile: true, remind })
     const sections = [...document.querySelectorAll('[data-lien-next-up-section]')] as HTMLElement[]
-    // A phone has no folds, so the three affidavits are three rows. Each head says its name and its rows, its soonest day and the money. One line under it says what it holds.
+    // Only the three ready affidavits fold. Each head says its name and its rows, its soonest day and the money. One line under it says what it holds.
     expect(sections.map((s) => [s.getAttribute('data-lien-next-up-section'), s.querySelector('h3')!.textContent, s.querySelector('[data-lien-next-up-section-sub]')!.textContent, [...s.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))])).toEqual([
-      ['print', 'Print and mail · 3first day Fri Oct 9$20,700', 'Each stack has its own press.', ['affidavit:j3', 'affidavit:j4', 'affidavit:j5']],
+      ['print', 'Print and mail · 1first day Fri Oct 9$20,700', 'Each stack has its own press.', ['fold:affidavit:ready:file_affidavit']],
       ['send', 'Send to Malachi for approval · 2first day Fri Oct 9$1,600', 'Drafted and not yet seen by Malachi.', ['notice:j1', 'notice:j6']],
       ['waiting', 'Waiting on someone else · 1first day Fri Oct 9$1,200', 'Nothing for you to do. Here so nothing is out of sight.', ['notice:j2']],
     ])
     // No head says one day for all its rows, so every row says its own.
     expect(document.querySelector('[data-lien-next-up-row="notice:j1"] [data-lien-next-up-sub]')!.textContent).toContain('Oct 9')
     // The rows keep the phone's two columns, and the reminder's press is under Waiting on someone else.
-    expect(document.querySelector('[data-lien-next-up-row="affidavit:j3"]')!.getAttribute('data-layout')).toBe('columns')
+    expect(document.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"]')!.getAttribute('data-layout')).toBe('columns')
     expect(sections[2]!.querySelector('[data-lien-next-up-remind]')!.textContent).toBe('Remind Malachi of 1 paper')
-    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(6)
+    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(4)
   })
 
   it('every head is one size with no capitals, and says the paper its rows are of (punch list #460, step B)', () => {
@@ -907,8 +907,40 @@ describe('LienDeskNextUp · the list by what you do, with the desk’s folds (pu
     expect(document.querySelector('[data-lien-next-up-row="affidavit:j3"] [data-lien-next-up-stage]')!.textContent).toBe('Ready to file')
   })
 
-  it('a phone folds nothing, and a desk that hands over no bins folds nothing', () => {
-    const phone = draw({ isMobile: true })
+  it('expands the phone stack to the original job screens, paper doors and actions, then collapses it', () => {
+    const onOpenRow = vi.fn()
+    const onOpenPaper = vi.fn()
+    const onAct = vi.fn()
+    const three = rows.slice(0, 3)
+    draw({ isMobile: true, rows: three, onOpenRow, onOpenPaper, onAct })
+    const toggle = screen.getByRole('button', { name: /3 affidavits approved and ready to file/, expanded: false })
+    expect(toggle.textContent).toContain('$20,700')
+    expect(screen.queryByRole('group')).toBeNull()
+    fireEvent.click(toggle)
+    const group = screen.getByRole('group', { name: /3 affidavits/ })
+    expect(toggle.getAttribute('aria-controls')).toBe(group.id)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    three.forEach((r, i) => {
+      fireEvent.click(within(group).getByRole('button', { name: r.title + ': where it stands' }))
+      fireEvent.click(within(group).getByTestId('lien-next-up-paper-' + r.jobId + '-affidavit'))
+      fireEvent.click(within(group).getAllByRole('button', { name: 'File the affidavit' })[i]!)
+      for (const handler of [onOpenRow, onOpenPaper, onAct]) expect(handler.mock.calls[i]?.[0]).toBe(r)
+    })
+    fireEvent.click(toggle)
+    expect(screen.queryByRole('group')).toBeNull()
+    expect(onOpenRow).toHaveBeenCalledTimes(3)
+    expect(onAct).toHaveBeenCalledTimes(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Print 3 for notarization ›' }))
+    expect(onAct.mock.calls[3]?.[0].target).toEqual({ open: 'affidavit_pile', pile: 'ready' })
+  })
+
+  it('keeps matching phone jobs visible during a search', () => {
+    draw({ isMobile: true, foldsOpen: true })
+    expect(within(screen.getByRole('group', { name: /3 affidavits/ })).getAllByText('File the affidavit')).toHaveLength(3)
+  })
+
+  it('a phone on Date and a desk without bins leave jobs separate', () => {
+    const phone = draw({ isMobile: true, byDate: true })
     expect(document.querySelectorAll('[data-lien-next-up-row^="affidavit:"]')).toHaveLength(3)
     phone.unmount()
     draw({ byBin: null })

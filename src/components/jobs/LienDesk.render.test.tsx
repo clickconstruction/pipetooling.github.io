@@ -3407,6 +3407,32 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     expect(submitManyMock.mock.calls[0]![0].map((p) => p.jobId)).toEqual(['j651'])
   })
 
+  it.each([3, 2])('phone To do opens the %i eligible jobs in one stack and leaves any earlier form separate', async count => {
+    const before = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 640px'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
+    try {
+      openPrintMock.mockClear()
+      const ids = ['j650', 'j651', 'j652']
+      const d = three(ids.map((job_id, i) => ({
+        ...draft(i < count ? { notice: {}, affidavitForm: 'short' } : { notice: {} }), id: 'paper-' + job_id, job_id,
+      }) as LienDeskItemRow))
+      for (const e of d.affidavits.entries) Object.assign(e, { deadline: '2026-09-16', daysLeft: 2, severity: 'red' })
+      const onOpenRow = vi.fn()
+      renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="next" onOpenRow={onOpenRow} />)
+      await settle()
+      const print = document.querySelector('[data-lien-next-up-section="print"]') as HTMLElement
+      expect(print.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(1 + ids.length - count)
+      if (count === 2) expect(print.querySelector('[data-lien-next-up-row="affidavit:j652"]')).toBeTruthy()
+      fireEvent.click(within(print).getByRole('button', { name: new RegExp(count + ' affidavits approved and ready to file') }))
+      const stack = within(print).getByRole('group', { name: /affidavits approved and ready to file/ })
+      for (const id of ids.slice(0, count)) fireEvent.click(stack.querySelector('[data-lien-next-up-open="affidavit:' + id + '"]')!)
+      expect(onOpenRow.mock.calls).toEqual(ids.slice(0, count).map(id => ['affidavit:' + id]))
+      expect(openPrintMock).not.toHaveBeenCalled()
+    } finally {
+      window.matchMedia = before
+    }
+  })
+
   it('To do’s door to the batch print reads as the button it leads to, and lands on the list where that button stands (v2.7398)', async () => {
     openPrintMock.mockClear()
     const ready = (id: string, job_id: string) => ({ ...draft({ notice: {}, affidavitForm: 'short' }), id, job_id }) as LienDeskItemRow

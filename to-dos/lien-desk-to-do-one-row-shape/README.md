@@ -16,7 +16,7 @@ summary: >
   a computer and a phone both read To do by what you do, the tab counts only the rows with a
   press, and the kernels that sort the list both ways and write each row's sentence are built.
   The rest is in Left to do, and no call is open.
-next: What is left is named after step 6 of Left to do: the rows at risk are not lifted to a section's top, and a phone has no folds. Each is a build, not a look. The clean-up is done (v2.9437), and the look at Date with the rows on top passed on 2026-12-07.
+next: What is left is named after step 6 of Left to do: the rows at risk are not lifted to a section's top, and the phone heads keep their own look. The ready affidavit fold is in v2.9790. The clean-up is done (v2.9437), and the look at Date with the rows on top passed on 2026-12-07.
 size: L as a train of twelve (S · S · M · M · S · S · M · S · M · S · M · S); left: the leftovers of steps D and E under Left to do
 blocker: Nothing. Every call is answered.
 ver: v2.9090 · 9091 · 9093 · 9094 · 9104 · 9114 · 9120 · 9131 · 9134 · 9137 · 9168 · 9335 · 9337 · 9343 · 9346 · 9394 · 9437
@@ -97,7 +97,7 @@ In this order. Every call each one leans on is answered.
 5. **Start here (M). Built above To do, v2.9343.** The band above either view. It holds the rows this login can move whose last day is today or has passed, lifted into the band and not drawn again below. With none there is no band. Its kernel is `lienStartHere` in `lienNextUpViews.ts`. Date's rows take the same band (v2.9337): its days are grouped from the kernel's `rest`.
 6. **Take out what is left (S). Built: the dots in v2.9346, the rest in v2.9437.** The dots on a row, which a phone's sentence rows left off in v2.9335 and a computer's in v2.9346. Taken out in v2.9437 as one mechanical PR: the grouping by bin and the older grouping by day that sat in `LienDeskNextUp.tsx` behind `byAct` being off, with their kernels and tests, a phone's grouping by the day (`lienPhoneGroups`), the unused styles, and the docs' map's line. The list is by what you do unless Date asks for the day, and `byAct` is gone. **The three colours of counts stay** (picked 2026-12-05 under the owner's rule to choose where sure): they are the pinned bar's parts and each is a press to a Board tile, so each is a door.
 
-Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top. Also left from step E: a phone has no folds, so three affidavits ready to file are three rows, and its head keeps its own look. Also left, from finding 848: a retainage tab in the Lien window, told under the calls below.
+Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top. Step E in v2.9790 groups the office's ready affidavits on phone To do. Expand the row to choose a job. Other rows and the phone headings keep their own look. Also left, from finding 848: a retainage tab in the Lien window, told under the calls below.
 
 Mended on this ground in run 24: a *Lien in place* chip and a *Release of a lien* chip are plain tags, since v2.9394 (finding 904). The chip was a door that opened a monthly notice for a lien already filed. `lienRowHasPaper` now names the kinds with a paper, notice and affidavit, and the chip, the paper window's rows and a phone's job screen read that one rule. Run 24's phone walk read **By date** as the sample leader on v2.9393: Start here on top, then the days, and every row met has one press.
 
