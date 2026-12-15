@@ -130,25 +130,98 @@ it('replaces a success on opposite denial and gives a later success its own two 
   expect(fresh.queryByText('Copied the link')).toBeNull()
 })
 
-it('ignores a late success after a denial and a late failure after a new link', async () => {
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: Error) => void
+  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no })
+  return { promise, resolve, reject }
+}
+
+it.each([
+  ['Copy the link', url, 'Copied the link', 'Copy message with link', message],
+  ['Copy message with link', message, 'Copied message with link', 'Copy the link', url],
+])('finishes %s before allowing a different write or a replacement link', async (first, text, success, other, nextText) => {
   const { mint } = draw()
   const fresh = await makeLink()
-  let resolve!: () => void
-  let reject!: () => void
-  setClipboard(vi.fn()
-    .mockReturnValueOnce(new Promise<void>((done) => { resolve = done }))
-    .mockRejectedValueOnce(new Error('denied'))
-    .mockReturnValueOnce(new Promise<void>((_, fail) => { reject = fail })))
-  await press('Copy the link')
+  const delay = deferred<void>()
+  let buffer = 'Previous text'
+  const write = vi.fn(async (value: string) => {
+    await delay.promise
+    buffer = value
+  })
+  setClipboard(write)
+  await press(first)
+  await press(other)
+  await press(first)
+  for (const button of screen.getAllByRole('button', { name: 'Make a link' })) fireEvent.click(button)
+  await press('Read again')
+  expect(write).toHaveBeenCalledTimes(1)
+  expect(mint).toHaveBeenCalledTimes(1)
+  expect(buffer).toBe('Previous text')
+  expect(fresh.getByRole('status').textContent).toBe('Copying…')
+  await act(async () => { delay.resolve() })
+  expect(buffer).toBe(text)
+  expect(fresh.getByRole('status').textContent).toBe(success)
+  expect(write).toHaveBeenCalledTimes(1)
+  await press(other)
+  expect(write).toHaveBeenCalledTimes(2)
+  expect(buffer).toBe(nextText)
+})
+
+it('keeps a delayed denial available for manual copying until an explicit retry', async () => {
+  const delay = deferred<void>()
+  const write = vi.fn().mockReturnValueOnce(delay.promise).mockResolvedValue(undefined)
+  setClipboard(write)
+  draw()
+  const fresh = await makeLink()
   await press('Copy message with link')
-  await act(async () => { resolve() })
-  expect(fresh.queryByText('Copied the link')).toBeNull()
+  await press('Copy the link')
+  await act(async () => { delay.reject(new Error('denied')) })
+  expect(write).toHaveBeenCalledTimes(1)
+  expect(fresh.queryByRole('status')).toBeNull()
   expect((fresh.getByRole('textbox') as HTMLTextAreaElement).value).toBe(message)
   await press('Copy the link')
+  expect(write).toHaveBeenLastCalledWith(url)
   expect(fresh.queryByRole('textbox')).toBeNull()
-  mint.mockResolvedValueOnce({ ok: true, value: { code: 'n7m2p9xq4d', lookId: 'look-2' } })
-  const next = await makeLink()
-  await act(async () => { reject() })
-  expect(next.queryByRole('textbox')).toBeNull()
-  expect(screen.queryByRole('alert')).toBeNull()
+  expect(fresh.getByRole('status').textContent).toBe('Copied the link')
+})
+
+it.each([true, false])('blocks old copies while making a replacement link (success %s)', async (ok) => {
+  const { mint } = draw()
+  const write = vi.fn().mockResolvedValue(undefined)
+  setClipboard(write)
+  await makeLink()
+  await press('Copy the link')
+  const next = deferred<Awaited<ReturnType<FirstLookDeskIo['mint']>>>()
+  mint.mockReturnValueOnce(next.promise)
+  await makeLink()
+  await press('Copy the link')
+  await press('Copy message with link')
+  expect(write).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText('Copied the link')).toBeNull()
+  const nextCode = 'n7m2p9xq4d'
+  await act(async () => {
+    next.resolve(ok
+      ? { ok: true, value: { code: nextCode, lookId: 'look-2' } }
+      : { ok: false, error: { message: 'Try later', status: 503 } })
+  })
+  expect(write).toHaveBeenCalledTimes(1)
+  if (ok) expect(screen.queryByText('Copied the link')).toBeNull()
+  await press('Copy message with link')
+  expect(write).toHaveBeenLastCalledWith(ok ? message.replace(code, nextCode) : message)
+  if (!ok) expect(screen.getByText('Try later')).toBeTruthy()
+})
+
+it('guards both entry points even before the pending state renders', async () => {
+  const { mint } = draw()
+  const fresh = await makeLink()
+  const write = vi.fn().mockImplementationOnce(async () => {
+    fireEvent.click(fresh.getByRole('button', { name: 'Copy the link' }))
+    for (const button of screen.getAllByRole('button', { name: 'Make a link' })) fireEvent.click(button)
+  })
+  setClipboard(write)
+  await press('Copy message with link')
+  expect(write).toHaveBeenCalledTimes(1)
+  expect(mint).toHaveBeenCalledTimes(1)
+  expect(fresh.getByRole('status').textContent).toBe('Copied message with link')
 })

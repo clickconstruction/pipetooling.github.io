@@ -26,6 +26,8 @@ You can type it too. `/show`, `/photo` and `/video` open the same ask.
 
 The owner and developers can make a link on **First looks**. Choose {{button:outline|Copy message with link}} for the full request or {{button:outline|Copy the link}} for the URL alone. This page sends nothing.
 
+Wait for **Copying…** to finish before copying again or making another link. While the page makes a new link, both copy buttons pause. Press the button you want once the new link appears.
+
 If the browser blocks copying, select the text in the box under the buttons. Copy it by hand or try the button again. Check what you paste before sending.
 
 A test link stays unassigned even if you paste it into a thread. For a customer request, open the person's thread in [Messages](/messages). Choose **Text** and press {{button:outline|Ask for photos}}.

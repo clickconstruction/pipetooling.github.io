@@ -62,50 +62,75 @@ function FileTile({ file }: { file: FirstLookDeskFile }) {
 type CopyKind = 'link' | 'message'
 type CopyResult = { kind: CopyKind; ok: true } | { kind: CopyKind; ok: false; text: string }
 
+/** One page owns both operations. Guard synchronously, before React paints the disabled controls. */
+function useLinkAction() {
+  const locked = useRef(false)
+  const [pending, setPending] = useState<'copy' | 'mint' | null>(null)
+
+  async function run(action: 'copy' | 'mint', work: () => Promise<void>) {
+    if (locked.current || pending) return
+    locked.current = true
+    setPending(action)
+    try {
+      await work()
+    } finally {
+      locked.current = false
+      setPending(null)
+    }
+  }
+
+  return { pending, run }
+}
+
 /** Keyed by the new link. A desk refresh must not dismiss text the user is copying by hand. */
-function CopyChoices({ url, me }: { url: string; me: string }) {
+function CopyChoices({ url, me, action }: { url: string; me: string; action: ReturnType<typeof useLinkAction> }) {
   const [result, setResult] = useState<CopyResult | null>(null)
-  const attempt = useRef(0)
   const feedback = useRef<HTMLDivElement>(null)
 
-  async function copy(kind: CopyKind) {
-    const current = ++attempt.current
+  const copy = (kind: CopyKind) => action.run('copy', async () => {
     setResult(null)
     const text = kind === 'link' ? url : firstLookAskLine({ customerFirst: null, me, url })
     try {
       await navigator.clipboard.writeText(text)
-      if (current === attempt.current) setResult({ kind, ok: true })
+      setResult({ kind, ok: true })
     } catch {
-      if (current === attempt.current) setResult({ kind, ok: false, text })
+      setResult({ kind, ok: false, text })
     }
-  }
+  })
 
   useEffect(() => {
-    if (!result) return
     feedback.current?.scrollIntoView({ block: 'nearest' })
-    if (!result.ok) return
+  }, [action.pending, result])
+
+  useEffect(() => {
+    if (!result?.ok) return
     const timer = window.setTimeout(() => setResult((shown) => shown === result ? null : shown), 2000)
     return () => window.clearTimeout(timer)
   }, [result])
 
+  // Keep keyboard focus on the pressed button while the browser decides.
+  const buttonStyle = action.pending ? { ...pressStyle, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' } : pressStyle
+  const shown = action.pending ?? result
   return (
     <>
-      <button type="button" style={pressStyle} onClick={() => void copy('link')}>Copy the link</button>
-      <button type="button" style={pressStyle} onClick={() => void copy('message')}>Copy message with link</button>
-      {result && (
+      <button type="button" style={buttonStyle} aria-disabled={!!action.pending} onClick={() => void copy('link')}>Copy the link</button>
+      <button type="button" style={buttonStyle} aria-disabled={!!action.pending} onClick={() => void copy('message')}>Copy message with link</button>
+      {shown && shown !== 'mint' && (
         <div ref={feedback} style={{ flexBasis: '100%', minWidth: 0, scrollMarginBlock: 12 }}>
-          {result.ok ? (
-            <div role="status">{result.kind === 'link' ? 'Copied the link' : 'Copied message with link'}</div>
+          {shown === 'copy' ? (
+            <div role="status">Copying…</div>
+          ) : shown.ok ? (
+            <div role="status">{shown.kind === 'link' ? 'Copied the link' : 'Copied message with link'}</div>
           ) : (
             <>
               <div role="alert" style={{ color: 'var(--text-red-700)' }}>
-                {result.kind === 'link' ? 'Link not copied.' : 'Message not copied.'} Select the text below and copy it by hand.
+                {shown.kind === 'link' ? 'Link not copied.' : 'Message not copied.'} Select the text below and copy it by hand.
               </div>
               <textarea
                 readOnly
-                aria-label={result.kind === 'link' ? 'Link to copy manually' : 'Message with link to copy manually'}
-                value={result.text}
-                rows={result.kind === 'link' ? 2 : 7}
+                aria-label={shown.kind === 'link' ? 'Link to copy manually' : 'Message with link to copy manually'}
+                value={shown.text}
+                rows={shown.kind === 'link' ? 2 : 7}
                 onFocus={({ currentTarget }) => {
                   // WebKit can reset a selection made during the focus event.
                   window.requestAnimationFrame(() => {
@@ -132,6 +157,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
   const [error, setError] = useState<string | null>(null)
   const [label, setLabel] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const linkAction = useLinkAction()
   const [fresh, setFresh] = useState<Fresh | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const lookedRef = useRef<Set<string>>(new Set())
@@ -174,10 +200,8 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
   const linkOf = (code: string): string => `${origin}${showUsPath(code)}`
   const me = profileName ?? ''
 
-  const mint = async () => {
-    setBusy('mint')
+  const mint = () => linkAction.run('mint', async () => {
     const answer = await io.mint({ contactId, label: label.trim() })
-    setBusy(null)
     if (!answer.ok) {
       setError(answer.error.message)
       return
@@ -186,7 +210,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
     setFresh({ code: answer.value.code, lookId: answer.value.lookId, label: label.trim() })
     setLabel('')
     void load()
-  }
+  })
 
   const act = async (key: string, run: () => Promise<{ ok: true } | { ok: false; error: { message: string } }>) => {
     setBusy(key)
@@ -198,7 +222,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
     void load()
   }
 
-  const makeDead = busy === 'mint'
+  const makeDead = linkAction.pending !== null
 
   return (
     <div style={{ maxWidth: 980, margin: '0 auto', padding: '16px 16px 60px' }}>
@@ -229,7 +253,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
             onClick={() => void mint()}
             style={{ ...pressStyle, border: 'none', background: makeDead ? DEAD_PRESS_FILL : '#2563eb', color: makeDead ? DEAD_PRESS_TEXT : 'white', cursor: makeDead ? 'default' : 'pointer' }}
           >
-            {makeDead ? 'Making the link…' : 'Make a link'}
+            {linkAction.pending === 'mint' ? 'Making the link…' : 'Make a link'}
           </button>
         </div>
         {contactId ? <p style={{ ...muted, margin: '8px 0 0' }}>Tied to the person whose thread you came from. When their files are sent, a line lands on that thread.</p> : <p style={{ ...muted, margin: '8px 0 0' }}>Tied to nobody. Good for trying it on your own phone.</p>}
@@ -245,7 +269,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
               <div style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 14, overflowWrap: 'anywhere', color: 'var(--text-strong)' }}>{linkOf(fresh.code)}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                <CopyChoices key={fresh.code} url={linkOf(fresh.code)} me={me} />
+                <CopyChoices key={fresh.code} url={linkOf(fresh.code)} me={me} action={linkAction} />
                 <a href={showUsPath(fresh.code)} target="_blank" rel="noreferrer" style={{ ...pressStyle, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
                   Open the page ↗
                 </a>
@@ -278,7 +302,11 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
         )
       ) : looks.length === 0 ? (
         <div style={cardStyle}>
-          <EmptyState main="A look shows here once it has a link." next={{ label: 'Make a link', onPress: () => void mint() }} tail="makes the first." />
+          <EmptyState
+            main="A look shows here once it has a link."
+            next={makeDead ? undefined : { label: 'Make a link', onPress: () => void mint() }}
+            tail={makeDead ? undefined : 'makes the first.'}
+          />
         </div>
       ) : (
         looks.map((look) => {
