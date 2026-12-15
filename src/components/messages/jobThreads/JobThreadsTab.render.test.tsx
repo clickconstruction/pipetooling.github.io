@@ -5,9 +5,11 @@
  * beside a row makes the job quiet and keeps it on the device, By crew draws a job under each person on it, the
  * search narrows the rows drawn, and a read that fails offers Retry.
  */
+import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
+import { useJobThreadsCount } from '../../../hooks/useJobThreadsCount'
 import JobThreadsTab from './JobThreadsTab'
 import { renderWithProviders, settle } from '../../../test/renderSmokeMocks'
 import { JOB_THREADS_COPY, NOBODY_TITLE, jobThreadsQuietKey, type JobThreadsSort } from '../../../lib/messages/jobThreads'
@@ -15,6 +17,8 @@ import type { JobThreadsIo, JobThreadsRead } from '../../../lib/messages/jobThre
 import { jobUpdatesLookKey } from '../../../lib/phoneLayout/jobUpdatesNewest'
 import { OFFLINE_READ_MESSAGE } from '../../../lib/offlineRecoveryState'
 
+const modal = vi.hoisted(() => ({ openJobDetail: vi.fn<(args: { onClosed: () => void }) => void>() }))
+vi.mock('../../../contexts/JobDetailModalContext', () => ({ useJobDetailModal: () => modal }))
 vi.mock('../../../lib/supabase', () => ({ supabase: { from: () => ({}) } }))
 // The Retry panel reads the person for its telemetry.
 vi.mock('../../../hooks/useAuth', async () => {
@@ -172,5 +176,157 @@ describe('JobThreadsTab', () => {
     fail = false
     fireEvent.click(screen.getByRole('button', { name: /retry/i }))
     await waitFor(() => expect(screen.getByTestId('job-thread-job-a')).toBeTruthy())
+  })
+})
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes
+    reject = no
+  })
+  return { promise, resolve, reject }
+}
+
+const TOMORROW = '2026-12-10'
+function nextDayRead() {
+  const read = theRead()
+  read.mine = { notes: [note('job-b', TOMORROW)], blockJobIds: ['job-b'], labels: {} }
+  return read
+}
+
+function tab(io: JobThreadsIo, todayYmd: string, onCount: (n: number) => void) {
+  return <JobThreadsTab userId="u-me" sort="mine" onSort={() => {}} io={io} storage={null} todayYmd={todayYmd} onCount={onCount} />
+}
+
+describe('Job threads refresh order', () => {
+  for (const reused of [false, true]) {
+    it(`reports one again after a profile change, even with ${reused ? 'the same result object' : 'a different unread job'}`, async () => {
+      const first = theRead()
+      first.mine.blockJobIds.push('job-c')
+      const next = reused ? first : theRead()
+      if (!reused) next.mine.notes = [note('job-b', TODAY)]
+      const background = deferred<JobThreadsRead['mine']>()
+      const io: JobThreadsIo = {
+        load: vi.fn<JobThreadsIo['load']>().mockResolvedValueOnce(first).mockResolvedValueOnce(next),
+        loadMine: vi.fn<JobThreadsIo['loadMine']>().mockResolvedValueOnce(first.mine).mockReturnValueOnce(background.promise),
+      }
+      const storage = memoryStorage()
+      function MessagesFixture({ name }: { name: string }) {
+        const shared = { userId: 'u-me', userName: name, todayYmd: TODAY, io, storage }
+        const [count, onCount] = useJobThreadsCount({ ...shared, enabled: true })
+        return <>
+          <output data-testid="badge">{count}</output>
+          <JobThreadsTab {...shared} sort="mine" onSort={() => {}} onCount={onCount} />
+        </>
+      }
+      const view = renderWithProviders(<MessagesFixture name="Rosa" />)
+      await settle()
+      expect(screen.getByTestId('job-thread-new-job-a')).toBeTruthy()
+      view.rerender(<MessagesFixture name="Rosa Office" />)
+      // Open a job with no unread note, so the click does not change the count.
+      fireEvent.click(screen.getByTestId('job-thread-job-c'))
+      act(() => modal.openJobDetail.mock.lastCall![0].onClosed())
+      await settle()
+      expect(screen.getByTestId(reused ? 'job-thread-new-job-a' : 'job-thread-new-job-b')).toBeTruthy()
+      expect(screen.getByTestId('badge').textContent).toBe('1')
+      await act(async () => background.resolve({ ...first.mine, notes: ['job-a', 'job-b', 'job-d'].map(id => note(id, TODAY)) }))
+      expect(screen.getByTestId('badge').textContent).toBe('1')
+      expect(io.load).toHaveBeenCalledTimes(2)
+      expect(io.loadMine).toHaveBeenCalledTimes(2)
+    })
+  }
+
+  for (const late of ['success', 'failure']) {
+    it(`keeps the new day's list and count after yesterday's late ${late}`, async () => {
+      const old = deferred<JobThreadsRead>()
+      const io = ioOf(({ todayYmd }) => todayYmd === TODAY ? old.promise : Promise.resolve(nextDayRead()))
+      const count = vi.fn()
+      const view = renderWithProviders(tab(io, TODAY, count))
+      view.rerender(tab(io, TOMORROW, count))
+      await settle()
+      expect(screen.getByTestId('job-thread-new-job-b')).toBeTruthy()
+      await act(async () => {
+        if (late === 'failure') old.reject(new TypeError('Failed to fetch'))
+        else old.resolve(theRead())
+      })
+      expect(screen.getByTestId('job-thread-new-job-b')).toBeTruthy()
+      expect(screen.queryByTestId('job-thread-job-a')).toBeNull()
+      expect(screen.queryByRole('button', { name: /retry/i })).toBeNull()
+      expect(count.mock.calls).toEqual([[1]])
+    })
+  }
+
+  it('keeps the latest load busy during Strict Mode replay and allows a real retry', async () => {
+    const old = deferred<JobThreadsRead>()
+    const current = deferred<JobThreadsRead>()
+    const load = vi.fn<JobThreadsIo['load']>().mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise).mockResolvedValueOnce(theRead())
+    const count = vi.fn()
+    renderWithProviders(<StrictMode>{tab(ioOf(load), TODAY, count)}</StrictMode>)
+    expect(load).toHaveBeenCalledTimes(2)
+    await act(async () => old.reject(new TypeError('Failed to fetch')))
+    expect(screen.getByText(JOB_THREADS_COPY.loading)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull()
+    await act(async () => current.reject(new TypeError('Failed to fetch')))
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }))
+    await settle()
+    expect(screen.getByTestId('job-thread-new-job-a')).toBeTruthy()
+    expect(count.mock.calls).toEqual([[1]])
+    expect(load).toHaveBeenCalledTimes(3)
+  })
+
+  it('keeps the newest of two refreshes on the same day', async () => {
+    const old = deferred<JobThreadsRead>()
+    const next = theRead()
+    next.mine.notes = [note('job-b', TODAY)]
+    const load = vi.fn<JobThreadsIo['load']>().mockResolvedValueOnce(theRead()).mockReturnValueOnce(old.promise).mockResolvedValueOnce(next)
+    const count = vi.fn()
+    renderWithProviders(tab(ioOf(load), TODAY, count))
+    await settle()
+    fireEvent.click(screen.getByTestId('job-thread-job-a'))
+    const close = modal.openJobDetail.mock.lastCall![0].onClosed
+    act(() => {
+      close()
+      close()
+    })
+    await settle()
+    expect(load).toHaveBeenCalledTimes(3)
+    expect(screen.getByTestId('job-thread-new-job-b')).toBeTruthy()
+    await act(async () => old.resolve(theRead()))
+    expect(screen.getByTestId('job-thread-new-job-b')).toBeTruthy()
+    expect(count).toHaveBeenLastCalledWith(1)
+  })
+
+  it('ignores a job window closing after the day changes', async () => {
+    const load = vi.fn<JobThreadsIo['load']>(async ({ todayYmd }) => todayYmd === TODAY ? theRead() : nextDayRead())
+    const io = ioOf(load)
+    const count = vi.fn()
+    const view = renderWithProviders(tab(io, TODAY, count))
+    await settle()
+    fireEvent.click(screen.getByTestId('job-thread-job-a'))
+    const oldClose = modal.openJobDetail.mock.lastCall![0].onClosed
+    view.rerender(tab(io, TOMORROW, count))
+    await settle()
+    await act(async () => oldClose())
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId('job-thread-new-job-b')).toBeTruthy()
+  })
+
+  it('ignores pending results and job windows closing after unmount', async () => {
+    const pending = deferred<JobThreadsRead>()
+    const load = vi.fn<JobThreadsIo['load']>().mockResolvedValueOnce(theRead()).mockReturnValue(pending.promise)
+    const count = vi.fn()
+    const view = renderWithProviders(tab(ioOf(load), TODAY, count))
+    await settle()
+    fireEvent.click(screen.getByTestId('job-thread-job-b'))
+    const close = modal.openJobDetail.mock.lastCall![0].onClosed
+    act(() => close())
+    expect(load).toHaveBeenCalledTimes(2)
+    view.unmount()
+    close()
+    await act(async () => pending.resolve(theRead()))
+    expect(load).toHaveBeenCalledTimes(2)
+    expect(count.mock.calls).toEqual([[1]])
   })
 })

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { newestAsk } from '../../../lib/newestAsk'
 import { useJobDetailModal } from '../../../contexts/JobDetailModalContext'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../../lib/offlineRecoveryState'
 import { readJobUpdatesLook, writeJobUpdatesLook } from '../../../lib/phoneLayout/jobUpdatesNewest'
@@ -182,22 +183,34 @@ export default function JobThreadsTab({ userId, userName = null, sort, onSort, o
   /** Goes up on a press, so the rows read the looks again. */
   const [lookRev, setLookRev] = useState(0)
 
-  const load = useCallback(async () => {
+  const asks = useRef(newestAsk()).current
+  const activeLoad = useRef<(() => Promise<void>) | null>(null)
+  const load = useCallback(async function loadThreads() {
+    // A job window can close after this tab unmounts or moves to another day.
+    if (activeLoad.current !== loadThreads) return
+    const stillNewest = asks.next()
     setBusy(true)
     try {
       const next = await io.load({ userId, todayYmd: today })
-      setRead(next)
+      if (!stillNewest()) return
+      // Each accepted refresh must report a count, even when the IO reuses its result.
+      setRead({ ...next })
       setError(null)
     } catch (e) {
-      setError(recoveryFailureFromError(e, JOB_THREADS_COPY.loadFailed))
+      if (stillNewest()) setError(recoveryFailureFromError(e, JOB_THREADS_COPY.loadFailed))
     } finally {
-      setBusy(false)
+      if (stillNewest()) setBusy(false)
     }
-  }, [io, userId, today])
+  }, [asks, io, userId, today])
 
   useEffect(() => {
+    activeLoad.current = load
     void load()
-  }, [load])
+    return () => {
+      activeLoad.current = null
+      asks.next()
+    }
+  }, [asks, load])
 
   const lists = useMemo(() => {
     if (!read) return null
@@ -216,7 +229,7 @@ export default function JobThreadsTab({ userId, userName = null, sort, onSort, o
   const tabCount = lists ? jobThreadsTabCount(lists.mine) : null
   useEffect(() => {
     if (tabCount !== null) onCount?.(tabCount)
-  }, [tabCount, onCount])
+  }, [read, tabCount, onCount])
 
   const open = useCallback(
     (row: JobThreadRow) => {
