@@ -16,6 +16,7 @@ import { useAuth } from '../hooks/useAuth'
 import { pageGate } from '../lib/roleGate'
 import { EmptyState } from '../components/EmptyState'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
+import { formatErrorMessage } from '../utils/errorHandling'
 import { formatDenverDateTimeShort } from '../utils/dateUtils'
 import {
   canOpenFirstLooks,
@@ -64,6 +65,7 @@ type CopyResult = { kind: CopyKind; ok: true } | { kind: CopyKind; ok: false; te
 
 /** One page owns both operations. Guard synchronously, before React paints the disabled controls. */
 function useLinkAction() {
+  const [result, setResult] = useState<CopyResult | null>(null)
   const locked = useRef(false)
   const [pending, setPending] = useState<'copy' | 'mint' | null>(null)
 
@@ -79,12 +81,13 @@ function useLinkAction() {
     }
   }
 
-  return { pending, run }
+  return { pending, run, result, setResult }
 }
 
 /** Keyed by the new link. A desk refresh must not dismiss text the user is copying by hand. */
 function CopyChoices({ url, me, action }: { url: string; me: string; action: ReturnType<typeof useLinkAction> }) {
-  const [result, setResult] = useState<CopyResult | null>(null)
+  const { result, setResult } = action
+  const copying = action.pending === 'copy'
   const feedback = useRef<HTMLDivElement>(null)
 
   const copy = (kind: CopyKind) => action.run('copy', async () => {
@@ -100,13 +103,13 @@ function CopyChoices({ url, me, action }: { url: string; me: string; action: Ret
 
   useEffect(() => {
     feedback.current?.scrollIntoView({ block: 'nearest' })
-  }, [action.pending, result])
+  }, [copying, result])
 
   useEffect(() => {
     if (!result?.ok) return
     const timer = window.setTimeout(() => setResult((shown) => shown === result ? null : shown), 2000)
     return () => window.clearTimeout(timer)
-  }, [result])
+  }, [result, setResult])
 
   // Keep keyboard focus on the pressed button while the browser decides.
   const buttonStyle = action.pending ? { ...pressStyle, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' } : pressStyle
@@ -158,6 +161,8 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
   const [label, setLabel] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const linkAction = useLinkAction()
+  const [mintError, setMintError] = useState<{ message: string } | null>(null)
+  const linkForm = useRef<HTMLDivElement>(null)
   const [fresh, setFresh] = useState<Fresh | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const lookedRef = useRef<Set<string>>(new Set())
@@ -193,6 +198,11 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
     return () => window.clearInterval(timer)
   }, [open, load])
 
+  useEffect(() => {
+    // The empty-list shortcut can start a request from below the current link.
+    if (mintError) linkForm.current?.scrollIntoView({ block: 'nearest' })
+  }, [mintError])
+
   if (gate === 'wait') return null
   if (gate === 'away') return <Navigate to="/dashboard" replace />
 
@@ -201,12 +211,21 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
   const me = profileName ?? ''
 
   const mint = () => linkAction.run('mint', async () => {
-    const answer = await io.mint({ contactId, label: label.trim() })
-    if (!answer.ok) {
-      setError(answer.error.message)
+    setMintError(null)
+    // Even an immediate refusal retires the old success. Keep manual text until the link changes.
+    linkAction.setResult((previous) => previous?.ok ? null : previous)
+    let answer
+    try {
+      answer = await io.mint({ contactId, label: label.trim() })
+    } catch (cause) {
+      setMintError({ message: formatErrorMessage(cause) })
       return
     }
-    setError(null)
+    if (!answer.ok) {
+      setMintError({ message: answer.error.message })
+      return
+    }
+    linkAction.setResult(null)
     setFresh({ code: answer.value.code, lookId: answer.value.lookId, label: label.trim() })
     setLabel('')
     void load()
@@ -233,7 +252,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
         {contactId ? "Paste the result into the person's text thread. Check it before sending." : "This link is for testing. It isn't tied to a person."}
       </p>
 
-      <div style={cardStyle}>
+      <div ref={linkForm} style={cardStyle}>
         <div style={eyebrow}>{contactId ? 'A link for this person' : 'A link to try'}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8, alignItems: 'center' }}>
           <label htmlFor="first-look-label" style={{ position: 'absolute', left: -9999 }}>
@@ -256,12 +275,21 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
             {linkAction.pending === 'mint' ? 'Making the link…' : 'Make a link'}
           </button>
         </div>
+        {mintError && (
+          <div style={{ marginTop: 8, overflowWrap: 'anywhere' }}>
+            <div role="alert" style={{ color: 'var(--text-red-700)' }}>
+              <strong>{fresh ? 'Couldn’t make a new link. The previous link is still shown.' : 'Couldn’t make a link.'}</strong>
+              <div>{mintError.message}</div>
+            </div>
+            <button type="button" style={{ ...pressStyle, marginTop: 6 }} onClick={() => setMintError(null)}>Dismiss</button>
+          </div>
+        )}
         {contactId ? <p style={{ ...muted, margin: '8px 0 0' }}>Tied to the person whose thread you came from. When their files are sent, a line lands on that thread.</p> : <p style={{ ...muted, margin: '8px 0 0' }}>Tied to nobody. Good for trying it on your own phone.</p>}
       </div>
 
       {fresh ? (
         <div style={{ ...cardStyle, borderColor: 'var(--text-link)' }} data-testid="first-look-fresh">
-          <div style={eyebrow}>The new link{fresh.label ? ` · ${fresh.label}` : ''}</div>
+          <div style={eyebrow}>{mintError ? 'Previous link' : 'Current link'}{fresh.label ? ` · ${fresh.label}` : ''}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 8, alignItems: 'flex-start' }}>
             <div data-theme="light" style={{ background: 'var(--surface)', padding: 8, borderRadius: 8, lineHeight: 0 }}>
               <QRCodeSVG value={linkOf(fresh.code)} size={132} />

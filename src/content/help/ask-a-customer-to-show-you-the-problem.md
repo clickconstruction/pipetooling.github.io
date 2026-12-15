@@ -28,6 +28,8 @@ The owner and developers can make a link on **First looks**. Choose {{button:out
 
 Wait for **Copying…** to finish before copying again or making another link. While the page makes a new link, both copy buttons pause. Press the button you want once the new link appears.
 
+If you see **Previous link**, the new link failed. The label you typed stays in the box. Press {{button:outline|Make a link}} to try again. {{button:outline|Dismiss}} clears the warning and keeps the old link. Check the link before you share it.
+
 If the browser blocks copying, select the text in the box under the buttons. Copy it by hand or try the button again. Check what you paste before sending.
 
 A test link stays unassigned even if you paste it into a thread. For a customer request, open the person's thread in [Messages](/messages). Choose **Text** and press {{button:outline|Ask for photos}}.
