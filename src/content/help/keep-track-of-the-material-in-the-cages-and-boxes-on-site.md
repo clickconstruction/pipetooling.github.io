@@ -156,7 +156,11 @@ Tap {{button:outline|More}} beside the box's name. Then tap **Say it better** to
 
 To hand the line back to the app, clear your words. Then tap {{button:blue|Use the app’s line}}. An empty box has no line yet. Tap **Say what is in it** to give it one.
 
-Search finds a box by your words too. Type toilets and the box that says Kohler toilets is listed. **Print labels** shows each box's name with its line. That tells you which label you are printing. The printed label still carries the name alone.
+Search finds a box by your words too. Type toilets and the box that says Kohler toilets is listed. **Print labels** shows each box's name with its line. That tells you which label you are printing.
+
+On **Paper sheet**, a loose pile's label shows what is in it in small type under the name. Your own words come first. Leave the field blank and the app uses the parts on hand. An empty pile with no description has no extra line.
+
+Boxes, cages and tape labels keep their usual layout.
 
 ## Find a box on the site
 

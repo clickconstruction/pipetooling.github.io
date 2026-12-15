@@ -64,13 +64,43 @@ describe('LabelsPrintModal', () => {
     expect(screen.getAllByTestId('labels-tape')).toHaveLength(2)
   })
 
-  it('a chip reads the name and what is in it, and the label keeps the name alone (punch list #351, PR 2)', () => {
+  it('keeps the chip words and shows the loose pile’s description on its paper sheet (#351)', () => {
     const R76 = '55556666-0000-4000-8000-000000000076'
     const boxes = [container(A1, 'A1', 'cage'), container(R76, 'R76', 'loose', { said: 'Kohler toilets' }), container(B3, 'B3', 'cage')]
     renderWithProviders(<LabelsPrintModal jobLabel="Oak Hollow Apartments Building C" containers={boxes} lines={lines} places={places} only={null} onClose={() => {}} print={() => {}} />)
     // A1 holds one kind of part: its name with no count. R76 reads a person's words. B3 is empty: the name alone.
     expect(screen.getAllByTestId('labels-pick').map((b) => b.textContent)).toEqual(['A1 · 3/4" copper 90', 'R76 · Kohler toilets', 'B3'])
-    expect(screen.getAllByTestId('labels-sheet')[1]!.textContent).not.toContain('Kohler')
+    const sheets = screen.getAllByTestId('labels-sheet')
+    expect(within(sheets[1]!).getByTestId('labels-pile-line').textContent).toBe('Kohler toilets')
+    expect(screen.getAllByTestId('labels-pile-line')).toHaveLength(1)
+  })
+
+  it('uses the full parts line on a loose pile, keeps a person’s words first and leaves an empty pile blank', () => {
+    const pile = container(A1, 'A1', 'loose', { said: '  ' })
+    const empty = container(B3, 'B3', 'loose')
+    const draw = (box: Container) => <LabelsPrintModal jobLabel="Bluebird Court" containers={[box, empty]} lines={lines} places={places} only={null} onClose={() => {}} />
+    const view = renderWithProviders(draw(pile))
+    const [first, second] = screen.getAllByTestId('labels-sheet')
+    expect(within(first!).getByTestId('labels-pile-line').textContent).toBe('3/4" copper 90 · 42')
+    expect(within(second!).queryByTestId('labels-pile-line')).toBeNull()
+    const said = 'W'.repeat(80)
+    view.rerender(draw({ ...pile, said }))
+    expect(within(first!).getByTestId('labels-pile-line').textContent).toBe(said)
+    expect(within(first!).getByText('42')).toBeTruthy()
+    expect(within(first!).getByText('1A2B-3C4D')).toBeTruthy()
+    expect(first!.querySelectorAll('tbody tr')).toHaveLength(10)
+    fireEvent.click(screen.getByTestId('labels-output-tape'))
+    expect(screen.queryByTestId('labels-pile-line')).toBeNull()
+    expect(screen.getAllByTestId('labels-tape')[0]!.textContent).toBe('A1PRTS.CO/B/1A2B-3C4D')
+  })
+
+  it.each(['box', 'cage'] as const)('leaves the %s sheet unchanged with or without a description', (kind) => {
+    const draw = (said: string) => <LabelsPrintModal jobLabel="Bluebird Court" containers={[container(A1, 'A1', kind, { said })]} lines={lines} places={places} only={A1} onClose={() => {}} />
+    const view = renderWithProviders(draw(''))
+    const before = screen.getByTestId('labels-sheet').innerHTML
+    expect(screen.queryByTestId('labels-pile-line')).toBeNull()
+    view.rerender(draw('Roof drains'))
+    expect(screen.getByTestId('labels-sheet').innerHTML).toBe(before)
   })
 
   it('a label prints the letters and number alone, the chip keeps the whole name, and a line says so (v2.7195)', () => {

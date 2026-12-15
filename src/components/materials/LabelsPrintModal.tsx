@@ -33,7 +33,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { createPortal, flushSync } from 'react-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
-import { boxChipWords } from '../../lib/materials/boxLine'
+import { boxChipWords, boxLine } from '../../lib/materials/boxLine'
 import { boxKindWords } from '../../lib/materials/editBox'
 import { boxAddressWords, boxCodeWords, boxUrl, labelPrintName, labelPrintNames, labelRows, shortenedLabelsNote } from '../../lib/materials/labels'
 import { labelsCsvFileName, labelsCsvRows, labelsCsvText } from '../../lib/materials/labelsCsv'
@@ -522,12 +522,19 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
               // The screen draws each box once; the paper gets its copies, 1 1 2 2 3 3. The test strip is one strip.
               return Array.from({ length: testOnly ? 1 : copies }, (_, copy) => strip(copy))
             }
-            const rows = labelRows(linesOf(lines, c.id))
+            const parts = linesOf(lines, c.id)
+            const rows = labelRows(parts)
+            const pileLine = c.kind === 'loose' ? boxLine(c.said, parts).text : ''
             return (
               <div key={c.id} className="on-site-label" data-testid="labels-sheet" style={{ border: '2px solid #111827', borderRadius: 10, padding: '0.9rem 1rem', display: 'grid', gap: '0.7rem', breakInside: 'avoid' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 104px', gap: '0.75rem', alignItems: 'center' }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: '3.4rem', fontWeight: 900, lineHeight: 1, letterSpacing: '0.02em' }}>{labelPrintName(printNames, c)}</div>
+                    {pileLine && (
+                      <div data-testid="labels-pile-line" style={{ marginTop: '0.25rem', fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
+                        {pileLine}
+                      </div>
+                    )}
                     <div style={{ fontSize: '0.95rem', fontWeight: 700, marginTop: '0.4rem' }}>{jl}</div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-700)' }}>{boxKindWords(c.kind).toLowerCase()}{place ? ` · ${place}` : ''}{c.where ? ` · ${c.where}` : ''}</div>
                   </div>
