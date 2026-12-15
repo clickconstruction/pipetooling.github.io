@@ -31295,6 +31295,79 @@ export type Database = {
           },
         ]
       }
+      matter_archive_members: {
+        Row: {
+          granted_at: string
+          matter_id: string
+          revoked_at: string | null
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          matter_id: string
+          revoked_at?: string | null
+          role?: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          matter_id?: string
+          revoked_at?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_archive_members_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: true
+            referencedRelation: "legal_matters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matter_archive_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matter_archive_scope: {
+        Row: {
+          added_at: string
+          added_by: string
+          is_base: boolean
+          job_id: string
+          matter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by: string
+          is_base: boolean
+          job_id: string
+          matter_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string
+          is_base?: boolean
+          job_id?: string
+          matter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_archive_scope_matter_id_added_by_fkey"
+            columns: ["matter_id", "added_by"]
+            isOneToOne: false
+            referencedRelation: "matter_archive_members"
+            referencedColumns: ["matter_id", "user_id"]
+          },
+        ]
+      }
       mercury_account_nicknames: {
         Row: {
           mercury_account_id: string
@@ -56168,10 +56241,19 @@ export type Database = {
         Returns: string
       }
       materials_arrival_order: { Args: { p_lines: string[] }; Returns: Json }
+      matter_archive: {
+        Args: { p_action: string; p_input: Json }
+        Returns: Json
+      }
+      matter_archive_allowed: {
+        Args: { p_matter_id: string }
+        Returns: boolean
+      }
       matter_counsel_only_count: {
         Args: { p_matter_id: string }
         Returns: number
       }
+      matter_scope: { Args: { p_action: string; p_input: Json }; Returns: Json }
       matter_text_document_is_counsel_only: {
         Args: { p_document_id: string }
         Returns: boolean
