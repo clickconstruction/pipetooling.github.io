@@ -19,6 +19,7 @@ export type OwnerReview = {
     name: string | null
     company: string | null
     mailing: string | null
+    notice_owners?: Record<string, { kind: string; name: string; address: string }>
     link_revision: string | null
     property_revision: string | null
   }
@@ -28,11 +29,15 @@ export const OWNER_REVIEW_HOLD = 'Check the owner, parcel and both addresses on 
 export const OWNER_PAPER_HOLD = 'The owner or property changed. Take the old paper back, sign again and print a new copy.'
 
 /** The desk reads several tables separately. A verdict on a newer row cannot clear an older envelope. */
-export function ownerReviewHold(job: { ownerReview?: OwnerReview | null; job_address?: string | null } | undefined, address: CustomerAddressRow | null, owner: LienPropertyOwner): string | null {
+export function ownerReviewHold(job: { ownerReview?: OwnerReview | null; job_address?: string | null } | undefined, address: CustomerAddressRow | null, owner: LienPropertyOwner, notice?: { id: string; owner?: { name: string; address: string } }): string | null {
   const review = job?.ownerReview
   const s = review?.snapshot
   if (!review?.ready || !s || !address || !s.parcel?.trim() || !owner.mailingAddress || !(owner.ownerName || owner.ownerCompany)) return OWNER_REVIEW_HOLD
   const same = (a?: string | null, b?: string | null) => (a ?? '').trim() === (b ?? '').trim()
+  if (notice) {
+    const reviewed = s.notice_owners?.[notice.id]
+    if (!same(reviewed?.name, notice.owner?.name) || !same(reviewed?.address, notice.owner?.address)) return OWNER_REVIEW_HOLD
+  }
   if (s.property !== address.id || !same(s.job, job?.job_address) || !same(s.site, address.address) ||
       !same(s.county, address.county) || !same(s.parcel, address.parcel_id) || !same(s.source, address.parcel_source) || !same(s.legal, address.legal_description) ||
       s.override !== (owner.source === 'job_override') || !same(s.mode, owner.ownerMode) || !same(s.name, owner.ownerName) ||
@@ -49,5 +54,7 @@ export function ownerReviewWords(s: OwnerReview['snapshot']): string {
     'Legal description · ' + (s.legal || 'Missing'),
     (s.override ? 'Job override' : 'Owner') + ' · ' + [s.company, s.name, s.mode].filter(Boolean).join(' · '),
     'Mail · ' + s.mailing,
+    ...Object.values(s.notice_owners ?? {}).map(o =>
+      (o.kind === 'retainage_53_057' ? 'Retainage notice' : 'Monthly notice') + ' · mail to ' + o.name + ' · ' + o.address),
   ].join('\n')
 }

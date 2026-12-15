@@ -778,6 +778,9 @@ it('uses both notice overrides on the physical envelopes without changing the sh
   const changed = { ...approved, fields: { notice, noticeRecipients: { owner, original_contractor } } }
   const entries = d.queue.piles.ready.map(e => ({ ...e, item: changed }))
   const run = buildLienDeskRun(entries, d, null, () => 'ZZ Test', TODAY)
+  expect(run[0]!.ownerUnconfirmed).toBe(true)
+  d.jobsById.j650!.ownerReview!.snapshot.notice_owners = { [changed.id]: { ...owner, kind: 'notice_53_056' } }
+  expect(buildLienDeskRun(entries, d, null, () => 'ZZ Test', TODAY)[0]!.ownerUnconfirmed).toBe(false)
   expect(runEnvelopes(run).map(e => e.address).sort()).toEqual(['Ash box', 'Oak box'])
   expect(runCourtesyCopies(run[0]!)).toMatchObject([original_contractor])
   expect(JSON.stringify(d.addressesById)).toBe(before)

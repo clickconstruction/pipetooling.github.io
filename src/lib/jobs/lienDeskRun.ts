@@ -214,7 +214,7 @@ export function buildLienDeskRun(
     const address = job?.customer_address_id ? data.addressesById[job.customer_address_id] ?? null : null
     const property = resolveLienProperty(address, data.ownerByJob[e.jobId] ?? null)
     const draft = parseLienDeskDraftFields(item.fields)
-    const ownerHold = ownerReviewHold(job, address, property.owner)
+    const ownerHold = ownerReviewHold(job, address, property.owner, { id: item.id, owner: draft?.noticeRecipients?.owner })
     const months = item.months.length ? item.months.slice().sort() : e.dueMonths
     // The paper as the desk would draw it today (v2.7517): the claim from the bills less a figure set by hand, its split
     // and its retainage. A stored draft still prints as stored; this is what it is set beside (`lienNoticeParted`).
@@ -302,7 +302,7 @@ export function buildLienRetainageRun(
     const address = job?.customer_address_id ? data.addressesById[job.customer_address_id] ?? null : null
     const property = resolveLienProperty(address, data.ownerByJob[e.jobId] ?? null)
     const draft = parseLienDeskDraftFields(item.fields)
-    const ownerHold = ownerReviewHold(job, address, property.owner)
+    const ownerHold = ownerReviewHold(job, address, property.owner, { id: item.id, owner: draft?.noticeRecipients?.owner })
     // The § 53.057 form as the desk would draw it today (v2.7517): the retainage on the job is its figure.
     const jobFields = buildLienRetainageNoticeFieldsForJob({
       jobName: job?.job_name,

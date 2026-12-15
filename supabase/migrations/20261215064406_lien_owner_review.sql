@@ -85,6 +85,17 @@ BEGIN
     IF TG_OP = 'UPDATE' AND NEW.customer_address_id IS NOT DISTINCT FROM OLD.customer_address_id
       AND lien_owner_norm(NEW.job_address) = lien_owner_norm(OLD.job_address) THEN RETURN NEW; END IF;
     ids := ARRAY[NEW.id];
+  ELSIF TG_TABLE_NAME = 'job_lien_desk_items' THEN
+    -- A per-notice mailing override is a separate destination. The recipient
+    -- editor can save evidence, but it cannot approve a different owner.
+    IF NEW.kind NOT IN ('notice_53_056','retainage_53_057') OR NEW.voided_at IS NOT NULL
+      OR NEW.status IN ('sent','missed') THEN RETURN NULL; END IF;
+    IF NEW.fields #> '{noticeRecipients,owner}' IS NULL AND OLD.fields #> '{noticeRecipients,owner}' IS NULL THEN RETURN NULL; END IF;
+    IF TG_OP='UPDATE' AND NEW.job_id=OLD.job_id AND OLD.voided_at IS NULL AND OLD.status NOT IN ('sent','missed')
+      AND lien_owner_norm(NEW.fields #>> '{noticeRecipients,owner,name}',NEW.fields #>> '{noticeRecipients,owner,address}')
+        = lien_owner_norm(OLD.fields #>> '{noticeRecipients,owner,name}',OLD.fields #>> '{noticeRecipients,owner,address}')
+    THEN RETURN NULL; END IF;
+    ids := ARRAY[NEW.job_id];
   ELSE
     IF TG_OP = 'UPDATE' AND NEW.job_id = OLD.job_id AND
       lien_owner_norm(NEW.owner_mode, NEW.owner_name, NEW.company_name, NEW.mailing_address) =
@@ -104,6 +115,10 @@ CREATE TRIGGER lien_owner_link_guard AFTER INSERT OR UPDATE OF customer_address_
   FOR EACH ROW EXECUTE FUNCTION public.lien_owner_link_guard();
 DROP TRIGGER IF EXISTS lien_owner_override_guard ON public.job_property_owners;
 CREATE TRIGGER lien_owner_override_guard AFTER INSERT OR UPDATE OR DELETE ON public.job_property_owners
+  FOR EACH ROW EXECUTE FUNCTION public.lien_owner_link_guard();
+
+DROP TRIGGER IF EXISTS lien_owner_notice_guard ON public.job_lien_desk_items;
+CREATE TRIGGER lien_owner_notice_guard AFTER INSERT OR UPDATE ON public.job_lien_desk_items
   FOR EACH ROW EXECUTE FUNCTION public.lien_owner_link_guard();
 
 -- RLS applies to each read. A job review binds both clocks. A prior, attributable
@@ -146,6 +161,10 @@ SELECT jsonb_build_object(
   'ready', complete AND confirmed IS NOT NULL, 'complete', complete, 'confirmed_at', confirmed, 'changed_at', changed,
   'snapshot', jsonb_build_object('property',aid,'site',address,'job',job_address,'county',county,'parcel',parcel_id,
     'source',parcel_source,'legal',legal_description,'override',active,'mode',mode,'name',name,'company',company,'mailing',mailing,
+    'notice_owners', (SELECT coalesce(jsonb_object_agg(i.id, jsonb_build_object('kind', i.kind,
+      'name',i.fields #>> '{noticeRecipients,owner,name}', 'address',i.fields #>> '{noticeRecipients,owner,address}')), '{}'::jsonb)
+      FROM public.job_lien_desk_items i WHERE i.job_id=verdict.id AND i.voided_at IS NULL AND i.status NOT IN ('sent','missed')
+      AND i.kind IN ('notice_53_056','retainage_53_057') AND i.fields #> '{noticeRecipients,owner}' IS NOT NULL),
     'link_revision',changed_at,'property_revision',coalesce(owner_review_changed_at,suspect)),
   'stale_paper', EXISTS (SELECT 1 FROM public.job_lien_desk_items i WHERE i.job_id = verdict.id
     AND i.kind IN ('notice_53_056','retainage_53_057') AND i.voided_at IS NULL AND i.status NOT IN ('sent','missed')
@@ -173,6 +192,8 @@ BEGIN
   SELECT customer_address_id INTO a FROM public.jobs_ledger WHERE id=p_job_id FOR UPDATE;
   PERFORM 1 FROM public.customer_addresses WHERE id=a FOR UPDATE;
   PERFORM 1 FROM public.job_property_owners WHERE job_id=p_job_id FOR UPDATE;
+  PERFORM 1 FROM public.job_lien_desk_items WHERE job_id=p_job_id AND voided_at IS NULL
+    AND status NOT IN ('sent','missed') ORDER BY id FOR UPDATE;
   v := public.lien_owner_review(p_job_id);
   IF a IS NULL OR v IS NULL OR v->'snapshot' IS DISTINCT FROM p_snapshot THEN
     RAISE EXCEPTION 'The property or owner changed. Refresh and review again.';
@@ -228,7 +249,11 @@ BEGIN
       WHERE f.id=NEW.sent_filing_id AND f.job_id=NEW.job_id AND f.kind=NEW.kind AND f.voided_at IS NULL) THEN
       RETURN NEW;
     END IF;
-    IF TG_OP='UPDATE' AND OLD.status='sent' AND NEW.status='sent' THEN RETURN NEW; END IF;
+    -- Restoring a voided filing's old approval is history. The existing
+    -- approval guard checks the tie. A fresh signature, print or send still checks review.
+    IF TG_OP='UPDATE' AND OLD.status='sent' AND (NEW.status='sent' OR
+      (NEW.status='approved' AND NEW.job_id=OLD.job_id AND NEW.printed_at IS NOT DISTINCT FROM OLD.printed_at
+       AND NEW.signed_at IS NOT DISTINCT FROM OLD.signed_at AND NEW.sent_at IS NULL)) THEN RETURN NEW; END IF;
     IF NOT (
       (NEW.status IN ('approved','sent','awaiting_approval') AND NEW.status IS DISTINCT FROM OLD.status)
       OR (NEW.status='approved' AND NEW.job_id IS DISTINCT FROM OLD.job_id)

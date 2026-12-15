@@ -4,7 +4,7 @@ ALTER TABLE jobs_ledger ADD COLUMN lien_contract_ended_on date, ADD COLUMN lien_
   ADD COLUMN lien_retainage_held numeric, ADD COLUMN lien_payment_bond text;
 ALTER TABLE job_property_owners ADD COLUMN owner_mode text, ADD COLUMN owner_name text, ADD COLUMN company_name text, ADD COLUMN owner_phone text;
 ALTER TABLE job_lien_desk_items ADD COLUMN printed_at timestamptz, ADD COLUMN signed_at timestamptz, ADD COLUMN approved_at timestamptz,
-  ADD COLUMN sent_at timestamptz, ADD COLUMN sent_filing_id uuid;
+  ADD COLUMN sent_at timestamptz, ADD COLUMN sent_filing_id uuid, ADD COLUMN fields jsonb;
 ALTER TABLE job_lien_filings ADD COLUMN by_hand boolean DEFAULT false, ADD COLUMN applied_from uuid, ADD COLUMN fields jsonb, ADD COLUMN sends jsonb;
 CREATE FUNCTION lien_retainage_deadline(date) RETURNS date LANGUAGE sql AS $$ SELECT $1 + 30 $$;
 CREATE FUNCTION is_master_or_dev() RETURNS boolean LANGUAGE sql AS $$ SELECT EXISTS(SELECT FROM users WHERE id=auth.uid() AND role IN ('master_technician','dev')) $$;
