@@ -31,6 +31,7 @@ Help guides open at `/help?g=<slug>`, and `/help/<slug>` typed or pasted opens t
 - Everything new for an estimator in two minutes: the robots' ring, the Plans button, the Dashboard's lines and Messages → `/help?g=use-the-robots-and-the-new-bid-tools-as-an-estimator`
 
 **Jobs / operations**
+- Estimators can see their linked jobs, people, shared notes and Site access → `/estimator-jobs`
 - Job pipeline by stage (Waiting → Working → RTB → Billed → Collections) → `/jobs?tab=stages`
 - Open jobs with no crew on site in 21+ days, reviewed one card at a time (the Follow-ups deck's Idle lens) → `/jobs?tab=stages&followups=idle`
 - Bill a customer for a finished job → `/jobs?tab=stages&stagesSection=readyToBill` (the Bill Customer button on an RTB job in Stages)

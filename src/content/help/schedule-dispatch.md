@@ -82,7 +82,7 @@ Type the bid number in the Assign-work search, pick the {{chip:purple|Bid}} row,
 People grid: a violet card, {{chip:purple|bid}} **Bid visit · B412 · Oakmont Clubhouse**, 9:00–11:00. Day view: the bar reads **Bid visit · B412 · Oakmont Clubhouse** and the Clocked line under it shows what actually happened. Jobs tab: a **Bid visit · B412 · Oakmont Clubhouse** row with a 1 under Tuesday.
 :::
 
-Each block can carry **job instructions**. You click the pencil, "Edit job instructions", to open the **Job instructions** modal. You press {{button:blue|Save}}. Instructions are what the tech sees about the assignment. So you use them for gate codes, scope reminders, and arrival details.
+Each block can carry **job instructions**. You click the pencil, "Edit job instructions", to open the **Job instructions** modal. You press {{button:blue|Save}}. Instructions are what the tech sees about the assignment. Use them for scope reminders and arrival details. Keep entry codes in [Site access](/help/share-job-updates-with-estimating).
 
 ### Moving a block — no need to delete and re-add
 

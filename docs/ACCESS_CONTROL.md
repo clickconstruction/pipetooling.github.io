@@ -793,6 +793,16 @@ Since v2.6568 one door comes before those gates, for the dev seat alone: a `tag`
 since v2.6715 a tag onto a person's HR file, `person`, may read an archived login's box, its entries written as the dev), and then runs the same `tag` — or, with `plan`, its dry run and nothing written — out of that login's box as that person under the same delegation and the same planner, logged `gmail_mine_seat_tag` / `gmail_mine_tag_plan` with the dev and the login;
 a person's own press carrying `as` or `plan` is refused.
 Its cron door (v2.6279, PR 4: `X-Cron-Secret` alone, which no signed-in caller opens) reads, as each person whose switch is on and who would pass that gate to tag, that person's own box for the conversations they tagged and nothing else, and writes as the service role, a box's line it ties stamped with the tagger.
+Since v2.9808 the estimator menu and Job threads link to `/estimator-jobs` for jobs covered by `is_job_people` or a seven-day office link.
+The server requires the estimator role for this list and omits billing-only and ZZ jobs.
+The shared detail includes up to 50 explicitly shared thread entries and excludes unrelated ledger and time details.
+Only waiting and working jobs accept new handoffs.
+Office staff and linked estimators can set or retire an entry, while office staff and current team members or workers dispatched for today can reveal it.
+The estimator role alone never reveals a saved value.
+Office staff manage temporary links.
+The new operations refuse archived, training, digital twin and paperwork-blocked callers.
+See [the handoff migration](migrations/20261215201849_estimator_job_handoff.md).
+
 The **Job threads** tab, `/messages?tab=jobs` (v2.9709, punch list #498, PR 3), is drawn for everyone the page opens for (`canOpenMessages`), with no migration: each list is read under the reader's own policies, so it changes nothing about who may read a note.
 The tab, `/messages?tab=my-email` (v2.6274, PR 3), and its card on Settings → Your account, **My email in Messages**, are the office team's (`canOpenMessages`, `GC_OFFICE_TEAM`), each person reading only their own mail: the function reads the signed-in person's `users.email` alone, so nobody on the team reads another's box through the app, and the card writes only the caller's own row.
 

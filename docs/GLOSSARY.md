@@ -1859,6 +1859,11 @@ It changes nothing about who may read a note.
 → *Job Mode (Dashboard)*;
 guide `see-every-job-i-am-on`.
 
+### My jobs (estimators)
+The estimator menu opens jobs connected through bids, accepted source estimates, account management or temporary office coverage.
+Site access holds a single expiring entrance for an active job.
+The date under Last worked comes from the latest completed, non-revoked and non-rejected time entry for that job and person.
+
 ### Job threads (Messages)
 The second tab of `/messages` (`?tab=jobs`), since v2.9709 (punch list #498, PR 3), drawn for everyone the page opens for: every job's notes by job, in three lists.
 **My jobs** is the phone's own list and rule (`buildMyJobs`), drawn for the office seat.
