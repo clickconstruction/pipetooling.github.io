@@ -1,5 +1,5 @@
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
-import { reviewLienOwner } from '../../lib/jobs/lienOwnerReviewIo'
+import { readOwnerReview, reviewLienOwner } from '../../lib/jobs/lienOwnerReviewIo'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -72,6 +72,17 @@ async function loadFacts(jobId: string): Promise<Facts | null> {
   const gcName = ((gcRes.data as { name?: string | null } | null)?.name ?? '').trim()
   const record = (recordRes.data as Facts['record']) ?? null
   const override = overrideRes.data as { mailing_address?: string | null } | null
+  // A stamp alone cannot answer for this job, especially after a relink.
+  if (record && (rowHasOwner(record) || override)) {
+    const review = await readOwnerReview(jobId)
+    if (review?.ready) return { job, gcName, record, show: false }
+    const s = review?.snapshot
+    if (s?.override) {
+      const effective = { id: record.id, address: record.address, owner_name: s.name, owner_company: s.company, owner_mailing_address: s.mailing }
+      return { job, gcName, record: effective, show: rowHasOwner(effective) }
+    }
+    if (review && rowHasOwner(record)) return { job, gcName, record, show: true }
+  }
   const show = shouldShowBillCustomerOwnerLine({ hasGc, customerIsBuilder, hasJobOwnerOverride: Boolean((override?.mailing_address ?? '').trim()), record })
   return { job, gcName, record, show }
 }
@@ -125,7 +136,7 @@ export default function BillCustomerOwnerLine({ jobId, userId }: { jobId: string
   if (saved) {
     return (
       <div style={{ ...line, color: 'var(--text-green-800)' }} data-testid="bill-customer-owner-line" data-state="saved">
-        ✓ Owner of record for {street}: {saved} — on the job.
+        ✓ Owner of record for {street}: {saved} — saved. Check the owner and parcel on the Lien desk before mailing.
       </div>
     )
   }

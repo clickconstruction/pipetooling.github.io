@@ -33,6 +33,7 @@ vi.mock('../../lib/jobs/ownerConfirmWrite', () => ({
   confirmOwnerForProperty: (input: unknown) => confirmMock(input),
  }))
 vi.mock('../../lib/jobs/lienOwnerReviewIo', () => ({
+  readOwnerReview: async () => tables.rows.review ?? { ready: false },
   reviewLienOwner: async (jobId: string) => { stampMock(jobId); return true },
 }))
 // The paste box is the property record panel's own (PR 1 reuses it too); here a marker is enough.
@@ -81,7 +82,7 @@ describe('BillCustomerOwnerLine', () => {
     expect(input.jobs).toEqual([{ jobId: 'j650', customerId: 'c-axo', gcCustomerId: 'c-lowbeck', customerAddressId: null }])
     expect(input.userId).toBe('u-taunya')
     await waitFor(() => expect(screen.getByTestId('bill-customer-owner-line').getAttribute('data-state')).toBe('saved'))
-    expect(screen.getByText(/Sample Station Ltd — on the job\./)).toBeTruthy()
+    expect(screen.getByText(/Sample Station Ltd — saved\./)).toBeTruthy()
   })
 
   it('a direct job (no GC, customer not a builder) shows nothing and never asks the roll', async () => {
@@ -104,9 +105,18 @@ describe('BillCustomerOwnerLine', () => {
     expect(lookupMock).not.toHaveBeenCalled()
   })
 
+  it('asks for job review even when the shared property still has a legacy date', async () => {
+    tables.rows.jobs_ledger = { ...(tables.rows.jobs_ledger as Tables), customer_address_id: 'addr1' }
+    tables.rows.customer_addresses = { id: 'addr1', address: 'Example Site', owner_company: 'Birch LLC', owner_mailing_address: 'Box 6', owner_confirmed_at: '2026-09-01' }
+    renderWithProviders(<BillCustomerOwnerLine jobId="j650" userId="reviewer" />)
+    expect(await screen.findByTestId('bill-customer-owner-confirm')).toBeTruthy()
+    expect(lookupMock).not.toHaveBeenCalled()
+  })
+
   it('a confirmed owner shows nothing; a roll miss shows the amber paste sentence and unfolds the paste box', async () => {
     tables.rows.jobs_ledger = { ...(tables.rows.jobs_ledger as Record<string, unknown>), customer_address_id: 'addr1' }
     tables.rows.customer_addresses = { id: 'addr1', address: 'x', owner_name: '', owner_company: 'Typed Owner LLC', owner_mailing_address: '1 Main', owner_confirmed_at: '2026-09-14T00:00:00Z', parcel_source: '' }
+    tables.rows.review = { ready: true }
     const first = renderWithProviders(<BillCustomerOwnerLine jobId="j650" userId="u-taunya" />)
     await new Promise((r) => setTimeout(r, 20))
     expect(first.container.querySelector('[data-testid="bill-customer-owner-line"]')).toBeNull()

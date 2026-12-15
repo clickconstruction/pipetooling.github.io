@@ -16,6 +16,13 @@ BEGIN
  PERFORM confirm_lien_owner(c,lien_owner_review(c)->'snapshot');
  ASSERT (lien_owner_review(c)->>'ready')::boolean AND (lien_owner_review(c)->>'stale_paper')::boolean;
  ASSERT NOT lien_notice_dispatch_ready(c);
+ ASSERT (SELECT owner_confirmed_at='2026-01-01' FROM customer_addresses WHERE id=a);
+ INSERT INTO job_property_owners(job_id,company_name,mailing_address) VALUES(b,'Elm','Box 5');
+ PERFORM confirm_lien_owner(b,lien_owner_review(b)->'snapshot');
+ UPDATE customer_addresses SET note='still reviewed', updated_at=now() WHERE id=b;
+ ASSERT lien_notice_dispatch_ready(b);
+ DELETE FROM job_property_owners WHERE job_id=b;
+ ASSERT NOT lien_notice_dispatch_ready(b);
  UPDATE job_lien_desk_items SET printed_at=NULL,signed_at=NULL WHERE job_id=c;
  UPDATE job_lien_desk_items SET printed_at=clock_timestamp(),signed_at=clock_timestamp() WHERE job_id=c;
  PERFORM confirm_lien_owner(c,lien_owner_review(c)->'snapshot');
@@ -46,6 +53,8 @@ BEGIN
  UPDATE job_lien_desk_items SET printed_at=NULL,signed_at=NULL WHERE id=paper;
  ASSERT lien_notice_dispatch_ready(a);
  UPDATE job_lien_desk_items SET signed_at=clock_timestamp(),printed_at=clock_timestamp() WHERE id=paper;
+ ASSERT NOT lien_mail_ready(a,ARRAY[paper,gen_random_uuid()],clock_timestamp());
+ ASSERT NOT lien_mail_ready(b,ARRAY[paper],clock_timestamp());
  ASSERT NOT lien_mail_ready(a,ARRAY[paper],now());
  ASSERT lien_mail_ready(a,ARRAY[paper],clock_timestamp());
  INSERT INTO job_property_owners(job_id,company_name,mailing_address) VALUES(a,'New','Box 8');
@@ -54,6 +63,8 @@ BEGIN
  ASSERT NOT lien_notice_dispatch_ready(a);
  UPDATE job_lien_desk_items SET printed_at=NULL,signed_at=NULL WHERE id=paper;
  UPDATE job_property_owners SET owner_phone='555-0101' WHERE job_id=a;
+ ASSERT lien_notice_dispatch_ready(a);
+ UPDATE job_property_owners SET mailing_address='  BOX 8 ' WHERE job_id=a;
  ASSERT lien_notice_dispatch_ready(a);
  UPDATE job_property_owners SET mailing_address='Box 9' WHERE job_id=a;
  ASSERT NOT lien_notice_dispatch_ready(a);

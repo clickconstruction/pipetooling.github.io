@@ -114,7 +114,7 @@ WITH facts AS (
   SELECT j.id, j.job_address, a.id aid, a.address, a.county, a.parcel_id, a.parcel_source, a.legal_description,
     a.owner_confirmed_at, a.owner_review_changed_at,
     coalesce(a.owner_review_current, a.owner_confirmed_by IS NOT NULL AND a.updated_at <= a.owner_confirmed_at, false) trusted,
-    CASE WHEN a.owner_review_current IS NULL AND (a.owner_confirmed_by IS NULL OR a.updated_at > a.owner_confirmed_at)
+    CASE WHEN a.owner_review_current IS NULL AND NOT coalesce(a.owner_confirmed_by IS NOT NULL AND a.updated_at <= a.owner_confirmed_at, false)
       THEN a.updated_at END suspect,
     r.job_id rid, r.reviewed_at, r.changed_at, r.property_id, r.property_change,
     ov.active,
@@ -133,7 +133,7 @@ WITH facts AS (
   -- paper with no reliable historical edit clock. A repeat on ready data is a no-op.
   SELECT *, greatest(changed_at, owner_review_changed_at, suspect, reviewed_at) changed,
     NOT ('' = ANY(lien_owner_norm(address, job_address, parcel_id, mailing))) AND lien_owner_norm(name,company) <> ARRAY['',''] complete,
-    CASE WHEN property_id = aid AND property_change IS NOT DISTINCT FROM owner_review_changed_at
+    CASE WHEN property_id = aid AND property_change IS NOT DISTINCT FROM coalesce(owner_review_changed_at,suspect)
            AND (active OR trusted) THEN reviewed_at
          WHEN rid IS NULL AND NOT active AND trusted AND owner_review_changed_at IS NULL
            AND NOT EXISTS (SELECT 1 FROM public.job_lien_desk_items i WHERE i.job_id=facts.id
@@ -146,7 +146,7 @@ SELECT jsonb_build_object(
   'ready', complete AND confirmed IS NOT NULL, 'complete', complete, 'confirmed_at', confirmed, 'changed_at', changed,
   'snapshot', jsonb_build_object('property',aid,'site',address,'job',job_address,'county',county,'parcel',parcel_id,
     'source',parcel_source,'legal',legal_description,'override',active,'mode',mode,'name',name,'company',company,'mailing',mailing,
-    'link_revision',changed_at,'property_revision',owner_review_changed_at),
+    'link_revision',changed_at,'property_revision',coalesce(owner_review_changed_at,suspect)),
   'stale_paper', EXISTS (SELECT 1 FROM public.job_lien_desk_items i WHERE i.job_id = verdict.id
     AND i.kind IN ('notice_53_056','retainage_53_057') AND i.voided_at IS NULL AND i.status NOT IN ('sent','missed')
     AND (i.signed_at < changed OR i.printed_at < changed))
@@ -179,13 +179,19 @@ BEGIN
   END IF;
   IF NOT (v->>'complete')::boolean THEN RAISE EXCEPTION 'Check the job address, parcel, owner and mailing address first.'; END IF;
   IF (v->>'ready')::boolean THEN RETURN; END IF;
-  IF NOT (p_snapshot->>'override')::boolean THEN
+  -- Another job can already have reviewed this property. Preserve the real
+  -- confirmation date and reviewer in that case. The job still gets its own review.
+  IF NOT (p_snapshot->>'override')::boolean AND NOT EXISTS (
+    SELECT 1 FROM public.customer_addresses WHERE id=a
+      AND coalesce(owner_review_current, owner_confirmed_by IS NOT NULL AND updated_at <= owner_confirmed_at, false)
+  ) THEN
     PERFORM set_config('app.lien_review_property', a::text, true);
     UPDATE public.customer_addresses SET owner_confirmed_at=clock_timestamp() WHERE id=a;
     PERFORM set_config('app.lien_review_property', '', true);
   END IF;
   INSERT INTO public.lien_owner_reviews(job_id,property_id,property_change,reviewed_at,reviewed_by)
-    SELECT p_job_id,a,owner_review_changed_at,clock_timestamp(),auth.uid() FROM public.customer_addresses WHERE id=a
+    SELECT p_job_id,a,coalesce(owner_review_changed_at,(p_snapshot->>'property_revision')::timestamptz),
+      clock_timestamp(),auth.uid() FROM public.customer_addresses WHERE id=a
   ON CONFLICT (job_id) DO UPDATE SET property_id=a, property_change=excluded.property_change,
     reviewed_at=excluded.reviewed_at, reviewed_by=excluded.reviewed_by;
 END $$;
@@ -277,7 +283,7 @@ DECLARE
                AND (COALESCE(btrim(ca.owner_name), '') <> '' OR COALESCE(btrim(ca.owner_company), '') <> '')
              )
            ) AS has_owner$rule$;
-  new_rule text := $rule$coalesce((public.lien_owner_review(j.id)->>'ready')::boolean, false) AS has_owner$rule$;
+  new_rule text;
 BEGIN
   FOREACH fn IN ARRAY ARRAY['public.list_lien_notice_months(integer)'::regprocedure,
     'public.list_gc_unpaid_months(uuid)'::regprocedure,'public.lien_affidavit_days()'::regprocedure,
@@ -285,13 +291,31 @@ BEGIN
   LOOP
     IF fn = 'public.list_jobs_owner_to_confirm()'::regprocedure THEN
       old_rule := '(ca.owner_confirmed_at IS NOT NULL) AS owner_confirmed';
-      new_rule := replace(new_rule,'AS has_owner','AS owner_confirmed');
+      new_rule := $rule$coalesce((public.lien_owner_review(j.id)->>'ready')::boolean, false) AS owner_confirmed$rule$;
+    ELSIF fn = 'public.lien_affidavit_days()'::regprocedure THEN
+      new_rule := $rule$coalesce((public.lien_owner_review(j.id)->>'ready')::boolean, false) AS has_owner$rule$;
+    ELSE
+      new_rule := 'public.lien_notice_dispatch_ready(j.id) AS has_owner';
     END IF;
     body := pg_get_functiondef(fn);
     IF position(new_rule IN body)>0 THEN CONTINUE; END IF;
     IF position(old_rule IN body)=0 THEN RAISE EXCEPTION 'Unexpected owner predicate on %',fn; END IF;
     EXECUTE replace(body, old_rule, new_rule);
   END LOOP;
+END $$;
+
+-- A revision clock is not a property fact. Otherwise two equivalent addresses
+-- created at different instants can never fold together in a customer merge.
+DO $$
+DECLARE
+  fn regprocedure := to_regprocedure('public.merge_customers_exceptions(uuid,uuid)');
+  body text := pg_get_functiondef(fn);
+  old_rule text := $rule$to_jsonb(v) - ARRAY['id', 'customer_id', 'address', 'is_primary', 'sequence_order', 'created_at', 'updated_at']$rule$;
+  new_rule text := old_rule || $rule$ - 'owner_review_changed_at' - 'owner_review_current'$rule$;
+BEGIN
+  IF fn IS NULL OR position(new_rule IN body)>0 THEN RETURN; END IF;
+  IF position(old_rule IN body)=0 THEN RAISE EXCEPTION 'Unexpected property comparison in %',fn; END IF;
+  EXECUTE replace(body, old_rule, new_rule);
 END $$;
 
 SELECT public.apply_read_only_write_blocks();
