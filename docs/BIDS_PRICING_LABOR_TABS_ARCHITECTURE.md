@@ -155,6 +155,8 @@ Refs (6): `bookOfferTokenRef` 406 and `freezingPricingRef` 409 (P4 / freeze chai
 
 ### Region P2 — The Workbench card (selected bid)
 
+The Pipe count opens [PricingRoundUp](../src/components/bids/PricingRoundUp.tsx) on demand. [Order math](../src/lib/bids/pricingRoundUp.ts) uses the same part grouping as Takeoffs. [Reads and writes](../src/lib/bids/pricingRoundUpIo.ts) use the active bid version. The optional single run sale goes through the normal typed price path. See [the release note](recent-features/v2.9809.md).
+
 - **Render location:** `selectedBidForPricing &&` 2249–3906 (**1,658 lines**). Per the fact sheet the block reads 32 state values, writes 21 and calls 30 handlers; everything numeric inside it flows from `derivePricingWorkbench()` (since v2.8744 the kernel [`lib/bids/derivePricingWorkbench.ts`](../src/lib/bids/derivePricingWorkbench.ts), 10 tests, moved as it stood from 2136–2193; the tab keeps a thin closure of the same name that hands it the tab's reads and adds `openRowBreakdown` — `computeBidCostBreakdown` + `decoratePricingRows` over `pricingRowsForGrid`; also called by `runWorkbenchSolve`, `applyWorkbenchPreview`, `commitWorkbenchTypedPrice` and the `<PricingQuoteModals` call at 4080) and the derive preamble at 2428–2639 (`eff` rows at 2471, `effMargin` and `costed` at 2485, `conc = profitConcentration(…)` 2520, `mColor` 2524, the Revenue/Profit/Margin cell editors, `visibleEff`). The five direct-cost mirrors reach the kernel through the one memo, `pricingDirectCostRows` (2084–2087).
 - **The twelve blocks (re-measured at v2.7759; the nine-block table of v2.3562 is superseded):**
 
