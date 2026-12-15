@@ -2,14 +2,14 @@
 name: "A photo says when and where it was taken"
 number: 496
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · the kernel built 2026-12-11 (v2.9703) and the column written the same day (v2.9707) and pushed, with its types on main (#11311) · the send and the Proof line under an opened photo built 2026-12-11 (v2.9713), live the same day, its look passed the same day on steps 2 to 8 · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: codex/photo496 · step 3 tile only (v2.9777) · asked 2026-12-08 · a mock-up and its second pass the same day · the kernel built 2026-12-11 (v2.9703) and the column written the same day (v2.9707) and pushed, with its types on main (#11311) · the send and the Proof line under an opened photo built 2026-12-11 (v2.9713), live the same day, its look passed the same day on steps 2 to 8 · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises photo documentation with timestamp verification. The app already keeps the moment the camera
   fired and the place, and an opened photo says who took it, when, its stage and Taken here. It does not say
   whether that time is the camera's own, or how far the place is from the job, and none of it prints. This card
   draws one sentence under a photo, Taken Tue Dec 8 at 2:41 pm, on the job's lot, tells the taker at the shot
   when a picture has no time of its own, and prints the same sentence on a report.
-next: Step 3, at the shot and the filter, then step 4, on paper and in the portal. The look at **Proof** on an opened photo (v2.9713) passed on 2026-12-11, steps 2 to 8.
+next: Check the new tile with and without a camera time and cancel a retake. Step 3’s Documents filter still needs the view change. Then step 4, on paper and in the portal. The look at **Proof** on an opened photo (v2.9713) passed on 2026-12-11, steps 2 to 8.
 size: S as a train of three (S · S · XS)
 blocker: Step 3's filter needs `taken_at_from` on the `uploaded_photos` view, a migration that owes a push.
 ---
@@ -178,8 +178,8 @@ Built on 2026-12-11 (v2.9713): step 2 of the build order above. Client only.
 - An opened job photo or report photo draws the line **Proof** under *Where*, in `UploadedPhotoViewer.tsx` through `PhotoProofLine.tsx`. Every door to that viewer has it.
 - One pick was made in the build. *Received* reads the moment the row was made (`created_at`), not `taken_at`. A picture with no time of its own, picked at a desk, keeps its file's date as `taken_at`, and that can be days before it was added. Undo: the two lines of `photoProofOfRow` that pick `created_at`.
 
-**Left, in order.** Step 3, at the shot and the filter. Then step 4, on paper and in the portal, then the attorney's packet.
+**Left, in order.** Step 3’s filter and the tile check. Then step 4, on paper and in the portal, then the attorney's packet.
 
-- Step 3's tile needs no read: a shot's tile now carries `takenAtFrom` from the moment its file is read.
+- Step 3’s tile (v2.9777, codex/photo496) uses `takenAtFrom` to offer **Take it again** only for a picture with no camera time. Cancel keeps the first photo. A new shot gets its own tile.
 - Step 3's filter needs `taken_at_from` on the `uploaded_photos` view, which is a migration and owes a push.
 - Step 4's stamp should read *Received* at `created_at` too, through `photoProofOfRow`, so paper and the screen say the same moment.
