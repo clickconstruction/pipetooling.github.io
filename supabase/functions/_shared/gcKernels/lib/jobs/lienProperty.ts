@@ -48,6 +48,8 @@ export type CustomerAddressRow = {
   owner_mode: string
   owner_name: string
   owner_phone: string
+  owner_review_changed_at: string | null
+  owner_review_current: boolean | null
   parcel_id: string
   parcel_looked_up_at: string | null
   parcel_source: string
