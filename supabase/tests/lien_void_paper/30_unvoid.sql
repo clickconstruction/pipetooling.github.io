@@ -134,7 +134,21 @@ INSERT INTO public.jobs_ledger (id, master_user_id, service_type_id, hcp_number,
 --   c8  d8, a notice he approved.                c9  d9, a notice nobody approved.
 --   ca  da, a notice draft made long before the memory.   cb  db, a notice draft made today, and cd, an old affidavit draft.
 --   cc  dc, a notice he approved.
+-- A live notice requires a reviewed job and property, even in a release or void scenario.
 SELECT lfu.as_user(lfu.id('a3'));
+DO $$
+DECLARE customer uuid := gen_random_uuid(); site uuid := gen_random_uuid(); j uuid;
+BEGIN
+  INSERT INTO public.customers (id,name,master_user_id) VALUES (customer,'ZZ Test Birch',auth.uid());
+  INSERT INTO public.customer_addresses (id,customer_id,address,parcel_id,owner_company,owner_mailing_address)
+    VALUES (site,customer,'ZZ Test Site','P1','ZZ Test Birch','Box 9');
+  FOR j IN SELECT lfu.id('d' || to_hex(n)) FROM generate_series(1,12) n LOOP
+    UPDATE public.jobs_ledger SET customer_id=customer, customer_address_id=site, job_address='ZZ Test Site' WHERE id=j;
+    PERFORM public.confirm_lien_owner(j,public.lien_owner_review(j)->'snapshot');
+  END LOOP;
+END $$;
+
+
 INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, approval_mode, approved_by, approved_at, drafted_by) VALUES
   (lfu.id('c1'), lfu.id('d1'), 'notice_53_056', 'approved', 'leader', lfu.id('a3'), '2026-11-10 10:00:00+00', lfu.id('a2')),
   (lfu.id('c2'), lfu.id('d2'), 'notice_53_056', 'drafted', NULL, NULL, NULL, lfu.id('a2')),
@@ -157,21 +171,21 @@ INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, drafted_by, cr
 --   eb  d8's notice.                      ec  d9's notice.
 --   ed  da, a notice by hand, voided before the memory.     ee  db, the same.     ef  dc's notice.
 --   f1  the real job's notice.   f2  d5, applied from e6.   f3  d5, a notice by hand that stays live.
-INSERT INTO public.job_lien_filings (id, job_id, kind, amount, months_covered, by_hand, created_by) VALUES
-  (lfu.id('e1'), lfu.id('d1'), 'notice_53_056', 100, '{2026-08}', false, lfu.id('a2')),
-  (lfu.id('e2'), lfu.id('d2'), 'notice_53_056', 100, '{2026-08}', false, lfu.id('a2')),
-  (lfu.id('e4'), lfu.id('d4'), 'notice_53_056', 100, '{2026-08}', false, lfu.id('a2')),
-  (lfu.id('e5'), lfu.id('d4'), 'notice_53_056', 100, '{2026-07}', true, lfu.id('a2')),
-  (lfu.id('e6'), lfu.id('d5'), 'notice_53_056', 100, '{2026-08}', true, lfu.id('a2')),
-  (lfu.id('e8'), lfu.id('d6'), 'retainage_53_057', 100, '{}', false, lfu.id('a2')),
-  (lfu.id('e9'), lfu.id('d7'), 'notice_53_056', 100, '{2026-08}', false, lfu.id('a2')),
-  (lfu.id('eb'), lfu.id('d8'), 'notice_53_056', 100, '{2026-08}', false, lfu.id('a2')),
-  (lfu.id('ec'), lfu.id('d9'), 'notice_53_056', 100, '{2026-08}', false, lfu.id('a2')),
-  (lfu.id('ed'), lfu.id('da'), 'notice_53_056', 100, '{2026-08}', true, lfu.id('a2')),
-  (lfu.id('ee'), lfu.id('db'), 'notice_53_056', 100, '{2026-08}', true, lfu.id('a2')),
-  (lfu.id('ef'), lfu.id('dc'), 'notice_53_056', 100, '{2026-08}', false, lfu.id('a2')),
-  (lfu.id('f1'), lfu.id('b1'), 'notice_53_056', 100, '{2026-08}', true, lfu.id('a2')),
-  (lfu.id('f3'), lfu.id('d5'), 'notice_53_056', 100, '{2026-06}', true, lfu.id('a2'));
+INSERT INTO public.job_lien_filings (id, job_id, kind, amount, months_covered, by_hand, sends, created_by) VALUES
+  (lfu.id('e1'), lfu.id('d1'), 'notice_53_056', 100, '{2026-08}', false, '[]', lfu.id('a2')),
+  (lfu.id('e2'), lfu.id('d2'), 'notice_53_056', 100, '{2026-08}', false, '[]', lfu.id('a2')),
+  (lfu.id('e4'), lfu.id('d4'), 'notice_53_056', 100, '{2026-08}', false, '[]', lfu.id('a2')),
+  (lfu.id('e5'), lfu.id('d4'), 'notice_53_056', 100, '{2026-07}', true, '[{"recipient":"owner","sent_on":"2026-11-12"}]', lfu.id('a2')),
+  (lfu.id('e6'), lfu.id('d5'), 'notice_53_056', 100, '{2026-08}', true, '[{"recipient":"owner","sent_on":"2026-11-12"}]', lfu.id('a2')),
+  (lfu.id('e8'), lfu.id('d6'), 'retainage_53_057', 100, '{}', false, '[]', lfu.id('a2')),
+  (lfu.id('e9'), lfu.id('d7'), 'notice_53_056', 100, '{2026-08}', false, '[]', lfu.id('a2')),
+  (lfu.id('eb'), lfu.id('d8'), 'notice_53_056', 100, '{2026-08}', false, '[]', lfu.id('a2')),
+  (lfu.id('ec'), lfu.id('d9'), 'notice_53_056', 100, '{2026-08}', false, '[]', lfu.id('a2')),
+  (lfu.id('ed'), lfu.id('da'), 'notice_53_056', 100, '{2026-08}', true, '[{"recipient":"owner","sent_on":"2026-11-12"}]', lfu.id('a2')),
+  (lfu.id('ee'), lfu.id('db'), 'notice_53_056', 100, '{2026-08}', true, '[{"recipient":"owner","sent_on":"2026-11-12"}]', lfu.id('a2')),
+  (lfu.id('ef'), lfu.id('dc'), 'notice_53_056', 100, '{2026-08}', false, '[]', lfu.id('a2')),
+  (lfu.id('f1'), lfu.id('b1'), 'notice_53_056', 100, '{2026-08}', true, '[{"recipient":"owner","sent_on":"2026-11-12"}]', lfu.id('a2')),
+  (lfu.id('f3'), lfu.id('d5'), 'notice_53_056', 100, '{2026-06}', true, '[{"recipient":"owner","sent_on":"2026-11-12"}]', lfu.id('a2'));
 INSERT INTO public.job_lien_filings (id, job_id, kind, amount, filed_at, county, recording_number, created_by) VALUES
   (lfu.id('e3'), lfu.id('d3'), 'affidavit', 100, '2026-11-16', 'ZZ TEST', 'ZZ-TEST-4432', lfu.id('a2'));
 INSERT INTO public.job_lien_filings (id, job_id, kind, amount, months_covered, applied_from, applied_from_label, created_by) VALUES
