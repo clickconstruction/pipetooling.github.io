@@ -59,6 +59,69 @@ function FileTile({ file }: { file: FirstLookDeskFile }) {
   )
 }
 
+type CopyKind = 'link' | 'message'
+type CopyResult = { kind: CopyKind; ok: true } | { kind: CopyKind; ok: false; text: string }
+
+/** Keyed by the new link. A desk refresh must not dismiss text the user is copying by hand. */
+function CopyChoices({ url, me }: { url: string; me: string }) {
+  const [result, setResult] = useState<CopyResult | null>(null)
+  const attempt = useRef(0)
+  const feedback = useRef<HTMLDivElement>(null)
+
+  async function copy(kind: CopyKind) {
+    const current = ++attempt.current
+    setResult(null)
+    const text = kind === 'link' ? url : firstLookAskLine({ customerFirst: null, me, url })
+    try {
+      await navigator.clipboard.writeText(text)
+      if (current === attempt.current) setResult({ kind, ok: true })
+    } catch {
+      if (current === attempt.current) setResult({ kind, ok: false, text })
+    }
+  }
+
+  useEffect(() => {
+    if (!result) return
+    feedback.current?.scrollIntoView({ block: 'nearest' })
+    if (!result.ok) return
+    const timer = window.setTimeout(() => setResult((shown) => shown === result ? null : shown), 2000)
+    return () => window.clearTimeout(timer)
+  }, [result])
+
+  return (
+    <>
+      <button type="button" style={pressStyle} onClick={() => void copy('link')}>Copy the link</button>
+      <button type="button" style={pressStyle} onClick={() => void copy('message')}>Copy message with link</button>
+      {result && (
+        <div ref={feedback} style={{ flexBasis: '100%', minWidth: 0, scrollMarginBlock: 12 }}>
+          {result.ok ? (
+            <div role="status">{result.kind === 'link' ? 'Copied the link' : 'Copied message with link'}</div>
+          ) : (
+            <>
+              <div role="alert" style={{ color: 'var(--text-red-700)' }}>
+                {result.kind === 'link' ? 'Link not copied.' : 'Message not copied.'} Select the text below and copy it by hand.
+              </div>
+              <textarea
+                readOnly
+                aria-label={result.kind === 'link' ? 'Link to copy manually' : 'Message with link to copy manually'}
+                value={result.text}
+                rows={result.kind === 'link' ? 2 : 7}
+                onFocus={({ currentTarget }) => {
+                  // WebKit can reset a selection made during the focus event.
+                  window.requestAnimationFrame(() => {
+                    if (document.activeElement === currentTarget) currentTarget.select()
+                  })
+                }}
+                style={{ display: 'block', width: '100%', boxSizing: 'border-box', marginTop: 6, padding: 8, fontFamily: 'inherit', fontSize: 16, color: 'var(--text-strong)', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 8, resize: 'vertical' }}
+              />
+            </>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDeskIo }) {
   const { user, role, profileName, loading: authLoading } = useAuth()
   const [params] = useSearchParams()
@@ -70,7 +133,6 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
   const [label, setLabel] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [fresh, setFresh] = useState<Fresh | null>(null)
-  const [copied, setCopied] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const lookedRef = useRef<Set<string>>(new Set())
 
@@ -112,16 +174,6 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
   const linkOf = (code: string): string => `${origin}${showUsPath(code)}`
   const me = profileName ?? ''
 
-  const copy = async (what: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(what)
-      window.setTimeout(() => setCopied((c) => (c === what ? null : c)), 2000)
-    } catch {
-      setError('The browser did not let the page copy. Select the link and copy it by hand.')
-    }
-  }
-
   const mint = async () => {
     setBusy('mint')
     const answer = await io.mint({ contactId, label: label.trim() })
@@ -153,7 +205,8 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
       <div style={eyebrow}>Punch list 319 · a spike · the owner and the developers</div>
       <h1 style={{ margin: '4px 0 6px', fontSize: 24 }}>First looks</h1>
       <p style={{ margin: 0, maxWidth: '70ch', color: 'var(--text-700)' }}>
-        Make a link, open it on a phone, and add photos and a short video. What comes in shows here, with how each upload went. Choose “Copy message with link” for the full request or “Copy the link” for the URL alone. This page sends nothing. Paste what you copied and send it from the person's thread.
+        Make a link to collect photos and a short video. Check each upload here. Choose “Copy message with link” for the full request or “Copy the link” for the URL alone. This page sends nothing.{' '}
+        {contactId ? "Paste the result into the person's text thread. Check it before sending." : "This link is for testing. It isn't tied to a person."}
       </p>
 
       <div style={cardStyle}>
@@ -192,17 +245,12 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
               <div style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 14, overflowWrap: 'anywhere', color: 'var(--text-strong)' }}>{linkOf(fresh.code)}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                <button type="button" style={pressStyle} onClick={() => void copy('link', linkOf(fresh.code))}>
-                  {copied === 'link' ? 'Copied the link' : 'Copy the link'}
-                </button>
-                <button type="button" style={pressStyle} onClick={() => void copy('ask', firstLookAskLine({ customerFirst: null, me, url: linkOf(fresh.code) }))}>
-                  {copied === 'ask' ? 'Copied message with link' : 'Copy message with link'}
-                </button>
+                <CopyChoices key={fresh.code} url={linkOf(fresh.code)} me={me} />
                 <a href={showUsPath(fresh.code)} target="_blank" rel="noreferrer" style={{ ...pressStyle, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
                   Open the page ↗
                 </a>
               </div>
-              <p style={{ ...muted, margin: '10px 0 0' }}>Point a phone's camera at the square, or send the link. The link is shown this once. It takes files for 7 days.</p>
+              <p style={{ ...muted, margin: '10px 0 0' }}>Point a phone's camera at the square to open the link. The link is shown this once. It takes files for 7 days.</p>
             </div>
           </div>
         </div>
