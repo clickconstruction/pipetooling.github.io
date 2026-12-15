@@ -1,4 +1,6 @@
+import { useLienOwnerReview } from '../../hooks/useLienOwnerReview'
 import { lienDestinations } from '../../lib/jobs/lienDestinations'
+import { ownerGatePrompt } from '../../lib/jobs/lienOwnerPrompt'
 import { ownerReviewHold } from '../../lib/jobs/lienOwnerReview'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -422,6 +424,7 @@ export default function LienDesk({
   // One column (the list or the pane, never both): a phone's width, or a host that stacks the desk (punch list #182 PR 3).
   const oneColumn = isMobile || stacked
   const { showToast } = useToastContext()
+  const { reviewOwner } = useLienOwnerReview(onChanged)
   // Bill Customer over the desk (v2.4969): the same window the Pipeline's Bill button opens, above every other window; null outside its provider.
   const billCustomer = useBillCustomerModal()
   const leader = isLeader(authRole)
@@ -2558,6 +2561,7 @@ export default function LienDesk({
     const footer = () => bringLienFooterUp(noticeFooterRef.current)
     switch (act) {
       case 'gate:owner':
+        if (office && ownerGatePrompt(job?.ownerReview)?.review) return void reviewOwner(jobId)
         return fix('owner')
       case 'gate:legal':
         return fix('legal')
