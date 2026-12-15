@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useIsMobile } from '../hooks/useIsMobile'
@@ -27,7 +27,7 @@ import OfflineRetryPanel from '../components/OfflineRetryPanel'
  * the parts and their lessons with a tick on each one done; a lesson is five minutes and ends in Check yourself,
  * four questions the person must get right (`LessonCheck`, recorded once by `training_pass_lesson`); the Final
  * check opens once every lesson is done and its pass is the course's pass (`FinalCheck`, recorded by
- * `training_finish_course`). Lessons open in any order; `?lesson=<key>` and `?final=1` are the doors.
+ * `training_finish_course_once`). Lessons open in any order; `?lesson=<key>` and `?final=1` are the doors.
  *
  * Anyone signed in may read a course that is on; a dev may read one that is off (a preview, said so). The
  * lessons come from the bundle (`courseRegistry`, lazy with this page); the policy and the record come from the
@@ -35,6 +35,8 @@ import OfflineRetryPanel from '../components/OfflineRetryPanel'
  */
 
 type Loaded = {
+  userId: string
+  slug: string
   policy: TrainingPolicy | null
   catalogMissing: boolean
   passedKeys: Set<string>
@@ -64,6 +66,7 @@ export default function Training() {
   const [reading, setReading] = useState(false)
   const [railOpen, setRailOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const currentSave = useRef<string | null>(null)
   const [checkSeed, setCheckSeed] = useState(() => Date.now() % 1_000_000)
   const userId = user?.id ?? null
 
@@ -76,6 +79,8 @@ export default function Training() {
         if (!alive) return
         setLoadError(null)
         setLoaded({
+          userId,
+          slug: course.slug,
           policy: catalog.policies.find((p) => p.slug === course.slug) ?? null,
           catalogMissing: catalog.missing,
           passedKeys: new Set(mine.lessonPasses[course.slug] ?? []),
@@ -160,23 +165,35 @@ export default function Training() {
     [course, lesson, loaded, showToast],
   )
 
+  // A response that arrives after a sign-out or course change belongs to the old page.
+  useEffect(() => {
+    setSaving(false)
+    return () => { currentSave.current = null }
+  }, [course, userId])
+
   const onFinalPassed = useCallback(
-    async (r: FinalCheckResult, answers: Record<string, number>): Promise<boolean> => {
-      if (!course) return false
+    async (r: FinalCheckResult, answers: Record<string, number>, attemptId: string): Promise<boolean> => {
+      if (!course || !loaded || !userId || currentSave.current) return false
+      currentSave.current = attemptId
       setSaving(true)
       try {
-        await finishCourse({ courseSlug: course.slug, contentVersion: course.contentVersion, score: r.right, total: r.total, pass: course.finalPass, answers })
-        setLoaded((prev) => (prev ? { ...prev, passes: [{ slug: course.slug, passedOn: today, contentVersion: course.contentVersion }, ...prev.passes] } : prev))
+        const passedOn = await finishCourse({ attemptId, userId, retakeFrom: loaded.policy?.retakeFrom ?? null, courseSlug: course.slug, contentVersion: course.contentVersion, score: r.right, total: r.total, pass: course.finalPass, answers })
+        if (currentSave.current !== attemptId) return true
+        const pass = { id: attemptId, slug: course.slug, passedOn, contentVersion: course.contentVersion }
+        setLoaded((prev) => prev ? { ...prev, passes: [pass, ...prev.passes] } : prev)
         showToast('Passed. Your training is recorded.', 'success')
         return true
       } catch (e) {
-        showToast(formatErrorMessage(e, 'Could not record the pass'), 'error')
+        if (currentSave.current === attemptId) showToast(formatErrorMessage(e, 'Could not record the pass'), 'error')
         return false
       } finally {
-        setSaving(false)
+        if (currentSave.current === attemptId) {
+          currentSave.current = null
+          setSaving(false)
+        }
       }
     },
-    [course, showToast, today],
+    [course, loaded, showToast, userId],
   )
 
   if (gate === 'wait') return <div style={WRAP}>Loading…</div>
@@ -206,7 +223,7 @@ export default function Training() {
       </div>
     )
   }
-  if (!loaded || !progress || !lesson) return <div style={WRAP}>Loading…</div>
+  if (!loaded || loaded.userId !== userId || loaded.slug !== course.slug || !progress || !lesson) return <div style={WRAP}>Loading…</div>
 
   // Punch list #188 row 71 (v2.6763): he turns courses on and should read one first, so the owner previews a course that is off with a dev.
   const canPreview = isOwnerOrDev(role)
@@ -342,7 +359,8 @@ export default function Training() {
         <main style={{ padding: '1rem 1.25rem 1.5rem', maxWidth: '72ch', minWidth: 0 }}>
           {showFinal ? (
             <FinalCheck
-              course={course}
+              key={`${loaded.userId}:${course.slug}:${course.contentVersion}:${loaded.policy?.retakeFrom}`}
+              scope={{ course, userId: loaded.userId, retakeFrom: loaded.policy?.retakeFrom ?? null, latestId: loaded.passes[0]?.id ?? null }}
               onPassed={onFinalPassed}
               saving={saving}
               recordedLine={standing?.dueOn ? `Recorded, due again ${ymdWords(standing.dueOn, today)}.` : null}

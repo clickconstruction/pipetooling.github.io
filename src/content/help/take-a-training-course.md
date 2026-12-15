@@ -35,6 +35,8 @@ The lesson is done when all four are right. The app records it. Press {{button:b
 
 Fourteen right passes. A pass is recorded with the day and your score. Your Training card turns green and says when the course is due again. If you miss, the page shows your score. Press {{button:outline|Try again}} for twenty new questions.
 
+If you see **Save unconfirmed**, press {{button:blue|Retry save}} to send the same answers again. You can return to **Final check** in the same tab, even after a refresh. If the browser says it cannot keep the answers, stay on the page. Wait for **Recorded** before closing the tab.
+
 ## When a course comes due
 
 A pass is good for a set time, usually a year. Thirty days before it runs out, your card turns amber and says the day. Press {{button:blue|Take it again}} to pass the course again. A fresh pass starts the clock again.

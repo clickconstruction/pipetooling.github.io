@@ -1,7 +1,7 @@
 /**
  * Training's reads and writes (punch list #111): the catalog (`training_courses`), a person's own record
  * (`training_lesson_passes`, `training_passes`) and the two write doors (`training_pass_lesson`,
- * `training_finish_course`, migration 20261015060000). Every read fails soft while the migration is not on
+ * `training_finish_course_once`, migrations 20261015060000 and 20261215080510). Every read fails soft while the migration is not on
  * prod (`missing: true`), so the client may deploy first. The rows are typed by hand until the types
  * regenerate after the push; the client is reached untyped for that reason alone.
  */
@@ -85,7 +85,7 @@ export type MyTraining = {
 export async function loadMyTraining(userId: string): Promise<MyTraining> {
   const [lessons, passes] = await Promise.all([
     db.from('training_lesson_passes').select('course_slug, lesson_key').eq('user_id', userId),
-    db.from('training_passes').select('course_slug, passed_on, content_version').eq('user_id', userId).order('passed_on', { ascending: false }),
+    db.from('training_passes').select('id, course_slug, passed_on, content_version').eq('user_id', userId).order('passed_at', { ascending: false }),
   ])
   if (lessons.error || passes.error) {
     const err = lessons.error ?? passes.error
@@ -96,7 +96,8 @@ export async function loadMyTraining(userId: string): Promise<MyTraining> {
   for (const r of (lessons.data ?? []) as Array<{ course_slug: string; lesson_key: string }>) {
     ;(lessonPasses[r.course_slug] ??= []).push(r.lesson_key)
   }
-  const out: TrainingPass[] = ((passes.data ?? []) as Array<{ course_slug: string; passed_on: string; content_version: string }>).map((r) => ({
+  const out: TrainingPass[] = ((passes.data ?? []) as Array<{ id: string; course_slug: string; passed_on: string; content_version: string }>).map((r) => ({
+    id: r.id,
     slug: r.course_slug,
     passedOn: r.passed_on,
     contentVersion: r.content_version,
@@ -184,6 +185,9 @@ export async function passLesson(courseSlug: string, lessonKey: string, tries: n
 }
 
 export type FinishCourseArgs = {
+  attemptId: string
+  userId: string
+  retakeFrom: string | null
   courseSlug: string
   contentVersion: string
   score: number
@@ -192,9 +196,12 @@ export type FinishCourseArgs = {
   answers: Record<string, number>
 }
 
-/** The signed-in person passed the final check. Returns the pass's id. */
+/** The signed-in person passed the final check. Returns the original recording day even when retrying after midnight. */
 export async function finishCourse(a: FinishCourseArgs): Promise<string> {
-  const { data, error } = await db.rpc('training_finish_course', {
+  const { data, error } = await db.rpc('training_finish_course_once', {
+    p_attempt_id: a.attemptId,
+    p_user_id: a.userId,
+    p_retake_from: a.retakeFrom,
     p_course_slug: a.courseSlug,
     p_content_version: a.contentVersion,
     p_score: a.score,
@@ -203,5 +210,6 @@ export async function finishCourse(a: FinishCourseArgs): Promise<string> {
     p_answers: a.answers,
   })
   if (error) throw rpcError(error, 'Could not record the pass')
-  return String(data ?? '')
+  if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('The pass was not confirmed.')
+  return data
 }
