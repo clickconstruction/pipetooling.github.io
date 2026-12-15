@@ -6,7 +6,7 @@
  * Write it needs a title and words before Add wakes. Made-up people only.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../../test/renderSmokeMocks'
 import { PersonFilePanel } from './PersonFilePanel'
 
@@ -28,13 +28,16 @@ const TABLE_ROWS: Record<string, unknown[]> = {
 const GUIDE = '## Before the call\n\nRead the file.\n\n## During the call\n\nAsk, then listen.\n\n## After the call\n\nWrite it down the same day.'
 const io = vi.hoisted(() => ({
   documents: [] as unknown[],
-  loadPersonDocument: vi.fn(async (id: string) => ({ document: { id, person_id: 'p-marcus', title: 'Interview guide', content: '## Before the call\n\nRead the file.\n\n## During the call\n\nAsk, then listen.\n\n## After the call\n\nWrite it down the same day.', counsel_only: false, author_label: 'Robert', updated_by: 'u-dev', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-07T20:00:00Z', archived_at: null, chars: 90, sections: 3 }, why: null })),
+  auth: {} as Record<string, unknown>,
+  archive: vi.fn<() => Promise<{ ok: boolean; why?: string }>>(),
+  loadPersonDocument: vi.fn(async (id: string) => ({ document: { id, person_id: 'p-marcus', title: 'Interview guide', content: '## Before the call\n\nRead the file.\n\n## During the call\n\nAsk, then listen.\n\n## After the call\n\nWrite it down the same day.', counsel_only: false, author_label: 'Robert', updated_by: 'u-dev', created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-07T20:00:00Z', archived_at: null as string | null, chars: 90, sections: 3 }, why: null })),
   savePersonDocument: vi.fn(async () => ({ ok: true as const, docId: 'doc-new', updatedAt: '2026-11-07T21:00:00Z' })),
 }))
 
 vi.mock('../../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../../test/renderSmokeMocks')
-  return useAuthModuleMock()
+  const auth = useAuthModuleMock()
+  return { ...auth, useAuth: () => ({ ...auth.useAuth(), ...io.auth }) }
 })
 vi.mock('../../../lib/supabase', () => {
   function makeBuilder(rows: unknown[]): Record<string, unknown> {
@@ -57,11 +60,13 @@ vi.mock('../../../lib/people/personDocumentsIo', () => ({
   loadPersonDocuments: vi.fn(async () => ({ documents: io.documents, heldWhy: null })),
   loadPersonDocument: io.loadPersonDocument,
   savePersonDocument: io.savePersonDocument,
+  setPersonDocumentArchived: io.archive,
 }))
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  io.auth = {}
   io.documents = []
 })
 
@@ -155,5 +160,115 @@ describe('PersonFilePanel · named documents', () => {
     expect(add.disabled).toBe(true)
     fireEvent.change(within(write).getByLabelText('The document'), { target: { value: 'Clean.' } })
     expect(add.disabled).toBe(false)
+  })
+})
+
+describe('Named document archive (#277)', () => {
+  const panel = (personId = 'p-marcus', onChanged = vi.fn()) => (
+    <PersonFilePanel personId={personId} userId="u-marcus" personName="Sample" viewer={VIEWER} initialView="narrative" onChanged={onChanged} />
+  )
+  const click = async (name: string) => {
+    const button = await screen.findByRole('button', { name })
+    await act(async () => { button.click() })
+  }
+  const open = async () => {
+    io.documents = [row({})]
+    const changed = vi.fn()
+    const view = renderWithProviders(panel('p-marcus', changed))
+    await click('Open Interview guide')
+    await click('Archive…')
+    return { ...view, changed }
+  }
+
+  it('cancels, confirms once, counts active and pinned only, reads archived counsel text and restores', async () => {
+    await open()
+    expect(screen.getByText(/Archive “Interview guide”/)).toBeTruthy()
+    await click('Cancel')
+    expect(io.archive).not.toHaveBeenCalled()
+    await click('Archive…')
+    const stamp = '2026-12-01T20:00:00Z'
+    io.archive.mockImplementationOnce(async () => {
+      io.documents = [row({ archived_at: stamp, counsel_only: true, updated_at: stamp })]
+      return { ok: true }
+    })
+    const confirm = screen.getByRole('button', { name: 'Archive' })
+    await act(async () => { confirm.click(); confirm.click() })
+    await screen.findByRole('tab', { name: 'Documents (1)' })
+    expect(io.archive).toHaveBeenCalledTimes(1)
+    expect(io.archive).toHaveBeenCalledWith({ personId: 'p-marcus', docId: 'doc-1', archive: true, expectUpdatedAt: row({}).updated_at })
+    fireEvent.click(await screen.findByText('Archived (1)'))
+    const data = await io.loadPersonDocument('doc-1')
+    io.loadPersonDocument.mockResolvedValueOnce({ ...data, document: { ...data.document, archived_at: stamp, counsel_only: true, updated_at: stamp } })
+    await click('Open Interview guide')
+    const reader = within(await screen.findByTestId('hr-doc-open'))
+    expect(reader.getByText('Archived · Read only')).toBeTruthy()
+    expect(reader.getByText('Read the file.')).toBeTruthy()
+    expect(reader.queryByRole('button', { name: /Edit|Copy|Archive|Transcribes|Change the record/ })).toBeNull()
+    io.archive.mockImplementationOnce(async () => { io.documents = [row({})]; return { ok: true } })
+    await click('Restore')
+    await screen.findByRole('tab', { name: 'Documents (2)' })
+    expect(io.archive).toHaveBeenLastCalledWith({ personId: 'p-marcus', docId: 'doc-1', archive: false, expectUpdatedAt: stamp })
+    expect(screen.queryByText('Archived (1)')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Open Interview guide' })).toBeTruthy()
+  })
+
+  it('keeps a refused change visible and clears confirmation on a person change', async () => {
+    const { rerender, changed } = await open()
+    io.archive.mockResolvedValueOnce({ ok: false, why: 'Read the latest version.' })
+    await click('Archive')
+    expect(await screen.findByText(/Read the latest version/)).toBeTruthy()
+    expect(changed).not.toHaveBeenCalled()
+    await act(async () => rerender(panel('p-next')))
+    expect(screen.queryByText(/Interview guide/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull()
+    await act(async () => rerender(panel()))
+    await screen.findByRole('button', { name: 'Open Interview guide' })
+    expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull()
+  })
+
+  it.each([{ role: 'estimator' }, { archivedCaller: true }, { user: null }, { readOnly: true }])('invalidates pending confirmation when access changes to %o', async (auth) => {
+    const { rerender } = await open()
+    io.auth = auth
+    await act(async () => rerender(panel()))
+    expect(screen.queryByTestId('hr-doc-open')).toBeNull()
+    if ('readOnly' in auth) {
+      await click('Open Interview guide')
+      const reader = within(await screen.findByTestId('hr-doc-open'))
+      expect(reader.queryByRole('button', { name: /Edit|Archive|Restore/ })).toBeNull()
+    } else expect(screen.queryByText(/Interview guide/)).toBeNull()
+    expect(io.archive).not.toHaveBeenCalled()
+  })
+
+  it('drops a pending restore when the signed-in developer changes', async () => {
+    const stamp = '2026-12-01T20:00:00Z'
+    io.documents = [row({ archived_at: stamp })]
+    const data = await io.loadPersonDocument('doc-1')
+    io.loadPersonDocument.mockResolvedValueOnce({ ...data, document: { ...data.document, archived_at: stamp } })
+    const changed = vi.fn()
+    const { rerender } = renderWithProviders(panel('p-marcus', changed))
+    fireEvent.click(await screen.findByText('Archived (1)'))
+    await click('Open Interview guide')
+    let finish!: () => void
+    io.archive.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ ok: false, why: 'Previous caller' }) }))
+    await click('Restore')
+    io.auth = { user: { id: 'different-dev' } }
+    await act(async () => rerender(panel()))
+    await act(async () => finish())
+    expect(screen.queryByTestId('hr-doc-open')).toBeNull()
+    expect(screen.queryByText('Previous caller')).toBeNull()
+    expect(changed).not.toHaveBeenCalled()
+  })
+
+  it('ignores delayed results even after returning to the same person', async () => {
+    const { rerender, changed } = await open()
+    let finish!: () => void
+    io.archive.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({ ok: true }) }))
+    await click('Archive')
+    await act(async () => rerender(panel('p-next')))
+    await act(async () => rerender(panel()))
+    await click('Open Interview guide')
+    await act(async () => finish())
+    expect(screen.getByTestId('hr-doc-open')).toBeTruthy()
+    expect(changed).not.toHaveBeenCalled()
   })
 })

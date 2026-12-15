@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { supabase } from '../../../lib/supabase'
 import { openOrSaveFromStorage } from '../../../lib/storageSave'
+import { phoneTall } from '../../../lib/phonePressFloor'
 import { useAuth } from '../../../hooks/useAuth'
 import { useToastContext } from '../../../contexts/ToastContext'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../../utils/dateUtils'
@@ -9,8 +10,8 @@ import { letterCopiedWords, letterCopyText, letterLeavesWordsOut, letterLeftOutW
 import { derivePersonFileFreshness } from '../../../lib/people/personFileFreshness'
 import { hrDocMarkdownToSafeHtml, extractHrDocHeadings } from '../../../lib/people/hrDocMarkdown'
 import { hrDocDraftWords, hrDocSaveFailureWords, hrDocSavePayload, type HrDocTarget } from '../../../lib/people/hrDocEditor'
-import { checkDocumentFile, cleanDocumentTitle, documentKeptByWords, documentSizeWords, documentsByEvidenceId, documentsTabCount, recordPickWords, tieToRecordProblem, transcribedRecordWords, type PersonDocumentIndexRow, type PersonDocumentRow } from '../../../lib/people/personDocuments'
-import { loadPersonDocument, loadPersonDocuments, savePersonDocument, tieDocumentToEvidence } from '../../../lib/people/personDocumentsIo'
+import { checkDocumentFile, cleanDocumentTitle, documentKeptByWords, documentSizeWords, documentsByEvidenceId, documentsTabCount, recordPickWords, sortDocumentsNewestFirst, tieToRecordProblem, transcribedRecordWords, type PersonDocumentIndexRow, type PersonDocumentRow } from '../../../lib/people/personDocuments'
+import { loadPersonDocument, loadPersonDocuments, savePersonDocument, setPersonDocumentArchived, tieDocumentToEvidence } from '../../../lib/people/personDocumentsIo'
 import { citationsBySection, parseSectionCitations, citedByWords, citedCorrectedWords, headingNumber, sectionByNumber, splitByDoors } from '../../../lib/people/hrDocCitations'
 import { amendmentCountWords, amendmentEnds, amendmentIndex, amendmentKey, amendmentKindOfTable, amendmentTargetsProblem, amendmentThingWord, correctedKeys, type AmendmentHow, type AmendmentTarget, type PersonAmendmentRow } from '../../../lib/people/personAmendments'
 import { addAmendments, loadPersonAmendments, withdrawAmendment } from '../../../lib/people/personAmendmentsIo'
@@ -244,7 +245,9 @@ export type PersonFilePanelProps = {
 }
 
 export function PersonFilePanel({ personId, userId, personName, viewer, changeKey = 0, onChanged, initialView = 'timeline', viewKey = 0, initialThemeId = null, onThemePicked }: PersonFilePanelProps) {
-  const { user: authUser } = useAuth()
+  const { user: authUser, role, archivedCaller, loading: authLoading, readOnly } = useAuth()
+  const canReadNamed = viewer.isDev && role === 'dev' && !!authUser?.id && !authLoading && !archivedCaller && !!personId
+  const canWriteNamed = canReadNamed && !readOnly
   const { showToast } = useToastContext()
   const todayYmd = todayYmdInAppTz()
 
@@ -300,7 +303,12 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   const [docEdit, setDocEdit] = useState<{ kind: HrDocTarget; docId?: string; title?: string; draft: string; original: string; loadedUpdatedAt: string | null } | null>(null)
   const [docSaving, setDocSaving] = useState(false)
   // v2.6614 (punch list #277): the named documents — the list, the one open, and the Add a document form.
-  const [documents, setDocuments] = useState<PersonDocumentIndexRow[]>([])
+  const [indexRows, setIndexRows] = useState<PersonDocumentIndexRow[]>([])
+  const documents = useMemo(() => sortDocumentsNewestFirst(indexRows), [indexRows])
+  const archived = useMemo(() => indexRows.filter(r => r.archived_at).sort((a, b) => (b.archived_at ?? '').localeCompare(a.archived_at ?? '')), [indexRows])
+  const [confirmArchive, setConfirmArchive] = useState(false)
+  const [archiveError, setArchiveError] = useState<string | null>(null)
+  const [archiving, setArchiving] = useState(false)
   const [documentsHeld, setDocumentsHeld] = useState<string | null>(null)
   const [openDoc, setOpenDoc] = useState<PersonDocumentRow | null>(null)
   const [addDoc, setAddDoc] = useState<{ how: 'write' | 'file' | 'paste'; title: string; text: string; counselOnly: boolean; fileName: string | null; why: string | null; saving: boolean } | null>(null)
@@ -482,16 +490,39 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     setStandingOpen(false)
   }, [personId])
 
+  // The HR picker reuses the panel. Even A → B → A invalidates A's old reads and pending changes.
+  const scope = useMemo(() => ({
+    personId, caller: authUser?.id, canReadNamed, canWriteNamed,
+    index: 0, reader: 0, saving: false,
+  }), [personId, authUser?.id, canReadNamed, canWriteNamed])
+  const currentScope = useRef<typeof scope | null>(null)
+  useLayoutEffect(() => {
+    currentScope.current = scope
+    setIndexRows([])
+    setDocumentsHeld(null)
+    setOpenDoc(null)
+    setDocEdit(edit => edit?.kind === 'document' ? null : edit)
+    setAddDoc(null)
+    setTiePicking(false)
+    setTieSaving(false)
+    setArchiving(false)
+    return () => { currentScope.current = null }
+  }, [scope])
+
+  useLayoutEffect(() => {
+    setConfirmArchive(false)
+    setArchiveError(null)
+    setTiePicking(false)
+  }, [openDoc, view])
+
   const reloadDocuments = useCallback(async () => {
-    if (!viewer.isDev || !personId) {
-      setDocuments([])
-      setDocumentsHeld(null)
-      return
-    }
-    const r = await loadPersonDocuments(personId)
-    setDocuments(r.documents)
+    if (!scope.canReadNamed || !scope.personId || currentScope.current !== scope) return
+    const index = ++scope.index
+    const r = await loadPersonDocuments(scope.personId)
+    if (currentScope.current !== scope || index !== scope.index) return
+    setIndexRows(r.documents.filter(row => row.person_id === scope.personId))
     setDocumentsHeld(r.heldWhy)
-  }, [viewer.isDev, personId])
+  }, [scope])
 
   useEffect(() => {
     void reloadDocuments()
@@ -499,16 +530,43 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
 
   const openDocument = useCallback(
     async (id: string) => {
+      if (!canReadNamed || currentScope.current !== scope || scope.saving) return
+      const reader = ++scope.reader
       const r = await loadPersonDocument(id)
-      if (!r.document) {
+      if (currentScope.current !== scope || reader !== scope.reader) return
+      if (!r.document || r.document.id !== id || r.document.person_id !== personId) {
         showToast(`Could not open the document: ${r.why ?? 'it was not found'}`, 'error')
         return
       }
       setDocEdit(null)
       setOpenDoc(r.document)
     },
-    [showToast],
+    [canReadNamed, scope, personId, showToast],
   )
+
+  const changeArchive = async (d: PersonDocumentRow) => {
+    if (!scope.caller || !scope.canWriteNamed || !scope.personId || d.person_id !== scope.personId || d !== openDoc || tieSaving || scope.saving || currentScope.current !== scope) return
+    if (!d.archived_at && !confirmArchive) return
+    scope.saving = true
+    scope.reader++
+    setArchiving(true)
+    setArchiveError(null)
+    try {
+      const result = await setPersonDocumentArchived({ personId: scope.personId, docId: d.id, archive: !d.archived_at, expectUpdatedAt: d.updated_at })
+      if (currentScope.current !== scope) return
+      if (!result.ok) {
+        setArchiveError(result.why)
+        return
+      }
+      await reloadDocuments()
+      if (currentScope.current !== scope) return
+      setOpenDoc(null)
+      onChanged?.()
+    } finally {
+      scope.saving = false
+      if (currentScope.current === scope) setArchiving(false)
+    }
+  }
 
   useEffect(() => {
     setTicked(new Set())
@@ -1033,7 +1091,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
 
   /** The document names its record (or stands alone again) through the same function the seat writes with; the function holds the counsel rule too. */
   const tieRecord = async (d: PersonDocumentRow, evidenceId: string | null) => {
-    if (!personId) return
+    if (!personId || !canWriteNamed || d.archived_at || scope.saving || currentScope.current !== scope) return
     const record = evidenceId ? evidenceById.get(evidenceId) ?? null : null
     const problem = evidenceId ? tieToRecordProblem(d, record) : null
     if (problem) {
@@ -1042,6 +1100,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     }
     setTieSaving(true)
     const out = await tieDocumentToEvidence({ personId, docId: d.id, evidenceId, expectUpdatedAt: d.updated_at })
+    if (currentScope.current !== scope) return
     setTieSaving(false)
     if (!out.ok) {
       showToast(`The record was not tied: ${out.why}`, 'error')
@@ -1051,7 +1110,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     showToast(evidenceId ? 'The document now names its record.' : 'The document stands on its own again.', 'success')
     await reloadDocuments()
     await openDocument(d.id)
-    onChanged?.()
+    if (currentScope.current === scope) onChanged?.()
   }
 
   /** A citation on a line (v2.6615): the Documents view on the narrative, scrolled to that section and lit for a moment. */
@@ -1858,8 +1917,10 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     setDocSaving(true)
     try {
       if (docEdit.kind === 'document') {
+        if (!canWriteNamed || !openDoc || openDoc.archived_at || openDoc.id !== docEdit.docId || currentScope.current !== scope) return
         // A named document (v2.6614): the same function, by its id; the list and the open document read again after.
         const out = await savePersonDocument({ personId, docId: docEdit.docId ?? null, title: docEdit.title ?? null, markdown: docEdit.draft, expectUpdatedAt: docEdit.loadedUpdatedAt })
+        if (currentScope.current !== scope) return
         if (!out.ok) {
           showToast(hrDocSaveFailureWords('document', out.why), 'error')
           return
@@ -1868,7 +1929,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
         setDocEdit(null)
         await reloadDocuments()
         if (docEdit.docId) await openDocument(docEdit.docId)
-        onChanged?.()
+        if (currentScope.current === scope) onChanged?.()
         return
       }
       // The same function the dev seat writes through (dev_person_doc_write, 20261107013000): the whole text, with the
@@ -1891,7 +1952,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     } finally {
       setDocSaving(false)
     }
-  }, [docEdit, personId, showToast, load, onChanged, reloadDocuments, openDocument])
+  }, [docEdit, personId, showToast, load, onChanged, reloadDocuments, openDocument, openDoc, canWriteNamed, scope])
 
   /** The edit box (v2.6610), for one of the fixed two or, since v2.6614, a named document. */
   const renderEditor = (kind: HrDocTarget) => {
@@ -2113,11 +2174,12 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   }
 
   const submitAdd = async () => {
-    if (!addDoc || !personId) return
+    if (!addDoc || !personId || !canWriteNamed || currentScope.current !== scope) return
     const title = cleanDocumentTitle(addDoc.title)
     if (!title || addDoc.text.trim() === '') return
     setAddDoc({ ...addDoc, saving: true })
     const out = await savePersonDocument({ personId, docId: null, title, markdown: addDoc.text, expectUpdatedAt: null, counselOnly: addDoc.counselOnly })
+    if (currentScope.current !== scope) return
     if (!out.ok) {
       showToast(`Could not add the document: ${out.why}`, 'error')
       setAddDoc({ ...addDoc, saving: false })
@@ -2127,7 +2189,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     setAddDoc(null)
     await reloadDocuments()
     if (out.docId) await openDocument(out.docId)
-    onChanged?.()
+    if (currentScope.current === scope) onChanged?.()
   }
 
   const renderAddDocument = () => {
@@ -2181,7 +2243,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
         ) : d.evidence_id ? (
           <span style={chip(FACT_TONE.gray)}>Transcribes a record not on this file</span>
         ) : null}
-        {tiePicking ? (
+        {d.archived_at || !canWriteNamed || confirmArchive || archiving ? null : tiePicking ? (
           <>
             <select aria-label="The record this document transcribes" disabled={tieSaving} value={d.evidence_id ?? ''} onChange={(e) => void tieRecord(d, e.target.value || null)} style={{ font: 'inherit', fontSize: '0.78rem', padding: '0.25rem 0.4rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-base)', maxWidth: '100%' }}>
               <option value="">— none —</option>
@@ -2210,7 +2272,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
   const renderOpenDocument = (d: PersonDocumentRow) => {
     const headings = extractHrDocHeadings(d.content)
     const html = hrDocMarkdownToSafeHtml(d.content)
-    const editing = docEdit?.kind === 'document' && docEdit.docId === d.id
+    const editing = canWriteNamed && !d.archived_at && docEdit?.kind === 'document' && docEdit.docId === d.id
     const copy = () => {
       navigator.clipboard.writeText(d.content).then(
         () => showToast('Copied the text.', 'success'),
@@ -2233,10 +2295,11 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     return (
       <section aria-label={d.title} data-testid="hr-doc-open">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
-          <button type="button" onClick={() => { setOpenDoc(null); setDocEdit(null) }} style={QUIET_PRESS}>
+          <button type="button" disabled={archiving} onClick={() => { setOpenDoc(null); setDocEdit(null) }} style={QUIET_PRESS}>
             ‹ Documents
           </button>
-          <h3 style={{ margin: 0, fontSize: '1.05rem' }}>{d.title}</h3>
+          <h3 style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>{d.title}</h3>
+          {d.archived_at ? <strong>Archived · Read only</strong> : null}
           {d.counsel_only ? <span style={COUNSEL_CHIP} data-testid="hr-doc-counsel-chip">🔒 Counsel-only</span> : null}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center', fontSize: '0.76rem', color: 'var(--text-muted)', marginBottom: '0.6rem' }}>
@@ -2245,9 +2308,18 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
           <span>{documentSizeWords({ chars: d.content.length, sections: headings.length })}</span>
           {!editing ? (
             <>
-              <button type="button" onClick={() => setDocEdit({ kind: 'document', docId: d.id, title: d.title, draft: d.content, original: d.content, loadedUpdatedAt: d.updated_at })} style={OUTLINE_PRESS}>
-                Edit the document
-              </button>
+              {canWriteNamed && !tiePicking && !tieSaving && !confirmArchive ? (
+                d.archived_at ? (
+                  <button type="button" disabled={archiving} onClick={() => void changeArchive(d)} style={archivePress}>Restore</button>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => setDocEdit({ kind: 'document', docId: d.id, title: d.title, draft: d.content, original: d.content, loadedUpdatedAt: d.updated_at })} style={OUTLINE_PRESS}>
+                      Edit the document
+                    </button>
+                    <button type="button" onClick={() => setConfirmArchive(true)} style={archivePress}>Archive…</button>
+                  </>
+                )
+              ) : null}
               {!d.counsel_only ? (
                 <button type="button" onClick={copy} style={QUIET_PRESS}>
                   Copy as text
@@ -2263,6 +2335,16 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
             </>
           ) : null}
         </div>
+        {confirmArchive && canWriteNamed && !d.archived_at ? (
+          <div role="group" aria-label="Confirm archive" style={{ ...CARD, overflowWrap: 'anywhere' }}>
+            <p style={{ marginTop: 0 }}>Archive “{d.title}”? You can still read it under Archived. Restore it to make changes.</p>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <button type="button" disabled={archiving} onClick={() => void changeArchive(d)} style={archivePress}>Archive</button>
+              <button type="button" disabled={archiving} onClick={() => { setConfirmArchive(false); setArchiveError(null) }} style={{ ...QUIET_PRESS, minHeight: phoneTall(28) }}>Cancel</button>
+            </div>
+          </div>
+        ) : null}
+        {archiveError ? <p role="alert">{archiveError}</p> : null}
         {!editing ? renderTranscribes(d) : null}
         {editing ? (
           renderEditor('document')
@@ -2301,40 +2383,49 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
     )
   }
 
+  const archivePress = { ...OUTLINE_PRESS, minHeight: phoneTall(28) }
+  const documentList = (rows: PersonDocumentIndexRow[]) => (
+    <ul style={{ listStyle: 'none', margin: '0 0 0.7rem', padding: 0, display: 'grid', gap: '0.5rem', maxWidth: '70ch' }}>
+      {rows.map((r) => (
+        <li key={r.id} style={{ ...CARD, display: 'flex', justifyContent: 'space-between', gap: '0.8rem', alignItems: 'center' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{r.title}</span>
+              {r.counsel_only ? <span style={COUNSEL_CHIP}>🔒 Counsel-only</span> : null}
+            </div>
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+              {documentKeptByWords(r)} · {formatIsoDate(r.updated_at)} · {documentSizeWords(r)}
+            </div>
+          </div>
+          <button type="button" aria-label={`Open ${r.title}`} onClick={() => void openDocument(r.id)} style={archivePress}>
+            Open
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+
   const documentsTab = documentsTabCount({ hasSummary: Boolean(sources?.docs.summary), hasNarrative: Boolean(sources?.docs.narrative), named: documents.length })
   const documentsView = viewer.isDev ? (
-    openDoc ? (
+    openDoc && canReadNamed && openDoc.person_id === personId ? (
       renderOpenDocument(openDoc)
     ) : (
       <div>
         {renderDoc(sources?.docs.summary, 'summary')}
         {renderDoc(sources?.docs.narrative, 'narrative')}
-        <section aria-label="Named documents" style={{ marginBottom: '1.1rem' }}>
+        {canReadNamed ? <section aria-label="Named documents" style={{ marginBottom: '1.1rem' }}>
           <h4 style={{ margin: '0 0 0.4rem', fontSize: '0.7rem', letterSpacing: '0.07em', textTransform: 'uppercase', color: 'var(--text-faint)', fontWeight: 700 }}>Named documents</h4>
           {documentsHeld ? (
             <p role="alert" style={{ fontSize: '0.8rem', color: 'var(--text-red-600)', margin: '0 0 0.5rem' }}>The documents could not be read: {documentsHeld}</p>
           ) : null}
-          {documents.length > 0 ? (
-            <ul style={{ listStyle: 'none', margin: '0 0 0.7rem', padding: 0, display: 'grid', gap: '0.5rem', maxWidth: '70ch' }}>
-              {documents.map((r) => (
-                <li key={r.id} style={{ ...CARD, display: 'flex', justifyContent: 'space-between', gap: '0.8rem', alignItems: 'center' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 600 }}>{r.title}</span>
-                      {r.counsel_only ? <span style={COUNSEL_CHIP}>🔒 Counsel-only</span> : null}
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                      {documentKeptByWords(r)} · {formatIsoDate(r.updated_at)} · {documentSizeWords(r)}
-                    </div>
-                  </div>
-                  <button type="button" aria-label={`Open ${r.title}`} onClick={() => void openDocument(r.id)} style={OUTLINE_PRESS}>
-                    Open
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {documents.length ? documentList(documents) : null}
+          {archived.length ? (
+            <details style={{ marginBottom: '1rem' }}>
+              <summary style={{ cursor: 'pointer', minHeight: phoneTall(28), lineHeight: phoneTall(28) }}>Archived ({archived.length})</summary>
+              {documentList(archived)}
+            </details>
           ) : null}
-          {addDoc ? (
+          {!canWriteNamed ? null : addDoc ? (
             renderAddDocument()
           ) : (
             <div style={{ ...CARD, maxWidth: '70ch', borderStyle: 'dashed', display: 'grid', gap: '0.5rem' }}>
@@ -2349,7 +2440,7 @@ export function PersonFilePanel({ personId, userId, personName, viewer, changeKe
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>From a file reads the file in the browser and saves it as it is, so a long document lands in one press.</div>
             </div>
           )}
-        </section>
+        </section> : null}
       </div>
     )
   ) : (
