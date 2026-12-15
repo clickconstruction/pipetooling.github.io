@@ -263,6 +263,7 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
         await settle()
       }
       const expectClosed = (failed = false) => {
+        expect(document.querySelector('[data-lien-window-timeline]')).toBeNull()
         expect(document.body.textContent).not.toContain('The retainage notice is still to send.')
         expect(screen.getByText(failed ? /Close the Lien window and reopen it/ : /Reading this job’s lien records/)).toBeTruthy()
         expect(document.querySelector('[data-lien-retainage-tab]')).toBeNull()
@@ -293,6 +294,52 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
         await t.answer(3, 'Second copy')
         t.show('Second copy')
       } finally { t.restore() }
+    })
+
+    it.each(['current bill', 'earlier bill with monthly notice'])('the header waits for the same retainage record as the tab (%s)', async scenario => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-15T18:00:00Z'))
+      const earlier = scenario.startsWith('earlier')
+      const day = earlier ? '2026-11-18' : '2026-12-01'
+      const bill = { ...INV, billed_at: day + 'T12:00:00Z', sent_to_customer_at: day + 'T13:00:00Z' }
+      const record = mailed(INV.job_id, 'Confirmed copy')
+      const monthly = earlier ? [{ ...record, id: 'monthly', kind: 'notice_53_056', months_covered: ['2026-11'] }] : []
+      let answer: (result: unknown) => void
+      const spy = await stubFilings(() => new Promise(resolve => { answer = resolve }))
+      try {
+        const props = { ...baseProps, job: job({ invoices: [bill], lien_contract_ended_on: '2026-11-20', lien_retainage_held: 1250 }), initialTab: 'retainage' as const }
+        const modal = (invoice: typeof INV | null) => <LienInstrumentsModal {...props} invoice={invoice} />
+        const { rerender } = renderWithProviders(modal(null))
+        const header = () => document.querySelector('[data-lien-window-timeline]')?.textContent ?? ''
+        const send = 'Send the § 53.057 retainage notice'
+        await settle()
+        expect(header()).not.toContain(send)
+        answer!({ data: null, error: new Error('Read failed') })
+        await settle()
+        expect(header()).not.toContain(send)
+        fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+        rerender(modal(bill))
+        await settle()
+        answer!({ data: [...monthly, { ...record, voided_at: '2026-12-05T18:00:00Z' }], error: null })
+        await settle()
+        expect(header()).toContain(send)
+        rerender(modal(null))
+        await settle()
+        answer!({ data: [...monthly, record], error: null })
+        await settle()
+        expect(document.querySelector('[data-lien-retainage-tab="mailed"]')).toBeTruthy()
+        expect(header()).toContain('§ 53.057')
+        expect(header()).not.toContain(send)
+        rerender(modal(bill))
+        await settle()
+        answer!({ data: null, error: new Error('Refresh failed') })
+        await settle()
+        expect(document.querySelector('[data-lien-retainage-tab="mailed"]')).toBeTruthy()
+        expect(header()).not.toContain(send)
+      } finally {
+        spy.mockRestore()
+        vi.useRealTimers()
+      }
     })
 
     it.each(['empty', 'voided'])('shows the ordinary unsent status after a confirmed %s result', async kind => {

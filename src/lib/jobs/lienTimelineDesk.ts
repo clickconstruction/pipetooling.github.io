@@ -407,6 +407,8 @@ export function lienWindowLastMonth(src: {
  * v2.7077), so the header names the step the desk names.
  */
 export function buildLienTimelineFromWindow(src: {
+  /** The Lien window supplies its Retainage tab's confirmed date. Other callers keep their existing timeline. */
+  retainageMailedYmd?: string
   workMonths: JobWorkMonths | null
   filings: ReadonlyArray<JobLienFilingRow>
   job: { id: string; created_at: string | null; last_work_date: string | null; lien_contract_ended_on?: string | null; lien_last_work_on?: string | null; invoices?: ReadonlyArray<LienBill> | null }
@@ -473,7 +475,7 @@ export function buildLienTimelineFromWindow(src: {
     months,
     noticeState: src.deskNotice?.state ?? '',
     holdUntil: src.deskNotice?.holdUntil ?? null,
-    retainage: src.job.lien_contract_ended_on ? { contractEndedOn: src.job.lien_contract_ended_on, deadline: lienThirtyDayClock(src.job.lien_contract_ended_on), noticed: false } : null,
+    retainage: src.job.lien_contract_ended_on ? { contractEndedOn: src.job.lien_contract_ended_on, deadline: lienThirtyDayClock(src.job.lien_contract_ended_on), noticed: Boolean(src.retainageMailedYmd) } : null,
     affidavit: affidavitFiling
       ? { deadline: '', filedAt: affidavitFiling.filed_at, recordingNumber: affidavitFiling.recording_number, county: affidavitFiling.county, servedAt: affidavitFiling.served_at, serveDue: affidavitFiling.serve_due, serveStage: affidavitFiling.served_at ? null : lienServeStage(affidavitFiling, src.servePrinted), missingGates: [] }
       : src.deskAffidavit?.state

@@ -138,6 +138,8 @@ Press {{button:blue|Open it on the Lien desk ›}} to work on the notice. The no
 
 A mailed notice shows the day it was mailed and each copy's mail number. Press **See the page as it was mailed ›** to read the paper. On a phone, tap **×** on the copy to return to **Retainage**. If you switch jobs, the copy closes. The button appears once the new job’s mailed page is available.
 
+When the job has a contract end date, the steps wait for the same records as **Retainage**. If the records cannot be read, close the Lien window and reopen it to try again.
+
 A job may read *No retainage is recorded on this job.* The day our contract ended is not set on that job. Press **Set the day our contract ended ›**. Edit Job opens on *Our contract on this job*, with a ring around it. Set the day there and save. Then close Edit Job. The Lien window opens again on the **Retainage** tab, and the tab counts the days.
 
 ### When the Lien desk does not list the job

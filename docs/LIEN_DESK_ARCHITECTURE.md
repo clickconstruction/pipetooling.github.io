@@ -228,6 +228,8 @@ A grouped run requires a job selection.
 > Each opening of a job owns its filing records and open stop, even when the same modal returns to an earlier job.
 > Only the latest request for that opening may supply records or raise a read warning, and every returned row must match the job.
 > Retainage waits for a confirmed read before showing a mailing status.
+> With a contract end date the window also waits for that read before drawing its path or naming the next step.
+> Only the modal supplies the tab’s mailed date to `buildLienTimelineFromWindow`, so the path marks the notice sent and the other callers keep their previous behavior.
 > A failed first read explains how to retry.
 > Empty and void-only results still count as confirmed.
 > A failed refresh keeps the current opening's confirmed rows (finding 817).

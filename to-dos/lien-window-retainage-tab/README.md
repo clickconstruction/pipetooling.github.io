@@ -68,6 +68,8 @@ On a phone, **See the page as it was mailed ›** set the retainage stop but lef
 
 The independent check found that the previous job’s copy could stay visible while the next read was pending or failed. On a phone and a computer, switch jobs with the viewer open and again after closing the window. The copy must close immediately. Confirm that only the new job’s records can open, even if the old request finishes last.
 
+The header and tab must also agree. With a contract end date, hold the filing read, fail it and reopen the window. The header waits for a verified read. A mailed notice must not lead to a send instruction. A voided copy alone must leave the ordinary next step intact. Check a current bill and a previous month with its monthly notice already recorded. Keep the independent review open.
+
 ## What was built (v2.9276)
 
 - `lienRetainageTab.ts` answers the tab, and `LienRetainageTab.tsx` draws it. It writes nothing.

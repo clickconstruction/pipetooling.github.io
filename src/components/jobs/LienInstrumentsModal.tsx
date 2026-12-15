@@ -1032,14 +1032,19 @@ export default function LienInstrumentsModal({
   }, [headOwesRelease, releaseTargetNow, billedOpen, headPayments, headBank])
   // Nothing open and no payment on the job (#477, finding 810): said only once the job's payments are read.
   const headNoPayment = headOwesRelease && headPayments != null && releaseHasNoPayment(billedOpen, headPayments)
+  // A dated retainage step can lead the header. Wait for the tab's first verified read before naming a next step.
+  const retainageFiling = filings.find((f) => !f.voided_at && f.kind === 'retainage_53_057')
+  const retainageMailedYmd = retainageFiling ? (retainageFiling.filed_at ?? '').slice(0, 10) || calendarYmdInAppTzFromIso(retainageFiling.created_at ?? '') || '' : ''
+  const awaitingRetainage = Boolean(contractFacts.contractEndedOn && !currentRead?.rows)
   const timeline = useMemo(
     () =>
-      job && property
+      job && property && !awaitingRetainage
         ? buildLienTimelineFromWindow({
             releaseWaits: releaseWaitsYmd === undefined ? null : { ymd: releaseWaitsYmd },
             releaseNoPayment: headNoPayment,
             workMonths: windowWorkMonths?.[job.id] ?? null,
             filings,
+            retainageMailedYmd,
             servePrinted,
             // v2.4735: the day set by hand reaches the window's timeline too (it read the clock hours and the creation day only).
             job: { id: job.id, created_at: job.created_at ?? null, last_work_date: lastWorkJob?.last_work_date ?? null, lien_contract_ended_on: contractFacts.contractEndedOn, lien_last_work_on: lastWorkJob?.lien_last_work_on ?? null, invoices: job.invoices ?? null },
@@ -1054,7 +1059,7 @@ export default function LienInstrumentsModal({
             approver: { name: approverName, yours: approverYours },
           })
         : null,
-    [job, property, billedOpen, lastWorkJob, contractFacts, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, deskAffidavitDrafted, approverName, approverYours, releaseWaitsYmd, headNoPayment],
+    [job, property, billedOpen, lastWorkJob, contractFacts, windowWorkMonths, filings, awaitingRetainage, retainageMailedYmd, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, deskAffidavitDrafted, approverName, approverYours, releaseWaitsYmd, headNoPayment],
   )
   // The period the affidavit tab swears (v2.6061): the tab gets the fresh last-day read (a day set by hand reaches the paper the moment it is
   // saved) and the window's months, and fills the paper by the desk's own recipe (v2.6809); a job with no sessions swears its creation month.
@@ -1410,9 +1415,7 @@ export default function LienInstrumentsModal({
       </button>
     ) : null
   // The Retainage tab (v2.9276, punch list #486): the § 53.057 notice read from what this window holds. It writes nothing.
-  const retainageFiling = filings.find((f) => !f.voided_at && f.kind === 'retainage_53_057')
   const retainageStop = timeline ? timeline.steps.findIndex((st) => st.kind === 'retainage') : -1
-  const retainageMailedYmd = retainageFiling ? (retainageFiling.filed_at ?? '').slice(0, 10) || calendarYmdInAppTzFromIso(retainageFiling.created_at ?? '') || '' : ''
   const retainageTab = buildLienRetainageTab({
     todayYmd: todayYmdLocal(),
     contractEndedOn: contractFacts.contractEndedOn,
