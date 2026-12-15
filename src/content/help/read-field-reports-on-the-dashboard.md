@@ -54,6 +54,10 @@ The card holds the reports of the last 14 days. An older report is under **View 
 
 When nothing is new the list says *Nothing new to read.*
 
+If the reports or their opened marks fail to load, press {{button:outline|Retry}}. The new count waits until both are ready.
+
+You can press **Undo** while a mark is saving. You do not need to wait for the first save.
+
 ## Bring a report back
 
 Open **Opened** at the bottom of the card.

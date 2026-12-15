@@ -107,12 +107,7 @@ type ReportsRpcRow = {
   job_address?: string | null
 }
 
-export function DashboardRecentReportsSection({
-  authUserId,
-  role,
-  submitLinkJobPicturesDispatchRequest,
-  onCounts,
-}: {
+type ReportsProps = {
   authUserId: string | undefined
   role: UserRole | null
   /** How many reports the card holds and how many are new, for a host that draws the section folded (v2.3891). */
@@ -124,7 +119,14 @@ export function DashboardRecentReportsSection({
     jobName: string | null | undefined
     jobAddress: string | null | undefined
   }) => Promise<void>
-}) {
+}
+
+export function DashboardRecentReportsSection(props: ReportsProps) {
+  // A different viewer must never inherit the previous viewer's reports, marks or counts.
+  return <RecentReportsForViewer key={`${props.authUserId}:${props.role}`} {...props} />
+}
+
+function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatchRequest, onCounts }: ReportsProps) {
   const jobDetailModal = useJobDetailModal()
   const { showToast, showActionToast } = useToastContext()
   /** On a device held in the hand a report is marked opened with a swipe; at a desk, with a word press (punch list #426). */
@@ -136,7 +138,8 @@ export function DashboardRecentReportsSection({
   const [recentReports, setRecentReports] = useState<RecentReportRow[]>([])
   /** True once the database answered any report at all, in the window or older: an empty list then means nothing is new. */
   const [hasAnyReport, setHasAnyReport] = useState(false)
-  const [recentReportsLoading, setRecentReportsLoading] = useState(false)
+  const [loadState, setLoadState] = useState<'loading' | 'reportsFailed' | 'marksFailed' | 'ready'>('loading')
+  const ready = loadState === 'ready'
   const [isReportEnabledOnlyUser, setIsReportEnabledOnlyUser] = useState(false)
   /** Every report the viewer has a mark on (opened, or the older done), and their own. */
   const [readReportIds, setReadReportIds] = useState<Set<string>>(new Set())
@@ -151,10 +154,10 @@ export function DashboardRecentReportsSection({
   // The photos (punch list #229, PR 3): one count read for the rows drawn, a badge on the folded row, the strip when open.
   const photoCounts = useReportPhotoCounts([...card.listed, ...card.opened].map((r) => r.id))
   useEffect(() => {
-    onCounts?.(recentReportsLoading ? null : { inWindow: card.inWindow, fresh: card.fresh })
+    onCounts?.(ready ? { inWindow: card.inWindow, fresh: card.fresh } : null)
     // The counts are the message; the callback's identity is not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recentReportsLoading, card.inWindow, card.fresh])
+  }, [ready, card.inWindow, card.fresh])
   const [recentReportsExpanded, setRecentReportsExpanded] = useState(false)
   const [emailSettingsOpen, setEmailSettingsOpen] = useState(false)
   // v2.3570: Email reports opens the shared Email reports modal, whose Digests tab needs the
@@ -173,22 +176,44 @@ export function DashboardRecentReportsSection({
   }, [authUserId])
 
   const loadRecentReportsRef = useRef<() => void>(() => {})
+  // A mark may be in flight when a refresh starts, or Undo may arrive while
+  // the list is pending. Keep the last local choice per report for that read.
+  const localMarks = useRef(new Map<string, { opened: boolean; pending: boolean }>())
 
   useEffect(() => {
     if (!authUserId) return
     const showRecent = isDashboardRecentReportsRole(role)
     if (!showRecent) return
-    setRecentReportsLoading(true)
+    // Retry, realtime and a failed mark may overlap. Only the newest read can publish.
+    let generation = 0
     const load = async () => {
+      const request = ++generation
+      // A new read supersedes completed writes. Pending writes still overlap it.
+      for (const [id, mark] of localMarks.current) {
+        if (!mark.pending) localMarks.current.delete(id)
+      }
+      setLoadState('loading')
       try {
         const loadedAtMs = Date.now()
-        const [{ data: reportsData }, { data: readsData }] = await Promise.all([
+        const [reports, marks] = await Promise.allSettled([
           supabase.rpc('list_reports_with_job_info'),
           // A report filed inside the window can only have been marked inside it, so the marks are read from
           // the window's start: a bounded read, where it used to ask for every mark the person ever made.
-          supabase.from('report_reads').select('report_id, done_at').eq('user_id', authUserId).gte('read_at', recentReportsWindowStartIso(loadedAtMs)),
+          supabase.from('report_reads').select('report_id, done_at', { count: 'exact' }).eq('user_id', authUserId).gte('read_at', recentReportsWindowStartIso(loadedAtMs)),
         ])
-        const arr = (Array.isArray(reportsData) ? reportsData : []) as ReportsRpcRow[]
+        if (request !== generation) return
+        if (reports.status === 'rejected' || reports.value.error || !Array.isArray(reports.value.data) ||
+          reports.value.data.some((r) => !r?.id || !Number.isFinite(Date.parse(r.created_at)))) {
+          setLoadState('reportsFailed')
+          return
+        }
+        // Missing marks would label opened reports new and offer the wrong batch action.
+        if (marks.status === 'rejected' || marks.value.error || !Array.isArray(marks.value.data) ||
+          marks.value.count !== marks.value.data.length || marks.value.data.some((r) => !r?.report_id)) {
+          setLoadState('marksFailed')
+          return
+        }
+        const arr = reports.value.data as ReportsRpcRow[]
         const list: RecentReportRow[] = reportsInWindow(arr, loadedAtMs).map((r) => ({
           id: r.id,
           template_name: r.template_name,
@@ -204,14 +229,7 @@ export function DashboardRecentReportsSection({
           job_pictures_link: r.job_job_pictures_link ?? null,
           job_address: r.job_address ?? null,
         }))
-        setHasAnyReport(arr.length > 0)
-        setRecentReports(list)
-        const readIds = new Set<string>()
-        if (Array.isArray(readsData)) {
-          for (const row of readsData) {
-            if (row?.report_id) readIds.add(row.report_id)
-          }
-        }
+        const readIds = new Set(marks.value.data.map((row) => row.report_id))
         // One-time migration: ids the OLD flow hid on this device become marks
         // (server-side), so previously-cleared reports don't flood back.
         try {
@@ -224,6 +242,7 @@ export function DashboardRecentReportsSection({
               await supabase
                 .from('report_reads')
                 .upsert({ user_id: authUserId, report_id: id, done_at: new Date().toISOString() }, { onConflict: 'user_id,report_id' })
+              if (request !== generation) return
               readIds.add(id)
             }
             localStorage.removeItem(LEGACY_HIDE_ON_REFRESH_STORAGE_KEY)
@@ -231,19 +250,31 @@ export function DashboardRecentReportsSection({
         } catch {
           /* ignore legacy migration failures */
         }
+        if (request !== generation) return
+        for (const [id, mark] of localMarks.current) {
+          if (mark.opened) readIds.add(id)
+          else readIds.delete(id)
+        }
         // The viewer's own reports are never new to them (punch list #384): no row is written, they only read as opened.
         const readWithOwn = readIdsWithOwnReports(readIds, list, authUserId)
+        setHasAnyReport(arr.length > 0)
+        setRecentReports(list)
         setReadReportIds(readWithOwn)
+        setLoadState('ready')
         if (role !== 'primary' && list.some((r) => !readWithOwn.has(r.id))) {
           setRecentReportsExpanded(true)
         }
-      } finally {
-        setRecentReportsLoading(false)
+      } catch {
+        if (request === generation) setLoadState('reportsFailed')
       }
     }
     loadRecentReportsRef.current = load
-    load()
-  }, [authUserId, role, isReportEnabledOnlyUser])
+    void load()
+    return () => {
+      generation++
+      loadRecentReportsRef.current = () => {}
+    }
+  }, [authUserId, role])
 
   const dashboardReportsEnabled = isDashboardRecentReportsRole(role)
   const dashboardReportsFilters = useMemo(
@@ -265,17 +296,45 @@ export function DashboardRecentReportsSection({
     showToast(formatErrorMessage(e, 'Could not save the mark'), 'error')
     loadRecentReportsRef.current?.()
   }
-  const saveMarks = (ids: string[]) => {
-    if (!authUserId || ids.length === 0) return
+  // Queue only the IDs already being saved. The in-flight request owns them
+  // through its retries. Other reports can still be saved as one batch now.
+  const writeMarks = (ids: string[], opened: boolean) => {
+    if (!authUserId) return
+    const batch: string[] = []
+    for (const id of ids) {
+      const mark = localMarks.current.get(id)
+      if (mark?.pending) mark.opened = opened
+      else {
+        localMarks.current.set(id, { opened, pending: true })
+        batch.push(id)
+      }
+    }
+    if (!batch.length) return
+
+    const finish = () => {
+      const changed: string[] = []
+      for (const id of batch) {
+        const mark = localMarks.current.get(id)
+        if (!mark) continue
+        mark.pending = false
+        // Multiple reversals may already agree with the completed request.
+        if (mark.opened !== opened) changed.push(id)
+      }
+      if (changed.length) writeMarks(changed, !opened)
+    }
     void withSupabaseRetry(
-      async () => supabase.from('report_reads').upsert(ids.map((report_id) => ({ user_id: authUserId, report_id })), { onConflict: 'user_id,report_id' }),
-      'mark reports opened',
-    ).catch(markFailed)
+      () => opened
+        ? supabase.from('report_reads').upsert(batch.map((report_id) => ({ user_id: authUserId, report_id })), { onConflict: 'user_id,report_id' })
+        : supabase.from('report_reads').delete().eq('user_id', authUserId).in('report_id', batch),
+      opened ? 'mark reports opened' : 'mark reports unread',
+    ).then(finish, (error) => {
+      // Preserve any queued Undo while the failure refresh checks saved marks.
+      finish()
+      markFailed(error)
+    })
   }
-  const dropMarks = (ids: string[]) => {
-    if (!authUserId || ids.length === 0) return
-    void withSupabaseRetry(async () => supabase.from('report_reads').delete().eq('user_id', authUserId).in('report_id', ids), 'mark reports unread').catch(markFailed)
-  }
+  const saveMarks = (ids: string[]) => writeMarks(ids, true)
+  const dropMarks = (ids: string[]) => writeMarks(ids, false)
   const withIds = (prev: Set<string>, ids: string[], on: boolean) => {
     const next = new Set(prev)
     for (const id of ids) {
@@ -541,7 +600,7 @@ export function DashboardRecentReportsSection({
             >
               <span aria-hidden style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{recentReportsExpanded ? '▼' : '▶'}</span>
               <DashboardCardTitle nowrap>Recent Reports</DashboardCardTitle>
-              {card.fresh > 0 ? (
+              {ready && card.fresh > 0 ? (
                 <span
                   aria-label={`${card.fresh} new ${card.fresh === 1 ? 'report' : 'reports'}`}
                   style={{ background: '#2563eb', color: '#ffffff', fontSize: '0.75rem', fontWeight: 600, borderRadius: 999, padding: '0.1rem 0.55rem', whiteSpace: 'nowrap' }}
@@ -551,12 +610,19 @@ export function DashboardRecentReportsSection({
               ) : null}
             </button>
           </DashboardCardHead>
-          {recentReportsExpanded && (
+          {loadState === 'reportsFailed' || loadState === 'marksFailed' ? (
+            <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', paddingBlock: '0.5rem' }}>
+              <span>{loadState === 'marksFailed' ? 'Could not check which reports you’ve opened.' : 'Could not load recent reports.'}</span>
+              <button type="button" style={wordPress} onClick={() => loadRecentReportsRef.current()}>Retry</button>
+            </div>
+          ) : null}
+          {loadState === 'loading' && <div role="status" style={{ color: 'var(--text-muted)' }}>Loading recent reports…</div>}
+          {recentReportsExpanded && (ready || loadState === 'loading') && (
             <>
               {scopeLine ? (
                 <p data-reports-scope style={{ margin: '0.25rem 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{scopeLine}</p>
               ) : null}
-              {recentReportsLoading ? (
+              {!ready ? (
                 <RecentReportsSkeleton />
               ) : (
                 <>
