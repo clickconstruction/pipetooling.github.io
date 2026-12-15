@@ -24127,6 +24127,7 @@ export type Database = {
           id: string
           job_id: string
           kind: string
+          review_source: Json | null
         }
         ComputedFields: never
         Insert: {
@@ -24137,6 +24138,7 @@ export type Database = {
           id: string
           job_id: string
           kind: string
+          review_source?: Json | null
         }
         Update: {
           author_id?: string | null
@@ -24146,6 +24148,7 @@ export type Database = {
           id?: string
           job_id?: string
           kind?: string
+          review_source?: Json | null
         }
         Relationships: [
           {
@@ -26032,6 +26035,56 @@ export type Database = {
             columns: ["site_secrecy_id"]
             isOneToOne: false
             referencedRelation: "site_secrecy"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_review_memory: {
+        Row: {
+          expires_at: string
+          job_id: string
+          payload: NonNullable<Json>
+          reader_id: string
+          revision: string
+          slot: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          job_id: string
+          payload: NonNullable<Json>
+          reader_id: string
+          revision: string
+          slot: string
+        }
+        Update: {
+          expires_at?: string
+          job_id?: string
+          payload?: NonNullable<Json>
+          reader_id?: string
+          revision?: string
+          slot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_review_memory_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_review_memory_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_review_memory_reader_id_fkey"
+            columns: ["reader_id"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
