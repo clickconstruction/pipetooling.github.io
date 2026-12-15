@@ -6,9 +6,9 @@
  * odometer entry.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import PeopleVehiclesTab from './PeopleVehiclesTab'
-import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { renderSettled, renderWithProviders } from '../../test/renderSmokeMocks'
 import { moneyText } from '../../test/moneyText'
 
 vi.mock('../../hooks/useAuth', async () => {
@@ -54,11 +54,19 @@ const TABLE_ROWS: Record<string, unknown[]> = {
   ],
 }
 
+const recordWrite = vi.fn()
+
 vi.mock('../../lib/supabase', () => {
   function makeBuilder(rows: unknown[]): Record<string, unknown> {
     const builder: Record<string, unknown> = {}
-    for (const m of ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'in', 'order', 'range', 'limit', 'or', 'lte', 'is']) {
+    for (const m of ['select', 'eq', 'in', 'order', 'range', 'limit', 'or', 'lte', 'is']) {
       builder[m] = () => builder
+    }
+    for (const m of ['insert', 'update', 'upsert', 'delete']) {
+      builder[m] = () => {
+        recordWrite(m)
+        return builder
+      }
     }
     builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
       Promise.resolve({ data: rows, error: null, count: rows.length }).then(onFulfilled, onRejected)
@@ -77,6 +85,69 @@ const USERS = [
 ]
 
 afterEach(cleanup)
+
+describe('PeopleVehiclesTab selected vehicle actions', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  async function openVehicle(width: number) {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 640px)' && width <= 640,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    await renderSettled(<PeopleVehiclesTab users={USERS} />, {
+      loaded: () => screen.findByText('2019 Ram ProMaster'),
+    })
+    fireEvent.click(screen.getByText('2019 Ram ProMaster'))
+    await screen.findByText('Change battery')
+    const log = screen.getByRole('button', { name: 'Log service' })
+    // The maintenance tasks also have Edit buttons.
+    const row = log.parentElement!
+    return { row, log, edit: within(row).getByRole('button', { name: 'Edit' }) }
+  }
+
+  it.each([320, 390, 640, 641, 1280])('sizes only Edit and Log service on phones (%i px)', async (width) => {
+    const { row, log, edit } = await openVehicle(width)
+    const phone = width <= 640
+    expect(row.style.flexWrap).toBe('wrap')
+    expect(row.style.gap).toBe('0.4rem')
+    expect(row.style.alignItems).toBe(phone ? 'center' : '')
+    for (const button of within(row).getAllByRole('button')) {
+      const minimum = phone && (button === edit || button === log) ? '44px' : ''
+      expect(button.style.minHeight).toBe(minimum)
+      expect(button.style.minWidth).toBe(minimum)
+    }
+  })
+
+  it('opens the vehicle and service forms and discards both drafts without writing', async () => {
+    const { log, edit } = await openVehicle(375)
+    recordWrite.mockClear()
+    const dialog = () => within(screen.getByRole('dialog'))
+    const cancel = () => {
+      fireEvent.click(dialog().getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+    }
+    fireEvent.click(edit)
+    expect(dialog().getByRole('heading', { name: 'Edit vehicle' })).toBeTruthy()
+    fireEvent.change(dialog().getByDisplayValue('ProMaster'), { target: { value: 'Draft model' } })
+    cancel()
+    fireEvent.click(edit)
+    expect(dialog().getByDisplayValue('ProMaster')).toBeTruthy()
+    cancel()
+
+    fireEvent.click(log)
+    expect(dialog().getByRole('heading', { name: 'Log service' })).toBeTruthy()
+    const mileage = () => dialog().getByPlaceholderText<HTMLInputElement>('Needed for oil-due tracking')
+    fireEvent.change(mileage(), { target: { value: '142100' } })
+    fireEvent.change(dialog().getByRole('spinbutton'), { target: { value: '89' } })
+    cancel()
+    fireEvent.click(log)
+    expect(mileage().value).toBe('')
+    expect(dialog().getByRole<HTMLInputElement>('spinbutton').value).toBe('')
+    cancel()
+    expect(recordWrite).not.toHaveBeenCalled()
+  })
+})
 
 describe('PeopleVehiclesTab fleet board', () => {
   it('renders cards with holder + freshness and opens the ledger panel with quick entry', async () => {

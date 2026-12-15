@@ -5,6 +5,8 @@ import { canSetFleetRules } from '../../lib/people/peopleDoorGates'
 import { quickfillStationHref } from '../../lib/quickfill/stationDeepLink'
 import { fetchUserDisplayNames, missingUserIds, userDisplayLabel } from '../../lib/userDisplayNames'
 import { formatCurrency } from '../../lib/format'
+import { PHONE_PRESS_FLOOR_PX } from '../../lib/phonePressFloor'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import { useAuth } from '../../hooks/useAuth'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
@@ -148,6 +150,7 @@ function formatYmdShort(ymd: string): string {
 }
 
 export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
+  const isMobile = useIsMobile()
   const { user: authUser } = useAuth()
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
@@ -1317,6 +1320,10 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
     cursor: 'pointer',
   }
 
+  const vehicleActionBtn = isMobile
+    ? { ...actionBtn, minHeight: PHONE_PRESS_FLOOR_PX, minWidth: PHONE_PRESS_FLOOR_PX }
+    : actionBtn
+
   function renderHolderRow(v: Vehicle) {
     const holder = holderByVehicle.get(v.id)
     const inPool = holder != null && isMotorPoolPossession(holder)
@@ -1466,13 +1473,13 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
                     )
                   })()}
                 </div>
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', ...(isMobile ? { alignItems: 'center' } : {}) }}>
                   <button type="button" style={actionBtn} onClick={() => openHandOff(selectedVehicle)}>
                     {holderByVehicle.get(selectedVehicle.id) ? 'Hand off' : 'Assign'}
                   </button>
                   <button
                     type="button"
-                    style={actionBtn}
+                    style={vehicleActionBtn}
                     onClick={() => {
                       setServiceType('oil_change')
                       setServiceDate(todayYmd())
@@ -1498,7 +1505,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
                   <button type="button" style={actionBtn} onClick={() => { setValueFormOpen(true); setValueAmount(''); setValueDate(todayYmd()) }}>
                     Update value
                   </button>
-                  <button type="button" style={actionBtn} onClick={() => openVehicleForm(selectedVehicle)}>Edit</button>
+                  <button type="button" style={vehicleActionBtn} onClick={() => openVehicleForm(selectedVehicle)}>Edit</button>
                   <button type="button" style={{ ...actionBtn, color: 'var(--text-red-700)' }} onClick={() => deleteVehicle(selectedVehicle)}>
                     Delete
                   </button>
