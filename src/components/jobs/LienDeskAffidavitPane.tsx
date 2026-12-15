@@ -583,6 +583,7 @@ export default function LienDeskAffidavitPane({
   // ---------- footer ----------
   // Where this job's filed copies stand (`lienServeStage.ts`), for the name on the filed footer's door.
   const filedLien = (data.filingsByJob[entry.jobId] ?? []).find((f) => f.kind === 'affidavit' && !f.voided_at && f.filed_at && !f.served_at) ?? null
+  const onRecord = filedLien ?? (data.filingsByJob[entry.jobId] ?? []).find(f => f.kind === 'affidavit' && !f.voided_at && f.filed_at)
   const filedCopiesStage = filedLien ? lienServeStage(filedLien, servePrinted) : 'print'
   let footer: React.ReactNode = null
   const forfeit = <span className="lienNoticeTone" style={{ color: 'var(--text-red-600)' }} data-lien-affidavit-forfeit>The lien right on <WorkedOutValue>{label}</WorkedOutValue> ends <WorkedOutValue>{demandDate(entry.deadline)}</WorkedOutValue>.</span>
@@ -948,7 +949,7 @@ export default function LienDeskAffidavitPane({
                 current={byHand}
                 work={workMonthKeys}
                 named={namedMonthKeys}
-                canEdit={office}
+                canEdit={office && entry.pile !== 'filed'}
                 busy={busy}
                 onSave={(input) => run('Set the months by hand', async () => { await saveLienAffidavitMonthsByHand({ jobId: entry.jobId, months: input.months, reason: input.reason, userId: authUserId, userName: authName }); touchDraft() }, 'The paper names the months set by hand.')}
                 onClear={() => run('Clear the months set by hand', async () => { await clearLienAffidavitMonthsByHand(entry.jobId); touchDraft() }, 'Back to the months the record names.')}
@@ -969,7 +970,7 @@ export default function LienDeskAffidavitPane({
       })() : null}
       {heads.head('paper')}
       <div data-lien-pane-body="paper" style={{ display: 'grid', gap: '0.7rem', paddingBottom: '0.9rem' }}>
-      {form === 'long' && item ? (
+      {entry.pile !== 'filed' && form === 'long' && item ? (
         <div data-lien-affidavit-form="long" style={{ ...boxStyle, fontSize: '0.8125rem' }}>
           {redrawOpen ? (
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -988,7 +989,13 @@ export default function LienDeskAffidavitPane({
         </div>
       ) : null}
       <div data-theme="light" data-lien-affidavit-paper={form} style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', padding: '1.1rem 1.4rem', overflowX: 'auto' }}>
-        <div dangerouslySetInnerHTML={{ __html: docHtml }} />
+        {entry.pile === 'filed' ? (
+          <div style={{ padding: 12 }}>
+            <strong>{affidavitDeadlineWords(entry, data.filingsByJob[entry.jobId])}</strong>
+            {onRecord?.recording_number && <div>Recording number · {onRecord.recording_number}</div>}
+            <button type="button" style={btn('plain')} onClick={() => onOpenLienAffidavit(entry.jobId)}>View filing and receipts</button>
+          </div>
+        ) : <div dangerouslySetInnerHTML={{ __html: docHtml }} />}
       </div>
       </div>
     </div>

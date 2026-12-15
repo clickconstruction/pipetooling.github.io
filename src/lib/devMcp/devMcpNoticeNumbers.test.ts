@@ -197,7 +197,7 @@ describe('the dry run', () => {
     const bad = noticeNumbersDryRun(payload({ owner: BAD }), worldOf())
     expect(bad.ok && (bad.reply.check_digit as string[])[0]).toContain(`the last digit of ${BAD} does not check`)
     const same = noticeNumbersDryRun(payload({ owner: null, contractor: N1 }), worldOf({ notices: [notice({ sends: [send('owner', N1), send('original_contractor', N2)] })] }))
-    expect(same.ok && same.reply.same_number).toContain('Two envelopes of this notice carry one number')
+    expect(!same.ok && same.refused).toContain('Each envelope has its own tracking number')
     const held = noticeNumbersDryRun(payload({ owner: N1 }), worldOf({ elsewhere: [{ filing_id: FILING_B, job: 'JP2304', sends: [send('owner', '9507 0000 0000 0000 0001 17')] }] }))
     expect(held.ok && held.reply.also_holds_this_number).toEqual(['JP2304: Owner of record 9507 0000 0000 0000 0001 17'])
     const mates = noticeNumbersDryRun(payload({ owner: N1 }), worldOf({ paperMates: [{ filing_id: FILING_B, job: 'JP2304', sends: [send('owner', N2), send('original_contractor', '')] }] }))

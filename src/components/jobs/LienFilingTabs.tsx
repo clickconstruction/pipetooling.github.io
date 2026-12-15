@@ -59,8 +59,7 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { LIEN_ONE_OFF_INK_WORDS, lienNoticeOneOffPlan, lienOneOffFiledHtml, lienOneOffPrintHtml } from '../../lib/jobs/lienNoticeOneOff'
 import { supabase } from '../../lib/supabase'
 import LienTrackingOwedEditor from './LienTrackingOwedEditor'
-import { sendsTrackingOwed } from '../../lib/jobs/lienSendTracking'
-import { conflictingTracking, TRACKING_CONFLICT } from '../../lib/jobs/lienSendTracking'
+import { conflictingTracking, sendsTrackingOwed, TRACKING_CONFLICT } from '../../lib/jobs/lienSendTracking'
 import { EMPTY_SERVICE_COPY, LIEN_CLERK_PAGE_NOTE, LIEN_SERVICE_PROOF_WORDS, heldServiceWords, noticeSendsWithReceipts, serviceCopyDraft, serviceProofLines, serviceSavedWords, serviceSends, type ServiceCopyDraft } from '../../lib/jobs/lienServiceProof'
 import { LienReceiptPhotoPress } from './LienReceiptPhotoPress'
 import { keepLienCopyProof } from '../../lib/jobs/lienReceiptKeepIo'
@@ -290,6 +289,19 @@ export default function LienFilingTabs({
   const property = useMemo(() => resolveLienProperty(linkedAddress, jobOwnerRow), [linkedAddress, jobOwnerRow])
   const live = useMemo(() => liveFilings(filings), [filings])
   // What went out (`lienMailProof.ts`): each recorded notice's mailed files, read off its desk item. A read that fails leaves the saved copy alone to show.
+  const [trackingUnread, setTrackingUnread] = useState(false)
+  const [conflicts, setConflicts] = useState<Array<{ filing_id: string; recipient: string }>>([])
+  useEffect(() => {
+    let current = true
+    setTrackingUnread(false)
+    setConflicts(previous => previous.length ? [] : previous)
+    if (live.some(f => Array.isArray(f.sends) && f.sends.length)) {
+      void withSupabaseRetry(() => supabase.rpc('lien_tracking_conflicts' as never, { p_job: job.id } as never), 'check envelope numbers')
+        .then((rows: unknown) => { if (current && Array.isArray(rows)) setConflicts(rows) })
+        .catch(() => { if (current) setTrackingUnread(true) })
+    }
+    return () => { current = false }
+  }, [job.id, live])
   const [jobCopies, setJobCopies] = useState<JobMailedCopies>({})
   useEffect(() => {
     let on = true
@@ -951,6 +963,7 @@ export default function LienFilingTabs({
     if (busy) return
     setBusy(true)
     try {
+      if (conflictingTracking([{ ...ownerSend, recipient: 'owner' }, { ...ocSend, recipient: 'original_contractor' }])) throw new Error(TRACKING_CONFLICT)
       const finalSends: Array<{ recipient: string; method: string; tracking: string; sent_on: string }> = []
       for (const [recipient, draft, toEmail] of [
         ['owner', ownerSend, ownerEmail],
@@ -1424,7 +1437,9 @@ export default function LienFilingTabs({
                 </span>
               )
             })()}
-            {(f.kind === 'notice_53_056' || f.kind === 'retainage_53_057') && sendsTrackingOwed(f.sends).length ? <LienTrackingOwedEditor filing={f} onSaved={onChanged} compact /> : null}
+            {trackingUnread && Array.isArray(f.sends) && f.sends.length > 0 && <span>Could not compare tracking across jobs. Check receipts before relying on the numbers.</span>}
+            {conflicts.some(c => c.filing_id === f.id) && <strong role="alert">{TRACKING_CONFLICT}</strong>}
+            {(f.kind === 'notice_53_056' || f.kind === 'retainage_53_057') && (sendsTrackingOwed(f.sends).length || conflicts.some(c => c.filing_id === f.id)) ? <LienTrackingOwedEditor filing={f} conflicts={conflicts.filter(c => c.filing_id === f.id).map(c => c.recipient)} onSaved={onChanged} compact /> : null}
             {/* The door to a served affidavit's mail numbers (punch list #314). The numbers and receipts themselves show in What went out, under the row. */}
             {f.kind === 'affidavit' && f.filed_at ? (
               <span data-lien-service-proof style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem 0.6rem', alignItems: 'center', color: 'var(--text-muted)' }}>

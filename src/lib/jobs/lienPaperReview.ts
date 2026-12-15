@@ -54,6 +54,9 @@ export function comparePaper(f: PaperFacts, paper: LienAffidavitFields, months: 
     if (cents(n.amount) < cents(paper.unpaidAmount)) flags.push('Proposed claim exceeds this job’s share. Check other notices and amounts.')
     if (n.months.some(m => !months.includes(m))) flags.push(n.packet ? 'Check which combined months belong to this job.' : 'Mailed months outside the proposed claim.')
     for (const s of sends) {
+      const destination = s.recipient === 'owner' ? [paper.ownerName, paper.ownerAddress] : [paper.originalContractorName, paper.originalContractorAddress]
+      if (s.destination && clean(s.destination) !== destination.map(clean).join(' · ')) flags.push('Destination differs for ' + s.recipient.replace('_', ' ') + '.')
+      if (!s.destination && trackedMethod(s.method)) flags.push('Verify the ' + s.recipient.replace('_', ' ') + ' address on the original receipt.')
       if (trackedMethod(s.method) && !s.tracking.trim()) flags.push('Missing tracking for ' + s.recipient + '.')
       if (!s.piece_id && trackedMethod(s.method) && !s.receipt_url) flags.push('Check receipt for ' + s.recipient + '.')
     }

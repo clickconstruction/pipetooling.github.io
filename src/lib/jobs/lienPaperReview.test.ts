@@ -1,3 +1,4 @@
+import { conflictingRunItems, type RunRecipient } from './lienDeskRun'
 import { describe, expect, it } from 'vitest'
 import { comparePaper, potentialDays, type PaperFacts } from './lienPaperReview'
 import { lienLastWorkDayProblem } from './lienLastWorkDay'
@@ -46,4 +47,13 @@ describe('separate work and the mailed record', () => {
   it.each([['Delivered, To Original Sender', 'returned'], ['Unclaimed', 'returned'], ['Delivery Attempted', 'notice_left'], ['Delivered, Front Desk', 'delivered']])('reads %s on both sides', (deliveryStatus, expected) => {
     for (const fold of [mailStatusFromProvider, serverStatus]) expect(fold({ sent: true, tracking: '9400', deliveryStatus, deliveredEvent: true })).toBe(expected)
   })
+})
+
+it('allows one envelope with two jobs but holds all destinations with a reused number', () => {
+  const row = (itemId: string, address: string, tracking: string) => ({
+    itemId, recipients: [{ key: 'owner', method: 'certified_mail', name: 'Example owner', address, tracking } as RunRecipient],
+  })
+  const packet = [row('A', 'PO Box A', '9400 1111'), row('B', 'PO BOX A', '9400-1111')]
+  expect(conflictingRunItems(packet).size).toBe(0)
+  expect([...conflictingRunItems([...packet, row('C', 'PO Box B', '94001111'), row('D', 'Box C', '94002222')])]).toEqual(['A', 'B', 'C'])
 })

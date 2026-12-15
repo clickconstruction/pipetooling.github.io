@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { useToastContext } from '../../contexts/ToastContext'
 import { trackingShape, type RunSendMethod } from '../../lib/jobs/lienDeskRun'
-import { LIEN_SEND_RECIPIENT_WORDS, sendsTrackingOwed, withTracking } from '../../lib/jobs/lienSendTracking'
+import { conflictingTracking, parseLienSends, TRACKING_CONFLICT, LIEN_SEND_RECIPIENT_WORDS, sendsTrackingOwed, withTracking } from '../../lib/jobs/lienSendTracking'
 
 /**
  * "Add the number" (v2.4119): a recorded notice whose certified or courier
@@ -17,13 +17,16 @@ export default function LienTrackingOwedEditor({
   filing,
   onSaved,
   compact = false,
+  conflicts = [],
 }: {
   filing: { id: string; sends: unknown }
   onSaved: () => void
   compact?: boolean
+  conflicts?: string[]
 }) {
   const { showToast } = useToastContext()
-  const owed = sendsTrackingOwed(filing.sends)
+  const missing = sendsTrackingOwed(filing.sends)
+  const owed = parseLienSends(filing.sends).filter(s => conflicts.includes(s.recipient) || missing.some(m => m.recipient === s.recipient))
   const [values, setValues] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   if (owed.length === 0) return null
@@ -34,6 +37,7 @@ export default function LienTrackingOwedEditor({
     setBusy(true)
     try {
       const sends = withTracking(filing.sends, recipient, tracking)
+      if (conflictingTracking(sends)) throw new Error(TRACKING_CONFLICT)
       await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ sends } as never).eq('id', filing.id), 'lien filing: add the tracking number')
       showToast('Tracking number on record.', 'success')
       setValues((v) => ({ ...v, [recipient]: '' }))
@@ -52,7 +56,7 @@ export default function LienTrackingOwedEditor({
         const shape = trackingShape(s.method as RunSendMethod, v)
         return (
           <div key={s.recipient} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-            <span style={{ color: 'var(--text-amber-800)', fontWeight: 700, whiteSpace: 'nowrap' }}>tracking owed</span>
+            <span style={{ color: 'var(--text-amber-800)', fontWeight: 700, whiteSpace: 'nowrap' }}>{s.tracking ? 'check duplicate number' : 'tracking owed'}</span>
             <span style={{ color: 'var(--text-muted)' }}>{LIEN_SEND_RECIPIENT_WORDS[s.recipient] ?? s.recipient} · {s.method === 'certified_mail' ? 'certified mail' : 'courier'}</span>
             <input
               value={v}

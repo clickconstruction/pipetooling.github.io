@@ -1,4 +1,4 @@
-import { conflictingTracking, TRACKING_CONFLICT } from './lienSendTracking'
+import { conflictingTracking, trackingKey, trackedMethod, TRACKING_CONFLICT } from './lienSendTracking'
 import { lienRunStreetBeside } from './lienRunStreet'
 import { buildLienNoticeBlocks, FILING_PRINT_TIGHT_LEADING, FILING_SIGNATURE_FONT_LINK, filingDocHtml, filingHtmlHasTypedSignature, filingLetterheadFromIssuer, type FilingDocBlock, type FilingDocExtras, type LienNoticeFields, type LienNoticeInstrument } from '../jobsDocuments/lienFilingDocuments'
 import { filingDocumentPayload } from './lienFilingDocumentLink'
@@ -378,6 +378,26 @@ export const RUN_UNSIGNED_PROBLEM = 'Unsigned: the leader signs it from his phon
 
 export function duplicateRecipientTracking(recipients: readonly Pick<RunRecipient, 'tracking' | 'method' | 'key'>[]): boolean {
   return conflictingTracking(recipients.map(r => ({ ...r, recipient: r.key })))
+}
+
+export function envelopeDestination(r: Pick<RunRecipient, 'name' | 'address'>) {
+  return [r.name, r.address].map(x => x.trim().replace(/\s+/g, ' ').toLowerCase()).join(' · ')
+}
+
+/** Flag every affected row before a batch starts, including two owners at different addresses. */
+export function conflictingRunItems(notices: readonly Pick<RunNotice, 'itemId' | 'recipients'>[]) {
+  const seen = new Map<string, string>()
+  const conflicts = new Set<string>()
+  for (const n of notices) for (const r of n.recipients) {
+    const number = trackingKey(r.tracking)
+    if (!number || !trackedMethod(r.method)) continue
+    const envelope = JSON.stringify([r.key, r.method, envelopeDestination(r), r.pieceId])
+    if (seen.has(number) && seen.get(number) !== envelope) conflicts.add(number)
+    seen.set(number, envelope)
+  }
+  const held = new Set<string>()
+  for (const n of notices) if (n.recipients.some(r => trackedMethod(r.method) && conflicts.has(trackingKey(r.tracking)))) held.add(n.itemId)
+  return held
 }
 
 export function runNoticeProblems(n: RunNotice): string[] {

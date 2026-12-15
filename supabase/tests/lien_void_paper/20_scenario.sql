@@ -104,6 +104,8 @@ BEGIN
 END $$;
 
 
+-- Seed approvals recorded before the review guard existed, then restore it for every action.
+ALTER TABLE public.job_lien_desk_items DISABLE TRIGGER lien_paper_review_guard;
 INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, approval_mode, approved_by, approved_at, word_note, word_channel, drafted_by) VALUES
   -- 1: approved by his own press. 5, 7, 8: the same, for the checks by hand.
   (lvp.id('c', 1), lvp.id('b', 1), 'affidavit', 'approved', 'leader', '00000000-0000-0000-0000-0000000f8a01', '2026-11-10 10:00:00+00', '', '', '00000000-0000-0000-0000-0000000f8a02'),
@@ -125,6 +127,7 @@ INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, approval_mode,
   (lvp.id('c', 10), lvp.id('b', 10), 'notice_53_056', 'approved', 'word', '00000000-0000-0000-0000-0000000f8a02', '2026-11-10 10:00:00+00', 'He said mail it', 'phone', '00000000-0000-0000-0000-0000000f8a02'),
   (lvp.id('c', 11), lvp.id('b', 11), 'notice_53_056', 'drafted', NULL, NULL, NULL, '', '', '00000000-0000-0000-0000-0000000f8a02'),
   (lvp.id('c', 24), lvp.id('b', 14), 'notice_53_056', 'drafted', NULL, NULL, NULL, '', '', '00000000-0000-0000-0000-0000000f8a02');
+ALTER TABLE public.job_lien_desk_items ENABLE TRIGGER lien_paper_review_guard;
 -- 6: a notice approved by his own press, signed by him and printed, as a notice stands when its mailing is recorded.
 INSERT INTO public.job_lien_desk_items (id, job_id, kind, months, status, approval_mode, approved_by, approved_at, drafted_by, printed_at, signed_at, signed_by, signer_signature_mode, signer_printed_name) VALUES
   (lvp.id('c', 6), lvp.id('b', 6), 'notice_53_056', '{2026-09}', 'approved', 'leader', '00000000-0000-0000-0000-0000000f8a01', '2026-11-10 10:00:00+00', '00000000-0000-0000-0000-0000000f8a02', clock_timestamp(), clock_timestamp(), '00000000-0000-0000-0000-0000000f8a01', 'type', 'Malachi Whites');

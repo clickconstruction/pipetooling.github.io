@@ -16,7 +16,7 @@
 // A plan takes one notice or several, each with its own verdict and its own hash; an apply takes one.
 // Pure: no env reads, no network; the test runs a recording fake (src/lib/devMcp/devMcpNoticeNumbers.test.ts).
 
-import { LIEN_SEND_RECIPIENT_WORDS, parseLienSends, sendsTrackingOwed, withTracking, type LienSendLike } from './gcKernels/lib/jobs/lienSendTracking.ts'
+import { conflictingTracking, TRACKING_CONFLICT, LIEN_SEND_RECIPIENT_WORDS, parseLienSends, sendsTrackingOwed, withTracking, type LienSendLike } from './gcKernels/lib/jobs/lienSendTracking.ts'
 import { jobLabelOf } from './devMcpJobMarks.ts'
 
 export const NOTICE_NUMBERS_VERBS = ['plan_notice_numbers', 'apply_notice_numbers'] as const
@@ -289,8 +289,7 @@ export function noticeNumbersDryRun(p: NoticeNumbersPayload, world: NoticeNumber
     return s ? { copy, to: who(copy), how: METHOD_WORDS[s.method] ?? s.method, mailed_on: s.sent_on ?? null, tracking: s.tracking || null } : null
   }
   const lines = (sends: ReadonlyArray<LienSendLike>) => COPIES.map((c) => copyLine(sends, c)).filter(Boolean)
-  const numbersAfter = after.filter((s) => (s.method === 'certified_mail' || s.method === 'traceable_courier') && s.tracking).map((s) => s.tracking)
-  const sameNumber = new Set(numbersAfter).size < numbersAfter.length
+  if (conflictingTracking(after)) return { ok: false, refused: TRACKING_CONFLICT }
   const takenOff = set.filter((s) => !s.tracking && (before.find((x) => x.recipient === s.copy)?.tracking ?? '')).map((s) => who(s.copy))
   const heldElsewhere = world.elsewhere
     .map((o) => ({ ...o, hit: o.sends.filter((s) => set.some((x) => x.tracking && digitsOf(s.tracking) === digitsOf(x.tracking))) }))
@@ -316,7 +315,6 @@ export function noticeNumbersDryRun(p: NoticeNumbersPayload, world: NoticeNumber
       after: lines(after),
       writes: { filing: filing.id, sends: after },
       ...(checks.length > 0 ? { check_digit: checks } : {}),
-      ...(sameNumber ? { same_number: 'Two envelopes of this notice carry one number. Each envelope has its own label: check the receipts.' } : {}),
       ...(takenOff.length > 0 ? { takes_off: `${takenOff.join(' and ')}: the number on record is taken off, and the copy reads tracking owed until its own number is set.` } : {}),
       ...(heldElsewhere.length > 0 ? { also_holds_this_number: heldElsewhere, also_holds_note: 'A label is on one envelope. Another notice on record already holds a number this call gives: check which envelope it was on.' } : {}),
       ...(world.paperMates.length > 0

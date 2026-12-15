@@ -49,6 +49,20 @@ RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = public 
 $$;
 REVOKE ALL ON FUNCTION public.lien_number_collision(public.job_lien_filings,jsonb) FROM PUBLIC,anon,authenticated;
 
+-- Only the local filing and recipient are returned, never data about a different job.
+CREATE OR REPLACE FUNCTION public.lien_tracking_conflicts(p_job uuid)
+RETURNS TABLE(filing_id uuid, recipient text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT f.id,s->>'recipient' FROM public.job_lien_filings f
+  CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(f.sends)='array' THEN f.sends ELSE '[]' END) s
+  WHERE f.job_id=p_job AND f.voided_at IS NULL AND public.lien_number_key(s) IS NOT NULL
+    AND EXISTS (SELECT FROM public.users WHERE id=auth.uid() AND role IN ('dev','master_technician','assistant','controller')
+      AND archived_at IS NULL AND NOT coalesce(is_digital_twin,false))
+    AND public.lien_number_collision(f,s)
+$$;
+REVOKE ALL ON FUNCTION public.lien_tracking_conflicts(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.lien_tracking_conflicts(uuid) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.guard_lien_envelopes() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE s jsonb; previous jsonb := '[]'; k text;
@@ -69,7 +83,7 @@ BEGIN
       END IF;
     END LOOP;
   END IF;
-  IF NEW.sends IS DISTINCT FROM previous THEN
+  IF NEW.sends IS DISTINCT FROM previous AND (NEW.sends <> '[]' OR previous <> '[]') THEN
     INSERT INTO public.lien_paper_events(job_id,kind,detail)
       VALUES (NEW.job_id,'envelope',jsonb_build_object('filing',NEW.id,'packet',NEW.packet_id,'before',previous,'after',NEW.sends));
   END IF;
@@ -130,7 +144,9 @@ BEGIN
   IF facts->>'token' IS DISTINCT FROM p_token OR (facts->>'filed')::boolean THEN RAISE EXCEPTION 'Paper changed or already filed. Refresh and compare again.'; END IF;
   IF p_scope IS NULL OR p_scope NOT IN ('original','additional','separate','repair') OR length(btrim(coalesce(p_reason,'')))<20
     OR EXISTS (SELECT FROM public.users WHERE id=auth.uid() AND (read_only OR is_sample)) THEN RAISE EXCEPTION 'Document the scope, sources and resolution first.'; END IF;
-  IF actual IS NULL OR actual>public.app_today() OR first_day>actual OR actual IS DISTINCT FROM (p_paper->>'workEnd')::date
+  IF actual IS NULL OR actual>public.app_today() OR first_day>actual
+    OR (p_paper->>'workStart') IS NULL OR (p_paper->>'workStart')::date>actual
+    OR (facts->>'sub')::boolean AND p_paper->>'form'='short' AND nullif(btrim(p_paper->>'workMonthsWords'),'') IS NULL OR actual IS DISTINCT FROM (p_paper->>'workEnd')::date
     OR (first_day IS NOT NULL AND first_day IS DISTINCT FROM (p_paper->>'workStart')::date)
     OR (p_scope IN ('separate','repair') AND (facts->>'hand' IS NULL OR actual >= (facts->>'last')::date))
     THEN RAISE EXCEPTION 'Verify actual work days. Set the last day for this scope before proceeding.'; END IF;
@@ -156,7 +172,11 @@ BEGIN
     OR (NEW.printed_at IS NOT NULL AND (TG_OP='INSERT' OR OLD.printed_at IS DISTINCT FROM NEW.printed_at)) THEN
     facts:=public.lien_paper_facts(NEW.job_id);
     SELECT detail INTO review FROM public.lien_paper_events WHERE job_id=NEW.job_id AND kind='review' ORDER BY recorded_at DESC LIMIT 1;
-    IF (facts->>'filed')::boolean OR review IS NULL OR review->>'token' IS DISTINCT FROM md5(facts::text) THEN
+    IF (facts->>'filed')::boolean OR review IS NULL OR review->>'token' IS DISTINCT FROM md5(facts::text)
+       OR coalesce(NEW.fields->>'affidavitForm','long')<>coalesce(review->'paper'->>'form','long')
+       OR (NEW.fields->'notice'->>'claimAmount' IS NOT NULL AND
+           round((NEW.fields->'notice'->>'claimAmount')::numeric,2) IS DISTINCT FROM (facts->>'amount')::numeric)
+       OR (cardinality(NEW.months)>0 AND NOT (to_char((review->'paper'->>'workEnd')::date,'YYYY-MM')=ANY(NEW.months))) THEN
       RAISE EXCEPTION 'Open this affidavit and review work dates and mailed copies again before approval, signing or printing.';
     END IF;
   END IF;

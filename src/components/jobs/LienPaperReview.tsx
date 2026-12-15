@@ -45,7 +45,9 @@ function Review({ jobId, fields, months, today, propertyKind }: Props) {
       <div>Payments on job · ${facts.paid} · Balance after corrections · ${facts.amount}</div>
       {check.rows.map(({ n, files, sends, flags }) => <div key={n.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}>
         <strong>Notice · this job ${n.amount}</strong> · {n.packet ? 'combined ' : ''}printed ${n.printed ?? n.amount} · {n.months.join(', ')}
-        {sends.map((s, i) => <div key={i}>{s.recipient.replace('_', ' ')} · {s.sent_on || 'date missing'} · {s.method} · {s.tracking || 'number missing'} {s.destination}</div>)}
+        {sends.map((s, i) => <div key={i}>{s.recipient.replace('_', ' ')} · {s.sent_on || 'date missing'} · {s.method} · {s.tracking || 'number missing'} {s.destination}
+          {s.receipt_url && /^https?:\/\//i.test(s.receipt_url) && <> · <a href={s.receipt_url} target="_blank" rel="noreferrer">Receipt</a></>}
+        </div>)}
         {files.map((url, i) => <div key={url}><a href={url} target="_blank" rel="noreferrer">Open mailed copy {i + 1}</a></div>)}
         {flags.map((flag, i) => <div key={i} style={{ color: 'var(--text-amber-800)' }}>{flag}</div>)}
       </div>)}

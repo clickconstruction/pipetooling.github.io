@@ -468,11 +468,12 @@ export function useLienDeskData(
           gcsWithPriorNotice = new Set((priorNoticeRows as unknown[]).map(gcOf).filter((v): v is string => Boolean(v)))
           gcsHeldBefore = new Set((heldRows as unknown[]).map(gcOf).filter((v): v is string => Boolean(v)))
         }
-        // The months set by hand per job (v2.7270): the affidavit pane, the help sheet and the papers read them. A failed read (the table not pushed yet) leaves none, never the desk dark.
         // A clerk record may have landed since the window read. Keep the original day for suit and service.
-        const affidavits = buildLienAffidavitQueue(affidavitRows.map(r =>
-          filingsByJob[r.job_id]?.some(f => f.kind === 'affidavit' && f.filed_at && !f.voided_at) ? { ...r, filed: true } : r
-        ), allItems, todayYmd)
+        const affidavits = buildLienAffidavitQueue(affidavitRows.map(r => {
+          const filedOn = filingsByJob[r.job_id]?.filter(f => f.kind === 'affidavit' && !f.voided_at).map(f => f.filed_at || '').sort().at(-1)
+          return filedOn ? { ...r, filed: true, filedOn } : r
+        }), allItems, todayYmd)
+        // The months set by hand per job (v2.7270): the affidavit pane, the help sheet and the papers read them. A failed read (the table not pushed yet) leaves none, never the desk dark.
         let affidavitMonthsByJob: Record<string, LienAffidavitMonthsByHand> = {}
         if (!light && jobIds.length) {
           affidavitMonthsByJob = await readLienAffidavitMonthsByHand(jobIds).catch(() => ({}))

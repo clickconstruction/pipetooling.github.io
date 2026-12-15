@@ -28,6 +28,7 @@ export type LienAffidavitRow = {
   is_sub: boolean
   noticed: boolean
   filed: boolean
+  filedOn?: string
   open_balance: number
   customer_id: string | null
   gc_customer_id: string | null
@@ -289,7 +290,8 @@ export function buildLienAffidavitQueue(rows: ReadonlyArray<LienAffidavitRow>, i
     const ready = gates.every((g) => g.ok)
     const daysLeft = daysBetweenYmd(todayYmd, r.deadline) ?? 0
     const filed = r.filed || (item?.status === 'sent')
-    if (filed && !sent.has(r.job_id) && !live.has(r.job_id) && r.filed) continue // filed long ago, nothing to show
+    const recent = r.filedOn && (daysBetweenYmd(r.filedOn, todayYmd) ?? Infinity) <= LIEN_DESK_SENT_DAYS
+    if (r.filed && !recent && !sent.has(r.job_id) && !live.has(r.job_id)) continue
     const pile = pileFor(item, ready, filed, daysLeft, affidavitWaitsOnNoticeAlone(gates))
     entries.push({
       jobId: r.job_id,
