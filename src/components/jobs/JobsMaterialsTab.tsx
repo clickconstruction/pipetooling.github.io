@@ -79,6 +79,7 @@ import StickersOnBoxes from '../materials/StickersOnBoxes'
 import { ON_BOXES_LABEL, onBoxesPrefill, onBoxesToast } from '../../lib/materials/stickersOnBoxes'
 import OnSiteMoveJobModal from '../materials/OnSiteMoveJobModal'
 import { canMoveOnSite, MOVE_JOB_LABEL, MOVE_JOB_WHO, type MoveJobChoice } from '../../lib/materials/onSiteMoveJob'
+import BoxNamePreview from '../materials/BoxNamePreview'
 import { isOfficeRole } from '../../lib/doorRoles'
 import { canMintStickers, PRINT_STICKERS_LABEL, STICKER_MINT_WHO } from '../../lib/materials/stickerRun'
 import { BoxWindow } from '../materials/BoxTabs'
@@ -920,6 +921,9 @@ function JobView({ jobId, siteId, siteName, onOpenSite, job, byUserId, byName, o
             </span>
             )}
           </div>
+          {load.loaded && !load.loading && !load.error && isOfficeRole(role) && (
+            <BoxNamePreview jobId={jobId} knownSites={siteOfJob} current={listContainers(jobId)} role={role} userId={byUserId} />
+          )}
           {/* The job's reserved stickers (punch list #329, PR 3; v2.7487 the names, who and when, and the press that fills them in; v2.7567 what printed, punch list #373): on no box yet, with the Runs fold one press away. */}
           {jobStickers.blank > 0 ? (
             phone ? (
