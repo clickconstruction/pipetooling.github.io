@@ -66,6 +66,7 @@ export default function Training() {
   const [reading, setReading] = useState(false)
   const [railOpen, setRailOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [finalError, setFinalError] = useState<string | null>(null)
   const currentSave = useRef<string | null>(null)
   const [checkSeed, setCheckSeed] = useState(() => Date.now() % 1_000_000)
   const userId = user?.id ?? null
@@ -168,6 +169,7 @@ export default function Training() {
   // A response that arrives after a sign-out or course change belongs to the old page.
   useEffect(() => {
     setSaving(false)
+    setFinalError(null)
     return () => { currentSave.current = null }
   }, [course, userId])
 
@@ -175,6 +177,7 @@ export default function Training() {
     async (r: FinalCheckResult, answers: Record<string, number>, attemptId: string): Promise<boolean> => {
       if (!course || !loaded || !userId || currentSave.current) return false
       currentSave.current = attemptId
+      setFinalError(null)
       setSaving(true)
       try {
         const passedOn = await finishCourse({ attemptId, userId, retakeFrom: loaded.policy?.retakeFrom ?? null, courseSlug: course.slug, contentVersion: course.contentVersion, score: r.right, total: r.total, pass: course.finalPass, answers })
@@ -184,7 +187,7 @@ export default function Training() {
         showToast('Passed. Your training is recorded.', 'success')
         return true
       } catch (e) {
-        if (currentSave.current === attemptId) showToast(formatErrorMessage(e, 'Could not record the pass'), 'error')
+        if (currentSave.current === attemptId) setFinalError(formatErrorMessage(e, 'Could not record the pass'))
         return false
       } finally {
         if (currentSave.current === attemptId) {
@@ -363,6 +366,7 @@ export default function Training() {
               scope={{ course, userId: loaded.userId, retakeFrom: loaded.policy?.retakeFrom ?? null, latestId: loaded.passes[0]?.id ?? null }}
               onPassed={onFinalPassed}
               saving={saving}
+              saveError={finalError}
               recordedLine={standing?.dueOn ? `Recorded, due again ${ymdWords(standing.dueOn, today)}.` : null}
               onHome={() => navigate('/dashboard')}
               onReadAgain={() => {

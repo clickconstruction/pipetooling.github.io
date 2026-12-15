@@ -16,6 +16,7 @@ export function FinalCheck({
   scope,
   onPassed,
   saving,
+  saveError,
   recordedLine,
   onHome,
   onReadAgain,
@@ -23,6 +24,7 @@ export function FinalCheck({
   scope: FinalScope
   onPassed: (r: FinalCheckResult, answers: Record<string, number>, attemptId: string) => Promise<boolean>
   saving: boolean
+  saveError: string | null
   /** "Recorded, due again Oct 16, 2027." once the pass is on record; null before. */
   recordedLine: string | null
   onHome: () => void
@@ -128,6 +130,7 @@ export function FinalCheck({
         ) : result.passed && !recorded ? (
           <div data-final-result="pending" role="status">
             <p>{result.right} of {result.total} right. {saving ? 'Saving your final check…' : 'Save unconfirmed. Retry with these answers.'}</p>
+            {saveError && <p style={{ color: 'var(--text-red-700)' }}>{saveError}</p>}
             {!stored && <p>This browser cannot keep your answers on refresh. Stay on this page until the save is confirmed.</p>}
             {!saving && <button type="button" className="trainingPress" style={BTN_PRIMARY} onClick={handIn}>Retry save</button>}
           </div>
