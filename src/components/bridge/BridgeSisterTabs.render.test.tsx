@@ -6,7 +6,7 @@
  * jsdom lays nothing out, so a tab's height is read from the style that decides it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { BridgeSisterTabs, HOLD_WIDTH_CSS } from './BridgeSisterTabs'
 import type { UserRole } from '../../hooks/useAuth'
@@ -186,6 +186,60 @@ describe('BridgeSisterTabs', () => {
       cleanup()
     }
     expect(months.loadNewestScoreMonth).toHaveBeenCalledTimes(2)
+  })
+
+  describe('a tab left open across company midnight', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2027-01-01T05:59:45Z'))
+      setScreen(false)
+    })
+
+    afterEach(() => {
+      cleanup()
+      vi.useRealTimers()
+    })
+
+    async function openDecemberRank() {
+      months.loadNewestScoreMonth.mockResolvedValue(monthRow('2026-12-01', 14))
+      renderWithProviders(<BridgeSisterTabs role="dev" />, { route: '/bridge' })
+      await act(async () => { await Promise.resolve() })
+      const link = screen.getByRole('link', { name: 'The Scoreboard, our place #14' })
+      expect(within(link).getByTestId('bridge-sister-pill-scoreboard').textContent).toBe('#14')
+      return link
+    }
+
+    it('dates the same link in January, then drops the place in February without another read', async () => {
+      const link = await openDecemberRank()
+      act(() => { vi.advanceTimersByTime(14_999) })
+      expect(link.getAttribute('aria-label')).toBe('The Scoreboard, our place #14')
+      act(() => { vi.advanceTimersByTime(1) })
+      expect(screen.getByRole('link', { name: 'The Scoreboard, our place in December 2026 was #14' })).toBe(link)
+      expect(within(link).getByTestId('bridge-sister-pill-scoreboard').textContent).toBe('Dec #14')
+
+      // A full January exceeds the maximum delay of a single browser timer.
+      act(() => { vi.advanceTimersByTime(31 * 86_400_000) })
+      expect(screen.getByRole('link', { name: 'The Scoreboard' })).toBe(link)
+      expect(within(link).queryByTestId('bridge-sister-pill-scoreboard')).toBeNull()
+      expect(months.loadNewestScoreMonth).toHaveBeenCalledTimes(1)
+    })
+
+    it.each(['visibilitychange', 'focus', 'pageshow'])('catches up on %s after suspended timers and cleans up on unmount', async (event) => {
+      const link = await openDecemberRank()
+      const target = event === 'visibilitychange' ? document : window
+      const resume = () => act(() => { target.dispatchEvent(new Event(event)) })
+      vi.setSystemTime(new Date('2027-02-01T05:59:58Z'))
+      resume()
+      expect(link.getAttribute('aria-label')).toBe('The Scoreboard, our place in December 2026 was #14')
+      expect(within(link).getByTestId('bridge-sister-pill-scoreboard').textContent).toBe('Dec #14')
+      act(() => { vi.advanceTimersByTime(2_000) })
+      expect(link.getAttribute('aria-label')).toBe('The Scoreboard')
+      expect(within(link).queryByTestId('bridge-sister-pill-scoreboard')).toBeNull()
+      cleanup()
+      resume()
+      expect(vi.getTimerCount()).toBe(0)
+      expect(months.loadNewestScoreMonth).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('draws the value at once on a page opened later in the session, and none when the month holds no place or is too old', async () => {

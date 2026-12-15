@@ -1,13 +1,13 @@
-import { Fragment, useEffect, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import type { UserRole } from '../../hooks/useAuth'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { SISTER_TABS_NAME, sisterTabsFor } from '../../lib/bridge/sisterPages'
 import { pageTabStyle } from '../../lib/pageTabStyle'
 import { canOpenScoreboard } from '../../lib/scoreboard/scoreboardAccess'
-import { tabPill, tabPillName, type ScoreboardPill, type ScoreMonth } from '../../lib/scoreboard/scoreboardMonths'
+import { monthOfDay, monthsBefore, tabPill, tabPillName, type ScoreboardPill, type ScoreMonth } from '../../lib/scoreboard/scoreboardMonths'
 import { loadNewestScoreMonth, newestScoreMonthKnown } from '../../lib/scoreboard/scoreboardMonthsIo'
-import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { startOfYmdInAppTzMs, todayYmdInAppTz } from '../../utils/dateUtils'
 
 /** On narrow phones reserve room for all three labels and a dated rank before sharing the spare width among six sides. */
 const PHONE_SIDE_PAD = 'clamp(3px, (100cqi - 20rem) / 6, 0.7rem)'
@@ -65,6 +65,35 @@ function pillStyle(lit: boolean): CSSProperties {
   }
 }
 
+const companyMonth = () => monthOfDay(todayYmdInAppTz())
+const noMonthWatch = () => () => undefined
+
+/** A sleeping tab may miss midnight. Recheck the clock on resume and schedule from the actual company month. */
+function watchCompanyMonth(notify: () => void) {
+  let timer: number
+  function schedule() {
+    window.clearTimeout(timer)
+    const nextMonth = monthsBefore(companyMonth(), -1)
+    const delay = startOfYmdInAppTzMs(nextMonth) - Date.now()
+    // A browser timeout can hold only about 24.8 days. Wake once along the way for longer waits.
+    timer = window.setTimeout(refresh, Math.min(delay, 2_147_483_647))
+  }
+  function refresh() {
+    schedule()
+    notify()
+  }
+  schedule()
+  document.addEventListener('visibilitychange', refresh)
+  window.addEventListener('focus', refresh)
+  window.addEventListener('pageshow', refresh)
+  return () => {
+    window.clearTimeout(timer)
+    document.removeEventListener('visibilitychange', refresh)
+    window.removeEventListener('focus', refresh)
+    window.removeEventListener('pageshow', refresh)
+  }
+}
+
 /**
  * Our place for The Scoreboard's tab (punch list #466, step 4): the newest row the morning pull kept, read once a
  * session and only for a login that may open the page. A page drawn later in the session starts with it.
@@ -82,7 +111,9 @@ function useScoreboardPill(role: UserRole | null | undefined): ScoreboardPill | 
       live = false
     }
   }, [may])
-  return may ? tabPill(newest, todayYmdInAppTz()) : null
+  const watch = may && newest?.place != null ? watchCompanyMonth : noMonthWatch
+  const month = useSyncExternalStore(watch, companyMonth, companyMonth)
+  return may ? tabPill(newest, month) : null
 }
 
 /**
