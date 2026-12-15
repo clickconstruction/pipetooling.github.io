@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext'
 import type { LaborJob, LaborJobPayment, LaborJobPaymentEvent, SubPaymentExtras, SubSendingInput, SubSendingResult } from '../types/laborJob'
-import { formatErrorMessage } from '../utils/errorHandling'
+import { errorKindOf, formatErrorMessage } from '../utils/errorHandling'
 import { subLedgerReadFailure } from '../lib/subWorkOrders/subLedgerRead'
 import { buildLaborJobNamesById } from '../lib/subLaborLedgerNames'
 import type { SubLaborSheetAssignee } from '../lib/subLaborOutstanding'
@@ -49,13 +49,16 @@ export function useSubLaborLedger({
   const [laborJobNamesByJobId, setLaborJobNamesByJobId] = useState<Record<string, string>>({})
   const [laborJobAssigneesByJobId, setLaborJobAssigneesByJobId] = useState<Map<string, SubLaborSheetAssignee[]>>(new Map())
   const [laborJobsLoading, setLaborJobsLoading] = useState(false)
+  // Only a completed ledger read changes this. An action error on another tab cannot invalidate or restore the figures.
+  // Undefined until the first read, null after success, otherwise the reason the ledger is unavailable.
+  const [ledgerReadError, setLedgerReadError] = useState<string | null>()
   /**
    * True after the first loadLaborJobs completes (success or error).
    * `laborJobsLoading` starts false BEFORE any load begins, so deep-link
    * effects that gate on it alone run against an empty list on the earliest
    * cold-load passes — gate on this instead (v2.834 handle-race fix).
    */
-  const [laborJobsLoadedOnce, setLaborJobsLoadedOnce] = useState(false)
+  const laborJobsLoadedOnce = ledgerReadError !== undefined
   const [laborJobDeletingId, setLaborJobDeletingId] = useState<string | null>(null)
   /** v2.7235: each roster person's credit, the sum of their `sub_credit_entries`. Empty until that table exists. */
   const [subCreditByPersonId, setSubCreditByPersonId] = useState<Map<string, number>>(new Map())
@@ -147,7 +150,10 @@ export function useSubLaborLedger({
       if (readFailure) {
         setError(readFailure)
         setLaborJobsLoading(false)
-        setLaborJobsLoadedOnce(true)
+        const cause = paymentsRes.error ?? itemsRes.error
+        setLedgerReadError(errorKindOf(cause) === 'network'
+          ? 'Check your connection and try again.'
+          : formatErrorMessage(cause, paymentsRes.error ? 'Could not read payments' : 'Could not read sheet lines'))
         return
       }
       const { data: items } = itemsRes
@@ -304,7 +310,7 @@ export function useSubLaborLedger({
       setLaborJobAssigneesByJobId(new Map())
     }
     setLaborJobsLoading(false)
-    setLaborJobsLoadedOnce(true)
+    setLedgerReadError(jobsErr ? formatErrorMessage(jobsErr, 'Could not read sheets') : null)
   }
 
   async function deleteLaborJob(id: string): Promise<boolean> {
@@ -526,6 +532,7 @@ export function useSubLaborLedger({
   }
 
   return {
+    ledgerReadError: ledgerReadError ?? null,
     subCreditByPersonId,
     recordSubSending,
     applySubCredit,
