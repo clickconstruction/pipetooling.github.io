@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence } from '../valuesInPlace'
+import { buildLienRunOut } from './lienRunOut'
+import { isLienOffice } from './lienDesk'
+import { lienDailyPlan, lienEvidence } from './lienDaily'
+import type { LienDeskData } from './lienDeskData'
+import type { RunNotice } from './lienDeskRun'
+import { LIEN_RUN_PRINTED_NONE } from './lienRunPrinted'
+import { holdLienRunPapers } from './lienGetItRight'
 import { buildLienBoard } from './lienBoard'
 import type { LienDeskEntry, LienDeskPile } from './lienDesk'
 import type { LienAffidavitEntry, LienAffidavitGate, LienAffidavitPile } from './lienDeskAffidavits'
@@ -90,7 +97,7 @@ describe('what is right and what is to settle', () => {
     const { run } = desk()
     expect(keys(run.right)).toEqual(['affidavit:a-ready', 'affidavit:a-ready2', 'notice:n-ready', 'notice:n-printed'])
     expect(run.counts).toMatchObject({ right: 4, toPrint: 3, toMail: 1, toFile: 2 })
-    expect(run.rightParts).toBe('2 affidavits ready to file · 1 notice to print · 1 notice printed')
+    expect(run.rightParts).toBe('2 affidavits for the notary · 1 notice to print · 1 notice printed')
   })
 
   it('every other stage is a question', () => {
@@ -211,7 +218,7 @@ describe('the three steps and the door', () => {
     expect(run.step).toBe(2)
     expect(run.steps.map((s) => s.state)).toEqual(['done', 'now', 'wait'])
     expect(plainSentence(run.steps[0].line)).toBe('2 right · 1 left out of this run')
-    expect(plainSentence(lienRunDoor(run).line)).toBe('This run · 2 papers due by tomorrow · Every paper in the run is right · 1 left out')
+    expect(plainSentence(lienRunDoor(run).line)).toBe('This run · 3 papers due by tomorrow · Check printing and proof · 1 left out')
     expect(lienRunDoor(run).button).toBe('Open the run')
   })
 
@@ -232,7 +239,7 @@ describe('the three steps and the door', () => {
   it('one paper reads in the singular', () => {
     const { run } = desk({ notices: [notice('n-owner', 'needs_owner'), notice('n-ready', 'ready', { item: signed('i') })], affidavits: [], leftOut: [left({ jobId: 'n-ready', paper: 'notice' })] })
     expect(plainSentence(run.steps[0].line)).toBe('1 to settle · 0 of 1 paper is right · 1 left out of this run')
-    expect(plainSentence(lienRunDoor(run).line)).toBe('This run · 1 paper due by tomorrow · 1 to settle · 1 left out')
+    expect(plainSentence(lienRunDoor(run).line)).toBe('This run · 2 papers due by tomorrow · 1 to settle · 1 left out')
   })
 
   it('the head names the day', () => {
@@ -260,7 +267,7 @@ describe('the strip with what the print knows (v2.8631)', () => {
     expect(plainSentence(shown.steps[1].line)).toBe('1 notice to print · 1 affidavit for the notary · 1 affidavit printed')
     // To file is what printed; the affidavit still to print is step 2's.
     expect(plainSentence(shown.steps[2].line)).toBe('1 to mail · 1 to file')
-    expect(shown.rightParts).toBe('1 affidavit ready to file · 1 affidavit printed · 1 notice to print · 1 notice printed')
+    expect(shown.rightParts).toBe('1 affidavit for the notary · 1 affidavit printed · 1 notice to print · 1 notice printed')
     expect(shown.right).toBe(run.right)
     expect(shown.settle).toBe(run.settle)
     expect(shown.totals).toBe(run.totals)
@@ -285,7 +292,7 @@ describe('the strip with what the print knows (v2.8631)', () => {
     const shown = lienGetItRightWithFacts(run, { ...none, stoppedNotices: [{ jobId: 'n-ready', kind: 'paperless' }] })
     expect(shown.step).toBe(2)
     expect(plainSentence(shown.steps[1].line)).toBe('1 affidavit for the notary · 1 notice goes without paper')
-    expect(shown.rightParts).toBe('1 affidavit ready to file · 1 right notice does not print here')
+    expect(shown.rightParts).toBe('1 affidavit for the notary · 1 right notice does not print here')
   })
 
   it('every right affidavit printed and nothing to mail: step 3 is now, with them to file', () => {
@@ -314,5 +321,76 @@ describe('the strip with what the print knows (v2.8631)', () => {
     // The strip joins its parts with a middle dot, as the lines always have: each part is a sentence a person reads.
     const parts = [...shown.steps.map((s) => plainSentence(s.line)), shown.rightParts].flatMap((line) => line.split(' · '))
     expect(parts.flatMap((w) => plainWordsFailures(w))).toEqual([])
+  })
+})
+
+describe('To do clear through', () => {
+  it('does not turn the three post-filing stages into new affidavits', () => {
+    const { board } = desk({ affidavits: [affidavit('a1', 'ready')], notices: [] })
+    const bin = board.affidavits.find((b) => b.stage === 'ready')!
+    const chip = bin.chips[0]!
+    const later = (['paid', 'released', 'lapsed'] as const).map((stage) => ({ ...chip, stage, pile: 'filed' as const }))
+    const mixed = { ...board, affidavits: [...board.affidavits, { ...bin, chips: later }] }
+    expect(lienRunPapers(mixed, RUN_DAY)?.chips).toEqual([chip])
+  })
+  it('includes overdue-only and waiting work, splitting the same GC at the cutoff', () => {
+    const notices = [notice('late', 'ready', { earliestDeadline: '2026-11-10', daysLeft: -5, item: signed('a'), gcCustomerId: 'gc' }),
+      notice('future', 'ready', { item: signed('b'), gcCustomerId: 'gc' }), notice('wait', 'awaiting', { earliestDeadline: TODAY, daysLeft: 0 })]
+    const { board } = desk({ notices, affidavits: [] })
+    expect(lienRunPapers(board, '2026-11-12')?.chips.map((c) => c.jobId)).toEqual(['late'])
+    for (const role of ['assistant', 'controller', 'master_technician', 'dev', 'helpers', 'subcontractor', 'primary', 'superintendent', 'estimator']) {
+      const rows = buildLienNextUp({ notices, affidavits: [], retainage: [], through: TODAY, letterTwoByJob: {}, role, todayYmd: TODAY, jobTitle: (id) => id, gcName: () => 'ZZ Test Maple' })
+      expect(rows.map((r) => r.jobId).sort()).toEqual(['late', 'wait'])
+      expect(isLienOffice(role)).toBe(['assistant', 'controller', 'master_technician', 'dev'].includes(role))
+    }
+  })
+  it('holds a changed print out of Right, printing and the actual mail list', () => {
+    const { run } = desk({ notices: [notice('a', 'printed', { item: signed('a') })], affidavits: [] })
+    const held = holdLienRunPapers(run, new Map([['notice:a', 'Changed since printed']]))!
+    expect(held.counts).toMatchObject({ right: 0, settle: 1, toPrint: 0, toMail: 0 })
+    expect(held.settle[0]?.detail).toBe('Changed since printed')
+    expect(buildLienRunOut({ run: held, printedAffidavitJobIds: new Set(), countyOf: () => null, changed: 1 }).mail.lines).toEqual([])
+  })
+})
+
+describe('Daily packet checks and reconciliation', () => {
+  const entry = notice('j', 'ready', { item: signed('it', { job_id: 'j', updated_at: 'v1' }) })
+  const { run } = desk({ notices: [entry], affidavits: [] })
+  const n = {
+    itemId: 'it', jobId: 'j', label: 'ZZ Test Lantern', jobNumber: '1001', kind: 'notice_53_056',
+    months: ['2026-09'], amount: 500, fields: { claimAmount: '500.00' }, ownerUnconfirmed: false, signature: { mode: 'type' },
+    recipients: [{ key: 'owner', name: 'ZZ Test Owner', label: 'Owner', address: '123 Sample Way', method: 'certified_mail', tracking: '' }],
+  } as RunNotice
+  const data = { queue: { entries: [entry] }, retainage: { piles: { ready: [] } }, filingsByJob: {}, jobsById: { j: {} }, items: [] } as unknown as LienDeskData
+  const base = { through: RUN_DAY, today: TODAY, missing: [], run, data, rows: [], notices: [n], affidavits: [], printed: null }
+  it('requires the current amount, signature, owner, recipient, version, prior records and complete reads', () => {
+    const ok = lienDailyPlan(base).eligible[0]
+    expect(ok?.item.id).toBe('it')
+    expect(lienDailyPlan({ ...base, notices: [{ ...n, amount: 440 }] }).eligible[0]?.version).not.toBe(ok?.version)
+    for (const change of [{ amount: 0 }, { signature: null }, { ownerUnconfirmed: true }, { recipients: [] }]) {
+      const plan = lienDailyPlan({ ...base, notices: [{ ...n, ...change }] })
+      expect(plan.eligible).toHaveLength(0)
+      expect(plan.run?.counts.settle).toBe(1)
+    }
+    expect(lienDailyPlan({ ...base, missing: ['payments'] }).eligible).toEqual([])
+    const prints = { ...LIEN_RUN_PRINTED_NONE, unverified: ['notice:j'], failed: false, reading: false }
+    expect(lienDailyPlan({ ...base, printed: prints }).eligible).toEqual([])
+  })
+  it('holds an approved retainage notice when its owner gate closes', () => {
+    const ret = { jobId: 'j', deadline: TODAY, ready: false, gates: [{ ok: false, label: 'Confirm owner' }] }
+    const source = { ...data, retainage: { piles: { ready: [ret] } } } as unknown as LienDeskData
+    const plan = lienDailyPlan({ ...base, data: source })
+    expect(plan.reasons.get('retainage:j')).toBe('Confirm owner')
+    expect(plan.eligible.map((c) => c.key)).toEqual(['notice:j'])
+  })
+  it('keeps missing proof on a recorded notice and excludes a later filing', () => {
+    const filing = { job_id: 'j', kind: n.kind, id: 'f', filed_at: TODAY, months_covered: n.months, sends: [], document_url: '' }
+    const prior = { ...data, filingsByJob: { j: [filing, { ...filing, id: 'later', filed_at: RUN_DAY }] } } as unknown as LienDeskData
+    const plan = lienDailyPlan({ ...base, data: prior })
+    expect(plan.eligible).toEqual([])
+    expect(plan.reasons.get('notice:j')).toMatch(/Prior notice/)
+    const proofs = lienEvidence(prior, TODAY)
+    expect(proofs.map((v) => v.id)).toEqual(['f'])
+    expect(proofs[0]?.gaps.length).toBeGreaterThan(0)
   })
 })

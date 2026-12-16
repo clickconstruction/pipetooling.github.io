@@ -909,6 +909,8 @@ export function jobUpdateDryRun(p: JobUpdatePayload, world: JobUpdateWorld): Dry
   if (p.set.revenue !== undefined) {
     if (!world.lines) return { ok: false, refused: `${labelOf(job)}'s line items were not read, so its price cannot be planned. Plan again.` }
     const priceBefore = Number(job.revenue ?? 0)
+    if (['billed', 'paid'].includes(String(job.status)) && Number(p.set.revenue) !== priceBefore)
+      return { ok: false, refused: 'Review the agreement and use plan_billing_correction for a billed job.' }
     const planned = priceLinePlan({ label: labelOf(job), jobName: String(job.job_name ?? ''), priceBefore: Number.isFinite(priceBefore) ? priceBefore : 0, priceAfter: Number(p.set.revenue), lines: world.lines, lineName: p.line_name })
     if (!planned.ok) return planned
     line = planned.line

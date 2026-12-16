@@ -181,17 +181,21 @@ export function showsMoved(opening: boolean, lastMonthPlaces: Readonly<Record<st
   return opening && Object.keys(lastMonthPlaces).length > 0
 }
 
-/**
- * What rides the Scoreboard's tab: *#14*, from the newest row. Null when that row holds no place of ours, or when it
- * is older than last month, since a place that old is no longer where we stand.
- */
-export function tabPill(newest: ScoreMonth | null | undefined, todayYmd: string): string | null {
-  if (!newest || newest.place == null) return null
-  if (newest.month < monthsBefore(monthOfDay(todayYmd), 1)) return null
-  return `#${newest.place.toLocaleString('en-US')}`
+export type ScoreboardPill = { text: string; description: string }
+
+/** Only this month's place can stand alone. Date the previous month's reading even across New Year. */
+export function tabPill(newest: ScoreMonth | null | undefined, todayYmd: string): ScoreboardPill | null {
+  if (newest?.place == null) return null
+  const current = monthOfDay(todayYmd)
+  const rank = `#${newest.place.toLocaleString('en-US')}`
+  if (newest.month === current) return { text: rank, description: `our place ${rank}` }
+  if (newest.month !== monthsBefore(current, 1)) return null
+  return {
+    text: `${monthName(newest.month).slice(0, 3)} ${rank}`,
+    description: `our place in ${monthYearWords(newest.month)} was ${rank}`,
+  }
 }
 
-/** What a screen reader hears for the tab with its value: *The Scoreboard, our place #14*. */
-export function tabPillName(tabName: string, pill: string): string {
-  return `${tabName}, our place ${pill}`
+export function tabPillName(tabName: string, pill: ScoreboardPill): string {
+  return `${tabName}, ${pill.description}`
 }

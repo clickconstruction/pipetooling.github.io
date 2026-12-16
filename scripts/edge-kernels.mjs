@@ -257,6 +257,15 @@ export const ENTRIES = {
   // desk item marked sent after the fact says it went, the nine values a notice's record keeps and who signs it.
   'lib/jobs/lienNoticeByHand.ts': { values: [], types: [] },
   'lib/jobs/lienSentAt.ts': { values: [], types: [] },
+  // Notice review uses the desk's actual destinations, letters and invoice selection.
+  'lib/jobs/lienPacketContent.ts': { values: [], types: [] },
+  'lib/jobs/lienDestinations.ts': { values: [], types: [] },
+  'lib/jobsDocuments/homesteadNotice.ts': { values: [], types: [] },
+  'lib/materials/payments/supplyPayment.ts': { values: [], types: [] },
+  'lib/jobs/ownerConfirm.ts': { values: [], types: [] },
+  'lib/jobs/lienPayOffer.ts': { values: [], types: [] },
+  'lib/jobs/lienNoticeParted.ts': { values: [], types: [] },
+  'lib/jobs/lienNoticeSignature.ts': { values: [], types: [] },
   'lib/jobs/lienNoticeJobFields.ts': { values: [], types: [] },
   'lib/jobs/lienSigner.ts': { values: [], types: [] },
   // The dev seat's plan_affidavit_draft (v2.7247): the desk's affidavit queue and gates, the paper's months and sends,

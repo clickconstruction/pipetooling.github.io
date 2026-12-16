@@ -1,3 +1,4 @@
+import { mailStatusFromProvider } from './mailPiece'
 /**
  * The desk reads the mail pieces behind a sent notice (the Docsmit train, 6b — `docs/DOCSMIT_LIEN_RUN_PLAN.md`,
  * "Delivery drives the desk"): one `mail_pieces` row per envelope the run mailed through a provider, keyed to the
@@ -43,11 +44,16 @@ function day(iso: string | null, fmt: (ymd: string) => string): string {
   return ymd ? fmt(ymd) : ''
 }
 
+function destinationStatus(p: { status: string; delivery_status: string | null }) {
+  if (p.status !== 'delivered') return p.status
+  return mailStatusFromProvider({ sent: true, tracking: null, deliveredEvent: true, deliveryStatus: p.delivery_status })
+}
+
 /** One piece's state in a few words: *in transit* · *delivered Oct 16, signed R SMITH* · *returned* · *unclaimed* · *number coming*. */
 export function mailPieceWords(p: LienMailPieceRow, fmt: (ymd: string) => string = (d) => d): string {
   const delivered = day(p.delivered_at, fmt)
   const mailed = day(p.mailed_at, fmt)
-  switch (p.status) {
+  switch (destinationStatus(p)) {
     case 'delivered':
       return `delivered${delivered ? ` ${delivered}` : ''}${p.signed_by ? `, signed ${p.signed_by.trim()}` : ''}`
     case 'returned':
@@ -85,13 +91,13 @@ export function filingMailLines(pieces: ReadonlyArray<LienMailPieceRow>, fmt: (y
     words: p.resolved_at ? `${mailPieceWords(p, fmt)} · ${(p.resolved_note ?? '').trim() || 'handled'}` : mailPieceWords(p, fmt),
     tracking: (p.usps_tracking ?? '').trim(),
     cost: mailCostDollars(p.price),
-    tone: p.resolved_at ? 'muted' : p.status === 'delivered' ? 'green' : p.status === 'returned' || p.status === 'failed' ? 'red' : p.status === 'notice_left' || p.status === 'unknown' ? 'amber' : 'muted',
+    tone: p.resolved_at ? 'muted' : destinationStatus(p) === 'delivered' ? 'green' : destinationStatus(p) === 'returned' || destinationStatus(p) === 'failed' ? 'red' : destinationStatus(p) === 'notice_left' || destinationStatus(p) === 'unknown' ? 'amber' : 'muted',
   }))
 }
 
 /** The pieces that want a person: returned, unclaimed, refused, or a status the fold had not seen — and not yet answered through a door (6b-3). */
 export function mailPiecesNeedingYou(pieces: ReadonlyArray<LienMailPieceRow>): LienMailPieceRow[] {
-  return pieces.filter((p) => !p.resolved_at && (p.status === 'returned' || p.status === 'notice_left' || p.status === 'failed' || p.status === 'unknown'))
+  return pieces.filter((p) => !p.resolved_at && (destinationStatus(p) === 'returned' || destinationStatus(p) === 'notice_left' || destinationStatus(p) === 'failed' || destinationStatus(p) === 'unknown'))
 }
 
 /**

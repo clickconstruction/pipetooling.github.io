@@ -233,6 +233,7 @@ function bidsTabDoors(): Door[] {
 function jobsTabDoors(): Door[] {
   const superOrPrimaryReports: Gate = (v) => office(v) || v.role === 'superintendent' || v.role === 'primary'
   return [
+    p({ label: 'My jobs', where: 'Estimating · My jobs', words: ['jobs', 'job notes', 'crew', 'site access', 'door code', 'last worked'], to: '/estimator-jobs', gate: role('estimator') }),
     p({ label: 'Pipeline', where: 'Jobs · Stages', words: ['jobs', 'pipeline', 'stages', 'waiting', 'working', 'ready to bill', 'rtb', 'billed', 'collections', 'job board', 'stage', 'billing', 'bill a customer', 'bill customer', 'invoice', 'invoices', 'bills', 'finished job'], to: '/jobs?tab=stages', gate: office }),
     p({ label: 'Materials desk', where: 'Jobs · Materials', words: ['materials on site', 'on site', 'cages', 'boxes', 'containers', 'stencil', 'missing material', 'walked away', 'due a count', 'materials desk', 'manifest', 'deliveries on site'], to: '/jobs?tab=materials', gate: office }),
     p({ label: 'Reports', where: 'Jobs · Reports', words: ['field reports', 'job reports', 'tech reports', 'status report', 'file a report'], to: '/jobs?tab=reports', gate: superOrPrimaryReports }),

@@ -1,3 +1,4 @@
+import { filterPartsByQuery } from '../../lib/bids/takeoffPipeSize'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
@@ -1310,14 +1311,6 @@ export function BidsTakeoffTab({
       .slice(0, limit)
   }
 
-  function filterPartsByQuery(parts: MaterialPartWithType[], query: string, limit = 50): MaterialPartWithType[] {
-    const q = (query || '').trim().toLowerCase()
-    if (!q) return parts.slice(0, limit)
-    return parts
-      .filter((p) => [p.name, p.manufacturer, p.part_types?.name, p.notes].some((f) => (f || '').toLowerCase().includes(q)))
-      .slice(0, limit)
-  }
-
   // Add assembly modal, filtered to assemblies containing one part ("In N assemblies" link).
   const roughAddAssemblyFilterEntries = roughAddAssemblyPartFilter
     ? partAssemblyEntriesFor(roughAddAssemblyPartFilter.partId)
@@ -1402,6 +1395,7 @@ export function BidsTakeoffTab({
                             }}
                           >
                             Unit price
+                            <small style={{ display: 'block', fontWeight: 400 }}>before tax</small>
                           </th>
                           <th
                             style={{
@@ -1422,6 +1416,7 @@ export function BidsTakeoffTab({
                             }}
                           >
                             Line total
+                            <small style={{ display: 'block', fontWeight: 400 }}>before tax</small>
                           </th>
                           <th style={{ padding: '0.75rem', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>Actions</th>
                         </tr>

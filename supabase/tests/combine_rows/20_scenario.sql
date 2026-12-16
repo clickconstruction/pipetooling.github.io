@@ -235,6 +235,20 @@ INSERT INTO public.job_promised_pay_dates (job_id, promised_date, marked_at) VAL
 -- Lien paper: a notice filing, a release and a demand letter on the source. Desk items: a live notice on both (the
 -- source's comes over voided, and the target's activity names it with its months), an affidavit and a sent notice on
 -- the source alone. A claim correction on the source; the target holds the one it took in the first combine.
+-- A live notice requires a reviewed job and property, even in a release or void scenario.
+SELECT cr.as_user('00000000-0000-0000-0000-000000252a02');
+DO $$
+DECLARE customer uuid := '00000000-0000-0000-0000-000000252c01'; site uuid := gen_random_uuid(); j uuid;
+BEGIN
+  INSERT INTO public.customer_addresses (id,customer_id,address,parcel_id,owner_company,owner_mailing_address)
+    VALUES (site,customer,'ZZ Test Site','P1','ZZ Test Birch','Box 9');
+  FOR j IN SELECT id FROM public.jobs_ledger WHERE id IN ('00000000-0000-0000-0000-000000252b01','00000000-0000-0000-0000-000000252b03') LOOP
+    UPDATE public.jobs_ledger SET customer_id=customer, customer_address_id=site, job_address='ZZ Test Site' WHERE id=j;
+    UPDATE public.job_property_owners SET mailing_address='Box 9' WHERE job_id=j;
+    PERFORM public.confirm_lien_owner(j,public.lien_owner_review(j)->'snapshot');
+  END LOOP;
+END $$;
+
 INSERT INTO public.job_lien_filings (id, job_id, kind, amount) VALUES ('00000000-0000-0000-0000-000000252105', '00000000-0000-0000-0000-000000252b03', 'notice_53_056', 900);
 INSERT INTO public.job_lien_releases (id, job_id, form_type, amount) VALUES ('00000000-0000-0000-0000-000000252106', '00000000-0000-0000-0000-000000252b03', 'conditional_progress', 400);
 INSERT INTO public.job_demand_letters (id, job_id, amount) VALUES ('00000000-0000-0000-0000-000000252107', '00000000-0000-0000-0000-000000252b03', 900);
@@ -269,6 +283,9 @@ INSERT INTO public.job_travel_times (from_job_id, to_job_id, duration_seconds, d
   ('00000000-0000-0000-0000-000000252b03', '00000000-0000-0000-0000-000000252b01', 600, 5000),
   ('00000000-0000-0000-0000-000000252b01', '00000000-0000-0000-0000-000000252b03', 600, 5000);
 INSERT INTO public.paid_job_email_queue (job_ledger_id) VALUES ('00000000-0000-0000-0000-000000252b03');
+INSERT INTO public.job_issue_entries (id,job_id,author_id,kind,body) VALUES
+  ('00000000-0000-0000-0000-000000252d51','00000000-0000-0000-0000-000000252b03','00000000-0000-0000-0000-000000252a01','decision','Source decision'),
+  ('00000000-0000-0000-0000-000000252d52','00000000-0000-0000-0000-000000252b01','00000000-0000-0000-0000-000000252a01','note','Target note');
 INSERT INTO public.jobs_ledger_thread_notes (job_id, author_user_id, body) VALUES
   ('00000000-0000-0000-0000-000000252b03', '00000000-0000-0000-0000-000000252a01', 'Bed note one'),
   ('00000000-0000-0000-0000-000000252b03', '00000000-0000-0000-0000-000000252a01', 'Bed note two'),
@@ -339,6 +356,7 @@ SELECT public.migrate_job_ledger_costs_and_delete('00000000-0000-0000-0000-00000
 RESET ROLE;
 SELECT cr.same('two live work orders for one sub: the combine holds', :'refused'::jsonb ->> 'code', 'work_order_collision');
 SELECT cr.same('and names the sub', :'refused'::jsonb ->> 'error', 'Both jobs hold a live work order for Pat Sub. Cancel one of them, then combine.');
+SELECT cr.same('a held combine keeps the source decision', (SELECT job_id::text FROM public.job_issue_entries WHERE id='00000000-0000-0000-0000-000000252d51'), '00000000-0000-0000-0000-000000252b03');
 SELECT cr.same('the held combine moved nothing: the source stands', (SELECT count(*)::text FROM public.jobs_ledger WHERE id = '00000000-0000-0000-0000-000000252b03'), '1');
 SELECT cr.same('the held combine moved nothing: the incident is on the source', (SELECT job_id::text FROM public.job_hazmat_incidents WHERE id = '00000000-0000-0000-0000-000000252e48'), '00000000-0000-0000-0000-000000252b03');
 SELECT cr.same('the held combine moved nothing: the source''s Unsorted stands', (SELECT count(*)::text FROM public.job_containers WHERE id = 'c252e071-0000-0000-0000-000000252e71'), '1');
@@ -370,6 +388,7 @@ SELECT cr.as_user('00000000-0000-0000-0000-000000252a01');
 SET LOCAL ROLE authenticated;
 SELECT public.migrate_job_ledger_costs_and_delete('00000000-0000-0000-0000-000000252b03', '00000000-0000-0000-0000-000000252b01') AS combine_two \gset
 RESET ROLE;
+SELECT cr.same('the kept job has both case entries', (SELECT count(*)::text FROM public.job_issue_entries WHERE job_id='00000000-0000-0000-0000-000000252b01' AND body IN ('Source decision','Target note')), '2');
 SELECT cr.same('the second combine says ok', coalesce(:'combine_two'::jsonb ->> 'error', :'combine_two'::jsonb ->> 'ok'), 'true');
 SELECT cr.same('the source is gone', (SELECT count(*)::text FROM public.jobs_ledger WHERE id = '00000000-0000-0000-0000-000000252b03'), '0');
 

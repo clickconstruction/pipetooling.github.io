@@ -73,6 +73,9 @@ export type LegalMatterRow = {
 export type LegalMatterJobRow = { matter_id: string; job_id: string }
 
 export type LegalEntryRow = {
+  action_owner_id?: string | null
+  action_kind?: import('./legalActions').ActionKind | null
+  reminder_days?: number | null
   id: string
   matter_id: string
   kind: string

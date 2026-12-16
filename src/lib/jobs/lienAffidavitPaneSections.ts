@@ -40,6 +40,7 @@ export function lienAffidavitWindowWords(w: LienAffidavitWindow, monthLabel: (ke
 export type LienAffidavitPaneSectionsInput = {
   /** The timeline's next step, "File the affidavit — 9 days."; null with no timeline. */
   nextWords: string | null
+  ownerGap?: string
   gates: ReadonlyArray<{ key: LienAffidavitGateKey; ok: boolean }>
   /** Where the job's notice stands while its gate is closed (`lienAffidavitNoticeStanding.ts`); absent, the tail keeps *no § 53.056 notice on the job*. */
   noticeStanding?: LienAffidavitNoticeStanding | null
@@ -78,7 +79,7 @@ export function lienAffidavitPaneSections(i: LienAffidavitPaneSectionsInput): Li
     key: 'gates',
     label: 'Before it can be generated',
     fact: gatesFact(i.gates),
-    tail: missing.length ? missing.map((g) => lienAffidavitGateShortWords(g, { noticeStanding: i.noticeStanding })).join(' · ') : `window from ${i.monthLabel(i.window.lastMonth)}`,
+    tail: missing.length ? missing.map((g) => g.key === 'owner' && i.ownerGap ? i.ownerGap + ' missing' : lienAffidavitGateShortWords(g, { noticeStanding: i.noticeStanding })).join(' · ') : `window from ${i.monthLabel(i.window.lastMonth)}`,
   })
   out.push({ key: 'owner', label: "The owner's answers", fact: lienOwnerAnswersFact(i.ownerCall), tail: lienBondTail(i.bond) })
   if (i.months) {

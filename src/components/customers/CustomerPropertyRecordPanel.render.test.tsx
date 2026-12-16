@@ -36,6 +36,21 @@ afterEach(cleanup)
 const lookedUp = { ...emptyPropertyDraft('5171 Irving Rd, Seguin, TX 78155'), county: 'Guadalupe', parcel_looked_up_at: '2026-10-06T12:00:00Z' }
 
 describe('CustomerPropertyRecordPanel', () => {
+  it('shows the missing parcel even with all four printed fields and preserves the entered owner', () => {
+    const onChange = vi.fn()
+    const fields = { ...lookedUp, owner_name: 'Test Owner', owner_mailing_address: 'PO Box 1', legal_description: 'Lot 3', parcel_id: '  ' }
+    const first = renderWithProviders(<CustomerPropertyRecordPanel address={fields.address} fields={fields} onChange={onChange} />)
+    expect(screen.getByText('1 lien field missing')).toBeTruthy()
+    expect(screen.getByText('○ parcel ID')).toBeTruthy()
+    expect(screen.queryByText('Property fields filled')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Parcel ID'), { target: { value: '0012-A' } })
+    expect(onChange).toHaveBeenCalledWith({ parcel_id: '0012-A', parcel_source: 'Manual entry', parcel_tax_year: '', parcel_looked_up_at: '' })
+    first.unmount()
+    renderWithProviders(<CustomerPropertyRecordPanel address={fields.address} fields={{ ...fields, parcel_id: '0012-A' }} onChange={onChange} />)
+    expect(screen.getByText('✓ parcel ID')).toBeTruthy()
+    expect(screen.getByText('Property fields filled')).toBeTruthy()
+    expect(screen.getByText(/Confirm the owner separately/)).toBeTruthy()
+  })
   it('opens the paste box first when asked and the roll left the legal description blank; reads a hidden-exemptions page as unknown', () => {
     const onChange = vi.fn()
     renderWithProviders(<CustomerPropertyRecordPanel address={lookedUp.address} fields={lookedUp} onChange={onChange} pasteFirst />)
@@ -99,7 +114,7 @@ describe('CustomerPropertyRecordPanel', () => {
     expect(onChange).toHaveBeenCalledWith({ owner_email: 'owner@novy.example' })
     fireEvent.change(screen.getByLabelText('Owner phone'), { target: { value: '(512) 555-0142' } })
     expect(onChange).toHaveBeenCalledWith({ owner_phone: '(512) 555-0142' })
-    expect(screen.getByText(/3 lien fields missing/)).toBeTruthy()
+    expect(screen.getByText(/4 lien fields missing/)).toBeTruthy()
     expect(screen.queryByText(/owner email/)).toBeNull()
   })
   it('names the kinds Residential and Commercial, as the lien screens do; Commercial writes non_residential and drops homestead', () => {

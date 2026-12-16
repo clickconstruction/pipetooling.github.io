@@ -26,7 +26,7 @@ IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
 # (20261208214500 restated the combine with the in-kind block whole), and its guard refuses a newer body, so it is
 # not applied twice here: the scenario plays the in-kind block on the body prod has.
 PRESSES=(
-  "$(grep -l 'CREATE OR REPLACE FUNCTION public.migrate_job_ledger_costs_and_delete' supabase/migrations/*.sql | sort | tail -1)"
+  "$(bash scripts/latest-job-combine.sh)"
 )
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }

@@ -87,6 +87,19 @@ function burst(over: Partial<{ actor_name: string; bundles: number; window_start
   }
 }
 
+describe('legal reminders', () => {
+  it('shows the current private count, escalates on the due date and clears when none remain', () => {
+    const base = { count: 2, today: '2026-11-01', todayCount: 0, overdue: 0, unassigned: 1 }
+    const nudge = (legalActions: NeedsYouInputs['legalActions']) =>
+      buildNeedsYouItems(inputs({ legalActions })).find(i => i.key === 'legal-actions')
+    expect(nudge(base)).toMatchObject({ severity: 'amber', figure: '2' })
+    expect(nudge({ ...base, todayCount: 1 })?.severity).toBe('red')
+    expect(nudge({ ...base, overdue: 1 })?.severity).toBe('red')
+    expect(nudge({ ...base, count: 0, unassigned: 0 })).toBeUndefined()
+    expect(nudge('unavailable')?.title).toBe('Check legal reminders')
+  })
+})
+
 describe('customer waiting (v2.3248): tier 0, red while uncalled, amber once called', () => {
   it('names the lead and the wait; sorts first; quiet when disabled or null', () => {
     const on = buildNeedsYouItems(inputs({

@@ -18,6 +18,8 @@ const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 
 /** Why an envelope cannot go out, or null when it can. */
 export function runEnvelopeHold(env: Pick<RunEnvelope, 'name' | 'address' | 'method' | 'email' | 'contents'>): string | null {
+  const blocked = env.contents.find((c) => c.notice.dispatchBlock)?.notice.dispatchBlock
+  if (blocked) return blocked
   const nothing = env.contents.every((c) => !(Number(c.notice.amount) > 0.005))
   const noAddress = env.method === 'email' ? !env.email.trim() : env.method === 'hand' ? !env.name.trim() : !env.address.trim()
   if (noAddress && nothing) return `${env.method === 'email' ? 'No email on file' : 'No mailing address'}, and the claim is $0. Nothing to send. The notice stays on the desk.`

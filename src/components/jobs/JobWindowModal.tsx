@@ -1,3 +1,4 @@
+import { ReviewIssue } from './ReviewIssue'
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { OpenStageChecklistAsk } from '../stageChecklists/JobStageChecklistStrip'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
@@ -533,6 +534,7 @@ export function JobWindowModal({
                   <JobKindChip read={jobKindOfRow(headJob)} size="sm" />
                   {headStanding ? <InKindChip standing={headStanding} form="short" plain /> : null}
                   {isOfficeRole(authRole) ? <JobPapersChip jobId={headJob.id} /> : null}
+                  {isOfficeRole(authRole) && headJob.id === jobId ? <ReviewIssue jobs={[{ id: jobId, label: [headNumber, titleParts.name].filter(Boolean).join(' · ') }]} /> : null}
                 </div>
               ) : null}
             </div>
@@ -588,6 +590,7 @@ export function JobWindowModal({
                     <JobKindChip read={jobKindOfRow(headJob)} size="sm" />
                     {headStanding ? <InKindChip standing={headStanding} form="short" plain /> : null}
                     {isOfficeRole(authRole) ? <JobPapersChip jobId={headJob.id} /> : null}
+                    {isOfficeRole(authRole) && headJob.id === jobId ? <ReviewIssue jobs={[{ id: jobId, label: [headNumber, titleParts.name].filter(Boolean).join(' · ') }]} /> : null}
                   </div>
                 ) : null}
               </div>

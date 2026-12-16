@@ -28,6 +28,7 @@ vi.mock('../../lib/bids/materialsByStageIo', async (importOriginal) => ({
   loadStageSplitsForBid: (supabase: unknown, bidId: string) => loadStageSplits(supabase, bidId),
 }))
 
+import * as catalog from '../../lib/materials/partsCatalog'
 import * as lines from '../../hooks/useTakeoffRoughLines'
 import { BidsTakeoffTab } from './BidsTakeoffTab'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
@@ -280,6 +281,32 @@ describe('BidsTakeoffTab render smoke', () => {
       expect(screen.getByText('What Pricing sees')).toBeTruthy()
       expect(screen.queryByTestId('takeoff-view-chooser')).toBeNull()
     } finally {
+      window.localStorage.removeItem('bids_takeoff_view_v1')
+    }
+  })
+
+  it('shows a loose pipe size conflict and puts 2IN ahead of 1/2IN in search', async () => {
+    window.localStorage.setItem('bids_takeoff_view_v1', 'new2')
+    const read = vi.spyOn(catalog, 'loadPartsCatalog').mockResolvedValue([
+      { id: 'small', name: '1/2IN FEET OF COPPER' }, { id: 'large', name: '2IN COPPER' },
+    ])
+    try {
+      renderWithProviders(<BidsTakeoffTab {...makeProps({
+        selectedBidForTakeoff: makeBid(),
+        takeoffCountRows: [{ id: 'row-1', bid_id: 'bid-1', fixture: 'ft of 2" CW', count: 24, sequence_order: 1 } as Props['takeoffCountRows'][number]],
+        takeoffRoughPartLines: [
+          { id: 'line-1', countRowId: 'row-1', partId: 'small', quantity: 1, unitPrice: 5.85, sourceMaterialPartPriceId: null, sourceTemplateId: null, sequenceOrder: 1, isSaved: true },
+          { id: 'line-2', countRowId: 'row-1', partId: 'small', quantity: 1, unitPrice: 5.85, sourceMaterialPartPriceId: null, sourceTemplateId: 'assembly', sequenceOrder: 2, isSaved: true },
+        ],
+      })} />)
+      expect(await screen.findByText('Check size · 2″ run, 1/2″ part')).toBeTruthy()
+      expect(screen.getAllByText('before tax')).toHaveLength(2)
+      const search = screen.getAllByPlaceholderText('Search parts…')[0]!
+      fireEvent.focus(search)
+      fireEvent.change(search, { target: { value: '2IN' } })
+      expect(screen.getByText('2IN COPPER').closest('li')?.nextElementSibling?.textContent).toContain('1/2IN FEET OF COPPER')
+    } finally {
+      read.mockRestore()
       window.localStorage.removeItem('bids_takeoff_view_v1')
     }
   })

@@ -74,8 +74,9 @@ describe('sisterTabsFor', () => {
         { key: 'punch-list', label: 'The Punch list', name: 'The Punch list', path: '/punch-list', lit: false, pill: null },
       ])
       // Our place rides The Scoreboard's tab alone, on every sister page (punch list #466, step 4).
+      const pill = { text: 'Nov #14', description: 'our place in November 2026 was #14' }
       for (const pathname of ['/bridge', '/scoreboard', '/punch-list']) {
-        expect(sisterTabsFor({ role, pathname, phone: false, scoreboardPill: '#14' }).map((t) => t.pill)).toEqual([null, '#14', null])
+        expect(sisterTabsFor({ role, pathname, phone: false, scoreboardPill: pill }).map((t) => t.pill)).toEqual([null, pill, null])
       }
       expect(sisterTabsFor({ role, pathname: '/bridge', phone: true, scoreboardPill: null }).map((t) => t.pill)).toEqual([null, null, null])
       expect(sisterTabsFor({ role, pathname: '/punch-list', phone: false }).map((t) => t.lit)).toEqual([false, false, true])

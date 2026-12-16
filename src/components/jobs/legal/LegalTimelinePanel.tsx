@@ -1,3 +1,5 @@
+import { ACTION_KINDS, actionSetupProblem, type ActionOwner, type ActionSetup } from '../../../lib/legal/legalActions'
+import { LegalActionFields } from './LegalActionFields'
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ThemeMarkPicker } from '../../legal/ThemeMarkPicker'
 import { EMPTY_MARK_DRAFT, markIsProposed, marksOnTarget, provesByWords, type LegalTheme, type LegalThemeMark, type MarkDraft } from '../../../lib/legal/legalThemes'
@@ -35,7 +37,7 @@ import { MoneyText } from '../../Money'
 export type TimelineLook = { text: string; muted: string; faint: string; hair: string; surface: string; band: string; accent: string; stop: string; ok: string; warn: string; font?: string }
 
 /** The desk: theme tokens, so the panel follows light and dark. Saturated status colors stay literal, as the desk's pills do. */
-export const DESK_LOOK: TimelineLook = { text: 'var(--text)', muted: 'var(--text-muted)', faint: 'var(--text-muted)', hair: 'var(--border)', surface: 'var(--surface)', band: 'var(--bg-muted)', accent: 'var(--text-blue-700)', stop: '#b42318', ok: '#1f7a3a', warn: '#9a6700' }
+export const DESK_LOOK: TimelineLook = { text: 'var(--text-base)', muted: 'var(--text-muted)', faint: 'var(--text-muted)', hair: 'var(--border)', surface: 'var(--surface)', band: 'var(--bg-muted)', accent: 'var(--text-blue-700)', stop: '#b42318', ok: '#1f7a3a', warn: '#9a6700' }
 /** The firm's portal: the paper palette every portal surface pins light. */
 export const PORTAL_LOOK: TimelineLook = { text: INK, muted: MUTED, faint: FAINT, hair: HAIR, surface: CARD, band: NOTE_BAND, accent: COPPER, stop: PAPER_RED, ok: PAPER_GREEN, warn: COPPER }
 
@@ -46,6 +48,7 @@ export type TimelineHold = {
 }
 
 export type TimelinePlanActs = {
+  owners?: readonly ActionOwner[]
   busy: boolean
   /** Plan a step; true when it saved. Absent on a side that cannot add (the desk's preview). */
   add?: (draft: LegalPlanDraft) => Promise<boolean>
@@ -265,7 +268,7 @@ export default function LegalTimelinePanel({ timeline: whole, todayYmd, reader, 
  * deadline in one line instead of a standing select; Serves a deadline… still opens the full pick.
  */
 function ComposerForm({ look, todayYmd, acts, btn, deadlines, onClose }: { look: TimelineLook; todayYmd: string; acts: TimelinePlanActs; btn: CSSProperties; deadlines: ReadonlyArray<LegalTimelineDeadline>; onClose: () => void }) {
-  const [draft, setDraft] = useState<{ on: string; body: string; notes: string; deadlineKey: string | null; documentIds: string[]; marks: MarkDraft }>({ on: todayYmd, body: '', notes: '', deadlineKey: null, documentIds: [], marks: EMPTY_MARK_DRAFT })
+  const [draft, setDraft] = useState<{ setup?: ActionSetup; on: string; body: string; notes: string; deadlineKey: string | null; documentIds: string[]; marks: MarkDraft }>({ on: todayYmd, body: '', notes: '', deadlineKey: null, documentIds: [], marks: EMPTY_MARK_DRAFT })
   const [override, setOverride] = useState<LegalComposerKind | null>(null)
   const [dismissed, setDismissed] = useState<string[]>([])
   const [pickOpen, setPickOpen] = useState(false)
@@ -273,7 +276,7 @@ function ComposerForm({ look, todayYmd, acts, btn, deadlines, onClose }: { look:
   const [touched, setTouched] = useState(false)
   const both = Boolean(acts.add && acts.addEvent)
   const kind: LegalComposerKind = both ? composerKind(draft.on, todayYmd, override) : acts.add ? 'plan' : 'event'
-  const problem = kind === 'plan' ? planDraftProblem(draft) : eventDraftProblem(draft, todayYmd)
+  const problem = kind === 'plan' ? planDraftProblem(draft) ?? actionSetupProblem(draft.setup, acts.owners) : eventDraftProblem(draft, todayYmd)
   const input = inputStyle(look)
   const documents = acts.documents ?? []
   const shownDocs = docsOpen ? documents : documents.filter((d, i) => i < 3 || draft.documentIds.includes(d.id))
@@ -286,7 +289,7 @@ function ComposerForm({ look, todayYmd, acts, btn, deadlines, onClose }: { look:
     setTouched(true)
     if (problem) return
     const ok = kind === 'plan'
-      ? await acts.add!({ on: draft.on, body: draft.body.trim(), notes: draft.notes.trim(), deadlineKey: draft.deadlineKey })
+      ? await acts.add!({ ...(draft.setup && { setup: draft.setup }), on: draft.on, body: draft.body.trim(), notes: draft.notes.trim(), deadlineKey: draft.deadlineKey })
       : await acts.addEvent!({ on: draft.on, body: draft.body.trim(), notes: draft.notes.trim(), documentIds: draft.documentIds, ...(acts.themes ? { marks: draft.marks } : {}) })
     if (ok) {
       setDraft({ on: todayYmd, body: '', notes: '', deadlineKey: null, documentIds: [], marks: EMPTY_MARK_DRAFT })
@@ -307,6 +310,7 @@ function ComposerForm({ look, todayYmd, acts, btn, deadlines, onClose }: { look:
         {acts.swearStatement ? <button type="button" data-legal-composer-swear onClick={() => { acts.swearStatement!(draft.on); onClose() }} title="A sworn statement or a declaration, drafted in its own window on the day typed here" style={{ ...btn, height: 24, fontSize: '0.7rem' }}>Swear a statement…</button> : null}
       </div>
       {both ? <div style={{ fontSize: '0.72rem', color: look.faint, marginTop: -2 }}>{kind === 'plan' ? 'A day ahead of today makes this a planned step. Tap the tag to change it.' : 'Today or earlier records what happened. Tap the tag to change it.'}</div> : null}
+      {kind === 'plan' && acts.owners && <LegalActionFields owners={acts.owners} setup={draft.setup} input={input} change={setup => setDraft({ ...draft, setup })} />}
       <textarea aria-label={kind === 'plan' ? 'Notes' : 'Event notes'} value={draft.notes} rows={draft.notes.length > 90 ? 3 : 1} placeholder={kind === 'plan' ? 'Who does it, what goes with it, what happens if they do not answer' : 'Who was there, what was said, what it changes'} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} style={{ ...input, resize: 'vertical' }} />
       {kind === 'event' && acts.themes ? (
         <div data-legal-composer-themes>
@@ -365,20 +369,20 @@ function inputStyle(look: TimelineLook): CSSProperties {
 }
 
 /** Plan a step: the day, what, and notes. The Save button says what it does and sleeps until the draft is sound. */
-function PlanForm({ look, todayYmd, busy, onSave, btn, initial, onCancel, saveLabel = 'Add to the timeline', title = 'Plan a step', deadlines = [] }: { look: TimelineLook; todayYmd: string; busy: boolean; onSave: (d: LegalPlanDraft) => Promise<boolean>; btn: CSSProperties; initial?: LegalPlanDraft; onCancel?: () => void; saveLabel?: string; title?: string; deadlines?: ReadonlyArray<LegalTimelineDeadline> }) {
+export function PlanForm({ owners, look, todayYmd, busy, onSave, btn, initial, onCancel, saveLabel = 'Add to the timeline', title = 'Plan a step', deadlines = [] }: { owners?: readonly ActionOwner[]; look: TimelineLook; todayYmd: string; busy: boolean; onSave: (d: LegalPlanDraft) => Promise<boolean>; btn: CSSProperties; initial?: LegalPlanDraft; onCancel?: () => void; saveLabel?: string; title?: string; deadlines?: ReadonlyArray<LegalTimelineDeadline> }) {
   const [draft, setDraft] = useState<LegalPlanDraft>(initial ?? { on: '', body: '', notes: '', deadlineKey: null })
   // v2.5842: the deadlines a step may serve — the clock's open ones, plus the one the step already names.
   const choices = deadlines.filter((d) => !d.recorded || d.key === initial?.deadlineKey)
   const served = draft.deadlineKey ? deadlines.find((d) => d.key === draft.deadlineKey) : undefined
   const late = served && draft.on && draft.on > served.ymd
   const [touched, setTouched] = useState(false)
-  const problem = planDraftProblem(draft)
-  const input = inputStyle(look)
+  const problem = planDraftProblem(draft) ?? actionSetupProblem(draft.setup, owners)
+  const input = { ...inputStyle(look), ...(owners && { minHeight: 44 }) }
   const lab: CSSProperties = { display: 'grid', gap: 3, fontSize: '0.72rem', color: look.muted }
   const save = async () => {
     setTouched(true)
     if (problem) return
-    if (await onSave({ on: draft.on, body: draft.body.trim(), notes: draft.notes.trim(), deadlineKey: draft.deadlineKey ?? null })) {
+    if (await onSave({ ...(draft.setup && { setup: draft.setup }), on: draft.on, body: draft.body.trim(), notes: draft.notes.trim(), deadlineKey: draft.deadlineKey ?? null })) {
       if (!initial) setDraft({ on: '', body: '', notes: '', deadlineKey: null })
       setTouched(false)
       onCancel?.()
@@ -387,10 +391,11 @@ function PlanForm({ look, todayYmd, busy, onSave, btn, initial, onCancel, saveLa
   return (
     <form data-legal-plan-form onSubmit={(e) => { e.preventDefault(); void save() }} style={{ display: 'grid', gap: 8, padding: '10px 12px', margin: '8px 0 4px', border: `1px solid ${look.hair}`, borderRadius: 8, background: look.surface }}>
       <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{title}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(140px, auto) minmax(0, 1fr)', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 185px), 1fr))', gap: 8 }}>
         <label style={lab}>Day<input type="date" aria-label="Day planned for" value={draft.on} min={`${Number(todayYmd.slice(0, 4)) - 3}${todayYmd.slice(4)}`} onChange={(e) => setDraft({ ...draft, on: e.target.value })} style={input} /></label>
         <label style={lab}>What<input aria-label="What is planned" value={draft.body} placeholder="Mail the lien notice to the owner and the GC" onChange={(e) => setDraft({ ...draft, body: e.target.value })} style={input} /></label>
       </div>
+      {owners && <LegalActionFields owners={owners} setup={draft.setup} input={input} change={setup => setDraft({ ...draft, setup })} />}
       <label style={lab}>Notes<textarea aria-label="Notes" value={draft.notes} rows={2} placeholder="Who does it, what goes with it, what happens if they do not answer" onChange={(e) => setDraft({ ...draft, notes: e.target.value })} style={{ ...input, resize: 'vertical' }} /></label>
       {choices.length ? (
         <label style={lab}>
@@ -460,7 +465,7 @@ function TimelineRow({ item, look, todayYmd, reader, acts, onOpenEvidence, onOpe
       </div>
       <div data-legal-timeline-hot={item.state === 'overdue' ? 'yes' : undefined} style={{ padding: '6px 0 10px', minWidth: 0, ...(item.state === 'overdue' ? { borderLeft: `3px solid ${look.stop}`, paddingLeft: 8 } : {}) }}>
         {mode === 'edit' && acts?.update ? (
-          <PlanForm look={look} todayYmd={todayYmd} busy={acts.busy} btn={btn} title="Change this step" saveLabel="Save the step" initial={{ on: item.plannedYmd ?? item.ymd, body: item.what, notes: item.notes, deadlineKey: item.deadlineKey }} onSave={(d) => acts.update!(item.entryId ?? '', d)} onCancel={close} deadlines={deadlines} />
+          <PlanForm owners={acts.owners} look={look} todayYmd={todayYmd} busy={acts.busy} btn={btn} title="Change this step" saveLabel="Save the step" initial={{ setup: item.setup, on: item.plannedYmd ?? item.ymd, body: item.what, notes: item.notes, deadlineKey: item.deadlineKey }} onSave={(d) => acts.update!(item.entryId ?? '', d)} onCancel={close} deadlines={deadlines} />
         ) : (
           <>
             <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
@@ -469,6 +474,9 @@ function TimelineRow({ item, look, todayYmd, reader, acts, onOpenEvidence, onOpe
               {item.amount != null ? <span style={{ fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums', color: look.muted }}><MoneyText text={formatLegalMoney(item.amount)} /></span> : null}
               <span style={{ fontSize: '0.74rem', color: look.faint }}>{item.byName}</span>
             </div>
+            {reader === 'office' && item.kind === 'plan' && (acts?.owners || item.setup) && <div style={{ fontSize: '0.8rem', marginTop: 4 }}>
+              {item.setup?.dateKind ? ACTION_KINDS[item.setup.dateKind] : 'Needs date type'} · {item.setup?.ownerId ? acts?.owners?.find(o => o.id === item.setup?.ownerId)?.name || 'Check owner' : 'Needs owner'} · {item.setup?.days ?? 7}d reminder
+            </div>}
             {item.notes ? <div data-legal-timeline-notes style={{ fontSize: '0.8rem', color: look.muted, whiteSpace: 'pre-wrap', margin: '3px 0 0', overflowWrap: 'anywhere' }}>{item.notes}</div> : null}
             {themeChips(item, acts?.marks, acts?.themes, look)}
             {item.documents.length ? (

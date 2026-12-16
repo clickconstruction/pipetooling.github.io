@@ -100,6 +100,7 @@ export const GC_MARGIN_PRINT_CSS = `
   .gmr-bar { display: none; }
   .gmr-sheet { margin: 0; padding: 0; width: auto; max-width: none; box-shadow: none; }
   .gmr-sheet + .gmr-sheet { break-before: page; }
+  .gmr-bidding { break-inside: avoid; }
   .gmr-scroll { overflow: visible; }
 }
 `
@@ -475,41 +476,43 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
               </div>
             ) : null}
 
-            <h2>Bidding their work</h2>
-            {r.bidding && r.bidding.bids === 0 ? (
-              <p className="gmr-small" style={{ marginTop: 6 }} data-testid="gmr-no-bids">This company has no bid on file from that day on, so bidding their work costs nothing here.</p>
-            ) : r.bidding ? (
-              <>
-                <div className="gmr-cols">
-                  <table>
-                    <tbody>
-                      <tr><th>Trade</th><th className="num">Bids</th><th className="num">With hours</th><th className="num">Hours</th><th className="num">Wages</th></tr>
-                      {r.bidding.byTrade.map((t) => (
-                        <tr key={t.trade}><td>{t.trade}</td><td className="num">{t.bids}</td><td className="num">{t.withHours}</td><td className="num">{t.hours.toFixed(1)}</td><td className="num"><Money amount={t.wages} /></td></tr>
-                      ))}
-                      <tr className="total"><td>All</td><td className="num">{r.bidding.bids}</td><td className="num">{r.bidding.withHours}</td><td className="num">{r.bidding.hours.toFixed(1)}</td><td className="num"><Money amount={r.bidding.wages} /></td></tr>
-                    </tbody>
-                  </table>
-                  <table>
-                    <tbody>
-                      <tr><th>Outcome</th><th className="num">Bids</th><th className="num">Hours</th><th className="num">Wages</th></tr>
-                      {r.bidding.byOutcome.map((o) => (
-                        <tr key={o.outcome}><td>{outcomeWords(o.outcome)}</td><td className="num">{o.bids}</td><td className="num">{o.hours.toFixed(1)}</td><td className="num"><Money amount={o.wages} /></td></tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {r.bidding.estimate != null && r.bidding.averagePerBid != null ? (
-                  <p className="gmr-small">
-                    The app holds time on {r.bidding.withHours} of the {r.bidding.bids} bids. Those average <Money amount={r.bidding.averagePerBid} /> each. Stretched across all {r.bidding.bids} that is <Money amount={r.bidding.estimate} />, the estimate used above.
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <p className="gmr-small" style={{ marginTop: 6 }} data-testid="gmr-bidding-not-read">
-                {payAccess ? 'The cost of bidding their work is not on this page yet. Neither margin counts it.' : 'Your account does not read pay, so the cost of bidding their work is not on this page. Neither margin counts it.'}
-              </p>
-            )}
+            <section className="gmr-bidding">
+              <h2>Bidding their work</h2>
+              {r.bidding && r.bidding.bids === 0 ? (
+                <p className="gmr-small" style={{ marginTop: 6 }} data-testid="gmr-no-bids">This company has no bid on file from that day on, so bidding their work costs nothing here.</p>
+              ) : r.bidding ? (
+                <>
+                  <div className="gmr-cols">
+                    <table>
+                      <tbody>
+                        <tr><th>Trade</th><th className="num">Bids</th><th className="num">With hours</th><th className="num">Hours</th><th className="num">Wages</th></tr>
+                        {r.bidding.byTrade.map((t) => (
+                          <tr key={t.trade}><td>{t.trade}</td><td className="num">{t.bids}</td><td className="num">{t.withHours}</td><td className="num">{t.hours.toFixed(1)}</td><td className="num"><Money amount={t.wages} /></td></tr>
+                        ))}
+                        <tr className="total"><td>All</td><td className="num">{r.bidding.bids}</td><td className="num">{r.bidding.withHours}</td><td className="num">{r.bidding.hours.toFixed(1)}</td><td className="num"><Money amount={r.bidding.wages} /></td></tr>
+                      </tbody>
+                    </table>
+                    <table>
+                      <tbody>
+                        <tr><th>Outcome</th><th className="num">Bids</th><th className="num">Hours</th><th className="num">Wages</th></tr>
+                        {r.bidding.byOutcome.map((o) => (
+                          <tr key={o.outcome}><td>{outcomeWords(o.outcome)}</td><td className="num">{o.bids}</td><td className="num">{o.hours.toFixed(1)}</td><td className="num"><Money amount={o.wages} /></td></tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {r.bidding.estimate != null && r.bidding.averagePerBid != null ? (
+                    <p className="gmr-small">
+                      The app holds time on {r.bidding.withHours} of the {r.bidding.bids} bids. Those average <Money amount={r.bidding.averagePerBid} /> each. Stretched across all {r.bidding.bids} that is <Money amount={r.bidding.estimate} />, the estimate used above.
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="gmr-small" style={{ marginTop: 6 }} data-testid="gmr-bidding-not-read">
+                  {payAccess ? 'The cost of bidding their work is not on this page yet. Neither margin counts it.' : 'Your account does not read pay, so the cost of bidding their work is not on this page. Neither margin counts it.'}
+                </p>
+              )}
+            </section>
 
             <h2>What these figures leave out</h2>
             <ul className="gmr-out">

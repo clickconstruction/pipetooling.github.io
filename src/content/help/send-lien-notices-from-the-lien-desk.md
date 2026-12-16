@@ -2,7 +2,7 @@
 title: send lien notices from the Lien desk
 category: Billing & Money
 roles: dev, master_technician, assistant, controller
-keywords: lien desk, to do, by date, by paper, by job, paid in kind, in kind, rent credit, missing from the desk, off the desk, monthly notices, lien affidavits, retainage notices, timeline, do now, deadlines, all filings, lien notice, he is here, standing over me, typing it in, the attorney’s letter, paid out, owner called, piles, grid, 53.056, 53.057, retainage, contract ended, payment bond, work month, GC, subcontractor, approve, standing rule, on his word, owner of record, deadline, notice due, sent by hand, retainage release, pay application figure, void a notice, mailing recorded by mistake
+keywords: review issue, case history, lien desk, to do, by date, by paper, by job, paid in kind, in kind, rent credit, missing from the desk, off the desk, monthly notices, lien affidavits, retainage notices, timeline, do now, deadlines, all filings, lien notice, he is here, standing over me, typing it in, the attorney’s letter, paid out, owner called, piles, grid, 53.056, 53.057, retainage, contract ended, payment bond, work month, GC, subcontractor, approve, standing rule, on his word, owner of record, deadline, notice due, sent by hand, retainage release, pay application figure, void a notice, mailing recorded by mistake
 where: /lien-desk
 ---
 Texas counts lien deadlines from the month the work was done, not from the bill. The Lien desk keeps every notice in one queue, so no deadline passes quietly.
@@ -10,6 +10,9 @@ Texas counts lien deadlines from the month the work was done, not from the bill.
 On a job with a GC, every unpaid month needs its own § 53.056 notice. It is due by the 15th of the third month after the work. On a residential property it is due a month sooner. The office readies and drafts each notice. The leader approves it. Then it goes out on paper.
 
 ## Start on To do
+
+
+A signed unconditional final waiver stops a new notice. Check the waiver and payment records with the office before mailing. A hold for review also stops the paper. Keep past mail receipts on file. Check each tracking number against its envelope when two recipients show the same number.
 
 Open the Lien desk from the orange gavel on the Pipeline's stage bar. The ☰ **Section tools** menu and the {{button:outline|⋯}} menu list **Lien desk** too. So does the **Collections** header. The Dashboard's lien cards open it on their own list. The desk opens on **To do**, its first view. The desk is a page of its own. The address names the tab and the notice you are on. You can paste it to a teammate. Hold ⌘ or Ctrl when you press the gavel to open the desk in a new tab. Press {{button:outline|← Pipeline}} at the top left to go back. The browser's Back button goes back too. On a phone the Notices list fills the screen. Press a notice to open it on its own screen. Press {{button:outline|← Notices}} to go back to the list. To do is one list of every lien paper that needs someone to act. The {{button:outline|?}} at the end of the title line opens a card that says what each part of the desk holds. The card ends with a link to this guide.
 
@@ -135,9 +138,11 @@ A find box sits at the top of every list. It is a plain line with a ⌕ at its l
 
 The **Monthly notices** tab lists each job with a GC and an unpaid month whose window closes within 30 days. A notice someone already started stays on the list, whatever its day. The list is in piles, each under its own title with a count. The titles stay on screen as you scroll. The ones you passed stack at the top and the ones ahead wait at the bottom. Press a title to go to that pile. On a phone one title stays at the top, the title of the pile you are reading. The other titles scroll with their rows. The *Approved · to print* title carries the {{button:blue|Print and mail N}} button. A door from the Dashboard or from **To do** can open the list on one pile. The pile's title then offers **every pile**. Press it to see all the piles again. When you clear that pile, the list widens by itself. A pile that opens empty says what is no longer there and offers **Show every pile ›**. The **Lien affidavits** and **Retainage notices** lists stack their titles the same way. Their pile chips still narrow the list to one pile. That pile's title then offers **every pile**.
 
-- {{chip:yellow|Needs the owner}} means no owner of record with a mailing address is on file. The notice goes to the owner, so this comes first. The pane looks the property up on the county appraisal roll as it opens. It shows the answer under gate 1, laid out the way the envelope will read. A note below flags anything unusual, like a landlord or a public owner. {{button:blue|Use this owner}} saves it on the property record, and the row moves to To send for Master approval. {{button:outline|Find the owner ›}} opens Edit Job. Edit Job's Property record has the paste box. Use it when the roll cannot place the address.
+- {{chip:yellow|Needs the owner}} means the owner is missing or needs review. The notice goes to the owner, so this comes first. The pane looks the property up on the county appraisal roll as it opens. It shows the answer under gate 1, laid out the way the envelope will read. A note below flags anything unusual, like a landlord or a public owner. {{button:blue|Use this owner}} saves the facts for review. {{button:outline|Find the owner ›}} opens Edit Job. Edit Job's Property record has the paste box. Use it when the roll cannot place the address.
 - **A public owner is never drafted.** A city, a county, a school district or the State cannot carry a lien. The remedy is a claim on the GC's payment bond. So the pane asks *Is this public property?* and its send buttons stay off. {{button:blue|Yes, public property…}} takes the property off the lien path. {{button:outline|No, it is private}} keeps it on, and the papers can go out. [A public property](/help/file-a-lien-and-never-miss-its-deadlines#a-public-property) has the steps. Saving that owner is still right, because it is how the desk knows.
-- **An owner from the roll may be unconfirmed.** Settings, Jobs, bills and liens has a switch to save owners from the appraisal roll automatically. When it is on, the app fills empty owners overnight. The pane marks each one unconfirmed, with a link to the county and {{button:blue|Confirm}}. You can draft and send for approval on it. Recording the run refuses while any notice in it has an unconfirmed owner. Open the county link, check the name and press Confirm.
+- **Add the parcel ID** opens the property at the missing ID. Check the county appraisal district record against the site, deed and permit. Enter the property ID, keeping any leading zeros, or paste the matching CAD page. Save with **Done**. A filled checklist still needs a separate owner review.
+- **Review required** stops a notice even after it prints. Open gate 1 and press {{button:blue|Confirm}}. Compare the job address and property address with the current county record. Check the parcel number, legal description, owner and mailing address. Check any owner entered on the job itself. Press {{button:blue|Confirm owner and parcel}} only when they match. Repeat this on each affected job.
+- Set aside any old paper you have yet to mail. Take it back in the run. Sign again and print a fresh copy. If it already went, use **Already mailed? Record it…** and enter the actual day.
 - {{chip:gray|To send for Master approval}} is ready for the office. The paper is drawn from the job and the record the moment you open it. Nothing is saved until you change something or send it on. Tick a month or type a value, and the desk saves the draft a moment later. *Saved* shows beside the state line. A save that fails says why in a toast.
 - {{chip:blue|Awaiting Master approval}} is with the master. When he is beside you, {{button:blue|Leader here, Approve ▸}} on the footer ends the wait. On his phone the notice is one screen. It shows the money owed, the mail-by day and the four steps by name. {{button:green|Approve ▸}} sends it. {{button:outline|Not yet}} offers the hold reasons. **Details** unfolds the rest.
 - {{chip:green|Approved · to print}} is approved. It goes out with the run, or alone through **Just this one** on its footer.
@@ -232,7 +237,7 @@ Some notices are printed here and mailed by hand. One paper may even cover sever
 
 Type when it went out, how and to whom. The day you type is the day the notice went out. Attorney’s letter, the courtesy notice and the day count all run from that day.
 
-Each envelope has its own mail number. Certified mail or a courier to both recipients shows two **Tracking** boxes. One box is for the owner of record. The other is for the original contractor. Type the number from each envelope's label in its own box. The app checks a certified number as you type, because it has 20 or 22 digits. A line warns you when both boxes hold the same number. Leave a box empty when you do not have that number yet. The record then says the tracking is owed, and you add the number later. Mail, email and hand delivery keep one **Tracking** box.
+Each envelope has its own mail number. Certified mail or a courier to both recipients shows two **Tracking** boxes. One box is for the owner of record. The other is for the original contractor. Type the number from each envelope's label in its own box. The app checks a certified number as you type, because it has 20 or 22 digits. If the two envelopes have the same number, check the labels and correct the duplicate before recording them. Spaces and dashes do not distinguish numbers. A combined mailing to one recipient keeps one number for all the jobs inside. Check old duplicate entries against the receipts. A delivery attempt, an unclaimed letter or a delivery back to the sender needs follow-up. Leave a box empty when you do not have that number yet. The record then says the tracking is owed, and you add the number later. Mail, email and hand delivery keep one **Tracking** box.
 
 Type the claim and the months as they were printed, and the link to the saved copy. Then tick the other unpaid jobs at the property it covered. On a phone this step opens as its own page over the desk, and **Back** returns to the notice.
 
@@ -301,6 +306,12 @@ Where this notice is · Draft the Jul + Aug notice — 9 days
 The four gates · ✓ Ready to go out · All 4 clear
 Supply houses · 1 house owed · $6,258
 :::
+
+Check both names and mailing addresses before you ask for approval.
+A developer can change an address for just one draft.
+That change leaves the property record alone.
+Check the courtesy email again when the name changes.
+Reload the draft if someone else changed an address while you had it open.
 
 The pane shows what goes in the envelope, page by page.
 
@@ -663,3 +674,18 @@ The offer lasts while Put a GC on notice stays open. It ends once the run is rec
 A storefront on a row means a supply house is still owed on that job. The card that explains it is in [see which supply houses are owed on a lien job](/help/see-which-supply-houses-are-owed-on-a-lien-job).
 
 The Texas rules behind these dates are in [read the Texas lien rules the app follows](/help/texas-lien-rules-the-app-follows).
+
+## Review an issue on one job
+
+Choose {{button:outline|Review issue}} under the job name in the Job window. On the Lien desk, look beside the job. On the Legal desk, look beside the account actions. For a group of jobs, choose one first. The same job opens the same office history in all three places.
+
+Choose {{button:outline|Case brief}} to check balances, filing dates, property records and gaps.
+Choose {{button:outline|Changes}} to compare with your previous brief.
+Use {{button:outline|Find evidence}} for excerpts, then open the original before relying on it.
+Company mail requires developer access.
+Add a reviewed source to an entry to keep the date and link with the job.
+Withdraw an outdated source with a new entry to preserve the original history.
+
+Choose **Note**, **Decision**, **Next step**, **Resolved** or **Reopened**. Write what happened, where the evidence is and who will follow up. Choose {{button:blue|Save entry}}. Add a new entry to correct an earlier one. **Refresh** checks for recent changes and **Show older entries** loads more history.
+
+Only the office can see this history. Saving an entry sends nothing and leaves filings, deadlines and the legal matter unchanged. Jobs with entries keep their history when combined and cannot be permanently deleted while they hold entries.

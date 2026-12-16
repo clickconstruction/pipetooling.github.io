@@ -112,7 +112,7 @@ describe('derivePricingWorkbench: the bid the Workbench smoke mounts', () => {
 
   it('what the breakdown window is handed for a row: the dollars the smoke reads in that window', () => {
     const d = derive()
-    expect(d.breakdownRowOf(d.rows[0]!)).toEqual({ countRowId: 'cr-wc', fixture: 'Water closet', count: 6, unitPrice: 800, isFixedPrice: false, revenue: 4800, materialsBeforeTax: 1200, taxAmount: 99, taxPercent: 8.25, laborCost: 600, cost: 1899, margin: d.rows[0]!.margin, materialsFromTakeoff: 1200 })
+    expect(d.breakdownRowOf(d.rows[0]!)).toEqual({ countRowId: 'cr-wc', fixture: 'Water closet', count: 6, unitPrice: 800, isFixedPrice: false, revenue: 4800, materialsBeforeTax: 1200, taxAmount: 99, taxPercent: 8.25, laborCost: 600, cost: 1899, margin: d.rows[0]!.margin, materialsFromTakeoff: 1200, fromQuote: false })
     // A row with no name reads as an empty one, never as undefined.
     expect(d.breakdownRowOf({ ...d.rows[0]!, countRow: { ...d.rows[0]!.countRow, fixture: null as unknown as string } }).fixture).toBe('')
   })

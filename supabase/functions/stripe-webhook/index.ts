@@ -425,6 +425,29 @@ serve(async (req) => {
       })
     }
 
+    // The RPC serializes both success events. A failed allocation must remain
+    // retryable, so it runs before the ordinary per-event dedupe marker.
+    if (event.type === 'invoice.paid' || event.type === 'invoice.payment_succeeded') {
+      const bill = event.data.object as Stripe.Invoice
+      if (bill.metadata?.pt_consolidation) {
+        const customer = typeof bill.customer === 'string' ? bill.customer : bill.customer?.id
+        if (!customer || bill.status !== 'paid' || bill.currency !== 'usd' || bill.paid_out_of_band ||
+            bill.amount_remaining !== 0 || bill.amount_paid !== bill.total || bill.amount_paid <= 0 ||
+            (verifiedSecretMode != null && verifiedSecretMode !== eventMode)) {
+          webhookLog('error',eventForLog,'Invalid consolidated receipt')
+          return new Response('Review receipt', { status: 409 })
+        }
+        const {data,error} = await admin.rpc('advance_job_bill_consolidation',{
+          p_replacement:bill.id,p_mode:eventMode,p_customer:customer,p_cents:bill.amount_paid,p_settle:true,
+        })
+        if (error || data !== 'paid') {
+          webhookLog('error',eventForLog,'Consolidated receipt could not be allocated',error)
+          return new Response('Allocation pending', {status: 503})
+        }
+        return jsonOk({received:true,applied:true})
+      }
+    }
+
     const { error: dedupeErr } = await admin.from('stripe_webhook_events').insert({
       stripe_event_id: event.id,
       event_type: event.type,

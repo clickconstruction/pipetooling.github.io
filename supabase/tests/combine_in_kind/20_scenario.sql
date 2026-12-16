@@ -84,10 +84,10 @@ $$;
 GRANT USAGE ON SCHEMA cik TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA cik TO authenticated;
 
--- The newest body: 20261208214500_change_orders_many_on_a_job.sql restated the combine with this block whole.
+-- Job issue history adds one move to the change-order combine and keeps its in-kind block intact.
 SELECT cik.same('the body is the newest file''s', (
   SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = 'public.migrate_job_ledger_costs_and_delete(uuid, uuid, boolean)'::regprocedure
-), '51db22bed2bbcb50a4249911710d7b86');
+), '677f537716867908f1ec4c4c4a3794b9');
 SELECT cik.same('the lines as written', cik.lines(), '01:11 02:11 03:none 04:09 05:13 06:08');
 
 -- ---------- 1. A kept job of the deal's customer, on no deal: the lines and the deal are carried ----------

@@ -1,4 +1,5 @@
-import type { LienNoticeFields } from '../jobsDocuments/lienFilingDocuments'
+import type { NoticeRecipients } from './lienDestinations'
+import type { LienNoticeFields } from '../jobsDocuments/lienNoticeFieldsType'
 import { lienTradeWords } from './lienTradeWords'
 import { oneClosingPeriod } from './nameClosesSentence'
 import type { CoverLetterKind } from './gcOnNotice'
@@ -107,6 +108,7 @@ export { describeNoticeMonths } from './lienNoticeMonthWords'
 
 /** The parsed draft stored on a desk item's `fields` jsonb. */
 export type LienDeskDraftFields = {
+  noticeRecipients?: NoticeRecipients
   notice: LienNoticeFields
   /** Courtesy email copies the run should send (GC email when on file). */
   gcEmail: string
@@ -144,7 +146,7 @@ export type LienDeskDraftFields = {
 
 export function parseLienDeskDraftFields(raw: unknown): LienDeskDraftFields | null {
   if (!raw || typeof raw !== 'object') return null
-  const o = raw as { notice?: unknown; gcEmail?: unknown; skipReason?: unknown; skippedBy?: unknown; windowClosed?: unknown; batchReason?: unknown; coverLetter?: unknown; staleNote?: unknown; wording?: unknown; payLines?: unknown; monthsDatedFromCreation?: unknown; letterTwo?: unknown; gcAuthorizedDirectPay?: unknown; ownerCall?: unknown }
+  const o = raw as { noticeRecipients?: NoticeRecipients; notice?: unknown; gcEmail?: unknown; skipReason?: unknown; skippedBy?: unknown; windowClosed?: unknown; batchReason?: unknown; coverLetter?: unknown; staleNote?: unknown; wording?: unknown; payLines?: unknown; monthsDatedFromCreation?: unknown; letterTwo?: unknown; gcAuthorizedDirectPay?: unknown; ownerCall?: unknown }
   const n = o.notice as (Partial<LienNoticeFields> & { claimSplit?: unknown; retainageIncluded?: unknown }) | undefined
   if (!n || typeof n !== 'object') return null
   const str = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -164,6 +166,7 @@ export function parseLienDeskDraftFields(raw: unknown): LienDeskDraftFields | nu
       ...(str(n.retainageIncluded) ? { retainageIncluded: str(n.retainageIncluded) } : {}),
     },
     gcEmail: str(o.gcEmail),
+    ...(o.noticeRecipients ? { noticeRecipients: o.noticeRecipients } : {}),
     ...(typeof o.skipReason === 'string' ? { skipReason: o.skipReason } : {}),
     ...(typeof o.staleNote === 'string' && o.staleNote.trim() ? { staleNote: o.staleNote.trim() } : {}),
     ...((o as { housesInLetter?: unknown }).housesInLetter === false ? { housesInLetter: false as const } : {}),

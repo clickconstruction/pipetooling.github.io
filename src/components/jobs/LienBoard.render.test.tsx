@@ -416,7 +416,7 @@ describe('LienBoard', () => {
     expect((document.querySelector('[data-lien-board-grid]') as HTMLElement).style.display).toBe('grid')
     cleanup()
     render(<LienBoard board={board({ notices: [], affidavits: [] })} isMobile={false} />)
-    expect(document.querySelector('[data-lien-board-empty-board]')!.textContent).toContain('Nothing is on the desk.')
+    expect(document.querySelector('[data-lien-board-empty-board]')!.textContent).toContain('Nothing in these bins.')
   })
   it('the arrows run from each bin’s bottom middle to the next bin’s top, and the crossing one from Sent’s right edge along the gutter into Waiting on its notice, gone when stacked', () => {
     const b = board()

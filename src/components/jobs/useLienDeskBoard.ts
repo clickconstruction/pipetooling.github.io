@@ -52,6 +52,7 @@ export type LienDeskBoardInput = {
   authUserId: string | null
   leaderNameFor?: (masterUserId: string | null) => string
   /** The viewer is a lien leader (`isLienLeader`), and the office (`isLienOffice`). */
+  through?: string
   leader: boolean
   office: boolean
   /** By date is the view on screen: the Board is measured, and the title's press scrolls to it, only then. */
@@ -77,12 +78,13 @@ export type LienDeskBoardInput = {
  * (`lienNextUp.ts`, `lienBoard.ts`, `lienLeaderReminder.ts`), and the desk still draws `LienBoard`, `LienDoNowBar`
  * and `LienDeskNextUp` from what this returns. No read of its own.
  */
-export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderNameFor, leader, office, shown, oneColumn, courtesyByJob, serveDue, serveJobs, liens, onChanged, onOpenRun }: LienDeskBoardInput) {
+export function useLienDeskBoard({ through, data, todayYmd, authRole, authUserId, leaderNameFor, leader, office, shown, oneColumn, courtesyByJob, serveDue, serveJobs, liens, onChanged, onOpenRun }: LienDeskBoardInput) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
   const nextUpRows = useMemo(() => {
     if (!data) return []
     return buildLienNextUp({
+      through,
       notices: data.queue.entries,
       affidavits: data.affidavits.entries,
       retainage: data.retainage.entries,
@@ -105,7 +107,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
       viewerUserId: authUserId,
       masterUserId: (jobId) => data.jobsById[jobId]?.master_user_id ?? null,
     })
-  }, [data, authRole, authUserId, todayYmd, leaderNameFor, courtesyByJob, serveDue, liens])
+  }, [through, data, authRole, authUserId, todayYmd, leaderNameFor, courtesyByJob, serveDue, liens])
   // Whether this viewer is the leader a row's job waits on (v2.6734): the step tiles and the step card say *you* only then.
   const leadsRow = (row: LienNextUpRow): boolean => lienViewerLeadsJob({ role: authRole, viewerUserId: authUserId, masterUserId: (jobId) => data?.jobsById[jobId]?.master_user_id ?? null }, row.jobId)
   // The Board (v2.7332, the owner's ask of 2026-11-15): the month as one picture over the list, in the place of The lien
@@ -120,6 +122,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
     () =>
       data
         ? buildLienBoard({
+            through,
             todayYmd,
             notices: data.queue.entries,
             affidavits: data.affidavits.entries,
@@ -135,7 +138,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
             liens: liens ?? null,
           })
         : null,
-    [data, todayYmd, boardLeaderName, serveJobs, liens],
+    [through, data, todayYmd, boardLeaderName, serveJobs, liens],
   )
   // Public property (v2.7443, Taunya's ask of 2026-11-16): the line over the Board for the jobs on a property that reads
   // as public, unanswered, with a paper still open, and the bin for the jobs already off the lien path.
@@ -352,7 +355,7 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
   const waitingRows = useMemo(() => nextUpRows.filter((r) => r.action === 'approve' && !r.button && r.jobId), [nextUpRows])
   // The approved notices that wait on the leader's signature (v2.7491): in the same press, one message for the lot. The
   // rule is the one the Board's second tile and the run count *to sign* by (`lienItemUnsigned`).
-  const signWaits = useMemo(() => (data?.queue.piles.ready ?? []).filter((e) => e.item?.id && lienItemUnsigned(e.item)), [data])
+  const signWaits = useMemo(() => (data?.queue.piles.ready ?? []).filter((e) => e.item?.id && lienItemUnsigned(e.item) && (!through || !e.earliestDeadline || e.earliestDeadline <= through)), [data, through])
   // Who the press reminds, by name when every paper in it waits on one leader; else *the leader*.
   const remindWho = useMemo(() => {
     if (!data || !leaderNameFor) return null
