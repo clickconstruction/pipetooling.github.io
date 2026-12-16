@@ -20,7 +20,7 @@ A charge that cannot text says why on the Team queue. [Sort the team's card purc
 ## Try it on your own card first
 
 1. Open [Phone and texts](/settings?tab=settings-phone-texts) in Settings.
-2. Find the card **Text a receipt link when a card charge posts**.
+2. Find the card **Text a receipt link when a card charge posts**. On a phone the switch has a larger tap area.
 3. Under **Who gets these texts**, pick **Only me, to try it first**.
 4. Press the {{button:outline|Off}} switch.
 5. Press {{button:blue|Turn it on for me}}.
