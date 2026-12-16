@@ -28929,6 +28929,8 @@ export type Database = {
         Row: {
           acknowledged_at: string | null
           acknowledged_by: string | null
+          action_kind: string | null
+          action_owner_id: string | null
           amount: number | null
           body: string
           created_at: string
@@ -28938,6 +28940,7 @@ export type Database = {
           matter_id: string
           meta: NonNullable<Json>
           occurred_on: string
+          reminder_days: number | null
           via_portal: boolean
           void_reason: string
           voided_at: string | null
@@ -28948,6 +28951,8 @@ export type Database = {
         Insert: {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
+          action_kind?: string | null
+          action_owner_id?: string | null
           amount?: number | null
           body?: string
           created_at?: string
@@ -28957,6 +28962,7 @@ export type Database = {
           matter_id: string
           meta?: NonNullable<Json>
           occurred_on?: string
+          reminder_days?: number | null
           via_portal?: boolean
           void_reason?: string
           voided_at?: string | null
@@ -28966,6 +28972,8 @@ export type Database = {
         Update: {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
+          action_kind?: string | null
+          action_owner_id?: string | null
           amount?: number | null
           body?: string
           created_at?: string
@@ -28975,6 +28983,7 @@ export type Database = {
           matter_id?: string
           meta?: NonNullable<Json>
           occurred_on?: string
+          reminder_days?: number | null
           via_portal?: boolean
           void_reason?: string
           voided_at?: string | null
@@ -28985,6 +28994,13 @@ export type Database = {
           {
             foreignKeyName: "legal_matter_entries_acknowledged_by_fkey"
             columns: ["acknowledged_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_matter_entries_action_owner_id_fkey"
+            columns: ["action_owner_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -54696,6 +54712,31 @@ export type Database = {
         }[]
       }
       legal_acknowledge_entry: { Args: { p_entry_id: string }; Returns: Json }
+      legal_action_eligible: {
+        Args: {
+          person: boolean
+          u: Omit<
+            Database["public"]["Tables"]["users"]["Row"],
+            Database["public"]["Tables"]["users"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      legal_action_feed: { Args: { p_summary?: boolean }; Returns: Json }
+      legal_action_save: {
+        Args: {
+          p_body: string
+          p_days: number
+          p_deadline_key?: string
+          p_entry_id: string
+          p_kind: string
+          p_matter_id: string
+          p_notes: string
+          p_on: string
+          p_owner_id: string
+        }
+        Returns: Json
+      }
       legal_add_entry: {
         Args: {
           p_amount?: number
