@@ -2,17 +2,16 @@
 name: "Values in place: where else the app should mark its values and change them where they sit"
 number: 399
 group: ready
-status: asked 2026-11-18 · the owner named values in place, an idea from #382's spike, as something he wants across the app, and asked where else it belongs · the whole app surveyed on main the same day by four read-only passes (liens, GC and scheduling · jobs and billing · bids and buying · people) · 60 places found, 32 of them strong fits · 21 of 22 sampled claims checked against the code on main · the shared piece is built (v2.7985, #382's PR 1) · the first screen shipped 2026-11-21 (v2.8222): the last day of work and the days that follow it are drawn as values on the Lien desk · the owner said yes the same day to a press on the day, and v2.8258 built it: the day is changed where it sits, and Keep opens the window that shows what moves before anything is written · the second screen shipped 2026-11-22 (v2.8299): the retainage pane's facts are one a line, and the day our contract ended, how it ended, the retainage and the bond are changed where they sit · the third screen built 2026-11-28 (v2.8852): the notice pane draws every day, count, name and amount it prints bold, and what the leader is deciding is one fact a line; no value there is changed in a new way · the fourth screen built the same day (v2.8858): the affidavit pane draws its days, months, amounts and names bold, the owner's answers among them · the fifth built 2026-11-29 (v2.8870): each affidavit gate row draws its fact as a value after its label · the plans-by-date card and the open trip built the same day (v2.8876, v2.8880) · 2026-12-13 owner review — Make both changes
+status: asked 2026-11-18 · the owner named values in place, an idea from #382's spike, as something he wants across the app, and asked where else it belongs · the whole app surveyed on main the same day by four read-only passes (liens, GC and scheduling · jobs and billing · bids and buying · people) · 60 places found, 32 of them strong fits · 21 of 22 sampled claims checked against the code on main · the shared piece is built (v2.7985, #382's PR 1) · the first screen shipped 2026-11-21 (v2.8222): the last day of work and the days that follow it are drawn as values on the Lien desk · the owner said yes the same day to a press on the day, and v2.8258 built it: the day is changed where it sits, and Keep opens the window that shows what moves before anything is written · the second screen shipped 2026-11-22 (v2.8299): the retainage pane's facts are one a line, and the day our contract ended, how it ended, the retainage and the bond are changed where they sit · the third screen built 2026-11-28 (v2.8852): the notice pane draws every day, count, name and amount it prints bold, and what the leader is deciding is one fact a line; no value there is changed in a new way · the fourth screen built the same day (v2.8858): the affidavit pane draws its days, months, amounts and names bold, the owner's answers among them · the fifth built 2026-11-29 (v2.8870): each affidavit gate row draws its fact as a value after its label · the plans-by-date card and the open trip built the same day (v2.8876, v2.8880) · 2026-12-13 owner review — Make both changes · Notice retainage and the three affidavit lines live in v2.9741 (#11350)
 summary: >
   #382 approved one way to draw a value on a screen. A date, a count, a name or an amount is drawn apart
   from the words. If a person can change it, it is underlined and tinted, and a press turns it into a field
   right there with Keep and Cancel. If the app works it out, it is plain bold and updates by itself. One fact
   sits on each line, with the values in a column. This card lists the other screens where that look fits,
   what the shared piece must hold before they can use it, and an order to roll it out.
-next: Review PR #11350 on both panes. Confirm the full job amount and the portion in the claim separately. Continue the timeline work separately.
+next: On a test job, compare total retainage with the portion in the claim and check each of the three affidavit answers. Include the read-only view. Continue the separate timeline work.
 size: L as a train, one S per screen once the piece exists
 blocker: None for these two layouts.
-opinion: build — Edit retainage directly on Notice using the existing retainage editor. Give the three affidavit answers separate labeled lines. Keep the same underlying values and permissions.
 ---
 
 # Values in place (#399)
@@ -198,7 +197,7 @@ details, the carried-correction strip, the retainage under the claim, the signin
 rule. *What you're deciding* is one fact a line. `src/lib/jobs/lienNoticePaneValues.ts` marks the amounts, counts
 and names inside the sentences the kernels already write, so no word changed.
 
-**Notice decision · 2026-12-13.** Reuse the retainage pane’s in-place field under the claim.
+**Notice decision · 2026-12-13. Shipped in [v2.9741](../../docs/recent-features/v2.9741.md) ([#11350](https://github.com/clickconstruction/pipetooling.github.io/pull/11350)).** The retainage field under the claim edits the job amount. The claim preview shows only the portion in the claim.
 Leave the owner of record, GC and property kind controls as they are.
 
 Not drawn as values yet, since another file draws them: the strip's chips, the page labels, the envelope card,
@@ -208,8 +207,8 @@ the months grid and the claim box.
 the claim, the owner's answers, each month's hours and day, a claim set by hand, and the line above the buttons in
 every pile. No sentence was rewritten.
 
-**Affidavit decision · 2026-12-13.** Replace the sentence with one answer per line using
-*Owes the GC*, *The 10%* and *Their contract*. Preserve the amounts and their meaning.
+**Affidavit decision · 2026-12-13. Shipped in v2.9741.** The three answers now have separate labels,
+*Owes the GC*, *The 10%* and *Their contract*. The amounts and their meaning are unchanged.
 
 **The fifth screen was built 2026-11-29 (v2.8870).** A gate row on the affidavit pane read *label — fact* as one
 run of words. `lienGateRow` hands back `factValues` beside `fact`, the same words with the owner, the county, the
