@@ -1,3 +1,4 @@
+import { ReviewIssue } from './ReviewIssue'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
@@ -24,6 +25,7 @@ const HEAD: CSSProperties = { margin: 0, padding: '0.9rem 0.9rem 0.35rem', fontS
 const PRESS: CSSProperties = { minHeight: 48, padding: '0 16px', borderRadius: 10, font: 'inherit', fontSize: '1rem', fontWeight: 700, cursor: 'pointer' }
 
 export default function LienDeskJobScreen({
+  canReviewIssue,
   row,
   screen,
   card,
@@ -34,6 +36,7 @@ export default function LienDeskJobScreen({
   onDoor,
   onOpenJob,
 }: {
+  canReviewIssue?: boolean
   row: LienNextUpRow
   screen: LienJobScreen
   card: LienStepCard
@@ -81,6 +84,7 @@ export default function LienDeskJobScreen({
           <div style={{ fontSize: '1.0625rem', fontWeight: 700, color: tone.fg }}>{screen.due}</div>
           {screen.state ? <div style={{ fontSize: '0.875rem', color: 'var(--text-700)' }}>{screen.state}</div> : null}
         </div>
+        {canReviewIssue ? <div style={{ padding: '0.5rem 0.9rem 0' }}><ReviewIssue jobs={screen.jobs.length ? screen.jobs.map(j => ({ id: j.jobId, label: j.title })) : row.jobId ? [{ id: row.jobId, label: row.title }] : []} /></div> : null}
         <h3 style={HEAD}>Where it stands</h3>
         <div style={{ padding: '0 0.9rem 0.4rem' }}>
           <LienStepCardItems card={card} roomy />

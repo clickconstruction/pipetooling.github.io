@@ -1,3 +1,5 @@
+import { lienDestinations } from '../../lib/jobs/lienDestinations'
+import { ReviewIssue } from './ReviewIssue'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { type LienDeskData, type LienDeskGc, type LienDeskJob } from '../../hooks/useLienDeskData'
@@ -30,10 +32,9 @@ import { correctionSetValues, lienNoticeValues, propertyKindLineValues, sharedWi
 import { LIEN_NOTICE_FIELD_GUIDE, wordingLineText, type LienNoticeFieldKey } from '../../lib/jobs/lienNoticePreview'
 import { LIEN_RELEASE_PARAGRAPH_READ_BY_COUNSEL, type NoticeRelease } from '../../lib/jobs/lienNoticeRelease'
 import { type LienNoticeSignature } from '../../lib/jobs/lienNoticeSignature'
-import { type ResolvedLienProperty } from '../../lib/jobs/lienProperty'
+import { type CustomerAddressRow, type ResolvedLienProperty } from '../../lib/jobs/lienProperty'
 import { type LienStripChip, type LienStripChipAct, type LienStripChipTone } from '../../lib/jobs/lienStripChips'
 import { type LienTimeline, type LienTimelineStep } from '../../lib/jobs/lienTimeline'
-import { ownerFromRollUnconfirmed } from '../../lib/jobs/ownerConfirm'
 import { jobsSharingProperty, normalizePropertyKind, type PropertyKind } from '../../lib/jobs/propertyKind'
 import { rollMailingLines } from '../../lib/jobs/rollMailingLines'
 import { demandDate } from '../../lib/jobsDocuments/demandLetter'
@@ -123,7 +124,7 @@ export type LienNoticePaneContext = {
   selected: LienDeskEntry | null
   job: LienDeskJob | undefined
   gc: LienDeskGc | undefined
-  address: { address: string; county: string; county_source: string; created_at: string | null; customer_id: string; homestead: boolean; homestead_answered_at: string | null; id: string; is_primary: boolean; jp_precinct: string; jp_precinct_at: string | null; jp_precinct_note: string; jp_precinct_source: string; legal_description: string; lien_public_answer: string | null; lien_public_answered_at: string | null; lien_public_answered_by: string | null; lien_public_reason: string | null; note: string | null; owner_company: string; owner_confirmed_at: string | null; owner_confirmed_by: string | null; owner_email: string; owner_mailing_address: string; owner_mode: string; owner_name: string; owner_phone: string; parcel_id: string; parcel_looked_up_at: string | null; parcel_source: string; parcel_tax_year: string; property_kind: string; sequence_order: number; updated_at: string | null; } | null
+  address: CustomerAddressRow | null
   property: ResolvedLienProperty
   ownerName: string
   stopOpen: number | null
@@ -224,7 +225,11 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
     affidavitMonths: lienLastWorkAffidavitMonths(data?.affidavits.entries.find((a) => a.jobId === selectedJobId)),
     propertyKind: selected?.propertyKind ?? '',
   }
-  return selected ? (
+  if (!selected) return (
+    <div style={{ padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{isMobile ? '' : 'Pick a job on the left.'}</div>
+  )
+  const [toOwner, toGc] = lienDestinations(property.owner, gc, storedDraft)
+  return (
     <div
       ref={paneRef}
       data-lien-desk-pane
@@ -277,6 +282,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       {/* A phone's way back is in the desk's header since punch list #352, PR 6 (it was a button here, a second one for a notice). */}
       <div data-lien-pane-keep style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'baseline', paddingTop: isMobile ? '0.6rem' : '0.9rem' }}>
         <LienJobHeading label={jobLabel(job, selected.jobId)} onOpenJob={onOpenJob ? () => onOpenJob(selected.jobId) : undefined} />
+        {office ? <ReviewIssue jobs={[{ id: selected.jobId, label: jobLabel(job, selected.jobId) }]} /> : null}
         {storedDraft?.letterTwo && item ? (
           <span className="lienNoticeTone" style={chip('var(--bg-blue-tint)', 'var(--text-blue-800)')} data-lien-letter-two-heading title="The second owner letter, on the same form to the same two recipients; the first packet stays on the record">
             the attorney’s letter · {letterTwoKindLabel(storedDraft.letterTwo.kind)}{storedDraft.letterTwo.afterSentAt ? <> · after the <WorkedOutValue>{formatYmdMonthDay(calendarYmdInAppTzFromIso(storedDraft.letterTwo.afterSentAt))}</WorkedOutValue> packet</> : ''}
@@ -409,16 +415,16 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
         active={activeGate?.key ?? null}
         activeAt={activeGate?.at ?? 0}
         onPick={pickGate}
-        open={property.owner.source === 'property_record' && ownerFromRollUnconfirmed(address) ? ['owner'] : []}
+        open={gateByKey.owner.value === 'Review required' ? ['owner'] : []}
         details={{
           owner: (
             <>
-              {gateByKey.owner.tone !== 'ok' && gateByKey.owner.value !== 'Public property' ? (
+              {gateByKey.owner.tone !== 'ok' && gateByKey.owner.value !== 'Public property' && gateByKey.owner.value !== 'Review required' ? (
                 <div>
                   Owner of record with a mailing address{ownerName ? <> — <WorkedOutValue>{ownerName}</WorkedOutValue>, mailing address missing</> : ''} — the statute sends the notice to the owner, so this comes first.
                 </div>
               ) : null}
-              {gateByKey.owner.tone === 'ok'
+              {gateByKey.owner.tone === 'ok' || gateByKey.owner.value === 'Review required'
                 ? (() => {
                     // The owner on file as the envelope will read (the roll's shape, v2.3658), where it came from, and the doors to check or change it.
                     const mailing = rollMailingLines(property.owner.mailingAddress)
@@ -667,9 +673,9 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       <div data-lien-pane-body="envelope" style={{ display: 'grid', gap: '0.6rem' }}>
       {/* The envelope as one card (v2.7427): who the paper goes to, what rides with the notice, the key to the shaded boxes and the preview door. */}
       <LienEnvelopeCard
-        ownerName={ownerName || 'the owner of record'}
-        contractorName={gc?.name || 'the original contractor'}
-        courtesyEmail={gc?.email || null}
+        ownerName={[toOwner.name || 'the owner of record', toOwner.address].filter(Boolean).join(' · ')}
+        contractorName={[toGc.name || 'the original contractor', toGc.address].filter(Boolean).join(' · ')}
+        courtesyEmail={toGc.email || null}
         cover={{
           checked: coverNote,
           disabled: item != null && item.status !== 'drafted',
@@ -797,7 +803,5 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       {/* The pane's foot room (v2.4747): a row, not the pane's bottom padding, so a section head stuck to the bottom sits on the edge with no gap under it. */}
       <div aria-hidden data-lien-desk-pane-foot style={{ height: '0.3rem' }} />
     </div>
-  ) : (
-    <div style={{ padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{isMobile ? '' : 'Pick a job on the left.'}</div>
   )
 }

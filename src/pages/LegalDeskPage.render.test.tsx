@@ -101,6 +101,32 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('LegalDeskPage (/legal-desk)', () => {
+  it.each([true, false])('opens the actions list directly with no Collections jobs (phone %s)', async phone => {
+    screenSize.phone = phone
+    cache.jobs = []
+    renderWithProviders(<Harness start="/legal-desk?view=actions" />)
+    await settle()
+    expect(screen.getByRole('region', { name: 'Upcoming legal actions' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Accounts' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/legal-desk'))
+  })
+
+  it('opens Communications beside Evidence without defaulting to the firm packet', async () => {
+    renderWithProviders(<Harness start="/legal-desk?account=c%3Aridgeway&tab=communications" />)
+    await settle()
+    const tab = screen.getByRole('tab', { name: 'Communications' })
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+    expect(tab.previousElementSibling?.textContent).toBe('Evidence')
+    expect(screen.getByText(/Private history requires/)).toBeTruthy()
+  })
+
+  it('a missing job on a Lien link cannot fall through to another payer', async () => {
+    renderWithProviders(<Harness start="/legal-desk?tab=communications&job=absent" />)
+    await settle()
+    expect(screen.getByText(/Private history unavailable/)).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: 'Account' })).toBeNull()
+  })
+
   it('a dev lands on the account and the tab the address names, drawn as a page with a door back and no window chrome', async () => {
     const { container } = renderWithProviders(<Harness start="/legal-desk?account=c%3Aridgeway&tab=timeline" />)
     await settle()

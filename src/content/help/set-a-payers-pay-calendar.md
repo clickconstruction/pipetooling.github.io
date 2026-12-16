@@ -201,12 +201,10 @@ Terms for this job alone are saved when the job is created. Terms for every job 
 
 You can skip the line. The terms stay with the job. The job's **Pay calendar** row on its **Edit** tab then reads *From Dana Whitfield's draft* with *Check and use* beside it. The offer stays until you use it, or tick **This job has no pay calendar**.
 
-Sometimes the job is already open, or the signed contract comes later. The estimator's won bid then shows *+ Send their pay terms to the office* beside the job's chip. Dispatch gets a row with two buttons.
+Sometimes the job is already open, or the signed contract comes later. The estimator's won bid then shows *+ Send their pay terms to the office* beside the job's chip. In the Dispatch inbox, press {{button:outline|Open the pay calendar}} to check the proposed terms for that job.
 
-- {{button:outline|Open the pay calendar}} opens the window on that job, filled in. Saving it closes the row.
-- {{button:outline|Not a calendar payer}} closes the row and sets nothing.
-
-The estimator is told the answer either way.
+- In **Dashboard or Dispatch Mode**, Teams Inbox tries to add a note and close the request after you save. If the payer has no calendar terms, choose {{button:outline|Not a calendar payer}}. Dispatch tries to record that answer and close the request without setting a calendar.
+- In **Quickfill or Checklist Review**, saving leaves the request open. Expand the request, enter a note, then choose {{button:outline|Add & Close}}.
 
 ## When they accepted a bill later
 

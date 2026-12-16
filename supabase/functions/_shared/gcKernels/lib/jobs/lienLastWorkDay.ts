@@ -109,7 +109,7 @@ export function lienHoursAfterHandDayWords(laterHoursDay: string): string {
 export const LAST_DAY_BY_HAND_LATER_HOURS_WORDS = 'last day set by hand · later hours do not move it'
 
 function plausible(day: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`))
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day + 'T')
 }
 
 /**

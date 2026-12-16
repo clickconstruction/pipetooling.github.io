@@ -8,7 +8,8 @@
  * full balance. Pure words and arithmetic here; the writes are `lienPayOfferIo.ts`, the
  * money is the `lien-pay-offer` function and the Stripe webhook.
  */
-import { demandDate, demandMoney } from '../jobsDocuments/demandLetter'
+import { demandDate } from '../jobsDocuments/demandDate'
+import { demandMoney } from '../jobsDocuments/demandMoney'
 import { formatYmdMonthDay } from './billedExpectedPay'
 import { ymdAddDays } from '../../utils/dateUtils'
 

@@ -37,6 +37,20 @@ INSERT INTO public.jobs_ledger (id, master_user_id, service_type_id, hcp_number,
   ('00000000-0000-0000-0000-0000000f7b03', '00000000-0000-0000-0000-0000000f7a04', '00000000-0000-0000-0000-0000000f7b09', '87903', 'ZZ Test Notice Job 3', 'ZZ Test GC', 'gc', 38625, 34825, 'billed'),
   ('00000000-0000-0000-0000-0000000f7b04', '00000000-0000-0000-0000-0000000f7a05', '00000000-0000-0000-0000-0000000f7b09', '87904', 'ZZ Test Notice Job 4', 'ZZ Test GC', 'gc', 38625, 34825, 'billed'),
   ('00000000-0000-0000-0000-0000000f7b05', '00000000-0000-0000-0000-0000000f7a01', '00000000-0000-0000-0000-0000000f7b09', '87905', 'ZZ Test Notice Job 5', 'ZZ Test GC', 'gc', 38625, 34825, 'billed');
+-- A live notice requires a reviewed job and property, even in a release or void scenario.
+SET LOCAL request.jwt.claim.sub = '00000000-0000-0000-0000-0000000f7a01';
+DO $$
+DECLARE customer uuid := gen_random_uuid(); site uuid := gen_random_uuid(); j uuid;
+BEGIN
+  INSERT INTO public.customers (id,name,master_user_id) VALUES (customer,'ZZ Test Birch',auth.uid());
+  INSERT INTO public.customer_addresses (id,customer_id,address,parcel_id,owner_company,owner_mailing_address)
+    VALUES (site,customer,'ZZ Test Site','P1','ZZ Test Birch','Box 9');
+  FOR j IN SELECT id FROM public.jobs_ledger WHERE id BETWEEN '00000000-0000-0000-0000-0000000f7b01' AND '00000000-0000-0000-0000-0000000f7b05' LOOP
+    UPDATE public.jobs_ledger SET customer_id=customer, customer_address_id=site, job_address='ZZ Test Site' WHERE id=j;
+    PERFORM public.confirm_lien_owner(j,public.lien_owner_review(j)->'snapshot');
+  END LOOP;
+END $$;
+
 INSERT INTO public.job_lien_desk_items (id, job_id, kind, months, status, drafted_by, submitted_at) VALUES
   ('00000000-0000-0000-0000-0000000f7c01', '00000000-0000-0000-0000-0000000f7b01', 'notice_53_056', '{2026-08}', 'awaiting_approval', '00000000-0000-0000-0000-0000000f7a02', now()),
   ('00000000-0000-0000-0000-0000000f7c02', '00000000-0000-0000-0000-0000000f7b02', 'notice_53_056', '{2026-08}', 'awaiting_approval', '00000000-0000-0000-0000-0000000f7a02', now()),

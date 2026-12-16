@@ -16,6 +16,7 @@ import { ourLeadWords, showsOurLead } from '../../lib/jobs/jobWindowCrewPhone'
 import { useToastContext } from '../../contexts/ToastContext'
 import { usePromptDialog } from '../../contexts/ConfirmDialogContext'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
+import { JobHandoff } from '../jobHandoff/Handoff'
 import { useJobThreadNotesForModal } from '../../hooks/useJobThreadNotesForModal'
 import { JobThreadNotesPanel } from '../JobThreadNotesPanel'
 import { readsCustomerLinesInJobUpdates } from '../../lib/gc/access'
@@ -461,6 +462,7 @@ export default function JobModeDetailsSection({
         {fieldRequest}
         {phoneCard.day}
         <JobModeArrivalCheck jobId={jobId} />
+        <JobHandoff job={jobId} label={jobAddress} onChange={reloadUpdates} />
         {startChecks}
         {/* One column no wider than the card: a row's one-line note is cut at the row's end, and never widens the rows. */}
         <div data-job-card-rows style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, minWidth: 0 }}>
@@ -583,6 +585,7 @@ export default function JobModeDetailsSection({
       {/* Is it as told? (punch list #382, PR 10): the look on arrival leads the job's details, since it is asked before
           anything is unloaded. Nothing when there is nothing to ask. The short page draws it above its fold instead. */}
       {arrivalAbove ? null : <JobModeArrivalCheck jobId={jobId} />}
+      {!arrivalAbove && <JobHandoff job={jobId} label={jobAddress} onChange={reloadUpdates} />}
       {startChecks}
       {/* Painted maps (punch list #345): the way in and what is where. The person standing on the site is the one who
           can mark it, so the press to paint one is here, beside the address and out of the day's press bar. */}

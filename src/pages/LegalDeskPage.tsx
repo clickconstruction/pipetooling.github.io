@@ -31,6 +31,10 @@ import { hasInAppHistory } from '../lib/inAppHistory'
 import { LEGAL_DESK_PATH, legalDeskFromSearch, legalDeskHref, PIPELINE_HREF, pipelineJobHref } from '../lib/legal/legalDeskRoute'
 import { legalPaperNextDoorHref } from '../lib/legal/legalPaperNextDoor'
 import { PORTAL_COMPANY } from '../../supabase/functions/_shared/portalCompany'
+import LegalCommunications from '../components/jobs/legal/LegalCommunications'
+import { payerForJob } from '../lib/legal/legalPacket'
+import { matterIsClosed } from '../lib/legal/legalMatters'
+import { communicationsHref } from '../lib/legal/legalDeskRoute'
 import LegalDesk from '../components/jobs/legal/LegalDesk'
 import JobContractModal from '../components/jobs/JobContractModal'
 import SessionNotesModal from '../components/jobs/SessionNotesModal'
@@ -39,7 +43,7 @@ import type { JobWithDetails } from '../types/jobWithDetails'
 import type { DeskView, Tab } from '../components/jobs/legal/legalDeskShared'
 import type { LegalPayerKey } from '../lib/legal/legalPacket'
 
-type DeskUser = { id: string; name: string | null; role: string | null; title: string | null }
+type DeskUser = { id: string; name: string | null; role: string | null; title: string | null; login_attached_at?: string | null }
 
 /** The same people the Jobs page shows the desk: the office and the field, and a dev's fellow devs. */
 const DESK_USER_ROLES = ['assistant', 'controller', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent']
@@ -82,8 +86,8 @@ export default function LegalDeskPage() {
     let live = true
     void (async () => {
       const [people, devs] = await Promise.all([
-        fetchActiveUsers<DeskUser>('id, name, role, title', { roles: DESK_USER_ROLES }),
-        role === 'dev' ? fetchActiveUsers<DeskUser>('id, name', { roles: [], includeDev: true }) : Promise.resolve({ data: [] as DeskUser[], error: null }),
+        fetchActiveUsers<DeskUser>('id, name, role, title, login_attached_at', { roles: DESK_USER_ROLES }),
+        role === 'dev' ? fetchActiveUsers<DeskUser>('id, name, role, login_attached_at', { roles: [], includeDev: true }) : Promise.resolve({ data: [] as DeskUser[], error: null }),
       ])
       if (!live) return
       const seen = new Set(people.data.map((u) => u.id))
@@ -160,10 +164,28 @@ export default function LegalDeskPage() {
     </button>
   )
 
+  // Never synthesize a Collections account for in-house work. A payer identifies
+  // a candidate only. The archive RPC must confirm this exact job before search.
+  if (address.tab === 'communications' && (searchParams.has('matter') || searchParams.has('job'))) {
+    const jobId = searchParams.get('job')
+    const job = jobs.find(j => j.id === jobId)
+    const matter = jobId !== null
+      ? legal.byJobId.get(jobId) ?? (job && legal.byPayerKey.get(payerForJob(job).key))
+      : legal.matters.find(m => m.id === searchParams.get('matter'))
+    return <div style={{padding:16,overflow:'auto',maxHeight:'calc(100dvh - 100px)'}}>
+      {backDoor}
+      <h2>Legal Desk · Communications</h2>
+      {matter && (!searchParams.has('matter') || matter.id === searchParams.get('matter')) && jobId !== '' ?
+        <LegalCommunications matterId={matter.id} jobId={jobId ?? undefined} jobs={jobs} entries={legal.entriesByMatter.get(matter.id) ?? []} canWrite={!matterIsClosed(matter)} />
+        : <p role="status">{legal.loading || jobsLoading ? 'Checking matter…' : 'Private history unavailable for this selection.'}</p>}
+    </div>
+  }
+
   return (
     <div ref={rootRef} data-legal-desk-page-root style={{ height: `calc(100dvh - ${top}px - var(--app-bottom-chrome, 0px) - ${PAGE_BOTTOM_GAP_PX}px)`, minHeight: 360, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)' }}>
       <LegalDesk
         layout={isPhone ? 'stacked' : 'columns'}
+        onOpenArchive={role === 'dev' ? (matter) => navigate(communicationsHref({ matter })) : undefined}
         onOpenAccount={onOpenAccount}
         onShowList={onShowList}
         backDoor={backDoor}
@@ -172,6 +194,7 @@ export default function LegalDeskPage() {
         jobsLoading={jobsLoading}
         contractCoverage={jobContractCoverageByJobId}
         users={users}
+        viewerId={userId ?? undefined}
         companyName={PORTAL_COMPANY.name}
         initialPayerKey={address.account}
         initialTab={address.tab}

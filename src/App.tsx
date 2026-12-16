@@ -35,6 +35,7 @@ const DispatchMode = lazy(() => import('./pages/DispatchMode'))
 const JobModeTabs = lazy(() => import('./pages/JobModeTabs'))
 const Templates = lazy(() => import('./pages/Templates'))
 const People = lazy(() => import('./pages/People'))
+const EstimatorJobs = lazy(() => import('./pages/EstimatorJobs'))
 const Jobs = lazy(() => import('./pages/Jobs'))
 const JobsAccountsReceivable = lazy(() => import('./pages/JobsAccountsReceivable'))
 const LegalDeskPage = lazy(() => import('./pages/LegalDeskPage'))
@@ -502,6 +503,7 @@ function AppContent() {
           <Route path="projects/new" element={<ProjectNewGate />} />
           <Route path="projects/:id/edit" element={<ProjectEditGate />} />
           <Route path="workflows/:projectId" element={<Workflow />} />
+          <Route path="estimator-jobs" element={<EstimatorJobs />} />
           <Route path="jobs" element={<Jobs />} />
           <Route path="accounts-receivable" element={<JobsAccountsReceivable />} />
           {/* A route that keeps a boundary of its own around a lazy page uses RoutePageBoundary: a crash is caught there, and a

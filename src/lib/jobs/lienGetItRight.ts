@@ -24,7 +24,7 @@
  * about when a paper may go.
  */
 import { val } from '../valuesInPlace'
-import { lienBoardDayWords, lienBoardStageWords, lienBoardStagesLeft, type LienBoard, type LienBoardChip } from './lienBoard'
+import { lienBoardOpenPaper, lienBoardDayWords, lienBoardStageWords, lienBoardStagesLeft, type LienBoard, type LienBoardChip } from './lienBoard'
 import { lienLeftOutStandings, lienPaperKey, type LienLeftOutRow } from './lienLeftOut'
 import type { LienNextUpRow } from './lienNextUp'
 import { lienRowLine } from './lienRowWords'
@@ -124,18 +124,13 @@ export const LIEN_GET_IT_RIGHT_WORDS = {
   /** Under the first step's head. */
   lead: 'Each line is one paper that cannot print as it stands. Settle it, or leave it out of this run.',
   askedLead: 'Answer each one before this run counts it.',
-  allRight: 'Every paper in the run is right.',
+  allRight: 'Check printing and proof.',
   /** On a left-out paper whose question is answered since. */
-  rightNow: 'Its question is answered. The Board’s prints take it as it stands.',
+  rightNow: 'Put it back to check it for this run.',
   /** Over the prints that exist, until the run has one print of its own. */
   printsLead: 'The two prints on the Board take the papers that are right.',
   notInRun: 'Not in this run',
 } as const
-
-/** A chip still to send or file on a property that takes a paper: the papers the Board's first tile counts from. */
-function live(c: LienBoardChip): boolean {
-  return c.stage !== 'sent' && c.stage !== 'filed' && c.stage !== 'served' && c.stage !== 'missed' && !c.publicMark
-}
 
 /** A paper that can print as it stands, or is printed: nothing about it waits on a fact, a send or the leader. */
 export function lienRunPaperRight(c: Pick<LienBoardChip, 'kind' | 'stage'>): boolean {
@@ -147,10 +142,10 @@ export function lienRunPaperRight(c: Pick<LienBoardChip, 'kind' | 'stage'>): boo
  * the live chips, and the run is every live chip due that day or earlier, so a paper past its day rides with it.
  * Null with nothing dated ahead, when the tile reads *nothing dated*.
  */
-export function lienRunPapers(board: Pick<LienBoard, 'notices' | 'affidavits'>): { day: string; chips: LienBoardChip[] } | null {
-  const chips = [...board.notices, ...board.affidavits].flatMap((b) => b.chips).filter(live)
-  const day = chips.filter((c) => c.dueYmd && c.daysLeft != null && c.daysLeft >= 0).map((c) => c.dueYmd as string).sort()[0] ?? null
-  if (!day) return null
+export function lienRunPapers(board: Pick<LienBoard, 'notices' | 'affidavits'>, through?: string): { day: string; chips: LienBoardChip[] } | null {
+  const chips = [...board.notices, ...board.affidavits].flatMap((b) => b.chips).filter(lienBoardOpenPaper)
+  const day = through ?? chips.filter((c) => c.dueYmd && c.daysLeft != null && c.daysLeft >= 0).map((c) => c.dueYmd as string).sort()[0] ?? null
+  if (!day || !chips.some((c) => c.dueYmd && c.dueYmd <= day)) return null
   return { day, chips: chips.filter((c) => c.dueYmd && c.dueYmd <= day) }
 }
 
@@ -164,6 +159,7 @@ function owed(lines: ReadonlyArray<Pick<LienRunLine, 'jobId' | 'amount'>>): numb
 }
 
 export type LienGetItRightInput = {
+  through?: string
   board: Pick<LienBoard, 'notices' | 'affidavits'> | null
   /** The To do rows, as the list under the Board has them (`buildLienNextUp`). */
   rows: ReadonlyArray<LienNextUpRow>
@@ -244,7 +240,7 @@ function lienRunStrip(s: LienRunSorted, facts: LienRunFacts, known: boolean): Pi
   ]
 
   const rightParts = [
-    affidavitsToPrint > 0 ? `${plural(affidavitsToPrint, 'affidavit', 'affidavits')} ready to file` : '',
+    affidavitsToPrint > 0 ? `${plural(affidavitsToPrint, 'affidavit', 'affidavits')} for the notary` : '',
     affidavitsPrinted > 0 ? `${plural(affidavitsPrinted, 'affidavit', 'affidavits')} printed` : '',
     noticesToPrint > 0 ? `${plural(noticesToPrint, 'notice', 'notices')} to print` : '',
     stopped.length > 0 ? `${stopped.length} right ${stopped.length === 1 ? 'notice does' : 'notices do'} not print here` : '',
@@ -256,7 +252,7 @@ function lienRunStrip(s: LienRunSorted, facts: LienRunFacts, known: boolean): Pi
 
 /** The checklist, or null when the Board counts no run (nothing dated ahead). */
 export function buildLienGetItRight(input: LienGetItRightInput): LienGetItRight | null {
-  const run = input.board ? lienRunPapers(input.board) : null
+  const run = input.board ? lienRunPapers(input.board, input.through) : null
   if (!run) return null
   const rowByKey = new Map(input.rows.map((r) => [r.key, r] as const))
   const standings = lienLeftOutStandings(input.leftOut, run.day)
@@ -265,7 +261,7 @@ export function buildLienGetItRight(input: LienGetItRightInput): LienGetItRight 
     const key = lienPaperKey(c.kind, c.jobId)
     const row = rowByKey.get(key) ?? null
     const stage = lienBoardStageWords(c.kind, c.stage)
-    const right = lienRunPaperRight(c)
+    const right = lienRunPaperRight(c) && !c.held && !c.gateHeld && !c.unsigned
     const standing = standings.get(key) ?? null
     // The To do row says the one thing to know; a paper with no row of its own (one of a GC's several) says its next stage.
     const detail = row ? lienRowLine(row, { stage }).detail : right ? '' : (lienBoardStagesLeft(c, input.leaderName?.(c.jobId))[0] ?? '')
@@ -309,6 +305,20 @@ export function buildLienGetItRight(input: LienGetItRightInput): LienGetItRight 
   }
 }
 
+// Apply the same holds to the door, strip, print plan and the mail/filing list.
+export function holdLienRunPapers(run: LienGetItRight | null, reasons: ReadonlyMap<string, string>): LienGetItRight | null {
+  if (!run) return null
+  const held = run.right.filter((l) => reasons.has(l.key)).map((l): LienRunLine => ({
+    ...l, standing: 'settle', stage: 'Review required', detail: reasons.get(l.key)!, press: null, rightNow: false,
+  }))
+  const settle = [...held, ...run.settle]
+  const right = run.right.filter((l) => !reasons.has(l.key))
+  const groups = { asked: run.asked, leftOut: run.leftOut, right, settle }
+  const lines = run.counts.papers + run.counts.leftOut
+  return { ...run, ...groups, totals: { ...run.totals, waits: owed([...run.asked, ...settle]), right: owed(right) },
+    ...lienRunStrip({ ...groups, lines }, NO_FACTS, false) }
+}
+
 /**
  * The checklist again, with what the print and the printed read know (v2.8631): a right affidavit that printed and
  * says the same today, or that a person said stands, is not to print, and a right notice the run's press does not
@@ -327,7 +337,8 @@ export function lienGetItRightWithFacts(run: LienGetItRight, facts: LienRunFacts
  */
 export function lienRunDoor(run: Pick<LienGetItRight, 'dayWords' | 'counts'>): { line: string; button: string } {
   const { counts } = run
-  const head = `This run · ${val('count', String(counts.papers))} ${counts.papers === 1 ? 'paper' : 'papers'} due by ${val('day', run.dayWords)}`
+  const due = counts.papers + counts.leftOut
+  const head = `This run · ${val('count', String(due))} ${due === 1 ? 'paper' : 'papers'} due by ${val('day', run.dayWords)}`
   const state = counts.settle > 0 ? `${val('count', String(counts.settle))} to settle` : LIEN_GET_IT_RIGHT_WORDS.allRight.replace(/\.$/, '')
   const out = counts.leftOut > 0 ? ` · ${val('count', String(counts.leftOut))} left out` : ''
   return { line: `${head} · ${state}${out}`, button: counts.settle > 0 ? LIEN_GET_IT_RIGHT_WORDS.doorSettle : LIEN_GET_IT_RIGHT_WORDS.doorOpen }

@@ -1,5 +1,6 @@
 import { batchWords, countedLabel, type BatchNoun, type BatchHeldWhy, type BatchWords } from '../batchWords'
-import { recipientMailed, recipientViaDocsmit, RUN_UNSIGNED_PROBLEM, runNoticeProblems, type RunNotice, type RunRecipient, type RunSendMethod } from './lienDeskRun'
+import { TRACKING_CONFLICT } from './lienSendTracking'
+import { conflictingRunItems, recipientMailed, recipientViaDocsmit, RUN_UNSIGNED_PROBLEM, runNoticeProblems, type RunNotice, type RunRecipient, type RunSendMethod } from './lienDeskRun'
 import { shortDay } from './lienFootChip'
 import { APP_ORIGIN } from '../appOrigin'
 import { LIEN_DESK_PATH } from '../lien/lienDeskRoute'
@@ -38,6 +39,7 @@ export type LienRunRecipientCell = {
 }
 
 export type LienRunRow = {
+  dispatchWarning?: string
   itemId: string
   jobId: string
   jobNumber: string
@@ -115,6 +117,7 @@ export function lienRunNothingToClaim(n: Pick<RunNotice, 'amount' | 'fields' | '
 
 /** One row per notice in the run, in the run's order. */
 export function lienRunChecklistRows(input: LienRunChecklistInput): LienRunRow[] {
+  const conflicts = conflictingRunItems(input.notices)
   return input.notices.map((n) => {
     const now = input.printedNow?.get(n.itemId) ?? null
     const printed: LienRunTickPrinted | null = now ?? (n.printedAt ? { at: n.printedAt, by: n.printedBy ?? null } : null)
@@ -123,15 +126,16 @@ export function lienRunChecklistRows(input: LienRunChecklistInput): LienRunRow[]
     const recipients = n.recipients.map(recipientCell)
     const paperless = recipients.length > 0 && recipients.every((r) => !r.needsNumber)
     const numbers = recipients.filter((r) => r.needsNumber && r.tracking.trim()).map((r) => r.tracking.trim())
-    const everyMailed = recipients.length > 0 && recipients.every((r) => r.mailed)
+    const everyMailed = !conflicts.has(n.itemId) && recipients.length > 0 && recipients.every((r) => r.mailed)
     const mailed: LienRunTickMailed | null = everyMailed ? { tracking: numbers.join(' · ') || (paperless ? 'by email' : 'by hand'), sentOn: null } : null
     // The run's holds, less the signature: Signed is a tick here, never a red hold. Nothing to claim comes first: an address can be fixed, a paid job cannot be put on notice.
     const nothing = lienRunNothingToClaim(n)
-    const held = nothing ?? runNoticeProblems(n).filter((p) => p !== RUN_UNSIGNED_PROBLEM)[0] ?? null
+    const held = nothing ?? (conflicts.has(n.itemId) ? TRACKING_CONFLICT : null) ?? runNoticeProblems(n).filter((p) => p !== RUN_UNSIGNED_PROBLEM)[0] ?? null
     const printedOk = printed != null || paperless
     const waitsOn: LienRunWaitsOn = !printedOk ? 'print' : signed === null ? 'sign' : !mailed ? 'mail' : null
     return {
       itemId: n.itemId,
+      dispatchWarning: n.dispatchWarning,
       jobId: n.jobId,
       jobNumber: n.jobNumber,
       label: n.label,
@@ -221,9 +225,9 @@ export function lienRunBatchPlans(rows: ReadonlyArray<LienRunRow>): LienRunBatch
   const signReady: LienRunRow[] = []
   const signHeld: LienRunHeldRow[] = []
   const unsigned = rows.filter((r) => r.signed === null)
-  const firstLeader = unsigned.find((r) => !r.nothingToClaim && (r.printed || r.paperless))?.leader ?? null
+  const firstLeader = unsigned.find((r) => !r.held && !r.nothingToClaim && (r.printed || r.paperless))?.leader ?? null
   for (const r of unsigned) {
-    if (r.nothingToClaim) signHeld.push({ itemId: r.itemId, label: r.label, why: r.held ?? 'nothing to claim' })
+    if (r.held || r.nothingToClaim) signHeld.push({ itemId: r.itemId, label: r.label, why: r.held ?? 'nothing to claim' })
     else if (!r.printed && !r.paperless) signHeld.push({ itemId: r.itemId, label: r.label, why: 'not printed yet' })
     else if (!r.leader?.name) signHeld.push({ itemId: r.itemId, label: r.label, why: 'the job has no leader to name' })
     else if (firstLeader && r.leader.userId !== firstLeader.userId) signHeld.push({ itemId: r.itemId, label: r.label, why: `${r.leader.name}’s, on the next press` })

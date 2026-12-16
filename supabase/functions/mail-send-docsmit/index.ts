@@ -93,6 +93,20 @@ serve(async (req) => {
     const client = new DocsmitClient(cfg)
     const nowIso = new Date().toISOString()
     const store = { supabaseUrl, serviceKey }
+    const dispatchBlock = async (piece: Pick<MailPieceRow, 'kind' | 'job_id' | 'source_ids'>) => {
+      if (!['lien_notice_53_056', 'lien_retainage_53_057'].includes(piece.kind)) return null
+      if (!piece.source_ids.length) return 'Check all jobs in this envelope.'
+      const { data, error } = await userClient.rpc('lien_dispatch_blocks', {
+        p_jobs: piece.job_id ? [piece.job_id] : [], p_sources: piece.source_ids,
+      })
+      return error || !data || Object.keys(data).length ? 'Review signed waivers and closeout holds before mailing.' : null
+    }
+    const reviewHold = 'Review every owner and parcel in this envelope and prepare a new copy.'
+    const cleared = async (piece: Pick<MailPiecePrepareInput, 'kind' | 'job_id' | 'source_ids'>, preparedAt: string | null) => {
+      if (!['lien_notice_53_056', 'lien_retainage_53_057'].includes(piece.kind)) return true
+      const { data, error } = await userClient.rpc('lien_mail_ready', { p_job_id: piece.job_id, p_sources: piece.source_ids, p_prepared_at: preparedAt })
+      return !error && data === true
+    }
 
     if (action === 'ping') {
       const info = await client.accountInfo()
@@ -123,6 +137,9 @@ serve(async (req) => {
       }
       const problems = mailPrepareProblems(piece)
       if (problems.length > 0) return jsonResponse({ error: `The envelope needs ${problems.join(', ')}.` }, 400)
+      const blocked = await dispatchBlock(piece)
+      if (blocked) return jsonResponse({ error: blocked }, 409)
+      if (!await cleared(piece, null)) return jsonResponse({ error: reviewHold }, 409)
       const pdfPath = str(body.pdf_path, 300)
       const pdfBucket = str(body.pdf_bucket, 80) || 'lien-release-documents'
       if (!pdfPath) return jsonResponse({ error: 'The envelope needs its PDF in the bucket first (pdf_path).' }, 400)
@@ -175,6 +192,12 @@ serve(async (req) => {
           skipped.push({ id: piece.id, why: piece.status === 'prepared' ? 'no message at Docsmit' : `already ${piece.status}` })
           continue
         }
+        const blocked = await dispatchBlock(piece)
+        if (blocked) { skipped.push({ id: piece.id, why: blocked }); continue }
+        if (!await cleared(piece, piece.created_at ?? 'epoch')) {
+          skipped.push({ id: piece.id, why: reviewHold })
+          continue
+        }
         let answer: Awaited<ReturnType<DocsmitClient['send']>>
         try {
           answer = await client.send(piece.provider_message_id)
@@ -216,6 +239,7 @@ serve(async (req) => {
       const piece = mailResendInput(old, mode, mode === 'address' ? { name: str(a.name, 120), organization: str(a.organization, 120), address1: str(a.address1, 120), address2: str(a.address2, 120), city: str(a.city, 80), state: str(a.state, 20), postal_code: str(a.postal_code, 10) } : null)
       const problems = mailPrepareProblems(piece)
       if (problems.length > 0) return jsonResponse({ error: `The envelope needs ${problems.join(', ')}.` }, 400)
+      if (!await cleared(old, old.created_at ?? 'epoch')) return jsonResponse({ error: reviewHold }, 409)
       const pdf = await readPdf(supabaseUrl, serviceKey, old.pdf_bucket, old.pdf_path)
       if (!pdf || pdf.byteLength === 0) return jsonResponse({ error: `The PDF is not in the bucket: ${old.pdf_bucket}/${old.pdf_path}` }, 400)
       const verdict = mailCassVerdict(await client.multiCass([mailCassAddress(piece)]))
@@ -243,6 +267,9 @@ serve(async (req) => {
         let events = appendEvent(row.events, { at: nowIso, kind: 'message_made', provider_message_id: messageId, price: priced.price, price_raw: priced.price == null ? priced.raw : undefined })
         const { error: upErr } = await admin.from('mail_pieces').update({ provider_message_id: messageId, client_msg_id: clientMsgId, price: priced.price, events }).eq('id', row.id)
         if (upErr) throw new Error(`mail_pieces ${row.id}: ${upErr.message}`)
+        const blocked = await dispatchBlock(row)
+        if (blocked) return jsonResponse({ error: blocked }, 409)
+        if (!await cleared(old, old.created_at ?? 'epoch')) return jsonResponse({ error: reviewHold }, 409)
         const answer = await client.send(messageId)
         if (!answer.sent) {
           const short = answer.shortfall ?? 0

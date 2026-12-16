@@ -22,7 +22,7 @@
  */
 import { documentLinkWords, normalizeDocumentUrl } from './lienFilingDocumentLink'
 import { parseLienMailedCopies } from './lienMailedCopies'
-import { LIEN_SEND_RECIPIENT_WORDS, parseLienSends, sendNeedsTracking, type LienSendLike } from './lienSendTracking'
+import { conflictingTracking, TRACKING_CONFLICT, LIEN_SEND_RECIPIENT_WORDS, parseLienSends, sendNeedsTracking, type LienSendLike } from './lienSendTracking'
 
 export type LienMailProofCopy = 'owner' | 'original_contractor'
 export type LienMailProofPaper = 'notice' | 'retainage' | 'affidavit'
@@ -148,6 +148,11 @@ export function lienMailProof(input: LienMailProofInput): LienMailProof | null {
       return s ? [sentEnvelope(r, s)] : []
     })
   }
+  const conflict = conflictingTracking(sends)
+  if (conflict) for (const e of envelopes) {
+    e.wantsNumber = true
+    e.line += ' · check duplicate number'
+  }
   const files = filesOf(input)
   const owed = envelopes.filter((e) => e.wantsReceipt)
   const of = 1 + owed.length
@@ -159,7 +164,7 @@ export function lienMailProof(input: LienMailProofInput): LienMailProof | null {
   const missing = owed.find((e) => !e.receiptUrl)
   const onFile = have >= of
   const complete = onFile && !unmailed && !numberless
-  const next = complete
+  const next = conflict ? TRACKING_CONFLICT : complete
     ? null
     : files.length === 0
       ? paper === 'affidavit'

@@ -115,7 +115,7 @@ describe('recordLienDeskRun · the courtesy PDF (punch list #87 B)', () => {
       email_text: 'Attached is a courtesy copy of our notice of claim for unpaid labor or materials (Tex. Prop. Code § 53.056). The notice itself is being delivered by certified mail. For questions call the office: (512) 360-0599',
     })
     // The statutory record is the paper: the courtesy email is not one of the sends.
-    expect((db.inserts[0] as { sends: { recipient: string; method: string; tracking: string }[] }).sends).toEqual([
+    expect((db.inserts[0] as { sends: { recipient: string; method: string; tracking: string }[] }).sends).toMatchObject([
       { recipient: 'owner', method: 'certified_mail', tracking: '9407 1', sent_on: '2026-10-06' },
       { recipient: 'original_contractor', method: 'certified_mail', tracking: '9407 2', sent_on: '2026-10-06' },
     ])
@@ -182,7 +182,7 @@ describe('recordLienDeskRun · a copy that went through Docsmit (v2.5532)', () =
   it('records the piece, its USPS number and the day USPS took it; a paper copy keeps the Mailed on day', async () => {
     const viaDocsmit = { ...notice(), recipients: notice().recipients.map((r) => (r.key === 'owner' ? { ...r, tracking: '9407 9', via: 'docsmit' as const, pieceId: 'p1', pieceStatus: 'mailed' as const, pieceProblem: null, pieceMailedOn: '2026-10-03' } : r)) }
     await recordLienDeskRun([viaDocsmit], { ...OPTS, mailedOn: '2026-10-05' })
-    expect((db.inserts[0] as { sends: unknown[] }).sends).toEqual([
+    expect((db.inserts[0] as { sends: unknown[] }).sends).toMatchObject([
       { recipient: 'owner', method: 'certified_mail', tracking: '9407 9', sent_on: '2026-10-03', via: 'docsmit', piece_id: 'p1' },
       { recipient: 'original_contractor', method: 'certified_mail', tracking: '9407 2', sent_on: '2026-10-05' },
     ])

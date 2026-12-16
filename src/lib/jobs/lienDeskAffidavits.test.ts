@@ -69,7 +69,8 @@ describe('affidavit gates and piles', () => {
     expect(lienAffidavitGateHeld(of('gateHeld'))).toBe(false)
     // Recorded as filed, on the desk item or on the job: never Missed.
     expect(of('filedLate').pile).toBe('filed')
-    expect(of('onFile').pile).toBe('ready')
+    expect(of('onFile').pile).toBe('filed')
+    expect(of('onFile').ready).toBe(false)
     expect(of('lastDay').pile).toBe('ready')
     expect(q.counts.missed).toBe(5)
   })

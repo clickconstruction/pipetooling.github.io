@@ -23,7 +23,7 @@ import { TABS, type Tab, type DeskView } from '../../../lib/legal/legalDeskRoute
 export { TABS }
 export type { Tab, DeskView }
 
-export const TAB_LABELS: Record<Tab, string> = { narrative: 'Narrative', account: 'Account', paper: 'Paper', evidence: 'Evidence', fees_steps: 'With the firm', timeline: 'Timeline', themes: 'By theme' }
+export const TAB_LABELS: Record<Tab, string> = { narrative: 'Narrative', account: 'Account', paper: 'Paper', evidence: 'Evidence', communications: 'Communications', fees_steps: 'With the firm', timeline: 'Timeline', themes: 'By theme' }
 
 export const MUTED: CSSProperties = { color: 'var(--text-muted)' }
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums', textAlign: 'right', whiteSpace: 'nowrap' }

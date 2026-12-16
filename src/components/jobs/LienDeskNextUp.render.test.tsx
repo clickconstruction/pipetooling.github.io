@@ -20,6 +20,11 @@ const row = (over: Partial<LienNextUpRow>): LienNextUpRow => ({
 })
 
 describe('LienDeskNextUp', () => {
+  it.each([true, false])('links Communications to one job with mobile=%s', (isMobile) => {
+    render(<LienDeskNextUp canOpenHistory rows={[row({})]} loading={false} isMobile={isMobile} onAct={vi.fn()} />)
+    expect(screen.getByRole('link', { name: 'Communications' }).getAttribute('href')).toBe('/legal-desk?tab=communications&job=j1')
+  })
+
   it('draws a section an act, each row with its tag, words, day and one button', () => {
     const onAct = vi.fn()
     const rows = [
@@ -101,7 +106,7 @@ describe('LienDeskNextUp', () => {
 
   it('nothing to do reads calm and points at the Calendar; a phone row’s press fills its one column and is a fingertip tall', () => {
     const view = render(<LienDeskNextUp rows={[]} loading={false} isMobile={false} onAct={() => {}} />)
-    expect((document.querySelector('[data-lien-next-up="empty"]') as HTMLElement).textContent).toContain('Nothing needs you right now.')
+    expect((document.querySelector('[data-lien-next-up="empty"]') as HTMLElement).textContent).toContain('Nothing matches this list.')
     view.unmount()
     render(<LienDeskNextUp rows={[row({})]} loading={false} isMobile onAct={() => {}} />)
     const press = screen.getByRole('button', { name: 'Open the notice' }) as HTMLButtonElement

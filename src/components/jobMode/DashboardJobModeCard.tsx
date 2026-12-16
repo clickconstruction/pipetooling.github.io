@@ -37,6 +37,7 @@ import { supabaseOnMyWayIo } from '../../lib/jobModeOnMyWayIo'
 import { outbox } from '../../lib/offline/outboxState'
 import { pendingClockIn } from '../../hooks/useOutbox'
 import { isPressSessionId, pressSessionId } from '../../lib/offline/pendingSession'
+import { JobHandoff } from '../jobHandoff/Handoff'
 import JobModeDetailsSection from './JobModeDetailsSection'
 import JobModeChangesLine from './JobModeChangesLine'
 import { DeliveryRecovery } from '../materials/DeliveryInventory'
@@ -1867,6 +1868,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         return (
           <>
             <JobModeArrivalCheck key={`arrival-${detailsTarget.id}`} jobId={detailsTarget.id} />
+            <JobHandoff job={detailsTarget.id} label={detailsTarget.jobAddress} onChange={() => setJobUpdatesRev(n => n + 1)} />
             <JobModeShortRow testId="job-mode-short-open-job" title={open ? w.openTitle : w.title} note={open ? w.openNote : w.note} expanded={open} onPress={() => setShortJobOpen(open ? null : detailsTarget.id)} />
             {open ? (
               <div data-testid="job-mode-short-job" style={{ display: 'grid', gap: '0.5rem', minWidth: 0 }}>
