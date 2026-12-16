@@ -10,6 +10,8 @@
  *
  * Pure. It regroups rows the desk already built; it reads nothing and counts no money of its own beyond the sum.
  */
+import { isLienFoldRow } from './lienNextUpByBin'
+import { lienRowsOwed } from './lienNextUpViews'
 import { lienMonthDayWords } from './lienMonthLine'
 import type { LienNextUpGroup, LienNextUpRow } from './lienNextUp'
 import type { LienActSection, LienDaySection, LienViewSection } from './lienNextUpViews'
@@ -44,6 +46,7 @@ export function lienPhoneTone(daysLeft: number | null): LienPhoneTone {
 }
 
 function sumOnce(rows: ReadonlyArray<LienNextUpRow>, amountFor: (row: LienNextUpRow) => number | null): number | null {
+  if (rows.some(isLienFoldRow)) return lienRowsOwed(rows, amountFor)
   const byJob = new Map<string, number>()
   for (const r of rows) {
     const n = amountFor(r)

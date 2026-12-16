@@ -1,9 +1,9 @@
 import { communicationsHref } from '../../lib/legal/legalDeskRoute'
 import { ReviewIssue } from './ReviewIssue'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { type LienNextUpGroup, type LienNextUpKind, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
-import { foldLienRows, isLienFoldRow, lienFoldPressWords, lienGroupPaper, type LienBinFoldRule, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
+import { foldLienRows, phoneReadyAffidavits, isLienFoldRow, lienFoldPressWords, lienGroupPaper, type LienBinFoldRule, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
 import { groupLienNextUpByAct, groupLienNextUpByDay, lienDayCountWords, lienRowsOwed, lienStartHere, type LienActSection, type LienDaySection } from '../../lib/jobs/lienNextUpViews'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../../lib/jobs/lienRowWords'
@@ -191,7 +191,7 @@ export default function LienDeskNextUp({
   stageFor?: (row: LienNextUpRow) => string | null
   /** Where an affidavit row's notice stands (`lienAffidavitNoticeTag`); null when the desk cannot say. */
   noticeFor?: (row: LienNextUpRow) => LienRowTag | null
-  /** The Board's bin of each row on a computer, and the folds the desk has a press for (`foldLienRows`): papers that share one act in one bin are one row. Absent, no row is folded. */
+  /** The Board's bin of each row, and the folds the desk has a press for (`foldLienRows`): papers that share one act in one bin are one row. Absent, no row is folded. */
   byBin?: { binFor: (row: LienNextUpRow) => LienRowBin | null; folds?: ReadonlyArray<LienBinFoldRule> } | null
   /**
    * The same rows by the day (v2.9337, punch list #460, calls 1 and 10): *Today*, *This week*, *By* the next legal
@@ -206,11 +206,14 @@ export default function LienDeskNextUp({
   const [openRow, setOpenRow] = useState<LienNextUpRow | null>(null)
   // A run row's list of jobs (punch list #101), folded until pressed; the find opens them all.
   const [folds, setFolds] = useState<ReadonlySet<string>>(() => new Set())
+  const stackId = useId()
+  const [showReady, setShowReady] = useState(false)
   if (loading) return <div style={{ padding: '1.5rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Loading…</div>
   // Start here (v2.9343, the card's call 2): the rows this viewer can move whose last day is today or has passed are
   // lifted out first, a stack as one row, and the sections are grouped from the rest. No row is drawn twice.
   // A computer keeps the desk's folds: papers that share one act in one bin are one row.
-  const lifted = lienStartHere(byBin && !isMobile ? foldLienRows(rows, byBin.binFor, byBin.folds) : rows, { amount: amountFor })
+  const ready = isMobile && !byDate && byBin ? phoneReadyAffidavits(rows, byBin.binFor, byBin.folds) : null
+  const lifted = lienStartHere(byBin && !isMobile ? foldLienRows(rows, byBin.binFor, byBin.folds) : ready?.rows ?? rows, { amount: amountFor })
   // By the day (v2.9337) for Date, else by what you do (v2.9094). Both are grouped from the same rest.
   const dated = byDate ? groupLienNextUpByDay(lifted.rest, { amount: amountFor }) : null
   const acted = dated ? null : groupLienNextUpByAct(lifted.rest, { amount: amountFor, leader: sendTo !== undefined ? sendTo : waitingOn })
@@ -501,7 +504,31 @@ export default function LienDeskNextUp({
         {/* A section of the list by what you do says in one line what it holds (v2.9120), as a computer's does. */}
         {g.sub ? <div data-lien-next-up-section-sub style={{ padding: '5px 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>{g.sub}</div> : null}
         {g.group === 'waiting' && remindPress ? <div data-lien-next-up-remind-row style={{ display: 'flex', padding: '6px 0.75rem', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>{remindPress}</div> : null}
-        {g.rows.map((r, i) => {
+        {g.rows.map(function phoneRow(r, i): ReactNode {
+          if (ready && r === ready.stack && r.jobs) {
+            const open = Boolean(foldsOpen) || showReady
+            const amount = lienRowsOwed(ready.members, amountFor)
+            return (
+              <div key={r.key} className="lienPhoneRow" data-lien-next-up-row={r.key} data-layout="columns" style={{ background: 'var(--surface)', borderTop: i ? '1px solid var(--border)' : undefined }}>
+                <div style={{ display: 'grid', gridTemplateColumns: lienPhoneRowColumns(), gap: 12, padding: '0.55rem 0.75rem', alignItems: 'center' }}>
+                  <button type="button" data-lien-next-up-fold={r.key} aria-expanded={open} aria-controls={stackId}
+                    onClick={() => setShowReady(!open)} disabled={foldsOpen}
+                    style={{ display: 'grid', gap: 4, minWidth: 0, padding: 0, fontFamily: 'inherit', textAlign: 'left', border: 0, background: 'none', color: 'inherit', cursor: 'pointer' }}>
+                    <strong style={{ fontSize: '1rem' }}>{r.title}</strong>
+                    <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: '0.8125rem' }}>
+                      <span data-lien-next-up-due style={{ color: dueColor(r) }}>{lienNextUpDueWords(r)}</span>
+                      {amount != null && <strong data-lien-next-up-amount>{formatUsdNoCents(amount)}</strong>}
+                    </span>
+                    <span style={{ color: 'var(--text-link)' }}>{open ? '▾' : '▸'} {lienFoldPressWords(r.jobs)}</span>
+                  </button>
+                  {button(r)}
+                </div>
+                <div id={stackId} hidden={!open} role="group" aria-label={r.title} data-lien-next-up-fold-body={r.key}>
+                  {open && ready.members.map(phoneRow)}
+                </div>
+              </div>
+            )
+          }
           const amount = amountFor?.(r) ?? null
           const at = lienStepOfRow(r)
           // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is. A row that says its sentence leaves them off (finding 892): the sentence says whose step it is, and beside the longer chip the words were cut to *Ap…*.

@@ -209,7 +209,7 @@ export function LienDeskAffidavitList({
       ) : null}
       {affPilesShown.map(({ p, label, rows, total }, i) => (
           <Fragment key={p}>
-            <LienPileHead pile={p} label={label} count={lienPileHeadCount(rows.length, total, affHeldOnly ? undefined : data?.affidavits.counts[p], finding)} i={i} n={affPilesShown.length} phone={isMobile} on={affHeads.lit === p} empty={finding && rows.length === 0} onPress={() => affHeads.scrollToPile(p, i)} onShowEvery={affPile && !affHeldOnly ? onShowEveryPile : null} />
+            <LienPileHead pile={p} label={label} count={lienPileHeadCount(rows.length, total, affHeldOnly ? undefined : data?.affidavits.counts[p], finding || (p === 'ready' && !!aff.affPrintShown))} i={i} n={affPilesShown.length} phone={isMobile} on={affHeads.lit === p} empty={finding && rows.length === 0} onPress={() => affHeads.scrollToPile(p, i)} onShowEvery={affPile && !affHeldOnly ? onShowEveryPile : null} />
             <div data-lien-pile-rows={p}>
             {rows.map((e) => {
               const g = e.gcCustomerId ? data?.gcsById[e.gcCustomerId] : undefined

@@ -205,9 +205,11 @@ A grouped run requires a job selection.
 > `lienBinFolds` names the folds the desk has a press for (the ready affidavits under the print door's words, the ones to send under the batch send's), each a row keyed `fold:<bin>:<action>` whose press is `{ open: 'affidavit_pile', pile }`, a new `LienNextUpTarget` that `actOnNextUp` opens as the Affidavits list at that pile.
 > A bin whose papers all wait on the leader names him and carries the reminder press;
 > everything not due inside the week is one group, **Later**, folded while something needs someone now.
-> `LienDeskNextUp` takes it as `byBin` (the desk passes it when the Board is drawn and the screen is not a phone) and draws the same rows;
-> a row under its bin's head drops the bin's name.
-> A phone keeps `lienPhoneGroups`.
+> `LienDeskNextUp` takes the Board's rules as `byBin` on a computer and on phone To do.
+> On phone To do, `phoneReadyAffidavits` applies only the `affidavit:ready` / `file_affidavit` rule to the office's eligible print jobs and keeps the original rows for expansion (v2.9790).
+> Its print button opens the Ready to file list with the stack's job IDs, even after a job was open.
+> `useLienDeskAffidavits` uses the same IDs for the print count and papers, rechecking holds and keeping the daily plan’s eligible jobs and Board pick when the search changes.
+> The stack carries the first due day and each job's balance once, and Date keeps its individual phone rows.
 > The leader's groups and Reminders are `groupLienNextUp`'s, unchanged.
 > Since v2.7899 (the owner's pick of 2026-11-18) the head over the bins' groups reads [`lienNextUpNowWords.ts`](../src/lib/jobs/lienNextUpNowWords.ts): `lienNextUpNowWords` sums the parts' `papers` into *27 papers* and the Later group's into *12 more under Later* (`data-lien-next-up-now-later`), and the tab's `lienNextUpCount` is left as it is, rows the viewer can move.
 

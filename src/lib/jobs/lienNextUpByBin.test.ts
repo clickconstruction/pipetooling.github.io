@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LienNextUpRow } from './lienNextUp'
-import { isLienFoldRow, lienBinFolds, lienFoldPressWords, type LienBinFoldRule, type LienRowBin, foldLienRows, lienGroupPaper } from './lienNextUpByBin'
+import { isLienOffice } from './lienDesk'
+import { phoneReadyAffidavits, isLienFoldRow, lienBinFolds, lienFoldPressWords, type LienBinFoldRule, type LienRowBin, foldLienRows, lienGroupPaper } from './lienNextUpByBin'
 import { plainSentence } from '../valuesInPlace'
 
 /** The Board's bins, in its order: the notices' column, then the affidavits'. */
@@ -131,5 +132,33 @@ describe('the folds on a list that is not grouped by bin (punch list #460, step 
     // No rule, or a single paper: the rows as they came.
     expect(foldLienRows(rows, binFor).map((x) => x.key).sort()).toEqual(rows.map((x) => x.key).sort())
     expect(foldLienRows([rows[0]!], binFor, [rule]).map((x) => x.key)).toEqual(['affidavit:a'])
+  })
+})
+
+describe('phoneReadyAffidavits · #460 step E', () => {
+  const a = row('affidavit:aa', { bin: PRINT.bin, action: PRINT.action })
+  const b = row('affidavit:bb', { bin: PRINT.bin, action: PRINT.action, dueOn: '2026-11-15', daysLeft: 0 })
+  const c = row('affidavit:cc', { bin: PRINT.bin, action: PRINT.action })
+  const rules = (office: boolean, printReady = 3) => lienBinFolds({ office, printReady, printButton: 'Print', sendReady: 4, serveOwed: 2 })
+
+  it('keeps the first position and earliest date without grouping approvals, service, blocked or waiting rows', () => {
+    const other = [
+      row('affidavit:dd', { bin: 'affidavit:to_send' }), row('affidavit:ee', { bin: 'affidavit:to_send' }),
+      row('affidavit:ff', { bin: PRINT.bin, action: PRINT.action, button: null }),
+      row('affidavit:gg', { bin: 'affidavit:needs_property', action: PRINT.action }),
+      row('notice:hh', { bin: 'notice:to_send' }),
+      row('affidavit:ii', { bin: PRINT.bin, action: 'record_service' }),
+    ]
+    const result = phoneReadyAffidavits([other[0]!, a, ...other.slice(1), b, c], binFor, rules(true))!
+    expect(result.rows).toEqual([other[0], result.stack, ...other.slice(1)])
+    expect(result.stack).toMatchObject({ dueOn: b.dueOn, daysLeft: 0, button: 'Print' })
+    expect(result.members).toEqual([a, b, c])
+    expect(phoneReadyAffidavits([a, ...other], binFor, rules(true))).toBeNull()
+    expect(phoneReadyAffidavits([a, b], binFor, rules(true, 1))).toBeNull()
+  })
+
+  it.each(['dev', 'master_technician', 'assistant', 'controller', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent'])('uses the existing office gate for %s', role => {
+    const result = phoneReadyAffidavits([a, b, c], binFor, rules(isLienOffice(role)))
+    expect(Boolean(result)).toBe(['dev', 'master_technician', 'assistant', 'controller'].includes(role))
   })
 })
