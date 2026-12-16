@@ -141,6 +141,9 @@
         function lost() {
           if (heard) return
           heard = true
+          // A browser with no import maps loses the script every time (punch list #455). The build's own notice
+          // leaves its words on window, and a reload would only end the caches and lose it again.
+          if (window.__noImportMapWords) return draw(window.__noImportMapWords, null)
           // A reload with no network empties the caches and lands on the browser's own error page.
           if (navigator.onLine === false) return draw(OFFLINE, pressed)
           var s = store()

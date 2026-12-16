@@ -67,18 +67,27 @@ export function scriptsReachedFrom(named: readonly string[], chunks: readonly Ch
 export const NO_IMPORT_MAP_WORDS =
   'This browser is too old to open this page. Update your phone or your browser, then open the link again. An iPhone needs iOS 16.4 or later.'
 
+/** Where the notice leaves its words on `window`, for the script in `index.html` that mends a lost file. */
+export const NO_IMPORT_MAP_WORDS_KEY = '__noImportMapWords'
+
 /**
  * The page's own small script for a browser with no import maps. Such a browser asks for a script by its plain
- * name, the host has no such file, and nothing draws. Once the page has loaded and stayed empty, it says why.
- * A browser that has import maps leaves at the first line.
+ * name, the host has no such file, and nothing draws. A browser that has import maps leaves at the first line.
+ * Chrome 89 to 95 has them and cannot say so (`supports` came in 96), so there `userAgentData` answers, which
+ * no Safari and no Firefox has.
+ *
+ * It tells two readers. The app's page has a script that hears a lost file and reloads (`entryLoadGuard.ts`):
+ * it reads the words off `window` and draws them in place of four reloads that cannot help. A page with no such
+ * script (`show.html`) is read once it has loaded and stayed empty.
  */
 export function noImportMapNotice(): string {
   return (
-    '<script>(function(){var s=window.HTMLScriptElement;if(s&&s.supports&&s.supports("importmap"))return;' +
+    '<script>(function(){var s=window.HTMLScriptElement;if(s&&s.supports?s.supports("importmap"):navigator.userAgentData)return;' +
+    `var w=window.${NO_IMPORT_MAP_WORDS_KEY}=${JSON.stringify(NO_IMPORT_MAP_WORDS)};` +
     'window.addEventListener("load",function(){setTimeout(function(){var r=document.getElementById("root");' +
     'if(!r||r.childElementCount)return;var p=document.createElement("p");p.setAttribute("role","alert");' +
     'p.style.cssText="max-width:28rem;margin:20vh auto 0;padding:0 24px;font:16px/1.5 system-ui,sans-serif";' +
-    `p.textContent=${JSON.stringify(NO_IMPORT_MAP_WORDS)};r.appendChild(p)},1500)})})()</script>`
+    'p.textContent=w;r.appendChild(p)},1500)})})()</script>'
   )
 }
 

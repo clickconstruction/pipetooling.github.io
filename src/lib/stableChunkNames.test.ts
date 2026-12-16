@@ -5,6 +5,7 @@ import { plainWordsFailures } from './plainWords'
 import {
   nameAfterBytes,
   NO_IMPORT_MAP_WORDS,
+  NO_IMPORT_MAP_WORDS_KEY,
   noImportMapNotice,
   pageWithImportMap,
   preloadHelperThroughTheMap,
@@ -109,8 +110,22 @@ describe('the old browser’s notice', () => {
   it('writes the words into an empty #root and nowhere else', () => {
     const script = noImportMapNotice()
     expect(script).toContain(JSON.stringify(NO_IMPORT_MAP_WORDS))
-    expect(script).toContain('supports("importmap"))return')
     expect(script).toContain('r.childElementCount)return')
+  })
+
+  const run = (scriptElement: unknown, navigatorLike: Record<string, unknown>) => {
+    const win: Record<string, unknown> = { HTMLScriptElement: scriptElement, addEventListener: () => undefined }
+    new Function('window', 'navigator', noImportMapNotice().replace(/<\/?script>/g, ''))(win, navigatorLike)
+    return win[NO_IMPORT_MAP_WORDS_KEY]
+  }
+
+  it('leaves its words for the page’s own guard in a browser with no import maps, and in no other', () => {
+    // Safari 16.0 to 16.3 can be asked and says no. Safari 15 and Firefox before 94 cannot be asked.
+    expect(run({ supports: (type: string) => type !== 'importmap' }, {})).toBe(NO_IMPORT_MAP_WORDS)
+    expect(run({}, {})).toBe(NO_IMPORT_MAP_WORDS)
+    // Safari 16.4 and later says yes. Chrome 89 to 95 cannot be asked and has them.
+    expect(run({ supports: () => true }, {})).toBeUndefined()
+    expect(run({}, { userAgentData: {} })).toBeUndefined()
   })
 })
 
