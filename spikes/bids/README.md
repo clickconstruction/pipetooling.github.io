@@ -16,3 +16,9 @@ node_modules/.bin/vite build spikes/bids --base ./
 ```
 
 Before any release, decide how the stage and review states map to authorized bid records, how to hand off to the existing Human workspace, and which actions need persisted estimator approval. The spike has no migration or release version.
+
+## Read-only snapshot preview
+
+The dedicated local snapshot host on 127.0.0.1 port 5194 opens the AI board with a separate read-only data model. It serves the same standalone shell and answers a same-origin POST to /current-bids with the Snapshot projection from current.ts. The host keeps the snapshot in memory and returns no-store responses. Its one-time data reader runs separately from the UI. The standard demo and offline file have no snapshot data or account connection.
+
+The preview covers unsent, unarchived Plumbing bids on the people board. Exclude terminal outcomes, adopted bids, robot copies and ZZ test jobs. An estimator question on a linked robot copy belongs to its source bid. The date groups use the Central date of the read. Checkmarks show plan links, recorded counts, takeoff lines, pricing assignments or a positive value, and proposal rooms. They do not establish approval, completion, or an active robot run. The real rows never enter the demo timer, editable inspector, Human sample fixture, or saved browser state.

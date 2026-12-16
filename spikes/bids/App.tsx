@@ -38,6 +38,7 @@ import {
   tick,
 } from './board'
 import { Human } from './Human'
+import { CurrentBoard } from './CurrentBoard'
 import { Inspector } from './Evidence'
 import '../../src/index.css'
 import './style.css'
@@ -221,8 +222,10 @@ function Row({
   )
 }
 
+// Only the separate loopback snapshot server provides this endpoint.
+const currentPreview = window.location.origin === 'http://127.0.0.1:5194'
 export function App() {
-  const [board, set] = useState(load)
+  const [board, set] = useState(currentPreview ? seed : load)
   const [undo, setUndo] = useState<{ bid: Bid; label: string } | null>(null)
   const [modal, setModal] = useState<'reset' | Bid | null>(null)
   const [offline, setOffline] = useState(false)
@@ -232,7 +235,11 @@ export function App() {
   const current = bids.find((b) => b.id === selected)!
   const next = nextReview(board)
   const running =
-    !modal && !human && !paused && bids.some((b) => b.remaining > 0)
+    !currentPreview &&
+    !modal &&
+    !human &&
+    !paused &&
+    bids.some((b) => b.remaining > 0)
   useEffect(() => {
     if (!running) return
     const timer = setInterval(() => {
@@ -241,6 +248,7 @@ export function App() {
     return () => clearInterval(timer)
   }, [running])
   useEffect(() => {
+    if (currentPreview) return
     try {
       localStorage.setItem(storageKey, JSON.stringify(board))
     } catch {
@@ -381,9 +389,10 @@ export function App() {
           <LockKeyhole />
           Sample bids · Read-only preview
         </div>
-        <Human bids={bids} />
+        {(!currentPreview || human) && <Human bids={bids} />}
       </div>
-      {!human && (
+      {!human && currentPreview && <CurrentBoard />}
+      {!human && !currentPreview && (
         <main className="wrap">
           <div className="flex between heading">
             <div className="flex">
