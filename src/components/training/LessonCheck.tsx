@@ -15,12 +15,27 @@ import { BTN, inlineBold } from './trainingUi'
 
 type QuestionState = { seed: number; pick: number | null }
 
+function revealChoice(radio: HTMLInputElement, tip?: HTMLParagraphElement) {
+  const label = radio.closest('label')
+  if (!label || radio !== document.activeElement) return
+  const nearest = { block: 'nearest', inline: 'nearest' } as const
+  const bounds = label.getBoundingClientRect()
+  if (bounds.height <= window.innerHeight) {
+    if (tip && bounds.bottom - tip.getBoundingClientRect().top <= window.innerHeight) tip.scrollIntoView?.(nearest)
+    label.scrollIntoView?.(nearest)
+    return
+  }
+  // A tall answer's nearest edge can leave its radio offscreen. Allow room for the focus ring.
+  const { top, bottom } = radio.getBoundingClientRect()
+  if (top < 4 || bottom > window.innerHeight - 4) radio.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+}
+
 function focusChoice(group: Element, key: 'Home' | 'End' | number) {
   const radios = group.querySelectorAll<HTMLInputElement>('input[type="radio"]:enabled')
   const target = radios[key === 'Home' ? 0 : key === 'End' ? radios.length - 1 : key - 1]
   if (!target) return false
   target.focus({ preventScroll: true })
-  target.closest('label')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  revealChoice(target)
   return true
 }
 
@@ -46,14 +61,8 @@ export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson:
     const tip = visibleHint.current
     const radio = document.activeElement
     if (!tip || !(radio instanceof HTMLInputElement) || radio.getAttribute('aria-describedby') !== tip.id) return
-    const label = radio.closest('label')
-    if (!label) return
     // The new hint can shift the answer after the browser has already scrolled to it.
-    const nearest = { block: 'nearest', inline: 'nearest' } as const
-    const bounds = label.getBoundingClientRect()
-    if (bounds.bottom - tip.getBoundingClientRect().top <= window.innerHeight) tip.scrollIntoView?.(nearest)
-    const target = bounds.height > window.innerHeight ? radio : label
-    target.scrollIntoView?.(nearest)
+    revealChoice(radio, tip)
   }, [hint])
   const previous = checks[lesson.key]
   const resume = previous && (alreadyPassed

@@ -262,6 +262,36 @@ describe('Training page', () => {
     expect(io.finishCourse).not.toHaveBeenCalled()
   })
 
+  it('keeps keyboard focus visible when an answer is taller than the viewport', async () => {
+    open()
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    const choices = within(document.querySelector<HTMLElement>('[data-question]')!).getAllByRole('radio')
+    act(() => choices[0]!.focus())
+    const height = window.innerHeight
+    const jump = (position: number, top: number, labelHeight = 3 * height) => {
+      const radio = choices[position - 1]!
+      const label = radio.closest('label')!
+      radio.getBoundingClientRect = () => new DOMRect(0, top, 18, 18)
+      label.getBoundingClientRect = () => new DOMRect(0, top + 9 - labelHeight / 2, 200, labelHeight)
+      radio.scrollIntoView = vi.fn()
+      label.scrollIntoView = vi.fn()
+      fireEvent.keyDown(document.activeElement!, { key: String(position) })
+      expect(document.activeElement).toBe(radio)
+      expect(document.querySelector('input:checked')).toBeNull()
+      return { radio: radio.scrollIntoView, label: label.scrollIntoView }
+    }
+    const center = { block: 'center', inline: 'nearest' }
+    expect(jump(4, height + 100).radio).toHaveBeenCalledWith(center)
+    expect(jump(1, -100).radio).toHaveBeenCalledWith(center)
+    expect(jump(2, height - 18).radio).toHaveBeenCalledWith(center)
+    expect(jump(1, 0).radio).toHaveBeenCalledWith(center)
+    const visible = jump(3, height / 2)
+    expect(visible.radio).not.toHaveBeenCalled()
+    expect(visible.label).not.toHaveBeenCalled()
+    expect(jump(4, height, 104).label).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+    expect(io.passLesson).not.toHaveBeenCalled()
+  })
+
   it('ignores modified, repeated, composing and already handled number keys', async () => {
     open()
     await screen.findByRole('heading', { name: 'Second lesson' })
