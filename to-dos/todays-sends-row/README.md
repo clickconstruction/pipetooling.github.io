@@ -2,7 +2,7 @@
 name: "Today's sends and The office's round: two Dashboard cards that say what is wanted"
 number: 424
 group: ready
-status: asked 2026-11-23 on the owner's phone · read and drawn twice the same day · the owner picked A for both cards · the office's round built as v2.8331 and the Today's sends row as v2.8336, both live and looked at the same day · v2.8365 keeps a name whole on a phone · 2026-12-13 owner review — Lead with the number of customers needing a reply
+status: asked 2026-11-23 on the owner's phone · read and drawn twice the same day · the owner picked A for both cards · the office's round built as v2.8331 and the Today's sends row as v2.8336, both live and looked at the same day · v2.8365 keeps a name whole on a phone · 2026-12-13 owner review — Lead with the number of customers needing a reply · Customers row live in v2.9740 (#11349)
 summary: >
   The Dashboard's Needs you list has a row called Today's sends. Its title is a place, its press
   says Open, and its count adds texts that can go to texts that cannot. The owner could not tell
@@ -11,11 +11,10 @@ summary: >
   before and after of the row and of the window behind it. It also weighs a new name. The same day
   the owner added The office's round, the card under the list, for the same fault. It is drawn
   before and after on the same page.
-next: Review the Customers row in PR #11349 independently of the send window and name. Check replies, promises, sorting and an empty list.
-size: M as a train of five (S · M · S · XS · S); left: the window (M), the name (S), the Customers row (XS)
+next: Use test conversations to compare Dashboard → Customers with Review messages → Customers. Check replies, promises, sorting and an empty list. Keep the send window, name and timed texts separate.
+size: M as a train of five (S · M · S · XS · S); left: the window (M), the name (S), the Customers walkthrough (XS)
 blocker: None for the Customers row. The choice about timed texts is separate.
-ver: v2.8331 · v2.8336 · v2.8365
-opinion: build — Put follow-up and sorting underneath. Keep Review messages opening the Customers filter. When replies are clear, lead with the remaining work.
+ver: v2.8331 · v2.8336 · v2.8365 · v2.9740
 ---
 
 # Today's sends and The office's round: two Dashboard cards that say what is wanted
@@ -245,7 +244,7 @@ and the guides and docs named.
 3. **The name (S, a sweep that merges alone; only if the owner says change).** Everything under *The name*
    above. Then `npm run gen:edge-kernels`, deploy `messages-nudge-dispatch`, regenerate the twins' brief and
    deploy `twin-mcp`.
-4. **The Customers row (XS, approved).** `customerMessagesLine` and its item in
+4. **The Customers row (XS, shipped in [v2.9740](../../docs/recent-features/v2.9740.md), [#11349](https://github.com/clickconstruction/pipetooling.github.io/pull/11349)).** `customerMessagesLine` and its item in
    `dashboardNeedsYou.ts`, the guide `needs-you-card.md`.
 
 ## Second card: The office's round
@@ -340,7 +339,7 @@ Today's sends:
 2. The window as drawn: yes or no.
 3. The name: keep *Today's sends*, or change to *Texts to send*.
 4. A timed text that needs nobody: a grey row, or no row.
-5. The Customers row was approved on 2026-12-13. Lead with replies.
+5. The Customers row was approved on 2026-12-13 and now leads with replies. Check the remaining states separately.
 
 ## How to verify, once built
 

@@ -410,7 +410,7 @@ The Console:
 - Everything under the row on the Bridge and on the Punch list.
 - The work itself. Every press on the Console opens the page that does it.
 - The robots' own page under Bids. The Console links to it.
-- The four Bridge cards that are open: #334, the Bridge as a pulse, and the cards in `to-dos/bridge-narrowest-step`, `bridge-stage-desks` and `bridge-truck-thresholds`. Each changes the Bridge's body, not its first line. Run `npm run sessions` before step 1 all the same.
+- The three Bridge cards that are open: #334, the Bridge as a pulse, and the cards in `to-dos/bridge-stage-desks` and `bridge-truck-thresholds`. Each changes the Bridge's body, not its first line. Run `npm run sessions` before step 1 all the same.
 
 ## Run 24's look (2026-12-06)
 

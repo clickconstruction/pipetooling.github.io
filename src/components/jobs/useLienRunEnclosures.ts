@@ -28,6 +28,7 @@ export function useLienRunEnclosures(
   // The bills and pay codes read once (v2.5073): until then a courtesy PDF would go without them, so its preview waits.
   const [read, setRead] = useState(false)
   useEffect(() => {
+    setRead(false)
     if (!on) return
     let cancelled = false
     const jobIds = Array.from(new Set(notices.map((n) => n.jobId)))

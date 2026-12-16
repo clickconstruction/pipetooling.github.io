@@ -1,3 +1,4 @@
+import { potentialDays } from '../../lib/jobs/lienPaperReview'
 import { Fragment, type ReactNode } from 'react'
 import type { LienDeskData } from '../../hooks/useLienDeskData'
 import { workMonthShort } from '../../lib/jobs/forecastWorkMonths'
@@ -231,7 +232,7 @@ export function LienDeskAffidavitList({
                   </span>
                   <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatUsdNoCents(e.openBalance)}</span>
                   <span style={{ gridColumn: '2 / 4', display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                    <span style={chip(severityColors(e.severity).bg, severityColors(e.severity).fg)}>{affidavitDeadlineWords(e)}</span>
+                    <span style={chip(severityColors(e.severity).bg, severityColors(e.severity).fg)}>{affidavitDeadlineWords(e, data?.filingsByJob?.[e.jobId])}</span>
                     {(() => {
                       // Counsel's piles (v2.3767): from the owner's answers on the sent notice.
                       const pile = affidavitPileFor(data?.ownerCallByJob[e.jobId])
@@ -239,7 +240,10 @@ export function LienDeskAffidavitList({
                       const tone = pile === 'A' ? chip('var(--bg-green-tint)', 'var(--text-green-800)') : pile === 'B' ? chip('var(--bg-amber-tint)', 'var(--text-amber-800)') : chip('var(--bg-red-tint)', 'var(--text-red-600)')
                       return <span style={tone} data-lien-affidavit-pile={pile}>{pile} · {AFFIDAVIT_PILE_WORDS[pile].short}</span>
                     })()}
-                    <span>last work {workMonthShort(e.lastMonth)}</span>
+                    {e.pile !== 'filed' && <>
+                      <span>{e.lastMonthFromBill || e.lastMonthFromCreation ? 'Provisional month · verify actual work' : 'last work'} {workMonthShort(e.lastMonth)}</span>
+                      <strong style={{ color: 'var(--text-amber-800)', whiteSpace: 'normal' }}>{potentialDays(data?.jobsById[e.jobId]?.first_work_date, data?.jobsById[e.jobId]?.last_work_date, e.propertyKind, e.isSub)}</strong>
+                    </>}
                     {gateParts.strip ? <LienGateMarkStrip marks={lienGateMarks(e.gates, e.isSub)} /> : null}
                     {gateParts.words && missing.length ? <span>· missing {missing.join(', ')}</span> : null}
                     <LienSupplierMarkLine mark={supplierMarks.get(e.jobId)} />

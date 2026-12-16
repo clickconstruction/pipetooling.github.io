@@ -26,6 +26,12 @@ The run flags duplicate tracking across recipients.
 > The regions under them say where each thing lives now.
 
 ## What this surface is
+
+A recorded affidavit wins over stale drafts in buildLienAffidavitQueue, and affidavitDeadlineWords uses the clerk and service dates.
+LienPaperReview compares the actual paper with lien_paper_check before approval and fresh output, while the filing and service recorders stay independent.
+The reviewer checks actual scans, resolves the scope and explains differences, with a new review after a material change.
+The lien_paper_events history keeps the comparison and per-filing changes to envelope evidence.
+
 ReviewIssue opens the same history by job ID from desktop next actions, the phone job screen and all three paper panes (v2.9766).
 A grouped run requires a job selection.
 
@@ -185,6 +191,14 @@ A grouped run requires a job selection.
 
 > A receipt link that is not a Drive file's (`driveFileIdOfUrl`) is only forgotten, and the clerk's stamped page is left alone.
 
+> **To do through a selected day (v2.9825).**
+> The Board and Get it right share the open paper test in `lienBoard.ts`.
+> The desk passes the same cutoff to the Board, checklist, action rows and `LienDailyPanel`.
+> `lienDaily.ts` keeps proof separate from eligibility.
+> `useLienDailyReviews` checks affidavit forms.
+> `useLienPacketDownload` compares a fresh plan and final item versions before saving the stack without calling the print or filing paths.
+> `LienTodoSearch` searches permitted jobs and saved copies independently of that period.
+
 > **v2.7456 (To do follows the Board, punch list #362 step 4, the owner's pick of 2026-11-16):** [`lienNextUpByBin.ts`](../src/lib/jobs/lienNextUpByBin.ts) `groupLienNextUpByBin` puts the rows `groupLienNextUp` orders into one group a bin (`lienBoardRowBin` in `lienBoard.ts`: the bin's key, name and place), the notices' column first, each head with its papers and what they owe.
 > Since v2.9430 (punch list #479) `totalOf` there counted a job's open amount once within one total, by the job's id, in the list by bin, which the desk no longer drew and v2.9437 took out.
 > Since v2.9435 the rule stands where To do reads it: `lienRowsOwed` in [`lienNextUpViews.ts`](../src/lib/jobs/lienNextUpViews.ts) counts a job once within one total, a stack counting each of its jobs and a job under two heads whole under each, and a section's head and a stack's own row in `LienDeskNextUp` both read it, so the two never disagree and the count of papers is unchanged.
@@ -194,7 +208,7 @@ A grouped run requires a job selection.
 > `LienDeskNextUp` takes the Board's rules as `byBin` on a computer and on phone To do.
 > On phone To do, `phoneReadyAffidavits` applies only the `affidavit:ready` / `file_affidavit` rule to the office's eligible print jobs and keeps the original rows for expansion (v2.9790).
 > Its print button opens the Ready to file list with the stack's job IDs, even after a job was open.
-> `useLienDeskAffidavits` uses the same IDs for the print count and papers, rechecking holds and keeping the Board pick when the search changes.
+> `useLienDeskAffidavits` uses the same IDs for the print count and papers, rechecking holds and keeping the daily plan’s eligible jobs and Board pick when the search changes.
 > The stack carries the first due day and each job's balance once, and Date keeps its individual phone rows.
 > The leader's groups and Reminders are `groupLienNextUp`'s, unchanged.
 > Since v2.7899 (the owner's pick of 2026-11-18) the head over the bins' groups reads [`lienNextUpNowWords.ts`](../src/lib/jobs/lienNextUpNowWords.ts): `lienNextUpNowWords` sums the parts' `papers` into *27 papers* and the Later group's into *12 more under Later* (`data-lien-next-up-now-later`), and the tab's `lienNextUpCount` is left as it is, rows the viewer can move.

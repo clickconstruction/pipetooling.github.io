@@ -176,3 +176,18 @@ describe('LienDeskAffidavitList', () => {
     expect(onClearFind).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('two fictional filed jobs in the Filed pile', () => {
+  it.each([true, false])('shows service or completion without old filing prompts, mobile %s', isMobile => {
+    const entries = ['ZZ-A', 'ZZ-B'].map((jobId, i) => ({
+      jobId, pile: 'filed', severity: 'quiet', daysLeft: i ? -1 : 0, deadline: '2026-11-17', gates: [], item: null, openBalance: 450, lastMonth: '2026-07', isSub: true,
+    }))
+    const record = { kind: 'affidavit', filed_at: '2026-11-15', serve_due: '2026-11-20', voided_at: null }
+    const data = { ...emptyData, affidavits: { entries, counts: { filed: 2 } }, filingsByJob: { 'ZZ-A': [record], 'ZZ-B': [{ ...record, served_at: '2026-11-16' }] } } as unknown as LienDeskData
+    renderWithProviders(<Harness over={{ data }} list={{ isMobile }} />)
+    const text = document.querySelector('[data-lien-pile-rows="filed"]')?.textContent
+    expect(text).toMatch(/Filed.*Mail copies by.*Filed.*Copies mailed/)
+    expect(text).not.toMatch(/file today|file by|window closed/i)
+    expect(document.querySelector('[data-lien-affidavit-print-ready]')).toBeNull()
+  })
+})

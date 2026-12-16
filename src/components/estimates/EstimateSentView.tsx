@@ -1,4 +1,6 @@
 import type { ComponentProps, CSSProperties } from 'react'
+import { jobUrl } from '../../lib/jobHandoff/model'
+import { useAuth } from '../../hooks/useAuth'
 import { Link } from 'react-router-dom'
 import type { Tables } from '../../types/database'
 import type { EstimateSentActions } from '../../hooks/useEstimateSentActions'
@@ -115,6 +117,7 @@ export default function EstimateSentView({
   openCreateJobModal,
   actions,
 }: EstimateSentViewProps) {
+  const { role: viewerRole } = useAuth()
   const {
     recordingDecline,
     recordStaffDecline,
@@ -373,7 +376,7 @@ export default function EstimateSentView({
                     return (
                       <>
                         Linked job:{' '}
-                        <Link to={`/jobs?edit=${row.job_ledger_id}`}>{hcp ? `Job #${hcp}` : 'Open in Jobs'}</Link>
+                        <Link to={viewerRole === 'estimator' ? jobUrl(row.job_ledger_id) : `/jobs?edit=${row.job_ledger_id}`}>{hcp ? `Job #${hcp}` : 'Open in Jobs'}</Link>
                       </>
                     )
                   })()}

@@ -76,6 +76,7 @@ export const SUPERINTENDENT_PATHS = [
 
 function estimatorAllowedPaths(): string[] {
   return [
+    '/estimator-jobs',
     '/dashboard',
     '/my-statement',
     '/my-logbook',
@@ -136,6 +137,7 @@ export function isPathAllowedForRole(
   estimatorProspectsAccess: boolean,
 ): boolean {
   if (role == null) return false
+  if (matchesAllowedRoot(['/estimator-jobs'], pathname)) return role === 'estimator'
   // A printed machine label opens its check for every signed-in role. The machine read still uses that person's access.
   if (/^\/m\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/i.test(pathname)) return true
   if (role === 'dev' || role === 'master_technician' || isAssistantLike(role)) {

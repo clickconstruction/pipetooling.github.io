@@ -20,7 +20,9 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55502}"
 NAME="pgtest-delivery-arrivals"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_delivery_arrivals.sql supabase/migrations/*_delivery_land_order.sql supabase/migrations/*_delivery_order_pick.sql supabase/migrations/*_delivery_inventory_recovery.sql)"
+PRIVACY=$(ls supabase/migrations/*_delivery_inventory_privacy.sql)
+RECOVERY=$(ls supabase/migrations/*_delivery_inventory_recovery.sql)
+WRITES="$(ls supabase/migrations/*_delivery_arrivals.sql supabase/migrations/*_delivery_land_order.sql supabase/migrations/*_delivery_order_pick.sql "$RECOVERY" "$PRIVACY")"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -40,7 +42,8 @@ pgtest_migrate
 # A second run must change nothing: the table and its indexes are there, each policy is made again, and the fences
 # find nothing missing.
 cat $WRITES | psql_as postgres -f - >/dev/null 2>"$ERR" || { echo "FAILED re-applying $WRITES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
-out="$(psql_as postgres -f - < supabase/tests/delivery_arrivals/20_scenario.sql 2>&1 || true)"
+# Recreate real legacy rows and replay cleanup in the scenario's rollback-only transaction.
+out="$(psql_as postgres -v recovery_sql="$(cat "$RECOVERY")" -v privacy_sql="$(cat "$PRIVACY")" -f - < supabase/tests/delivery_arrivals/20_scenario.sql 2>&1 || true)"
 if ! grep -q "delivery_arrivals PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"
 echo "delivery-arrivals bed ok"

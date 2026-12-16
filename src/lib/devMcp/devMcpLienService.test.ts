@@ -209,9 +209,9 @@ describe('lienServiceDryRun', () => {
   })
 
   it('says when the copies went late, and when both copies carry one number', () => {
-    const dry = planned(shaped({ served_on: '2026-11-20', owner: { tracking: 'SAME' }, contractor: { tracking: 'SAME' } }), world({ filing: filingRow({ serve_due: '2026-11-18' }) }))
+    const dry = planned(shaped({ served_on: '2026-11-20', owner: { tracking: 'SAME' }, contractor: { tracking: 'DIFFERENT' } }), world({ filing: filingRow({ serve_due: '2026-11-18' }) }))
     expect(String((dry.reply as Record<string, unknown>).late)).toContain('went 2 days after')
-    expect(String((dry.reply as Record<string, unknown>).same_number)).toContain('Each envelope has its own')
+    expect(lienServiceDryRun(shaped({ owner: { tracking: 'SAME' }, contractor: { tracking: 'sa-me' } }), world(), TODAY)).toMatchObject({ ok: false })
   })
 
   it('a job contracted with the owner mails one copy', () => {

@@ -1,3 +1,4 @@
+import { reviewedOnly } from '../../lib/jobs/lienPaperReviewIo'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -61,7 +62,7 @@ export type LienDeskAffidavitsInput = {
   /** The desk re-reads after a write. */
   onChanged: () => void
   /** Matching To do jobs for the phone print, independent of By paper search and selection. */
-  phonePrint?: { jobIds: ReadonlySet<string>; boardPicked: boolean } | null
+  phonePrint?: { jobIds: ReadonlySet<string>; allowed: ReadonlySet<string> } | null
   /** The find box: whether words are typed, the words, and what a row offers the find. */
   finding: boolean
   findWords: ReadonlyArray<string>
@@ -108,7 +109,7 @@ export function useLienDeskAffidavits({ phonePrint, data, todayYmd, authUserId, 
   const affVisibleAll = LIEN_AFFIDAVIT_PILES.flatMap((p) => affEntries.filter((e) => e.pile === p.key && (affHeldOnly ? affHeldJobIds.has(e.jobId) : affPile == null || affPile === p.key)))
   const narrowPrint = phonePrint && (finding || affPrintPlanAll.ready.some(e => !phonePrint.jobIds.has(e.jobId))) ? phonePrint : null
   const affVisible = affVisibleAll.filter((e) => {
-    if (narrowPrint && e.pile === 'ready') return narrowPrint.jobIds.has(e.jobId)
+    if (phonePrint && e.pile === 'ready') return phonePrint.jobIds.has(e.jobId)
     return !finding || lienFindMatch(findFactsFor(e.jobId, e.gcCustomerId, [workMonthShort(e.lastMonth), e.pile]), findWords).ok
   })
   const affSelected = openNone ? null : (affVisible.find((e) => e.jobId === affSelectedJobId) ?? (!oneColumn ? affVisible[0] : undefined) ?? null)
@@ -174,7 +175,7 @@ export function useLienDeskAffidavits({ phonePrint, data, todayYmd, authUserId, 
   // A copy of each notice behind the records: off until someone ticks it, since a batch has many notices behind it.
   const [affNoticeCopies, setAffNoticeCopies] = useLienNoticeCopiesBatchChoice()
   // Clearing a search cannot restore papers outside a Board selection.
-  const hiddenReady = narrowPrint?.boardPicked ? 0 : affPrintPlanAll.ready.length - affPrintPlan.ready.length
+  const hiddenReady = affPrintPlanAll.ready.filter(e => !narrowPrint || narrowPrint.allowed.has(e.jobId)).length - affPrintPlan.ready.length
   const affPrintWords = lienAffidavitPrintWords(affPrintPlan, affPrintShown ? { hiddenReady } : null)
   // The bar's status line and its amber press (v2.7209).
   const affPrintStatus = lienAffidavitPrintBarStatus({ ready: affPrintPlan.ready.length, gated: affPrintPlan.gated.length })
@@ -232,9 +233,11 @@ export function useLienDeskAffidavits({ phonePrint, data, todayYmd, authUserId, 
   // The batch's print as the press prints it, built with no window: the one document and the copy each job files. Null
   // when the press is dead. The checklist's one print stacks it behind the notices (punch list #362, step 6), and hands
   // in `run`: the jobs whose paper it prints, whatever a find on By paper hides, and what its help sheet names as left out.
-  const readyAffidavitsRun = (run?: { jobIds: ReadonlySet<string>; leftOut: ReadonlyArray<LienHelpLeftOut> }) => {
+  const readyAffidavitsRun = async (run?: { jobIds: ReadonlySet<string>; leftOut: ReadonlyArray<LienHelpLeftOut> }) => {
     if (!data) return null
-    const papers = run ? affPapersAll.filter((p) => run.jobIds.has(p.jobId)) : affPrintPapers
+    const candidates = run ? affPapersAll.filter((p) => run.jobIds.has(p.jobId)) : affPrintPapers
+    const papers = await reviewedOnly(candidates, text => showToast(text, 'error'))
+    if (!papers.length) return null
     if (run ? papers.length === 0 : affPrintWords.dead) return null
     // The help sheet prints first (punch list #314): the blanks, when to stop, and a row for each paper. It is in no job's filed copy.
     const helpSheet = affHelpSheet
@@ -255,8 +258,8 @@ export function useLienDeskAffidavits({ phonePrint, data, todayYmd, authUserId, 
     const noticeCopies = affNoticeCopies ? lienAffidavitBatchNoticeCopies(papers, filingLetterheadFromIssuer(issuer), todayYmd) : ''
     return lienAffidavitPrintRun(papers, helpSheet, affNoticeRecord ? lienAffidavitBatchNoticeRecords(papers, demandDate(todayYmd), Boolean(noticeCopies)) : null, noticeCopies)
   }
-  const printReadyAffidavits = () => {
-    const run = readyAffidavitsRun()
+  const printReadyAffidavits = async () => {
+    const run = await readyAffidavitsRun()
     if (!run) return
     if (!openHtmlPrintWindow(run.html)) {
       showToast('Popup blocked — allow popups to print.', 'error')

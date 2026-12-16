@@ -234,19 +234,31 @@
     <meta name="twitter:image" content="https://clicktooling.com/og-card.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Sheets from another host never hold the page (FD-0095): a plain stylesheet link makes the browser draw
+         nothing and run no script, the app's own included, until that host answers, so one that took the request
+         and never answered left a phone white. media="print" loads the sheet behind the page, and its onload turns
+         the loaded sheet on for the screen. A sheet that never comes costs its font or its icons alone. The onload
+         writes to the sheet, never to this tag's own media: Safari asks for the sheet a second time when that
+         changes, and a second ask that stalls leaves the page white again. Held by outsideSheets.test.ts. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.sheet.media.mediaText='all'"
     />
     <link
       href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400&family=Playfair+Display:wght@400;600&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.sheet.media.mediaText='all'"
     />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
+      media="print"
+      onload="this.sheet.media.mediaText='all'"
     />
     <!-- iOS "Add to Home Screen" pre-fills from this title (no
          apple-mobile-web-app-title override) — keep it the app's public name. -->

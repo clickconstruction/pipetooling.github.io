@@ -9,7 +9,7 @@ import { isStampedPrintSnapshot } from './lienStampedCopy'
  * counted: that page is not the copy the envelope takes. Reads only. A read that fails answers with none, and the doors read *Print the copies to mail* as they would with
  * nothing printed.
  */
-export async function readLienCopyPrints(filingIds: ReadonlyArray<string>): Promise<string[]> {
+export async function readLienCopyPrints(filingIds: ReadonlyArray<string>, incomplete?: () => void): Promise<string[]> {
   const ids = [...new Set(filingIds.filter(Boolean))]
   if (ids.length === 0) return []
   const out = new Set<string>()
@@ -21,10 +21,12 @@ export async function readLienCopyPrints(filingIds: ReadonlyArray<string>): Prom
         .eq('kind', LIEN_SERVED_COPY_SENT_KIND)
         .eq('source_table', 'job_lien_filings')
         .in('source_id', ids.slice(i, i + 100))
+      if (error || (data?.length ?? 0) >= 1000) incomplete?.()
       if (error) return [...out]
       for (const r of (data ?? []) as Array<{ source_id: string | null; source_snapshot?: unknown }>) if (r.source_id && isStampedPrintSnapshot(r.source_snapshot)) out.add(r.source_id)
     }
   } catch {
+    incomplete?.()
     // Fail soft: the stage reads from the filing alone.
   }
   return [...out]

@@ -1,8 +1,8 @@
 ---
 name: "State roll finds: a home for what a search turns up"
 number: 454
-group: gated
-status: designed 2026-11-29 (run 11) · the card and the mock-up only · nothing is built on main and nothing is on prod
+group: ready
+status: designed 2026-11-29 (run 11) · the card and the mock-up only · nothing is built on main and nothing is on prod · 2026-12-16: the six calls answered, each at its pick
 summary: >
   A search of public, professional sources found an employer or a company's phone for about half the
   people it tried on the State roll. The app has nowhere to keep such a find with its source. This
@@ -10,15 +10,15 @@ summary: >
   is and how the person was matched. A find shows grey on the person's sheet until someone here
   checks it. A person can be marked do not contact. A dev-seat pair loads the search's files, and
   shows its counts before anything lands.
-next: >
-  The person's picks on the six calls below. Then the four PRs in order. The migration and the dev-seat pair each wait on HOLD for the push desk.
-ask: owner · decide · Take the six picks on the roll finds card, or change one?
+next: Bring PRs #10357 and #10360 level with main, then the train in order. The migration push and the `dev-mcp` deploy each wait on their own yes.
 size: L as a train of four (S · S · M · M)
-blocker: The six calls. Then one migration push and one dev-mcp deploy. Loading real finds waits on the person's own yes after the build.
+blocker: None to build. Then one migration push and one dev-mcp deploy, each on its own yes. Loading real finds waits on the person's own yes after the build.
 opinion: build — the search is running now, and its files have no home but a private folder on one Mac
 ---
 
 # State roll finds: a home for what a search turns up
+
+**Answered · 2026-12-16.** All six calls stand at their picks, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day. That word does not cover the migration push, the `dev-mcp` deploy or the loading of real finds.
 
 Mock-up: [`mockup.html`](./mockup.html). Every person, license number, company, phone, address and link on it is made up.
 

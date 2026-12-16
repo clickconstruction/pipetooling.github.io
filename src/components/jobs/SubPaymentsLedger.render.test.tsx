@@ -48,6 +48,15 @@ const lineIds = () => [...document.querySelectorAll('[data-ledger-line]')].map((
 const showAll = () => fireEvent.click(screen.getByRole('button', { name: 'All' }))
 
 describe('SubPaymentsLedger · at a desk', () => {
+  it('keeps a verified ledger visible when an unrelated action fails', async () => {
+    renderWithProviders(<SubPaymentsLedger {...props({ error: 'Could not update the note.' })} />)
+    await settle()
+    showAll()
+    expect(screen.getByText('Could not update the note.')).toBeTruthy()
+    expect(lineIds()).toHaveLength(4)
+    expect(screen.queryByRole('button', { name: 'Retry ledger' })).toBeNull()
+  })
+
   it('lists every payment and back-charge newest first, under its month with the month total', async () => {
     narrow.on = false
     renderWithProviders(<SubPaymentsLedger {...props()} />)

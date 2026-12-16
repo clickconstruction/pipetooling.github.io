@@ -2,7 +2,7 @@
 /**
  * v2.5720: Settings → Phone and texts → Reminders the app offers over a fake io and fake flows. The owner reads every
  * step the app can text under its flow, with its way and its morning line; a press writes the one setting through the
- * Flows tab's io and says what it did; a refused press says why and changes nothing; an assistant sees nothing; a flow
+ * Flows tab's io and says what it did; a refused press says why and changes nothing; other roles see nothing; a flow
  * with no such step says so; a failed read says why.
  */
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -13,6 +13,7 @@ import type { FlowKind } from '../../lib/flows/facts'
 import type { AppSends } from '../../lib/flows/nudgeDispatch'
 import { SEED_FLOWS } from '../../lib/flows/seed'
 import { REMINDERS_CARD_WORDS as W, type ReminderFlows } from '../../lib/messages/remindersCard'
+import { phoneTall } from '../../lib/phonePressFloor'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { RemindersSettingsCard } from './RemindersSettingsCard'
 
@@ -64,6 +65,19 @@ describe('RemindersSettingsCard (v2.5720)', () => {
     expect(within(card()!).getByRole('link', { name: W.flowsDoor }).getAttribute('href')).toBe('/settings?tab=settings-flows')
   })
 
+  it('gives each reminder mode the phone minimum in both dimensions and lets the group wrap', async () => {
+    renderWithProviders(<RemindersSettingsCard role="dev" io={fakeIo()} loadFlows={flows()} />)
+    const controls = await screen.findAllByRole('radiogroup')
+    for (const control of controls) {
+      expect(control.style.flexWrap).toBe('wrap')
+      for (const name of ['Off', 'Offers', 'Sends']) {
+        const button = within(control).getByRole('radio', { name })
+        expect(button.style.minWidth).toBe(phoneTall(0))
+        expect(button.style.minHeight).toBe(phoneTall(0))
+      }
+    }
+  })
+
   it('writes a press through the Flows tab’s io, says what it did, and reads the new way back', async () => {
     const io = fakeIo()
     renderWithProviders(<RemindersSettingsCard role="dev" io={io} loadFlows={flows()} />)
@@ -93,10 +107,10 @@ describe('RemindersSettingsCard (v2.5720)', () => {
     expect(checked('Residential customer, Approved: The app and this reminder')).toEqual(['Off'])
   })
 
-  it('shows an assistant nothing, and makes no read for them', async () => {
+  it.each(['assistant', 'controller', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent'] as const)('shows %s no card and makes no reads', async (role) => {
     const io = fakeIo()
     const load = flows()
-    renderWithProviders(<RemindersSettingsCard role="assistant" io={io} loadFlows={load} />)
+    renderWithProviders(<RemindersSettingsCard role={role} io={io} loadFlows={load} />)
     expect(card()).toBeNull()
     expect(io.load).not.toHaveBeenCalled()
     expect(load).not.toHaveBeenCalled()

@@ -106,7 +106,7 @@ describe('LienDeskNextUp', () => {
 
   it('nothing to do reads calm and points at the Calendar; a phone row’s press fills its one column and is a fingertip tall', () => {
     const view = render(<LienDeskNextUp rows={[]} loading={false} isMobile={false} onAct={() => {}} />)
-    expect((document.querySelector('[data-lien-next-up="empty"]') as HTMLElement).textContent).toContain('Nothing needs you right now.')
+    expect((document.querySelector('[data-lien-next-up="empty"]') as HTMLElement).textContent).toContain('Nothing matches this list.')
     view.unmount()
     render(<LienDeskNextUp rows={[row({})]} loading={false} isMobile onAct={() => {}} />)
     const press = screen.getByRole('button', { name: 'Open the notice' }) as HTMLButtonElement

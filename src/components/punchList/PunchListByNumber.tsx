@@ -70,6 +70,10 @@ export function PunchListByNumber({
   const group = groupOnly !== null && groups.some((g) => g.group === groupOnly) ? groupOnly : null
   const shown = group === null ? passing : passing.filter((i) => i.group === group)
 
+  // Keep partial matches in place. Only offer a shortcut to a row the current filters show.
+  const numberQuery = query.trim().replace(/^#/, '')
+  const exact = shown.find((item) => hasNumber(item) && String(item.number) === numberQuery)
+
   const toggle = (slug: string) =>
     setOpened((prior) => {
       const next = new Set(prior)
@@ -94,6 +98,7 @@ export function PunchListByNumber({
         }
         /* The person's "working on it" box, 44 px square for a thumb; it rides up into the row's padding so the row is no taller. */
         .punch-n-tick { grid-area: tick; align-self: center; display: flex; margin: -0.45rem 0; min-height: 44px; }
+        .punch-n-row:focus-visible { outline: 2px solid var(--text-link); outline-offset: -2px; }
         .punch-n-num { grid-area: num; }
         .punch-n-name { grid-area: name; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
         .punch-n-meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; justify-content: flex-end; max-width: 30rem; }
@@ -113,6 +118,21 @@ export function PunchListByNumber({
         <span data-testid="punch-number-shown" style={{ ...mono, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           {shownLine(shown.length, items.length)}
         </span>
+        {exact && (
+          <a
+            href={`#${rowAnchor(exact)}`}
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              // A second jump to the same hash still needs to move focus and bring the row back.
+              const row = document.getElementById(rowAnchor(exact))
+              row?.focus({ preventScroll: true })
+              row?.scrollIntoView?.({ block: 'start' })
+            }}
+            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontWeight: 600, color: 'var(--text-link)' }}
+          >
+            Jump to {numberLabel(exact)}
+          </a>
+        )}
         <button type="button" onClick={onFlip} title={orderTitle(order)} data-testid="punch-number-order" style={{ ...pill(false), marginLeft: 'auto' }}>
           {ORDER_LABEL[order]}
         </button>
@@ -193,6 +213,7 @@ function NumberRow({
   return (
     <li
       id={anchor}
+      tabIndex={-1}
       data-testid="punch-number-row"
       data-slug={item.slug}
       data-number={hasNumber(item) ? item.number : ''}

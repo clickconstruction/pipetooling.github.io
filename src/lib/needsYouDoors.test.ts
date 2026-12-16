@@ -54,6 +54,7 @@ describe('needsYouDoor · one table for both hosts (punch list #146)', () => {
     expect(needsYouDoor({ key: 'legal-review' }, { ...base, legalReviewKey: 'c:abc' }, 'dashboard')).toEqual({ kind: 'href', href: '/legal-desk?account=c%3Aabc' })
     expect(needsYouDoor({ key: 'legal-review' }, base, 'dashboard')).toEqual({ kind: 'href', href: '/legal-desk' })
     expect(needsYouDoor({ key: 'legal-firm-activity' }, { ...base, legalFirmActivityKey: 'c:abc' }, 'quickfill')).toEqual({ kind: 'href', href: '/legal-desk?account=c%3Aabc&tab=firm' })
+    expect(needsYouDoor({ key: 'legal-actions' }, base, 'dashboard')).toEqual({ kind: 'href', href: '/legal-desk?view=actions' })
     expect(needsYouDoor({ key: 'legal-firm-activity' }, base, 'dashboard')).toEqual({ kind: 'href', href: '/legal-desk?tab=firm' })
   })
 
