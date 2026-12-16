@@ -154,6 +154,17 @@ Multi-GC sends are recorded in **`bid_gc_recipients`** (v2.1994, Edit Bid "Also 
 
 ## Bid Board Tab
 
+### Button history
+
+**Bid Board → Button history** reads the latest 500 recorded presses for a chosen bid or for page actions without a bid.
+The reader groups by account and visit and orders each visit by its sequence number, even if inserts finish in reverse.
+People numbers are local to this result. Times use the browser clock displayed in Central time.
+The recorded sent date comes from the bid. Check the saved changes or send records for outcomes.
+
+- **Collection.** React click capture in `Bids.tsx` covers the page and its React portals. A row or picker supplies `data-click-bid` ahead of the open bid. A new form has no bid yet. A fresh page mount or account starts a visit on its first recorded press. Training and View as are excluded.
+- **Control names.** `scripts/bidButtonTags.ts` tags native buttons, links, summaries, checkbox and radio controls and button roles in Bids JSX at build time. Add `data-bid-action="Area/action"` for a specific meaning or a fixed set of variants in a loop. A repeated row can share a control name. Never include live content. Shared components outside Bids need explicit tags. Typing, drag gestures and keyboard shortcuts without a click are outside this record.
+- **Storage.** The existing `ui_nav_clicks` row stores the account and role. Control `bid_button` groups by `tab/source/action` in Usage. The dev-only raw row holds a synthetic `from_path` with bid UUID or dash, visit UUID, step number and client milliseconds. A step gap can be another bid or a lost event. No retries or offline queue. The viewer excludes its own controls.
+
 ### Purpose
 **Automatic Astra pickup** (v2.9752) is a dev switch on the Bid Board. On each idle check the worker can claim one ready plumbing bid, including an unassigned bid, after manual work. The estimator visibility slider controls access to questions and counts. Choose later and Show me at the end withhold the result until sending or an allowed change to Bid beside me. A changed plan or fixture book starts a fresh automatic count. See [the pickup migration](migrations/20261214174501_astra_auto_pickup.md).
 

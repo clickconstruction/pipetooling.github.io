@@ -68,7 +68,7 @@ export function BidsLensBar({
               {lens.leadIn ? (
                 <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', padding: '0 0.35rem 0 0.6rem', borderLeft: '1px solid var(--border)' }}>{lens.leadIn}</span>
               ) : null}
-              <button type="button" onClick={() => onSelect(lens.key)} title={lens.title} data-testid={lens.testId} style={pillStyle(active)}>
+              <button type="button" data-bid-action={`Lens/${lens.key}`} onClick={() => onSelect(lens.key)} title={lens.title} data-testid={lens.testId} style={pillStyle(active)}>
                 {lens.label}
                 {lens.badge ? (
                   <>

@@ -229,13 +229,13 @@ export function BidPickerStandardList({
                   const sentHere = !marked && !newestForMe ? fromMe.get(bid.id) : undefined
                   const label = `${(bid.bid_number ?? '').trim()} ${bidDisplayName(bid)}`.trim() || 'this bid'
                   return (
-                    <div key={bid.id} className="bid-mark-rowwrap" data-marked={marked || newestForMe ? 'true' : undefined} data-finished={finished && !newestForMe ? 'true' : undefined}>
+                    <div key={bid.id} data-click-bid={bid.id} className="bid-mark-rowwrap" data-marked={marked || newestForMe ? 'true' : undefined} data-finished={finished && !newestForMe ? 'true' : undefined}>
                       <BidMarkDot bidId={bid.id} bidLabel={label} />
                       <button
                         type="button"
                         className="bid-mark-row-main"
                         {...bidMarkHoldHandlers(`picker:${bid.id}`, () => toggleMark(bid.id))}
-                        onClick={() => onSelectBid(bid)}
+                        data-bid-action="Picker/select-bid" onClick={() => onSelectBid(bid)}
                         onKeyDown={(e) => {
                           if (e.key === 'h' || e.key === 'H') {
                             e.preventDefault()

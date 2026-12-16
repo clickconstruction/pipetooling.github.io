@@ -292,23 +292,26 @@ export function BidTeamBoard(p: Props) {
         : t.outgoing && !flow.loading
           ? `${flow.doneCount} of ${flow.trackedCount} done`
           : ''
-    const act = () => {
-      if (t.partial) p.letter(b)
-      else if (t.decide || t.group === 'pass') edit()
-      else if (stage === 'pending') p.call(b)
-      else if (t.outgoing && t.assign) p.edit(b)
-      else if (t.outgoing && !flow.loading && t.needsPrice) p.price(b)
-      else if (flow.next?.door && !flow.loading) p.step(b, flow.next)
-      else p.expand(b.id)
+    // Keep the analytics key beside the action. Labels can contain a customer's name.
+    function nextPress(): [string, () => void] {
+      if (t.partial) return ['letter', () => p.letter(b)]
+      if (t.decide || t.group === 'pass') return ['decision', edit]
+      if (stage === 'pending') return ['call', () => p.call(b)]
+      if (t.outgoing && t.assign) return ['assign', () => p.edit(b)]
+      if (t.outgoing && !flow.loading && t.needsPrice) return ['price', () => p.price(b)]
+      const step = flow.next
+      if (step?.door && !flow.loading) return [step.key, () => p.step(b, step)]
+      return ['details', () => p.expand(b.id)]
     }
+    const [nextKey, act] = nextPress()
     return (
-      <article key={b.id} aria-label={b.project_name || b.id}>
+      <article data-click-bid={b.id} key={b.id} aria-label={b.project_name || b.id}>
         <div className="bt-grid">
           <div className="bt-tools">{p.shortcuts(b)}</div>
           <div className="bt-project">
             <div className="bt-title">
               {p.mark(b)}
-              <button className="bt-name" type="button" aria-expanded={open} onClick={() => p.expand(b.id)}>
+              <button className="bt-name" type="button" aria-expanded={open} data-bid-action="Team/toggle-details" onClick={() => p.expand(b.id)}>
                 {open ? '▾' : '▸'} {b.project_name || 'Unnamed project'}
               </button>
             </div>
@@ -316,7 +319,7 @@ export function BidTeamBoard(p: Props) {
           </div>
           <div className="bt-terms">
             <div className="bt-amount">
-              <button type="button" className="bt-name" onClick={() => p.edit(b, { focus: 'bidValue' })}>
+              <button type="button" className="bt-name" data-bid-action="Team/edit-value" onClick={() => p.edit(b, { focus: 'bidValue' })}>
                 {value == null ? 'Unpriced' : <Amount value={value} />}
               </button>
               <small>
@@ -337,7 +340,7 @@ export function BidTeamBoard(p: Props) {
             )}
           </div>
           <div className="bt-people">
-            <button className={est.id ? 'bt-name' : 'bt-late'} type="button" onClick={() => p.edit(b)}>
+            <button className={est.id ? 'bt-name' : 'bt-late'} type="button" data-bid-action="Team/edit-bid" onClick={() => p.edit(b)}>
               {est.id ? <>Est. {tag(est)}</> : 'No estimator'}
             </button>
             <small>Acct. {tag(am)}</small>
@@ -356,7 +359,7 @@ export function BidTeamBoard(p: Props) {
               </button>
             )}
             <div className="bt-next">
-              <button type="button" onClick={act}>
+              <button type="button" data-bid-action={`Team/next-${nextKey}`} onClick={act}>
                 {t.action}
               </button>
               {hint && <small>{hint}</small>}
@@ -406,7 +409,7 @@ export function BidTeamBoard(p: Props) {
     <div className="bt-board">
       <div className="bt-line bt-tabs">
         {tabs.map((name) => (
-          <button type="button" key={name} aria-pressed={view === name} onClick={() => setTab(name)}>
+          <button type="button" key={name} aria-pressed={view === name} data-bid-action={`Team/${name.toLowerCase().replace(/[ /]/g, '-')}`} onClick={() => setTab(name)}>
             {name} <b>{lists[name].length}</b>
           </button>
         ))}

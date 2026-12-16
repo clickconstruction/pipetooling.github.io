@@ -4038,6 +4038,7 @@ The author's name is not part of the wording: a **copy** is signed by whoever pr
 ### Bid / Bid Board
 The main bid management system.
 Bid Board is the first tab showing all bids in a list.
+**Button history** lets a developer read the [presses on a bid in visit order](BIDS_SYSTEM.md#button-history).
 **Team board** is the default Bid Board view for active estimating when both views are available.
 **Robot pipeline** shows current work, queue positions and completion times from a bid’s robot sentence.
 **Worklist** collects outgoing bids.

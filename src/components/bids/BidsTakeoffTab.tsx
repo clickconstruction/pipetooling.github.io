@@ -1457,7 +1457,7 @@ export function BidsTakeoffTab({
                                       <span
                                         role="button"
                                         tabIndex={0}
-                                        onClick={() => addTakeoffRoughPartLine(row.id)}
+                                        data-bid-action="Takeoffs/add-part" onClick={() => addTakeoffRoughPartLine(row.id)}
                                         onKeyDown={(e) => {
                                           if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault()
@@ -1580,7 +1580,7 @@ export function BidsTakeoffTab({
                                       <span
                                         role="button"
                                         tabIndex={0}
-                                        onClick={() => addTakeoffRoughPartLine(row.id)}
+                                        data-bid-action="Takeoffs/add-part" onClick={() => addTakeoffRoughPartLine(row.id)}
                                         onKeyDown={(e) => {
                                           if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault()
@@ -1713,7 +1713,7 @@ export function BidsTakeoffTab({
                 <button
                   ref={takeoffRemoveConfirmDeleteRef}
                   type="button"
-                  onClick={() => confirmTakeoffRemove()}
+                  data-bid-action="Takeoffs/confirm-remove" onClick={() => confirmTakeoffRemove()}
                   style={{
                     padding: '0.4rem 0.85rem',
                     background: '#b91c1c',
@@ -1833,7 +1833,7 @@ export function BidsTakeoffTab({
                   <TakeoffViewPills view={takeoffView} onChange={switchTakeoffView} />
                   <button
                     type="button"
-                    onClick={() => void printTakeoffBreakdown()}
+                    data-bid-action="Takeoffs/print-breakdown" onClick={() => void printTakeoffBreakdown()}
                     disabled={takeoffPrinting}
                     style={{ padding: '0.5rem 1rem', background: takeoffPrinting ? DEAD_PRESS_FILL : '#2563eb', color: takeoffPrinting ? DEAD_PRESS_TEXT : 'white', border: 'none', borderRadius: 4, cursor: takeoffPrinting ? 'wait' : 'pointer' }}
                   >

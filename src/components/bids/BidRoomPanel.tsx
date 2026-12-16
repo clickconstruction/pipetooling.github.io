@@ -376,7 +376,7 @@ export function BidRoomPanel(props: BidRoomPanelProps) {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void (actions.primary?.id === 'get_link' ? getLink() : publish())}
+                data-bid-action={actions.primary?.id === 'get_link' ? 'Room/get-link' : 'Room/publish'} onClick={() => void (actions.primary?.id === 'get_link' ? getLink() : publish())}
                 style={btn('blue')}
                 title={actions.primary.title}
               >
@@ -423,7 +423,7 @@ export function BidRoomPanel(props: BidRoomPanelProps) {
                 aria-label="GC contact email"
                 style={{ font: 'inherit', fontSize: '0.78rem', padding: '0.3rem 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 5, background: 'var(--surface)', color: 'var(--text-strong)', width: '15rem' }}
               />
-              <button type="button" disabled={busy || !actions.send.enabled} onClick={() => void send()} style={{ ...btn('ghost'), opacity: actions.send.enabled ? 1 : 0.6, cursor: actions.send.enabled ? 'pointer' : 'not-allowed' }} title={actions.send.title}>
+              <button type="button" disabled={busy || !actions.send.enabled} data-bid-action="Room/send" onClick={() => void send()} style={{ ...btn('ghost'), opacity: actions.send.enabled ? 1 : 0.6, cursor: actions.send.enabled ? 'pointer' : 'not-allowed' }} title={actions.send.title}>
                 {actions.send.label}
               </button>
             </div>

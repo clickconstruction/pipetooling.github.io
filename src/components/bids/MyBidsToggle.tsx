@@ -13,6 +13,7 @@ export function BidPickerCheckToggle({ active, onChange, label, title, compact =
     <button
       type="button"
       role="switch"
+      data-bid-action={label === 'Hide robots' ? 'Picker/hide-robots' : 'Picker/only-my-bids'}
       aria-checked={active}
       onClick={() => onChange(!active)}
       title={title}

@@ -2922,7 +2922,7 @@ export function BidsPricingTab({
                               </span>
                               <button
                                 type="button"
-                                onClick={() => void applyWorkbenchPreview()}
+                                data-bid-action="Pricing/apply-preview" onClick={() => void applyWorkbenchPreview()}
                                 disabled={wbApplying || previewCount === 0}
                                 style={{ flex: '1 1 auto', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, padding: '0.3rem 0.85rem', border: 'none', borderLeft: '1px solid var(--border-strong)', background: '#2563eb', color: '#fff', cursor: wbApplying ? 'wait' : previewCount === 0 ? 'not-allowed' : 'pointer', opacity: previewCount === 0 ? 0.55 : 1 }}
                               >
@@ -2930,7 +2930,7 @@ export function BidsPricingTab({
                               </button>
                               <button
                                 type="button"
-                                onClick={discardWorkbenchPreview}
+                                data-bid-action="Pricing/discard-preview" onClick={discardWorkbenchPreview}
                                 disabled={wbApplying}
                                 title={backToTitle(saved.effRevenue)}
                                 style={{ flex: '1 1 auto', font: 'inherit', fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums', padding: '0.3rem 0.7rem', border: 'none', borderLeft: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer' }}
@@ -3284,7 +3284,7 @@ export function BidsPricingTab({
                                   {/* Solve belongs to "or total" (v2.2388, Wendi) — inside the unit it sits tight
                                       to the field and the whole "or total $___ Solve ▾" wraps as one piece. */}
                                   <span ref={solveMenuRef} style={{ position: 'relative', display: 'inline-flex', flex: '0 0 auto' }}>
-                                  <button type="button" onClick={solveToTarget} style={{ font: 'inherit', fontSize: '0.8rem', fontWeight: 600, padding: '0.35rem 0.8rem', borderRadius: '6px 0 0 6px', border: '1px solid #2563eb', background: '#2563eb', color: '#fff', cursor: 'pointer' }}>
+                                  <button type="button" data-bid-action="Pricing/solve-to-target" onClick={solveToTarget} style={{ font: 'inherit', fontSize: '0.8rem', fontWeight: 600, padding: '0.35rem 0.8rem', borderRadius: '6px 0 0 6px', border: '1px solid #2563eb', background: '#2563eb', color: '#fff', cursor: 'pointer' }}>
                                     Solve
                                   </button>
                                   <button
@@ -3303,7 +3303,7 @@ export function BidsPricingTab({
                                       <button
                                         type="button"
                                         role="menuitem"
-                                        onClick={() => { setSolveMenuOpen(false); runWorkbenchSolve({ onlyUnpriced: true, marginPct: marginShown }) }}
+                                        data-bid-action="Pricing/solve-unpriced" onClick={() => { setSolveMenuOpen(false); runWorkbenchSolve({ onlyUnpriced: true, marginPct: marginShown }) }}
                                         style={{ display: 'block', width: '100%', padding: '0.45rem 0.55rem', border: 'none', background: 'none', borderRadius: 6, font: 'inherit', textAlign: 'left', cursor: 'pointer', color: 'var(--text-strong)' }}
                                         onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-subtle)' }}
                                         onMouseLeave={(e) => { e.currentTarget.style.background = 'none' }}

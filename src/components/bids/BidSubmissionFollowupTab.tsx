@@ -1653,7 +1653,7 @@ export function BidSubmissionFollowupTab({
                   <tr
                     key={bid.id}
                     id={`submission-row-${bid.id}`}
-                    onClick={() => onSelectBid(bid)}
+                    data-click-bid={bid.id} data-bid-action="Followup/select-bid" onClick={() => onSelectBid(bid)}
                     style={{
                       borderBottom: '1px solid var(--border)',
                       cursor: 'pointer',
@@ -1767,7 +1767,7 @@ export function BidSubmissionFollowupTab({
                   <tr
                     key={rowKey}
                     id={gc.siblings.length === 0 || gc.gcKey === (bid.customer_id ?? bid.gc_builder_id ?? '') ? `submission-row-${bid.id}` : undefined}
-                    onClick={() => onSelectBid(bid)}
+                    data-click-bid={bid.id} data-bid-action="Followup/select-bid" onClick={() => onSelectBid(bid)}
                     style={{
                       borderBottom: '1px solid var(--border)',
                       cursor: 'pointer',
@@ -1898,7 +1898,7 @@ export function BidSubmissionFollowupTab({
                   <tr
                     key={rowKey}
                     id={gc.siblings.length === 0 || gc.gcKey === (bid.customer_id ?? bid.gc_builder_id ?? '') ? `submission-row-${bid.id}` : undefined}
-                    onClick={() => onSelectBid(bid)}
+                    data-click-bid={bid.id} data-bid-action="Followup/select-bid" onClick={() => onSelectBid(bid)}
                     style={{
                       borderBottom: '1px solid var(--border)',
                       cursor: 'pointer',
@@ -2027,7 +2027,7 @@ export function BidSubmissionFollowupTab({
                   <tr
                     key={rowKey}
                     id={gc.siblings.length === 0 || gc.gcKey === (bid.customer_id ?? bid.gc_builder_id ?? '') ? `submission-row-${bid.id}` : undefined}
-                    onClick={() => onSelectBid(bid)}
+                    data-click-bid={bid.id} data-bid-action="Followup/select-bid" onClick={() => onSelectBid(bid)}
                     style={{
                       borderBottom: '1px solid var(--border)',
                       cursor: 'pointer',
@@ -2123,7 +2123,7 @@ export function BidSubmissionFollowupTab({
                 <tr
                   key={rowKey}
                   id={gc.siblings.length === 0 || gc.gcKey === (bid.customer_id ?? bid.gc_builder_id ?? '') ? `submission-row-${bid.id}` : undefined}
-                  onClick={() => onSelectBid(bid)}
+                  data-click-bid={bid.id} data-bid-action="Followup/select-bid" onClick={() => onSelectBid(bid)}
                   style={{
                     borderBottom: '1px solid var(--border)',
                     cursor: 'pointer',

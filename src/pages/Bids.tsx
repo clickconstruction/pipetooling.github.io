@@ -15,6 +15,8 @@ import { supabase } from '../lib/supabase'
 import { upsertBidNotesReadWatermark } from '../lib/userBidNotesReadState'
 import { withScopeLabel } from '../lib/bids/bidSentCounts'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
+import { useBidClicks } from '../hooks/useBidClicks'
+import { BidButtonHistory } from '../components/bids/BidButtonHistory'
 import { useAuth } from '../hooks/useAuth'
 import { isAssistantLike } from '../lib/subcontractorLikeRole'
 import { useWorkingBoardInboxCount } from '../hooks/useWorkingBoardInboxCount'
@@ -82,7 +84,7 @@ import { RobotCheckedInLine } from '../components/bids/RobotCheckedInLine'
 import { BidPlansButton, BidPlansPanel } from '../components/bids/BidPlansPanel'
 
 /** The lenses under the one 🤖 Robots tab (v2.2527); `robot-shadows` is a redirect alias, `robot-queue` / `robot-console` are dev-only. */
-import { bidOpenOnBidsPage, setBidWindowInFront } from '../lib/bids/bidInFront'
+import { BID_WORK_TABS, bidOpenOnBidsPage, setBidWindowInFront } from '../lib/bids/bidInFront'
 import { bidsClosedWords, bidsTabOpenFor, canOpenBids, isFollowupLens, isRobotLens, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { followupLensCaption, followupLenses, followupNeedsReasonChipShows, robotLensBarShows, robotLensCaption, robotLenses } from '../lib/bids/bidsLenses'
@@ -148,7 +150,7 @@ type GcBuilder = Database['public']['Tables']['bids_gc_builders']['Row']
 type Customer = Database['public']['Tables']['customers']['Row']
 
 export default function Bids() {
-  const { user: authUser, profileName, role: authRole } = useAuth()
+  const { user: authUser, profileName, role: authRole, readOnly } = useAuth()
   // Bid marks (v2.4287): the person's own marks, loaded once per sign-in for every bid surface.
   useEffect(() => {
     if (authUser?.id) void loadBidMarks(authUser.id)
@@ -1788,7 +1790,7 @@ export default function Bids() {
     newBidPress && (wideBidsHeader || !headerHasNewBid) ? (
       <button
         type="button"
-        onClick={openNewBid}
+        data-click-bid="" data-bid-action="Board/new-bid" onClick={openNewBid}
         style={{
           padding: '0.5rem 1rem',
           background: '#2563eb',
@@ -1803,6 +1805,17 @@ export default function Bids() {
       </button>
     ) : null
 
+
+  // A picker with no selection must not inherit a bid still open on a different tab.
+  const clickBidId = bidFormOpen ? bidWindowBidId
+    : BID_WORK_TABS.some(tab => tab === activeTab) ? bidPageFrontId
+    : activeTab === 'submittals' || activeTab === 'cover-letter' ? selectedBidForPricing?.id
+    : plansBid?.id
+  const captureBidClick = useBidClicks(
+    readOnly || twinUserIds.has(authUser?.id ?? '') ? undefined : authUser?.id,
+    myRole,
+    { tab: activeTab, bidId: clickBidId },
+  )
 
   if (loading) {
     return (
@@ -1847,7 +1860,7 @@ export default function Bids() {
           }
         }
       `}</style>
-      <div className="pageWrap" style={{ maxWidth: '1400px', margin: '0 auto' }}>
+      <div className="pageWrap" onClickCapture={captureBidClick} style={{ maxWidth: '1400px', margin: '0 auto' }}>
         {error && (
           <div style={{ padding: '0.75rem', background: 'var(--bg-red-100)', color: 'var(--text-red-800)', borderRadius: 4, marginBottom: '1rem' }}>
             {error}
@@ -2025,6 +2038,7 @@ export default function Bids() {
         </BidsLensBar>
       )}
       {/* v2.4256: the group's header — the program in six numbers on every lens, each tile a door (was the Robot Board's alone). */}
+      {activeTab === 'bid-board' && myRole === 'dev' && <BidButtonHistory bids={peopleBids} />}
       {activeTab === 'bid-board' && astra?.summary}
       {activeTab === 'robot-board' && astra?.board}
       {activeTab === 'robot-console' && myRole === 'dev' && astra?.console}
