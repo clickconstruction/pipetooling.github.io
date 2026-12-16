@@ -25,6 +25,10 @@ The chart has eight bands. A band is a dark bar with its steps under it.
 
 A band's bar shows two totals. The first is what waits on robots in that band. The second is what waits on people.
 
+The five Bridge bands show dollars a week, even when you hide their steps. Market shows what the requests are worth at past win rates. Sales shows work sold. Build shows work done. Bill shows bills sent. Collect shows payments received.
+
+**Weekly pace unavailable** means the Bridge has no pace for that step yet. The Console leaves the amount out.
+
 ## A step's two sides
 
 :::example One step of the Prospects band
@@ -110,7 +114,7 @@ Three tiles sit above the chart.
 
 Each of the two tiles says how long its oldest has waited. Some lines do not say how long. When one of those has something waiting, the tile reads *Of the lines that say how long, the oldest has waited 12 days*. An older wait can stand on a line that does not say.
 
-- **Where it is stuck** will name the Bridge's narrowest step. For now it opens [the Bridge](/bridge), which names it.
+- **Where it is stuck** names the narrowest step and shows its weekly pace. Its band reads **The narrowest step** in white on red. Press [Open the Bridge](/bridge) to see the same step there.
 
 ## The other console
 

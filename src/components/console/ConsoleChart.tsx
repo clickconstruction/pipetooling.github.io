@@ -192,6 +192,7 @@ function Band({ band, folded, phone, onToggle }: { band: ConsoleBandView; folded
     <button type="button" style={bandStyle(band, phone)} aria-expanded={!folded} onClick={() => onToggle(band.key)} data-testid={`console-band-${band.key}`} data-lit={band.lit ? 'true' : undefined}>
       <b style={{ fontSize: '0.8125rem', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{band.name}</b>
       <span style={{ opacity: 0.85 }}>{band.say}</span>
+      {band.weekly ? <strong>{band.weekly}</strong> : null}
       <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ ...chip, background: 'var(--bg-violet-100)', color: 'var(--text-violet-800)' }} data-testid={`console-band-${band.key}-robots`}>
           {band.totalWords.robots}

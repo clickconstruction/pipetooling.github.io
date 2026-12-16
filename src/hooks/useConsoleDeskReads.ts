@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { StageFlow } from '../lib/bridge/stageFlow'
 import { buildPctPrompt } from '../lib/bridge/pctPrompt'
 import type { BillDeskRead, BuildDeskRead, CollectDeskRead, DesksInput, SalesDeskRead } from '../lib/console/consoleDesks'
 import type { OnceRead } from '../lib/console/onceRead'
@@ -31,7 +32,7 @@ function partRead<T>(value: T | null, ...errors: Array<string | null>): OnceRead
  * Bill desks each read their own rows the first time their band is open and not before. The Market desk is not
  * read. Nothing runs on a timer. A read that fails says so on its lines, and `retry` reads the books again.
  */
-export function useConsoleDeskReads(input: { enabled: boolean; role: UserRole | null; userId: string | null; salesOpen: boolean; buildOpen: boolean; billOpen: boolean }): { input: DesksInput; failure: OfflineRecoveryLastError | null; retry: () => void } {
+export function useConsoleDeskReads(input: { enabled: boolean; role: UserRole | null; userId: string | null; salesOpen: boolean; buildOpen: boolean; billOpen: boolean }): { input: DesksInput; flow: OnceRead<StageFlow>; failure: OfflineRecoveryLastError | null; retry: () => void } {
   const { enabled } = input
   const [refreshKey, setRefreshKey] = useState(0)
   const salesOpen = useOpened(input.salesOpen)
@@ -54,11 +55,13 @@ export function useConsoleDeskReads(input: { enabled: boolean; role: UserRole | 
     [r.collectDesk, todayYmd, r.error, r.fin.error],
   )
 
+  // Use the same snapshot as the desks. A retry must not keep a stale red band while the books reload.
+  const flow = useMemo(() => partRead(r.loading ? null : r.stageFlow, r.error), [r.loading, r.stageFlow, r.error])
   const desks = useMemo<DesksInput>(() => ({ sales, build, noPercent, bill, collect }), [sales, build, noPercent, bill, collect])
   const firstError = r.error ?? r.fin.error ?? r.demandError ?? r.salesError ?? r.buildError ?? r.weeksError ?? r.buildReadError ?? r.billError ?? r.billReadsError
   const failure = useMemo(() => (enabled && firstError ? recoveryFailureFromError(new Error(firstError), FAILED) : null), [enabled, firstError])
   const retry = useCallback(() => {
     if (firstError) setRefreshKey((k) => k + 1)
   }, [firstError])
-  return { input: desks, failure, retry }
+  return { input: desks, flow, failure, retry }
 }

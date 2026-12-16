@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { buildStageFlow, type StageFlow, type StageFlowInput } from '../bridge/stageFlow'
+import { buildFlowStrip } from '../bridge/flowStrip'
+import { todayPace } from '../bridge/dial'
 import type { OverviewCounts, OverviewDoors } from '../prospects/funnelOverview'
 import { plainSentence } from '../valuesInPlace'
 import { CONSOLE_CHAIN, CONSOLE_READERS, SIDE_ROADS_JOIN } from './consoleChain'
@@ -135,12 +138,56 @@ describe('the page as it is drawn', () => {
     expect(people(early, 'prospects.identify')).toMatchObject({ kind: 'unread', words: 'Reading…' })
     expect(early.tiles.unread).toBe(7)
   })
+})
 
-  it('lights the band the Bridge calls the narrowest, once the page reads it', () => {
-    expect(view.bands.some((b) => b.lit)).toBe(false)
-    const lit = consoleView({ reads: sides.reads, wired: WIRED, linkStage: 'sales' })
-    expect(lit.bands.filter((b) => b.lit).map((b) => b.key)).toEqual(['sales'])
-    expect(lit.bands.find((b) => b.key === 'sales')!.say).toBe('Leads. The narrowest step.')
+describe('the weekly pace on the Console', () => {
+  const pile = { pileUsd: 45_000, pileCount: 4, inPerWeekUsd: 23_000, outPerWeekUsd: 11_000 }
+  const offers = { sentUsd: 100_000, wonUsd: 50_000, lostUsd: 20_000 }
+  const input: StageFlowInput = {
+    market: { bidsInvited: 5, bidsInvitedUsd: 250_000, estimatesRequested: 0, estimatesRequestedUsd: 0, weeks: 5,
+      worth: { perWeekUsd: 22_340, bidsPerWeekUsd: 22_340, estimatesPerWeekUsd: 0 } },
+    sales: { bids: offers, estimates: offers, awaiting: { bids: 2, bidsUsd: 12_000, estimates: 1, estimatesUsd: 900 }, soldPerWeekUsd: 10_000 },
+    build: { ...pile, knownJobs: 4, guessUsd: 0, guessJobs: 0 },
+    bill: { ...pile, outPerWeekUsd: 10_000 },
+    collect: { ...pile, outPerWeekUsd: 15_250, lateCount: 1 },
+    fieldPerWeekUsd: 11_000, heldLinkId: null,
+  }
+  const draw = (value: StageFlow) => consoleView({ reads: new Map(), flow: { status: 'ok', value } })
+
+  it('matches all five Bridge amounts and lights only its chosen band even in a tie', () => {
+    const flow = buildStageFlow(input)
+    const strip = buildFlowStrip(flow, Object.fromEntries(flow.stages.map(s => [s.id, todayPace(input, s.id)])), { marketIsWorth: true })
+    const view = draw(flow)
+    expect(flow.linkId).toBe('sales')
+    expect(flow.pairId).toBe('bill')
+    expect(view.bands.filter(b => b.lit).map(b => b.key)).toEqual([strip.litId])
+    expect(view.bands.filter(b => b.weekly).map(b => b.key)).toEqual(strip.sections.map(s => s.id))
+    for (const section of strip.sections) {
+      const weekly = view.bands.find(b => b.key === section.id)!.weekly
+      expect(section.label).toContain(weekly)
+    }
+    expect(view.stuck).toEqual({ title: 'Sales', detail: '$10k sold a week' })
+    expect(view.bands.find(b => b.lit)?.say).toBe('Leads. The narrowest step.')
+  })
+
+  it('honours the held link even when another stage has a lower number', () => {
+    const flow = buildStageFlow({ ...input, heldLinkId: 'build' })
+    expect(flow.heldStands).toBe(true)
+    expect(draw(flow).stuck).toEqual({ title: 'Build', detail: '$11k built a week' })
+    expect(draw(flow).bands.filter(b => b.lit).map(b => b.key)).toEqual(['build'])
+  })
+
+  it('never substitutes asks, a zero or a different link for a missing reading', () => {
+    const flow = buildStageFlow({ ...input, market: { ...input.market!, worth: null }, bill: null })
+    const partial = draw(flow)
+    expect(partial.bands.find(b => b.key === 'market')?.weekly).toBe('Weekly pace unavailable')
+    expect(partial.bands.find(b => b.key === 'bill')?.weekly).toBe('Weekly pace unavailable')
+    expect(partial.stuck.title).toBe('Sales')
+    const empty = draw({ ...flow, stages: [], linkId: null })
+    expect(empty.bands.filter(b => b.lit)).toHaveLength(0)
+    expect(empty.stuck).toEqual({ title: 'No narrowest step yet', detail: null })
+    const zero = draw({ ...flow, stages: flow.stages.map(s => s.id === 'collect' ? { ...s, paceUsd: 0 } : s) })
+    expect(zero.bands.find(b => b.key === 'collect')?.weekly).toBe('$0 paid a week')
   })
 })
 

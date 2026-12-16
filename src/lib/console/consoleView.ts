@@ -7,7 +7,9 @@
  * today. A line whose reader is not on it says *Not read here yet* and keeps its press, so the page never draws
  * a count it did not read and never says a line is empty when nobody looked.
  */
-import { STAGE_META, type StageId } from '../bridge/stageFlow'
+import { STAGE_META, stageUsd, type StageFlow, type StageId } from '../bridge/stageFlow'
+import { STRIP_PACE_VERB } from '../bridge/flowStrip'
+import type { OnceRead } from './onceRead'
 import { val } from '../valuesInPlace'
 import { CONSOLE_CHAIN, SIDE_ROADS_JOIN, type ConsoleBand, type ConsoleBandKey, type ConsoleSideKey } from './consoleChain'
 import { bandTotalWords, bandTotals, consoleTiles, fullestLines, sideLoad, type ConsoleReads, type ConsoleTiles, type SideLoad, type WiredReaders } from './consoleLoad'
@@ -31,6 +33,7 @@ export type ConsoleBandView = {
   kind: ConsoleBand['kind']
   /** The words beside the band's name. */
   say: string
+  weekly: string | null
   /** The Bridge's narrowest step. */
   lit: boolean
   /** The band's top line, under its bar. */
@@ -44,6 +47,7 @@ export type ConsoleBandView = {
 
 export type ConsoleView = {
   tiles: ConsoleTiles
+  stuck: { title: string; detail: string | null }
   bands: ConsoleBandView[]
   /** The chain's lines, and how many of them the page reads today. */
   lines: { all: number; read: number }
@@ -61,7 +65,16 @@ export const BAND_SOURCE: Partial<Record<ConsoleBandKey, string>> = {
   prospects: 'Where the leads come from today: building permits, read from five cities each morning. The four steps are the ones on Prospects → Overview.',
 }
 
-/** The Bridge's words for one of its steps: what the step holds. The dollars a week join them when the page reads the Bridge. */
+// Only the pace behind the Bridge's call belongs here. In particular, raw asks cannot stand in for Market's worth.
+function weeklyWords(id: StageId, flow: OnceRead<StageFlow>): string {
+  if (flow.status === 'reading') return 'Reading weekly pace…'
+  if (flow.status === 'failed') return 'Could not read weekly pace'
+  const stage = flow.value.stages.find((s) => s.id === id)
+  if (!stage?.readable || stage.paceUsd == null || !Number.isFinite(stage.paceUsd)) return 'Weekly pace unavailable'
+  const usd = stageUsd(stage.paceUsd)
+  return id === 'market' ? `Worth ${usd} a week` : `${usd} ${STRIP_PACE_VERB[id]} a week`
+}
+
 function bandSay(band: ConsoleBand, lit: boolean): string {
   if (band.stage == null) return BAND_SAY[band.key as keyof typeof BAND_SAY] ?? ''
   const object = STAGE_META[band.stage].object
@@ -76,20 +89,21 @@ export function consoleView(input: {
   ratios?: ReadonlyMap<string, string>
   /** The people's sides drawn as words alone, by the step's key. */
   closed?: ReadonlyMap<string, string>
-  /** The step the Bridge calls the narrowest, once the page reads it. */
-  linkStage?: StageId | null
+  flow?: OnceRead<StageFlow>
   chain?: readonly ConsoleBand[]
 }): ConsoleView {
+  const flow = input.flow ?? { status: 'reading' }
   const chain = input.chain ?? CONSOLE_CHAIN
   const fullest = fullestLines(chain, input.reads)
   const bands = chain.map((band, i): ConsoleBandView => {
-    const lit = band.stage != null && band.stage === (input.linkStage ?? null)
+    const lit = band.stage != null && flow.status === 'ok' && band.stage === flow.value.linkId
     const totals = bandTotals(band, input.reads)
     return {
       key: band.key,
       name: band.name,
       kind: band.kind,
       say: bandSay(band, lit),
+      weekly: band.stage ? weeklyWords(band.stage, flow) : null,
       lit,
       source: BAND_SOURCE[band.key] ?? null,
       totals,
@@ -117,7 +131,12 @@ export function consoleView(input: {
       }
     }
   }
-  return { tiles: consoleTiles(chain, input.reads, input.wired), bands, lines }
+  // A tie, a close pair or a held call still has just one chosen link. Never rank the rounded amounts again.
+  const link = bands.find((band) => band.lit)
+  const stuck = link
+    ? { title: link.name, detail: link.weekly }
+    : { title: flow.status === 'reading' ? 'Reading the Bridge…' : flow.status === 'failed' ? 'Could not read the Bridge' : 'No narrowest step yet', detail: null }
+  return { tiles: consoleTiles(chain, input.reads, input.wired), bands, lines, stuck }
 }
 
 /** "7 of the chain’s 57 lines are read here so far." Null once every line is read. */

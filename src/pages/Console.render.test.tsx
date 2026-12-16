@@ -6,12 +6,14 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
+import { installDomShims, renderWithProviders, settle } from '../test/renderSmokeMocks'
+import { buildStageFlow, type StageFlow } from '../lib/bridge/stageFlow'
+import type { OnceRead } from '../lib/console/onceRead'
 import { CONSOLE_FOLDED_KEY } from '../lib/console/consoleView'
 import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
 const { auth, bill, build, collect, desks, io, market, sales } = vi.hoisted(() => ({
-  desks: { input: null as unknown, failure: null as unknown, retry: vi.fn(), calls: [] as Array<{ enabled: boolean; salesOpen: boolean; buildOpen: boolean; billOpen: boolean }> },
+  desks: { flow: { status: 'reading' } as OnceRead<StageFlow>, input: null as unknown, failure: null as unknown, retry: vi.fn(), calls: [] as Array<{ enabled: boolean; salesOpen: boolean; buildOpen: boolean; billOpen: boolean }> },
   bill: { fetchGcReviewWeekStatus: vi.fn(), loadHeld: vi.fn() },
   collect: { loadLienReleasesOwed: vi.fn(), loadArBankUnallocatedCount: vi.fn(), loadOpenArReturnCases: vi.fn() },
   build: { loadPendingHoursApprovals: vi.fn(), loadSubmittalNudgeOrThrow: vi.fn() },
@@ -42,7 +44,7 @@ vi.mock('../lib/bids/bidJobAccountsIo', () => ({ loadJobAccountsMissing: sales.l
 vi.mock('../hooks/useConsoleDeskReads', () => ({
   useConsoleDeskReads: (input: { enabled: boolean; salesOpen: boolean; buildOpen: boolean; billOpen: boolean }) => {
     desks.calls.push({ enabled: input.enabled, salesOpen: input.salesOpen, buildOpen: input.buildOpen, billOpen: input.billOpen })
-    return { input: desks.input, failure: desks.failure, retry: desks.retry }
+    return { input: desks.input, flow: desks.flow, failure: desks.failure, retry: desks.retry }
   },
 }))
 vi.mock('../lib/gcReviewCertifications', () => ({ fetchGcReviewWeekStatus: bill.fetchGcReviewWeekStatus }))
@@ -53,6 +55,7 @@ installDomShims()
 async function open() {
   const { default: Console } = await import('./Console')
   renderWithProviders(<Console />, { route: '/console' })
+  await settle()
 }
 
 const text = (testId: string) => screen.getByTestId(testId).textContent ?? ''
@@ -91,6 +94,7 @@ const deskReading = { status: 'reading' } as const
 beforeEach(() => {
   resetFunnelCounts()
   desks.input = { sales: deskReading, build: deskReading, noPercent: deskReading, bill: deskReading, collect: deskReading }
+  desks.flow = deskReading
   desks.failure = null
   desks.retry.mockReset()
   desks.calls.length = 0
@@ -124,6 +128,33 @@ beforeEach(() => {
 })
 
 describe('The Console', () => {
+  it('keeps the Bridge amount and narrowest label on the folded button and names the same step on the tile', async () => {
+    desks.flow = { status: 'ok', value: buildStageFlow({
+      market: null, sales: null, build: null, collect: null, fieldPerWeekUsd: null, heldLinkId: null,
+      bill: { pileUsd: 89_000, pileCount: 7, inPerWeekUsd: 17_000, outPerWeekUsd: 12_400 },
+    }) }
+    await open()
+    await settled()
+    const band = screen.getByRole('button', { name: /Bill.*The narrowest step.*\$12.4k billed a week/ })
+    expect(band.getAttribute('data-lit')).toBe('true')
+    expect(screen.getAllByRole('button', { name: /The narrowest step/ })).toHaveLength(1)
+    expect(text('console-tile-stuck')).toContain('Bill')
+    expect(text('console-tile-stuck')).toContain('$12.4k billed a week')
+    expect(text('console-band-market')).toContain('Weekly pace unavailable')
+    fireEvent.click(band)
+    expect(screen.getByRole('button', { name: /Bill.*The narrowest step.*\$12.4k billed a week/, expanded: false })).toBeTruthy()
+  })
+
+  it.each(['reading', 'failed'] as const)('names the %s state without a false zero or a lit band', async (status) => {
+    desks.flow = { status }
+    await open()
+    await settled()
+    expect(text('console-tile-stuck')).toContain(status === 'reading' ? 'Reading the Bridge' : 'Could not read the Bridge')
+    expect(screen.getAllByText(status === 'reading' ? 'Reading weekly pace…' : 'Could not read weekly pace')).toHaveLength(5)
+    expect(screen.queryByText(/\$0 .*a week/)).toBeNull()
+    expect(document.querySelector('[data-lit="true"]')).toBeNull()
+  })
+
   it('draws the whole chain, and reads the three funnel bands once', async () => {
     await open()
     await settled()
