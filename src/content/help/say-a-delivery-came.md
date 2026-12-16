@@ -72,7 +72,7 @@ Press **All of it is here** on such a load. The order's parts land in the job's 
 
 {{chip:green|In 9:15 am · all of it}}
 
-2 lines from order PO-118 landed in Unsorted. Put the parts away from there.
+2 lines landed in Unsorted. Put the parts away from there.
 
 :::
 
@@ -88,7 +88,7 @@ The app saves the arrival first. If you see **Retry inventory**, leave the arriv
 
 1. Check with the office if someone may have put the parts on the job from the bill. If they did, stop here.
 2. Press **Retry inventory**. It checks the same delivery. You can still take the ticket photo.
-3. If you closed the sheet, find the order on the job card or in **Materials → Deliveries**. Only the person who took the load can retry it.
+3. If you closed the sheet, find the delivery on the job card or in **Materials → Deliveries**. Check the job and arrival time before you retry. Only the person who took the load can retry it.
 
 If the order changed, ask the office to check the bill. Ask them to check older loads with no retry button too.
 

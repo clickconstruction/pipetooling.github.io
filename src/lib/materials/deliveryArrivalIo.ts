@@ -41,17 +41,19 @@ export async function fetchJobLoads(jobId: string): Promise<JobLoad[]> {
 const beforeRecovery = (error: { code?: string; message?: string } | null) =>
   (error?.code === '42703' || error?.code === 'PGRST204') && !!error.message?.includes('pending_inventory')
 
+// A receipt and the inventory RPC can name an order the recipient cannot read.
+// Only use the pending marker to establish retry eligibility. Neither name proves access.
 export const supabaseDeliveryArrivalIo: DeliveryArrivalIo = {
   loads: fetchJobLoads,
   receipt: async (arrivalId) => {
     const read = await supabase.from('delivery_arrivals')
-      .select('landed_at, landed_lines, landed_order, pending_inventory')
+      .select('landed_at, landed_lines, pending_inventory')
       .eq('id', arrivalId).maybeSingle()
     if (beforeRecovery(read.error)) return { landed: 0, order: null, why: 'unconfirmed' }
     checkSupabaseError(read, 'check the saved delivery')
     const row: unknown = read.data
-    if (row && typeof row === 'object' && 'landed_at' in row && row.landed_at && 'landed_lines' in row && 'landed_order' in row) {
-      return landingOf({ landed: row.landed_lines, order: row.landed_order })
+    if (row && typeof row === 'object' && 'landed_at' in row && row.landed_at && 'landed_lines' in row) {
+      return landingOf({ landed: row.landed_lines })
     }
     if (row && typeof row === 'object' && 'pending_inventory' in row && row.pending_inventory) return null
     return { landed: 0, order: null, why: 'unconfirmed' }
@@ -76,7 +78,7 @@ export const supabaseDeliveryArrivalIo: DeliveryArrivalIo = {
       const { id, job_id, pending_inventory, arrived_on, arrived_at, job } = row
       if (typeof id !== 'string' || !id || typeof job_id !== 'string' || !job_id || typeof pending_inventory !== 'string' || !pending_inventory.trim() || typeof arrived_on !== 'string' || typeof arrived_at !== 'string') return []
       const jobName = job && typeof job === 'object' && 'job_name' in job && typeof job.job_name === 'string' ? job.job_name : null
-      return [{ id, jobId: job_id, order: pending_inventory, on: arrived_on, at: arrived_at, jobName }]
+      return [{ id, jobId: job_id, order: 'Delivery', on: arrived_on, at: arrived_at, jobName }]
     })
   },
   arrive: async (args) => {
@@ -96,5 +98,8 @@ export const supabaseDeliveryArrivalIo: DeliveryArrivalIo = {
   setTicket: async (arrivalId, ticketId) => {
     await withSupabaseRetry(() => supabase.rpc('delivery_arrival_set_ticket', { p_arrival_id: arrivalId, p_ticket_id: ticketId }), 'put the ticket with the delivery')
   },
-  land: async (arrivalId) => landingOf(await withSupabaseRetry(() => supabase.rpc('delivery_land_order', { p_arrival_id: arrivalId }), 'land the order in Unsorted')),
+  land: async (arrivalId) => {
+    const result = landingOf(await withSupabaseRetry(() => supabase.rpc('delivery_land_order', { p_arrival_id: arrivalId }), 'land the order in Unsorted'))
+    return result && { ...result, order: null }
+  },
 }

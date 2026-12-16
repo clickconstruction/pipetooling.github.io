@@ -18,7 +18,7 @@ describe('delivery recovery during rollout', () => {
     expect(await io.pending!('me', 'job')).toEqual([])
     expect(await io.receipt!('a')).toEqual({ landed: 0, order: null, why: 'unconfirmed' })
     db.write.mockResolvedValue({ data: { landed: 2, order: 'PO-12', why: null }, error: null })
-    expect(await io.land('a')).toEqual({ landed: 2, order: 'PO-12', why: null })
+    expect(await io.land('a')).toEqual({ landed: 2, order: null, why: null })
     expect(db.write.mock.calls).toEqual([['delivery_land_order', { p_arrival_id: 'a' }]])
   })
 
@@ -35,7 +35,7 @@ describe('delivery recovery during rollout', () => {
       .mockResolvedValueOnce({ data: { pending_inventory: null, landed_at: '2026-12-01', landed_lines: 3, landed_order: 'PO-12' }, error: null })
     expect(await io.receipt!('a')).toBeNull()
     expect(await io.receipt!('b')).toMatchObject({ why: 'unconfirmed' })
-    expect(await io.receipt!('c')).toEqual({ landed: 3, order: 'PO-12', why: null })
+    expect(await io.receipt!('c')).toEqual({ landed: 3, order: null, why: null })
     expect(db.write).not.toHaveBeenCalled()
   })
 })

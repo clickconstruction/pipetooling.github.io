@@ -43,7 +43,10 @@ export function landedWords(landing: Landing | null | undefined): string {
   }
   if (landing.why === 'unconfirmed') return 'No open inventory update for this delivery. Check the job with the office.'
   if (landing.why === 'changed') return 'The order changed. No parts were added. Ask the office to check the bill.'
-  if (landing.why === 'already' && landing.order) return `Order ${landing.order} landed in Unsorted with an earlier load.`
+  if (landing.why === 'already') {
+    const order = landing.order ? `Order ${landing.order}` : 'This order'
+    return `${order} landed in Unsorted with an earlier load.`
+  }
   return ''
 }
 
