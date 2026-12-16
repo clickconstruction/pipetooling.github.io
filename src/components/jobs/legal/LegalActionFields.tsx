@@ -5,7 +5,7 @@ export function LegalActionFields({ owners, setup, change, input }: {
   owners: readonly ActionOwner[]; setup?: ActionSetup; change: (s: ActionSetup) => void; input: CSSProperties
 }) {
   const s: ActionSetup = setup ?? { ownerId: '', dateKind: '', days: 7 }
-  const style = { ...input, minWidth: 0, width: '100%' }
+  const style = { ...input, minHeight: 44, minWidth: 0, width: '100%' }
   return <fieldset style={{ margin: 0, padding: 0, border: 0, minWidth: 0, fontSize: '0.8rem' }}>
     <legend style={{ padding: 0, marginBottom: 6, fontWeight: 600 }}>Office follow-up</legend>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,160px),1fr))', gap: 8 }}>

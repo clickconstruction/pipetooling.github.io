@@ -1,3 +1,5 @@
+import { ACTION_KINDS, actionSetupProblem, type ActionOwner, type ActionSetup } from '../../../lib/legal/legalActions'
+import { LegalActionFields } from './LegalActionFields'
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ThemeMarkPicker } from '../../legal/ThemeMarkPicker'
 import { EMPTY_MARK_DRAFT, markIsProposed, marksOnTarget, provesByWords, type LegalTheme, type LegalThemeMark, type MarkDraft } from '../../../lib/legal/legalThemes'
@@ -35,7 +37,7 @@ import { MoneyText } from '../../Money'
 export type TimelineLook = { text: string; muted: string; faint: string; hair: string; surface: string; band: string; accent: string; stop: string; ok: string; warn: string; font?: string }
 
 /** The desk: theme tokens, so the panel follows light and dark. Saturated status colors stay literal, as the desk's pills do. */
-export const DESK_LOOK: TimelineLook = { text: 'var(--text)', muted: 'var(--text-muted)', faint: 'var(--text-muted)', hair: 'var(--border)', surface: 'var(--surface)', band: 'var(--bg-muted)', accent: 'var(--text-blue-700)', stop: '#b42318', ok: '#1f7a3a', warn: '#9a6700' }
+export const DESK_LOOK: TimelineLook = { text: 'var(--text-base)', muted: 'var(--text-muted)', faint: 'var(--text-muted)', hair: 'var(--border)', surface: 'var(--surface)', band: 'var(--bg-muted)', accent: 'var(--text-blue-700)', stop: '#b42318', ok: '#1f7a3a', warn: '#9a6700' }
 /** The firm's portal: the paper palette every portal surface pins light. */
 export const PORTAL_LOOK: TimelineLook = { text: INK, muted: MUTED, faint: FAINT, hair: HAIR, surface: CARD, band: NOTE_BAND, accent: COPPER, stop: PAPER_RED, ok: PAPER_GREEN, warn: COPPER }
 
@@ -44,9 +46,6 @@ export type TimelineHold = {
   holdBack: (key: string, reason: string) => Promise<void>
   shareAgain: (key: string) => Promise<void>
 }
-
-import { ACTION_KINDS, actionSetupProblem, type ActionOwner, type ActionSetup } from '../../../lib/legal/legalActions'
-import { LegalActionFields } from './LegalActionFields'
 
 export type TimelinePlanActs = {
   owners?: readonly ActionOwner[]
@@ -378,7 +377,7 @@ export function PlanForm({ owners, look, todayYmd, busy, onSave, btn, initial, o
   const late = served && draft.on && draft.on > served.ymd
   const [touched, setTouched] = useState(false)
   const problem = planDraftProblem(draft) ?? actionSetupProblem(draft.setup, owners)
-  const input = inputStyle(look)
+  const input = { ...inputStyle(look), ...(owners && { minHeight: 44 }) }
   const lab: CSSProperties = { display: 'grid', gap: 3, fontSize: '0.72rem', color: look.muted }
   const save = async () => {
     setTouched(true)
@@ -392,7 +391,7 @@ export function PlanForm({ owners, look, todayYmd, busy, onSave, btn, initial, o
   return (
     <form data-legal-plan-form onSubmit={(e) => { e.preventDefault(); void save() }} style={{ display: 'grid', gap: 8, padding: '10px 12px', margin: '8px 0 4px', border: `1px solid ${look.hair}`, borderRadius: 8, background: look.surface }}>
       <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{title}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(140px, auto) minmax(0, 1fr)', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 185px), 1fr))', gap: 8 }}>
         <label style={lab}>Day<input type="date" aria-label="Day planned for" value={draft.on} min={`${Number(todayYmd.slice(0, 4)) - 3}${todayYmd.slice(4)}`} onChange={(e) => setDraft({ ...draft, on: e.target.value })} style={input} /></label>
         <label style={lab}>What<input aria-label="What is planned" value={draft.body} placeholder="Mail the lien notice to the owner and the GC" onChange={(e) => setDraft({ ...draft, body: e.target.value })} style={input} /></label>
       </div>

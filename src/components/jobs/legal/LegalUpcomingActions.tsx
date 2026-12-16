@@ -60,13 +60,13 @@ export function LegalUpcomingActions({ viewerId, owners, open, onSaved, accountK
       </> : <button disabled={busy} style={button} type="button" onClick={() => { setAdding(false); setEdit(null); setConfirm(a.id); setMessage('') }}>Mark done</button>}
     </div>
   }
-  return <section aria-label="Upcoming legal actions" style={{ overflowY: 'auto', minHeight: 0, flex: 1, padding: 16, color: 'var(--text)' }}>
+  return <section aria-label="Upcoming legal actions" style={{ overflowY: 'auto', minHeight: 0, flex: 1, padding: 16, color: 'var(--text-base)' }}>
     <div style={{ maxWidth: 1080, margin: '0 auto' }}>
       <div style={{ ...row, justifyContent: 'space-between' }}>
         <h3 style={{ margin: 0 }}>Upcoming actions</h3>
         <button type="button" style={button} onClick={reload}>Refresh</button>
       </div>
-      <p style={{ ...MUTED, fontSize: '0.86rem', margin: '6px 0 12px' }}>Open planned steps across your matters, earliest first. Dates are entered by the office. Check the lien clock separately for calculated deadlines.</p>
+      <p style={{ ...MUTED, fontSize: '0.86rem', margin: '6px 0 12px' }}>Open steps across matters, earliest first. Check the lien clock separately for calculated deadlines.</p>
       {error ? <p role="alert">Could not check legal actions. Refresh to retry.</p> : !data ? <p role="status">Checking open steps…</p> : <>
         <div style={{ ...row, marginBottom: 14 }}>
           {Boolean(data.matters?.length) && <button type="button" disabled={busy} style={{ ...btnPrimary, minHeight: 44 }} aria-expanded={adding}
