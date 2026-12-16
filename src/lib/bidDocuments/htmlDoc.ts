@@ -15,15 +15,8 @@
 // v2.6804: the function lives in a file with no browser global, so a kernel the edge copies can import it.
 import { escapeHtml } from './escapeHtml'
 export { escapeHtml }
-
-/** Split address on first comma into [street, city/state/zip] for combined documents. */
-export function addressLines(addr: string): string[] {
-  const trimmed = (addr ?? '').trim()
-  if (!trimmed) return ['']
-  const commaIdx = trimmed.indexOf(',')
-  if (commaIdx < 0) return [trimmed]
-  return [trimmed.slice(0, commaIdx).trim(), trimmed.slice(commaIdx + 1).trim()]
-}
+// #491 PR 9: the same for `addressLines`, which the change order's kernel reaches on the edge.
+export { addressLines } from './addressLines'
 
 /** Open a blank window, write the HTML document, trigger print, and close after printing. */
 export function printHtmlInNewWindow(html: string): void {

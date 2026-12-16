@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORM_DELETE_REFUSED_WORDS, formDeleteHoldWords, formHoldsByForm, isFormHeldByJobs } from './formDeleteHold'
+import { FORM_DELETE_REFUSED_WORDS, formDeleteHoldWords, formHoldsByForm, isFormHeldByJobs, formDeleteConfirmWords } from './formDeleteHold'
 
 describe('formHoldsByForm (#389, the Form Studio’s Delete)', () => {
   it('counts the jobs that hold each form, a job once however many of its papers point at the form', () => {
@@ -38,3 +38,18 @@ describe('isFormHeldByJobs', () => {
     expect(FORM_DELETE_REFUSED_WORDS).toBe('The form stays. A job requires it or once required it, and that record keeps it.')
   })
 })
+
+describe('the Delete form window’s words (finding 982)', () => {
+  it('counts the signed papers made from the form', () => {
+    expect(formDeleteConfirmWords({ libraryDocumentName: null, signedPapers: 0 })).toBe('The uploaded PDF and its boxes are removed. No signed paper was made from it. This cannot be undone.')
+    expect(formDeleteConfirmWords({ libraryDocumentName: null, signedPapers: 1 })).toBe('The uploaded PDF and its boxes are removed. 1 signed paper was made from it. It keeps its signed PDF, and its record no longer lists the answers. This cannot be undone.')
+    expect(formDeleteConfirmWords({ libraryDocumentName: 'Vendor NDA', signedPapers: 3 })).toBe('Its Contract library document "Vendor NDA" stays but stops being a form. 3 signed papers were made from it. Each keeps its signed PDF, and its record no longer lists the answers. This cannot be undone.')
+  })
+
+  it('says it of any paper when the count did not read, and never a number', () => {
+    const words = formDeleteConfirmWords({ libraryDocumentName: null, signedPapers: null })
+    expect(words).toBe('The uploaded PDF and its boxes are removed. A paper already signed on it keeps its signed PDF, and its record no longer lists the answers. This cannot be undone.')
+    expect(words).not.toMatch(/[0-9]/)
+  })
+})
+

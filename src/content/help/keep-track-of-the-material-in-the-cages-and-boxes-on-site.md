@@ -2,7 +2,7 @@
 title: keep track of the material in the cages and boxes on site
 category: Field Work
 roles: all
-keywords: materials on site, on site, take from a box, take parts out, photo before and after, as found, materials page, track, where is it, find a box, lost box, lost cage, i found it, show where i am, move the pin by hand, sticker, reserved sticker, blank sticker, stick a sticker on a box, sticker is new, it is on a box i know, it is a new box, sticker name, named sticker, your jobs with boxes, find a part on any job, every job, this job, look on every job, scan a label, print the label, print the manifest, cage, box, stencil, unsorted, put away, count this box, can't find, short, ask for more, ask the office for more, more, tap a part, parts request, missing, photo of a box, box label, qr code, prts.co
+keywords: materials on site, on site, running low, days left, low on parts, take from a box, take parts out, photo before and after, as found, materials page, track, where is it, find a box, lost box, lost cage, i found it, show where i am, move the pin by hand, sticker, reserved sticker, blank sticker, stick a sticker on a box, sticker is new, it is on a box i know, it is a new box, sticker name, named sticker, your jobs with boxes, find a part on any job, every job, this job, look on every job, scan a label, print the label, print the manifest, cage, box, stencil, unsorted, put away, count this box, can't find, short, ask for more, ask the office for more, more, tap a part, parts request, missing, photo of a box, box label, qr code, prts.co
 order: 66
 ---
 On a big job the material lives in stencilled cages and boxes left on the site. The On site tab on the Tally keeps what is in each one. The office then knows what is there, what was used and what walked away.
@@ -35,7 +35,7 @@ When nothing on this job matches, the screen offers **Look on every job**.
 
 ## Put away a delivery
 
-A delivery the office lands waits in **Unsorted**. Tap it, then tap {{button:outline-blue|Put in…}} on each line and pick the cage or box it goes in. The parts move and Unsorted empties.
+A delivery waits in **Unsorted**. The shared entry for a received order says **Delivery** to keep the order name private. Tap it, then tap {{button:outline-blue|Put in…}} on each line and pick the cage or box it goes in. The parts move and Unsorted empties.
 
 ## Use a part, move it or say you can't find it
 
@@ -49,6 +49,34 @@ Tap a box to open it. Its parts are listed with their numbers. Tap a part and fo
 The office and a job's primary can file that request. A helper or a subcontractor reads **Only the office can file a parts request on this job.** The message then gives the words to tell the office.
 
 Every press but Ask for more is one row in the ledger. A wrong press gets a new press. Nothing is edited. Ask for more writes a request, not a row in the box.
+
+## See what is running low
+
+The app works out how many days of each part are left on your job. Nobody has to set a low mark.
+
+A part with under a week left is low. **Running low** lists the low parts above the boxes, soonest first.
+
+The office may set its own mark on a part. That part is low at its mark, whatever the pace. Its row reads *at the office’s mark of 10*.
+
+Each row shows what is on hand, how many are used a week and the days left. Tap a box's name on the row to open that box.
+
+The row also says how many cover two more weeks.
+
+Each row ends in one press. The press you see goes by your role.
+
+The office and a primary see {{button:outline|Ask for 6 more}}. The number is the count that covers two more weeks. Tap it and the ask opens on that count. Change the count if you need to. Then tap {{button:blue|Ask the office for 6}}. The request lands on the job's Parts tab.
+
+A helper or a sub sees {{button:outline|Tell the office}}. Tap it once. The app writes one line on the job's thread. The line names the part, what is on hand and the days left. The row then reads **The office was told on the job's thread.**
+
+Tell the office sends no alert to a phone. The office reads the line on the job's thread.
+
+Your Dashboard says it too. On the Job Mode card, the line **On this job now** reads **1 part running low**. Tap **Materials on site** on the card to open the list.
+
+The days come from the **Used** presses of the last two weeks. Tap **Used** each time you use a part, and the list stays right.
+
+A part with only one **Used** press in two weeks is not listed. One press is too little to tell a pace.
+
+**Running low** shows over the whole list of boxes. Tap **All** to see it again after you narrow the boxes.
 
 ## Take parts out of a box
 
@@ -134,13 +162,17 @@ Search finds a box by your words too. Type toilets and the box that says Kohler 
 
 On a box, tap {{button:outline|Where is it?}} under the parts. The press names the box's place. The sheet says what the app knows. The words name the place and the note. The words say who pinned the box and on what day. Under the words is the newest photo, then the site from above with the box's pin.
 
-Tap {{button:blue|Show where I am}} to see your own dot and a dashed line to the pin. The sheet says about how far the pin is and which way. The line is straight. The line knows no fence, wall or gate. Indoors the phone is unsure, so go by the place, the note and the photo. Your dot stays on your phone. The dot moves while the sheet is open and the screen is on.
+Tap {{button:blue|Show where I am}} to see your own dot and a dashed line to the pin. The sheet says about how far the pin is and which way. The line is straight. The line knows no fence, wall or gate. Indoors the phone is unsure, so go by the place, the note and the photo. An unsure phone that reads close to the pin says *You may be at the pin.* Your dot stays on your phone. The dot moves while the sheet is open and the screen is on.
+
+The sheet reads *Finding you…* until your phone answers. Sometimes no answer comes. The sheet then reads *Could not find you yet.* The app keeps looking while the sheet is open, so there is nothing to press. Step into the open, or tap **Directions**.
 
 When you find the box, tap {{button:blue|I found it}}. The app pins the box where you stand, with your name and the day. The next person who looks starts from your pin. Then the sheet asks if the box is still in the same place. Tap **Move box** when it is not.
 
 A box nobody has pinned says so. Stand at it and tap **I found it**. A phone that is not sure within about 150 ft is refused. Step into the open and tap **Try again**. Or tap **Move the pin by hand** and drag the map until the ring sits on the box. Then tap **Put A1 here**.
 
 A phone that gives only the area you are in pins nothing. The sheet then reads *Precise Location looks off.*, with the steps to the switch for your phone. The open sky does not fix that. Turn the switch on and tap **Try again**.
+
+A phone with location off for the app cannot say where it is. The sheet then reads *Location is off for this app.*, with the steps that turn location on for your phone. Follow the steps, come back and press again. **I found it**, **Show where I am** and **Use my location** all work this way.
 
 The same line shows under **Show where I am** and **Use my location**. A phone that gives only an area gets no dot, no distance and no move of the map. **Use my location** works this way in three places. One is **Move the pin by hand**. One is the map you reach with **Pin a box…**. One is the site map under **Map**. A pin never takes its margin from an area.
 
@@ -162,7 +194,9 @@ A printed label carries a code. Point your camera at it and the box opens. A lab
 
 A label printed before November 11, 2026 can open a web search on an iPhone. Print that label again and the new one opens the box. Until then, type its code with **Scan a label**.
 
-A label the camera cannot read still opens. Tap **Scan a label** beside the search and type the eight characters under the code. Tap {{button:blue|Open the box}}. A box on another job opens on that job. A sticker's code works the same way. The sticker's box opens, or a reserved sticker opens the sheet that puts it on a box.
+A label the camera cannot read still opens. Tap **Scan a label** beside the search and type the eight characters under the code. A code uses the numbers 0 to 9 and the letters A to F. A letter O typed for a zero is read as the zero. Tap {{button:blue|Open the box}}. A box on another job opens on that job. A sticker's code works the same way. The sticker's box opens, or a reserved sticker opens the sheet that puts it on a box.
+
+A link to a box can lead to a job you are not on. The box does not open then. The page says **This box is on a job you are not on**. Ask the office to add you to that job. The page shows nothing of that job. A job with papers to sign first says so instead. Read and sign them, and the box opens.
 
 To print one box's label, open the box, tap **More** and tap **Print the label**. The label window opens right there. A whole job's labels print from Materials, with **Print labels** at the right end of the tabs. On a phone, press the **Print** icon beside **Track** there. The office, an estimator, a primary and a superintendent have that press.
 

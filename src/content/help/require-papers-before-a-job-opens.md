@@ -163,6 +163,8 @@ Your own change of the settings sets a waiting proposal aside. Taking the paper 
 
 Each paper has its own link. A new link replaces the last one for that paper.
 
+A paper can hold [a blank](/help/manage-the-contract-library-and-packets#a-blank-in-a-paper), like the site's code name. A paper whose blank has no value gets no link. A line names the blank and says where to set it. The other papers' links still copy.
+
 A row can say *No file is tied to this login*. That person cannot sign yet. A line over the table names everyone in that state.
 
 1. Press **Open their desk** on the row. The desk opens in a new tab.
@@ -244,6 +246,18 @@ Press a value again to change it. Clear the field and press **Keep** to take a v
 
 The office sets these three. An estimator reads what is set.
 
+## Set the company's name on a secrecy paper
+
+A secrecy paper also prints two things about our company. The first is the company's legal name. The second is who sees a secrecy paper from outside the company first.
+
+1. Open [Settings → Company](/settings?tab=settings-company#settings-company-secrecy-company-values). The card is named **The company on our secrecy papers**.
+2. Press **Set the legal name**, type the name the company signs under and press **Keep**.
+3. Press **Set a name or a title**. Type who that outside paper goes to, then press **Keep**.
+
+Press a value again to change it. Clear the field and press **Keep** to take a value off.
+
+The owner or a dev sets these two. An assistant and the controller read what is set.
+
 ## Ask the outside companies on the site
 
 A site's secrecy asks our own people. A supply house, a sub or a GC on the site is an outside company. Each one signs its own paper.
@@ -257,6 +271,8 @@ A site's secrecy asks our own people. A supply house, a sub or a GC on the site 
 7. Press {{button:blue|Email 3 companies}} to send. Press **Cancel** to send nothing.
 
 Each company gets its own email with its own link. The paper is one marked **Secrecy agreement** in the Contract library, and it names the site.
+
+The paper may be a form the signer fills in. Each company's form then opens with what we know of it. That is its name, its address, its phone and who signs for it. The signer can change each one. Nothing is filled in from the site.
 
 With no paper marked **Secrecy agreement**, the window says so and asks nobody. Press **Open the Contract library** in that line to tick one. Then come back and press the door again.
 

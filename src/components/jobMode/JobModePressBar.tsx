@@ -14,6 +14,7 @@ import {
   type PressBarRows,
 } from '../../lib/jobMode/pressBar'
 import { READING_AGAIN_WORDS } from '../../lib/keptRead'
+import { BREAK_TITLE } from '../../lib/clock/clockBreak'
 import { PHONE_DAY_PRESS_COMPACT_MIN_PX, PHONE_DAY_PRESS_ROW_PX } from '../../lib/phoneLayout/phoneBar'
 
 /**
@@ -85,6 +86,21 @@ const turnawaySmallBtn: CSSProperties = {
   color: 'var(--text-amber-800)',
   borderColor: 'var(--border-amber)',
   background: 'var(--bg-amber-tint)',
+}
+
+/** Break in the clock bar's own look (`BreakPress`): the amber words on the surface inside an amber line. */
+const breakSmallBtn: CSSProperties = {
+  ...smallBtn,
+  color: 'var(--text-amber-800)',
+  borderColor: '#b45309',
+}
+
+/** Back to work in the clock bar's own green under white words. */
+const backToWorkSmallBtn: CSSProperties = {
+  ...smallBtn,
+  color: 'white',
+  borderColor: '#15803d',
+  background: '#15803d',
 }
 
 const smallDisabled: CSSProperties = {
@@ -160,6 +176,9 @@ const oneRowLeaveReport: CSSProperties = {
   color: 'white',
 }
 
+/** The most buttons the one row holds. A sixth (Break, punch list #473, step 3) puts the bar back on its two rows. */
+export const ONE_ROW_MOST = 5
+
 type Props = {
   rows: PressBarRows
   /** The day's press colour, from the kernel's tone. */
@@ -186,7 +205,10 @@ type Props = {
  * `buildJobModePressBar`'s rows and nothing else. While mounted it sets `--job-mode-press-bar`
  * on the root to its measured height, so Layout's <main> pads by it and nothing scrolls under it.
  */
-export function JobModePressBar({ rows, dayPressTone, noJobReason, onPress, held = false, oneRow = false }: Props) {
+export function JobModePressBar({ rows, dayPressTone, noJobReason, onPress, held = false, oneRow: oneRowAsked = false }: Props) {
+  // Six do not fit one row on a 375 px phone with their words whole (measured: 403 px of 375), so a bar that holds
+  // Break beside % done and Clock out keeps its two rows. Five or fewer are the one row they were.
+  const oneRow = oneRowAsked && rows.top.length + rows.bottom.length <= ONE_ROW_MOST
   const keyboardOpen = useOnScreenKeyboardOpen()
   const barRef = useRef<HTMLDivElement>(null)
 
@@ -210,10 +232,10 @@ export function JobModePressBar({ rows, dayPressTone, noJobReason, onPress, held
       type="button"
       disabled={b.disabled || held}
       className={held ? 'keptPress' : undefined}
-      title={held ? READING_AGAIN_WORDS : b.disabled && b.id === 'turnaway' ? (noJobReason ?? undefined) : undefined}
+      title={held ? READING_AGAIN_WORDS : b.disabled && b.id === 'turnaway' ? (noJobReason ?? undefined) : b.id === 'break' ? BREAK_TITLE : undefined}
       aria-label={b.id === 'turnaway' ? 'Turnaway — client not home or site not ready' : b.id === 'pct-done' ? 'Update % done' : b.label}
       data-testid={`job-mode-press-${b.id}`}
-      style={{ ...(b.id === 'turnaway' ? turnawaySmallBtn : smallBtn), ...(oneRow ? oneRowCompact : null), ...(b.disabled ? smallDisabled : null) }}
+      style={{ ...(b.id === 'turnaway' ? turnawaySmallBtn : b.id === 'break' ? breakSmallBtn : b.id === 'back-to-work' ? backToWorkSmallBtn : smallBtn), ...(oneRow ? oneRowCompact : null), ...(b.disabled ? smallDisabled : null) }}
       onClick={() => onPress(b.id)}
     >
       {/* On the one row a label folds at a space when the row is short of room: "% done" stays whole. */}

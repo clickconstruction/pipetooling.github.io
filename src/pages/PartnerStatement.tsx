@@ -50,7 +50,7 @@ export function PartnerStatementView({ asPartnershipId }: { asPartnershipId?: st
       <div data-theme="light" style={{ background: PAPER, padding: '2rem 1.2rem', fontSize: 14, color: MUTED }}>
         {asPartnershipId
           ? 'Nothing renders for this partner yet — the deal may be paused or ended, or the weekly statement module is off.'
-          : 'There’s no partner statement on this account.'}
+          : <>There’s no partner statement on this account.<div style={{ marginTop: 8 }}>Expected one? Ask the office to check statement access.</div></>}
       </div>,
     )
   }

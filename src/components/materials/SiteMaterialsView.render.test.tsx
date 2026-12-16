@@ -15,9 +15,18 @@ import SiteMaterialsView from './SiteMaterialsView'
 import { moneyText } from '../../test/moneyText'
 
 // The By person look's own read: nothing on the trail here, and no call to the database.
+vi.mock('../../lib/materials/runningLowSettingIo', () => ({ fetchRunningLowDays: async () => 7, saveRunningLowDays: async (days: number) => days }))
 vi.mock('../../lib/materials/sitePeopleTrailIo', () => ({ fetchSiteTrail: async () => ({ boxChanges: [], boxRenames: [], removedAnswers: [] }) }))
 vi.mock('../../lib/people/personWatchIo', () => ({ fetchLiveWatches: async () => [], fetchWatchedOpens: async () => [], noteBoxOpen: () => {} }))
 vi.mock('../../lib/materials/pressAnswersIo', () => ({ fetchSiteAnswers: async () => ({ answers: [], takenBack: [] }), giveAnswer: async () => {}, withdrawAnswer: async () => {} }))
+// The site's multiplier (v2.9127): one answer, times three, so the Ledger value tile has a figure to draw.
+vi.mock('../../lib/materials/siteLedgerValueIo', () => ({
+  fetchSiteMultipliers: async () => [{ id: 'm1', multiplier: 3, why: 'Product, transport and margin.', byName: 'Dana', at: '2026-11-30T18:00:00Z' }],
+  insertSiteMultiplier: async () => {
+    throw new Error('not written in this test')
+  },
+  deleteSiteMultiplier: async () => {},
+}))
 
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => makeUseAuthValue({ role: 'dev' }),
@@ -279,6 +288,48 @@ describe('SiteMaterialsView', () => {
     renderWithProviders(<SiteMaterialsView site={{ id: 'dev1', name: 'Juniper Ridge' }} jobs={jobs} showMoney canTie onBack={() => {}} backLabel="Materials desk" boxHref={() => '/'} />)
     await waitFor(() => expect(document.querySelectorAll('[data-site-part-row]')).toHaveLength(3))
     expect(document.querySelector('[data-same-part-ask]')).toBeNull()
+  })
+
+  it('while the boxes are read, Worth and the Ledger value say so and name no missing price (finding 800)', async () => {
+    fill()
+    renderWithProviders(<SiteMaterialsView site={{ id: 'dev2', name: 'Alder Court' }} jobs={[]} showMoney loading onBack={() => {}} backLabel="Materials desk" boxHref={() => '/'} />)
+    const glance = screen.getByRole('group', { name: 'This site at a glance' })
+    expect(screen.getByText('Reading the boxes…')).toBeTruthy()
+    expect(glance.textContent).toContain('the boxes are still being read')
+    expect(glance.textContent).not.toMatch(/No price yet|no line on hand/)
+    const tile = within(glance).getByTestId('site-ledger-value')
+    expect(tile.textContent).toContain('The boxes are still being read.')
+    expect(tile.textContent).not.toMatch(/Not set|no Worth to multiply/)
+  })
+
+  it('the Ledger value tile sits beside Worth for a reader of the money, and is not drawn without it (v2.9127)', async () => {
+    setup()
+    const glance = screen.getByRole('group', { name: 'This site at a glance' })
+    const tile = await within(glance).findByTestId('site-ledger-value')
+    await waitFor(() => expect(tile.textContent).toContain('Product, transport and margin.'))
+    expect(tile.textContent).toContain('Ledger value')
+    // The office page's reader here is not a dev or a controller: the multiplier is read, not pressed.
+    expect(within(tile).queryByRole('button', { name: /the multiplier for this site/ })).toBeNull()
+    cleanup()
+    setup({ showMoney: false, developmentHref: null })
+    expect(screen.queryByTestId('site-ledger-value')).toBeNull()
+  })
+
+  it('Print materials at our price opens the customer’s paper, adding up to the tile, for a reader of the money alone (punch list #461, step 2)', async () => {
+    setup()
+    const door = await screen.findByTestId('site-our-price-door')
+    expect(door.textContent).toBe('Print materials at our price')
+    fireEvent.click(door)
+    const win = await screen.findByRole('dialog', { name: 'Materials on site at our price' })
+    // The paper's total is the tile's own figure, since both read the same rows, prices and multiplier.
+    const tile = await screen.findByTestId('site-ledger-value-amount')
+    expect(within(win).getByTestId('our-price-total').textContent).toBe(tile.textContent)
+    expect(within(win).getAllByTestId('our-price-line').length).toBeGreaterThan(0)
+    // The paper itself says nothing of the multiplier or its reason.
+    expect(within(win).getByTestId('our-price-paper').textContent).not.toMatch(/Product, transport and margin|multipl|Worth|cost/i)
+    cleanup()
+    setup({ showMoney: false, developmentHref: null })
+    expect(screen.queryByTestId('site-our-price-door')).toBeNull()
   })
 
   it('Worth says what is known with its cover, and a press lists the rows with no price, most pieces first', async () => {
@@ -605,4 +656,29 @@ describe('SiteMaterialsView on a phone: its small presses take a thumb (finding 
     // The pad's own px for a border is `padSmallPresses`'s to add now (finding 340), so no rule reaches further by hand.
     expect(rule).not.toContain('-1px')
   })
+
+  it('Running low: a tile, and above By part the parts that need an order with their days left (punch list #503)', () => {
+    fill()
+    // 8 came in, 3 were used twice in two weeks: 2 on hand at 3 a week.
+    store.movements.ja!.push(row('ja', 'delivered', 'No-hub coupling 4"', 8, 'r22', 9), row('ja', 'used', 'No-hub coupling 4"', 3, 'r22', 5), row('ja', 'used', 'No-hub coupling 4"', 3, 'r22', 1))
+    renderWithProviders(<SiteMaterialsView site={{ id: 'dev1', name: 'Juniper Ridge' }} jobs={jobs} showMoney onBack={() => {}} backLabel="Materials desk" boxHref={(jobId, boxId) => `/jobs?tab=materials&job=${jobId}#${boxId}`} />)
+    const glance = screen.getByRole('group', { name: 'This site at a glance' })
+    expect(within(glance).getByText('Running low')).toBeTruthy()
+    expect(within(glance).getByText('under a week left')).toBeTruthy()
+    const low = screen.getByTestId('site-running-low')
+    expect(within(low).getByText('No-hub coupling 4"')).toBeTruthy()
+    expect(within(low).getByTestId('running-low-days-left').textContent).toBe('about 4 days left')
+    expect(within(low).getByTestId('running-low-ask').textContent).toBe('6 covers two more weeks')
+    expect(within(low).getByRole('link', { name: 'R22 · 2' }).getAttribute('href')).toBe('/jobs?tab=materials&job=ja#r22')
+    // The part used once in the fortnight has too little use to say, and is not listed.
+    expect(within(low).queryByText(/90/)).toBeNull()
+  })
+
+  it('Running low: with no part low the tile says none and no section is drawn', () => {
+    setup()
+    const glance = screen.getByRole('group', { name: 'This site at a glance' })
+    expect(within(glance).getByText('Running low').parentElement?.textContent).toBe('Running low0under a week left')
+    expect(screen.queryByTestId('site-running-low')).toBeNull()
+  })
 })
+

@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { telHrefFor } from '../../lib/phoneContact'
 import { ScheduleSheet, ScheduleSheetAction } from '../schedule/ScheduleBlockSheet'
 import {
+  SUPPLY_HOUSE_PHONE_SCREEN_Z,
   supplyHouseInvoiceTabCounts,
   supplyHousePhoneInvoiceRows,
   type SupplyHouseCardMoney,
@@ -98,7 +99,7 @@ export function SupplyHousePhoneScreen(props: SupplyHousePhoneScreenProps) {
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={house.name} data-supply-house-phone style={{ position: 'fixed', inset: 0, zIndex: 1001, background: 'var(--bg-page)', overflowY: 'auto', padding: 'calc(0.5rem + env(safe-area-inset-top, 0px)) 0.75rem calc(5rem + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
+    <div role="dialog" aria-modal="true" aria-label={house.name} data-supply-house-phone style={{ position: 'fixed', inset: 0, zIndex: SUPPLY_HOUSE_PHONE_SCREEN_Z, background: 'var(--bg-page)', overflowY: 'auto', padding: 'calc(0.5rem + env(safe-area-inset-top, 0px)) 0.75rem calc(5rem + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.6rem' }}>
         <button type="button" onClick={onClose} aria-label="Back to supply houses" style={{ ...btn, padding: '0 0.7rem' }}>
           ‹ Back

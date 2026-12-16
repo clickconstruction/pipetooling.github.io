@@ -53,6 +53,7 @@ vi.mock('../SearchableSelect', () => ({
 afterEach(() => {
   cleanup()
   invoke.mockClear()
+  vi.unstubAllGlobals()
 })
 
 async function openWith(ids: string[], onClose = vi.fn()) {
@@ -66,6 +67,42 @@ async function openWith(ids: string[], onClose = vi.fn()) {
   for (const id of ids) fireEvent.change(picker, { target: { value: id } })
   return onClose
 }
+
+describe('Schedule → Share → Text', () => {
+  it('opens a personal draft, changes the view and date, copies the exact draft and keeps the email selection', async () => {
+    const writeText = vi.fn(async () => undefined)
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    await openWith(['u1'])
+    fireEvent.click(screen.getByRole('tab', { name: 'Text' }))
+    const preview = screen.getByRole('textbox', { name: 'Text preview' }) as HTMLTextAreaElement
+    expect(preview.value).toContain('/job-mode/schedule?day=2026-10-26')
+    expect(preview.value).not.toMatch(/Marisol|@example/)
+    fireEvent.click(screen.getByText('Dispatch board'))
+    fireEvent.change(screen.getByLabelText('Schedule date'), { target: { value: '2026-11-01' } })
+    expect(preview.value).toContain('/schedule-dispatch?week=2026-11-01&day=2026-11-01&hubTab=day')
+    expect(screen.getByRole('link', { name: 'Open messages…' }).getAttribute('href')).toBe('sms:?&body=' + encodeURIComponent(preview.value))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy text' }))
+    expect(await screen.findByText(/Text copied/)).toBeTruthy()
+    expect(writeText).toHaveBeenCalledWith(preview.value)
+    fireEvent.change(screen.getByLabelText('Schedule date'), { target: { value: '' } })
+    expect(screen.queryByRole('link', { name: 'Open messages…' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy text' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Email now' }))
+    expect(document.querySelector('[data-share-recipient]')?.textContent).toContain('Marisol')
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  it('selects the draft for manual copy when the clipboard is blocked', async () => {
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error('blocked')) } })
+    await openWith([])
+    fireEvent.click(screen.getByRole('tab', { name: 'Text' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy text' }))
+    expect(await screen.findByText(/Copy the selected text/)).toBeTruthy()
+    const preview = screen.getByRole('textbox', { name: 'Text preview' }) as HTMLTextAreaElement
+    expect(preview.selectionEnd - preview.selectionStart).toBe(preview.value.length)
+    expect(invoke).not.toHaveBeenCalled()
+  })
+})
 
 describe('Schedule → Share → Send now', () => {
   it('holds a person with no email on file, says both counts, and sends only the rest', async () => {

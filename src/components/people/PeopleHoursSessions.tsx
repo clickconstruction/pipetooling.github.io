@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useCallback, useState, useMemo } from 'react'
 import {
   AssignSessionJobPopover,
   ClockSessionsTable,
@@ -10,6 +10,10 @@ import { CollapsibleSection } from '../CollapsibleSection'
 import { approveClockSessions, heldFromApproveResult } from '../../lib/approveClockSessions'
 import { describeHeld, typedStampsVersion } from '../../lib/clock/typedHours'
 import { useTypedStamps } from '../../hooks/useTypedStamps'
+import { useSessionsBidDay, type SessionBidDay } from '../../hooks/useSessionsBidDay'
+import { usePressLines } from '../../hooks/usePressLines'
+import { PressPlaceLine } from '../clock/PressPlaceLine'
+import { bidLabelsSearchText } from '../../lib/clock/bidDayLabels'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { EmptyState, type EmptyStateWords } from '../EmptyState'
 import { TypedHoldNote, TypedHoursStamp } from '../clock/TypedHoursStamp'
@@ -51,7 +55,15 @@ export interface PeopleHoursSessionsProps {
   reloadHours: () => void
   rejectedSectionOpen: boolean
   onToggleRejected: () => void
+  /**
+   * The bids of each day, read by the page (punch list #488): People → Hours reads them once for this list and for
+   * the Pending window together. Left out, the list makes the read itself.
+   */
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
 }
+
+/** Handed to the hook in place of the lists when the page has made the read: no session, so no read. */
+const NO_SESSIONS: ClockSessionRow[] = []
 
 // Empty words (punch list #184, sweep C): each list's own state when nothing is in it.
 /** Nobody clocked in is a fact, not a gap: the next lists sit right under it. */
@@ -81,19 +93,39 @@ export function PeopleHoursSessions({
   reloadHours,
   rejectedSectionOpen,
   onToggleRejected,
+  bidDayOf: bidDayOfPage,
 }: PeopleHoursSessionsProps) {
+  // The bids of each day as labels (punch list #469): one read for the three lists together, before any search, since
+  // a person's whole day says which bid fell in which session. A rejected session keeps its note as it was written.
+  // The gap line (punch list #473) reads the same three lists: a day's sessions sit in lists by status.
+  const bidDaySessions = useMemo(
+    () => [...activeClockSessions, ...pendingApprovalClockSessions, ...approvedClockSessions],
+    [activeClockSessions, pendingApprovalClockSessions, approvedClockSessions],
+  )
+  const bidDayOfOwn = useSessionsBidDay(bidDayOfPage ? NO_SESSIONS : bidDaySessions, prefixMap)
+  const bidDayOf = bidDayOfPage ?? bidDayOfOwn
+  // Where each clock in was pressed against its job (punch list #504, PR 3): one read for the three lists, drawn
+  // under the pins. Nothing is drawn on the viewer's own rows, and a rejected session keeps its row as it was.
+  const pressLineOf = usePressLines(bidDaySessions, authUserId, open)
+  const renderPressPlace = useCallback(
+    (s: ClockSessionRow) => {
+      const view = pressLineOf(s.id)
+      return view ? <PressPlaceLine line={view.line} phone={view.phone} personName={s.users?.name} /> : null
+    },
+    [pressLineOf],
+  )
   const activeClockSessionsFiltered = useMemo(
-    () => activeClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap)),
-    [activeClockSessions, hoursClockSessionsSearch, prefixMap],
+    () => activeClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap, bidLabelsSearchText(bidDayOf(s.id)?.labels))),
+    [activeClockSessions, hoursClockSessionsSearch, prefixMap, bidDayOf],
   )
   const pendingApprovalClockSessionsFiltered = useMemo(
     () =>
-      pendingApprovalClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap)),
-    [pendingApprovalClockSessions, hoursClockSessionsSearch, prefixMap],
+      pendingApprovalClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap, bidLabelsSearchText(bidDayOf(s.id)?.labels))),
+    [pendingApprovalClockSessions, hoursClockSessionsSearch, prefixMap, bidDayOf],
   )
   const approvedClockSessionsFiltered = useMemo(
-    () => approvedClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap)),
-    [approvedClockSessions, hoursClockSessionsSearch, prefixMap],
+    () => approvedClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap, bidLabelsSearchText(bidDayOf(s.id)?.labels))),
+    [approvedClockSessions, hoursClockSessionsSearch, prefixMap, bidDayOf],
   )
   const rejectedClockSessionsFiltered = useMemo(
     () => rejectedClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap)),
@@ -207,14 +239,19 @@ export function PeopleHoursSessions({
               enableDurationColumnSort
               onDurationClick={openHoursMyTimeFromSession}
               empty={hoursClockSessionsSearching ? searchEmpty : ON_THE_CLOCK_EMPTY}
+              bidDayOf={bidDayOf}
+              gapsAmong={bidDaySessions}
+              renderPressPlace={renderPressPlace}
               renderNotesSecondary={(s) => {
-                const label = formatClockSessionJobOrBidLabel(s, prefixMap)
+                const job = formatClockSessionJobOrBidLabel(s, prefixMap)
+                // On the office job a day of bids says Bids in the job's place; the job stays a hover away.
+                const label = bidDayOf(s.id)?.jobWords ?? job
                 const typedStamp = typedStamps.get(s.id)
                 if (!label && !typedStamp) return null
                 return (
                   <>
                     {label ? (
-                      <span title={label.replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
+                      <span title={(job ?? label).replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
                         {label}
                       </span>
                     ) : null}
@@ -280,10 +317,14 @@ export function PeopleHoursSessions({
               enableDurationColumnSort
               onDurationClick={openHoursMyTimeFromSession}
               empty={hoursClockSessionsSearching ? searchEmpty : PENDING_EMPTY}
+              bidDayOf={bidDayOf}
+              gapsAmong={bidDaySessions}
+              renderPressPlace={renderPressPlace}
               renderNotesSecondary={(s) => {
-                const label = formatClockSessionJobOrBidLabel(s, prefixMap)
+                const job = formatClockSessionJobOrBidLabel(s, prefixMap)
+                const label = bidDayOf(s.id)?.jobWords ?? job
                 return label ? (
-                  <span title={label.replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
+                  <span title={(job ?? label).replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
                     {label}
                   </span>
                 ) : null
@@ -364,6 +405,9 @@ export function PeopleHoursSessions({
             sessions={approvedClockSessionsFiltered}
             enableDurationColumnSort
             onDurationClick={openHoursMyTimeFromSession}
+            bidDayOf={bidDayOf}
+            gapsAmong={bidDaySessions}
+            renderPressPlace={renderPressPlace}
             headerCountLabel={
               hoursClockSessionsSearching
                 ? `${approvedClockSessionsFiltered.length} of ${approvedClockSessions.length} matching`

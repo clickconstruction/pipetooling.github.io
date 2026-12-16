@@ -1,7 +1,7 @@
 ---
 title: read the Estimating Health section
 category: Office
-roles: dev, master_technician, assistant, estimator
+roles: dev, master_technician, assistant, controller, estimator
 keywords: estimating health, pulse, weekly bids sent, won rate, win rate, scoreboard, bands, charging too much, field, people cards, waiting, hide people, hidden, archived, bid size, won by size, no mark
 order: 69
 ---
@@ -39,6 +39,28 @@ There is one card per person. Their **Estimator** and **Account Man** sides live
 - the marker on the mini-band is their won % for that role. The numbers after it read like ***28% · 23% $***, by count, then by dollars. A `*` marks a small sample. Hover the line for the full sentence.
 
 Every number follows the same outcome rules the old Scoreboard used. So historic comparisons still hold. The Pulse just shows them at a glance.
+
+## A person's breakdown
+
+Press a card's name line, where it says **Breakdown**. A window opens over the board. On a phone it takes the whole screen.
+
+The window follows the board. It reads the same bids, under the same trade and filters.
+
+The top of the window lists the card's numbers. Each number has its rule beside it. So a number you doubt can be traced to its bids.
+
+Under the numbers are the bids, in four groups. They are **Won**, **Lost**, **Waiting, under 90 days** and **Waiting 90 days or more**. Press a group to open it. Press a bid to open the bid. Close the bid and the breakdown is still there.
+
+A person with both roles gets three picks at the top. **Both roles, each bid once** matches the card's header. **Estimator** and **Account manager** each match one role line.
+
+**With age counted** is a second won rate. It counts a waiting bid as half lost after 90 days. It counts it as 95% lost after 180 days. The card's own rate leaves waiting bids out.
+
+The window also has **By the size of the bid, against the company**. It has one row for each size of bid. The green bar is the person's won rate by dollars. The dark mark on the bar is the company's rate on the same board. The figure after the rate is the gap to the company, in points. A size with nothing marked won or lost reads **no read**. On a wide screen this block sits beside the bids.
+
+Under it is **By GC, against the company**. Each GC has a row, the busiest first. The row gives the bids sent, won, lost and waiting. Then it gives the person's won rate by count and the company's. A rate with a star has under 5 marked bids. A dash means no bid with that GC is marked yet. The five busiest GCs are listed, and one row adds the rest up. Press that row to open them. Press a GC to list the person's bids with it. A phone leaves the won, lost and waiting columns out.
+
+Last is **The weeks**. It has one bar for each of the last 26 weeks. A bar is the dollars the person sent that week. Green is won, amber is waiting and red is lost. Press a week to list its bids. On a phone, slide the bars sideways to reach an older week.
+
+Your own card comes first and carries a **You** tag. The window has its own address. Press **Copy the link** at the foot of the window to keep it or to send it.
 
 ## Hiding people
 

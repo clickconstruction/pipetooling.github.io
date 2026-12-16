@@ -16,6 +16,16 @@ describe('needsYouDoor · one table for both hosts (punch list #146)', () => {
     }
   })
 
+  it('opens the assigned Astra request on the Robot Board', () => {
+    expect(needsYouDoor({ key: 'astra-review' }, { ...base, astraBidId: 'b-10' }, 'dashboard')).toEqual({ kind: 'href', href: '/bids?tab=robot-board&astra=b-10' })
+    expect(needsYouDoor({ key: 'astra-review' }, base, 'quickfill')).toEqual({ kind: 'href', href: '/bids?tab=robot-board' })
+  })
+
+  it('the robot’s fixtures that wait open the bid on Counts, where the check is', () => {
+    expect(needsYouDoor({ key: 'robot-fixtures-wait' }, { ...base, robotFixturesWaitBidId: 'b-9001' }, 'dashboard')).toEqual({ kind: 'href', href: '/bids?tab=counts&bidId=b-9001' })
+    expect(needsYouDoor({ key: 'robot-fixtures-wait' }, base, 'quickfill')).toEqual({ kind: 'href', href: '/bids?tab=bid-board' })
+  })
+
   it('the six windows open in place on both hosts', () => {
     for (const key of ['ar-deposits', 'tally-team', 'lien-unconditional', 'lien-waivers-to-sign', 'todays-sends', 'statement-round'] as const) {
       expect(needsYouDoor({ key }, base, 'dashboard')).toEqual({ kind: 'window', window: key })
@@ -44,6 +54,7 @@ describe('needsYouDoor · one table for both hosts (punch list #146)', () => {
     expect(needsYouDoor({ key: 'legal-review' }, { ...base, legalReviewKey: 'c:abc' }, 'dashboard')).toEqual({ kind: 'href', href: '/legal-desk?account=c%3Aabc' })
     expect(needsYouDoor({ key: 'legal-review' }, base, 'dashboard')).toEqual({ kind: 'href', href: '/legal-desk' })
     expect(needsYouDoor({ key: 'legal-firm-activity' }, { ...base, legalFirmActivityKey: 'c:abc' }, 'quickfill')).toEqual({ kind: 'href', href: '/legal-desk?account=c%3Aabc&tab=firm' })
+    expect(needsYouDoor({ key: 'legal-actions' }, base, 'dashboard')).toEqual({ kind: 'href', href: '/legal-desk?view=actions' })
     expect(needsYouDoor({ key: 'legal-firm-activity' }, base, 'dashboard')).toEqual({ kind: 'href', href: '/legal-desk?tab=firm' })
   })
 
@@ -92,6 +103,11 @@ describe('needsYouDoor · one table for both hosts (punch list #146)', () => {
     expect(needsYouDoor({ key: 'in-kind-credit-due' }, { role: 'dev', inKindCreditFirst: first }, 'dashboard')).toEqual({ kind: 'href', href: '/customers/c1?inKind=a1&month=2026-11-01' })
     expect(needsYouDoor({ key: 'in-kind-credit-due' }, { role: 'dev', inKindCreditFirst: { ...first, customerId: null } }, 'dashboard')).toEqual({ kind: 'href', href: '/customers' })
     expect(needsYouDoor({ key: 'in-kind-credit-due' }, { role: 'dev' }, 'dashboard')).toEqual({ kind: 'href', href: '/customers' })
+  })
+
+  it('loads-to-call opens Materials → Deliveries on both hosts (punch list #502)', () => {
+    expect(needsYouDoor({ key: 'loads-to-call' }, { role: 'assistant' }, 'dashboard')).toEqual({ kind: 'href', href: '/materials?tab=deliveries' })
+    expect(needsYouDoor({ key: 'loads-to-call' }, { role: 'assistant' }, 'quickfill')).toEqual({ kind: 'href', href: '/materials?tab=deliveries' })
   })
 
   it('stages-done-not-billed opens the first stage’s job in the Pipeline, and the Pipeline when there is none (punch list #397, PR 7)', () => {

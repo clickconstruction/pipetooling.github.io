@@ -6,9 +6,10 @@
  * carries no site. Every name and address here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
-import type { AgreementRow, AgreementsQuery } from '../../lib/documents/agreementsLedger'
+import { AGREEMENTS_SITE_KEPT_KEY, type AgreementRow, type AgreementsQuery } from '../../lib/documents/agreementsLedger'
+import { readDraft, writeDraft } from '../../lib/reloadDraft'
 import { DocumentsAgreementsTab } from './DocumentsAgreementsTab'
 
 const QUARRY = '118 Old Quarry Trl, Sampleton, TX'
@@ -27,6 +28,9 @@ const io = vi.hoisted(() => ({
   developmentId: null as string | null,
   answers: [] as unknown[],
   failAnswers: false,
+  /** A site's read waits on this before it answers (finding 972), so the time between the pick and its rows can be looked at. */
+  siteGate: null as Promise<void> | null,
+  answersGate: null as Promise<void> | null,
 }))
 // Punch list #453: the office's list of uploaded documents reads through its own io, held here so this smoke reads no network.
 vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
@@ -35,6 +39,8 @@ vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
   deleteUploadedDraft: async () => undefined,
   readUploadedPdfFile: async () => new ArrayBuffer(8),
 }))
+// Printed signing codes (punch list #458, step 8) has its own tests. Here there are none, and nothing is read.
+vi.mock('../../hooks/usePrintCodes', () => ({ usePrintCodes: () => ({ read: null, atMs: 0, failure: null, reading: false, retry: () => {} }) }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, readOnly: false, user: { id: 'u1' } })
   return { useAuth: auth, useOptionalAuth: auth }
@@ -43,6 +49,7 @@ vi.mock('../../lib/documents/agreementsLedgerIo', () => ({
   readAgreements: async (q: AgreementsQuery) => {
     io.asks.push(q.site ? [...q.site.keys].sort().join(' | ') : 'every')
     io.developmentAsks.push(q.site?.developmentId ?? '')
+    if (q.site && io.siteGate) await io.siteGate
     return { rows: q.site ? io.rows.slice(0, 1) : io.rows, more: false }
   },
   countAgreementsWaiting: async () => 1,
@@ -59,6 +66,7 @@ vi.mock('../../hooks/useAddressesOnFile', () => ({
 }))
 vi.mock('../../hooks/useAddressLookAlikes', () => ({
   readAnswers: async () => {
+    if (io.answersGate) await io.answersGate
     if (io.failAnswers) throw new Error('refused')
     return io.answers
   },
@@ -103,6 +111,8 @@ beforeEach(() => {
   io.developmentId = null
   io.answers = []
   io.failAnswers = false
+  io.siteGate = null
+  io.answersGate = null
   io.rows = [row({ site_address_key: KEY_QUARRY, site_address: QUARRY }), row({ id: 'supply_house_agreement:d2', source_id: 'd2', paper_name: 'Vendor terms', with_name: 'Example Pipe & Valve' })]
 })
 afterEach(() => cleanup())
@@ -150,11 +160,45 @@ describe('Documents → Agreements · the site', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^118 Old Quarry Trl, Sampleton, TX/ }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Which site is it for?' })).toBeNull())
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
-    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}.Clear the site`)
+    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}.Clear the siteCopy a link`)
     await waitFor(() => expect(screen.getAllByTestId('documents-agreements-row')).toHaveLength(1))
     fireEvent.click(screen.getByRole('button', { name: 'Clear the site' }))
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
     expect(screen.queryByTestId('documents-agreements-site')).toBeNull()
+  })
+
+  it('while a picked site’s papers are read, the list before it is not drawn under the site’s line (finding 972)', async () => {
+    let answer = () => {}
+    io.siteGate = new Promise<void>((done) => { answer = done })
+    renderWithProviders(<DocumentsAgreementsTab />)
+    expect(await screen.findAllByTestId('documents-agreements-row')).toHaveLength(2)
+    expect(screen.getByTestId('documents-agreements-count').textContent).toBe('2 agreements')
+    await pickQuarry()
+    await waitFor(() => expect(screen.getByTestId('documents-agreements-site')).toBeTruthy())
+    // The site's line stands, its read has not answered: no row and no count of every paper, only the loading line.
+    expect(screen.queryAllByTestId('documents-agreements-row')).toHaveLength(0)
+    expect(screen.queryByTestId('documents-agreements-count')).toBeNull()
+    expect(screen.getByTestId('documents-agreements-loading')).toBeTruthy()
+    answer()
+    await waitFor(() => expect(screen.getAllByTestId('documents-agreements-row')).toHaveLength(1))
+    expect(screen.getByTestId('documents-agreements-count').textContent).toBe('1 agreement')
+    expect(screen.queryByTestId('documents-agreements-loading')).toBeNull()
+  })
+
+  it('from the press on a site, while the site’s own place is read, the list before it is not drawn either', async () => {
+    let answer = () => {}
+    io.answersGate = new Promise<void>((done) => { answer = done })
+    renderWithProviders(<DocumentsAgreementsTab />)
+    expect(await screen.findAllByTestId('documents-agreements-row')).toHaveLength(2)
+    await pickQuarry()
+    // The place read has not answered: no site line yet, and already no row and no count from before.
+    await waitFor(() => expect(screen.getByTestId('documents-agreements-loading')).toBeTruthy())
+    expect(screen.queryByTestId('documents-agreements-site')).toBeNull()
+    expect(screen.queryAllByTestId('documents-agreements-row')).toHaveLength(0)
+    expect(screen.queryByTestId('documents-agreements-count')).toBeNull()
+    answer()
+    await waitFor(() => expect(screen.getAllByTestId('documents-agreements-row')).toHaveLength(1))
+    expect(screen.getByTestId('documents-agreements-site')).toBeTruthy()
   })
 
   it('an address in a development asks for that development’s papers too, and the line over the list names it', async () => {
@@ -164,7 +208,7 @@ describe('Documents → Agreements · the site', () => {
     await pickQuarry()
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
     expect(io.developmentAsks).toEqual(['', DEV_RANCH])
-    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}, and for its development Old Quarry Ranch.Clear the site`)
+    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}, and for its development Old Quarry Ranch.Clear the siteCopy a link`)
     // Cleared, the next read asks for no site and no development.
     fireEvent.click(screen.getByRole('button', { name: 'Clear the site' }))
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
@@ -217,7 +261,11 @@ describe('Documents → Agreements · the site', () => {
     await waitFor(() => expect(io.asks).toEqual(['every']))
     await pickQuarry()
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
-    fireEvent.click(await screen.findByRole('button', { name: 'Clear the filters' }))
+    // No filter was set by hand, so the words name the site and the press that undoes the pick.
+    const empty = await screen.findByTestId('documents-agreements-empty')
+    await waitFor(() => expect(empty.textContent).toBe('No paper is on file for this site. Clear the site'))
+    expect(screen.queryByRole('button', { name: 'Clear the filters' })).toBeNull()
+    fireEvent.click(within(empty).getByRole('button', { name: 'Clear the site' }))
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
     expect(screen.queryByTestId('documents-agreements-site')).toBeNull()
   })
@@ -233,3 +281,25 @@ describe('Documents → Agreements · the site', () => {
     expect(screen.queryByRole('button', { name: 'Find by site…' })).toBeNull()
   })
 })
+
+describe('Documents → Agreements · the site lives through a page opened again (card #439)', () => {
+  it('a page opened again lands on the site that was picked, and asks for it alone', async () => {
+    writeDraft(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, { address: QUARRY, keys: [KEY_QUARRY], development: null }, Date.now())
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await waitFor(() => expect(io.asks).toEqual([KEY_QUARRY]))
+    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}.Clear the siteCopy a link`)
+  })
+
+  it('keeps a pick while the tab stands, drops it on Clear the site, and drops it when the tab is left', async () => {
+    const first = renderWithProviders(<DocumentsAgreementsTab />)
+    await waitFor(() => expect(io.asks).toEqual(['every']))
+    expect(readDraft(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, Date.now())).toBeNull()
+    await pickQuarry()
+    await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
+    expect(readDraft<{ address: string }>(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, Date.now())?.address).toBe(QUARRY)
+    first.unmount()
+    // Leaving the tab inside the app drops the pick, as it always did.
+    expect(readDraft(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, Date.now())).toBeNull()
+  })
+})
+

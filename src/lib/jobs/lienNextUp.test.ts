@@ -4,7 +4,9 @@ import type { LienAffidavitEntry, LienAffidavitPile } from './lienDeskAffidavits
 import type { LienRetainageEntry, LienRetainagePile } from './lienDeskRetainage'
 import type { LetterTwoStatus } from './lienLetterTwo'
 import type { CourtesyStatus } from './lienCourtesyNotice'
-import { buildLienNextUp, lienRunEntriesFor, lienRunMailEntriesFor, lienViewerLeadsJob, groupLienNextUp, lienGateHoldWords, lienNextUpCount, lienNextUpNowHead, lienPrintedDaysWords, lienWaitedWords, type LienNextUpInput, type LienNextUpRow } from './lienNextUp'
+import { plainWordsFailures, plainWordsSentences } from '../plainWords'
+import { plainSentence } from '../valuesInPlace'
+import { buildLienNextUp, lienRunEntriesFor, lienRunMailEntriesFor, lienViewerLeadsJob, lienGateHoldWords, lienNextUpCount, lienPrintedDaysWords, lienSendToWords, lienWaitedWords, type LienNextUpInput } from './lienNextUp'
 
 const TODAY = '2026-10-05'
 
@@ -28,6 +30,78 @@ const one = (over: Partial<LienNextUpInput>) => {
   return rows[0]!
 }
 
+describe('every row says why it is here (punch list #460, `lienRowWhy.ts`)', () => {
+  it('each row the builder makes carries one or two plain sentences, for the office and for the leader', () => {
+    const noticePiles: LienDeskPile[] = ['needs_owner', 'to_draft', 'awaiting', 'ready', 'printed', 'held', 'missed']
+    const affidavitPiles: LienAffidavitPile[] = ['needs_property', 'needs_notice', 'to_draft', 'awaiting', 'ready', 'held']
+    const retainagePiles: LienRetainagePile[] = ['needs_owner', 'to_draft', 'awaiting', 'ready', 'held']
+    const unsigned = { id: 'i-word', status: 'approved', approval_mode: 'word', fields: {}, signed_at: null } as unknown as LienDeskEntry['item']
+    const input: Partial<LienNextUpInput> = {
+      notices: [
+        ...noticePiles.map((pile, i) => notice(`n${i}`, pile, { gcCustomerId: `gc-n${i}` })),
+        // A GC's run of two, two printed for the run of printed ones, an unsigned one, and a closed window nobody wrote down.
+        notice('run1', 'ready'),
+        notice('run2', 'ready'),
+        notice('p2', 'printed', { gcCustomerId: 'gc-p2' }),
+        notice('u1', 'ready', { item: unsigned, gcCustomerId: 'gc-u1' }),
+        notice('m1', 'missed', { dueMonths: [], missedMonths: ['2026-07'], missedUnrecorded: ['2026-07'], gcCustomerId: 'gc-m1' }),
+      ],
+      affidavits: [
+        ...affidavitPiles.map((pile, i) => affidavit(`a${i}`, pile)),
+        affidavit('a-public', 'needs_property', { ready: false, gates: [{ key: 'public_owner', ok: false }] as LienAffidavitEntry['gates'] }),
+        affidavit('a-notice', 'needs_notice', { ready: false, gates: [{ key: 'notice', ok: false }] as LienAffidavitEntry['gates'] }),
+      ],
+      retainage: retainagePiles.map((pile, i) => retainage(`r${i}`, pile)),
+      serveDue: [
+        { jobId: 's1', serveDue: '2026-10-08', stage: 'print' },
+        { jobId: 's2', serveDue: '2026-10-01', stage: 'record' },
+      ],
+      retainageUnrecorded: [{ jobId: 'ru1', title: 'Job ru1', why: 'a bill holds 10 percent back' }],
+      mailNeedsYou: [{ jobId: 'n0', pieceId: 'piece1', who: 'Owner of record', words: 'returned to sender' }],
+      leaderName: () => 'Sam',
+    }
+    const seen = new Set<string>()
+    for (const role of ['assistant', 'master_technician']) {
+      const rows = build({ ...input, role })
+      expect(rows.length).toBeGreaterThan(20)
+      for (const r of rows) {
+        seen.add(r.action)
+        const why = plainSentence(r.why ?? '')
+        const sentences = plainWordsSentences(why)
+        expect(sentences.length, `${r.key} (${role}): ${why}`).toBeGreaterThanOrEqual(1)
+        expect(sentences.length, `${r.key} (${role}): ${why}`).toBeLessThanOrEqual(2)
+        expect(plainWordsFailures(why), r.key).toEqual([])
+      }
+    }
+    // The fixture reaches every move but the three reminders, the leader's pen record and a late notice, which have their own cases in the kernel's test, and one printed notice alone, read below.
+    expect(plainSentence(build({ notices: [notice('j1', 'printed')] })[0]!.why!)).toBe('The notice is printed and has no mail number yet. It counts as mailed once its number is in.')
+    expect([...seen].sort()).toEqual(['approve', 'draft', 'file_affidavit', 'find_owner', 'fix_property', 'mail_needs_you', 'note_missed', 'record_mailing', 'record_retainage', 'record_service', 'review_hold', 'send', 'send_notice', 'send_run', 'sign'])
+  })
+
+  it('the sentence reads the row’s own facts: the months, the day it was sent, who it waits on', () => {
+    const office = build({ notices: [notice('j1', 'awaiting', { item: { id: 'i1', submitted_at: '2026-10-04T15:00:00Z' } as unknown as LienDeskEntry['item'] })], leaderName: () => 'Sam' })[0]!
+    expect(plainSentence(office.why!)).toBe('The notice was sent to Sam for approval on Oct 4, 1 day ago. Nothing moves until Sam answers.')
+    const owner = build({ notices: [notice('j1', 'needs_owner')] })[0]!
+    expect(plainSentence(owner.why!)).toBe('The notice for August 2026 has no owner to mail to. Find the owner of record and it can be drafted.')
+    const ready = build({ notices: [notice('j1', 'ready')] })[0]!
+    expect(plainSentence(ready.why!)).toBe('The notice is approved and signed, ready for the printer. Mail it by Oct 15 so the work of August 2026 keeps its notice.')
+  })
+})
+
+describe('the tab’s count is the rows with a press (v2.9114, punch list #460)', () => {
+  it('an affidavit on public property has no press for anyone, so it is not counted', () => {
+    const rows = build({ affidavits: [affidavit('j1', 'needs_property', { ready: false, gates: [{ key: 'public_owner', ok: false }] as LienAffidavitEntry['gates'] }), affidavit('j2', 'ready')] })
+    expect(rows.map((r) => [r.jobId, r.action, r.button])).toEqual(expect.arrayContaining([['j1', 'fix_property', null], ['j2', 'file_affidavit', 'File the affidavit']]))
+    expect(lienNextUpCount(rows)).toBe(1)
+  })
+  it('a viewer who is neither the office nor the leader can move nothing, and the tab says none', () => {
+    const rows = build({ notices: [notice('j1', 'ready'), notice('j2', 'to_draft', { gcCustomerId: 'gc2' })], role: 'estimator' })
+    expect(rows.length).toBe(2)
+    expect(rows.every((r) => r.button === null)).toBe(true)
+    expect(lienNextUpCount(rows)).toBe(0)
+  })
+})
+
 describe('buildLienNextUp — notices', () => {
   it('an approved notice with a pay offer (v2.4713) says so in its words', () => {
     // Signed (v2.5087): an unsigned approved notice is the leader's Sign row, and the office's row says it waits.
@@ -41,7 +115,7 @@ describe('buildLienNextUp — notices', () => {
   it('each pile names its one move and opens the Notices pane on that job and pile', () => {
     const cases: Array<[LienDeskPile, string, string]> = [
       ['needs_owner', 'find_owner', 'Find the owner'],
-      ['to_draft', 'draft', 'Open the notice'],
+      ['to_draft', 'draft', 'Send to the leader'],
       ['printed', 'add_tracking', 'Add tracking'],
       ['held', 'review_hold', 'Review the hold'],
     ]
@@ -69,6 +143,8 @@ describe('buildLienNextUp — notices', () => {
 
     const run = one({ notices: [notice('j1', 'ready', { earliestDeadline: '2026-10-20', daysLeft: 15 }), notice('j2', 'ready', { earliestDeadline: '2026-10-09', daysLeft: 4, severity: 'red' })] })
     expect([run.key, run.action, run.button, run.title, run.sub]).toEqual(['run:gc1', 'send_run', 'Print and mail 2', 'GC gc1', '2 notices approved · to print'])
+    // The run says how many papers it stands for (finding 739): a head counts the row once, and the papers stay true.
+    expect(run.papers).toBe(2)
     // A computer's row starts with the bin Approved · to print, so the GC row's detail says only the count and the tick they lack.
     expect(run.detail).toBe('2 notices · not printed')
     // One of the two approved on a rule and never signed: the row says how many the leader has yet to sign.
@@ -116,7 +192,7 @@ describe('buildLienNextUp — notices', () => {
 
   it('an envelope mailed through Docsmit that came back is the office’s red row under Needs you now, opening the notice under Sent (the Docsmit train, 6b-2)', () => {
     const r = one({ mailNeedsYou: [{ jobId: 'j1', pieceId: 'p2', who: 'Original contractor', words: 'returned to sender' }] })
-    expect([r.key, r.kind, r.action, r.button, r.title, r.sub, r.group, r.severity, r.dueOn]).toEqual(['mail:p2', 'notice', 'mail_needs_you', 'Open the notice', 'Job j1', 'Docsmit · original contractor · returned to sender', 'now', 'red', null])
+    expect([r.key, r.kind, r.action, r.button, r.title, r.sub, r.group, r.severity, r.dueOn]).toEqual(['mail:p2', 'notice', 'mail_needs_you', 'See what came back', 'Job j1', 'Docsmit · original contractor · returned to sender', 'now', 'red', null])
     expect(r.target).toEqual({ open: 'notices', jobId: 'j1', pile: 'sent' })
     expect(one({ role: 'estimator', mailNeedsYou: [{ jobId: 'j1', pieceId: 'p2', who: 'Owner of record', words: 'notice left, unclaimed so far' }] }).button).toBeNull()
     // Dated rows of the same group come first; the envelope's row has no day of its own.
@@ -127,7 +203,11 @@ describe('buildLienNextUp — notices', () => {
   it('missed: open months are drafted; a closed window nobody wrote down is noted; a noted one asks nothing', () => {
     expect(one({ notices: [notice('j1', 'missed', { dueMonths: ['2026-08'], missedUnrecorded: ['2026-06'] })] }).action).toBe('draft')
     const note = one({ notices: [notice('j1', 'missed', { dueMonths: [], missedUnrecorded: ['2026-06'] })] })
-    expect([note.action, note.button, note.group]).toEqual(['note_missed', 'Note it', 'now'])
+    expect([note.action, note.button, note.group]).toEqual(['note_missed', 'Record it closed', 'now'])
+    // The job's lien day has passed too (v2.9168): the answer is a choice, and the press says so.
+    const gone = one({ notices: [notice('j1', 'missed', { dueMonths: [], missedUnrecorded: ['2026-06'], affidavitDaysLeft: -3 })] })
+    expect([gone.action, gone.button]).toEqual(['note_missed', 'Choose how to close it'])
+    expect(one({ notices: [notice('j1', 'missed', { dueMonths: [], missedUnrecorded: ['2026-06'], affidavitDaysLeft: 12 })] }).button).toBe('Record it closed')
     expect(build({ notices: [notice('j1', 'missed', { dueMonths: [], missedUnrecorded: [] })] })).toEqual([])
   })
 })
@@ -136,7 +216,7 @@ describe('buildLienNextUp — affidavits and retainage', () => {
   it('affidavit piles: fix the property, draft, approve, file, review; filed and missed ask nothing', () => {
     const act = (pile: LienAffidavitPile, role = 'assistant') => build({ affidavits: [affidavit('j1', pile)], role }).map((r) => [r.action, r.button])
     expect(act('needs_property')).toEqual([['fix_property', 'Fix the property record']])
-    expect(act('to_draft')).toEqual([['draft', 'Open the affidavit']])
+    expect(act('to_draft')).toEqual([['draft', 'Send to the leader']])
     expect(act('awaiting')).toEqual([['approve', null]])
     expect(act('awaiting', 'dev')).toEqual([['approve', 'Approve']])
     expect(act('ready')).toEqual([['file_affidavit', 'File the affidavit']])
@@ -153,6 +233,19 @@ describe('buildLienNextUp — affidavits and retainage', () => {
     // Once its copies are printed the same row's press names the other half (`lienServeStage.ts`).
     const printed = one({ serveDue: [{ jobId: 'j9', serveDue: '2026-10-07', stage: 'record' }] })
     expect([printed.button, printed.serveStage, r.serveStage]).toEqual(['Enter mail numbers', 'record', 'print'])
+  })
+
+  it('two liens on one job are two rows with a key each, named by their instruments (finding 1005)', () => {
+    const rows = build({ serveDue: [{ jobId: 'j9', serveDue: '2026-10-07', instrument: '2026-0412207' }, { jobId: 'j9', serveDue: '2026-10-09', instrument: ' 2026-0500001 ' }, { jobId: 'j8', serveDue: '2026-10-07', instrument: '2026-0600002' }] }).filter((r) => r.action === 'record_service')
+    expect(rows.map((r) => r.key).sort()).toEqual(['serve:j8', 'serve:j9', 'serve:j9:2'])
+    const title = (key: string) => rows.find((r) => r.key === key)!.title
+    expect(title('serve:j9')).toBe('Job j9 · instrument 2026-0412207')
+    expect(title('serve:j9:2')).toBe('Job j9 · instrument 2026-0500001')
+    // A job with one lien keeps its plain title, and a lien with no number kept reads as the job alone.
+    expect(title('serve:j8')).toBe('Job j8')
+    const bare = build({ serveDue: [{ jobId: 'j9', serveDue: '2026-10-07' }, { jobId: 'j9', serveDue: '2026-10-09', instrument: null }] }).filter((r) => r.action === 'record_service')
+    expect(bare.map((r) => r.key).sort()).toEqual(['serve:j9', 'serve:j9:2'])
+    expect(bare.every((r) => !r.title.includes('instrument'))).toBe(true)
   })
 
   it('a filed lien’s row says what is owed and by when, and turns red the day before its day (punch list #366)', () => {
@@ -217,7 +310,7 @@ describe('buildLienNextUp — who may act, and the order', () => {
     expect(rows.every((r) => r.button === null)).toBe(true)
   })
 
-  it('overdue first, then by the last day; Needs you now is seven days or less, the rest Coming up; undated rows close their group', () => {
+  it('overdue first, then by the last day; a row is `now` at seven days or less, the rest `coming`; undated rows close their group', () => {
     const rows = build({
       notices: [
         notice('late', 'to_draft', { earliestDeadline: '2026-10-01', daysLeft: -4, severity: 'red' }),
@@ -230,10 +323,6 @@ describe('buildLienNextUp — who may act, and the order', () => {
       letterTwoByJob: { two: two('overdue') },
     })
     expect(rows.map((r) => `${r.group}:${r.jobId}`)).toEqual(['now:late', 'now:aff', 'now:soon', 'now:two', 'coming:ret', 'coming:later'])
-    const groups = groupLienNextUp(rows)
-    // The letter-two row keeps `now` for its day but reads under Reminders (punch list #262), so the red group holds dated work.
-    expect(groups.map((g) => [g.label, g.rows.length])).toEqual([['Needs you now', 3], ['Reminders', 1], ['Coming up', 2]])
-    expect(groupLienNextUp([])).toEqual([])
   })
 })
 
@@ -328,7 +417,7 @@ describe('buildLienNextUp — the printed run is one row (punch list #101)', () 
     const run = rows.find((r) => r.key === 'run:printed')!
     expect([run.kind, run.jobId, run.gcId, run.title, run.dueOn, run.daysLeft, run.severity, run.group]).toEqual(['notice', null, null, '3 notices printed Oct 7', '2026-10-15', 5, 'red', 'now'])
     expect(run.sub).toBe('A checklist: tick Printed, Signed and Mailed on each. Mailed? Type each envelope’s number. Not mailing them? Take the print back.')
-    expect([run.action, run.button]).toEqual(['record_mailing', 'Enter mail numbers'])
+    expect([run.action, run.button]).toEqual(['record_mailing', 'Enter 3 mail numbers'])
     expect(run.target).toEqual({ open: 'run', gcId: null })
     expect(run.secondary).toEqual({ words: 'Take back…', target: { open: 'run', gcId: null, takeBack: true } })
     expect(run.jobs).toEqual([
@@ -349,30 +438,17 @@ describe('buildLienNextUp — the printed run is one row (punch list #101)', () 
   })
 })
 
-describe('groupLienNextUp — only you can approve, first (punch list #101 PR 3)', () => {
+describe('an approval is the leader’s own row, and the office’s waits on him by name (punch list #101 PR 3)', () => {
   const submitted = { id: 'i1', status: 'awaiting_approval', submitted_at: '2026-10-04T15:00:00Z' } as unknown as LienDeskEntry['item']
   const notices = [notice('j1', 'to_draft', { earliestDeadline: '2026-10-08', daysLeft: 3, severity: 'red' }), notice('j2', 'awaiting', { item: submitted }), notice('j3', 'awaiting', { earliestDeadline: '2026-11-15', daysLeft: 41 })]
-  it('the leader: his approvals lead, whatever their day; the rest run by day', () => {
+  it('the leader: his approvals have his press, so every row is in his count', () => {
     const rows = build({ notices, role: 'master_technician' })
-    const groups = groupLienNextUp(rows)
-    expect(groups.map((g) => [g.group, g.label, g.rows.map((r) => r.jobId)])).toEqual([
-      ['mine', 'Only you can approve', ['j2', 'j3']],
-      ['now', 'Needs you now', ['j1']],
-    ])
     expect(lienNextUpCount(rows)).toBe(3)
   })
-  it('the office: the approvals wait under the leader’s name, above the rows on track, and leave the count (v2.7371; last until then)', () => {
+  it('the office: the approvals wait on the leader by name and leave the count', () => {
     const rows = build({ notices, role: 'assistant', leaderName: (id) => (id === 'j2' || id === 'j3' ? 'Sam' : null) })
     expect(rows.find((r) => r.jobId === 'j2')!.sub).toBe('Waiting on Sam · since Oct 4')
     expect(rows.find((r) => r.jobId === 'j3')!.sub).toBe('Waiting on Sam')
-    const groups = groupLienNextUp(rows, { waitingOn: 'Sam' })
-    expect(groups.map((g) => [g.group, g.label, g.rows.map((r) => r.jobId), g.part ?? false])).toEqual([
-      ['waiting', 'Waiting on Sam to approve', ['j2', 'j3'], true],
-      ['now', 'On track', ['j1'], true],
-    ])
-    expect(lienNextUpNowHead(groups)).toEqual({ label: 'Needs you now', count: 1, waiting: '2 waiting on Sam to approve' })
-    const plain = groupLienNextUp(rows)
-    expect(plain[0]!.label).toBe('Waiting on the leader to approve')
     expect(lienNextUpCount(rows)).toBe(1)
   })
   it('an affidavit or retainage notice waiting on the leader names him too', () => {
@@ -382,7 +458,7 @@ describe('groupLienNextUp — only you can approve, first (punch list #101 PR 3)
 })
 
 describe('Only you can sign (v2.5087)', () => {
-  it('an approved notice the leader has not signed is his own Sign row, first on the list and in his count; the office’s row says it waits on him', () => {
+  it('an approved notice the leader has not signed is his own Sign row, in his count; the office’s row says it waits on him', () => {
     const unsigned = { id: 'i-word', status: 'approved', approval_mode: 'word', fields: {}, signed_at: null } as unknown as LienDeskEntry['item']
     const signed = { id: 'i-signed', status: 'approved', approval_mode: 'leader', fields: {}, signed_at: '2026-10-05T19:14:00Z', signer_printed_name: 'Robert Douglas', signer_signature_mode: 'type' } as unknown as LienDeskEntry['item']
     const leaderRows = build({ role: 'master_technician', notices: [notice('j1', 'ready', { item: unsigned }), notice('j2', 'ready', { item: signed, gcCustomerId: 'gc2' })] })
@@ -392,10 +468,6 @@ describe('Only you can sign (v2.5087)', () => {
     expect(sign.sub).toBe('Approved on your word · unsigned')
     expect(sign.target).toEqual({ open: 'notices', jobId: 'j1', pile: 'ready' })
     expect(leaderRows.find((r) => r.jobId === 'j2')!.action).toBe('send')
-    const groups = groupLienNextUp(leaderRows)
-    expect(groups[0]!.group).toBe('sign')
-    expect(groups[0]!.label).toBe('Only you can sign')
-    expect(groups[0]!.rows.map((r) => r.jobId)).toEqual(['j1'])
     expect(lienNextUpCount(leaderRows)).toBe(2)
     // Two unsigned for one GC are two Sign rows, never one run row.
     const twoUnsigned = build({ role: 'master_technician', notices: [notice('j1', 'ready', { item: unsigned }), notice('j3', 'ready', { item: unsigned })] })
@@ -408,7 +480,7 @@ describe('Only you can sign (v2.5087)', () => {
 })
 
 describe('Signed by pen, as recorded (the pen train, PR 3)', () => {
-  it('a pen record the leader has not confirmed is his own row, first after Only you can sign, with Yes, I signed it; the office sees the ready row', () => {
+  it('a pen record the leader has not confirmed is his own row, with Yes, I signed it; the office sees the ready row', () => {
     const pen = { id: 'i-pen', status: 'approved', approval_mode: 'word', fields: {}, signed_at: '2026-10-09T17:00:00Z', signer_printed_name: 'Robert Douglas', signer_signature_mode: 'pen', signed_recorded_by: 'u-taunya', signed_witness_how: 'watched', signed_leader_confirmed_at: null } as unknown as LienDeskEntry['item']
     const leaderRows = build({ role: 'master_technician', notices: [notice('j1', 'ready', { item: pen })], userName: (id) => (id === 'u-taunya' ? 'Taunya' : null) })
     const row = leaderRows.find((r) => r.jobId === 'j1')!
@@ -416,9 +488,6 @@ describe('Signed by pen, as recorded (the pen train, PR 3)', () => {
     expect(row.button).toBe('Yes, I signed it')
     expect(row.sub).toBe('Signed by pen Oct 9 · recorded by Taunya')
     expect(row.target).toEqual({ open: 'notices', jobId: 'j1', pile: 'ready' })
-    const groups = groupLienNextUp(leaderRows)
-    expect(groups[0]!.group).toBe('pen')
-    expect(groups[0]!.label).toBe('Signed by pen, as recorded')
     const confirmed = { ...(pen as object), signed_leader_confirmed_at: '2026-10-12T22:00:00Z' } as unknown as LienDeskEntry['item']
     expect(build({ role: 'master_technician', notices: [notice('j1', 'ready', { item: confirmed })] }).find((r) => r.jobId === 'j1')!.action).toBe('send')
     expect(build({ role: 'assistant', notices: [notice('j1', 'ready', { item: pen })] }).find((r) => r.jobId === 'j1')!.action).toBe('send')
@@ -426,15 +495,12 @@ describe('Signed by pen, as recorded (the pen train, PR 3)', () => {
 })
 
 describe('Signed with your code, as recorded (v2.5791)', () => {
-  it('a code signature the leader has not confirmed is his own row with Yes, I signed it, naming whose screen; the group label says code', () => {
+  it('a code signature the leader has not confirmed is his own row with Yes, I signed it, naming whose screen', () => {
     const code = { id: 'i-code', status: 'approved', approval_mode: 'leader', fields: {}, signed_at: '2026-10-23T19:14:00Z', signer_printed_name: 'Malachi', signer_signature_mode: 'code', signed_on_device_of: 'u-robert', signed_leader_confirmed_at: null } as unknown as LienDeskEntry['item']
     const rows = build({ role: 'master_technician', notices: [notice('j1', 'ready', { item: code })], userName: (id) => (id === 'u-robert' ? 'Robert' : null) })
     const row = rows.find((r) => r.jobId === 'j1')!
     expect(row.action).toBe('confirm_pen')
     expect(row.sub).toBe('Signed with your code Oct 23 · on Robert’s screen')
-    const groups = groupLienNextUp(rows)
-    expect(groups[0]!.group).toBe('pen')
-    expect(groups[0]!.label).toBe('Signed with your code, as recorded')
     expect(build({ role: 'assistant', notices: [notice('j1', 'ready', { item: code })] }).find((r) => r.jobId === 'j1')!.action).toBe('send')
   })
 })
@@ -444,17 +510,12 @@ describe('another master’s jobs read as the office reads them (v2.6734, punch 
   const names = { leaderName: (id: string) => (id === 'j1' ? 'Malachi' : id === 'j2' ? 'Robert' : null) }
   const submitted = { id: 'i1', status: 'awaiting_approval', submitted_at: '2026-10-04T15:00:00Z' } as unknown as LienDeskEntry['item']
 
-  it('awaiting approval: the dev’s own job and a job with no master say your approval; Malachi’s job waits on Malachi with no button, last on the list and out of the count', () => {
+  it('awaiting approval: the dev’s own job and a job with no master say your approval; Malachi’s job waits on Malachi with no button, out of the count', () => {
     const rows = build({ role: 'dev', viewerUserId: 'u-robert', masterUserId: master, ...names, notices: [notice('j1', 'awaiting', { item: submitted }), notice('j2', 'awaiting'), notice('j3', 'awaiting')] })
     const by = (id: string) => rows.find((r) => r.jobId === id)!
     expect([by('j1').sub, by('j1').button]).toEqual(['Waiting on Malachi · since Oct 4', null])
     expect([by('j2').sub, by('j2').button]).toEqual(['Waiting on your approval', 'Approve'])
     expect([by('j3').sub, by('j3').button]).toEqual(['Waiting on your approval', 'Approve'])
-    const groups = groupLienNextUp(rows, { waitingOn: 'Malachi' })
-    expect(groups.map((g) => [g.label, g.rows.map((r) => r.jobId)])).toEqual([
-      ['Only you can approve', ['j2', 'j3']],
-      ['Waiting on Malachi to approve', ['j1']],
-    ])
     expect(lienNextUpCount(rows)).toBe(2)
     // Without a viewer, every leader leads every job, as before.
     expect(build({ role: 'dev', masterUserId: master, notices: [notice('j1', 'awaiting', { item: submitted })] })[0]!.sub).toBe('Waiting on your approval')
@@ -493,11 +554,6 @@ describe('a sent job with new months due (v2.6624, punch list #248)', () => {
     ])
     expect(rows[0]!.target).toEqual({ open: 'notices', jobId: 'j1', pile: 'to_draft' })
     expect(rows[1]!.target).toEqual({ open: 'notices', jobId: 'j1', pile: 'to_draft' })
-    // Ten days out the draft row is Coming up; the reminder keeps its own heading between.
-    expect(groupLienNextUp(rows).map((g) => [g.group, g.rows.map((r) => r.key)])).toEqual([
-      ['reminders', ['letter-two:j1']],
-      ['coming', ['notice:j1']],
-    ])
   })
   it('a To draft row with no sent notice has the draft row alone, as before', () => {
     expect(build({ notices: [notice('j1', 'to_draft')], letterTwoByJob: { j1: two('overdue') } }).map((r) => r.key)).toEqual(['notice:j1'])
@@ -506,7 +562,7 @@ describe('a sent job with new months due (v2.6624, punch list #248)', () => {
 
 describe('the REMINDERS ladder (punch list #262)', () => {
   const courtesy = (over: Partial<CourtesyStatus> = {}): CourtesyStatus => ({ state: 'due', day: 21, words: 'day 21 · nothing since the packet', reason: '', lastSentAt: null, waitingForAnswer: false, lienDay: '2026-11-16', records: [], ...over })
-  it('a courtesy row stands on step 1, the attorney’s-letter row after the one courtesy and a quiet week on step 3; with no courtesy status the rung is null and the row still reads under Reminders', () => {
+  it('a courtesy row stands on step 1, the attorney’s-letter row after the one courtesy and a quiet week on step 3; with no courtesy status the rung is null', () => {
     const due = one({ notices: [notice('j1', 'sent')], letterTwoByJob: { j1: two('overdue', 'day 21 · the attorney’s letter overdue') }, courtesyByJob: { j1: courtesy() } })
     expect([due.action, due.reminder?.step, due.reminder?.state]).toEqual(['courtesy', 1, 'due'])
     // v2.6594: after the one courtesy and a week of silence the attorney's letter leads, on step 3.
@@ -514,13 +570,11 @@ describe('the REMINDERS ladder (punch list #262)', () => {
     expect([quiet.action, quiet.reminder?.step, quiet.reminder?.state]).toEqual(['letter_two', 3, 'two_due'])
     const bare = one({ notices: [notice('j1', 'sent')], letterTwoByJob: { j1: two('due') } })
     expect(bare.reminder).toBeNull()
-    expect(groupLienNextUp([bare]).map((g) => g.group)).toEqual(['reminders'])
   })
-  it('paying it down (PR 3 of #274): no reminder leads; the row asks what they promised, amber until a promise is on record, under Reminders on step 2', () => {
+  it('paying it down (PR 3 of #274): no reminder leads; the row asks what they promised, amber until a promise is on record, on step 2', () => {
     const paying = courtesy({ state: 'paying', words: 'paying it down · $4,000 paid Nov 3 · $8,045 still owed', paying: { lastPaidYmd: '2026-11-03', lastAmount: 4000, stillOwed: 8045, until: '2026-11-10', promisedYmd: null, promise: null } })
     const row = one({ notices: [notice('j1', 'sent')], letterTwoByJob: { j1: two('overdue', 'day 21 · the attorney’s letter overdue') }, courtesyByJob: { j1: paying } })
     expect([row.key, row.action, row.button, row.sub, row.severity, row.reminder?.step, row.reminder?.state]).toEqual(['promise:j1', 'promise', 'Record what they promised', paying.words, 'amber', 2, 'paying'])
-    expect(groupLienNextUp([row]).map((g) => g.group)).toEqual(['reminders'])
     const promised = one({ notices: [notice('j1', 'sent')], letterTwoByJob: { j1: two('overdue') }, courtesyByJob: { j1: courtesy({ ...paying, paying: { ...paying.paying!, until: '2026-11-20', promisedYmd: '2026-11-20' } }) } })
     expect(promised.severity).toBe('quiet')
     // A role that is neither office nor leader sees the row and no button.
@@ -533,7 +587,7 @@ describe('buildLienNextUp — a notice on record that still owes a month (punch 
   it('the To draft row names the owed month beside the months on record, and offers the two ways it may be wrong', () => {
     const r = one({ notices: [notice('j1', 'to_draft', { dueMonths: ['2026-09'] })], noticeMonthsByJob: named })
     expect(r.sub).toBe('September 2026 has no notice. The one on record names April, June, July and August 2026.')
-    expect([r.action, r.button]).toEqual(['draft', 'Open the notice'])
+    expect([r.action, r.button]).toEqual(['draft', 'Send to the leader'])
     expect(r.doors).toEqual([
       { words: 'The paper named September 2026 too', target: { open: 'notice_record_months', jobId: 'j1', months: ['2026-09'] } },
       { words: 'Change the last day of work…', target: { open: 'lien_window', jobId: 'j1', tab: 'notice', openLastWork: true } },
@@ -548,61 +602,6 @@ describe('buildLienNextUp — a notice on record that still owes a month (punch 
     expect(r.sub).toContain('has no notice')
     expect(r.button).toBeNull()
     expect(r.doors).toBeUndefined()
-  })
-})
-
-describe('Needs you now in three parts (v2.7371, punch list #362 step 2)', () => {
-  const awaiting = { id: 'i-w', status: 'awaiting_approval', submitted_at: '2026-10-02T15:00:00Z' } as unknown as LienDeskEntry['item']
-  const soon = { earliestDeadline: '2026-10-06', daysLeft: 1, severity: 'red' as const }
-  const rows = () =>
-    build({
-      leaderName: () => 'Sam',
-      notices: [notice('owner', 'needs_owner', soon), notice('send', 'to_draft', soon), notice('wait', 'awaiting', { ...soon, item: awaiting }), notice('later', 'to_draft', { earliestDeadline: '2026-11-15', daysLeft: 41, severity: 'quiet' })],
-      affidavits: [
-        affidavit('big', 'ready', { deadline: '2026-10-06', daysLeft: 1, severity: 'red' }),
-        affidavit('small', 'ready', { deadline: '2026-10-06', daysLeft: 1, severity: 'red' }),
-        affidavit('facts', 'needs_property', { deadline: '2026-10-06', daysLeft: 1, severity: 'red', gates: [{ key: 'homestead_answer', ok: false, label: '' }] }),
-      ],
-    })
-  // The Board's rule, handed in: the stages a paper still has to pass when it will not make its day.
-  const risk = (r: LienNextUpRow) => ({ 'notice:owner': 4, 'notice:send': 3, 'affidavit:facts': 4 })[r.key] ?? null
-  const amount = (r: LienNextUpRow) => ({ big: 9400, small: 610, owner: 1900, send: 900, facts: 240, later: 700 })[r.jobId ?? ''] ?? null
-
-  it('the rows that will not make their day come first, the longest road first; then the approvals the office waits on; then the rest, on track', () => {
-    const groups = groupLienNextUp(rows(), { waitingOn: 'Sam', risk, riskLabel: (n) => `Will not make tomorrow as ${n === 1 ? 'it stands' : 'they stand'}`, amount })
-    expect(groups.map((g) => [g.group, g.label, g.rows.map((r) => r.key), g.part ?? false])).toEqual([
-      // Four stages each for the owner and the facts; the day and the kind settle it: the affidavit's key sorts first.
-      ['risk', 'Will not make tomorrow as they stand', ['affidavit:facts', 'notice:owner', 'notice:send'], true],
-      ['waiting', 'Waiting on Sam to approve', ['notice:wait'], true],
-      ['now', 'On track', ['affidavit:big', 'affidavit:small'], true],
-      ['coming', 'Coming up', ['notice:later'], false],
-    ])
-    expect(lienNextUpNowHead(groups)).toEqual({ label: 'Needs you now', count: 5, waiting: '1 waiting on Sam to approve' })
-  })
-
-  it('inside a day the kinds stay together and the largest comes first; with no money the desk’s own order stands', () => {
-    const track = (opts: Parameters<typeof groupLienNextUp>[1]) => groupLienNextUp(rows(), opts).find((g) => g.group === 'now')!.rows.map((r) => r.key)
-    expect(track({ risk, amount })).toEqual(['affidavit:big', 'affidavit:small'])
-    expect(track({ risk, amount: (r) => (r.jobId === 'small' ? 5000 : r.jobId === 'big' ? 100 : null) })).toEqual(['affidavit:small', 'affidavit:big'])
-    expect(track({ risk })).toEqual(['affidavit:big', 'affidavit:small'])
-  })
-
-  it('with nothing at risk and nothing waiting the list keeps its one group, and has no head of parts', () => {
-    const plain = groupLienNextUp(build({ affidavits: [affidavit('big', 'ready', { deadline: '2026-10-06', daysLeft: 1, severity: 'red' })] }), { risk: () => null })
-    expect(plain.map((g) => [g.group, g.label, g.part ?? false])).toEqual([['now', 'Needs you now', false]])
-    expect(lienNextUpNowHead(plain)).toBeNull()
-  })
-
-  it('a row at risk alone is still a part, under the head, and names itself without the Board’s words when none are given', () => {
-    const groups = groupLienNextUp(build({ notices: [notice('owner', 'needs_owner', soon)] }), { risk: () => 4 })
-    expect(groups.map((g) => [g.group, g.label, g.part ?? false])).toEqual([['risk', 'Will not make its day as it stands', true]])
-    expect(lienNextUpNowHead(groups)).toEqual({ label: 'Needs you now', count: 1, waiting: null })
-  })
-
-  it('approvals waiting with nothing else to do stand alone, above what is coming', () => {
-    const groups = groupLienNextUp(build({ leaderName: () => 'Sam', notices: [notice('wait', 'awaiting', { item: awaiting }), notice('later', 'to_draft', { earliestDeadline: '2026-11-15', daysLeft: 41, severity: 'quiet' })] }), { waitingOn: 'Sam' })
-    expect(groups.map((g) => [g.group, g.part ?? false])).toEqual([['waiting', false], ['coming', false]])
-    expect(lienNextUpNowHead(groups)).toBeNull()
   })
 })
 
@@ -703,5 +702,77 @@ describe('an approved affidavit a gate moved to Held (punch list #335)', () => {
   it('a paper the leader holds still reads Affidavit held, his hold to review', () => {
     const r = one({ affidavits: [affidavit('j1', 'held', { item: { id: 'a1', status: 'held', fields: {} } as unknown as LienAffidavitEntry['item'] })] })
     expect(r).toMatchObject({ sub: 'Affidavit held', action: 'review_hold' })
+  })
+
+  it('a lien counsel is due on is a row with Call counsel ›, red from thirty days, and only the office has the press (v2.9207)', () => {
+    const counsel: LienNextUpInput['counsel'] = [
+      { affidavitId: 'a7', jobId: 'j7', jobNumber: '1203', jobName: 'ZZ Test Oak St', suitYmd: '2026-10-25', daysLeft: 20 },
+      { affidavitId: 'a8', jobId: 'j8', jobNumber: '', jobName: '', suitYmd: '2026-12-30', daysLeft: 86 },
+    ]
+    const rows = build({ counsel })
+    expect(rows.map((r) => [r.key, r.kind, r.action, r.button, r.dueOn, r.daysLeft, r.severity, r.title])).toEqual([
+      ['counsel:a7', 'suit', 'call_counsel', 'Call counsel ›', '2026-10-25', 20, 'red', '1203 · ZZ Test Oak St'],
+      ['counsel:a8', 'suit', 'call_counsel', 'Call counsel ›', '2026-12-30', 86, 'amber', 'Job j8'],
+    ])
+    expect(rows[0]!.target).toEqual({ open: 'counsel', affidavitId: 'a7' })
+    expect([rows[0]!.sub, rows[0]!.detail]).toEqual(['Lien in place · counsel has not been called', 'counsel not called'])
+    expect(plainSentence(rows[0]!.why ?? '')).toBe('The last day to file suit is Oct 25. Counsel has not been called.')
+    // Someone who is not the office reads the row and has no press.
+    expect(build({ counsel, role: 'estimator' }).map((r) => r.button)).toEqual([null, null])
+    expect(build({}).some((r) => r.kind === 'suit')).toBe(false)
+  })
+
+  it('a filed lien past its payment is a row: a release owed and a copy to mail have a press and count, a lien at the bank waits (v2.9163)', () => {
+    const owed: LienNextUpInput['owed'] = [
+      { owes: 'release', affidavitId: 'a1', jobId: 'j1', jobNumber: '1122', jobName: 'ZZ Test Ash Way', paidYmd: '2026-09-20', askedYmd: '2026-09-28', dueYmd: '2026-10-08', daysLeft: 3, recordedYmd: '' },
+      { owes: 'release', affidavitId: 'a2', jobId: 'j2', jobNumber: '1125', jobName: '', paidYmd: '2026-09-22', askedYmd: '', dueYmd: null, daysLeft: null, recordedYmd: '' },
+      { owes: 'release', affidavitId: 'a5', jobId: 'j5', jobNumber: '1130', jobName: '', paidYmd: '', askedYmd: '2026-09-20', dueYmd: '2026-09-30', daysLeft: -5, recordedYmd: '' },
+      { owes: 'copy', affidavitId: 'a3', jobId: 'j3', jobNumber: '1075', jobName: '', paidYmd: '', askedYmd: '', dueYmd: null, daysLeft: null, recordedYmd: '2026-09-18' },
+      { owes: 'bank', affidavitId: 'a4', jobId: 'j4', jobNumber: '1126', jobName: '', paidYmd: '2026-10-02', askedYmd: '', dueYmd: null, daysLeft: null, recordedYmd: '' },
+    ]
+    const rows = build({ owed })
+    expect(rows.map((r) => [r.key, r.kind, r.action, r.button, r.group, r.dueOn, r.severity])).toEqual([
+      ['release:a5', 'release', 'make_release', 'Make the release ›', 'now', '2026-09-30', 'red'],
+      ['release:a1', 'release', 'make_release', 'Make the release ›', 'now', '2026-10-08', 'amber'],
+      ['release-bank:a4', 'release', 'await_bank', null, 'coming', null, 'quiet'],
+      ['release-copy:a3', 'release', 'mail_release_copy', 'Mail the copy ›', 'coming', null, 'quiet'],
+      ['release:a2', 'release', 'make_release', 'Make the release ›', 'coming', null, 'quiet'],
+    ])
+    // Each opens Payoffs, and each is named by its job.
+    expect(rows.every((r) => r.target.open === 'payoffs')).toBe(true)
+    expect(rows.find((r) => r.key === 'release:a1')!.title).toBe('1122 · ZZ Test Ash Way')
+    expect(rows.find((r) => r.key === 'release:a2')!.title).toBe('1125')
+    // The tab counts the four with a press. The lien at the bank waits and is not counted.
+    expect(lienNextUpCount(rows)).toBe(4)
+    // Each says why it is here, with its days.
+    const why = (key: string) => plainSentence(rows.find((r) => r.key === key)!.why ?? '')
+    expect(why('release:a1')).toBe('The lien was paid on Sep 20. They asked for the release in writing on Sep 28, so it is due Oct 8.')
+    expect(why('release:a5')).toBe('They asked for the release in writing on Sep 20, and it was due Sep 30. Make it today.')
+    expect(why('release:a2')).toBe('The lien was paid on Sep 22. The release is owed.')
+    expect(why('release-copy:a3')).toBe('The county recorded the release on Sep 18. The stamped copy has not gone out.')
+    expect(why('release-bank:a4')).toBe('The lien was paid on Oct 2, and the bank has not cleared the money. The release waits on the bank.')
+    for (const r of rows) expect(plainWordsFailures(plainSentence(r.why ?? ''))).toEqual([])
+    // A leader has the press too, for an early release. Any other role reads the rows and has none.
+    expect(build({ owed, role: 'master_technician' }).filter((r) => r.button).length).toBe(4)
+    expect(build({ owed, role: 'estimator' }).every((r) => r.button === null)).toBe(true)
+    expect(lienNextUpCount(build({ owed, role: 'estimator' }))).toBe(0)
+    // With no flow handed in, nothing is added.
+    expect(build({})).toEqual([])
+  })
+
+  it('a paper to send for approval says who it goes to, and the leader it goes to reads its own door (v2.9168, punch list #460 call 6)', () => {
+    const papers = { notices: [notice('j1', 'to_draft')], affidavits: [affidavit('j2', 'to_draft')], retainage: [retainage('j3', 'to_draft')] }
+    // The office, with the leader named on each job.
+    const office = build({ ...papers, leaderName: () => 'Sam' })
+    expect(office.map((r) => [r.key, r.action, r.button])).toEqual(expect.arrayContaining([['notice:j1', 'draft', 'Send to Sam'], ['affidavit:j2', 'draft', 'Send to Sam'], ['retainage:j3', 'draft', 'Send to Sam']]))
+    // No name the desk can read: the leader.
+    expect(build({ notices: papers.notices, leaderName: () => '  ' })[0]!.button).toBe('Send to the leader')
+    expect(lienSendToWords(null)).toBe('Send to the leader')
+    // The leader himself does not send it to himself.
+    const leader = build({ ...papers, role: 'master_technician', leaderName: () => 'Sam' })
+    expect(leader.find((r) => r.key === 'notice:j1')!.button).toBe('Open the notice')
+    expect(leader.find((r) => r.key === 'affidavit:j2')!.button).toBe('Open the affidavit')
+    // A viewer with no press has none.
+    expect(build({ ...papers, role: 'estimator' }).every((r) => r.button === null)).toBe(true)
   })
 })

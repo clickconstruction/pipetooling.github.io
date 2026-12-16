@@ -240,7 +240,7 @@ export default function Training() {
         </Link>
         <h1 style={{ margin: 0, fontSize: '1.25rem', lineHeight: 1.2 }}>{course.title}</h1>
         <Chip tone="blue" title="Lessons done">
-          {progress.lessonsDone} of {progress.lessons} lessons
+          {progress.lessonsDone} of {progress.lessons} lessons completed
         </Chip>
         {progress.finalPassed && <Chip tone="green">Final check passed</Chip>}
         {!courseOn && <Chip tone="gray">Preview · switched off</Chip>}
@@ -257,7 +257,7 @@ export default function Training() {
         <nav className="training-rail" aria-label="Lessons">
           {isMobile && (
             <button type="button" className="trainingPress" onClick={() => setRailOpen((o) => !o)} style={{ ...BTN, margin: '0 0.75rem 0.4rem', width: 'calc(100% - 1.5rem)', justifyContent: 'space-between' }} aria-expanded={railOpen}>
-              <span>Lessons · {progress.lessonsDone} of {progress.lessons}</span>
+              <span>Lessons · {progress.lessonsDone} of {progress.lessons} completed</span>
               <span aria-hidden="true">{railOpen ? '▴' : '▾'}</span>
             </button>
           )}

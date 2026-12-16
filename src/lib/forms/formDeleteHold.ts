@@ -34,3 +34,23 @@ export function isFormHeldByJobs(error: unknown): boolean {
   const message = (error as { message?: unknown }).message
   return code === '23503' && typeof message === 'string' && message.includes('job_required_papers')
 }
+
+/**
+ * The Delete form window's words (finding 982). A paper signed on a form outlives it, with its signed PDF, and its
+ * record then lists no answer, since the form's layout is what said which answers print in the PDF alone. The window
+ * says how many signed papers that is. `signedPapers` is null when the count did not read: the words then say it of
+ * any paper, never a number that was not read.
+ */
+export function formDeleteConfirmWords({ libraryDocumentName, signedPapers }: { libraryDocumentName: string | null; signedPapers: number | null }): string {
+  const first = libraryDocumentName ? `Its Contract library document "${libraryDocumentName}" stays but stops being a form.` : 'The uploaded PDF and its boxes are removed.'
+  const papers =
+    signedPapers == null
+      ? 'A paper already signed on it keeps its signed PDF, and its record no longer lists the answers.'
+      : signedPapers === 0
+        ? 'No signed paper was made from it.'
+        : signedPapers === 1
+          ? '1 signed paper was made from it. It keeps its signed PDF, and its record no longer lists the answers.'
+          : `${signedPapers} signed papers were made from it. Each keeps its signed PDF, and its record no longer lists the answers.`
+  return `${first} ${papers} This cannot be undone.`
+}
+

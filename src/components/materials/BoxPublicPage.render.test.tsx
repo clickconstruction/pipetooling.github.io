@@ -226,6 +226,18 @@ describe('BoxPublicPage · the company\'s card (v2.7405, Taunya\'s drawing of 20
 })
 
 describe('BoxPublicPage · the answers that are not a box say what they said', () => {
+  it('says eight characters that are not a code are not a box code, and asks the function nothing (finding 897)', async () => {
+    const fetched = vi.fn(async () => ({ status: 400, ok: false, json: async () => ({ error: 'bad_code' }) }))
+    vi.stubGlobal('fetch', fetched)
+    mount('ZZNOCODE')
+    const section = await screen.findByTestId('box-page-not-found')
+    expect(section.textContent).toContain('That is not a box code')
+    // No *Try again* for a refusal no retry mends, and the door back to the typed code is there.
+    expect(screen.queryByText('Try again')).toBeNull()
+    expect(screen.getByTestId('box-page-type-code')).toBeTruthy()
+    expect(fetched).not.toHaveBeenCalled()
+  })
+
   it('a code no box carries, a retired box and a locked source each say so in words', async () => {
     answer(404, { error: 'not_found' })
     mount('4F2A9C19')

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * To-do #152 (v2.5803): the hook behind every Call button. The seat is read from the Company phone seats row, own or
- * shared by the office; the company number from the boxes row, the team's when the box named has none; the kept pick
+ * shared by the office; the company number from the boxes row, never a different box's number; the kept pick
  * from this browser, and a pick in one button turns every other on the page at once; a failed read answers no seat.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -42,13 +42,13 @@ beforeEach(() => {
 })
 
 describe('useCallThrough', () => {
-  it('reads the seat, own or shared, and the box’s number with the team’s as the fallback', async () => {
+  it('reads the seat, own or shared, and the box’s number without borrowing a different line', async () => {
     io.load.mockResolvedValue({ seats: [{ quoUserId: 'USrosa', userId: 'u-rosa' }], boxes: BOXES })
     render(<Probe id="a" />)
     expect(screen.getByTestId('a-seat').textContent).toBe('false')
     expect(screen.getByTestId('a-from').textContent).toBe('null|null')
     await waitFor(() => expect(screen.getByTestId('a-seat').textContent).toBe('true'))
-    expect(screen.getByTestId('a-from').textContent).toBe('(512) 555-0144|(512) 555-0144')
+    expect(screen.getByTestId('a-from').textContent).toBe('null|(512) 555-0144')
   })
 
   it('is no seat for a person the card does not name, unless the office shares one', async () => {

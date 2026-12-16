@@ -12,6 +12,8 @@ import { fnProblem, type FnResult } from './gcIo'
 import { changeOrderPrice } from './ownerBilling'
 import { addRfiPayload, answerRfiPayload, type RfiAnswer, type RfiDraft, type RfiTables } from './rfiRows'
 import type { GcProject, Rfi } from './types'
+import type { JobTold } from '../jobChanges/tellJob'
+import { tellJobOfChange } from '../jobChanges/tellJobIo'
 
 /** The rows of a read, or the read's problem thrown in plain words. */
 function taken<T>(result: { data: T | null; error: SupabaseResultError | null; status?: number }, operation: string): T {
@@ -52,9 +54,13 @@ export async function markRfiSent(rfiId: string): Promise<void> {
   taken(await supabase.rpc('gc_send_rfi_to_architect', { p_rfi_id: rfiId }), 'mark it sent')
 }
 
-/** The answer, by the architect or by us. */
-export async function answerRfi(rfiId: string, answer: RfiAnswer): Promise<void> {
+/**
+ * The answer, by the architect or by us. It then tells the people of ours on the project's Pipeline job (punch list
+ * #494, 3c): the answer is what the tell said, null when the tell did not answer. The record is kept either way.
+ */
+export async function answerRfi(rfiId: string, answer: RfiAnswer): Promise<JobTold | null> {
   taken(await supabase.rpc('gc_answer_rfi', { p_rfi_id: rfiId, a: answerRfiPayload(answer) }), 'record the answer')
+  return tellJobOfChange(supabase, { kind: 'rfi_answered', id: rfiId })
 }
 
 /**

@@ -37,3 +37,24 @@ export function downloadFile(file: File): void {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
+
+/**
+ * Several photos at once (punch list #501): the same rule as one, asked of the whole set, since a phone that shares
+ * one file may still refuse five.
+ */
+export function canSharePhotos(files: ReadonlyArray<File>): boolean {
+  if (files.length === 0) return false
+  if (typeof navigator === 'undefined' || !(navigator.maxTouchPoints > 0)) return false
+  return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [...files] })
+}
+
+/** True when shared, false when the person backed out of the sheet. Throws when the browser refused. Nothing is awaited before the call. */
+export async function sharePhotos(files: ReadonlyArray<File>, text: string): Promise<boolean> {
+  try {
+    await navigator.share({ files: [...files], text })
+    return true
+  } catch (e) {
+    if ((e as { name?: string }).name === 'AbortError') return false
+    throw e
+  }
+}

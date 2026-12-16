@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPress, addWrites, addedWords, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridSearch, gridTileWords, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, newPhotosLine, offersWordsForTheRest, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
+import { JOB_PHOTO_CAPTION_MAX, JOB_PHOTO_WORDS, MARKED_NOTE_HEAD, addPress, addWrites, addedWords, asTakenDoor, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridTileName, gridSearch, gridTileWords, isMarkedNoteBody, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, markedCaption, markedCopyOf, markedNoteIds, newPhotosLine, offersWordsForTheRest, threadNotesOfAdd, tilesAsTaken, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
 import type { UploadedPhotoRow } from './uploadedPhotos'
 
 function tile(over: Partial<JobPhotoTile> & { id: string }): JobPhotoTile {
@@ -110,6 +110,48 @@ describe('jobPhotoNotes', () => {
     expect(gridItems({ rows: [], drive: null, job: { id: 'job-1' } })).toEqual([])
   })
 
+  // Finding 1104 (punch list #497): the view hands a marked copy its photo's words, so the grid is told which rows are copies.
+  it('a marked copy’s tile says marked with its photo’s words, and the photo as taken does not', () => {
+    const copy: UploadedPhotoRow = { ...base, id: 'n9', taken_at: base.taken_at }
+    const items = gridItems({ rows: [base, copy, report], drive: null, job: { id: 'job-1' }, marked: new Set(['n9', 'r1']) })
+    const byId = new Map(items.map((i) => [i.row.id, i]))
+    expect(gridTileWords(byId.get('n9')!)).toEqual({ text: 'Cracked flange under the second lav', none: false, who: 'Carla Nguyen', marked: true })
+    expect(gridTileName(gridTileWords(byId.get('n9')!))).toBe('Cracked flange under the second lav marked')
+    expect(gridTileWords(byId.get('n1')!)).toEqual({ text: 'Cracked flange under the second lav', none: false, who: 'Carla Nguyen' })
+    expect(gridTileName(gridTileWords(byId.get('n1')!))).toBe('Cracked flange under the second lav')
+    // Only a job photo is ever a marked copy: an id that names a report's photo marks nothing.
+    expect(byId.get('r1')!.marked).toBeUndefined()
+    // A copy with no words still says it is one.
+    const bare = gridItems({ rows: [{ ...waiting, id: 'n8' }], drive: null, job: { id: 'job-1' }, marked: new Set(['n8']) })[0]!
+    expect(gridTileWords(bare)).toEqual({ text: 'No description', none: true, who: 'Carla Nguyen', marked: true })
+    // The search finds the marked copies by the word.
+    expect(gridSearch(items, 'marked').map((i) => i.row.id)).toEqual(['n9'])
+    // With no ids handed in, nothing is marked.
+    expect(gridItems({ rows: [base, copy], drive: null, job: { id: 'job-1' } }).some((i) => i.marked)).toBe(false)
+    expect(gridItems({ rows: [base, copy], drive: null, job: { id: 'job-1' }, marked: null }).some((i) => i.marked)).toBe(false)
+  })
+
+  // Punch list #497, PR 3: from an opened marked copy, See it as taken goes to the photo it was drawn on.
+  it('See it as taken goes to the photo the copy was drawn on, in the list shown or one search back', () => {
+    const copy: UploadedPhotoRow = { ...base, id: 'n9', taken_at: base.taken_at }
+    const takenOf = new Map([['n9', 'n1']])
+    const all = gridItems({ rows: [copy, report, base], drive: null, job: { id: 'job-1' }, marked: takenOf })
+    const at = (id: string) => all.find((i) => i.row.id === id)!
+    // Both on the list shown: the photo's own place, and the search stays.
+    expect(asTakenDoor({ shown: all, all, open: at('n9'), takenOf })).toEqual({ index: all.indexOf(at('n1')), clearSearch: false })
+    // A search for *marked* shows the copies alone: the photo is in the whole list, and the search is cleared.
+    const shown = gridSearch(all, 'marked')
+    expect(shown.map((i) => i.row.id)).toEqual(['n9'])
+    expect(asTakenDoor({ shown, all, open: shown[0], takenOf })).toEqual({ index: all.indexOf(at('n1')), clearSearch: true })
+    // The photo as taken, and a report's photo, offer no such press.
+    expect(asTakenDoor({ shown: all, all, open: at('n1'), takenOf })).toBeNull()
+    expect(asTakenDoor({ shown: all, all, open: at('r1'), takenOf })).toBeNull()
+    // No tie read, a tie to a photo that is not on the list, or nothing opened: no press.
+    expect(asTakenDoor({ shown: all, all, open: at('n9'), takenOf: null })).toBeNull()
+    expect(asTakenDoor({ shown: all, all, open: at('n9'), takenOf: new Map([['n9', 'gone']]) })).toBeNull()
+    expect(asTakenDoor({ shown: all, all, open: undefined, takenOf })).toBeNull()
+  })
+
   it('the search reads the words, the person, the stage and the source; the chips show only with two sources and carry counts', () => {
     const items = gridItems({ rows: [report, base, waiting], drive: null, job: { id: 'job-1' } })
     expect(gridSearch(items, 'flange').map((i) => i.row.id)).toEqual(['n1'])
@@ -152,5 +194,75 @@ describe('jobPhotoNotes', () => {
     expect(jobModePhotosLineWords(null)).toBe('Photos')
     expect(jobModePhotosLineWords(0)).toBe('Photos · add the first')
     expect(jobModePhotosLineWords(14)).toBe('Photos · 14')
+  })
+})
+
+describe('a marked copy on the window (punch list #497)', () => {
+  it('ends the photo’s own caption with marked', () => {
+    expect(markedCaption('Leak at the tee behind the water heater')).toBe('Leak at the tee behind the water heater marked')
+  })
+  it('names a photo with no words', () => {
+    expect(markedCaption('  ')).toBe('Job photo marked')
+  })
+  it('cuts a long caption on a word so the whole stays inside the cap', () => {
+    const long = 'The cleanout behind the second water heater in the north mechanical room closet'
+    const out = markedCaption(long)
+    expect(out.length).toBeLessThanOrEqual(JOB_PHOTO_CAPTION_MAX)
+    expect(out.endsWith(` ${JOB_PHOTO_WORDS.marked}`)).toBe(true)
+    expect(long.startsWith(out.slice(0, -(JOB_PHOTO_WORDS.marked.length + 1)))).toBe(true)
+  })
+  it('takes the words and the stage of the photo it was drawn on, as they stand at the press', () => {
+    const tiles = [
+      tile({ id: 'a', description: ' Leak at the tee \n behind the heater', fixtureId: 'f1', stageName: 'Rough in' }),
+      tile({ id: 'b', markedOf: 'a', description: '' }),
+      tile({ id: 'c' }),
+    ]
+    expect(addWrites(tiles)).toEqual([
+      { id: 'a', description: 'Leak at the tee \n behind the heater', fixtureId: 'f1', stageName: 'Rough in', caption: 'Leak at the tee' },
+      { id: 'b', description: 'Leak at the tee \n behind the heater', fixtureId: 'f1', stageName: 'Rough in', caption: 'Leak at the tee marked', markedOf: 'a' },
+      { id: 'c', description: '', fixtureId: null, stageName: null, caption: 'Job photo' },
+    ])
+  })
+  it('counts a photo and its marked copy as one photo, on the press and on the thread', () => {
+    const tiles = [tile({ id: 'a', description: 'Leak at the tee' }), tile({ id: 'b', markedOf: 'a' }), tile({ id: 'c' })]
+    expect(addPress({ tiles, adding: false })).toEqual({ label: 'Add 2 photos to the job', dead: false })
+    expect(addPress({ tiles: [...tiles, tile({ id: 'd', markedOf: 'c', status: 'sending' })], adding: false })).toEqual({ label: 'Sending 1 photo…', dead: true })
+    expect(threadLineWords(addWrites(tiles))).toBe('Added 2 photos: Leak at the tee')
+  })
+  it('tells the photos as taken from their copies', () => {
+    const tiles = [tile({ id: 'a' }), tile({ id: 'b', markedOf: 'a' }), tile({ id: 'c' })]
+    expect(tilesAsTaken(tiles).map((t) => t.id)).toEqual(['a', 'c'])
+    expect(markedCopyOf(tiles, 'a')?.id).toBe('b')
+    expect(markedCopyOf(tiles, 'c')).toBeNull()
+  })
+})
+
+describe('Keep it and tell the job: what the thread is told (punch list #497, PR 2)', () => {
+  it('writes a marked copy as a note of its own, under the copy’s id, named by the photo’s words', () => {
+    const tiles = [tile({ id: 'a', description: 'Leak at the tee behind the water heater' }), tile({ id: 'b', markedOf: 'a' })]
+    expect(threadNotesOfAdd(addWrites(tiles))).toEqual({ marked: [{ id: 'b', body: 'Added a marked photo: Leak at the tee behind the water heater' }], line: '' })
+  })
+  it('keeps the one line for the photos with no drawing, and never counts a marked photo twice', () => {
+    const tiles = [tile({ id: 'a', description: 'Leak at the tee' }), tile({ id: 'b', markedOf: 'a' }), tile({ id: 'c', description: 'Meter location' }), tile({ id: 'd' })]
+    expect(threadNotesOfAdd(addWrites(tiles))).toEqual({ marked: [{ id: 'b', body: 'Added a marked photo: Leak at the tee' }], line: 'Added 2 photos: Meter location' })
+  })
+  it('names a marked photo with no words by its stage, or not at all', () => {
+    expect(threadNotesOfAdd(addWrites([tile({ id: 'a', stageName: 'Rough In' }), tile({ id: 'b', markedOf: 'a' })])).marked).toEqual([{ id: 'b', body: 'Added a marked photo: Rough In' }])
+    expect(threadNotesOfAdd(addWrites([tile({ id: 'a' }), tile({ id: 'b', markedOf: 'a' })])).marked).toEqual([{ id: 'b', body: MARKED_NOTE_HEAD }])
+  })
+  it('counts a photo in the plain line when its copy did not land, and tells of a copy whose photo did not', () => {
+    const writes = addWrites([tile({ id: 'a', description: 'Leak at the tee' }), tile({ id: 'b', markedOf: 'a' })])
+    expect(threadNotesOfAdd(writes.filter((w) => w.id === 'a'))).toEqual({ marked: [], line: 'Added 1 photo: Leak at the tee' })
+    expect(threadNotesOfAdd(writes.filter((w) => w.id === 'b'))).toEqual({ marked: [{ id: 'b', body: 'Added a marked photo: Leak at the tee' }], line: '' })
+  })
+  it('says nothing with nothing added', () => {
+    expect(threadNotesOfAdd([])).toEqual({ marked: [], line: '' })
+  })
+  it('tells a marked copy’s note by its first words, and no other note', () => {
+    expect(isMarkedNoteBody('Added a marked photo')).toBe(true)
+    expect(isMarkedNoteBody(' Added a marked photo: Leak at the tee ')).toBe(true)
+    expect(isMarkedNoteBody('Added 2 photos: Leak at the tee')).toBe(false)
+    expect(isMarkedNoteBody('Added a marked photograph')).toBe(false)
+    expect(markedNoteIds([{ id: 'n1', body: 'Added a marked photo: Leak at the tee' }, { id: 'n2', body: 'Called the customer' }, { id: 'n3', body: 'Added a marked photo' }])).toEqual(['n1', 'n3'])
   })
 })

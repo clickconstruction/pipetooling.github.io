@@ -177,6 +177,28 @@ export function changeOrderMail(f: ChangeOrderMailFacts): { subject: string; lin
 }
 
 /**
+ * Our reminder of a change order that still waits on the customer's signature (punch list #507, PR 2). It goes as the
+ * kind `change_order` again, so `gc-customer-email` frames and files it as it did the first. `sentOn` is the day it
+ * first went, and `startsOn` the day the work it holds is planned to start, or null when it holds none on the schedule.
+ */
+export function changeOrderReminderMail(f: ChangeOrderMailFacts, sentOn: string | null, startsOn: string | null): { subject: string; lines: string[] } {
+  const credit = f.price < 0
+  const what = f.description.trim().replace(/[.\s]+$/, '')
+  return {
+    subject: `Reminder: change order ${f.number} for ${f.job} waits on your signature`,
+    lines: [
+      helloLine(f.greeting),
+      `Change order ${f.number} for ${f.job} still waits on your signature: ${what}.`,
+      ...(sentOn ? [`We sent it on ${shortDate(sentOn)}.`] : []),
+      f.timeOnly ? 'It does not change your price.' : `It ${credit ? 'takes' : 'adds'} ${money(Math.abs(f.price))} ${credit ? 'off' : 'to'} your price.`,
+      ...(f.days > 0 ? [`It adds ${daysWords(f.days)} to the job.`] : []),
+      ...(startsOn ? [`This work waits on your signature. It is planned for ${weekdayDate(startsOn)}.`] : []),
+      'Reply to sign it, or with any questions.',
+    ],
+  }
+}
+
+/**
  * What an interest bill's email says (O6b-2): the job, what it comes to, the rate, and since v2.6158 (punch list #217,
  * outside-5) the late bills as rows, so the sum is one a stranger can check row by row.
  */
@@ -281,6 +303,18 @@ export function emailedTo(sent: { to: string; on: string }[], lead = 'Emailed to
   return sent.length === 0 ? null : `${lead} ${[...new Set(sent.map((e) => e.to))].join(' and ')} on ${shortDate(sent[0]!.on)}.`
 }
 
+/**
+ * The reminders of a change order (punch list #507, PR 2): every email about it after the first is one, since the
+ * first is the change order itself. "Reminded on Dec 10.", or with a count once there are two: "Reminded 2 times, last
+ * on Dec 12." Null: none went.
+ */
+export function remindedWords(sent: { on: string }[]): string | null {
+  const reminders = sent.slice(1)
+  const last = reminders[reminders.length - 1]
+  if (!last) return null
+  return reminders.length === 1 ? `Reminded on ${shortDate(last.on)}.` : `Reminded ${reminders.length} times, last on ${shortDate(last.on)}.`
+}
+
 /** A sent bill's lines, oldest first: "Emailed to A and B on Oct 8.", then "The certified bill was emailed to A on Oct 12." */
 export function emailedWords(emailed: BillEmailed[]): string[] {
   return [emailedTo(emailed.filter((e) => e.what === 'payApp')), emailedTo(emailed.filter((e) => e.what === 'certified'), 'The certified bill was emailed to')].filter(
@@ -326,11 +360,33 @@ const REFUSALS: Record<CustomerEmailErrorKey, string> = {
   notNewest: 'A newer contract went after this one. Send the newest one.',
   alreadySigned: 'They signed our contract already.',
   tooLarge: 'The contract is too large to email. Their portal has it.',
-  sendFailed: 'The email service said no. Try again in a minute.',
+  sendFailed: 'The email service refused it and gave no reason.',
   failed: 'The email was not sent.',
 }
 
 /** A refusal in the window's words. */
 export function gcCustomerEmailRefusal(key: CustomerEmailErrorKey | 'failed'): string {
   return REFUSALS[key]
+}
+
+/** What the function passes on when the mail service gave it no words of its own. */
+const NO_REASON = /^resend said no$/i
+
+/** The service was busy or down: the one refused send that a second press can cure. */
+const BUSY = /^resend (429|5\d\d)$|too many requests|rate limit/i
+
+/**
+ * A refusal with the mail service's own reason, when the function passed one on (finding 1095, punch list #507).
+ * A send the service refused read *The email service said no. Try again in a minute.* on Send and on Remind, while
+ * the function had the reason and the page dropped it, and a second press could not cure an address the service
+ * will not take. So the reason is shown, one line cut at 200 characters, and *Try again in a minute* is said only
+ * when the service was busy. Every other refusal keeps its own words.
+ */
+export function gcCustomerEmailRefusalWords(answer: { key: CustomerEmailErrorKey | 'failed'; detail?: string | null }): string {
+  if (answer.key !== 'sendFailed') return REFUSALS[answer.key]
+  const said = (answer.detail ?? '').replace(/\s+/g, ' ').trim()
+  if (BUSY.test(said)) return 'The email service is busy. Try again in a minute.'
+  if (!said || NO_REASON.test(said)) return REFUSALS.sendFailed
+  const cut = said.length > 200 ? `${said.slice(0, 199)}…` : said
+  return `The email service refused it. It said: ${cut}${/[.!?…]$/.test(cut) ? '' : '.'}`
 }

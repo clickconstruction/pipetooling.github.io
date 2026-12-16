@@ -7,6 +7,7 @@ import {
   houseChipLabel,
   houseIsMissing,
   housesOnJob,
+  jobAccountsMissing,
   missingAccountsHeaderNote,
   missingHouses,
   stripJob,
@@ -91,5 +92,15 @@ describe('the page-wide read', () => {
     expect(missingAccountsHeaderNote(2)).toBe('2 missing job accounts')
     expect(missingAccountsHeaderNote(1)).toBe('1 missing job account')
     expect(missingAccountsHeaderNote(0)).toBeNull()
+  })
+
+  it('hands the Console the same count of bids, with the houses still missing on their jobs', () => {
+    const byBid = groupStripRowsByBid(rows)
+    const ids = ['b398', 'b401', 'b402', 'b999']
+    const missing = jobAccountsMissing(ids, byBid)
+    expect(missing.jobs).toBe(countBidsMissingAccounts(ids, byBid))
+    expect(missing.houses).toBe(ids.reduce((sum, id) => sum + missingHouses(byBid.get(id) ?? []).length, 0))
+    expect(missing.houses).toBeGreaterThanOrEqual(missing.jobs)
+    expect(jobAccountsMissing([], byBid)).toEqual({ jobs: 0, houses: 0 })
   })
 })

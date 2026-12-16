@@ -2,7 +2,7 @@
 -- account, a digital twin and anyone off the office team in words, empty words, and a day given twice; for the office it
 -- writes the call as our line named by first name (a title skipped, a bare number kept whole), which moves the
 -- conversation to done and lets go of whoever had it; the day they gave lands as a written promise of kind 'said', as a
--- date or as words; their open calls to make close on the call's line; the line takes its job. The fixture is made as
+-- date or as words; open tasks stay open; the line takes its job. The fixture is made as
 -- postgres; each press runs as its user through RLS; everything rolls back. Raises on the first failed assertion; ends
 -- with "messages_log_call PASSED". See scripts/pgtest-messages-follow-up.sh. Never against prod.
 \set ON_ERROR_STOP 1
@@ -121,16 +121,15 @@ SELECT mlc.refused('a conversation that is not there', $q$SELECT public.log_call
 SELECT mlc.same('nothing was written by a refusal', (SELECT count(*)::text FROM public.messages m JOIN ids ON m.contact_id = ids.priya WHERE m.channel = 'call'), '0');
 
 -- 2 · Rosa logs the call with the day Priya gave: our call line, named by first name, on the project; the conversation
--- is done and nobody has it; the day is a written promise; the call to make closed on the line.
+-- is done and nobody has it; the day is a written promise; the unrelated task stays open.
 -- Temp tables are postgres's; as a signed-in user the ids ride session settings.
 SELECT set_config('mlc.made', (SELECT public.log_call(priya, 'Thursday works', current_date + 2, NULL, 'project', clinic) FROM ids)::text, true);
 SELECT mlc.same('the call is our line, by first name, on the job', mlc.line(current_setting('mlc.made')::uuid),
   (SELECT concat_ws('|', 'call', 'out', 'Rosa', 'Called Priya. They said: Thursday works', clinic::text) FROM ids));
 SELECT mlc.same('the conversation is done and nobody has it', (SELECT mlc.state(priya) FROM ids), 'done|-|-');
 SELECT mlc.same('the day they gave is a written promise', mlc.promise(current_setting('mlc.made')::uuid), concat_ws('|', 'said', 'written', (current_date + 2)::text, '-', 'Rosa'));
-SELECT mlc.same('the call to make closed on the line',
-  (SELECT concat_ws('|', done_how, public.follow_up_user_name(done_by), (done_message_id = current_setting('mlc.made')::uuid)::text) FROM public.call_tasks ct JOIN ids ON ct.contact_id = ids.priya),
-  'call|Rosa|true');
+SELECT mlc.same('the unrelated estimate stays open',
+  (SELECT (ct.done_at IS NULL)::text FROM public.call_tasks ct JOIN ids ON ct.contact_id = ids.priya), 'true');
 RESET ROLE;
 SELECT mlc.same('the promise is a written one the move line reads', (SELECT count(*)::text FROM public.message_promises WHERE state = 'written' AND kind = 'said' AND day >= current_date), '1');
 SET ROLE authenticated;
@@ -149,5 +148,23 @@ SELECT set_config('mlc.made4', (SELECT public.log_call(priya, 'She will send the
 SELECT mlc.same('an estimator logs a call and reads it', (SELECT count(*)::text FROM public.messages m WHERE m.id = current_setting('mlc.made4')::uuid), '1');
 
 RESET ROLE;
+-- 5 · An office user can review a callback but cannot see the company call log.
+SELECT mlc.refused('office cannot read the admin log', $q$SELECT public.quo_call_log('{}')$q$, 'Only the owner');
+SELECT mlc.refused('an unassigned user cannot request a call', $q$SELECT public.quo_field_callback(gen_random_uuid(), true)$q$, 'Only a technician');
+RESET ROLE;
+INSERT INTO public.messages(contact_id,channel_id,channel,direction,at,body,quo_id,mailbox,history)
+  SELECT ch.contact_id,ch.id,'missed','in',now(),'Missed call.',v.q,'team',v.h
+  FROM public.contact_channels ch CROSS JOIN (VALUES ('CA-test-1',false),('CA-test-2',false),('CA-test-3',true)) v(q,h)
+  WHERE ch.contact_id=(SELECT priya FROM ids);
+UPDATE public.messages SET channel='voicemail' WHERE quo_id='CA-test-1';
+SET ROLE authenticated;
+SELECT mlc.as_user('00000000-0000-0000-0000-0000000009d3');
+SELECT mlc.same('one open callback after two rings and voicemail', jsonb_array_length(public.quo_attention()->'tasks')::text,'1');
+SELECT mlc.same('history does not inflate weekly missed calls',public.quo_attention(NULL,NULL,now()-interval '7 days')->'week'->>'missed','2');
+SELECT mlc.as_user('00000000-0000-0000-0000-0000000009d1');
+SELECT mlc.same('admin finds a voicemail by digits',jsonb_array_length(public.quo_call_log('{"q":"2105550144","line":"team","direction":"in","kind":"voicemail"}'))::text,'1');
+SELECT mlc.same('admin finds both calls logged by hand',jsonb_array_length(public.quo_call_log('{"q":"Priya","direction":"out"}'))::text,'2');
+RESET ROLE;
+
 DO $$ BEGIN RAISE NOTICE 'messages_log_call PASSED'; END $$;
 ROLLBACK;

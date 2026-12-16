@@ -39,6 +39,8 @@
  * stands in the bin after them with `unread`, a dashed edge and a ○ mark, and the count leaves it out.
  */
 import { batchWords, countedLabel, type BatchWords } from '../batchWords'
+import { lienChipNote } from './lienInPlace'
+import type { LienFlow, LienFlowLien } from './lienInPlace'
 import { daysBetweenYmd, formatYmdMonthDay } from './billedExpectedPay'
 import { formatUsdNoCents } from './jobFormatting'
 import type { LienDeskEntry, LienDeskPile } from './lienDesk'
@@ -54,7 +56,7 @@ export type LienBoardKind = 'notice' | 'affidavit'
 /** A notice's stage: the column's bins in flow order, then *held* (a paper stopped in the bin it would move from, v2.7783) and *missed*, the closed end at the column's foot. */
 export type LienBoardNoticeStage = 'needs_owner' | 'to_send' | 'awaiting' | 'to_sign' | 'to_print' | 'in_mail' | 'sent' | 'held' | 'missed'
 /** An affidavit's stage: the column's bins in flow order, then *held* and *missed*, as the notices'. */
-export type LienBoardAffidavitStage = 'needs_property' | 'needs_notice' | 'to_send' | 'awaiting' | 'ready' | 'filed' | 'served' | 'held' | 'missed'
+export type LienBoardAffidavitStage = 'needs_property' | 'needs_notice' | 'to_send' | 'awaiting' | 'ready' | 'filed' | 'served' | 'paid' | 'released' | 'held' | 'missed' | 'lapsed'
 
 /** A bin's key. No bin is named for *held* since v2.7783: a held paper stands in the bin of the stage it is stopped at. */
 export type LienBoardBinKey = `notice:${Exclude<LienBoardNoticeStage, 'held'>}` | `affidavit:${Exclude<LienBoardAffidavitStage, 'held'>}`
@@ -74,6 +76,8 @@ export type LienBoardDestination =
   | { kind: 'lienWindow'; jobId: string }
   /** The window that says what closed and asks what to do (`lienClosedEnd.ts`): a chip at a closed end. */
   | { kind: 'closed'; jobId: string }
+  /** The window that answers a lien past its suit day (v2.9201, `lienLapsedAnswer.ts`): a chip at *Suit day passed · lien lapsed*. */
+  | { kind: 'lapsed'; jobId: string; affidavitId: string }
 
 export type LienBoardChip = {
   jobId: string
@@ -114,6 +118,12 @@ export type LienBoardChip = {
   unsigned?: boolean
   /** A closed month a late notice can still save, since the job's lien day is ahead: the one chip at a closed end with something left to send. */
   lateNotice?: true
+  /** The chip's day is its lien's § 53.158 suit day, not a day to send or file by (v2.9141): the card says so. */
+  suitDay?: true
+  /** The chip's day is the day a paid lien's release is due, ten days from a written request (v2.9156): the card says so. */
+  releaseDay?: true
+  /** Words after the number on the chip (v2.9141, `lienInPlace.ts`): the days left to a lien's suit day, or where a paid lien's release stands. */
+  note?: string
 }
 
 export type LienBoardBin = {
@@ -124,6 +134,10 @@ export type LienBoardBin = {
   chips: LienBoardChip[]
   /** The column's closed end, at its foot and apart from the flow: a window closed and nothing can be rushed. Drawn only while a job is in it. */
   closed: boolean
+  /** One line under the bin's chips (v2.9141): the next suit day under *Lien in place*, the days kept under *Lien released*. */
+  foot?: string
+  /** A door at the end of `foot` (v2.9159): *Show all ›* on *Lien released*. A bin with one is drawn open even when it holds no chip, so the door can be reached. */
+  footDoor?: string
 }
 
 export type LienBoardArrow = { from: LienBoardBinKey; to: LienBoardBinKey; kind: 'down' | 'cross' }
@@ -174,6 +188,7 @@ export type LienBoard = {
 }
 
 export type LienBoardInput = {
+  through?: string
   notices: ReadonlyArray<LienDeskEntry>
   affidavits: ReadonlyArray<LienAffidavitEntry>
   retainage: ReadonlyArray<LienRetainageEntry>
@@ -192,11 +207,17 @@ export type LienBoardInput = {
   publicJobIds?: ReadonlySet<string>
   /**
    * Every filed affidavit whose copies are not yet mailed (punch list #366), with its serve-by day: its job stands in
-   * *Filed · copies to mail*, and a filed affidavit that is not here stands in *Served*. A job listed here with no
+   * *Filed · copies to mail*, and a filed affidavit that is not here stands in *Lien in place*. A job listed here with no
    * affidavit on the desk (filed long ago, or outside the app) still gets a chip, so the bin, the list and the window
    * that mails the copies count the same liens. Absent reads as none.
    */
   serve?: ReadonlyArray<{ jobId: string; serveDue: string | null }>
+  /**
+   * Every lien on record, sorted (v2.9141, `lienFlowOf` in `lienInPlace.ts`): the chips of *Lien in place*, *Paid
+   * awaiting release*, *Lien released* and the closed end *Suit day passed · lien lapsed*. Absent, the liens have not
+   * been read: the three new bins are not drawn, and *Lien in place* holds what the desk's own papers say, as before.
+   */
+  liens?: LienFlow | null
 }
 
 /** The bins' words. The two that wait on sibling PRs are named at the top of the file. */
@@ -214,7 +235,14 @@ export const LIEN_BOARD_WORDS = {
   ready: 'Ready to file',
   /** Filed with the county, its copies not yet mailed (punch list #366): the five days of § 53.055 are running. Until v2.7497 this bin and the next were one, *Filed · Served*. */
   filed: 'Filed · copies to mail',
-  served: 'Served',
+  /** A filed lien whose copies are mailed. *Served* until v2.9141, when the owner named the bin for what the paper is now: *Use "lien in place"*. The statute's own word stays on the Lien window's § 53.055 step and on a filing's line, which are the record. */
+  served: 'Lien in place',
+  /** Paid in full, the lien still of record: Payoffs' stops between the payment and the county's stamp (v2.9141). */
+  paid: 'Paid awaiting release',
+  /** The county recorded the release (v2.9141). Kept `LIEN_RELEASED_KEEP_DAYS`. */
+  released: 'Lien released',
+  /** The second closed end (v2.9141): still owed and the § 53.158 suit day has passed. */
+  lapsed: 'Suit day passed · lien lapsed',
   held: 'Held',
 } as const
 
@@ -225,7 +253,37 @@ export function lienBoardStageWords(kind: LienBoardKind, stage: LienBoardNoticeS
 
 /** The bins each column builds, in order. *held* is a stage and no bin (v2.7783). */
 export const LIEN_BOARD_NOTICE_STAGES: ReadonlyArray<Exclude<LienBoardNoticeStage, 'held'>> = ['needs_owner', 'to_send', 'awaiting', 'to_sign', 'to_print', 'in_mail', 'sent', 'missed']
-export const LIEN_BOARD_AFFIDAVIT_STAGES: ReadonlyArray<Exclude<LienBoardAffidavitStage, 'held'>> = ['needs_property', 'needs_notice', 'to_send', 'awaiting', 'ready', 'filed', 'served', 'missed']
+export const LIEN_BOARD_AFFIDAVIT_STAGES: ReadonlyArray<Exclude<LienBoardAffidavitStage, 'held'>> = ['needs_property', 'needs_notice', 'to_send', 'awaiting', 'ready', 'filed', 'served', 'paid', 'released', 'missed', 'lapsed']
+/** The bins drawn only once every lien on record is read (`LienBoardInput.liens`). */
+const LIEN_FLOW_ONLY_STAGES: ReadonlySet<LienBoardAffidavitStage> = new Set(['paid', 'released', 'lapsed'])
+
+/**
+ * The Board's columns (v2.9244, punch list #483). A wide Board draws three: the bins after the filing, and the lapsed
+ * end, stand in *Liens on record*. A narrower one keeps two, with those bins under the filing as before. A bin keeps
+ * its key in either, `affidavit:served` and the rest, so a pressed bin narrows the list the same way.
+ */
+export type LienBoardColumnKey = LienBoardKind | 'record'
+export type LienBoardColumn = { key: LienBoardColumnKey; title: string; bins: LienBoardBin[] }
+export const LIEN_BOARD_COLUMN_WORDS: Record<LienBoardColumnKey, string> = { notice: 'Monthly notices', affidavit: 'Lien affidavits', record: 'Liens on record' }
+/** The stages that leave the affidavit column for *Liens on record*: Lien in place, Paid awaiting release, Lien released, and the lapsed end. */
+export const LIEN_BOARD_RECORD_STAGES: ReadonlySet<LienBoardAffidavitStage> = new Set(['served', 'paid', 'released', 'lapsed'])
+
+/** The column a bin is drawn in: its paper's, or *Liens on record* for a bin after the filing where the Board draws three. */
+export function lienBoardColumnOf(bin: Pick<LienBoardBin, 'kind' | 'stage'>, three: boolean): LienBoardColumnKey {
+  return three && bin.kind === 'affidavit' && LIEN_BOARD_RECORD_STAGES.has(bin.stage as LienBoardAffidavitStage) ? 'record' : bin.kind
+}
+
+/** The columns in order with their bins. Two as before, or three; a third column with no bin is left out. */
+export function lienBoardColumns(board: Pick<LienBoard, 'notices' | 'affidavits'>, three: boolean): LienBoardColumn[] {
+  const paper = board.affidavits.filter((b) => lienBoardColumnOf(b, three) === 'affidavit')
+  const record = board.affidavits.filter((b) => lienBoardColumnOf(b, three) === 'record')
+  const columns: LienBoardColumn[] = [
+    { key: 'notice', title: LIEN_BOARD_COLUMN_WORDS.notice, bins: board.notices },
+    { key: 'affidavit', title: LIEN_BOARD_COLUMN_WORDS.affidavit, bins: paper },
+  ]
+  if (record.length > 0) columns.push({ key: 'record', title: LIEN_BOARD_COLUMN_WORDS.record, bins: record })
+  return columns
+}
 
 /**
  * The bin a held paper stands in: the stage it is stopped at. An approved affidavit a fact holds is stopped short of
@@ -249,6 +307,8 @@ function lienBoardChipRank(c: Pick<LienBoardChip, 'held' | 'unread'>): number {
 /** The flow's stages, in order; the closed end stands at the foot. */
 const NOTICE_FLOW: ReadonlyArray<Exclude<LienBoardNoticeStage, 'held'>> = ['needs_owner', 'to_send', 'awaiting', 'to_sign', 'to_print', 'in_mail', 'sent']
 const AFFIDAVIT_FLOW: ReadonlyArray<Exclude<LienBoardAffidavitStage, 'held'>> = ['needs_property', 'needs_notice', 'to_send', 'awaiting', 'ready', 'filed', 'served']
+/** The flow past the filing (v2.9141): paid in full, then the release recorded. Drawn once the liens are read. */
+const AFFIDAVIT_FLOW_AFTER: ReadonlyArray<Exclude<LienBoardAffidavitStage, 'held'>> = ['served', 'paid', 'released']
 
 /** A chip inside this many days, or past its day, is red. */
 export const LIEN_BOARD_DAY_DAYS = 1
@@ -292,8 +352,11 @@ const AFFIDAVIT_STAGES_LEFT: Record<LienBoardAffidavitStage, ReadonlyArray<strin
   // On file: what is left is the copy to the owner, and to the original contractor on a job that has one.
   filed: [LIEN_BOARD_SERVE_STEP],
   served: [],
+  paid: [],
+  released: [],
   held: AFFIDAVIT_TAIL.slice(1),
   missed: [],
+  lapsed: [],
 }
 
 /** An approved affidavit a gate closed on (punch list #335): the approval stands, so what is left is the gate and the filing. Two stages, as a leader's hold has. */
@@ -459,6 +522,9 @@ function affidavitDestination(e: LienAffidavitEntry, stage: LienBoardAffidavitSt
     }
     case 'filed':
     case 'served':
+    case 'paid':
+    case 'released':
+    case 'lapsed':
       return { kind: 'lienWindow', jobId: e.jobId }
     case 'missed':
       return { kind: 'closed', jobId: e.jobId }
@@ -480,11 +546,13 @@ export function compareLienBoardChips(a: Pick<LienBoardChip, 'dueYmd' | 'label'>
 }
 
 /** The arrows: down each column between the flow's bins, and one across from Sent to Waiting on its notice, the bin a recorded mailing empties. */
-export function lienBoardArrows(): LienBoardArrow[] {
+export function lienBoardArrows(withLiens = false): LienBoardArrow[] {
   const arrows: LienBoardArrow[] = []
   for (let i = 1; i < NOTICE_FLOW.length; i += 1) arrows.push({ from: `notice:${NOTICE_FLOW[i - 1]!}`, to: `notice:${NOTICE_FLOW[i]!}`, kind: 'down' })
   for (let i = 1; i < AFFIDAVIT_FLOW.length; i += 1) arrows.push({ from: `affidavit:${AFFIDAVIT_FLOW[i - 1]!}`, to: `affidavit:${AFFIDAVIT_FLOW[i]!}`, kind: 'down' })
   arrows.push({ from: 'notice:sent', to: 'affidavit:needs_notice', kind: 'cross' })
+  // Past the filing (v2.9141): Lien in place, paid in full, the release recorded.
+  if (withLiens) for (let i = 1; i < AFFIDAVIT_FLOW_AFTER.length; i += 1) arrows.push({ from: `affidavit:${AFFIDAVIT_FLOW_AFTER[i - 1]!}`, to: `affidavit:${AFFIDAVIT_FLOW_AFTER[i]!}`, kind: 'down' })
   return arrows
 }
 
@@ -646,7 +714,7 @@ function binsFor<S extends Exclude<LienBoardNoticeStage | LienBoardAffidavitStag
       label: lienBoardStageWords(kind, stage),
       // What can move first, by day, then what waits to be read, then what is held here, each by day.
       chips: chips.filter((c) => c.bin === key).sort((a, b) => lienBoardChipRank(a) - lienBoardChipRank(b) || compareLienBoardChips(a, b)),
-      closed: stage === 'missed',
+      closed: stage === 'missed' || stage === 'lapsed',
     }
   })
 }
@@ -657,8 +725,8 @@ export function lienBoardRiskPhrase(dayWords: string | null, n: number): string 
   return `will not make ${dayWords ?? (n === 1 ? 'its day' : 'their day')} as ${n === 1 ? 'it stands' : 'they stand'}`
 }
 
-function open(c: LienBoardChip): boolean {
-  return c.stage !== 'sent' && c.stage !== 'filed' && c.stage !== 'served' && c.stage !== 'missed'
+export function lienBoardOpenPaper(c: LienBoardChip): boolean {
+  return !c.publicMark && !['sent', 'filed', 'served', 'missed', 'paid', 'released', 'lapsed'].includes(c.stage)
 }
 
 /**
@@ -666,7 +734,7 @@ function open(c: LienBoardChip): boolean {
  * *N are past their day* counts these, and a press on that line narrows the list to them (`lienBoardDayLine.ts`).
  */
 export function lienBoardChipLate(c: LienBoardChip): boolean {
-  return open(c) && !c.publicMark && c.daysLeft != null && c.daysLeft < 0
+  return lienBoardOpenPaper(c) && c.daysLeft != null && c.daysLeft < 0
 }
 
 /** *are past their day*: the day tile's line after its count when no paper is at risk, and the head over the same papers in the list. */
@@ -715,19 +783,21 @@ export function lienBoardLeaderUserId(papers: ReadonlyArray<{ jobId: string }>, 
   return top
 }
 
+const oneOrMany = (n: number, word: string) => String(n) + ' ' + word + (n === 1 ? '' : 's')
+
 function tiles(input: LienBoardInput, notices: ReadonlyArray<LienBoardChip>, affidavits: ReadonlyArray<LienBoardChip>): { tiles: LienBoardTile[]; dayWords: string | null; atRisk: number } {
   // A chip on a property that reads as public and is unanswered (v2.7443) has no day to make: no paper can be made there.
-  const liveChips = [...notices, ...affidavits].filter(open).filter((c) => !c.publicMark)
+  const liveChips = [...notices, ...affidavits].filter(lienBoardOpenPaper)
   const dated = liveChips.filter((c) => c.dueYmd && c.daysLeft != null && c.daysLeft >= 0).map((c) => c.dueYmd as string).sort()
-  const day = dated[0] ?? null
+  const day = input.through ?? dated[0] ?? null
   const dayWords = day ? lienBoardDayWords(input.todayYmd, day) : null
   const byDay = day ? liveChips.filter((c) => c.dueYmd && c.dueYmd <= day) : []
   const toFile = byDay.filter((c) => c.kind === 'affidavit').length
   const toSend = byDay.filter((c) => c.kind === 'notice').length
   const atRisk = liveChips.filter((c) => c.atRisk).length
   const late = liveChips.filter(lienBoardChipLate).length
-  const dayLabel = [toFile > 0 ? `${toFile} to file` : '', toSend > 0 ? `${toSend} to send` : ''].filter(Boolean).join(' · ')
-  const dayLine = atRisk > 0 && dayWords ? `${atRisk} ${lienBoardRiskPhrase(dayWords, atRisk)}.` : late > 0 ? `${late} ${lienBoardLatePhrase(late)}.` : null
+  const dayLabel = input.through ? [toFile ? oneOrMany(toFile, 'affidavit') : '', toSend ? oneOrMany(toSend, 'notice') : ''].filter(Boolean).join(' · ') : [toFile > 0 ? `${toFile} to file` : '', toSend > 0 ? `${toSend} to send` : ''].filter(Boolean).join(' · ')
+  const dayLine = atRisk > 0 && dayWords ? `${atRisk} ${lienBoardRiskPhrase(input.through ? null : dayWords, atRisk)}.` : late > 0 ? `${late} ${lienBoardLatePhrase(late)}.` : null
   const waits = lienBoardLeaderWaits(notices, affidavits)
   const leader = input.leaderName?.trim() || 'the leader'
   const printed = notices.filter((c) => c.pile === 'printed').length
@@ -765,8 +835,8 @@ function tiles(input: LienBoardInput, notices: ReadonlyArray<LienBoardChip>, aff
         key: 'in_mail',
         figure: String(printed + ready),
         // The tile counts the two bins under it and opens their window, so it reads as the press does (v2.7448): *to print and mail*.
-        label: LIEN_RUN_TILE_LABEL,
-        line: printed + ready === 0 ? 'Nothing waits to print or mail.' : [ready > 0 ? `${ready} to print` : '', printed > 0 ? `${printed} to mail` : ''].filter(Boolean).join(' · '),
+        label: input.through ? 'notice checks' : LIEN_RUN_TILE_LABEL,
+        line: input.through ? [ready ? String(ready) + ' approved' : '', printed ? String(printed) + ' printed · verify mailing proof' : ''].filter(Boolean).join(' · ') || 'Nothing in these stages.' : printed + ready === 0 ? 'Nothing waits to print or mail.' : [ready > 0 ? `${ready} to print` : '', printed > 0 ? `${printed} to mail` : ''].filter(Boolean).join(' · '),
         tone: printed + ready > 0 ? 'amber' : 'quiet',
         destination: printed + ready > 0 ? { kind: 'run' } : null,
       },
@@ -782,27 +852,80 @@ function tiles(input: LienBoardInput, notices: ReadonlyArray<LienBoardChip>, aff
   }
 }
 
+/**
+ * The chips past the filing (v2.9141): every lien on record, as `lienFlowOf` sorted it. A lien whose copies are still
+ * to mail stands in *Filed · copies to mail* and is left there. The job's number is Payoffs' own, since a lien filed
+ * long ago may be on a job the desk no longer lists.
+ */
+function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: ReadonlySet<string>): LienBoardChip[] {
+  const stageOf = { in_place: 'served', paid: 'paid', released: 'released', lapsed: 'lapsed' } as const
+  const chip = (l: LienFlowLien): LienBoardChip => {
+    const stage = stageOf[l.bin]
+    return {
+      jobId: l.jobId,
+      label: l.jobNumber || input.jobNumber(l.jobId),
+      kind: 'affidavit',
+      stage,
+      bin: `affidavit:${stage}`,
+      dueYmd: l.suitYmd ?? l.releaseDueYmd ?? null,
+      daysLeft: l.daysLeft ?? l.releaseDaysLeft ?? null,
+      stepsLeft: 0,
+      urgency: l.tone === 'red' ? 'day' : l.tone === 'amber' ? 'week' : 'later',
+      atRisk: false,
+      destination: l.bin === 'lapsed' ? { kind: 'lapsed', jobId: l.jobId, affidavitId: l.affidavitId } : { kind: 'lienWindow', jobId: l.jobId },
+      tip: lienBoardTip({ jobName: input.jobName(l.jobId), gcName: '', openBalance: l.open }),
+      pairKey: null,
+      openBalance: l.open,
+      pile: 'filed',
+      gcId: null,
+      ...(lienChipNote(l) ? { note: lienChipNote(l) } : {}),
+      ...(l.suitYmd ? { suitDay: true as const } : {}),
+      ...(l.releaseDueYmd ? { releaseDay: true as const } : {}),
+    }
+  }
+  return [...liens.inPlace.filter((l) => !filedJobs.has(l.jobId)), ...liens.paid, ...liens.released, ...liens.lapsed].map(chip)
+}
+
 export function buildLienBoard(input: LienBoardInput): LienBoard {
-  const { notices, affidavits, pairs } = buildChips(input)
+  const all = buildChips(input)
+  const inPeriod = (c: LienBoardChip) => !input.through || !c.dueYmd || c.dueYmd <= input.through
+  const notices = all.notices.filter(inPeriod)
+  const affidavits = all.affidavits.filter(inPeriod)
+  const pairs = all.pairs.filter((p) => notices.some((c) => c.pairKey === p.key) && affidavits.some((c) => c.pairKey === p.key))
   const noticeBins = binsFor('notice', LIEN_BOARD_NOTICE_STAGES, notices)
-  const affidavitBins = binsFor('affidavit', LIEN_BOARD_AFFIDAVIT_STAGES, affidavits)
+  // Once every lien on record is read, the bins past the filing are Payoffs' liens. A paper the desk marked filed that
+  // Payoffs does not list keeps its chip, so nothing leaves the Board unseen.
+  const liens = input.liens ?? null
+  const flow = liens ? lienFlowChips(input, liens, new Set(affidavits.filter((c) => c.stage === 'filed').map((c) => c.jobId))) : []
+  const flowJobs = new Set(flow.map((c) => c.jobId))
+  const drawn = liens ? [...affidavits.filter((c) => c.stage !== 'served' || !flowJobs.has(c.jobId)), ...flow] : affidavits
+  const affidavitBins = binsFor('affidavit', LIEN_BOARD_AFFIDAVIT_STAGES, drawn)
+    .filter((b) => liens || !LIEN_FLOW_ONLY_STAGES.has(b.stage as LienBoardAffidavitStage))
+    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot, ...(liens.inPlaceDoor ? { footDoor: liens.inPlaceDoor } : {}) } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : liens && b.stage === 'lapsed' && liens.lapsedFoot ? { ...b, foot: liens.lapsedFoot, ...(liens.lapsedDoor ? { footDoor: liens.lapsedDoor } : {}) } : b))
+  if (input.through) {
+    for (const bin of noticeBins) {
+      if (bin.stage === 'in_mail') bin.label = 'Printed · check proof'
+      if (bin.stage === 'to_print') bin.label = 'Signed · check packet'
+    }
+    for (const bin of affidavitBins) if (bin.stage === 'ready') bin.label = 'Approved · check filing'
+  }
   const t = tiles(input, notices, affidavits)
   return {
     notices: noticeBins,
     affidavits: affidavitBins,
-    arrows: lienBoardArrows(),
+    arrows: lienBoardArrows(Boolean(liens)),
     tiles: t.tiles,
     pairs,
-    retainageLine: lienBoardRetainageLine(input.retainage, input.retainageUnrecorded ?? 0),
+    retainageLine: lienBoardRetainageLine(input.retainage.filter((r) => !input.through || !r.deadline || r.deadline <= input.through), input.retainageUnrecorded ?? 0),
     dayWords: t.dayWords,
     atRisk: t.atRisk,
     empty: notices.length === 0 && affidavits.length === 0,
   }
 }
 
-/** The bins the Board draws: the flow's, and the closed end only while a job is in it. */
+/** The bins the Board draws: the flow's, and the closed end only while a job is in it or its line has a door (v2.9201, the answered liens under *Suit day passed · lien lapsed*). */
 export function lienBoardBinsShown(bins: ReadonlyArray<LienBoardBin>): LienBoardBin[] {
-  return bins.filter((b) => !b.closed || b.chips.length > 0)
+  return bins.filter((b) => !b.closed || b.chips.length > 0 || Boolean(b.footDoor))
 }
 
 /** The four dots for the Dashboard's Needs you card: the tiles' figures and a word each. */
@@ -895,7 +1018,7 @@ export function lienBoardSignSplit(board: Pick<LienBoard, 'notices'>, leads: (jo
  */
 export function lienBoardRiskPapers(board: Pick<LienBoard, 'notices' | 'affidavits'>): ReadonlyMap<string, number> {
   const out = new Map<string, number>()
-  for (const b of [...board.notices, ...board.affidavits]) for (const c of b.chips) if (c.atRisk && open(c)) out.set(`${c.kind}:${c.jobId}`, c.stepsLeft)
+  for (const b of [...board.notices, ...board.affidavits]) for (const c of b.chips) if (c.atRisk && lienBoardOpenPaper(c)) out.set(`${c.kind}:${c.jobId}`, c.stepsLeft)
   return out
 }
 
@@ -918,7 +1041,7 @@ export type LienBoardPick = {
   bins: LienBoardBinKey[]
   /** The bins' name: *To send for Master approval*, or *Awaiting Master approval* for the stage on both columns. */
   label: string
-  /** The papers themselves, by `kind:jobId`, when the pick is narrower than a job (the red line, v2.7371); absent, every row of a picked job is in. */
+  /** The papers themselves, by `kind:jobId`: a bin's own papers since v2.9173, and the red line's (v2.7371). Absent on a pick built by hand, where every row of a picked job is in. */
   papers?: ReadonlySet<string>
   /** The day tile's red line this pick came from, at risk or late: that line then says the way back (`lienBoardDayLinePicked`). Absent for a bin's pick and the leader's. */
   line?: 'risk' | 'late'
@@ -926,35 +1049,55 @@ export type LienBoardPick = {
   words?: string
   /** The jobs in those bins. */
   jobIds: ReadonlySet<string>
-  /** The GCs whose notices stand in those bins, for a run row that names a GC and no job. */
+  /**
+   * The GCs whose approved notices, to sign or to print, are among the picked papers. A GC's run row names a GC and no
+   * job, and it stands for those notices alone, so it is listed only with one of them (finding 823: it was every
+   * picked chip's GC, and a pressed *Sent* listed a GC's *Print and mail* stack beside its two sent notices).
+   */
   gcIds: ReadonlySet<string>
   /** How many chips the bins hold. */
   count: number
 }
+
+/** The stages a GC's run row stands for (`run:<gc>` in `lienNextUp.ts`): its approved notices not yet printed, signed or not. */
+const LIEN_RUN_ROW_STAGES: ReadonlySet<LienBoardChip['stage']> = new Set<LienBoardChip['stage']>(['to_sign', 'to_print'])
+
+/** The GCs whose run row holds one of these chips: an approved notice of theirs still to sign or to print. */
+function lienRunRowGcIds(chips: ReadonlyArray<Pick<LienBoardChip, 'kind' | 'stage' | 'gcId'>>): Set<string> {
+  return new Set(chips.filter((c) => c.kind === 'notice' && LIEN_RUN_ROW_STAGES.has(c.stage)).map((c) => c.gcId).filter((g): g is string => Boolean(g)))
+}
+
+/** The bins whose liens a release row asks for (`lienBoardRowBin`): *Paid awaiting release* and *Lien released*. */
+const LIEN_RELEASE_ROW_BINS: ReadonlySet<LienBoardBinKey> = new Set<LienBoardBinKey>(['affidavit:paid', 'affidavit:released'])
 
 /** The pick for one bin, or for several bins at once. */
 export function lienBoardPick(board: Pick<LienBoard, 'notices' | 'affidavits'>, bins: ReadonlyArray<LienBoardBinKey>): LienBoardPick {
   const picked = [...board.notices, ...board.affidavits].filter((b) => bins.includes(b.key))
   const chips = picked.flatMap((b) => b.chips)
   const labels = [...new Set(picked.map((b) => b.label))]
+  // A pressed bin narrows the list by paper (v2.9173, the owner's yes of 2026-12-02 to punch list #472's third call):
+  // the papers standing in it, and no other paper of the same jobs. A lien past its payment is asked for by a release
+  // row, so the two bins that hold such liens name that row as well.
+  const papers = new Set(picked.flatMap((b) => b.chips.flatMap((c) => [`${c.kind}:${c.jobId}`, ...(LIEN_RELEASE_ROW_BINS.has(b.key) ? [`release:${c.jobId}`] : []), ...(b.key === 'affidavit:served' ? [`suit:${c.jobId}`] : [])])))
   return {
     bins: picked.map((b) => b.key),
     label: labels.join(' · '),
+    papers,
     jobIds: new Set(chips.map((c) => c.jobId)),
-    gcIds: new Set(chips.map((c) => c.gcId).filter((g): g is string => Boolean(g))),
+    gcIds: lienRunRowGcIds(chips),
     count: chips.length,
   }
 }
 
 /** The day tile's red line as a pick (v2.7371): the papers that will not make their day as they stand, with no bin lit. */
 export function lienBoardRiskPick(board: Pick<LienBoard, 'notices' | 'affidavits' | 'dayWords'>): LienBoardPick {
-  const chips = [...board.notices, ...board.affidavits].flatMap((b) => b.chips).filter((c) => c.atRisk && open(c))
+  const chips = [...board.notices, ...board.affidavits].flatMap((b) => b.chips).filter((c) => c.atRisk && lienBoardOpenPaper(c))
   const phrase = lienBoardRiskPhrase(board.dayWords, chips.length)
   return {
     bins: [],
     label: phrase,
     jobIds: new Set(chips.map((c) => c.jobId)),
-    gcIds: new Set(chips.filter((c) => c.kind === 'notice').map((c) => c.gcId).filter((g): g is string => Boolean(g))),
+    gcIds: lienRunRowGcIds(chips),
     count: chips.length,
     papers: new Set(chips.map((c) => `${c.kind}:${c.jobId}`)),
     line: 'risk',
@@ -990,11 +1133,13 @@ export function lienBoardStageBins(board: Pick<LienBoard, 'notices' | 'affidavit
 
 /** Whether a To do row is in the pick: its job is, or it is a run row for a GC whose notices are, or a run row listing one of the jobs. */
 export function lienBoardRowInPick(pick: LienBoardPick, row: { jobId: string | null; gcId: string | null; kind?: string; jobs?: ReadonlyArray<{ jobId: string }> }): boolean {
-  // A pick of papers (the red line): the row's own paper, or a run row holding one of the notices.
+  // A pick of papers (a bin, or the red line): the row's own paper, or a row that stands for several holding one of them.
   if (pick.papers) {
-    if (row.jobId) return pick.papers.has(`${row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : 'notice'}:${row.jobId}`)
-    if (row.jobs?.some((j) => pick.papers!.has(`notice:${j.jobId}`))) return true
-    return Boolean(row.gcId && pick.gcIds.has(row.gcId))
+    const paper = row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : row.kind === 'release' ? 'release' : row.kind === 'suit' ? 'suit' : 'notice'
+    if (row.jobId) return pick.papers.has(`${paper}:${row.jobId}`)
+    if (row.jobs?.some((j) => pick.papers!.has(`${paper}:${j.jobId}`))) return true
+    // A GC's run row lists no job: it is in when one of the notices it stands for is picked (`gcIds`).
+    return Boolean(row.gcId && paper === 'notice' && pick.gcIds.has(row.gcId))
   }
   if (row.jobId) return pick.jobIds.has(row.jobId)
   if (row.jobs?.some((j) => pick.jobIds.has(j.jobId))) return true
@@ -1072,6 +1217,10 @@ export function lienBoardRowBin(board: Pick<LienBoard, 'notices' | 'affidavits'>
   }
   // A filed lien's copies to mail (punch list #366) stand in their own bin, whether or not the job has an affidavit on the desk.
   if (row.key.startsWith('serve:')) return of(board.affidavits.find((b) => b.stage === 'filed'))
+  // A filed lien past its payment (v2.9163): a release owed and a lien at the bank stand in *Paid awaiting release*, a copy to mail in *Lien released*.
+  // A lien counsel is due on (v2.9207) stands in *Lien in place*.
+  if (row.kind === 'suit') return of(board.affidavits.find((b) => b.key === 'affidavit:served'))
+  if (row.kind === 'release') return of(board.affidavits.find((b) => b.key === (row.key.startsWith('release-copy:') ? 'affidavit:released' : 'affidavit:paid')))
   if (!row.jobId || (row.kind !== 'notice' && row.kind !== 'affidavit') || row.key !== `${row.kind}:${row.jobId}`) return null
   const chip = lienBoardChipFor(board, row.jobId, row.kind)
   if (!chip) return null
@@ -1091,5 +1240,7 @@ export function lienBoardDoorWords(d: LienBoardDestination): string {
       return 'Open the job’s Lien window'
     case 'closed':
       return 'See what closed and answer it'
+    case 'lapsed':
+      return 'See the lapsed lien and its answer'
   }
 }

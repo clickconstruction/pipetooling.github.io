@@ -2,9 +2,9 @@
 title: manage subs end to end
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: subcontractor, subs, sub labor, work order, offer, sign to accept, compliance, W-9, COI, insurance, backcharge, sub portal, roster, onboarding, payments, settle, bench, inactive sub, active sub, reactivate, last worked
+keywords: subcontractor, subs, sub labor, work order, offer, sign to accept, compliance, W-9, COI, insurance, backcharge, sub portal, miles, mileage, miles reported, roster, onboarding, payments, settle, bench, inactive sub, active sub, reactivate, last worked
 ---
-Subs, your subcontractors, run through six surfaces, each with one job. This guide walks the whole lifecycle in the order you will actually use it.
+Subs, your subcontractors, run through seven surfaces, each with one job. This guide walks the whole lifecycle in the order you will actually use it.
 
 That lifecycle is onboarding paperwork, the roster, offering work, tracking money, and their portal.
 
@@ -71,3 +71,21 @@ Every sub's pay lives on **sheets**. A sheet holds line items, payments, and bac
 ## 6 · What comes back to you
 
 Sub activity arrives in the **dispatch inbox**. That is signed-and-accepted work orders and declines with reasons. Treat those like any other dispatch item. They are subs telling you how to keep them busy.
+
+## 7 · Miles a contractor reports
+
+A sub who gets a pay stub from us sees one more card on their page. It is named **Miles you drove for us**.
+
+Each week the card asks for the pay week just ended. The sub types the miles and presses **Report miles**. The press names the number, like **Report 212 miles**. A sub who drove none presses **No miles this week**. That is an answer too.
+
+The sub can press **Change** until that week's pay stub is made. After that the card says the miles can no longer be changed.
+
+The miles are a record for the sub's own taxes. They are never part of pay. The app keeps no rate and no dollar worth for them.
+
+A sub paid by the job gets no pay stub, so their page has no miles card. You cannot report miles for a sub. Opened from the office, the card refuses both presses.
+
+:::example The card on a sub's page
+**Miles you drove for us**
+Nov 29, 2026 to Dec 5, 2026
+{{button:amber|Report 212 miles}} {{button:outline|No miles this week}}
+:::

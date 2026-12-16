@@ -7,6 +7,7 @@ import {
   lastPayment,
   lienPayoffBills,
   lienPayoffOtherLine,
+  lienPayoffPlaceHeadline,
   lienPayoffPlaces,
   lienPayoffStep,
   lienPayoffStepState,
@@ -14,11 +15,13 @@ import {
   lienPlaceKey,
   payWayWords,
   releaseForAffidavit,
+  releaseHeldShort,
   type LienPayoffAffidavit,
   type LienPayoffFacts,
   type LienPayoffJob,
   type LienPayoffPayment,
   type LienPayoffRelease,
+  type LienPayoffRow,
 } from './lienPayoff'
 
 // Every name, address, job, instrument and amount here is made up.
@@ -37,6 +40,21 @@ describe('lienPayoffStep', () => {
     expect(plainSentence(s.say)).toBe('$7,420.00 is still open on this job’s bills.')
     expect(s.press).toEqual({ label: 'Record the payment ›', door: 'bill' })
     expect(s.warn).toBeNull()
+  })
+
+  it('says a check is held for the bills, and takes the payment press away when it covers them', () => {
+    // Punch list #437, piece 3: nothing is counted, so the lien stays on the money and the line says where the check is.
+    const say = 'Check 1184 is at the bank. It clears Dec 2. The release waits for it.'
+    const whole = step({ open: 7420, held: { amount: 7420, say } })
+    expect(whole).toMatchObject({ step: 'money', press: null, warn: say, warnTone: 'amber', heldCheck: true })
+    expect(plainSentence(whole.say)).toBe('$7,420.00 is still open on this job’s bills.')
+    // A check held for part of what is open leaves the press for the rest.
+    const part = step({ open: 7420, held: { amount: 4420, say } })
+    expect(part).toMatchObject({ step: 'money', warn: say, heldCheck: true })
+    expect(part.press).toEqual({ label: 'Record the payment ›', door: 'bill' })
+    // No hold, or one with nothing on this job, changes nothing.
+    expect(step({ open: 7420, held: { amount: 0, say } }).heldCheck).toBeUndefined()
+    expect(step({ open: 7420, held: null }).warn).toBeNull()
   })
 
   it('says part paid when money came in and the lien is not covered', () => {
@@ -74,11 +92,12 @@ describe('lienPayoffStep', () => {
     expect(s.press).toEqual({ label: 'Make the release ›', door: 'release' })
   })
 
-  it('waits seven days from the day typed when the bank shows no deposit of the check', () => {
+  it('waits for the bank when it shows no deposit of the check, and never clears it by the calendar (punch list #477)', () => {
     const s = step({ payments: [check()] })
     expect(s.step).toBe('bank')
-    expect(plainSentence(s.warn ?? '')).toBe('The bank shows no deposit of check 1184. Without one it counts as cleared Dec 1. The release waits until then.')
-    expect(step({ payments: [check()], todayYmd: '2026-12-01' }).step).toBe('release')
+    expect(plainSentence(s.warn ?? '')).toBe('The bank shows no deposit of check 1184. Its seven days start when the bank shows it. The release waits for the bank.')
+    expect(step({ payments: [check()], todayYmd: '2026-12-01' }).step).toBe('bank')
+    expect(step({ payments: [check()], todayYmd: '2026-12-24' }).step).toBe('bank')
   })
 
   it('opens the bills in red when the check came back', () => {
@@ -89,8 +108,23 @@ describe('lienPayoffStep', () => {
     expect(s.press).toEqual({ label: 'Open the bills ›', door: 'bill' })
   })
 
-  it('reads paid bills with no payment row', () => {
-    expect(plainSentence(step().say)).toBe('The bills read paid. The release is owed.')
+  it('never reads paid on bills alone: with nothing open and no payment the lien stays on the money (punch list #477, finding 810)', () => {
+    const s = step()
+    expect(s.step).toBe('money')
+    expect(s.noPayment).toBe(true)
+    expect(plainSentence(s.say)).toBe('No payment is recorded on this job.')
+    expect(s.press).toEqual({ label: 'Record the payment ›', door: 'bill' })
+    expect(s.warn).toBeNull()
+    expect(plainWordsFailures(plainSentence(s.say))).toEqual([])
+    // A payment with no day or no amount is no payment: the last payment is the newest one that has both.
+    expect(step({ payments: [check({ paid_on: null })] }).step).toBe('money')
+    // Money still open reads as before, and does not carry the mark.
+    expect(step({ open: 7420 }).noPayment).toBeUndefined()
+  })
+
+  it('leaves a lien that already has a release where it was, payment or not (finding 810)', () => {
+    expect(step({ releases: [rel()] }).step).toBe('county')
+    expect(step({ releases: [rel({ filed_at: '2026-11-25' })] }).step).toBe('done')
   })
 
   it('sends a saved release to the county, and names money still owed in red', () => {
@@ -99,9 +133,49 @@ describe('lienPayoffStep', () => {
     expect(plainSentence(s.say)).toBe('The release was made Nov 24. Sign it before a notary. Then record it at the county.')
     expect(s.press).toEqual({ label: 'Record the county’s stamp ›', door: 'release' })
     expect(s.releaseId).toBe('r1')
-    const owes = step({ releases: [rel()], open: 300 })
+    // A release that went out with money open on a reason is not held: it keeps the county's step and the red line.
+    const owes = step({ releases: [rel({ fields: { releasedUnpaidReason: 'ZZ Test: the owner settled the rest' } })], open: 300 })
+    expect(owes.step).toBe('county')
     expect(owes.warnTone).toBe('red')
     expect(plainSentence(owes.warn ?? '')).toBe('$300.00 is still open on this job’s bills.')
+  })
+
+  it('holds a saved release when the bills owe again, and does not count the lien as paid (finding 985)', () => {
+    // The payment was taken off after the release was saved: the tab holds it (`releaseSavedHold`), and so does the row.
+    const held = step({ releases: [rel()], open: 300 })
+    expect(held.step).toBe('money')
+    expect(held.savedHeld).toBe(true)
+    expect(plainSentence(held.say)).toBe('The release was made Nov 24. It is held. Do not sign it or record it yet.')
+    expect(held.warnTone).toBe('red')
+    expect(plainSentence(held.warn ?? '')).toBe('Held. $300.00 is open on this job’s bills again. Record the payment first.')
+    expect(held.press).toEqual({ label: 'Record the payment ›', door: 'bill' })
+    // The release stays on the row, so the day's run still finds it and holds it.
+    expect(held.releaseId).toBe('r1')
+    // Nothing is ticked: the lien is on the first step again.
+    expect(lienPayoffStepState(held.step, 'money')).toBe('now')
+    expect(lienPayoffStepState(held.step, 'release')).toBe('later')
+    expect(plainWordsFailures(plainSentence(held.say))).toEqual([])
+    expect(plainWordsFailures(plainSentence(held.warn ?? ''))).toEqual([])
+    // One rule for the tab, the run and the row.
+    expect(releaseHeldShort(300, {})).toBe(true)
+    expect(releaseHeldShort(0, {})).toBe(false)
+    expect(releaseHeldShort(300, { releasedUnpaidReason: 'ZZ Test reason' })).toBe(false)
+    // A recorded release is never held: the county's record stands.
+    expect(step({ releases: [rel({ filed_at: '2026-12-03' })], open: 300 }).step).toBe('done')
+  })
+
+  it('counts a job’s open amount once on the place’s line, however many liens it has there (card #479, run 24)', () => {
+    const row = (id: string, jobId: string, open: number) => ({ affidavitId: id, jobId, open, step: { step: 'money', noPayment: false } }) as unknown as LienPayoffRow
+    // Two liens on one job that owes 100, and one lien on a job that owes 50: 150, never 250.
+    expect(plainSentence(lienPayoffPlaceHeadline([row('a', 'j1', 100), row('b', 'j1', 100), row('c', 'j2', 50)]))).toBe('3 liens on record here. $150.00 pays them off.')
+  })
+
+  it('says a held release on the place’s line and counts its lien with the money (finding 985)', () => {
+    const row = (id: string, s: Partial<LienPayoffRow['step']>, open: number) => ({ affidavitId: id, jobId: id, open, step: { step: 'money', noPayment: false, ...s } }) as unknown as LienPayoffRow
+    const line = lienPayoffPlaceHeadline([row('a', {}, 100), row('b', { savedHeld: true }, 100)])
+    expect(plainSentence(line)).toBe('2 liens on record here. $200.00 pays them off. 1 saved release is held until then.')
+    expect(plainWordsFailures(plainSentence(line))).toEqual([])
+    expect(plainSentence(lienPayoffPlaceHeadline([row('a', { savedHeld: true }, 100), row('b', { savedHeld: true }, 50)]))).toBe('2 liens on record here. $150.00 pays them off. 2 saved releases are held until then.')
   })
 
   it('is released once the release carries the county’s day, with its own instrument when it has one', () => {
@@ -160,9 +234,25 @@ describe('the small readers', () => {
     expect(lastPayment([])).toBeNull()
   })
 
+  it('names a check applied from the bank’s row by the number the bank read, never by the bank’s id', () => {
+    const applied = check({ payment_type: 'checkDeposit', reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab', mercury_transaction_id: 'b1' })
+    const posted = step({ payments: [applied], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-01' })
+    expect(posted.step).toBe('bank')
+    expect(posted.paid).toEqual({ ymd: '2026-11-24', way: 'check 01184' })
+    expect(plainSentence(posted.say)).toBe('Paid Nov 24 by check 01184.')
+    expect(plainSentence(posted.warn ?? '')).toBe('The bank posted check 01184 on Nov 25. It can still come back until Dec 2. The release waits until then.')
+    const back = step({ releases: [rel()], payments: [applied], bank: [bank({ status: 'failed', postedYmd: '2026-11-25', failureReason: 'Insufficient funds' })], todayYmd: '2026-12-01' })
+    expect(JSON.stringify([posted, back])).not.toContain('0a1b2c3d')
+    expect(JSON.stringify(back)).toContain('01184')
+  })
+
   it('says how the money came', () => {
     expect(payWayWords({ payment_type: 'Check', reference_number: ' 1184 ' })).toBe('check 1184')
     expect(payWayWords({ payment_type: 'checkDeposit', reference_number: null })).toBe('check')
+    // A payment applied from a bank row keeps the bank's id as its reference: the bank's own read of the check names it.
+    expect(payWayWords({ payment_type: 'checkDeposit', reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab' })).toBe('check')
+    expect(payWayWords({ payment_type: 'checkDeposit', reference_number: '0a1b2c3d-1111-11f1-8aaa-0123456789ab' }, { checkNumber: '01184' })).toBe('check 01184')
+    expect(payWayWords({ payment_type: 'Check', reference_number: '1184' }, { checkNumber: '01184' })).toBe('check 1184')
     expect(payWayWords({ payment_type: 'Cash', reference_number: null })).toBe('cash')
     expect(payWayWords({ payment_type: 'ACH', reference_number: null })).toBe('bank transfer')
     expect(payWayWords({ payment_type: 'Other', reference_number: null })).toBe('')
@@ -215,9 +305,22 @@ describe('lienPayoffPlaces and the strip', () => {
     expect(plainSentence(lienPayoffStrip(places).say ?? '')).toBe('4 filed liens on record.')
   })
 
+  it('keeps a place with nothing open and no payment on the money, and names no sum that pays it off (punch list #477, finding 810)', () => {
+    const none = lienPayoffPlaces(facts({ openByJob: { j1: 0, j2: 0, j3: 0, j4: 900 } }))
+    const okafor = none.find((p) => p.payer === 'Marisol Okafor')!
+    expect(okafor.rows.map((r) => r.step.step)).toEqual(['money', 'money', 'money'])
+    expect(plainSentence(okafor.headline)).toBe('3 liens on record here. No payment is recorded.')
+    // No release is owed there, so the strip counts none and the place is not lifted over one that owes money.
+    expect(lienPayoffStrip(none)).toMatchObject({ owed: 0, onRecord: 4 })
+    const mixed = lienPayoffPlaces(facts({ openByJob: { j1: 7420, j2: 0, j3: 0, j4: 900 } })).find((p) => p.payer === 'Marisol Okafor')!
+    expect(plainSentence(mixed.headline)).toBe('1 lien on record here. $7,420.00 pays it off. 2 more have no payment recorded.')
+    for (const p of [okafor, mixed]) expect(plainWordsFailures(plainSentence(p.headline))).toEqual([])
+  })
+
   it('lifts a paid place to the top and counts its releases owed', () => {
     const places = lienPayoffPlaces(
-      facts({ openByJob: { j1: 0, j2: 0, j3: 1455.5, j4: 900 }, paymentsByJob: { j1: [check({ paid_on: '2026-11-10' })], j2: [check({ amount: 5160.5, paid_on: '2026-11-10' })], j3: [check({ amount: 2419.5 })] } }),
+      // Paid by transfer: nothing waits at the bank. A check with no deposit there would hold both (punch list #477).
+      facts({ openByJob: { j1: 0, j2: 0, j3: 1455.5, j4: 900 }, paymentsByJob: { j1: [check({ paid_on: '2026-11-10', payment_type: 'ACH', reference_number: null })], j2: [check({ amount: 5160.5, paid_on: '2026-11-10', payment_type: 'ACH', reference_number: null })], j3: [check({ amount: 2419.5 })] } }),
     )
     expect(places[0]!.payer).toBe('Marisol Okafor')
     expect(places[0]!.rows.map((r) => r.step.step)).toEqual(['release', 'release', 'money'])
@@ -356,6 +459,33 @@ describe('the funds confirmed (punch list #435, piece 4)', () => {
     expect(s.press).toEqual({ label: 'Make the release ›', door: 'release' })
     expect(s.check?.state).toBe('at_bank')
     expect(s.paid).toEqual({ ymd: '2026-11-24', way: 'check 1184' })
+  })
+
+  it('counts a confirmation for the payment it names and for no other (finding 1007)', () => {
+    const named = { ...FUNDS, paymentId: 'p1' }
+    expect(step({ payments: [check({ id: 'p1' })], bank: [bank()], funds: named }).step).toBe('release')
+    // The check was taken off the job and another recorded: the lien waits for the bank again.
+    const again = step({ payments: [check({ id: 'p2' })], bank: [bank()], funds: named })
+    expect(again.step).toBe('bank')
+    expect(plainSentence(again.say)).toBe('Paid Nov 24 by check 1184.')
+    // A later check on the job is the one a release rests on, and the word was not about it.
+    expect(step({ payments: [check({ id: 'p1' }), check({ id: 'p2', paid_on: '2026-11-28', reference_number: '1201' })], bank: [bank()], funds: named, todayYmd: '2026-11-28' }).step).toBe('bank')
+  })
+
+  it('counts an older confirmation only for a payment dated on or before its day (finding 1007)', () => {
+    expect(step({ payments: [check({ paid_on: '2026-11-26' })], bank: [bank()], funds: FUNDS, todayYmd: '2026-11-27' }).step).toBe('release')
+    expect(step({ payments: [check({ paid_on: '2026-11-27' })], bank: [bank({ depositedYmd: '2026-11-27', bankDayYmd: '2026-12-04' })], funds: FUNDS, todayYmd: '2026-11-28' }).step).toBe('bank')
+  })
+
+  it('gives a row its last payment to name, and no confirmation that is not that payment’s (finding 1007)', () => {
+    const facts = (paymentId: string) => ({ affidavits: [aff({ fields: { fundsConfirmed: { ...FUNDS, paymentId: 'p1' } } })], releases: [], jobs: [JOB], openByJob: { j1: 0 }, paymentsByJob: { j1: [check({ id: paymentId })] }, bank: [bank()], todayYmd: TODAY })
+    const kept = lienPayoffPlaces(facts('p1'))[0]!.rows[0]!
+    expect(kept.paymentId).toBe('p1')
+    expect(kept.funds).toMatchObject({ paymentId: 'p1' })
+    const gone = lienPayoffPlaces(facts('p2'))[0]!.rows[0]!
+    expect(gone.paymentId).toBe('p2')
+    expect(gone.funds).toBeNull()
+    expect(gone.step.step).toBe('bank')
   })
 
   it('keeps the lien on the bank when the check came back, confirmation or not', () => {

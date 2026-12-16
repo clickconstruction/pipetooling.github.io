@@ -50,13 +50,13 @@ const ROW: FormTemplateRow = {
 }
 
 const seen = { back: 0, done: [] as FormTemplateRow[] }
-function draw(plain: boolean, packets: Array<{ id: string; name: string }> = []) {
+function draw(plain: boolean, packets: Array<{ id: string; name: string }> = [], bookEntries: Array<Record<string, unknown>> = []) {
   return renderWithProviders(
     <FormStudioEditor
       row={ROW}
       pdf={new ArrayBuffer(8)}
       packets={packets as never}
-      bookEntries={[]}
+      bookEntries={bookEntries as never}
       backLabel="‹ Close"
       plain={plain ? { doneLabel: 'Check it', onDone: (saved) => seen.done.push(saved) } : undefined}
       onBack={() => seen.back++}
@@ -114,6 +114,38 @@ describe('FormStudioEditor · the plain mode', () => {
     expect(seen.back).toBe(0)
   })
 
+  it('‹ Close with nothing changed leaves at once', () => {
+    draw(true)
+    fireEvent.click(screen.getByRole('button', { name: '‹ Close' }))
+    expect(seen.back).toBe(1)
+    expect(screen.queryByText('Close and lose your marks?')).toBeNull()
+  })
+
+  it('‹ Close with marks that are not saved asks first, and Keep marking stays', async () => {
+    draw(true)
+    fireEvent.click(screen.getByRole('button', { name: /Signature/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put it in the middle' }))
+    fireEvent.click(screen.getByRole('button', { name: '‹ Close' }))
+    expect(await screen.findByText('Close and lose your marks?')).toBeTruthy()
+    expect(screen.getByText('This document holds marks that are not saved. Closing drops them. Save for later keeps them.')).toBeTruthy()
+    expect(seen.back).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
+    await waitFor(() => expect(screen.queryByText('Close and lose your marks?')).toBeNull())
+    expect(seen.back).toBe(0)
+    // The other press leaves, and nothing was saved on the way.
+    fireEvent.click(screen.getByRole('button', { name: '‹ Close' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Close and lose the marks' }))
+    await waitFor(() => expect(seen.back).toBe(1))
+  })
+
+  it('the Form Studio’s own editor leaves without the ask, as it did', () => {
+    draw(false)
+    fireEvent.click(screen.getByRole('button', { name: /Signature/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put it in the middle' }))
+    fireEvent.click(screen.getByRole('button', { name: '‹ Close' }))
+    expect(seen.back).toBe(1)
+  })
+
   it('Save for later saves and leaves, and hands nothing on', async () => {
     draw(true)
     fireEvent.click(screen.getByRole('button', { name: 'Save for later' }))
@@ -150,6 +182,23 @@ describe('FormStudioEditor · the plain mode', () => {
     draw(false, [{ id: 'p1', name: 'ZZ Test papers' }])
     fireEvent.click(screen.getByRole('button', { name: 'Publish…' }))
     expect((screen.getByLabelText('Packet') as HTMLSelectElement).value).toBe('p1')
+  })
+
+  it('Republish opens on the library entry’s own audience and version date, not on sub with no date (finding 998)', () => {
+    const packets = [{ id: 'p1', name: 'ZZ Test papers' }, { id: 'p2', name: 'ZZ Test onboarding' }]
+    draw(false, packets, [{ id: 'd1', template_id: 'p2', document_name: 'ZZ Test staff rules', sequence_order: 1, form_template_id: ROW.id, audience: 'staff', book_version_date: '2026-11-03' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Publish…' }))
+    expect((screen.getByLabelText('Packet') as HTMLSelectElement).value).toBe('p2')
+    expect((screen.getByLabelText('Audience') as HTMLSelectElement).value).toBe('staff')
+    expect((screen.getByLabelText('Version date') as HTMLInputElement).value).toBe('2026-11-03')
+    cleanup()
+    // An audience the Studio does not publish itself is kept and offered, never turned into sub.
+    draw(false, packets, [{ id: 'd1', template_id: 'p2', document_name: 'ZZ Test rules', sequence_order: 1, form_template_id: ROW.id, audience: 'all', book_version_date: null }])
+    fireEvent.click(screen.getByRole('button', { name: 'Publish…' }))
+    const audience = screen.getByLabelText('Audience') as HTMLSelectElement
+    expect(audience.value).toBe('all')
+    expect(Array.from(audience.options).map((o) => o.value)).toEqual(['sub', 'staff', 'customer', 'all'])
+    expect((screen.getByLabelText('Version date') as HTMLInputElement).value).toBe('')
   })
 
   it('without the mode the editor is the Form Studio’s as it was', () => {

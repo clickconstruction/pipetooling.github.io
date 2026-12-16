@@ -8,6 +8,7 @@ import {
   quickfillKeptDeckRows,
   quickfillKeptKey,
   quickfillKeptRowIsValid,
+  quickfillRoundListWaits,
   quickfillStationReadsOn,
   type QuickfillKeptRow,
 } from './keptDeck'
@@ -165,5 +166,33 @@ describe('quickfillStationReadsOn', () => {
     expect(quickfillStationReadsOn({ everyStationOnScreen: false, stationOnScreen: 'messages', sectionId: 'messages' })).toBe(true)
     expect(quickfillStationReadsOn({ everyStationOnScreen: false, stationOnScreen: 'messages', sectionId: 'property-kinds' })).toBe(false)
     expect(quickfillStationReadsOn({ everyStationOnScreen: false, stationOnScreen: null, sectionId: 'property-kinds' })).toBe(false)
+  })
+})
+
+describe('quickfillRoundListWaits', () => {
+  it('waits only on a first read with nothing kept', () => {
+    expect(quickfillRoundListWaits({ kept: false, landed: false, broken: false })).toBe(true)
+    // A kept deck draws under its stamp while the live read runs.
+    expect(quickfillRoundListWaits({ kept: true, landed: false, broken: false })).toBe(false)
+    // Both reads landed, now or earlier this visit: a mark's reload keeps the deck on screen.
+    expect(quickfillRoundListWaits({ kept: false, landed: true, broken: false })).toBe(false)
+    // A read that failed with nothing kept draws its reason, never the wait.
+    expect(quickfillRoundListWaits({ kept: false, landed: false, broken: true })).toBe(false)
+  })
+
+  it('covers the draw it was written for: marks in, history out, every station due today', () => {
+    const now = new Date('2026-12-05T15:00:00Z')
+    const sections = [
+      { sectionId: 'messages', label: 'Messages', personal: false, needsNote: false },
+      { sectionId: 'warnings', label: 'Warnings', personal: false, needsNote: false },
+    ]
+    const marks = { messages: { marked_at: '2026-12-03T15:00:00Z' }, warnings: { marked_at: '2026-12-03T15:00:00Z' } }
+    // A weekly rhythm: each station marked every seven days, the last one two days ago.
+    const history = sections.flatMap((s) => ['2026-12-03', '2026-11-26', '2026-11-19', '2026-11-12'].map((d) => ({ section_id: s.sectionId, marked_at: `${d}T15:00:00Z`, outstanding_count: 0 })))
+    const due = (rows: ReturnType<typeof roundRows>) => rows.filter((r) => r.state === 'due' || r.state === 'due_today').length
+    // Before the history lands the flat rule calls both due today. This is the head the list no longer draws.
+    expect(due(roundRows(sections, marks, [], () => null, now))).toBe(2)
+    // With the history neither is due: each is two days into a seven-day rhythm.
+    expect(due(roundRows(sections, marks, history, () => null, now))).toBe(0)
   })
 })

@@ -16,7 +16,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useBidPreview } from '../contexts/BidPreviewModalContext'
 import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { supabase } from '../lib/supabase'
+import { HEADER_SEARCH_LAYER_PADDING } from '../lib/headerSearchLayerPad'
 import { buildClockBidsSearchParams } from '../lib/clockBidsSearchParams'
+import { changeOrderQuery, changeOrderSearchResults, NO_CHANGE_ORDER_HITS, withChangeOrderHits, withoutZzTestChangeOrders, type ChangeOrderSearchRead } from '../lib/changeOrders/changeOrderSearch'
+import { searchChangeOrders } from '../lib/changeOrders/changeOrderSearchIo'
 import { useAuth, type UserRole } from '../hooks/useAuth'
 import { setDevShowsZzTestJobs, useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
 import { loadZzTestJobIds } from '../lib/jobs/zzTestJobRows'
@@ -70,6 +73,10 @@ import { boxDoors, siteDoors, type BoxSearchJob } from '../lib/materials/boxSear
 import { boxRowsOpenThePhoneScreen } from '../lib/materials/materialsJobDoor'
 import { loadPaintedMapsForSearch } from '../lib/paintedMap/paintedMapIo'
 import { paintedMapDoors, type PaintedMapSearchRow } from '../lib/paintedMap/paintedMapSearch'
+import { loadBuildersForSearch } from '../lib/research/builderSearchIo'
+import { builderDoors, canSearchBuilders, type BuilderSearchRow } from '../lib/research/builderSearch'
+import { loadPeopleForSearch } from '../lib/research/personSearchIo'
+import { personDoors, type PersonSearchRow } from '../lib/research/personSearch'
 import { canOpenMaterialsTab } from '../lib/materials/materialsTabs'
 import { groupDeskBySite } from '../lib/materials/siteRollup'
 import { useOnSiteSites } from '../hooks/useOnSiteSites'
@@ -316,6 +323,24 @@ export function HeaderGlobalSearchProvider({
       if (mountedRef.current) setPaintedMaps(rows)
     })
   }, [open, viewer])
+  // Builders on permits (#465): a company's name opens its profile. Read once a session, when the box first opens,
+  // for a reader who may open Permits, and never in the way: a failed read is an empty list.
+  const [builders, setBuilders] = useState<BuilderSearchRow[]>([])
+  const buildersAllowed = canSearchBuilders(role) && !fieldLookup
+  useEffect(() => {
+    if (!open || !viewer || !buildersAllowed || !authUserId) return
+    void loadBuildersForSearch(authUserId).then((rows) => {
+      if (mountedRef.current) setBuilders(rows)
+    })
+  }, [open, viewer, buildersAllowed, authUserId])
+  // The people who file the permits (#465, way in 4): a person's name opens their page. The same reader, the same once a session.
+  const [permitPeople, setPermitPeople] = useState<PersonSearchRow[]>([])
+  useEffect(() => {
+    if (!open || !viewer || !buildersAllowed || !authUserId) return
+    void loadPeopleForSearch(authUserId).then((rows) => {
+      if (mountedRef.current) setPermitPeople(rows)
+    })
+  }, [open, viewer, buildersAllowed, authUserId])
   // The sites behind the boxes, read once the box opens: the office and the field roles that run a site, never an estimator.
   const sitesAllowed = Boolean(role) && role !== 'estimator' && canOpenMaterialsTab(role, 'on-site')
   const onSiteSites = useOnSiteSites(open && sitesAllowed && storeVersion >= 0 ? jobIdsWithData() : [], open && sitesAllowed)
@@ -327,8 +352,9 @@ export function HeaderGlobalSearchProvider({
     const siteGroups = sitesAllowed && storeVersion >= 0 ? groupDeskBySite(jobIdsWithData(), onSiteSites.siteOfJob, onSiteSites.siteNames) : []
     const sites = siteDoors(siteGroups.flatMap((g) => (g.kind === 'site' ? [{ siteId: g.siteId, name: g.name, jobs: g.jobIds.length, boxes: g.jobIds.reduce((n, id) => n + listContainers(id).filter((c) => !c.retiredAt && c.kind !== 'unsorted').length, 0) }] : [])))
     const maps = paintedMapDoors(paintedMaps)
-    return fieldLookup ? [...fieldLookupDoors(mine, viewer), ...sites, ...boxes, ...maps] : [...mine, ...sites, ...boxes, ...maps]
-  }, [viewer, sources, fieldLookup, role, boxJobs, storeVersion, sitesAllowed, onSiteSites, paintedMaps])
+    const named = buildersAllowed ? [...builderDoors(builders), ...personDoors(permitPeople)].filter((d) => d.gate(viewer)) : []
+    return fieldLookup ? [...fieldLookupDoors(mine, viewer), ...sites, ...boxes, ...maps] : [...mine, ...sites, ...boxes, ...maps, ...named]
+  }, [viewer, sources, fieldLookup, role, boxJobs, storeVersion, sitesAllowed, onSiteSites, paintedMaps, builders, permitPeople, buildersAllowed])
   const [onlyGroup, setOnlyGroup] = useState<DoorGroupKey | null>(null)
   const [recentIds, setRecentIds] = useState<string[]>([])
   useEffect(() => {
@@ -589,6 +615,15 @@ export function HeaderGlobalSearchProvider({
             return [] as BillSearchHit[]
           })
         : Promise.resolve([] as BillSearchHit[])
+      // *CO 315*, or *CO* and a job's or a bid's words (punch list #491, PR 9): the change orders they ask for, read
+      // only when the words ask. A read that fails leaves the other rows as they are, as the bills' does.
+      const coQuery = changeOrderQuery(q)
+      const changeOrdersPromise: Promise<ChangeOrderSearchRead> = coQuery
+        ? searchChangeOrders(coQuery, buildClockBidsSearchParams(coQuery.text, { serviceTypes, enabledBidServiceTypeIds, subcontractorServiceTypeIds })).catch((e: unknown) => {
+            console.warn('header search: the change orders did not read', e)
+            return NO_CHANGE_ORDER_HITS
+          })
+        : Promise.resolve(NO_CHANGE_ORDER_HITS)
       void Promise.all([
         // The office's search finds a GC job's billing job too; the field lookup above never does.
         supabase.rpc('search_jobs_ledger', { search_text: q, include_billing_only: true }),
@@ -597,13 +632,17 @@ export function HeaderGlobalSearchProvider({
         customersPromise,
         zzIdsPromise,
         billsPromise,
+        changeOrdersPromise,
       ])
-        .then(([jobsRes, bidsRes, estRes, customersRes, zzIds, bills]) => {
+        .then(([jobsRes, bidsRes, estRes, customersRes, zzIds, bills, changeOrders]) => {
         if (cancelled) return
         const foundJobs = (jobsRes.data ?? []) as JobSearchResult[]
         const jobs = shownJobs(foundJobs, zzIds)
         const customers = hideZz ? customersRes.data.filter((c) => !isZzTestName(c.name)) : customersRes.data
-        setZzHidden(countsZzHidden ? foundJobs.length - jobs.length + (customersRes.data.length - customers.length) : 0)
+        // A ZZ Test customer's change orders stay out wherever its jobs and its name do, and are counted with them
+        // (finding 1073: *CO 234* drew no row and no line said one was hidden).
+        const shownChangeOrders = withoutZzTestChangeOrders(changeOrders.rows, hideZz, zzIds)
+        setZzHidden(countsZzHidden ? foundJobs.length - jobs.length + (customersRes.data.length - customers.length) + shownChangeOrders.hidden : 0)
         const bids = (bidsRes.data ?? []) as BidSearchResult[]
         const estimates = (estRes.data ?? []) as EstimateNavSearchResult[]
         // Each read that failed names its kind; the merged rows below are whatever did answer (v2.6434).
@@ -633,7 +672,8 @@ export function HeaderGlobalSearchProvider({
           // After the jobs, bids and customers, so each of those keeps the place it had.
           ...headerBillResults(bills),
         ]
-        setResults(merged)
+        const changeOrderHits = coQuery ? changeOrderSearchResults(coQuery, { ...changeOrders, rows: shownChangeOrders.rows }, prefixMap) : []
+        setResults(withChangeOrderHits<HeaderSearchResult>(changeOrderHits, merged))
         setFailedReads(failed)
         setActiveResultIndex(-1)
         setSearching(false)
@@ -644,7 +684,7 @@ export function HeaderGlobalSearchProvider({
       cancelled = true
       clearTimeout(t)
     }
-  }, [open, query, serviceTypes, enabledBidServiceTypeIds, subcontractorServiceTypeIds, fieldLookup, doorsOnly, hideZz, countsZzHidden, authUserId, searchAttempt, role])
+  }, [open, query, serviceTypes, enabledBidServiceTypeIds, subcontractorServiceTypeIds, fieldLookup, doorsOnly, hideZz, countsZzHidden, authUserId, searchAttempt, role, prefixMap])
 
   /** Rich-row evidence for job and bid results. `enabled` is already the office gate
    * (dev/master/assistant-like), so job evidence always uses money mode here. */
@@ -878,7 +918,8 @@ export function HeaderGlobalSearchNavLayer() {
           minHeight: HEADER_ROW_MIN_HEIGHT,
           // Mirror .appNav's vertical padding (incl. the iOS safe-area clamp) so the input
           // lands on the header row it replaces instead of centering up into the notch zone.
-          padding: 'max(var(--app-nav-pad-y), var(--app-nav-safe-top, env(safe-area-inset-top, 0px))) 0.25rem var(--app-nav-pad-y)',
+          // The sides clear the island on a phone turned on its side (finding 967).
+          padding: HEADER_SEARCH_LAYER_PADDING,
           background: ctx.navOverlayBackground,
           boxSizing: 'border-box',
         }}

@@ -27,7 +27,7 @@ import {
 import { StripeInvoiceSendFromStripeButton } from './StripeInvoiceSendFromStripeButton'
 import { stripeModeForBillingFromRole } from '../../lib/voidStripeInvoiceForRevert'
 import type { UserRole } from '../../hooks/useAuth'
-import { telHrefFor } from '../../lib/phoneContact'
+import { CallButton } from '../messages/CallButton'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import WindowCloseButton from '../shared/WindowCloseButton'
 
@@ -749,14 +749,7 @@ export default function PaymentChaseModal({
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '1rem', fontWeight: 700 }}>{current.name}</span>
                     {contacts[current.customerId]?.phone ? (
-                      <a
-                        href={telHrefFor(contacts[current.customerId]?.phone ?? '')}
-                        title="Call — the dialer gets the number as stored"
-                        style={{ color: 'var(--text-link)', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}
-                      >
-                        {/* B6 / J4-6: readable at the moment of the call; the href keeps the raw digits. */}
-                        {formatChasePhone(contacts[current.customerId]?.phone)}
-                      </a>
+                      <CallButton site="payment-chase" name={current.name} number={contacts[current.customerId]?.phone ?? ''} verb={formatChasePhone(contacts[current.customerId]?.phone)} style={{color:'var(--text-link)',fontSize:'0.85rem',fontWeight:600}} />
                     ) : (
                       <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>no phone on file</span>
                     )}

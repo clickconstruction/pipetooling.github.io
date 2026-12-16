@@ -59,9 +59,15 @@ The paper is made when you press **Show a code to scan**. Its line is then on Do
 
 Someone already on file needs no email address for a code. Someone on no list needs their email typed first. Their record starts from the address.
 
+**Show a code to scan** and **Send email** stay at the foot of the window while you scroll.
+
 You get a push and an email when they sign.
 
+If you close the window before they sign, find the paper's line on Agreements. Press **Show the code again** there. The same code opens and no new link is made.
+
 The press is not there for a paper that is already out. Find that paper's line on Agreements and press **Show the signing link**. See [Let someone scan a code and sign](/help/find-an-agreement-we-sent-or-signed#let-someone-scan-a-code-and-sign).
+
+For several people at once, show one code from the job. See [Show the code](/help/let-everyone-at-the-table-sign-off-one-code#show-the-code).
 
 ## Read the paper before you send
 
@@ -105,6 +111,12 @@ A number that is kept hidden is never filled in ahead. Neither is a signature or
 
 Nothing is saved until you press {{button:blue|Send email}}. A paper you send again keeps what it went with the first time.
 
+A person on the roster gets the same list, for a form that asks about them or their company. It shows here in People → Contracts too.
+
+Some lines then say the roster fills them. Those are their name, their phone and their email. The roster fills each one when they open the paper.
+
+A sub who is kept with a trade company starts with that company's name and address. Anyone else starts those lines empty. Press {{button:outline|Fill it in}} on a line to type what you know.
+
 ## What the email looks like
 
 The **Send for signature** dialog shows the real email before you send it. It is built by the same code that sends it.
@@ -117,6 +129,8 @@ The CLICK. letterhead on the same paper as the sub portal · **One document to s
 - The subject is ***Please sign: <document> · Click Plumbing and Electrical***. Type your own in the **Email subject** box to replace it.
 - **Opening message** is the only part in your words. Leave it blank for the default line. Or write it like a text to the person: "Taunya, here's the agreement we talked about. Sign once and it covers every job."
 - The link works for **14 days**. Sending again mints a fresh link and a fresh email.
+
+The link opens the signer's page. The paper stands in a box above the signing form. The icon in the top right corner of the box is **Full screen**. It opens the paper over the whole window. **Back to signing** brings the signer back to the form. When the signer presses **Submit signature** with something missing, a message names every missing thing. The page then moves to the first one.
 
 ## When the email does not go
 

@@ -146,11 +146,12 @@ describe('devMcpBidUpdate — held to the app’s own', () => {
     expect(columnsOf('jobs_ledger')).toEqual(expect.arrayContaining(['id', 'click_number', 'hcp_number', 'job_name', 'status', 'bid_id', 'created_at']))
     expect(columnsOf('bids_submission_entries')).toEqual(expect.arrayContaining(Object.keys(outcomeNoteRow(BID, 'x', { userId: DEV }, 'now'))))
   })
-  it('covers every column the Edit Bid form saves, but the bid number, last contact and the alternates', () => {
+  it('covers every column the Edit Bid form saves, but the bid number, last contact, the alternates and the robot’s way', () => {
     const saved = [...PAYLOAD.slice(PAYLOAD.indexOf('export function buildBidSavePayload')).matchAll(/^\s{4}(?:\.\.\.\(editing.*?\{ )?([a-z_]+)(?::|,$)/gm)].map((m) => m[1] ?? '')
     expect(saved.length).toBeGreaterThan(30)
     const outside = saved.filter((c) => !(BID_UPDATE_COLUMNS as readonly string[]).includes(c))
-    expect(outside.sort()).toEqual(['accepted_alternate_tags', 'bid_number', 'declined_alternate_tags', 'gc_builder_id', 'last_contact'])
+    // The way a robot bids (punch list #468) is the estimator's own choice on the form and the robot's sheet: the dev seat does not set it.
+    expect(outside.sort()).toEqual(['accepted_alternate_tags', 'bid_number', 'declined_alternate_tags', 'gc_builder_id', 'last_contact', 'robot_way'])
     // The three that ride are written by the verb with their driver; the form has no field for the decided day.
     expect(BID_UPDATE_COLUMNS.filter((c) => !saved.includes(c))).toEqual(['outcome_at', ...ROBOT_COLUMNS])
     for (const c of ['gc_builder_id', 'accepted_alternate_tags', 'declined_alternate_tags']) expect(RIDE_COLUMNS).toContain(c)

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lien desk To do: the whole page scrolls (mock-up)</title>
+<style>
+/* Lien desk To do, what scrolls. Every job, GC, name, day and amount is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1180px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2{margin:34px 0 4px;font-size:18px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:14px 0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+.fact{background:#fff;border:1px solid #e5e7eb;border-radius:999px;padding:3px 12px;font-size:12.5px}
+.fact b{font-weight:700}
+.fact.bad b{color:#b91c1c}
+.fact.ok b{color:#15803d}
+.wrap{overflow-x:auto;padding-bottom:4px}
+table.cmp{border-collapse:collapse;width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;font-size:13.5px;margin-top:10px}
+table.cmp th,table.cmp td{text-align:left;padding:8px 12px;border-top:1px solid #eef0f2;vertical-align:top}
+table.cmp thead th{border-top:0;background:#fafafa;font-size:12.5px}
+table.cmp td.pk{background:#f0fdf4}
+
+/* A window: a tall screen, 1,960 by 1,590, drawn at about half size */
+.win{position:relative;min-width:900px;height:860px;background:#f3f4f6;border:2px solid #9ca3af;border-radius:10px;overflow:hidden;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);font-size:11.5px;line-height:1.35}
+.win.doc{display:block;overflow-y:auto;overscroll-behavior:contain}
+.nav{background:#1f2937;color:#e5e7eb;padding:6px 12px;display:flex;gap:14px;align-items:center;font-size:11px}
+.nav b{color:#fff}
+.pay{background:#fff;border:1px solid #e5e7eb;border-radius:7px;margin:6px 10px 0;padding:5px 10px;display:flex;align-items:center;gap:10px}
+.ttl{margin:6px 10px 0;padding:0 0 6px;display:flex;align-items:center;gap:6px;border-bottom:1px solid #e5e7eb}
+.tb{padding:2px 9px;border-radius:6px;font-weight:600;border:1px solid #d1d5db;background:#fff;color:#374151}
+.tb.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.sp{flex:1}
+.btn{border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:600;font-size:11px;padding:4px 9px;white-space:nowrap;font-family:inherit}
+.btn.o{background:#fff;color:#1d4ed8;border:1px solid #bfdbfe}
+.frame{min-height:0;margin:0 10px;position:relative}
+.frame.pinned{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);overflow:hidden}
+.frame.one{overflow-y:auto;overscroll-behavior:contain}
+.win.doc .frame{overflow:visible}
+.board{padding:6px 0 4px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tile{background:#fff;border:1px solid #e5e7eb;border-radius:7px;padding:5px 9px}
+.tile b{display:block;font-size:17px;line-height:1.1}
+.tile .r1{color:#b91c1c}.tile .r2{color:#6d28d9}.tile .r3{color:#92400e}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 26px;margin-top:6px}
+.ch{font-size:9.5px;font-weight:700;letter-spacing:.07em;color:#6b7280;margin:0 0 3px}
+.bin{background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:4px 8px;margin-bottom:4px;min-height:39px}
+.bin.e{min-height:0;padding:2px 8px;border-style:dashed;color:#9ca3af;background:transparent}
+.bin.now{border-left:3px solid #2563eb}
+.bin .bh{display:flex;align-items:center;gap:6px;font-weight:600}
+.bin .bh .n{margin-left:auto;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}
+.cp{border:1px solid #d1d5db;border-radius:4px;padding:0 5px;font-size:10px;font-weight:600;background:#fff}
+.cp.l{border-color:#fca5a5;color:#b91c1c}
+.cp.w{border-color:#c4b5fd;color:#6d28d9}
+.bar{background:#f3f4f6;padding:5px 0;display:flex;align-items:center;gap:10px;z-index:3}
+.frame.one .bar,.win.doc .bar{position:sticky;top:0}
+.bar .find{flex:0 1 300px;background:#fff;border:1px solid #d1d5db;border-radius:6px;padding:3px 9px;color:#6b7280}
+.bar .cnt,.bar .up{display:none}
+.bar.stuck{box-shadow:0 1px 0 #d1d5db}
+.bar.stuck .cnt{display:inline}
+.bar.stuck .up{display:inline-block;margin-left:auto}
+.run{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #e5e7eb}
+.list{min-height:0;background:#fff;border:1px solid #e5e7eb;border-radius:7px}
+.frame.pinned .list{overflow-y:auto;overscroll-behavior:contain}
+.sh{position:sticky;top:0;background:#fafafa;border-bottom:1px solid #e5e7eb;border-top:1px solid #e5e7eb;padding:5px 10px;font-weight:700;font-size:12px;display:flex;gap:10px;z-index:1}
+.frame.one .sh,.win.doc .sh{top:34px}
+.sh:first-child{border-top:0}
+.sh .st{margin-left:auto;font-weight:400;color:#5b6472}
+.row{display:grid;grid-template-columns:70px minmax(0,1fr) 70px 132px;gap:0 10px;align-items:center;padding:7px 10px;border-top:1px solid #eef0f2;min-height:46px}
+.row .j{font-weight:700;font-size:12.5px}
+.row .w{color:#374151}
+.row .amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.row .btn{width:100%;padding:6px 4px;white-space:normal;line-height:1.2}
+.kc{display:inline-block;padding:0 6px;border-radius:4px;font-size:10px;font-weight:700;line-height:16px}
+.kn{background:#eff6ff;color:#1d4ed8}.ka{background:#fef2f2;color:#b91c1c}.kr{background:#fffbeb;color:#92400e}
+.foot{height:26px}
+
+/* The red box: what moves under the wheel */
+.mark{position:absolute;border:2px dashed #dc2626;border-radius:6px;pointer-events:none;z-index:6}
+.mark span{position:absolute;right:6px;bottom:6px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:4px}
+.outer{position:relative}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1>Lien desk To do: the whole page scrolls</h1>
+<p class="mu">Punch list #462. Every job, GC, name, day and amount on this page is made up.</p>
+
+<div class="note">
+<b>How to read this page.</b> Each grey box below is the Lien desk on a tall screen, drawn at about half size.
+Put the pointer over a box and turn the wheel. The red dashed box marks the only part that moves.
+</div>
+
+<h2>1 · Today, on a tall screen</h2>
+<p>The Board stays put. The list moves inside the strip that is left under it. This is the screen in the owner's picture.</p>
+<div class="facts">
+  <span class="fact bad">Measured on the live desk at 1,960 by 1,590: the list has <b>406 px</b> for <b>1,762 px</b> of rows</span>
+  <span class="fact">Stays put: the app's bar, Payoffs, the tab row, the Board, the find box, the <i>This run</i> line</span>
+  <span class="fact">Moves: the rows alone</span>
+</div>
+<div class="wrap"><div class="outer"><div class="win" id="w1"></div><div class="mark" id="m1"><span>the only part that scrolls</span></div></div></div>
+
+<h2>2 · The pick: To do is one page</h2>
+<p>The Board moves away as the list comes up, and the list has the whole height. The find box stays at the top with the Board's numbers beside it. <b>↑ The Board</b> goes back. A laptop already works this way today.</p>
+<div class="facts">
+  <span class="fact ok">The list has up to <b>1,374 px</b> on the same screen, the frame less the find box</span>
+  <span class="fact">Stays put: the app's bar, Payoffs, the tab row</span>
+  <span class="fact">Moves: the Board, the <i>This run</i> line and the rows, as one page</span>
+</div>
+<div class="wrap"><div class="outer"><div class="win" id="w2"></div><div class="mark" id="m2"><span>one page scrolls</span></div></div></div>
+
+<h2>3 · The other answer, set aside: the whole window scrolls</h2>
+<p><b>Set aside on 2026-12-01.</b> The owner's answer: the Payoffs line and the tab row stay. Here nothing is held. The app's bar, Payoffs and the tab row leave with the Board. The find box still stays at the top. To reach <b>Date</b>, <b>Paper</b> or <b>Job</b> the reader goes back up first.</p>
+<div class="facts">
+  <span class="fact">The list has the whole window, <b>about 1,540 px</b></span>
+  <span class="fact">Stays put: the find box alone</span>
+  <span class="fact">Moves: everything</span>
+</div>
+<div class="wrap"><div class="outer"><div class="win doc" id="w3"></div><div class="mark" id="m3"><span>the whole window scrolls</span></div></div></div>
+
+<h2>Side by side</h2>
+<table class="cmp">
+<thead><tr><th></th><th>1 · Today, tall screen</th><th>2 · The pick</th><th>3 · The whole window, set aside</th></tr></thead>
+<tbody>
+<tr><th>What the wheel moves</th><td>the rows, in a strip</td><td class="pk">the Board and the rows together</td><td>the whole window</td></tr>
+<tr><th>The Board</th><td>always in view</td><td class="pk">leaves as the list comes up, one press brings it back</td><td>the same as the pick</td></tr>
+<tr><th>The tabs: To do, Date, Paper, Job</th><td>always in view</td><td class="pk">always in view</td><td>leave with the Board</td></tr>
+<tr><th>A laptop today</th><td>does not do this</td><td class="pk">already does this</td><td>does not do this</td></tr>
+<tr><th>Date, Paper and Job</th><td>not changed</td><td class="pk">not changed</td><td>each needs its own answer, since each fills the window with two panes</td></tr>
+<tr><th>What it costs</th><td></td><td class="pk">small: the parts are built and in use on shorter screens</td><td>medium: the page's height rule and every part that reads the scroller</td></tr>
+</tbody>
+</table>
+
+</div></div>
+
+<script>
+(function () {
+  var notices = [
+    ['Needs the owner', 0, []],
+    ['To send for Master approval', 1, ['4107'], 'now'],
+    ['Awaiting Master approval', 0, []],
+    ['Approved · to sign', 7, ['4108l', '4109l', '3913w', '3943w', '3980w', '3998w', '4015w']],
+    ['Approved · to print', 1, ['4022l'], 'now'],
+    ['Approved · to mail', 6, ['3708l', '3750', '3904', '3958', '4063', '4078'], 'now'],
+    ['Sent', 2, ['3472', '3991']],
+    ['Window closed · no notice', 1, ['3968']]
+  ]
+  var liens = [
+    ['Needs the property facts', 3, ['4022', '4108', '4121']],
+    ['Waiting on its notice', 1, ['4109']],
+    ['To send for Master approval', 4, ['3326', '3472', '3889', '3991'], 'now'],
+    ['Awaiting Master approval', 0, []],
+    ['Ready to file', 0, []],
+    ['Filed · copies to mail', 0, []],
+    ['Lien in place', 8, ['3708', '3790', '3358', '3900', '3953', '3963', '3967', '3990']],
+    ['Paid awaiting release', 3, ['3373', '3958', '3966']],
+    ['Lien released', 0, []],
+    ['Lien day passed · not filed', 7, ['3751', '3806', '3807', '3817', '3818', '3968', '3973']]
+  ]
+  var sections = [
+    ['Print and mail', '1 paper · due Tue Dec 15', [
+      ['n', '4022 · Ridgeway Builders', 'November notice, approved and signed. Print it and mail it.', '$4,180', 'Print and mail']
+    ]],
+    ['Record what was mailed', '6 papers · printed Nov 17 to Nov 19', [
+      ['n', '3708 · Calder & Finch', 'Printed Nov 17. Type the number on its envelope.', '$2,960', 'Enter mail numbers'],
+      ['n', '3750 · Northgate Homes', 'Printed Nov 17. Type the number on its envelope.', '$1,115', 'Enter mail numbers'],
+      ['n', '3904 · Sable Creek Construction', 'Printed Nov 18. Type the number on its envelope.', '$860', 'Enter mail numbers'],
+      ['n', '3958 · Ridgeway Builders', 'Printed Nov 19. Type the number on its envelope.', '$5,400', 'Enter mail numbers'],
+      ['n', '4063 · Halden Commercial', 'Printed Nov 19. Type the number on its envelope.', '$720', 'Enter mail numbers'],
+      ['n', '4078 · Calder & Finch', 'Printed Nov 19. Type the number on its envelope.', '$1,980', 'Enter mail numbers']
+    ]],
+    ['Send for approval', '5 papers · due Tue Dec 15 · 14 days left', [
+      ['a', '3326 · Northgate Homes', 'Drafted and not yet seen by the leader. Its notice went Sep 22.', '$650', 'Open the affidavit'],
+      ['a', '3889 · Halden Commercial', 'Drafted and not yet seen by the leader. Its notice went Oct 14.', '$454', 'Open the affidavit'],
+      ['a', '3472 · Northgate Homes', 'Drafted and not yet seen by the leader. Its notice went Nov 17.', '$17,600', 'Open the affidavit'],
+      ['a', '3991 · Sable Creek Construction', 'Drafted and not yet seen by the leader. Its notice went Nov 17.', '$2,870', 'Open the affidavit'],
+      ['n', '4107 · Ridgeway Builders', 'November notice, drafted. Send it to the leader.', '$10,320', 'Open the notice']
+    ]],
+    ['Answer what the app found', '4 papers · due Tue Dec 15', [
+      ['a', '4022 · Ridgeway Builders', 'The county roll names no owner for this address.', '$1,090', 'Fix the property record'],
+      ['a', '4121 · Juniper Ridge Partners', 'The legal description is empty.', '$480', 'Fix the property record'],
+      ['a', '4108 · Calder & Finch', 'Waiting on its notice, which is approved and not mailed.', '$330', 'Print and mail'],
+      ['a', '4109 · Halden Commercial', 'The owner on the job differs from the roll.', '$1,050', 'Open the property record']
+    ]],
+    ['Close out what passed', '4 papers', [
+      ['n', '3968 · Sable Creek Construction', 'The notice window for September closed with nothing sent.', '$5,430', 'Answer'],
+      ['a', '3751 · Northgate Homes', 'The lien day passed and nothing was filed.', '$4,560', 'Answer'],
+      ['r', '3806 · Juniper Ridge Partners', 'Retainage held on the bills that nobody recorded.', '$3,270', 'Record the retainage'],
+      ['r', '3817 · Halden Commercial', 'Retainage held on the bills that nobody recorded.', '$2,140', 'Record the retainage']
+    ]]
+  ]
+  var kind = { n: ['kn', 'Notice'], a: ['ka', 'Affidavit'], r: ['kr', 'Retainage'] }
+
+  function bins(list) {
+    return list.map(function (b) {
+      if (!b[1]) return '<div class="bin e"><div class="bh">' + b[0] + '<span class="n">0</span></div></div>'
+      var chips = b[2].map(function (c) {
+        var late = /l$/.test(c), wait = /w$/.test(c)
+        return '<span class="cp' + (late ? ' l' : wait ? ' w' : '') + '">' + c.replace(/[lw]$/, '') + '</span>'
+      }).join('')
+      return '<div class="bin' + (b[3] ? ' now' : '') + '"><div class="bh">' + b[0] + '<span class="n">' + b[1] + '</span></div><div class="chips">' + chips + '</div></div>'
+    }).join('')
+  }
+  function rows() {
+    return sections.map(function (s) {
+      return '<div class="sh">' + s[0] + '<span class="st">' + s[1] + '</span></div>' + s[2].map(function (r) {
+        return '<div class="row"><div><span class="kc ' + kind[r[0]][0] + '">' + kind[r[0]][1] + '</span></div><div><div class="j">' + r[1] + '</div><div class="w">' + r[2] + '</div></div><div class="amt">' + r[3] + '</div><div><button class="btn" type="button">' + r[4] + '</button></div></div>'
+      }).join('')
+    }).join('')
+  }
+  var chrome =
+    '<div class="nav"><b>ClickTooling</b><span>Dashboard</span><span>Jobs</span><span>Schedule</span><span>Bids</span><span>People</span></div>' +
+    '<div class="pay"><b>Payoffs</b><span>3 paid liens wait for the bank to clear a check.</span><span class="sp"></span><button class="btn" type="button">Someone paid ›</button></div>' +
+    '<div class="ttl"><span class="tb">← Back</span><span class="tb on">Lien desk · 20 to do</span><span class="tb">Date</span><span class="tb">Paper</span><span class="tb">Job</span><span class="sp"></span><span class="tb">§ Rules</span><span class="tb">?</span><span class="tb">Share</span></div>'
+  var board =
+    '<div class="board"><div class="tiles">' +
+    '<div class="tile"><b class="r1">15</b>by Dec 15 · 8 to file · 7 to send</div>' +
+    '<div class="tile"><b class="r2">7</b>waiting on Dana · 7 to sign</div>' +
+    '<div class="tile"><b class="r3">7</b>to print and mail · 1 to print · 6 to mail</div>' +
+    '<div class="tile"><b>$71,460</b>unpaid on the desk</div></div>' +
+    '<div class="cols"><div><p class="ch">MONTHLY NOTICES</p>' + bins(notices) + '</div><div><p class="ch">LIEN AFFIDAVITS</p>' + bins(liens) + '</div></div></div>'
+  var bar = '<div class="bar"><span class="find">⌕ Find a job, a GC, an address or an owner</span><span class="cnt"><b>15</b> by Dec 15 · <b>7</b> waiting on Dana · <b>7</b> to print and mail</span><button class="btn o up" type="button">↑ The Board</button></div>'
+  var run = '<div class="run"><span>This run · <b>15</b> papers due by <b>Dec 15</b> · <b>11</b> to settle</span><span class="sp"></span><button class="btn" type="button">Get it right ›</button></div>'
+  var list = '<div class="list">' + rows() + '</div><div class="foot"></div>'
+
+  function build(id, mode) {
+    var win = document.getElementById(id)
+    win.innerHTML = chrome + '<div class="frame ' + (mode === 'pinned' ? 'pinned' : mode === 'one' ? 'one' : '') + '">' + board + bar + run + list + '</div>'
+    var frame = win.querySelector('.frame'), barEl = win.querySelector('.bar'), boardEl = win.querySelector('.board')
+    var scroller = mode === 'one' ? frame : mode === 'doc' ? win : null
+    if (scroller) {
+      var stick = function () {
+        var top = mode === 'doc' ? boardEl.offsetTop + boardEl.offsetHeight : boardEl.offsetHeight
+        barEl.classList.toggle('stuck', scroller.scrollTop >= top - 1)
+      }
+      scroller.addEventListener('scroll', stick)
+      win.querySelector('.up').addEventListener('click', function () { scroller.scrollTop = 0 })
+      stick()
+    }
+    return win
+  }
+  function mark(markId, win, el) {
+    var m = document.getElementById(markId), a = win.getBoundingClientRect(), b = el.getBoundingClientRect()
+    m.style.left = (b.left - a.left - 3) + 'px'
+    m.style.top = (b.top - a.top - 3) + 'px'
+    m.style.width = (b.width + 6) + 'px'
+    m.style.height = (b.height + 6) + 'px'
+  }
+  function place() {
+    var w1 = document.getElementById('w1'), w2 = document.getElementById('w2'), w3 = document.getElementById('w3')
+    mark('m1', w1, w1.querySelector('.list'))
+    mark('m2', w2, w2.querySelector('.frame'))
+    mark('m3', w3, w3)
+  }
+  build('w1', 'pinned'); build('w2', 'one'); build('w3', 'doc')
+  place()
+  window.addEventListener('resize', place)
+})()
+</script>
+</body>
+</html>

@@ -81,9 +81,9 @@ export function bidScoreReadiness(args: {
       reason: 'uncosted',
       chip: SCORE_HOLD_CHIP,
       words: args.sent
-        ? `${usd0(uncosted)} of the price went out on rows with no cost, so the margin is partial and this bid cannot be scored.`
-        : `${usd0(uncosted)} of the price is on rows with no cost, so the margin is partial and this bid cannot be scored.`,
-      fix: args.sent ? 'Its margin was kept when it was sent. Cost every row before the next bid goes out.' : 'Give every priced row a cost before it goes out.',
+        ? `${usd0(uncosted)} of the price went out on rows with no takeoff cost, so the margin is partial and this bid cannot be scored.`
+        : `${usd0(uncosted)} of the price is on rows with no takeoff cost, so the margin is partial and this bid cannot be scored.`,
+      fix: args.sent ? 'Its margin was kept when it was sent. Give every priced row a takeoff cost before the next bid goes out.' : 'Give every priced row a takeoff cost before it goes out.',
     }
   }
   return { kind: 'ready' }
@@ -92,6 +92,16 @@ export function bidScoreReadiness(args: {
 /** The chip's hover: the reason and what to do about it, one line. */
 export function scoreHoldTitle(r: Extract<ScoreReadiness, { kind: 'hold' }>): string {
   return `${r.words} ${r.fix}`
+}
+
+export type ScoreHoldDoorTab = 'labor' | 'takeoffs'
+
+/**
+ * The tab that mends a hold, and the words on the press that opens it. Hours are filled on Labor, and
+ * a row gets its takeoff cost on Takeoffs, so the press goes where the words beside it send her.
+ */
+export function scoreHoldDoor(r: { reason: ScoreHoldReason }): { tab: ScoreHoldDoorTab; label: string } {
+  return r.reason === 'uncosted' ? { tab: 'takeoffs', label: 'Open Takeoffs' } : { tab: 'labor', label: 'Open Labor' }
 }
 
 /** The count kept with a bid's stamp, off its row; null when the stamp is older than the count. */

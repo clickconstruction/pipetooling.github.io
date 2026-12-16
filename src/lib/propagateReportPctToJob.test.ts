@@ -63,6 +63,20 @@ describe('propagateReportPctToJob', () => {
     expect(result.pctError).toBe('FetchError: network down')
   })
 
+  it('a report that says 0 on a job with no percent yet writes nothing and posts no note (v2.9735, finding 1110)', async () => {
+    maybeSingleMock.mockResolvedValue({ data: { status: 'working', pct_complete: null }, error: null })
+    const result = await propagateReportPctToJob('job-1', { 'How complete is the job?': '0' })
+    expect(result).toEqual({ jobStatus: 'working', pctError: null })
+    expect(rpcMock).not.toHaveBeenCalled()
+  })
+
+  it('a report that says 0 on a job that holds 30 writes the 0, the field’s correction', async () => {
+    maybeSingleMock.mockResolvedValue({ data: { status: 'working', pct_complete: 30 }, error: null })
+    rpcMock.mockResolvedValue({ data: { ok: true, previous: 30, pct: 0 }, error: null })
+    await propagateReportPctToJob('job-1', { 'How complete is the job?': '0' })
+    expect(rpcMock).toHaveBeenCalledWith('set_job_pct_from_field', { p_job_id: 'job-1', p_pct: 0, p_note: 'from field report' })
+  })
+
   it('skips the RPC (no error) when the report pct matches the job', async () => {
     maybeSingleMock.mockResolvedValue({ data: { status: 'working', pct_complete: 100 }, error: null })
     const result = await propagateReportPctToJob('job-1', COMPLETE_100)

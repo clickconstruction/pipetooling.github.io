@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildOffsetPaymentTimeline,
-  buildPayStatementHtml,
-  buildPayStatementPayments,
   offsetSignedAmount,
   paidTotalInRange,
   personOffsetBalances,
@@ -29,6 +27,8 @@ describe('offset signs and balances', () => {
     expect(offsetSignedAmount('employee_credit', 100)).toBe(100)
     expect(offsetSignedAmount('backcharge', 100)).toBe(-100)
     expect(offsetSignedAmount('damage', 425)).toBe(-425)
+    // v2.9147: money sent past a report is filed as an advance, and an advance counts against the person.
+    expect(offsetSignedAmount('advance', 150)).toBe(-150)
   })
   it('splits pending from lifetime and sorts most-negative pending first, settled last', () => {
     const rows = personOffsetBalances([
@@ -65,58 +65,6 @@ describe('buildOffsetPaymentTimeline', () => {
     expect(rows[0]?.label).toBe('Cracked windshield')
     expect(rows[0]?.applied).toBe(false)
     expect(rows[3]?.applied).toBe(true)
-  })
-})
-
-describe('pay statement build', () => {
-  const workDays = [
-    { workDate: '2026-07-28', hours: 8, jobLabel: 'Tarrow Road sewer repair' },
-    { workDate: '2026-07-29', hours: 8, jobLabel: 'Tarrow Road sewer repair' },
-    { workDate: '2026-07-31', hours: 6, jobLabel: 'Shellan pinpoint' },
-    { workDate: '2026-08-05', hours: 8, jobLabel: 'Outside the period' },
-  ]
-  it('groups the paid period days by job and attaches applied offsets', () => {
-    const payments = buildPayStatementPayments({
-      payStubs: [stub({ id: 's1' }), stub({ id: 's-unpaid', paid_at: null })],
-      offsets: [offset({ id: 'a', pay_stub_id: 's1', type: 'damage', amount: 425, description: 'Windshield' })],
-      workDays,
-      rangeStart: null,
-      rangeEnd: null,
-    })
-    expect(payments.length).toBe(1)
-    expect(payments[0]?.jobLines).toEqual([
-      { label: 'Tarrow Road sewer repair', hours: 16 },
-      { label: 'Shellan pinpoint', hours: 6 },
-    ])
-    expect(payments[0]?.offsets).toEqual([{ label: 'Windshield', amount: -425 }])
-  })
-  it('range-filters by paid date', () => {
-    expect(
-      buildPayStatementPayments({ payStubs: [stub({})], offsets: [], workDays: [], rangeStart: '2026-08-09', rangeEnd: null }).length,
-    ).toBe(0)
-  })
-  it('renders the document with payments, job hours, offsets, and no revenue numbers', () => {
-    const html = buildPayStatementHtml({
-      personName: 'Abraham',
-      companyName: 'Click Plumbing',
-      rangeLabel: 'Jul 1 – Aug 14, 2026',
-      payments: buildPayStatementPayments({
-        payStubs: [stub({})],
-        offsets: [offset({ id: 'a', pay_stub_id: 's1', type: 'damage', amount: 425, description: 'Windshield' })],
-        workDays,
-        rangeStart: null,
-        rangeEnd: null,
-      }),
-      generatedYmd: '2026-08-14',
-    })
-    expect(html).toContain('Pay statement — Abraham')
-    expect(html).toContain('Paid Aug 8, 2026 — $1,840.00')
-    expect(html).toContain('Tarrow Road sewer repair')
-    expect(html).toContain('16 h')
-    expect(html).toContain('Less: Windshield')
-    expect(html).toContain('−$425.00')
-    expect(html).not.toContain('billing')
-    expect(html).not.toContain('revenue')
   })
 })
 
@@ -176,25 +124,21 @@ describe('recorded payments (pay_stub_payments)', () => {
     })
     expect(total).toBe(2340)
   })
-  it('statement entries come from recorded payments, offsets listed once per report', () => {
-    const entries = buildPayStatementPayments({
-      payStubs: [stub({ id: 's1', paid_at: null })],
-      offsets: [offset({ id: 'a', pay_stub_id: 's1', type: 'damage', amount: 425, description: 'Windshield' })],
-      workDays: [],
-      stubPayments: payments,
-      rangeStart: null,
-      rangeEnd: null,
-    })
-    expect(entries.map((e) => [e.paidAtYmd, e.gross])).toEqual([
-      ['2026-08-08', 840],
-      ['2026-08-05', 1000],
-    ])
-    expect(entries[0]?.offsets).toEqual([{ label: 'Windshield', amount: -425 }])
-    expect(entries[1]?.offsets).toEqual([])
-  })
 })
 
 describe('uncoveredApprovedWeeks (approved hours, no pay report)', () => {
+  it('skips a day before the day pay is counted from, and keeps the rest of a week that straddles it', () => {
+    const dayHours = [
+      { workDate: '2026-02-03', hours: 8 },
+      { workDate: '2026-03-30', hours: 7 },
+      { workDate: '2026-04-02', hours: 5 },
+      { workDate: '2026-11-10', hours: 6 },
+    ]
+    expect(uncoveredApprovedWeeks({ dayHours, payStubs: [] }).map((w) => [w.weekStart, w.hours])).toEqual([['2026-11-08', 6], ['2026-03-29', 12], ['2026-02-01', 8]])
+    expect(uncoveredApprovedWeeks({ dayHours, payStubs: [], countFrom: '2026-04-01' }).map((w) => [w.weekStart, w.hours])).toEqual([['2026-11-08', 6], ['2026-03-29', 5]])
+    expect(uncoveredApprovedWeeks({ dayHours, payStubs: [], countFrom: null })).toHaveLength(3)
+  })
+
   it('groups uncovered worked days into Sunday weeks, skipping covered and zero days', () => {
     const weeks = uncoveredApprovedWeeks({
       dayHours: [
@@ -276,6 +220,61 @@ describe('settle-up math', () => {
     expect(rows[0]?.net).toBe(150 - 6617.5)
     expect(rows[0]?.unreportedEst).toBe(150)
     expect(rows[3]?.net).toBe(0)
+  })
+  it('buildSettleUpBoard leaves out hours before the day pay is counted from (#467), and still counts a charge from before it', () => {
+    const args = {
+      netByStubId: new Map<string, number>(),
+      // A loan dated before the start day still counts: the day sets aside hours, never a charge.
+      offsets: [offset({ id: 'a', person_name: 'Dana', type: 'backcharge', amount: 100, occurred_date: '2026-01-10' })],
+      payStubs: [],
+      stubPayments: [],
+      dayHours: [
+        { personName: 'Dana', workDate: '2026-02-03', hours: 10 },
+        { personName: 'Dana', workDate: '2026-11-10', hours: 4 },
+      ],
+      wageForPerson: () => 20,
+    }
+    const all = buildSettleUpBoard(args)[0]
+    expect([all?.unreportedWeeks, all?.unreportedEst, all?.net]).toEqual([2, 280, 180])
+    const counted = buildSettleUpBoard({ ...args, countFrom: '2026-04-01' })[0]
+    expect([counted?.unreportedWeeks, counted?.unreportedEst, counted?.charges, counted?.net]).toEqual([1, 80, 100, -20])
+  })
+})
+
+describe('buildSettleUpBoard, a name with nothing under it (finding 805)', () => {
+  const base = { netByStubId: new Map<string, number>(), stubPayments: [], wageForPerson: () => 20 }
+  it('draws no row for a person whose hours were deleted: day rows of zero hours, no offset, no report', () => {
+    const rows = buildSettleUpBoard({
+      ...base,
+      offsets: [],
+      payStubs: [],
+      dayHours: [
+        { personName: 'Robin Vale', workDate: '2026-11-23', hours: 0 },
+        { personName: 'Robin Vale', workDate: '2026-11-24', hours: 0 },
+      ],
+    })
+    expect(rows).toEqual([])
+  })
+  it('draws no row for a person whose only hours are before the day pay is counted from', () => {
+    const args = { ...base, offsets: [], payStubs: [], dayHours: [{ personName: 'Robin Vale', workDate: '2026-02-03', hours: 8 }] }
+    expect(buildSettleUpBoard(args).map((r) => r.personName)).toEqual(['Robin Vale'])
+    expect(buildSettleUpBoard({ ...args, countFrom: '2026-04-01' })).toEqual([])
+  })
+  it('keeps the settled row of a person paid in full, and of a person with an applied charge alone', () => {
+    const rows = buildSettleUpBoard({
+      ...base,
+      netByStubId: new Map([['s1', 800]]),
+      offsets: [offset({ id: 'c', person_name: 'Corin Ash', type: 'backcharge', amount: 50, pay_stub_id: 'applied' })],
+      payStubs: [stub({ id: 's1', person_name: 'Dale Finch', gross_pay: 800 })],
+      stubPayments: [{ id: 'p-s1', pay_stub_id: 's1', amount: 800, paid_at: '2026-09-30', memo: null }],
+      dayHours: [{ personName: 'Robin Vale', workDate: '2026-11-23', hours: 0 }],
+    })
+    expect(rows.map((r) => r.personName).sort()).toEqual(['Corin Ash', 'Dale Finch'])
+    expect(rows.find((r) => r.personName === 'Dale Finch')?.net).toBe(0)
+  })
+  it('keeps a person with counted hours and no wage, whose hours are still to report', () => {
+    const rows = buildSettleUpBoard({ ...base, wageForPerson: () => null, offsets: [], payStubs: [], dayHours: [{ personName: 'Robin Vale', workDate: '2026-11-23', hours: 6 }] })
+    expect(rows.map((r) => [r.personName, r.unreportedWeeks])).toEqual([['Robin Vale', 1]])
   })
 })
 

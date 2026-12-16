@@ -5,6 +5,8 @@ const reads: Array<{ table: string; filters: Row }> = []
 const writes: string[] = []
 /** What each table answers a read with. A write on any table throws, so a held send is seen to write nothing. */
 let tables: Record<string, (filters: Row) => Row | null> = {}
+/** What a table answers a read of several rows with. */
+let lists: Record<string, Row[]> = {}
 
 vi.mock('../supabase', () => ({
   supabase: {
@@ -20,6 +22,15 @@ vi.mock('../supabase', () => ({
         is: (col: string, value: unknown) => {
           filters[`${col}:is`] = value
           return q
+        },
+        in: (col: string, value: unknown) => {
+          filters[`${col}:in`] = value
+          return q
+        },
+        // A read of several rows is awaited as it stands: the company's two values.
+        then: (done: (v: { data: Row[]; error: null }) => unknown) => {
+          reads.push({ table, filters })
+          return done({ data: lists[table] ?? [], error: null })
         },
         maybeSingle: async () => {
           reads.push({ table, filters })
@@ -39,7 +50,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 
-import { materializeQuickSendRow, sendPersonPaperForSignature } from './personPaperSendIo'
+import { materializeQuickSendRow, readLinkBlankHold, readSendBlankGround, sendPersonPaperForSignature } from './personPaperSendIo'
 import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 
 // Placeholder words, made-up names and a 555-01xx number. No agreement wording is in a test.
@@ -52,6 +63,7 @@ beforeEach(() => {
   reads.length = 0
   writes.length = 0
   tables = {}
+  lists = {}
   vi.unstubAllGlobals()
 })
 
@@ -76,8 +88,22 @@ describe('writing the row of a paper that holds a blank', () => {
   })
 
   it('is refused for a blank nothing fills yet', async () => {
-    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>{company_name}</p>') })).rejects.toThrow('Our company’s name has no value. Nothing fills this blank yet.')
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>{base_signed_on}</p>') })).rejects.toThrow('The day the base was signed has no value. Nothing fills this blank yet.')
     expect(writes).toEqual([])
+  })
+
+  it('is refused before anything is written when the company’s name is not set, with where it is set', async () => {
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>By {company_name}.</p>') })).rejects.toThrow(
+      'This paper is not sent yet. Our company’s name has no value. The owner or a dev sets it on Settings, Company, under The company on our secrecy papers.',
+    )
+    expect(writes).toEqual([])
+    expect(reads.map((r) => r.table)).toEqual(['app_settings'])
+  })
+
+  it('is not held for the company’s blanks once Settings, Company holds both values', async () => {
+    lists = { app_settings: [{ key: 'secrecy_company_legal_name_v1', value_text: 'ZZ Test Plumbing, LLC' }, { key: 'secrecy_outside_paper_goes_to_v1', value_text: 'The office manager' }] }
+    // The hold is passed, so the write is reached: this stand-in throws on any write.
+    await expect(materializeQuickSendRow({ personName: 'ZZ Test Supply', documentName: 'ZZ Test vendor paper', plan: plan('<p>By {company_name}. Take it to {outside_paper_goes_to}.</p>') })).rejects.toThrow('the row was written')
   })
 
   it('goes on to its write when the site fills every blank, and leaves the signer’s to the send', async () => {
@@ -144,5 +170,67 @@ describe('sending a saved copy that holds a blank', () => {
     tables = {}
     await sendPersonPaperForSignature({ documentId: 'gone', mode: 'link' })
     expect(fetched).toHaveBeenCalledTimes(2)
+  })
+})
+
+/** Finding 707: the signing link's window reads why a paper that is out cannot be signed, as the send's hold reads it. */
+describe('what the signing link’s window reads of a paper’s blanks', () => {
+  it('names the empty blank and where it is set, with no lead of a send', async () => {
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park', signer_title: 'Branch manager' }), site_secrecy: () => ({ ...SITE, code_name: null }) }
+    expect(await readLinkBlankHold('pcd-1')).toBe('The code name has no value. Set Code name under Secrecy on this site.')
+  })
+
+  it('sends a signer’s blank back to the send window, since this window sends nothing', async () => {
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park' }), site_secrecy: () => SITE }
+    expect(await readLinkBlankHold('pcd-1')).toBe('The signer’s title has no value. Send the paper again and type it in the send window.')
+  })
+
+  it('answers nothing for a paper whose blanks all have a value, one with no blank, and one it cannot read', async () => {
+    tables = { person_contract_documents: () => copy({ signer_name: 'Lena Park', signer_title: 'Branch manager' }), site_secrecy: () => SITE }
+    expect(await readLinkBlankHold('pcd-1')).toBeNull()
+    tables = { person_contract_documents: () => copy({ signing_body_html: '<p>Placeholder words.</p>' }) }
+    reads.length = 0
+    expect(await readLinkBlankHold('pcd-1')).toBeNull()
+    expect(reads.map((r) => r.table)).toEqual(['person_contract_documents'])
+    tables = {}
+    expect(await readLinkBlankHold('pcd-1')).toBeNull()
+  })
+})
+
+describe('readSendBlankGround, what the send window’s strip of blanks stands on', () => {
+  beforeEach(() => {
+    reads.length = 0
+    writes.length = 0
+    tables = {}
+    lists = {}
+  })
+
+  it.runIf(PLAIN_BLANKS_ARE_FILLED)('reads a saved copy’s words, its values and whether it names a site, and writes nothing', async () => {
+    tables = { person_contract_documents: () => copy({ ...AT_ADDRESS, signer_name: 'Sam Marlow' }), site_secrecy: () => SITE }
+    const got = await readSendBlankGround({ kind: 'copy', docId: 'pcd-1' })
+    expect(got.words.format).toBe('html')
+    expect(got.words.body).toContain('{code_name}')
+    expect(got.ground.hasRow).toBe(true)
+    expect(got.ground.values).toEqual({ code_name: 'Sample Site A', signer_name: 'Sam Marlow' })
+    expect(got.ground.facts).toEqual({ siteNamed: true, addressCanPrint: true })
+    expect(writes).toEqual([])
+  })
+
+  it('throws for a copy that cannot be read, so the strip draws nothing', async () => {
+    await expect(readSendBlankGround({ kind: 'copy', docId: 'gone' })).rejects.toThrow('This paper could not be read.')
+  })
+
+  it.runIf(PLAIN_BLANKS_ARE_FILLED)('reads only the company’s values for a send with no row yet, and no copy or site', async () => {
+    lists = { app_settings: [{ key: 'secrecy_company_legal_name_v1', value_text: 'Sample Plumbing LLC' }] }
+    const got = await readSendBlankGround({ kind: 'held', words: { body: 'By {company_name} and {signer_name} at {code_name}.', format: 'plain' } })
+    expect(got.ground.hasRow).toBe(false)
+    expect(got.ground.values).toEqual({ company_name: 'Sample Plumbing LLC' })
+    expect(reads.map((r) => r.table)).toEqual(['app_settings'])
+  })
+
+  it('reads nothing at all for words that hold no blank', async () => {
+    const got = await readSendBlankGround({ kind: 'held', words: { body: 'Placeholder words.', format: 'plain' } })
+    expect(got.ground.values).toEqual({})
+    expect(reads).toEqual([])
   })
 })

@@ -111,9 +111,9 @@ describe('GC mode: every table has a door', () => {
     expect(doorOf([...(policies.get('gc_project_money')?.values() ?? [])])).toBe('money')
   })
 
-  it('the schedule’s PR 10 opened its 23 tables to its team, and a what-if copy stays its own person’s', () => {
+  it('the schedule’s PR 10 opened its 23 tables to its team, a company’s change receipts make 24 (v2.9628), and a what-if copy stays its own person’s', () => {
     const tables = Object.entries(GC_TABLE_DOORS).filter(([, d]) => d.lane === 'Schedule').map(([t]) => t)
-    expect(tables).toHaveLength(23)
+    expect(tables).toHaveLength(24)
     for (const t of tables) expect(doorOf([...(policies.get(t)?.values() ?? [])]), t).toBe('schedule')
     expect([...(policies.get('gc_schedule_what_ifs')?.values() ?? [])].join(' ')).toContain('user_id = (SELECT auth.uid())')
   })

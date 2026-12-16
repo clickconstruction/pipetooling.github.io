@@ -7,6 +7,7 @@
  */
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { phoneTall } from '../../lib/phonePressFloor'
 import { RECEIPT_TEXTS_OFF, RECEIPT_TEXTS_WORDS as W, type ReceiptTextsSetting } from '../../lib/tickets/receiptText'
 import type { ReceiptTextsIo } from '../../lib/tickets/receiptTextsIo'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
@@ -49,6 +50,27 @@ describe('ReceiptTextsSettingsCard', () => {
     expect(card().getByText(W.needs)).toBeTruthy()
     expect((card().getByLabelText(W.everyone) as HTMLInputElement).checked).toBe(true)
     expect(document.querySelector('[data-receipt-texts-on]')).toBeNull()
+  })
+
+  it('keeps the phone tap area while off, saving and on', async () => {
+    let finish!: (setting: ReceiptTextsSetting) => void
+    const pending = new Promise<ReceiptTextsSetting>((resolve) => { finish = resolve })
+    const io = fakeIo(RECEIPT_TEXTS_OFF, { set: () => pending })
+    renderWithProviders(<ReceiptTextsSettingsCard io={io} />)
+
+    const checkSwitch = async (label: string) => {
+      const button = await card().findByText(label)
+      expect(button).toBe(await toggle())
+      expect(button.style.minWidth).toBe(phoneTall(0))
+      expect(button.style.minHeight).toBe(phoneTall(0))
+      expect(button.hasAttribute('disabled')).toBe(label === 'Saving…')
+    }
+    await checkSwitch('Off')
+    fireEvent.click(await toggle())
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Turn it on' }))
+    await checkSwitch('Saving…')
+    finish({ on: true, since: SINCE, only: [] })
+    await checkSwitch('On')
   })
 
   it('asks before it turns on, with a button that names the act, and turns on only on a yes', async () => {

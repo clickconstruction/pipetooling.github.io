@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { formatCurrency } from '../../lib/format'
@@ -6,12 +6,17 @@ import { type PersonOffsetInitialDraft, PersonOffsetFormModal } from '../pay/Per
 import { buildSettleUpBoard, payStubNetById, type StubPaymentLike } from '../../lib/people/personMoneyLedger'
 import { fetchLaborPayConfigMap } from '../../utils/teamLabor'
 import PersonMoneyLedgerModal from './PersonMoneyLedgerModal'
+import { PayCountingStartLine } from './PayCountingStartLine'
+import { usePayCountingStart } from '../../hooks/usePayCountingStart'
+import { hoursSetAside, setAsideWords } from '../../lib/people/payCountingStart'
 import { localCalendarDayKey } from '../../utils/dateUtils'
 import { isArchivedRosterRef, NO_ARCHIVED_ROSTER, personIdByName, type ArchivedRoster } from '../../lib/people/rosterPeople'
 import { EmptyState } from '../EmptyState'
 import { searchEmptyWords, settleUpEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { Money, MoneyText } from '../Money'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 /** Above Record payment / nested pay dialogs when opening PersonOffsetFormModal from Pay History. */
 const Z_PEOPLE_OFFSET_FORM = 1210
@@ -36,6 +41,9 @@ export type PeopleOffsetsTabProps = {
 
 export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeductionsByStubId, payStubAdditionalByStubId, loadPayStubs, archived = NO_ARCHIVED_ROSTER }: PeopleOffsetsTabProps) {
   const confirmDialog = useConfirmDialog()
+  // Finding 845: a row's icon presses stood 29 px at every width. On a phone each stands a fingertip square. A desk takes none.
+  const narrow640 = useNarrowViewport640()
+  const iconPressFloor = narrow640 ? { minWidth: PHONE_PRESS_MIN_HEIGHT, minHeight: PHONE_PRESS_MIN_HEIGHT } : null
   const [offsets, setOffsets] = useState<PersonOffset[]>([])
   const [offsetsLoading, setOffsetsLoading] = useState(false)
   const [offsetsError, setOffsetsError] = useState<string | null>(null)
@@ -163,6 +171,16 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
     () => payStubNetById(payStubs, payStubDeductionsByStubId, payStubAdditionalByStubId),
     [payStubs, payStubDeductionsByStubId, payStubAdditionalByStubId],
   )
+  // The day pay is counted from (punch list #467): hours before it are not owed, so the board leaves them out
+  // and one quiet line under it says how many were set aside.
+  const counting = usePayCountingStart()
+  const wageForPerson = useCallback(
+    (name: string) => {
+      const wage = wageMap[name.trim()]?.hourly_wage
+      return wage != null && wage > 0 ? wage : null
+    },
+    [wageMap],
+  )
   const settleRows = useMemo(
     () =>
       buildSettleUpBoard({
@@ -171,12 +189,14 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
         payStubs,
         stubPayments: allStubPayments,
         dayHours: allDayHours,
-        wageForPerson: (name) => {
-          const wage = wageMap[name.trim()]?.hourly_wage
-          return wage != null && wage > 0 ? wage : null
-        },
+        wageForPerson,
+        countFrom: counting.start,
       }),
-    [offsets, payStubs, allStubPayments, allDayHours, wageMap, netByStubId],
+    [offsets, payStubs, allStubPayments, allDayHours, wageForPerson, netByStubId, counting.start],
+  )
+  const setAsideLine = useMemo(
+    () => setAsideWords(hoursSetAside({ dayHours: allDayHours, payStubs, start: counting.start, wageForPerson }), counting.start),
+    [allDayHours, payStubs, counting.start, wageForPerson],
   )
   const filteredSettleRows = useMemo(() => {
     const q = offsetsTabSearch.trim().toLowerCase()
@@ -378,14 +398,16 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', marginBottom: '0.4rem' }}>
                 <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>Settle up</span>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  unpaid reports + unreported hours + credits − charges, all-time — click a person for the full story
+                  unpaid reports + unreported hours + credits − charges — click a person for the full story
                 </span>
               </div>
+              <PayCountingStartLine counting={counting} dayHours={allDayHours} payStubs={payStubs} wageForPerson={wageForPerson} />
               {filteredSettleRows.length === 0 ? (
                 <EmptyState compact {...settleUpEmptyWords({ anyRows: settleRows.length > 0, query: offsetsTabSearch, clearSearch: () => setOffsetsTabSearch('') })} />
               ) : (
                 <>
                 {settleTable(activeSettleRows)}
+                {setAsideLine ? <p data-pay-set-aside style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{setAsideLine}</p> : null}
                 {archivedSettleRows.length > 0 && (
                   <div style={{ marginTop: '0.5rem' }}>
                     <button
@@ -487,7 +509,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                               onClick={() => unapplyOffset(o)}
                               title="Unapply"
                               aria-label="Unapply from pay report"
-                              style={{ padding: '0.35rem', cursor: 'pointer', background: 'var(--bg-muted)', border: '1px solid var(--border-strong)', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}
+                              style={{ padding: '0.35rem', cursor: 'pointer', background: 'var(--bg-muted)', border: '1px solid var(--border-strong)', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...iconPressFloor, color: 'var(--text-muted)' }}
                             >
                               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
@@ -508,6 +530,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
+                                ...iconPressFloor,
                                 color: 'var(--text-faint)',
                               }}
                             >
@@ -521,7 +544,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                               onClick={() => { setOffsetToApply(o); setOffsetApplyPayStubId(''); setOffsetApplyModalOpen(true) }}
                               title="Apply to pay report"
                               aria-label="Apply to pay report"
-                              style={{ padding: '0.35rem', cursor: 'pointer', background: 'var(--bg-blue-tint)', border: '1px solid var(--border-blue)', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-link)' }}
+                              style={{ padding: '0.35rem', cursor: 'pointer', background: 'var(--bg-blue-tint)', border: '1px solid var(--border-blue)', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...iconPressFloor, color: 'var(--text-link)' }}
                             >
                               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
@@ -533,7 +556,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                             onClick={() => openOffsetForm(o)}
                             title="Edit"
                             aria-label="Edit"
-                            style={{ padding: '0.35rem', cursor: 'pointer', background: 'var(--bg-muted)', border: '1px solid var(--border-strong)', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-700)' }}
+                            style={{ padding: '0.35rem', cursor: 'pointer', background: 'var(--bg-muted)', border: '1px solid var(--border-strong)', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...iconPressFloor, color: 'var(--text-700)' }}
                           >
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width={16} height={16} fill="currentColor" aria-hidden="true">
                               <path d="M362.7 19.3L314.3 67.7 444.3 197.7 492.7 149.3c25-25 25-65.5 0-90.5L453.3 19.3c-25-25-65.5-25-90.5 0zm-71 71L58.6 323.5c-10.4 10.4-18.3 23.3-22.2 37.4L1 481.2C-1.5 489.7 .8 498.8 7 505s15.3 8.5 23.7 6.1l120.3-35.4c14.1-4 27-11.8 37.4-22.2L421.7 220.3 291.7 90.3z" />
@@ -544,7 +567,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                             onClick={() => deleteOffset(o)}
                             title="Delete"
                             aria-label="Delete"
-                            style={{ padding: '0.35rem', cursor: 'pointer', background: 'var(--bg-red-tint)', border: '1px solid #fecaca', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-red-600)' }}
+                            style={{ padding: '0.35rem', cursor: 'pointer', background: 'var(--bg-red-tint)', border: '1px solid #fecaca', borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', ...iconPressFloor, color: 'var(--text-red-600)' }}
                           >
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width={16} height={16} fill="currentColor" aria-hidden="true">
                               <path d="M232.7 69.9L224 96L128 96C110.3 96 96 110.3 96 128C96 145.7 110.3 160 128 160L512 160C529.7 160 544 145.7 544 128C544 110.3 529.7 96 512 96L416 96L407.3 69.9C402.9 56.8 390.7 48 376.9 48L263.1 48C249.3 48 237.1 56.8 232.7 69.9zM512 208L128 208L149.1 531.1C150.7 556.4 171.7 576 197 576L443 576C468.3 576 489.3 556.4 490.9 531.1L512 208z" />
@@ -559,7 +582,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
             </table>
             {offsets.length === 0 && (
               <p style={{ padding: '1rem', color: 'var(--text-muted)', margin: 0 }}>
-                No offsets yet. Add backcharges, damages, or employee credits (e.g. from Record payment) to get started.
+                No offsets yet. Add backcharges, damages, credits or advances (e.g. from Record payment) to get started.
               </p>
             )}
           </div>
@@ -612,6 +635,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
           offsets={offsets.filter((o) => o.person_name.trim().toLowerCase() === ledgerPersonName.trim().toLowerCase())}
           payStubs={payStubs.filter((s) => s.person_name.trim().toLowerCase() === ledgerPersonName.trim().toLowerCase())}
           netByStubId={netByStubId}
+          countFrom={counting.start}
           onClose={() => setLedgerPersonName(null)}
           onApplyOffset={(offsetId) => {
             const o = offsets.find((x) => x.id === offsetId)

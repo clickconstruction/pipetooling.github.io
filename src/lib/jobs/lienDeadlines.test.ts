@@ -4,6 +4,7 @@ import {
   assessLienWatch,
   computeJobLienClock,
   filingDeadlineForMonth,
+  isRecordedRelease,
   noticeDeadlineForMonth,
   serveDueForFiling,
   statutoryFifteenth,
@@ -122,6 +123,13 @@ describe('assessLienWatch — the suit watch (v2.3781)', () => {
     expect(assessLienWatch([job({})], [filed, filing({ id: 'rel', job_id: 'j1', kind: 'release_of_record', filed_at: '2027-10-01' })], '2027-09-01').suitDue).toEqual([])
     expect(assessLienWatch([job({ openBalance: 200 })], [filed], '2027-09-01').suitDue).toEqual([])
     expect(assessLienWatch([job({})], [filing({ id: 'draft', job_id: 'j1', kind: 'affidavit', filed_at: null })], '2027-09-01').suitDue).toEqual([])
+  })
+  it('a release saved with no county day leaves the suit day running (v2.9213, finding 831)', () => {
+    const saved = filing({ id: 'rel', job_id: 'j1', kind: 'release_of_record', filed_at: null })
+    expect(assessLienWatch([job({})], [filed, saved], '2027-09-01').suitDue).toEqual([{ jobId: 'j1', filingId: 'aff', suitDate: '2027-11-16', daysLeft: 76, openBalance: 2711.5 }])
+    expect(isRecordedRelease(saved)).toBe(false)
+    expect(isRecordedRelease({ kind: 'release_of_record', filed_at: '2027-10-01' })).toBe(true)
+    expect(isRecordedRelease({ kind: 'affidavit', filed_at: '2026-11-20' })).toBe(false)
   })
   it('suitDeadlineFor: one year after the filing deadline, weekend-rolled', () => {
     expect(suitDeadlineFor('2026-11-16')).toBe('2027-11-16')

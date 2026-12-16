@@ -51,6 +51,16 @@ describe('decoratePricingRows', () => {
     expect(r2!.taxAmount).toBe(0)
   })
 
+  it('includes tax on a quote with no original takeoff line', () => {
+    const result = decoratePricingRows({
+      rows: [calc('quote', 'Pipe', { materialsFromQuote: true })],
+      laborRows: [], customPrices: [], assignmentsForVersion: [], materialsFromTakeoffByCountRowId: {},
+      taxPercent: 8.25, versionId: 'v1', canToggleOmitSubmission: true,
+    })
+    expect(result.rows[0]?.taxAmount).toBeCloseTo(6.60)
+    expect(result.rows[0]?.materialsFromQuote).toBe(true)
+  })
+
   it('carries the kernel\'s priced flag, so a $0 price stays a price on the decorated row (v2.6001)', () => {
     const out = decoratePricingRows({
       rows: [calc('r1', 'WS - FIXTURE', { unitPrice: 0, revenue: 0, priced: true }), calc('r2', 'Sink', { unitPrice: 0, revenue: 0, priced: false })],

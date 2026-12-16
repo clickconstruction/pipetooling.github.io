@@ -45,7 +45,7 @@ type Anchor = { kind: 'pointer' } | { kind: 'chip'; held: boolean }
 
 const isTouch = (e: ReactPointerEvent) => e.pointerType === 'touch'
 
-export function JobChip({ jobId, onOpen, children, strong, nowrap, testId }: { jobId: string; onOpen: () => void; children: ReactNode; strong?: boolean; nowrap?: boolean; testId?: string }) {
+export function JobChip({ jobId, onOpen, children, strong, nowrap, thumb, testId }: { jobId: string; onOpen: () => void; children: ReactNode; strong?: boolean; nowrap?: boolean; /** A fingertip each way, for a chip on a phone's sheet. */ thumb?: boolean; testId?: string }) {
   const cardFor = useContext(JobCardsContext)
   const card = cardFor ? cardFor(jobId) : null
   const cardId = useId()
@@ -170,7 +170,7 @@ export function JobChip({ jobId, onOpen, children, strong, nowrap, testId }: { j
     if (touching.current) hold.handlers.onContextMenu(e)
   }
 
-  const chipStyle: CSSProperties = { ...linkButtonStyle(strong, nowrap), userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }
+  const chipStyle: CSSProperties = { ...linkButtonStyle(strong, nowrap, thumb), userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }
   const showing = open !== null && card !== null
 
   return (

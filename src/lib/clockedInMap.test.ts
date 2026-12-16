@@ -11,6 +11,8 @@ import {
   clockedInMapUnmappedLine,
   formatClockedInElapsed,
   placeClockedInStops,
+  clockedInStopCount,
+  CLOCKED_IN_MAP_PLACE_RULE,
 } from './clockedInMap'
 import type { ClockSessionRow, SyntheticSalaryStripSession } from '../types/clockSessions'
 import { normalizeAddressForGeocodeKey } from './map/normalizeAddressForGeocode'
@@ -176,6 +178,23 @@ describe('clockedInMapAddresses / placeClockedInStops', () => {
     expect(placed.coordsByStop.get('job:j1')).toEqual({ lat: 29.88, lng: -97.94 })
     expect(placed.unmapped.map((s) => s.id)).toEqual(['job:j2'])
     expect(placed.noAddress.map((s) => s.id)).toEqual(['job:j3'])
+  })
+
+  it('a pin counts only the people whose clock in was not measured away from the job (punch list #504)', () => {
+    const coords = new Map([[normalizeAddressForGeocodeKey(VELLANO), { lat: 29.88, lng: -97.94 }]])
+    const stop = m.stops.find((s) => s.id === 'job:j1')!
+    expect(clockedInStopCount(stop)).toBe(2)
+    expect(clockedInStopCount(stop, new Set(['2']))).toBe(1)
+    // A session on another stop takes nobody off this pin.
+    expect(clockedInStopCount(stop, new Set(['3']))).toBe(2)
+    const placed = placeClockedInStops(m.stops, coords, new Set(['2']))
+    expect(placed.pins).toEqual([{ id: 'job:j1', lat: 29.88, lng: -97.94, color: CLOCKED_IN_MAP_COLOR.job, title: 'J1021 · Vellano Pinpoint · 1', label: '1' }])
+    // Everyone away: the pin stays, since people are clocked on the job, and reads 0.
+    expect(placeClockedInStops(m.stops, coords, new Set(['1', '2'])).pins[0]?.label).toBe('0')
+  })
+
+  it('says its own rule in plain words', () => {
+    expect(CLOCKED_IN_MAP_PLACE_RULE).toBe('A place is kept when a person presses. Nobody is followed between presses.')
   })
 })
 

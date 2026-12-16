@@ -10,7 +10,10 @@
  */
 import { lienServeClock, lienServeRowWords } from './lienServeClock'
 import { LIEN_SERVE_STAGE_WORDS, type LienServeStage } from './lienServeStage'
+import { countedLabel } from '../batchWords'
 import { isLienLeader, isLienOffice, type LienDeskEntry, type LienDeskPile, type LienDeskSeverity } from './lienDesk'
+import { COUNSEL_ROW_DETAIL, COUNSEL_ROW_PRESS, COUNSEL_ROW_SUB } from './lienCounselCalled'
+import { LIEN_SUIT_RED_DAYS, type LienFlowCounsel, type LienFlowOwed } from './lienInPlace'
 import { lienOtherScreen } from './lienCodeSigner'
 import { lienAffidavitGateHeld, type LienAffidavitEntry } from './lienDeskAffidavits'
 import type { LienRetainageEntry } from './lienDeskRetainage'
@@ -26,10 +29,12 @@ import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { LIEN_NOTICE_OWED_DOORS, lienNoticeOwedMonths, lienNoticeOwedWords } from './lienNoticeOwed'
 import { describeNoticeMonths } from './lienNoticeMonthWords'
 import { lienActFor } from './lienActWords'
+import { lienRowWhy, type LienRowWhyInput } from './lienRowWhy'
 import { LIEN_JOB_PATH_DOOR } from './lienJobPathWindow'
 import { lienAffidavitNoticePile, lienAffidavitNoticeStanding, lienAffidavitNoticeWaits, lienAffidavitNoticeWords } from './lienAffidavitNoticeStanding'
 
-export type LienNextUpKind = 'notice' | 'affidavit' | 'retainage'
+/** `release` (v2.9163, punch list #472 step 6): a filed lien past its payment, whose release or stamped copy is owed. It is no paper of the three lists, and its press opens Payoffs. */
+export type LienNextUpKind = 'notice' | 'affidavit' | 'retainage' | 'release' | 'suit'
 
 export type LienNextUpAction =
   | 'find_owner'
@@ -59,6 +64,14 @@ export type LienNextUpAction =
   | 'mail_needs_you'
   /** Retainage the job's own bills or notes show and nobody recorded (fix A of the retainage clock check, PR 2): the office answers with the figure, or with none. */
   | 'record_retainage'
+  /** A paid lien's release is owed (v2.9163; Payoffs' stop `release`, § 53.152). */
+  | 'make_release'
+  /** The county recorded a release and its stamped copy has not gone out. */
+  | 'mail_release_copy'
+  /** A paid lien whose money the bank has not cleared: no press, so it reads under *Waiting on someone else* and is not counted. */
+  | 'await_bank'
+  /** A lien in place inside the ninety days before its suit day, with no call to counsel on record (v2.9207, punch list #472 step 8). */
+  | 'call_counsel'
 
 /** Where a row's button goes — always a screen that exists today. */
 export type LienNextUpTarget =
@@ -79,6 +92,10 @@ export type LienNextUpTarget =
   | { open: 'job_path'; jobId: string }
   /** The window that mails every filed lien's copies together (punch list #366): a folded row's press, and the Board's own. */
   | { open: 'serve_copies' }
+  /** The Payoffs window (v2.9163), where a release is made and a stamped copy's day is recorded, lien by lien. */
+  | { open: 'payoffs' }
+  /** The window that records the day counsel was called about one lien (v2.9207, `LienCounselWindow`). */
+  | { open: 'counsel'; affidavitId: string }
 
 /** `now` / `coming` by the day; the list draws `sign` (v2.5087, his signature on an approved notice) and `mine` (only the viewer can press it) first — punch list #101 PR 3. `reminders` (punch list #262) holds the sent notices' courtesy and letter-two rows between `now` and `coming`. Since v2.7371 (punch list #362, step 2) `risk` holds the `now` rows that will not make their day as they stand, first, and `waiting` (on the leader) stands right after it, above the rest of `now`. */
 export type LienNextUpGroup = 'sign' | 'pen' | 'mine' | 'risk' | 'now' | 'reminders' | 'coming' | 'waiting'
@@ -109,6 +126,8 @@ export type LienNextUpRow = {
   button: string | null
   /** A filed lien's row: where its copies stand (`lienServeStage.ts`), which names the press and picks where it lands. */
   serveStage?: LienServeStage
+  /** A release row's filed lien (Payoffs' `affidavitId`, finding 882): its door to the Lien window opens Release of record on it. Absent on every other row. */
+  lienId?: string
   target: LienNextUpTarget
   /** A second, quieter button (punch list #101: the run row's *Take back…*); null or absent for most rows. */
   secondary?: { words: string; target: LienNextUpTarget } | null
@@ -116,12 +135,34 @@ export type LienNextUpRow = {
   doors?: ReadonlyArray<{ words: string; target: LienNextUpTarget }>
   /** The jobs a run row stands for, in deadline order (punch list #101), for its fold and the find. */
   jobs?: ReadonlyArray<{ jobId: string; title: string; dueOn: string | null }>
+  /** How many papers a row that lists no `jobs` stands for: a GC's run of approved notices (finding 739). Absent, the row is its `jobs`, or one paper. */
+  papers?: number
   /** A courtesy or letter-two row's rung on the REMINDERS ladder (punch list #262), read from the two statuses; null when the desk did not build the courtesy status. */
   reminder?: LienReminderAt | null
+  /**
+   * Why the row is on the list and what happens next, in one or two plain sentences with their values marked
+   * (`lienRowWhy.ts`, punch list #460). Every row `buildLienNextUp` makes has one. No screen draws it yet.
+   */
+  why?: string
 }
 
 /** A row inside this many days, or past its day, is *Needs you now*. */
 export const LIEN_NEXT_UP_NOW_DAYS = 7
+
+/**
+ * The press on a row whose window closed (v2.9168, punch list #460's call 6). `month`: a month's notice window closed
+ * and the lien is still open, so the month is recorded closed. `gone`: the job's lien day has passed too, and the
+ * answer is a choice (`lienClosedEnd.ts`). Both read *Note it* before.
+ */
+export const LIEN_CLOSE_PRESS = { month: 'Record it closed', gone: 'Choose how to close it' } as const
+
+/** The press on a paper to send for approval (v2.9168): *Send to Sam*, by the leader's name as the desk has it, and *Send to the leader* with none. *Open the notice* before. */
+export function lienSendToWords(leader: string | null | undefined): string {
+  return `Send to ${leader?.trim() || 'the leader'}`
+}
+
+/** The presses on a release row (v2.9163). `open` is never drawn: a lien at the bank has no press. */
+export const LIEN_RELEASE_ROW_WORDS = { make: 'Make the release ›', copy: 'Mail the copy ›', open: 'Open Payoffs ›' } as const
 
 const BUTTON: Record<LienNextUpAction, string> = {
   find_owner: 'Find the owner',
@@ -138,7 +179,8 @@ const BUTTON: Record<LienNextUpAction, string> = {
   letter_two: 'Send the attorney’s letter',
   courtesy: COURTESY_BUTTON,
   promise: PROMISE_BUTTON,
-  note_missed: 'Note it',
+  // *Note it* until v2.9168 (punch list #460's call 6). A job whose lien day has passed too reads `LIEN_CLOSE_PRESS.gone`.
+  note_missed: LIEN_CLOSE_PRESS.month,
   fix_property: 'Fix the property',
   send_notice: 'Send the notice first',
   draft_late: 'Draft it late',
@@ -146,8 +188,15 @@ const BUTTON: Record<LienNextUpAction, string> = {
   // The copies of a filed lien (punch list #366). *Record service* until v2.7497, *Mail the copies* until v2.7798: a row reads its
   // stage's name (`lienServeStage.ts`), and this one stands for a row with no stage handed in, which has printed nothing.
   record_service: LIEN_SERVE_STAGE_WORDS.print,
-  mail_needs_you: 'Open the notice',
+  // *Open the notice* until v2.9168: the press says what the row is for.
+  mail_needs_you: 'See what came back',
   record_retainage: 'Record the retainage',
+  // Each opens Payoffs, where the act is done on the lien's own row (v2.9163): a door, so it ends with ›.
+  make_release: LIEN_RELEASE_ROW_WORDS.make,
+  mail_release_copy: LIEN_RELEASE_ROW_WORDS.copy,
+  await_bank: LIEN_RELEASE_ROW_WORDS.open,
+  // A door too: it opens the window where the call is recorded (v2.9207).
+  call_counsel: COUNSEL_ROW_PRESS,
 }
 
 /** The To do row's first words for retainage the bills or notes show and nobody recorded; the reason follows them. */
@@ -181,6 +230,8 @@ export function lienRunMailEntriesFor<E extends { jobId: string }>(ready: Readon
 }
 
 export type LienNextUpInput = {
+  /** Keep each job separate before filtering, including same-GC and printed notices. */
+  through?: string
   notices: ReadonlyArray<LienDeskEntry>
   affidavits: ReadonlyArray<LienAffidavitEntry>
   retainage: ReadonlyArray<LienRetainageEntry>
@@ -188,7 +239,7 @@ export type LienNextUpInput = {
   /** The courtesy notice per job with a sent notice (punch list #231); absent on readers that do not build it. */
   courtesyByJob?: Readonly<Record<string, CourtesyStatus>>
   /** Filed affidavits not yet served (`LienWatchResult.serveDue`). */
-  serveDue?: ReadonlyArray<{ jobId: string; serveDue: string; /** Where the copies stand; absent reads as still to print. */ stage?: LienServeStage }>
+  serveDue?: ReadonlyArray<{ jobId: string; serveDue: string; /** Where the copies stand; absent reads as still to print. */ stage?: LienServeStage; /** The lien's own instrument number: it tells two liens on one job apart (finding 1005). */ instrument?: string | null }>
   role: string | null | undefined
   todayYmd: string
   jobTitle: (jobId: string) => string
@@ -207,6 +258,10 @@ export type LienNextUpInput = {
   noticeMonthsByJob?: Readonly<Record<string, ReadonlyArray<string>>>
   /** The open jobs under a GC whose bills or notes say retainage is held with none recorded (`retainageSuggested.ts`), each with its row's words. Absent, no such row. */
   retainageUnrecorded?: ReadonlyArray<{ jobId: string; title: string; why: string }>
+  /** The filed liens past their payment (`LienFlow.owed`, v2.9163): a release owed and a stamped copy to mail are rows with a press, and a paid lien at the bank is a waiting row. Absent, no such row. */
+  owed?: ReadonlyArray<LienFlowOwed>
+  /** The liens in place counsel is due on with no call on record (`LienFlow.counsel`, v2.9207): one row each, **Call counsel ›**. Absent, no such row. */
+  counsel?: ReadonlyArray<LienFlowCounsel>
 }
 
 function daysBetween(fromYmd: string, toYmd: string): number {
@@ -239,6 +294,15 @@ export function lienViewerLeadsJob(input: Pick<LienNextUpInput, 'role' | 'viewer
   return !lienOtherScreen(input.masterUserId(jobId), input.viewerUserId)
 }
 
+/** The facts a branch of `buildLienNextUp` hands the row's sentence beyond what the row itself carries. */
+type WhyFacts = Omit<LienRowWhyInput, 'paper' | 'action' | 'canMove' | 'leader' | 'dueOn' | 'serveStage'>
+
+/** The day a hold ends, when the paper's item carries one. */
+function holdUntilOf(item: unknown): string | null {
+  const until = (item as { hold_until?: string | null } | null | undefined)?.hold_until
+  return typeof until === 'string' && until ? until.slice(0, 10) : null
+}
+
 export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
   const office = isLienOffice(input.role)
   const leader = isLienLeader(input.role)
@@ -246,19 +310,26 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
   const rows: LienNextUpRow[] = []
   const leads = (jobId: string) => leader && lienViewerLeadsJob(input, jobId)
 
-  const push = (r: Omit<LienNextUpRow, 'group' | 'button'> & { button?: string | null }) => {
-    const button = r.button !== undefined ? r.button : canAct ? BUTTON[r.action] : null
-    rows.push({ ...r, button, group: groupOf(r.daysLeft, r.severity) })
+  /** The row's sentence (`lienRowWhy.ts`), from what the row carries and the facts its own branch has in hand. */
+  const whyOf = (r: Pick<LienNextUpRow, 'kind' | 'action' | 'jobId' | 'dueOn' | 'serveStage'>, button: string | null, facts: WhyFacts = {}): string =>
+    lienRowWhy({ paper: r.kind, action: r.action, canMove: Boolean(button), leader: r.jobId ? input.leaderName?.(r.jobId) ?? null : null, dueOn: r.dueOn, serveStage: r.serveStage ?? null, ...facts })
+  const push = (r: Omit<LienNextUpRow, 'group' | 'button' | 'why'> & { button?: string | null; facts?: WhyFacts }) => {
+    const { facts, ...row } = r
+    // A paper to send for approval names who it goes to. The leader it would go to reads the paper's own door: he does not send it to himself.
+    const own = row.action === 'draft' && row.jobId && !leads(row.jobId) ? lienSendToWords(input.leaderName?.(row.jobId)) : BUTTON[row.action]
+    const button = row.button !== undefined ? row.button : canAct ? own : null
+    rows.push({ ...row, button, group: groupOf(row.daysLeft, row.severity), why: whyOf(row, button, facts) })
   }
   /** Awaiting Master approval: the leader approves; the office waits on him by name, with no button. */
-  const awaiting = (jobId: string, item: { submitted_at?: string | null } | null | undefined): { action: LienNextUpAction; button: string | null; sub: string; detail: string } => {
+  const awaiting = (jobId: string, item: { submitted_at?: string | null } | null | undefined): { action: LienNextUpAction; button: string | null; sub: string; detail: string; facts: WhyFacts } => {
     const since = item?.submitted_at ? calendarYmdInAppTzFromIso(item.submitted_at) : ''
     const dated = /^\d{4}-\d{2}-\d{2}$/.test(since)
     // How long it has waited (v2.7372): the day it was sent for approval, and the days since.
     const detail = dated ? `Sent for approval ${formatYmdMonthDay(since)} · ${lienWaitedWords(daysBetween(since, input.todayYmd))}` : 'Sent for approval'
-    if (leads(jobId)) return { action: 'approve', button: BUTTON.approve, sub: 'Waiting on your approval', detail }
+    const facts: WhyFacts = { sentOn: dated ? since : null, waitedDays: dated ? daysBetween(since, input.todayYmd) : null }
+    if (leads(jobId)) return { action: 'approve', button: BUTTON.approve, sub: 'Waiting on your approval', detail, facts }
     const name = input.leaderName?.(jobId)?.trim() || 'the leader'
-    return { action: 'approve', button: null, sub: `Waiting on ${name}${dated ? ` · since ${formatYmdMonthDay(since)}` : ''}`, detail }
+    return { action: 'approve', button: null, sub: `Waiting on ${name}${dated ? ` · since ${formatYmdMonthDay(since)}` : ''}`, detail, facts }
   }
   /** The months a notice is for, as the row's one thing to know: *September 2026*. */
   const monthsOf = (e: LienDeskEntry) => describeNoticeMonths(e.dueMonths.filter((m) => /^\d{4}-\d{2}$/.test(m)))
@@ -266,14 +337,14 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
   // ---- § 53.056 notices ----
   const readyByGc = new Map<string, LienDeskEntry[]>()
   for (const e of input.notices) {
-    if (e.pile === 'ready' && e.gcCustomerId) {
+    if (!input.through && e.pile === 'ready' && e.gcCustomerId) {
       const list = readyByGc.get(e.gcCustomerId)
       if (list) list.push(e)
       else readyByGc.set(e.gcCustomerId, [e])
     }
   }
   const printed = input.notices.filter((e) => e.pile === 'printed')
-  const printedCount = printed.length
+  const printedCount = input.through ? 0 : printed.length
   for (const e of input.notices) {
     const base = { kind: 'notice' as const, jobId: e.jobId, gcId: e.gcCustomerId, title: input.jobTitle(e.jobId), dueOn: e.earliestDeadline, daysLeft: e.daysLeft, severity: e.severity }
     const pane = (pile: LienDeskPile): LienNextUpTarget => ({ open: 'notices', jobId: e.jobId, pile })
@@ -289,14 +360,14 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
       const reminder = lienReminderAt(courtesy, two)
       const target = pane(e.pile)
       // Paying it down (PR 3 of #274): a payment since the packet is an answer, so no reminder leads; the row asks what they promised for the rest, quiet once a promise is on record.
-      if (courtesy?.state === 'paying') push({ ...base, key: `promise:${e.jobId}`, sub: courtesy.words, dueOn: null, daysLeft: null, severity: courtesy.paying?.promisedYmd ? 'quiet' : 'amber', action: 'promise', button: office ? BUTTON.promise : null, target, reminder })
+      if (courtesy?.state === 'paying') push({ ...base, key: `promise:${e.jobId}`, sub: courtesy.words, dueOn: null, daysLeft: null, severity: courtesy.paying?.promisedYmd ? 'quiet' : 'amber', action: 'promise', button: office ? BUTTON.promise : null, target, reminder, facts: { paying: courtesy.paying ?? null } })
       // The courtesy notice (punch list #231) is the light step, so it leads while none has gone, even past day 10; once one went, letter two leads from day 10 with the courtesy's state in its words.
-      else if (courtesyDue && (!twoDue || !courtesy!.lastSentAt)) push({ ...base, key: `courtesy:${e.jobId}`, sub: courtesy!.words, dueOn: null, daysLeft: null, severity: two?.state === 'overdue' ? 'red' : 'amber', action: 'courtesy', button: office ? BUTTON.courtesy : null, target, reminder })
-      else if (two && twoDue) push({ ...base, key: `letter-two:${e.jobId}`, sub: `${two.words || 'The attorney’s letter is due'}${courtesy?.lastSentAt ? ` · ${courtesy.words}` : ''}`, dueOn: null, daysLeft: null, severity: two.state === 'overdue' ? 'red' : 'amber', action: 'letter_two', button: office ? BUTTON.letter_two : null, target, reminder })
+      else if (courtesyDue && (!twoDue || !courtesy!.lastSentAt)) push({ ...base, key: `courtesy:${e.jobId}`, sub: courtesy!.words, dueOn: null, daysLeft: null, severity: two?.state === 'overdue' ? 'red' : 'amber', action: 'courtesy', button: office ? BUTTON.courtesy : null, target, reminder, facts: { daysOut: courtesy!.day } })
+      else if (two && twoDue) push({ ...base, key: `letter-two:${e.jobId}`, sub: `${two.words || 'The attorney’s letter is due'}${courtesy?.lastSentAt ? ` · ${courtesy.words}` : ''}`, dueOn: null, daysLeft: null, severity: two.state === 'overdue' ? 'red' : 'amber', action: 'letter_two', button: office ? BUTTON.letter_two : null, target, reminder, facts: { remindedOn: courtesy?.lastSentAt ? calendarYmdInAppTzFromIso(courtesy.lastSentAt) : null } })
     }
     switch (e.pile) {
       case 'needs_owner':
-        push({ ...base, key: `notice:${e.jobId}`, sub: 'Needs the owner of record', detail: monthsOf(e), action: 'find_owner', target: pane('needs_owner') })
+        push({ ...base, key: `notice:${e.jobId}`, sub: 'Needs the owner of record', detail: monthsOf(e), action: 'find_owner', target: pane('needs_owner'), facts: { months: monthsOf(e) } })
         break
       case 'to_draft': {
         // A notice on record that names other months (punch list #353, part 2): the row says which month still owes one, and
@@ -310,6 +381,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
           detail: owedWords ?? monthsOf(e),
           action: 'draft',
           target: pane('to_draft'),
+          facts: { months: owedWords ? describeNoticeMonths(owed) : monthsOf(e), owedOnRecord: Boolean(owedWords) },
           ...(owedWords && canAct
             ? {
                 doors: [
@@ -323,14 +395,14 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
       }
       case 'awaiting': {
         const a = awaiting(e.jobId, e.item)
-        push({ ...base, key: `notice:${e.jobId}`, sub: a.sub, detail: a.detail, action: a.action, button: a.button, target: pane('awaiting') })
+        push({ ...base, key: `notice:${e.jobId}`, sub: a.sub, detail: a.detail, action: a.action, button: a.button, target: pane('awaiting'), facts: a.facts })
         break
       }
       case 'ready': {
         // Unsigned (v2.5087): the run holds it until the leader's name is on it — his own row with Sign, whatever the GC's count; the office's row says it waits.
         const unsigned = lienItemUnsigned(e.item)
         if (unsigned && leads(e.jobId)) {
-          push({ ...base, key: `notice:${e.jobId}`, sub: e.item?.approval_mode === 'word' ? 'Approved on your word · unsigned' : 'Approved · unsigned', action: 'sign', button: BUTTON.sign, target: pane('ready') })
+          push({ ...base, key: `notice:${e.jobId}`, sub: e.item?.approval_mode === 'word' ? 'Approved on your word · unsigned' : 'Approved · unsigned', action: 'sign', button: BUTTON.sign, target: pane('ready'), facts: { onWord: e.item?.approval_mode === 'word' } })
           break
         }
         // A pen record the leader has not confirmed (the pen train, PR 3), or a signature by his code on someone else's screen (v2.5791): his own row, first on the list; it blocks nothing, so the office's row is the ready one below.
@@ -340,11 +412,11 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
           const dayWords = /^\d{4}-\d{2}-\d{2}$/.test(day) ? ` ${formatYmdMonthDay(day)}` : ''
           if (cols.signer_signature_mode === 'code') {
             const screen = (cols.signed_on_device_of ? input.userName?.(cols.signed_on_device_of) : null)?.trim() || 'the office'
-            push({ ...base, key: `notice:${e.jobId}`, sub: `Signed with your code${dayWords} · on ${screen}’s screen`, action: 'confirm_pen', button: BUTTON.confirm_pen, target: pane('ready') })
+            push({ ...base, key: `notice:${e.jobId}`, sub: `Signed with your code${dayWords} · on ${screen}’s screen`, action: 'confirm_pen', button: BUTTON.confirm_pen, target: pane('ready'), facts: { pen: { mode: 'code', day, who: screen } } })
             break
           }
           const who = (cols.signed_recorded_by ? input.userName?.(cols.signed_recorded_by) : null)?.trim() || 'the office'
-          push({ ...base, key: `notice:${e.jobId}`, sub: `Signed by pen${dayWords} · recorded by ${who}`, action: 'confirm_pen', button: BUTTON.confirm_pen, target: pane('ready') })
+          push({ ...base, key: `notice:${e.jobId}`, sub: `Signed by pen${dayWords} · recorded by ${who}`, action: 'confirm_pen', button: BUTTON.confirm_pen, target: pane('ready'), facts: { pen: { mode: 'pen', day, who } } })
           break
         }
         // A GC with several ready is one row below; a single job is its own row. Its Print and mail (v2.7442) opens the run on
@@ -355,7 +427,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
         // only what the bin does not: the tick the notice lacks, in the run checklist's words, the offer, and who has yet to sign.
         const offerWords = offer ? lienOfferChipWords(offer).replace(/^Offer/, 'offer') : ''
         const unsignedWords = unsigned ? `not signed, waits on ${input.leaderName?.(e.jobId)?.trim() || 'the leader'}` : ''
-        push({ ...base, key: `notice:${e.jobId}`, sub: [LIEN_RUN_STEP.toPrint, offerWords, unsignedWords].filter(Boolean).join(' · '), detail: [lienRunRowLine(false, !unsigned, false), offerWords, unsignedWords].filter(Boolean).join(' · '), action: 'send', button: office ? BUTTON.send : null, target: e.gcCustomerId ? { open: 'run', gcId: e.gcCustomerId } : pane('ready') })
+        push({ ...base, key: `notice:${e.jobId}`, sub: [LIEN_RUN_STEP.toPrint, offerWords, unsignedWords].filter(Boolean).join(' · '), detail: [lienRunRowLine(false, !unsigned, false), offerWords, unsignedWords].filter(Boolean).join(' · '), action: 'send', button: office && !(input.through && unsigned) ? BUTTON.send : null, target: e.gcCustomerId ? { open: 'run', gcId: e.gcCustomerId } : pane('ready'), facts: { unsigned, months: monthsOf(e) } })
         break
       }
       case 'printed':
@@ -365,20 +437,20 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
         push({ ...base, key: `notice:${e.jobId}`, sub: `${LIEN_RUN_STEP.toMail} · ${lienRunRowLine(true, !!e.item && lienChipSigned(signatureColumnsOf(e.item), lienFieldsHash(e.item.fields)) !== 'unsigned', false)}`, detail: lienRunRowLine(true, !!e.item && lienChipSigned(signatureColumnsOf(e.item), lienFieldsHash(e.item.fields)) !== 'unsigned', false), action: 'add_tracking', button: office ? BUTTON.add_tracking : null, target: pane('printed') })
         break
       case 'held':
-        push({ ...base, key: `notice:${e.jobId}`, sub: 'Held', detail: '', action: 'review_hold', target: pane('held') })
+        push({ ...base, key: `notice:${e.jobId}`, sub: 'Held', detail: '', action: 'review_hold', target: pane('held'), facts: { holdUntil: holdUntilOf(e.item) } })
         break
       case 'sent':
         // Its rows are the reminders above (v2.6624); a Sent row has no notice of its own to draft.
         break
       case 'missed':
         // Months still open are drafted as on any other row; a closed window nobody wrote down is noted.
-        if (e.dueMonths.length > 0) push({ ...base, key: `notice:${e.jobId}`, sub: 'Notice to send · a window closed', detail: [monthsOf(e), 'a window closed'].filter(Boolean).join(' · '), action: 'draft', target: pane('missed') })
+        if (e.dueMonths.length > 0) push({ ...base, key: `notice:${e.jobId}`, sub: 'Notice to send · a window closed', detail: [monthsOf(e), 'a window closed'].filter(Boolean).join(' · '), action: 'draft', target: pane('missed'), facts: { months: monthsOf(e), windowClosed: true } })
         else {
           // v2.4708: every window closed unsent, but the affidavit's own window is still open — a late notice can still carry it (the owner's reading, 2026-10-06).
           const aff = input.affidavits.find((a) => a.jobId === e.jobId)
           const lateOpen = aff && aff.pile !== 'filed' && aff.deadline && aff.deadline >= input.todayYmd && e.missedMonths.length > 0
           if (lateOpen) push({ ...base, key: `notice:${e.jobId}`, sub: 'Late notice to send · the window closed, the affidavit is still open', dueOn: aff.deadline, daysLeft: aff.daysLeft, severity: aff.severity, action: 'draft_late', button: office ? BUTTON.draft_late : null, target: pane('missed') })
-          else if (e.missedUnrecorded.length > 0) push({ ...base, key: `notice:${e.jobId}`, sub: 'A window closed with nothing recorded', dueOn: null, daysLeft: null, severity: 'red', action: 'note_missed', button: office ? BUTTON.note_missed : null, target: pane('missed') })
+          else if (e.missedUnrecorded.length > 0) push({ ...base, key: `notice:${e.jobId}`, sub: 'A window closed with nothing recorded', dueOn: null, daysLeft: null, severity: 'red', action: 'note_missed', button: office ? (e.affidavitDaysLeft != null && e.affidavitDaysLeft < 0 ? LIEN_CLOSE_PRESS.gone : LIEN_CLOSE_PRESS.month) : null, target: pane('missed') })
         }
         break
     }
@@ -403,6 +475,8 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
       action: 'send_run',
       button: office ? `${BUTTON.send_run} ${list.length}` : null,
       target: { open: 'run', gcId },
+      papers: list.length,
+      facts: { count: list.length, unsignedCount: unsignedIn(list) },
     })
   }
 
@@ -421,9 +495,11 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
       daysLeft: first?.daysLeft ?? null,
       severity: printed.some((e) => e.severity === 'red') ? 'red' : printed.some((e) => e.severity === 'amber') ? 'amber' : 'quiet',
       action: 'record_mailing',
-      button: office ? BUTTON.record_mailing : null,
+      // The press says how many (v2.9168): *Enter 6 mail numbers*.
+      button: office ? countedLabel('Enter', printedCount, 'mail number') : null,
       target: { open: 'run', gcId: null },
       secondary: office ? { words: 'Take back…', target: { open: 'run', gcId: null, takeBack: true } } : null,
+      facts: { count: printedCount },
       jobs: byDay.map((e) => ({ jobId: e.jobId, title: input.jobTitle(e.jobId), dueOn: e.earliestDeadline })),
     })
   }
@@ -459,17 +535,17 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
               : standing === 'late'
                 ? { button: office ? BUTTON.send_notice : null, target: pane }
                 : { button: canAct ? 'Open the notice' : null, target: pane }
-        push({ ...base, key, sub: `${lead}${words.sub}`, detail: `${words.detail}${stands}`, action: 'send_notice', ...press, ...offPath })
+        push({ ...base, key, sub: `${lead}${words.sub}`, detail: `${words.detail}${stands}`, action: 'send_notice', ...press, ...offPath, facts: { noticeStanding: standing, approved } })
       }
       // Punch list #305: when the property record is whole and the GC's address is what is missing, the row says so.
       // Punch list #314: a public owner is not a record to fix. The row says so and offers no press.
-      else if (failing.includes('public_owner')) push({ ...base, key, sub: `${lead}public property, no lien attaches. Ask the attorney about the bond`, detail: 'Public property, no lien attaches. Ask the attorney about the bond.', action: 'fix_property', button: null })
-      else if (failing.includes('contractor') && !failing.some((k) => k === 'owner' || k === 'legal' || k === 'homestead' || k === 'homestead_answer')) push({ ...base, key, sub: `${lead}the general contractor has no address on file`, detail: `The general contractor has no address on file.${stands}`, action: 'fix_property', button: canAct ? 'Add the address' : null, ...offPath })
+      else if (failing.includes('public_owner')) push({ ...base, key, sub: `${lead}public property, no lien attaches. Ask the attorney about the bond`, detail: 'Public property, no lien attaches. Ask the attorney about the bond.', action: 'fix_property', button: null, facts: { missing: failing, approved } })
+      else if (failing.includes('contractor') && !failing.some((k) => k === 'owner' || k === 'legal' || k === 'homestead' || k === 'homestead_answer')) push({ ...base, key, sub: `${lead}the general contractor has no address on file`, detail: `The general contractor has no address on file.${stands}`, action: 'fix_property', button: canAct ? 'Add the address' : null, ...offPath, facts: { missing: ['contractor'], approved } })
       else {
         // The hold by name (v2.7372, punch list #362 step 3): the one fact the affidavit waits on, in `gateAct`'s words, on
         // the row and on its button. Until then every hold read *the property record is not complete*, whatever the gate.
         const hold = lienGateHoldWords(failing)
-        push({ ...base, key, sub: `${lead}${hold.sub}`, detail: `${hold.detail}${stands}`, action: 'fix_property', button: canAct ? hold.button : null, ...offPath })
+        push({ ...base, key, sub: `${lead}${hold.sub}`, detail: `${hold.detail}${stands}`, action: 'fix_property', button: canAct ? hold.button : null, ...offPath, facts: { missing: failing, approved } })
       }
     }
     switch (e.pile) {
@@ -478,11 +554,11 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
         pushHold(false)
         break
       case 'to_draft':
-        push({ ...base, key, sub: 'Affidavit to send', detail: '', action: 'draft', button: canAct ? 'Open the affidavit' : null })
+        push({ ...base, key, sub: 'Affidavit to send', detail: '', action: 'draft', ...(canAct && leads(e.jobId) ? { button: 'Open the affidavit' } : null) })
         break
       case 'awaiting': {
         const a = awaiting(e.jobId, e.item)
-        push({ ...base, key, sub: `Affidavit · ${a.sub.charAt(0).toLowerCase()}${a.sub.slice(1)}`, detail: a.detail, action: a.action, button: a.button })
+        push({ ...base, key, sub: `Affidavit · ${a.sub.charAt(0).toLowerCase()}${a.sub.slice(1)}`, detail: a.detail, action: a.action, button: a.button, facts: a.facts })
         break
       }
       case 'ready':
@@ -491,7 +567,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
       case 'held':
         // Held by a gate that closed after the approval (punch list #335): the gate's question and its door. Held by the leader: his hold to review.
         if (lienAffidavitGateHeld(e)) pushHold(true)
-        else push({ ...base, key, sub: 'Affidavit held', detail: '', action: 'review_hold' })
+        else push({ ...base, key, sub: 'Affidavit held', detail: '', action: 'review_hold', facts: { holdUntil: holdUntilOf(e.item) } })
         break
       case 'filed':
       case 'missed':
@@ -499,10 +575,18 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
     }
   }
   // A filed lien's copies (punch list #366): the row says what is owed and by when, and turns red the day before its day.
+  // Two liens on one job are two rows (finding 1005): each keeps a key of its own, and names its lien by its instrument.
+  const serveOnJob = new Map<string, number>()
+  for (const s of input.serveDue ?? []) serveOnJob.set(s.jobId, (serveOnJob.get(s.jobId) ?? 0) + 1)
+  const serveSeen = new Map<string, number>()
   for (const s of input.serveDue ?? []) {
     const clock = lienServeClock(s.serveDue, input.todayYmd)
     const daysLeft = clock.serveDue ? clock.daysLeft : daysBetween(input.todayYmd, s.serveDue)
-    push({ kind: 'affidavit', key: `serve:${s.jobId}`, jobId: s.jobId, gcId: null, title: input.jobTitle(s.jobId), sub: lienServeRowWords(clock), dueOn: s.serveDue, daysLeft, severity: clock.late || daysLeft <= 1 ? 'red' : 'amber', action: 'record_service', serveStage: s.stage ?? 'print', button: office ? LIEN_SERVE_STAGE_WORDS[s.stage ?? 'print'] : null, target: { open: 'lien_window', jobId: s.jobId, tab: 'affidavit' } })
+    const nth = (serveSeen.get(s.jobId) ?? 0) + 1
+    serveSeen.set(s.jobId, nth)
+    const instrument = (s.instrument ?? '').trim()
+    const serveTitle = (serveOnJob.get(s.jobId) ?? 0) > 1 && instrument ? `${input.jobTitle(s.jobId)} · instrument ${instrument}` : input.jobTitle(s.jobId)
+    push({ kind: 'affidavit', key: nth === 1 ? `serve:${s.jobId}` : `serve:${s.jobId}:${nth}`, jobId: s.jobId, gcId: null, title: serveTitle, sub: lienServeRowWords(clock), dueOn: s.serveDue, daysLeft, severity: clock.late || daysLeft <= 1 ? 'red' : 'amber', action: 'record_service', serveStage: s.stage ?? 'print', button: office ? LIEN_SERVE_STAGE_WORDS[s.stage ?? 'print'] : null, target: { open: 'lien_window', jobId: s.jobId, tab: 'affidavit' }, facts: { late: clock.late } })
   }
 
   // ---- § 53.057 retainage ----
@@ -518,14 +602,14 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
         break
       case 'awaiting': {
         const a = awaiting(e.jobId, e.item)
-        push({ ...base, key, sub: `Retainage · ${a.sub.charAt(0).toLowerCase()}${a.sub.slice(1)}`, action: a.action, button: a.button })
+        push({ ...base, key, sub: `Retainage · ${a.sub.charAt(0).toLowerCase()}${a.sub.slice(1)}`, action: a.action, button: a.button, facts: a.facts })
         break
       }
       case 'ready':
         push({ ...base, key, sub: 'Retainage notice approved · to mail', action: 'send', button: office ? BUTTON.send : null })
         break
       case 'held':
-        push({ ...base, key, sub: 'Retainage held', action: 'review_hold' })
+        push({ ...base, key, sub: 'Retainage held', action: 'review_hold', facts: { holdUntil: holdUntilOf(e.item) } })
         break
       case 'clock_not_started':
       case 'sent':
@@ -538,15 +622,43 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
   // Needs you now with no day of its own. The office's press (a master is office too); any other role reads the row.
   // A retainage row has no bin on the Board, so its reason rides in the row's own words as well as its detail.
   for (const u of input.retainageUnrecorded ?? []) {
-    rows.push({ key: `retainage-unrecorded:${u.jobId}`, kind: 'retainage', jobId: u.jobId, gcId: null, title: u.title, sub: u.why ? `${LIEN_RETAINAGE_UNRECORDED_SUB} · ${u.why}` : LIEN_RETAINAGE_UNRECORDED_SUB, detail: u.why, dueOn: null, daysLeft: null, severity: 'amber', group: 'now', action: 'record_retainage', button: office ? BUTTON.record_retainage : null, target: { open: 'retainage_unrecorded', jobId: u.jobId } })
+    rows.push({ key: `retainage-unrecorded:${u.jobId}`, kind: 'retainage', jobId: u.jobId, gcId: null, title: u.title, sub: u.why ? `${LIEN_RETAINAGE_UNRECORDED_SUB} · ${u.why}` : LIEN_RETAINAGE_UNRECORDED_SUB, detail: u.why, dueOn: null, daysLeft: null, severity: 'amber', group: 'now', action: 'record_retainage', button: office ? BUTTON.record_retainage : null, target: { open: 'retainage_unrecorded', jobId: u.jobId }, why: lienRowWhy({ paper: 'retainage', action: 'record_retainage', canMove: office, evidence: u.why ? u.why.split(' · ') : [] }) })
+  }
+
+  // A filed lien past its payment (v2.9163). The release is the office's to make, with a leader for an early one, so
+  // both have the press. A written request starts ten days (§ 53.152), and that day is the row's own. A lien at the
+  // bank has no press: it waits, and the tab does not count it.
+  for (const o of input.owed ?? []) {
+    // Named as the desk names a job, from Payoffs' own row: the lien's job may be one the desk no longer lists.
+    const title = o.jobNumber ? (o.jobName ? `${o.jobNumber} · ${o.jobName}` : o.jobNumber) : input.jobTitle(o.jobId)
+    const base = { kind: 'release' as const, jobId: o.jobId, gcId: null, title, target: { open: 'payoffs' as const }, lienId: o.affidavitId }
+    const facts: WhyFacts = { paidOn: o.paidYmd || null, askedOn: o.askedYmd || null, recordedOn: o.recordedYmd || null }
+    if (o.owes === 'copy') {
+      push({ ...base, key: `release-copy:${o.affidavitId}`, sub: 'Released · the stamped copy has not gone out', detail: 'stamped copy to mail', dueOn: null, daysLeft: null, severity: 'quiet', action: 'mail_release_copy', facts })
+      continue
+    }
+    const late = o.daysLeft != null && o.daysLeft < 0
+    const severity: LienDeskSeverity = late ? 'red' : o.dueYmd ? 'amber' : 'quiet'
+    if (o.owes === 'bank') {
+      push({ ...base, key: `release-bank:${o.affidavitId}`, sub: 'Paid · the bank has not cleared it', detail: 'waiting on the bank', dueOn: o.dueYmd, daysLeft: o.daysLeft, severity, action: 'await_bank', button: null, facts })
+      continue
+    }
+    push({ ...base, key: `release:${o.affidavitId}`, sub: o.askedYmd ? 'Paid · the release was asked for in writing' : 'Paid · the release is owed', detail: o.askedYmd ? 'asked for in writing' : 'release owed', dueOn: o.dueYmd, daysLeft: o.daysLeft, severity, action: 'make_release', facts: { ...facts, late } })
+  }
+
+  // A lien in place counsel is due on (v2.9207): inside the ninety days before its suit day with no call on record.
+  // The office records the call, and the row leaves. Red from thirty days, as the lien's chip is.
+  for (const c of input.counsel ?? []) {
+    const title = c.jobNumber ? (c.jobName ? `${c.jobNumber} · ${c.jobName}` : c.jobNumber) : input.jobTitle(c.jobId)
+    push({ key: `counsel:${c.affidavitId}`, kind: 'suit', jobId: c.jobId, gcId: null, title, sub: COUNSEL_ROW_SUB, detail: COUNSEL_ROW_DETAIL, dueOn: c.suitYmd, daysLeft: c.daysLeft, severity: c.daysLeft <= LIEN_SUIT_RED_DAYS ? 'red' : 'amber', action: 'call_counsel', button: office ? BUTTON.call_counsel : null, target: { open: 'counsel', affidavitId: c.affidavitId } })
   }
 
   // An envelope the provider mailed that came back or went unclaimed (the Docsmit train, 6b): the office's row, under Needs you now, opening the notice under Sent whose footer has the doors.
   for (const m of input.mailNeedsYou ?? []) {
-    rows.push({ key: `mail:${m.pieceId}`, kind: 'notice', jobId: m.jobId, gcId: null, title: input.jobTitle(m.jobId), sub: `Docsmit · ${m.who.toLowerCase()} · ${m.words}`, dueOn: null, daysLeft: null, severity: 'red', group: 'now', action: 'mail_needs_you', button: office ? BUTTON.mail_needs_you : null, target: { open: 'notices', jobId: m.jobId, pile: input.notices.find((e) => e.jobId === m.jobId)?.pile ?? 'sent' } })
+    rows.push({ key: `mail:${m.pieceId}`, kind: 'notice', jobId: m.jobId, gcId: null, title: input.jobTitle(m.jobId), sub: `Docsmit · ${m.who.toLowerCase()} · ${m.words}`, dueOn: null, daysLeft: null, severity: 'red', group: 'now', action: 'mail_needs_you', button: office ? BUTTON.mail_needs_you : null, target: { open: 'notices', jobId: m.jobId, pile: input.notices.find((e) => e.jobId === m.jobId)?.pile ?? 'sent' }, why: lienRowWhy({ paper: 'notice', action: 'mail_needs_you', canMove: office, mail: { who: m.who, words: m.words } }) })
   }
 
-  return rows.sort(compareRows)
+  return rows.filter((r) => !input.through || !r.dueOn || r.dueOn <= input.through).sort(compareRows)
 }
 
 /** How long an approval has waited: *today*, *1 day*, *39 days*. */
@@ -592,111 +704,21 @@ export function lienPrintedDaysWords(stamps: ReadonlyArray<string | null>): stri
   return a === b ? `printed ${a}` : `printed ${a} to ${b}`
 }
 
-/** An approval only the leader can give (punch list #101 PR 3): his, when the row has his button; the office waits on it. */
-function approvalGroup(r: LienNextUpRow): 'sign' | 'pen' | 'mine' | 'waiting' | null {
-  if (r.action === 'sign') return 'sign'
-  if (r.action === 'confirm_pen') return 'pen'
-  if (r.action !== 'approve') return null
-  return r.button ? 'mine' : 'waiting'
-}
-
-/** A sent notice's follow-up row (punch list #262): the courtesy press, letter two's, or the promise press while they pay (PR 3 of #274), with no day of its own. */
-export function isLienReminderRow(r: Pick<LienNextUpRow, 'action'>): boolean {
-  return r.action === 'courtesy' || r.action === 'letter_two' || r.action === 'promise'
-}
-
-export type LienNextUpGrouped = {
-  group: LienNextUpGroup
-  label: string
-  rows: LienNextUpRow[]
-  /** One of the parts *Needs you now* reads in (v2.7371): drawn under that head, with its own smaller one. */
-  part?: true
-}
-
-export type LienNextUpGroupOpts = {
-  waitingOn?: string | null
-  /** The stages a row's paper still has to pass when it will not make its day, else null (`lienBoardRowRisk`). Absent, no row is at risk. */
-  risk?: (row: LienNextUpRow) => number | null
-  /** The head over the rows at risk, in the Board's own words for that many: *Will not make tomorrow as they stand*. */
-  riskLabel?: (n: number) => string
-  /** What a row's job still owes, for *largest first* inside a day; absent, a day's rows keep the desk's order. */
-  amount?: (row: LienNextUpRow) => number | null
-}
-
-/** The part of a row's key before the colon: the paper's kind as the desk's order knows it (`affidavit`, `notice`, `retainage`, `run`, `serve`). */
-const keyKind = (r: LienNextUpRow) => r.key.slice(0, r.key.indexOf(':') < 0 ? r.key.length : r.key.indexOf(':'))
-
-/** By the last day, a row with none after the dated ones; then the kind of paper; then the largest first; then the key. */
-function compareByDay(amount: LienNextUpGroupOpts['amount']) {
-  return (a: LienNextUpRow, b: LienNextUpRow): number => {
-    if (a.dueOn && b.dueOn && a.dueOn !== b.dueOn) return a.dueOn < b.dueOn ? -1 : 1
-    if (!!a.dueOn !== !!b.dueOn) return a.dueOn ? -1 : 1
-    const ka = keyKind(a)
-    const kb = keyKind(b)
-    if (ka !== kb) return ka < kb ? -1 : 1
-    const na = amount?.(a) ?? null
-    const nb = amount?.(b) ?? null
-    if (na != null && nb != null && na !== nb) return nb - na
-    return a.key < b.key ? -1 : a.key > b.key ? 1 : 0
-  }
+/**
+ * A row this viewer cannot move: it has no press. It waits on someone else, whatever it asks. One rule for the tab's
+ * count and for the list's last section (`lienActSectionOf`), so the two can never disagree.
+ */
+export function lienRowWaits(row: Pick<LienNextUpRow, 'button'>): boolean {
+  return !row.button
 }
 
 /**
- * The groups, in order, each with its rows — what the view draws. The leader's approvals lead as
- * *Only you can approve*; the rest run by day (*Needs you now*, *Coming up*), with the sent
- * notices' reminders between them as *Reminders* (punch list #262) so the red group holds dated
- * work.
+ * To do's count (punch list #101 PR 3): what this viewer can move, which is every row with a press.
  *
- * Since v2.7371 (punch list #362, step 2; Taunya's order of 2026-11-15) *Needs you now* reads in
- * up to three parts. First the rows that will not make their day as they stand (`risk`), the
- * longest road first: a paper that needs a fact needs it today to go out with the rest. Then the
- * approvals the office waits on, *Waiting on <leader>* (`waitingOn`, else *the leader*), where a
- * person can act on them. Then the rest, *On track*. A desk with nothing at risk and nothing
- * waiting keeps the one group, *Needs you now*. Inside a day the kinds stay together and the
- * largest comes first (`amount`).
+ * Until v2.9105 (punch list #460, the owner's yes of 2026-12-01) it left out only an approval with no press, so a row
+ * nobody has a press for was counted: an affidavit on public property, and every row for a viewer who is neither the
+ * office nor the leader. The tab then read one more than the rows outside *Waiting on someone else*.
  */
-export function groupLienNextUp(rows: ReadonlyArray<LienNextUpRow>, opts: LienNextUpGroupOpts = {}): LienNextUpGrouped[] {
-  const sign = rows.filter((r) => approvalGroup(r) === 'sign')
-  const pen = rows.filter((r) => approvalGroup(r) === 'pen')
-  const mine = rows.filter((r) => approvalGroup(r) === 'mine')
-  const waiting = rows.filter((r) => approvalGroup(r) === 'waiting')
-  const rest = rows.filter((r) => approvalGroup(r) == null)
-  const reminders = rest.filter(isLienReminderRow)
-  const byDay = compareByDay(opts.amount)
-  const nowAll = rest.filter((r) => r.group === 'now' && !isLienReminderRow(r))
-  const steps = (r: LienNextUpRow) => opts.risk?.(r) ?? null
-  const risk = nowAll.filter((r) => steps(r) != null).sort((a, b) => steps(b)! - steps(a)! || byDay(a, b))
-  const track = nowAll.filter((r) => steps(r) == null).sort(byDay)
-  const coming = rest.filter((r) => r.group === 'coming' && !isLienReminderRow(r)).sort(byDay)
-  // In parts when there is something to put above the rest: a row at risk, or an approval waiting over rows on track.
-  const parts = risk.length > 0 || (waiting.length > 0 && track.length > 0)
-  const part = parts ? { part: true as const } : {}
-  return [
-    ...(sign.length ? [{ group: 'sign' as const, label: 'Only you can sign', rows: sign }] : []),
-    ...(pen.length ? [{ group: 'pen' as const, label: pen.every((r) => r.sub.startsWith('Signed with your code')) ? 'Signed with your code, as recorded' : pen.some((r) => r.sub.startsWith('Signed with your code')) ? 'Signed by pen or code, as recorded' : 'Signed by pen, as recorded', rows: pen }] : []),
-    ...(mine.length ? [{ group: 'mine' as const, label: 'Only you can approve', rows: mine }] : []),
-    ...(risk.length ? [{ group: 'risk' as const, label: opts.riskLabel?.(risk.length).trim() || `Will not make ${risk.length === 1 ? 'its day as it stands' : 'their day as they stand'}`, rows: risk, ...part }] : []),
-    // *to approve* since v2.7448: these rows are the papers the leader has yet to approve, one of the two parts the Board's tile counts.
-    ...(waiting.length ? [{ group: 'waiting' as const, label: `Waiting on ${opts.waitingOn?.trim() || 'the leader'} to approve`, rows: waiting, ...part }] : []),
-    ...(track.length ? [{ group: 'now' as const, label: parts ? 'On track' : 'Needs you now', rows: track, ...part }] : []),
-    ...(reminders.length ? [{ group: 'reminders' as const, label: 'Reminders', rows: reminders }] : []),
-    ...(coming.length ? [{ group: 'coming' as const, label: 'Coming up', rows: coming }] : []),
-  ]
-}
-
-/**
- * The head over the parts of *Needs you now* (v2.7371), or null when the list has no parts: how many rows this
- * viewer can move (the ones at risk and the ones on track), and how many more wait on the leader, in a few words.
- */
-export function lienNextUpNowHead(groups: ReadonlyArray<Pick<LienNextUpGrouped, 'group' | 'label' | 'rows' | 'part'>>): { label: string; count: number; waiting: string | null } | null {
-  const parts = groups.filter((g) => g.part)
-  if (parts.length === 0) return null
-  const count = parts.filter((g) => g.group !== 'waiting').reduce((n, g) => n + g.rows.length, 0)
-  const waiting = parts.find((g) => g.group === 'waiting')
-  return { label: 'Needs you now', count, waiting: waiting ? `${waiting.rows.length} ${waiting.label.charAt(0).toLowerCase()}${waiting.label.slice(1)}` : null }
-}
-
-/** To do's count (punch list #101 PR 3): every row but the ones waiting on the leader — what this viewer can move. */
 export function lienNextUpCount(rows: ReadonlyArray<LienNextUpRow>): number {
-  return rows.filter((r) => approvalGroup(r) !== 'waiting').length
+  return rows.filter((r) => !lienRowWaits(r)).length
 }

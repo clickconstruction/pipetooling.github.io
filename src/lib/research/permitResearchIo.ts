@@ -12,6 +12,7 @@ import { formatErrorMessage, type SupabaseClientResult } from '../../utils/error
 import { fetchAllRows } from '../supabasePaging'
 import { leadFromPermit, ymdPlusDays, type BuilderMarkValue, type ContactHistory, type LeadFacts, type PermitLeadDeck, type PermitLeadRole, type PermitVerdict, type PursueFor, type ResearchPermitRow } from './permitResearch'
 import type { BuilderKind, BuilderRow, PermitFunnel } from './permitBuilders'
+import { contactLinesOf, type ContactLine } from './builderPeople'
 import type { CompanyFacts, ParcelFacts } from '../../../supabase/functions/_shared/permitLookup'
 import { BUILDER_PERMIT_DAYS, type SitePermit } from './permitPublic'
 import { recordsStartOf } from './permitReach'
@@ -34,6 +35,28 @@ function missingFunction(error: { message?: string; code?: string } | null): boo
 async function readEveryRow<T>(fn: string, args: Record<string, unknown>, doing: string): Promise<T[] | null> {
   try {
     return await fetchAllRows<T>((from, to) => supabase.rpc(fn as never, args as never).range(from, to) as unknown as PromiseLike<SupabaseClientResult<T[]>>, doing)
+  } catch (e) {
+    if (missingFunction(e as { message?: string; code?: string })) return null
+    failed(e, doing)
+  }
+}
+
+/**
+ * The permits that wait on a skim in one city, and nothing else (punch list #464): no answer, no plumbing
+ * permit, at or above the floor or with no value declared. The same four tests `permit_skim_wait` counts
+ * by, asked of the read itself, so the rows that come back are the deck's and no closed permit travels.
+ * Null before the read is on the database.
+ */
+export async function loadWaitingPermits(city: string, floor: number): Promise<ResearchPermitRow[] | null> {
+  const args = { p_city: city, p_since: '2000-01-01', p_residential: false }
+  const doing = 'read the permits that wait'
+  type Narrowed = PromiseLike<SupabaseClientResult<ResearchPermitRow[]>> & { range(from: number, to: number): Narrowed; is(column: string, value: null): Narrowed; or(filters: string): Narrowed }
+  try {
+    return await fetchAllRows<ResearchPermitRow>((from, to) => {
+      let q = (supabase.rpc('research_permits_v4' as never, args as never) as unknown as Narrowed).is('verdict', null).is('plumber', null).is('plumber_permit_on', null)
+      if (floor > 0) q = q.or(`declared_value.is.null,declared_value.gte.${floor}`)
+      return q.range(from, to)
+    }, doing)
   } catch (e) {
     if (missingFunction(e as { message?: string; code?: string })) return null
     failed(e, doing)
@@ -173,6 +196,28 @@ export async function loadBuilders(city: string): Promise<BuilderRow[] | null> {
   return readEveryRow<BuilderRow>('research_builders', { p_city: city }, 'read the builders')
 }
 
+/**
+ * Builders over every city asked for, one row a name, with the dollars its permits declare (punch list #465):
+ * `research_builders_v2`. Null before the migration is pushed.
+ */
+export async function loadBuildersOf(cities: readonly string[]): Promise<BuilderRow[] | null> {
+  return readEveryRow<BuilderRow>('research_builders_v2', { p_cities: [...cities] }, 'read the builders')
+}
+
+/**
+ * The lines Builders' permits were filed under, for its People side (punch list #465, step 4):
+ * `research_builder_contacts`, one value for every city asked for. Null before the migration is pushed.
+ */
+export async function loadBuilderContacts(cities: readonly string[]): Promise<ContactLine[] | null> {
+  const doing = 'read the people on the permits'
+  const { data, error } = await supabase.rpc('research_builder_contacts' as never, { p_cities: [...cities] } as never)
+  if (error) {
+    if (missingFunction(error)) return null
+    failed(error, doing)
+  }
+  return contactLinesOf(data)
+}
+
 /** Our mark on a builder: good or avoid with its reason, or none to clear it. Append-only; the newest wins. */
 export async function markBuilder(builderKey: string, mark: BuilderMarkValue | 'none', reason: string, userId: string): Promise<void> {
   const { error } = await supabase.from('builder_marks' as never).insert({ builder_key: builderKey, mark, reason: reason.trim(), marked_by: userId } as never)
@@ -185,20 +230,48 @@ export async function saveBuilder(builderKey: string, name: string, kind: Builde
   if (error) failed(error, 'keep the builder')
 }
 
-/** A builder's building permits by its key, the last year, newest first. */
-export async function loadPermitsOfBuilder(city: string, builderKey: string, todayYmd: string): Promise<SitePermit[]> {
+/**
+ * A builder's building permits by its key, the last year, newest first, in one city or in several. A company a
+ * person folded from several names is read by every one of its keys (punch list #465, step 6), newest first
+ * across them.
+ */
+export async function loadPermitsOfBuilder(city: string | readonly string[], builderKey: string | readonly string[], todayYmd: string): Promise<SitePermit[]> {
   const since = ymdPlusDays(todayYmd, -BUILDER_PERMIT_DAYS)
-  const { data, error } = await supabase
+  const named = supabase
     .from('permits' as never)
     .select(SITE_PERMIT_COLUMNS)
-    .eq('city', city)
+    .in('city', typeof city === 'string' ? [city] : [...city])
     .eq('kind', 'building')
-    .eq('builder_key', builderKey)
+  const { data, error } = await (typeof builderKey === 'string' ? named.eq('builder_key', builderKey) : named.in('builder_key', [...builderKey]))
     .or(`issued_on.gte.${since},submitted_on.gte.${since}`)
     .order('submitted_on', { ascending: false, nullsFirst: false })
     .limit(200)
   if (error) failed(error, "read this builder's permits")
   return (data ?? []) as SitePermit[]
+}
+
+/**
+ * One name's commercial building permits of twelve months with where each stands with us (punch list #465):
+ * the tab's own read, a city at a time, held to the name's key. So a company's profile says a job's place by
+ * the rule every list here uses. The read works a city's permits out before it keeps the name's, so it is
+ * asked only of the cities the name files in.
+ */
+export async function loadBuilderStanding(cities: readonly string[], builderKey: string | readonly string[], todayYmd: string): Promise<ResearchPermitRow[]> {
+  // A company a person folded from several names is read by every one of its keys (punch list #465, step 6).
+  const keys = typeof builderKey === 'string' ? [builderKey] : [...builderKey]
+  const since = ymdPlusDays(todayYmd, -BUILDER_PERMIT_DAYS)
+  const doing = "read this builder's jobs"
+  type Narrowed = PromiseLike<SupabaseClientResult<ResearchPermitRow[]>> & { range(from: number, to: number): Narrowed; in(column: string, values: readonly string[]): Narrowed }
+  try {
+    const lists = await Promise.all(
+      cities.map((city) =>
+        fetchAllRows<ResearchPermitRow>((from, to) => (supabase.rpc('research_permits_v4' as never, { p_city: city, p_since: since, p_residential: false } as never) as unknown as Narrowed).in('builder_key', keys).range(from, to), doing),
+      ),
+    )
+    return lists.flat()
+  } catch (e) {
+    failed(e, doing)
+  }
 }
 
 /** The count since a day. Null before the migration is pushed. */

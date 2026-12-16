@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { GcChangeOrdersWindow } from './GcChangeOrders'
 import { changeOrderPrice } from '../../lib/gc/ownerBilling'
 import { initialGcState } from '../../lib/gc/schedule/testState'
+import type { CompanyChangeReceipt } from '../../lib/gc/changesToTell'
 import type { ChangeOrder } from '../../lib/gc/types'
 import { installDomShims } from '../../test/renderSmokeMocks'
 
@@ -20,7 +21,7 @@ const base: Omit<ChangeOrder, 'id' | 'number' | 'status' | 'sentOn' | 'answeredO
   days: 3,
 }
 
-function setup(emailed: Record<string, { to: string; on: string }[]> = {}) {
+function setup(emailed: Record<string, { to: string; on: string }[]> = {}, changeReceipts: CompanyChangeReceipt[] = []) {
   const state = initialGcState()
   const fairOaks = state.projects.find((p) => p.id === 'fairoaksd')!
   const project = {
@@ -32,7 +33,7 @@ function setup(emailed: Record<string, { to: string; on: string }[]> = {}) {
     ],
   }
   const writes = { onDraft: vi.fn(), onSend: vi.fn(), onAnswer: vi.fn(), onSetPct: vi.fn(), onDelete: vi.fn(), onDraftFromRequest: vi.fn(), onTurnDown: vi.fn(), onTell: vi.fn() }
-  render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={writes} emailed={emailed} onClose={() => undefined} />)
+  render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={writes} emailed={emailed} changeReceipts={changeReceipts} onClose={() => undefined} />)
   return { project, writes }
 }
 
@@ -165,6 +166,14 @@ describe('GcChangeOrdersWindow', () => {
     expect(document.body.textContent).not.toContain('Send these words from your own email.')
   })
 
+  it('says which trade companies were told of a signed one and which have not seen it, and nothing before a tell (punch list #494, PR 5c)', () => {
+    const partners = initialGcState().partners
+    const receipt = (id: string, companyId: string, seenAt: string | null): CompanyChangeReceipt => ({ id, projectId: 'fairoaksd', companyId, kind: 'change_order_signed', changeId: 'co-3', toldOn: '2026-12-08', seenAt })
+    setup({}, [receipt('r1', partners[0]!.id, '2026-12-09T15:00:00Z'), receipt('r2', partners[1]!.id, null)])
+    expect(document.querySelector('[data-companies-told="co-3"]')?.textContent).toBe(`Told 2 companies on Dec 8. 1 has seen it. Not yet: ${partners[1]!.company}.`)
+    expect(document.querySelector('[data-companies-told="co-2"]')).toBeNull()
+  })
+
   it('drafts a new one at the cost plus the job’s fee unless the office types a price', () => {
     const { project, writes } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'New change order' }))
@@ -179,7 +188,192 @@ describe('GcChangeOrdersWindow', () => {
       cost: 2000,
       price: changeOrderPrice(project, 2000),
       days: 0,
+      holds: [],
     })
+  })
+
+  // Punch list #507, PR 1b: a change order ticks the scope lines it holds until the customer signs.
+  const WRITES = () => ({ onDraft: vi.fn(), onSend: vi.fn(), onAnswer: vi.fn(), onSetPct: vi.fn(), onDelete: vi.fn(), onDraftFromRequest: vi.fn(), onTurnDown: vi.fn(), onTell: vi.fn(), onSetHolds: vi.fn() })
+  /** Fair Oaks D with a draft, a sent and a signed change order, each holding the lines given. */
+  const heldProject = (holds: { draft?: string[]; sent?: string[]; signed?: string[] } = {}) => {
+    const state = initialGcState()
+    const fairOaks = state.projects.find((p) => p.id === 'fairoaksd')!
+    const project = {
+      ...fairOaks,
+      changeOrders: [
+        { ...base, id: 'co-1', number: 1, status: 'draft' as const, sentOn: null, answeredOn: null, ...(holds.draft ? { holds: holds.draft } : {}) },
+        { ...base, id: 'co-2', number: 2, status: 'sent' as const, sentOn: '2026-10-01', answeredOn: null, ...(holds.sent ? { holds: holds.sent } : {}) },
+        { ...base, id: 'co-3', number: 3, status: 'signed' as const, sentOn: '2026-09-25', answeredOn: '2026-09-28', ...(holds.signed ? { holds: holds.signed } : {}) },
+      ],
+    }
+    return { state, project }
+  }
+  const lineOf = (id: string) => document.querySelector(`[data-change-order-holds-line="${id}"]`)
+
+  it('ticks the work a new one holds, from the job’s scope lines soonest first, and sends the ticks with the draft (punch list #507)', () => {
+    const { project, writes } = setup()
+    fireEvent.click(screen.getByRole('button', { name: 'New change order' }))
+    const ticks = screen.getByRole('group', { name: 'Work it holds' })
+    const labels = [...ticks.querySelectorAll('label')].map((l) => l.textContent ?? '')
+    // Work done is left out, each line says when it starts, and the soonest comes first.
+    expect(labels.some((l) => l.startsWith('Plumbing · Underground'))).toBe(false)
+    expect(labels.find((l) => l.startsWith('Plumbing · Top out'))).toBe('Plumbing · Top outstarts Mon Sep 28')
+    expect(labels.findIndex((l) => l.startsWith('Plumbing · Top out'))).toBeLessThan(labels.findIndex((l) => l.startsWith('HVAC · Test and balance')))
+    expect(document.body.textContent).toContain('The schedule holds each line you tick until the customer signs. Tick none for a credit or a change on paper.')
+    fireEvent.change(screen.getByLabelText('Description of change'), { target: { value: 'Two added hose bibs' } })
+    fireEvent.change(screen.getByLabelText('What it costs us'), { target: { value: '900' } })
+    fireEvent.click(within(ticks).getByRole('checkbox', { name: /^Plumbing · Trim/ }))
+    fireEvent.click(within(ticks).getByRole('checkbox', { name: /^Plumbing · Top out/ }))
+    fireEvent.click(within(ticks).getByRole('checkbox', { name: /^HVAC · Test and balance/ }))
+    fireEvent.click(within(ticks).getByRole('checkbox', { name: /^HVAC · Test and balance/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save the draft' }))
+    expect(writes.onDraft).toHaveBeenCalledWith(expect.objectContaining({ description: 'Two added hose bibs', cost: 900, price: changeOrderPrice(project, 900), holds: ['fplumb-4', 'fplumb-3'] }))
+  })
+
+  it('says what a draft and a sent one hold, and the money team changes the ticks where the value sits (punch list #507)', () => {
+    const { state, project } = heldProject({ draft: ['fplumb-4'], sent: ['fhvac-4', 'fplumb-3'] })
+    const writes = WRITES()
+    const onClose = vi.fn()
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={writes} onClose={onClose} />)
+    expect(lineOf('co-1')?.textContent).toMatch(/^Holds Plumbing · Trim, starts \w{3} \w{3} \d+\.$/)
+    expect(lineOf('co-2')?.textContent).toBe('Holds Plumbing · Top out, HVAC · Test and balance, starts Mon Sep 28.')
+    // The held lines are the value: a press, never a Change link.
+    const press = screen.getByRole('button', { name: 'Plumbing · Trim, the work change order 1 holds, press to change' })
+    expect(press.getAttribute('data-value')).toBe('changeable')
+    fireEvent.click(press)
+    const field = document.querySelector('[data-change-order-holds-field="co-1"]') as HTMLElement
+    const ticks = within(field).getByRole('group', { name: 'The work change order 1 holds until the customer signs' })
+    expect((within(ticks).getByRole('checkbox', { name: /^Plumbing · Trim/ }) as HTMLInputElement).checked).toBe(true)
+    // The press names what it will hold, with its count.
+    expect(within(field).getByRole('button', { name: 'Hold 1 line' })).toBeTruthy()
+    fireEvent.click(within(ticks).getByRole('checkbox', { name: /^HVAC · Test and balance/ }))
+    fireEvent.click(within(field).getByRole('button', { name: 'Hold 2 lines' }))
+    expect(writes.onSetHolds).toHaveBeenCalledWith('co-1', ['fplumb-4', 'fhvac-4'])
+    expect(document.querySelector('[data-change-order-holds-field]')).toBeNull()
+    // Every tick off holds no work, and the press says so.
+    fireEvent.click(screen.getByRole('button', { name: 'Plumbing · Top out, HVAC · Test and balance, the work change order 2 holds, press to change' }))
+    const second = document.querySelector('[data-change-order-holds-field="co-2"]') as HTMLElement
+    fireEvent.click(within(second).getByRole('checkbox', { name: /^Plumbing · Top out/ }))
+    fireEvent.click(within(second).getByRole('checkbox', { name: /^HVAC · Test and balance/ }))
+    fireEvent.click(within(second).getByRole('button', { name: 'Hold no work' }))
+    expect(writes.onSetHolds).toHaveBeenLastCalledWith('co-2', [])
+    cleanup()
+  })
+
+  it('keeps nothing when the ticks did not change or Cancel is pressed, and Escape closes the ticks, not the window (punch list #507)', () => {
+    const { state, project } = heldProject({ draft: ['fplumb-4'] })
+    const writes = WRITES()
+    const onClose = vi.fn()
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={writes} onClose={onClose} />)
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Plumbing · Trim, the work change order 1 holds, press to change' }))
+    const field = () => document.querySelector('[data-change-order-holds-field="co-1"]') as HTMLElement | null
+    open()
+    fireEvent.click(within(field()!).getByRole('button', { name: 'Hold 1 line' }))
+    expect(field()).toBeNull()
+    open()
+    fireEvent.click(within(field()!).getByRole('checkbox', { name: /^HVAC · Test and balance/ }))
+    fireEvent.click(within(field()!).getByRole('button', { name: 'Cancel' }))
+    expect(field()).toBeNull()
+    open()
+    fireEvent.keyDown(within(field()!).getByRole('checkbox', { name: /^Plumbing · Trim/ }), { key: 'Escape' })
+    expect(field()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(writes.onSetHolds).not.toHaveBeenCalled()
+    // Finding 1090: the ticks take the focus as they open, so Escape pressed right after the press that opened them is
+    // heard inside the field. It closes the ticks and leaves the window.
+    open()
+    const focused = document.activeElement as HTMLElement
+    expect(field()!.contains(focused)).toBe(true)
+    expect(focused).toBe(within(field()!).getAllByRole('checkbox')[0])
+    fireEvent.keyDown(focused, { key: 'Escape' })
+    expect(field()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(writes.onSetHolds).not.toHaveBeenCalled()
+    // And the focus goes back onto the underlined line when the ticks close, by Escape or by Cancel, not to the page.
+    const underlined = () => screen.getByRole('button', { name: 'Plumbing · Trim, the work change order 1 holds, press to change' })
+    expect(document.activeElement).toBe(underlined())
+    open()
+    fireEvent.click(within(field()!).getByRole('button', { name: 'Cancel' }))
+    expect(field()).toBeNull()
+    expect(document.activeElement).toBe(underlined())
+    // A draft that holds nothing says so, and the same press ticks its first line.
+    expect(lineOf('co-2')?.textContent).toBe('Holds no work.')
+    expect(screen.getByRole('button', { name: 'no work, the work change order 2 holds, press to change' })).toBeTruthy()
+    cleanup()
+  })
+
+  it('reads what a signed one held with no press, and gives nobody a press without the money team’s write (punch list #507)', () => {
+    const { state, project } = heldProject({ draft: ['fplumb-4'], signed: ['fplumb-3'] })
+    const { onSetHolds: _onSetHolds, ...reader } = WRITES()
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={reader} onClose={() => undefined} />)
+    expect(lineOf('co-3')?.textContent).toBe('Held Plumbing · Top out until it was signed.')
+    expect(lineOf('co-1')?.textContent).toMatch(/^Holds Plumbing · Trim, starts /)
+    expect(document.querySelector('[data-change-order-holds-line] button')).toBeNull()
+    cleanup()
+    // With the write, the signed one still has no press: its hold lifted when the customer signed.
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={WRITES()} onClose={() => undefined} />)
+    expect(lineOf('co-3')?.querySelector('button')).toBeNull()
+    expect(lineOf('co-1')?.querySelector('button')).not.toBeNull()
+    cleanup()
+  })
+
+  it('counts the days until a hold stops the crew, and offers Remind the customer and Let it start (punch list #507, PR 2)', () => {
+    // The draft holds Trim, which starts Mon Nov 30. The sent one holds Top out, under way since Mon Sep 28.
+    const { state, project } = heldProject({ draft: ['fplumb-4'], sent: ['fhvac-4', 'fplumb-3'] })
+    const writes = { ...WRITES(), onLetStart: vi.fn(), onRemind: vi.fn() }
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={writes} emailed={{ 'co-2': [{ to: 'Cibolo Creek Partners', on: '2026-09-28' }, { to: 'Cibolo Creek Partners', on: '2026-10-01' }] }} onClose={vi.fn()} />)
+    const count = (id: string) => document.querySelector<HTMLElement>(`[data-change-order-hold-count="${id}"]`)
+    expect(count('co-1')?.textContent).toBe('59 days until it stops the crew.')
+    expect(count('co-1')?.getAttribute('data-late')).toBe('false')
+    expect(count('co-2')?.textContent).toBe('It has stopped the crew for 4 days.')
+    expect(count('co-2')?.getAttribute('data-late')).toBe('true')
+    // A sent one alone can be reminded: a draft is our move.
+    const remind = screen.getAllByRole('button', { name: 'Remind the customer' })
+    expect(remind).toHaveLength(1)
+    fireEvent.click(remind[0]!)
+    expect(writes.onRemind).toHaveBeenCalledWith('co-2')
+    // The second email about it was a reminder, and the row says its day.
+    expect(document.querySelector('[data-change-order-reminded="co-2"]')?.textContent).toBe('Reminded on Oct 1.')
+    // Both hold work, so both can be let start. The page asks why.
+    const start = screen.getAllByRole('button', { name: 'Let it start' })
+    expect(start).toHaveLength(2)
+    fireEvent.click(start[0]!)
+    expect(writes.onLetStart).toHaveBeenCalledWith('co-1')
+    cleanup()
+  })
+
+  it('offers neither press without the page’s writes, and no count for one that holds no work (punch list #507, PR 2)', () => {
+    const { state, project } = heldProject({ draft: [], sent: ['fplumb-4'] })
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={WRITES()} onClose={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Remind the customer' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Let it start' })).toBeNull()
+    expect(document.querySelector('[data-change-order-hold-count="co-1"]')).toBeNull()
+    expect(document.querySelector('[data-change-order-hold-count="co-2"]')?.textContent).toBe('59 days until it stops the crew.')
+    expect(document.querySelector('[data-change-order-reminded]')).toBeNull()
+    cleanup()
+  })
+
+  it('names the lines by the scope alone until the page hands it the job’s schedule (punch list #507)', () => {
+    const { state, project } = heldProject({ sent: ['fhvac-4', 'fplumb-3'] })
+    const { schedule, ...bare } = project
+    render(<GcChangeOrdersWindow state={state} project={bare} today="2026-10-02" writes={WRITES()} onClose={() => undefined} />)
+    expect(lineOf('co-2')?.textContent).toBe('Holds HVAC · Test and balance, Plumbing · Top out.')
+    cleanup()
+    render(<GcChangeOrdersWindow state={state} project={bare} schedule={schedule} today="2026-10-02" writes={WRITES()} onClose={() => undefined} />)
+    expect(lineOf('co-2')?.textContent).toBe('Holds Plumbing · Top out, HVAC · Test and balance, starts Mon Sep 28.')
+    cleanup()
+  })
+
+  it('says the held work did not load, and then shows no held line and no press (punch list #507)', () => {
+    const { state, project } = heldProject({ draft: ['fplumb-4'] })
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={WRITES()} holdsProblem="The work the change orders hold did not load." onClose={() => undefined} />)
+    expect(document.querySelector('[data-change-order-holds-problem]')?.textContent).toBe(
+      'The work the change orders hold did not load. The change orders below are whole. None shows the work it holds until this reads again.',
+    )
+    expect(document.querySelector('[data-change-order-holds-line]')).toBeNull()
+    // The rows are whole: a draft still sends.
+    expect(screen.getByRole('button', { name: 'Send for signature' })).toBeTruthy()
+    cleanup()
   })
 
   it('a job with no change orders says so and offers New change order, which opens the form (punch list #184)', () => {

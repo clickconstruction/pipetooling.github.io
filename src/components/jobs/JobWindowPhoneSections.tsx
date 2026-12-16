@@ -1,3 +1,4 @@
+import { CallButton } from '../messages/CallButton'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useToastContext } from '../../contexts/ToastContext'
 import { usePromptDialog } from '../../contexts/ConfirmDialogContext'
@@ -141,10 +142,7 @@ export function JobWindowWho({
       <div style={{ display: 'flex', gap: 6 }}>
         {phone ? (
           <>
-            <button type="button" onClick={() => openInExternalBrowser(`tel:${phone}`)} aria-label={`Call ${phone}`} style={wide}>
-              📞 <span style={value}>{phone}</span>
-              <span style={verb}>CALL</span>
-            </button>
+            <CallButton site="job-window" number={phone} verb={phone} ariaLabel={'Call ' + phone} style={{ ...wide, width: '100%' }} />
             {onText ? (
               <button type="button" onClick={onText} aria-label="Text the customer" title="Text the customer from the office" style={square}>
                 💬

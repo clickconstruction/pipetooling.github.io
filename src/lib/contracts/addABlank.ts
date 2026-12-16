@@ -13,11 +13,28 @@
 import { BLANK_WORDS, PLAIN_BLANKS, blanksIn, otherBraces, plainBlank, type PlainBlank } from './plainPaperBlanks'
 
 /**
- * The blanks nothing fills yet. The functions give neither a value, so a paper that holds one is never ready to
+ * The mark the **Add a blank** block carries while its list is open (finding 730). Escape then shuts the list alone,
+ * so a window round the form that hears Escape itself leaves the key when it finds this mark.
+ */
+export const ADD_A_BLANK_OPEN_MARK = 'data-add-a-blank-open'
+
+/**
+ * How the list is brought into view when it opens (finding 754): by the least scroll that shows it, and none when it
+ * already shows. A list taller than the screen comes up with its first line at the top.
+ */
+export const ADD_A_BLANK_IN_VIEW: ScrollIntoViewOptions = { block: 'nearest', inline: 'nearest' }
+
+/** True while an **Add a blank** list is open on the page. */
+export function addABlankListIsOpen(doc: Pick<Document, 'querySelector'>): boolean {
+  return doc.querySelector(`[${ADD_A_BLANK_OPEN_MARK}]`) != null
+}
+
+/**
+ * The blanks nothing fills yet. The functions give it no value, so a paper that holds one is never ready to
  * sign: the list does not offer it, and the form says so of one typed by hand. A key leaves this list in the PR that
  * gives it a source.
  */
-export const BLANKS_WITH_NO_SOURCE: ReadonlyArray<string> = ['company_name', 'base_signed_on']
+export const BLANKS_WITH_NO_SOURCE: ReadonlyArray<string> = ['base_signed_on']
 
 /** The blanks the list offers, in the kernel's order: every blank that has a source. */
 export function blanksOffered(): PlainBlank[] {
@@ -36,15 +53,11 @@ export const ADD_A_BLANK_WORDS = {
   list: 'Blanks to add',
   /** Over the list. */
   lead: 'Pick what the paper should say here. Each signer reads their own value.',
-  /** Over the blanks a paper holds, under the box. */
-  held: BLANK_WORDS.heading,
   /** Of a blank typed by hand that nothing fills. */
   noSource: (labels: ReadonlyArray<string>): string =>
     labels.length === 1
       ? `Nothing fills ${labels[0]} yet. A paper that holds it cannot be signed.`
       : `Nothing fills ${labels.join(', ')} yet. A paper that holds them cannot be signed.`,
-  /** Under the signer's view, once the paper holds a blank. */
-  readNote: 'A pill is a blank. The signer reads its value in its place.',
 } as const
 
 /** What a row of the list says under the blank's name. The site's address has two conditions the kernel's line leaves out. */

@@ -2,7 +2,7 @@
 title: send lien notices from the Lien desk
 category: Billing & Money
 roles: dev, master_technician, assistant, controller
-keywords: lien desk, to do, by date, by paper, by job, paid in kind, in kind, rent credit, missing from the desk, off the desk, monthly notices, lien affidavits, retainage notices, timeline, do now, deadlines, all filings, lien notice, he is here, standing over me, typing it in, the attorney’s letter, paid out, owner called, piles, grid, 53.056, 53.057, retainage, contract ended, payment bond, work month, GC, subcontractor, approve, standing rule, on his word, owner of record, deadline, notice due, sent by hand, retainage release, pay application figure, void a notice, mailing recorded by mistake
+keywords: review issue, case history, lien desk, to do, by date, by paper, by job, paid in kind, in kind, rent credit, missing from the desk, off the desk, monthly notices, lien affidavits, retainage notices, timeline, do now, deadlines, all filings, lien notice, he is here, standing over me, typing it in, the attorney’s letter, paid out, owner called, piles, grid, 53.056, 53.057, retainage, contract ended, payment bond, work month, GC, subcontractor, approve, standing rule, on his word, owner of record, deadline, notice due, sent by hand, retainage release, pay application figure, void a notice, mailing recorded by mistake
 where: /lien-desk
 ---
 Texas counts lien deadlines from the month the work was done, not from the bill. The Lien desk keeps every notice in one queue, so no deadline passes quietly.
@@ -11,29 +11,34 @@ On a job with a GC, every unpaid month needs its own § 53.056 notice. It is due
 
 ## Start on To do
 
+
+A signed unconditional final waiver stops a new notice. Check the waiver and payment records with the office before mailing. A hold for review also stops the paper. Keep past mail receipts on file. Check each tracking number against its envelope when two recipients show the same number.
+
 Open the Lien desk from the orange gavel on the Pipeline's stage bar. The ☰ **Section tools** menu and the {{button:outline|⋯}} menu list **Lien desk** too. So does the **Collections** header. The Dashboard's lien cards open it on their own list. The desk opens on **To do**, its first view. The desk is a page of its own. The address names the tab and the notice you are on. You can paste it to a teammate. Hold ⌘ or Ctrl when you press the gavel to open the desk in a new tab. Press {{button:outline|← Pipeline}} at the top left to go back. The browser's Back button goes back too. On a phone the Notices list fills the screen. Press a notice to open it on its own screen. Press {{button:outline|← Notices}} to go back to the list. To do is one list of every lien paper that needs someone to act. The {{button:outline|?}} at the end of the title line opens a card that says what each part of the desk holds. The card ends with a link to this guide.
 
-- **Needs you now** holds what is late or due within seven days. On a computer it reads as one group for each bin of the Board. **Later** holds the rest under one line. On a phone the rows are grouped by day. [The list follows the Board](/help/read-the-board-on-the-lien-desk#the-list-follows-the-board) says more.
-- Each row has a tag. It reads {{chip:blue|Notice}}, {{chip:red|Affidavit}} or {{chip:yellow|Retainage}}.
-- Each row has one button. It names the next move, like {{button:blue|Find the owner}}, {{button:blue|Open the notice}} or {{button:blue|Print and mail}}.
+- **Start here** leads the list in a blue ring. It holds the rows you can move that are due today or past their last day. Those rows are not shown again below it.
+- The list reads by what you do. The first sections are **Print and mail**, **Record what was mailed** and **Send for approval**. Then come **Answer what the app found**, **Close out what passed** and **Follow up and release**. **Waiting on someone else** is last. Each section says in one line what it holds. Each row names its paper on a chip and says the stage it stands in, like *Window closed · no notice*. A phone reads the same sections. [The list by what you do](/help/read-the-board-on-the-lien-desk#the-list-by-what-you-do) says more.
+- Each row has a tag that names its paper. It reads {{chip:blue|Monthly notice}}, {{chip:red|Lien affidavit}} or {{chip:yellow|Retainage notice}}.
+- Each row has one button. It names the next move, like {{button:blue|Find the owner}}, {{button:blue|Send to Sam}} or {{button:blue|Print and mail}}. A paper to send for approval names the leader it goes to. A stack of printed notices says how many numbers it wants, like {{button:blue|Enter 6 mail numbers}}. A month whose window closed reads {{button:blue|Record it closed}}. When the job's lien day has passed too it reads {{button:blue|Choose how to close it}}. A returned envelope reads {{button:blue|See what came back}}.
 - A job can carry a recorded notice and still owe one. That happens when the notice on record names earlier months than the last month worked. The row then says which month has no notice and which months the record names. Two more presses sit beside **Open the notice**. **The paper named September 2026 too** adds that month to the record. It asks first whether the paper as mailed named it. **Change the last day of work…** opens the Lien window with the last day ready to change.
 - The button opens the tab that does that work, on that job. Nothing is sent from the list itself.
 - An approved notice reads {{button:blue|Print and mail}}. It opens the run on that notice alone.
 - A GC with two or more notices ready is one row. Its button counts them, like {{button:blue|Print and mail 3}}. It opens the run on that GC's notices alone.
-- Two or more printed notices are one row too, tagged {{chip:yellow|Run}}. It says when they printed and asks whether they were mailed. {{button:blue|Enter mail numbers}} opens the run to type the tracking numbers. {{button:outline|Take back…}} opens the run on its take back question. Press **The N jobs** to see which jobs are in it. The find box opens that list.
+- Two or more printed notices are one row too. Its chip reads {{chip:blue|Monthly notice}}, as a row of one notice does. It says when they printed and asks whether they were mailed. {{button:blue|Enter mail numbers}} opens the run to type the tracking numbers. **Take back…** under the row's words opens the run on its take back question. Press **The N jobs** to see which jobs are in it. The find box opens that list.
 - Approving is the one step only the leader can take. The leader sees those rows first, under **Only you can approve**, each with {{button:blue|Approve}}. The office sees them under a heading like **Waiting on Malachi to approve**, above the rows on track. Each says when it was sent and how long it has waited, and shows {{button:outline|Open}}. One press on that heading reminds the leader. They are not in the office's To do count. A master's own jobs are the ones he is master of. Another master's notices wait on that master by name, for a dev too.
 - Signing is the other step only the leader can take. An approved notice with no signature sits first, under **Only you can sign**, with {{button:blue|Sign}}. It opens the notice, where {{button:green|Sign ▸}} waits. The office's row says it waits on the leader by name. So does a dev's row on another master's job. The Dashboard's Needs you carries the same count for the leader.
 - The job's number and name underline when you point at them. The number is a zoom to the right place for the paper's stage. It is the same press as its chip on the Board. The name opens the job itself, over the desk. Close the job and the desk reads its rows again. The number is a zoom on **By date** and on the notice and affidavit lists too. On **By job** it opens the job itself.
 - The Board sits above the rows. It is the month as one picture, with four tiles and two columns of bins. Every job is a chip in the bin of its stage. Press a bin's name to see only its rows. A line on the Board lets the office remind the leader of approved notices not yet signed. Read [read the Board on the Lien desk](/help/read-the-board-on-the-lien-desk).
-- The courtesy and the attorney’s letter rows sit under their own heading, **Reminders**. They are not in Needs you now. Their dots read 1/4 or 2/4 on the reminder's own ladder.
-- On a phone the rows are grouped by the day they are due, soonest first. Each heading says the day, how long is left and the money its jobs still owe. A heading reads red inside three days and amber inside a week. The groups that say whose move it is keep their names, like **Only you can approve** and **Reminders**.
-- A phone row has two parts. The words are at the left and one button is at the right. The button is the same size on every row. The words give the job, then where the paper stands. Their last line has the paper's chip, four dots and what the job still owes. A row with no button for you says whose step it is beside the dots, like *Approve · leader*.
-- Some rows have a second way out, like **Not lienable…** or **Take back…**. On a phone it is a blue line under the words. Tap it as you would a button.
+- The courtesy and the attorney’s letter rows sit under their own heading. It reads **Follow up and release**. Their chip reads {{chip:purple|Reminder on a notice}}, so a reminder never reads as a notice still to send. On a computer **Steps** after their sentence opens the reminder's own ladder.
+- A phone reads the same sections in the same order. Each heading says its section, how many rows it holds, its first day and the money its jobs still owe. One line under the heading says what the section holds. Each row says its own day.
+- A phone row has two parts. The words are at the left and one button is at the right. The button is the same size on every row. The words give the job, then where the paper stands. Their last line has the paper's chip and what the job still owes. A row with no button for you says whose step it is beside the chip, like *Approve · leader*. A row that says a sentence leaves those words off, because the sentence says them.
+- Some rows have a second way out, like **Not lienable…** or **Take back…**. It is a blue line under the row's words, never a second button. Press it as you would a button.
+- Every press on the list is one size, a row's and a group's alike. Longer words wrap inside it.
 - Three long buttons have shorter names on a phone. **Answer the homestead question** reads **Answer it**. **Open the property record** reads **Open the record**. **Fix the property record** reads **Fix the record**. The line above the button says which question or which record.
-- Rows with no day set are one group at the end of a phone's list.
-- Tap a phone row to open that job as its own screen. A tap on the job's name or on the dots does the same. [The desk on a phone](#the-desk-on-a-phone) says what the screen holds.
-- The Notice or Affidavit chip on a row is a door too. It rings when you point at it. A red count on it says how many details the paper still needs. Press it to see the paper as it would print today. Each missing detail is marked in red on the page with a number. A list beside the page names each one and gives the button that fills it. {{button:blue|Fix the property}} opens the property record in a window above the paper. The lookup fills the county, the legal description and the owner when it can. {{button:blue|Pick the GC}} sets the job's original contractor the same way. Press {{button:blue|Done}} and the paper fills in behind it. Each filled detail turns green in the list and shows what it reads now. The arrow keys walk the rows. Esc closes the paper.
-- On a computer a row under **Later** starts its second line with its bin's name, like **Ready to file**. Point at the name to read where that paper stands. The card lists what is done, what is being done now and what is left. A row with no bin keeps four dots and a count like 2/4, and the dots open the same card. On a phone every row wears the dots. Tap them to open the job's screen.
+- Tap a phone row to open that job as its own screen. A tap on the job's name does the same. [The desk on a phone](#the-desk-on-a-phone) says what the screen holds.
+- The chip on a row names its paper in plain words. It reads *Monthly notice*, *Lien affidavit*, *Retainage notice*, *Release of a lien*, *Lien in place* or *Reminder on a notice*. A chip that reads *Retainage* alone means the job shows retainage nobody recorded, so no notice exists yet.
+- A notice's chip and an affidavit's chip are doors too. Such a chip rings when you point at it. A red count on it says how many details the paper still needs. Press it to see the paper as it would print today. Each missing detail is marked in red on the page with a number. A list beside the page names each one and gives the button that fills it. {{button:blue|Fix the property}} opens the property record in a window above the paper. The lookup fills the county, the legal description and the owner when it can. {{button:blue|Pick the GC}} sets the job's original contractor the same way. Press {{button:blue|Done}} and the paper fills in behind it. Each filled detail turns green in the list and shows what it reads now. The arrow keys walk the rows. Esc closes the paper.
+- On a computer a row's second line says why the paper is here and what happens next. Point at **Steps** after the sentence to read where that paper stands. The card lists what is done, what is being done now and what is left. The card holds no press, so use the press on the row. A row has no dots. A phone row says its sentence and has no dots either. Tap the row to open the job's screen.
 
 When nothing needs anyone, the tab says so and points you at the **By date** tab.
 
@@ -133,9 +138,11 @@ A find box sits at the top of every list. It is a plain line with a ⌕ at its l
 
 The **Monthly notices** tab lists each job with a GC and an unpaid month whose window closes within 30 days. A notice someone already started stays on the list, whatever its day. The list is in piles, each under its own title with a count. The titles stay on screen as you scroll. The ones you passed stack at the top and the ones ahead wait at the bottom. Press a title to go to that pile. On a phone one title stays at the top, the title of the pile you are reading. The other titles scroll with their rows. The *Approved · to print* title carries the {{button:blue|Print and mail N}} button. A door from the Dashboard or from **To do** can open the list on one pile. The pile's title then offers **every pile**. Press it to see all the piles again. When you clear that pile, the list widens by itself. A pile that opens empty says what is no longer there and offers **Show every pile ›**. The **Lien affidavits** and **Retainage notices** lists stack their titles the same way. Their pile chips still narrow the list to one pile. That pile's title then offers **every pile**.
 
-- {{chip:yellow|Needs the owner}} means no owner of record with a mailing address is on file. The notice goes to the owner, so this comes first. The pane looks the property up on the county appraisal roll as it opens. It shows the answer under gate 1, laid out the way the envelope will read. A note below flags anything unusual, like a landlord or a public owner. {{button:blue|Use this owner}} saves it on the property record, and the row moves to To send for Master approval. {{button:outline|Find the owner ›}} opens Edit Job. Edit Job's Property record has the paste box. Use it when the roll cannot place the address.
+- {{chip:yellow|Needs the owner}} means the owner is missing or needs review. The notice goes to the owner, so this comes first. The pane looks the property up on the county appraisal roll as it opens. It shows the answer under gate 1, laid out the way the envelope will read. A note below flags anything unusual, like a landlord or a public owner. {{button:blue|Use this owner}} saves the facts for review. {{button:outline|Find the owner ›}} opens Edit Job. Edit Job's Property record has the paste box. Use it when the roll cannot place the address.
 - **A public owner is never drafted.** A city, a county, a school district or the State cannot carry a lien. The remedy is a claim on the GC's payment bond. So the pane asks *Is this public property?* and its send buttons stay off. {{button:blue|Yes, public property…}} takes the property off the lien path. {{button:outline|No, it is private}} keeps it on, and the papers can go out. [A public property](/help/file-a-lien-and-never-miss-its-deadlines#a-public-property) has the steps. Saving that owner is still right, because it is how the desk knows.
-- **An owner from the roll may be unconfirmed.** Settings, Jobs, bills and liens has a switch to save owners from the appraisal roll automatically. When it is on, the app fills empty owners overnight. The pane marks each one unconfirmed, with a link to the county and {{button:blue|Confirm}}. You can draft and send for approval on it. Recording the run refuses while any notice in it has an unconfirmed owner. Open the county link, check the name and press Confirm.
+- **Add the parcel ID** opens the property at the missing ID. Check the county appraisal district record against the site, deed and permit. Enter the property ID, keeping any leading zeros, or paste the matching CAD page. Save with **Done**. A filled checklist still needs a separate owner review.
+- **Review required** stops a notice even after it prints. Open gate 1 and press {{button:blue|Confirm}}. Compare the job address and property address with the current county record. Check the parcel number, legal description, owner and mailing address. Check any owner entered on the job itself. Press {{button:blue|Confirm owner and parcel}} only when they match. Repeat this on each affected job.
+- Set aside any old paper you have yet to mail. Take it back in the run. Sign again and print a fresh copy. If it already went, use **Already mailed? Record it…** and enter the actual day.
 - {{chip:gray|To send for Master approval}} is ready for the office. The paper is drawn from the job and the record the moment you open it. Nothing is saved until you change something or send it on. Tick a month or type a value, and the desk saves the draft a moment later. *Saved* shows beside the state line. A save that fails says why in a toast.
 - {{chip:blue|Awaiting Master approval}} is with the master. When he is beside you, {{button:blue|Leader here, Approve ▸}} on the footer ends the wait. On his phone the notice is one screen. It shows the money owed, the mail-by day and the four steps by name. {{button:green|Approve ▸}} sends it. {{button:outline|Not yet}} offers the hold reasons. **Details** unfolds the rest.
 - {{chip:green|Approved · to print}} is approved. It goes out with the run, or alone through **Just this one** on its footer.
@@ -150,6 +157,8 @@ The **Monthly notices** tab lists each job with a GC and an unpaid month whose w
 Pick a job, and the box under its name is its timeline. It lists every step the Texas Property Code sets for a lien, in order. Each step has its date and how it stands. Every date and every count of days is in bold, apart from the words around it. The app works each one out from the last day of work, so none of them is a press. A dashed today line splits what is behind from what is ahead.
 
 Above the steps, a tinted band names the next step in bold. A mark at its left says how it stands. A red ✗ is a blocker. An amber ! is a step that is close. A green ✓ is good news. When the move is ours, the band ends in a press that does it. {{button:outline|Find the owner ›}} opens the property record at the owner. {{button:outline|Send for approval ›}} sends the paper to the leader. {{button:outline|File it ›}} opens the affidavit tab. Hold the pointer over the press to read what the step waits on. When the move is not ours, the band ends in a quiet tag instead. It reads *Waiting on the owner*, *Waiting on counsel*, or the leader's name while the paper waits on his okay.
+
+For an affidavit the band reads *Draft the affidavit* while nothing is drafted. Once a draft is saved it reads *Send the affidavit for approval*. The job's History tab says the same words above its lien path.
 
 Press a stop's title to see what that stop sends. A window opens with the paper on the left and the stop's facts on the right. Press Next stop or Previous stop to walk the stops of the same job. A stop that sends nothing of ours shows what happens there instead. The window ends with a row of dots, one per stop, with this stop ringed. Press the dots to open the path above the footer. When the stop cannot go, the footer turns amber and says what to do first.
 
@@ -180,6 +189,8 @@ Under each step still to come, a small word says whose move it is. {{chip:blue|o
 :::example 273, Dunmere Linmoor, a residential job read on Sep 23
 The last work was in August. July's notice window closed on Sep 15, and nobody noted it yet. August's notice has been open since Sep 1, and it is due Oct 15. It waits for the leader's approval. The affidavit is due Nov 16. Next on the path says to approve the August notice within 22 days.
 :::
+
+A month that is still running has no notice to draft yet. The job's Lien window then says *Nothing due yet* and names the day the notice opens. The desk lists the job from that day.
 
 ## The By job tab
 
@@ -226,7 +237,7 @@ Some notices are printed here and mailed by hand. One paper may even cover sever
 
 Type when it went out, how and to whom. The day you type is the day the notice went out. Attorney’s letter, the courtesy notice and the day count all run from that day.
 
-Each envelope has its own mail number. Certified mail or a courier to both recipients shows two **Tracking** boxes. One box is for the owner of record. The other is for the original contractor. Type the number from each envelope's label in its own box. The app checks a certified number as you type, because it has 20 or 22 digits. A line warns you when both boxes hold the same number. Leave a box empty when you do not have that number yet. The record then says the tracking is owed, and you add the number later. Mail, email and hand delivery keep one **Tracking** box.
+Each envelope has its own mail number. Certified mail or a courier to both recipients shows two **Tracking** boxes. One box is for the owner of record. The other is for the original contractor. Type the number from each envelope's label in its own box. The app checks a certified number as you type, because it has 20 or 22 digits. If the two envelopes have the same number, check the labels and correct the duplicate before recording them. Spaces and dashes do not distinguish numbers. A combined mailing to one recipient keeps one number for all the jobs inside. Check old duplicate entries against the receipts. A delivery attempt, an unclaimed letter or a delivery back to the sender needs follow-up. Leave a box empty when you do not have that number yet. The record then says the tracking is owed, and you add the number later. Mail, email and hand delivery keep one **Tracking** box.
 
 Type the claim and the months as they were printed, and the link to the saved copy. Then tick the other unpaid jobs at the property it covered. On a phone this step opens as its own page over the desk, and **Back** returns to the notice.
 
@@ -295,6 +306,12 @@ Where this notice is · Draft the Jul + Aug notice — 9 days
 The four gates · ✓ Ready to go out · All 4 clear
 Supply houses · 1 house owed · $6,258
 :::
+
+Check both names and mailing addresses before you ask for approval.
+A developer can change an address for just one draft.
+That change leaves the property record alone.
+Check the courtesy email again when the name changes.
+Reload the draft if someone else changed an address while you had it open.
 
 The pane shows what goes in the envelope, page by page.
 
@@ -521,6 +538,8 @@ The link reads **held** when nothing can print yet, like a notice nobody has sig
 
 ## Affidavits
 
+The owner’s answers appear on separate lines. Read **Owes the GC**, **The 10%** and **Their contract** together. The last line shows whether the contract is still open or when it was completed.
+
 The notice keeps a month's lien right alive. The **affidavit** is the lien itself. Its deadline is one date per job, the 15th of the fourth month after the last month worked. On a residential property it is the third month. The **Lien affidavits** tab lists every unpaid job whose deadline is within 30 days. An affidavit someone already drafted stays listed, whatever its day. When none is that close, **By date ›** shows the later ones.
 
 - {{chip:yellow|Needs the property facts}} is the affidavit's gate. The gate needs the owner of record, the county and the legal description on the property record. A public owner, such as a city or a school district, holds the affidavit until someone answers the property's question. A job with a GC also needs a recorded § 53.056 notice. An affidavit that lacks only that notice sits under {{chip:yellow|Waiting on its notice}}. Its row says where the notice stands, like *Notice approved · not mailed yet*. The notice's gate row says the same and opens Monthly notices on the job. A job with a GC needs the GC's address too, because the affidavit gives that address. Press **Add the address ›** on that line to open the GC's customer record. A homestead is for the attorney, because its lien needs a contract recorded before the work. A house also waits until someone answers the homestead question. Press **Answer it ›** on that line. The property record opens, and you pick **Yes** or **No** under *Is this the owner's homestead?* Each missing fact has its door. Every row is a press, checked or not. A checked row shows the fact it holds after its name and ends in **Change ›**. Press anywhere on the row and that record opens at the right line. The notice row ends in **See it ›** and opens Monthly notices on the job.
@@ -536,6 +555,8 @@ Each row of the list carries the same five gates as small marks, after its last 
 The Dashboard's card for a closing lien filing window opens the desk here. The whole affidavit path is in [file a lien and never miss its deadlines](/help/file-a-lien-and-never-miss-its-deadlines).
 
 ## Retainage
+
+On a monthly notice the office can press the amount held on the job under the claim. Enter the full amount held. Check the portion included in this notice before pressing **Keep**. A saved pay application controls its own amount.
 
 The monthly notice claims what is unpaid for a month's work. The **§ 53.057 retainage notice** claims the retainage the GC holds back and has not paid. There is one per job. It is due 30 days after our contract on the job is complete, terminated or abandoned. That is a short fuse, and the app cannot see the day on its own. Two facts start it, and a person types both. Type them in Edit Job or on the desk.
 
@@ -653,3 +674,18 @@ The offer lasts while Put a GC on notice stays open. It ends once the run is rec
 A storefront on a row means a supply house is still owed on that job. The card that explains it is in [see which supply houses are owed on a lien job](/help/see-which-supply-houses-are-owed-on-a-lien-job).
 
 The Texas rules behind these dates are in [read the Texas lien rules the app follows](/help/texas-lien-rules-the-app-follows).
+
+## Review an issue on one job
+
+Choose {{button:outline|Review issue}} under the job name in the Job window. On the Lien desk, look beside the job. On the Legal desk, look beside the account actions. For a group of jobs, choose one first. The same job opens the same office history in all three places.
+
+Choose {{button:outline|Case brief}} to check balances, filing dates, property records and gaps.
+Choose {{button:outline|Changes}} to compare with your previous brief.
+Use {{button:outline|Find evidence}} for excerpts, then open the original before relying on it.
+Company mail requires developer access.
+Add a reviewed source to an entry to keep the date and link with the job.
+Withdraw an outdated source with a new entry to preserve the original history.
+
+Choose **Note**, **Decision**, **Next step**, **Resolved** or **Reopened**. Write what happened, where the evidence is and who will follow up. Choose {{button:blue|Save entry}}. Add a new entry to correct an earlier one. **Refresh** checks for recent changes and **Show older entries** loads more history.
+
+Only the office can see this history. Saving an entry sends nothing and leaves filings, deadlines and the legal matter unchanged. Jobs with entries keep their history when combined and cannot be permanently deleted while they hold entries.

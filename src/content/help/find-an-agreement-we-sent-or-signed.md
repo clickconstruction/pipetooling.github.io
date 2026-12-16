@@ -7,6 +7,10 @@ where: /documents?tab=agreements
 ---
 The Agreements tab lists every agreement in one place. It holds job contracts, warranties, a GC's own paper, staff and sub agreements, partner agreements and sub work orders. It also holds a paper sent to a customer or a supply house.
 
+On a computer the presses stand beside the find box. **Send a paper** is in words, and the others are icons. See [the icons beside the find box](#the-icons-beside-the-find-box).
+
+On a phone the top of the tab is short. Press **Filters** for the kind, the state and the sort. Press **More** for **Contract library**, **Upload a document**, **Find by address…** and **Find by site…**. One line over the list says what the list shows. Press **Change** beside it to pick again.
+
 The newest is on top. A press opens the window each agreement already has. A paper that waits on a signature can be sent again from its own line. A new paper can be sent from here too.
 
 ## Open the list
@@ -15,6 +19,24 @@ The newest is on top. A press opens the window each agreement already has. A pap
 2. Press **Signatures**, then **Agreements**.
 
 The list sits under one band per month, each with its count.
+
+## The icons beside the find box
+
+On a computer five presses beside the find box are icons. Rest the pointer on an icon and its name shows under it. The **Tab** key shows the name too.
+
+- The small squares of a code are **Show a signing code**.
+- The book is **Contract library**.
+- The arrow pointing up is **Upload a document**.
+- The pin is **Find by site…**. The list then shows the papers for one site.
+- The house is **Find by address…**. The page then shows everything filed at one address.
+
+**Send a paper** keeps its words and stands first.
+
+The kinds are a row of chips under the find box. The states are the next row, with **Sort** at its end.
+
+In a narrow window the find box takes its own row. The presses stand in one row under it.
+
+On a phone these presses are words. They stand under **More**.
 
 ## Read a line
 
@@ -110,6 +132,8 @@ Use this when the person reads texts and not email. Use it also when the person 
 
 Nothing is emailed. The link works for 14 days.
 
+After the person signs, their link still opens. It reads **Thank you** and shows nothing of the paper.
+
 ## Show the same code again
 
 Use this when you closed the window and the person has not signed yet.
@@ -135,17 +159,23 @@ The **Signing link** window also draws the link as a code. A phone's camera read
 {{chip:blue|Opened 2:14 PM}} Lena Park opened the paper. It is not signed yet.
 
 {{chip:green|Signed by Lena Park}} Signed Nov 30 at 2:16 PM.
+
+{{chip:red|Not ready to sign}} Lena Park opened the link and cannot sign yet. The code name has no value. Set Code name under Secrecy on this site.
 :::
 
 The window reads the paper every few seconds while it is open. The list behind it reads again when they sign.
 
+**Not ready to sign** means a blank in the paper has no value. The person's phone shows nothing to sign until it has one. The line names the blank and says where to set it. Set it and the line clears by itself. The person then reloads the page on their phone.
+
 A press outside the window does not close it. Press **Close** when you are done.
 
-The window cannot be opened a second time on the same link. Press **Show the signing link** again for a new one. A person who already scanned the code keeps the paper open on their phone. That person must sign before you make a new link.
+To see the same code after you close the window, see [Show the same code again](#show-the-same-code-again).
+
+**Show the signing link** makes a new link. A person who already scanned the code keeps the paper open on their phone. That person must sign before you make a new link.
 
 ## Let the app remind them
 
-The app can remind a person who has not signed a staff or sub paper. The owner turns this on in Settings.
+The app can remind someone who has not signed. That covers a staff or sub paper, and a paper with an outside company. The owner turns this on in Settings.
 
 1. Open **Settings** and pick **People & teams**.
 2. Find **Paper reminders by email**.
@@ -170,7 +200,9 @@ The line then reads *Reminders off*. Press **Turn reminders on** to start them a
 
 **Show the signing link** also stops that paper's reminders. You have the link, so the chase is yours.
 
-An outside company's paper is never reminded by the app. A person who left the team is not reminded.
+An outside company is reminded the same way, up to 3 times. A trade company's own paper is not: its trade email is its chase. A person who left the team is not reminded.
+
+A paper whose email did not go is not reminded. Nobody was written to, and a reminder would end the link you handed over.
 
 ## Chase a job contract
 
@@ -296,6 +328,8 @@ Naming another site takes the tick off. Tick the box again for the new address.
 
 The site and the box are kept when **Send email** is pressed. If the email then fails, the window stays open and they stay as sent. The line reads *Kept with the paper when Send email was pressed.* Press **Send email** again to send the same paper.
 
+**Show a code to scan** keeps them too. The line then reads *Kept with the paper.*
+
 The box can be grey, with a reason under it. Then the signer's page cannot show an address yet. Leave the box as it is and send the paper, or try again later.
 
 Whether a paper may print the address is your attorney's call. Leave the box off until they say so.
@@ -343,7 +377,7 @@ A line may read *email did not go*, with the day the paper was made. The mail se
 
 A signed paper's name is a press. Press the name to open the signed record. The record shows who signed and the day, and it has **Open the PDF**.
 
-**Open the PDF** opens a new tab. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
+**Open the PDF** opens a new tab. The tab reads *Opening the PDF…* until the PDF is ready. That can take a few seconds. If your browser holds the tab back, the record says so. Press **Open the PDF here** beside it.
 
 The section is there only when the site has a paper. The list holds outside companies. The office and an estimator see the section.
 
@@ -359,7 +393,7 @@ The same tab has **Outside companies on this site**, for the office. Its press a
 
 The Agreements tab can show one site's papers alone.
 
-1. Press **Find by site…**, beside the find box.
+1. Press **Find by site…**, beside the find box. On a computer it is the pin icon.
 2. Type three letters or more of the address.
 3. Press the address.
 
@@ -369,11 +403,43 @@ An address can be in a development. The list then holds that development's paper
 
 The chips and the find box still work on that shorter list. Press **Clear the site** to see every paper again. **Every site**, in the window, does the same.
 
+A site with no paper says so. The list reads *No paper is on file for this site*, with **Clear the site** beside it.
+
 Two addresses answered **Same place** are one site here too.
+
+The site stays picked when the page is loaded again. It is dropped when you leave the tab.
 
 A paper that names a site always says so on its line. The line reads *for the site at* with the address. A paper sent from a development's page names the development. Its line reads *for the site* with the development's name. A signed paper's record says the same under who signed.
 
 An estimator can find by site as well.
+
+## Send someone a link to a site's papers
+
+A site's papers can be sent as a link. The link holds no address and no name.
+
+1. Pick the site, as above.
+2. Press **Copy a link**, beside **Clear the site**.
+3. Paste the link into a message.
+
+The line under the site then reads *Link copied.* The same site gives the same link every time.
+
+Some browsers will not copy. The line then shows the link in a box. Select the link there and copy it by hand.
+
+The link opens for a person who is signed in and has the Agreements tab. The tab opens with the site picked. Each person still reads only the papers their own login may read.
+
+A person who is not signed in lands on the sign-in page. The page reads *Sign in to open this link.* The link opens after they sign in.
+
+A person without the Agreements tab reads *This link is not for your login*. Nothing is opened. **Go to my day** takes them to their own page.
+
+A link that was cut short reads *This link names no site.* Ask whoever sent the link to copy it again.
+
+The link's id stays in the page's address while the site is picked. **Clear the site** takes the id off.
+
+A site can be under a secrecy paper. After the press the site's line carries {{chip:yellow|Secrecy on this site}}. The words under the line end with *Send nothing else about the site with it.* The link is safe to send. The words you type around the link may not be.
+
+A person who has not signed that site's paper reads *This link waits on a paper of yours*. Nothing of the site shows. **Open my paper** opens the paper to read and sign. The link opens once they have signed.
+
+A person in training can copy a link that someone already made. A site with no link yet gives a person in training a reason in red.
 
 ## Add someone to a list
 
@@ -442,6 +508,10 @@ The line then reads *never opened*. It moves under **Waiting on a signature**.
 
 Sometimes the mail service refuses the address. The line then reads *email did not go*, with the day the paper was made. Nobody was written to. Press **Send again** to try again, or **Show the signing link** to hand the link over yourself.
 
+Some papers are only shown as a code, or handed over as a link. Such a line reads *Made* with its day, not *Sent*. Nothing was emailed.
+
+Press **Send again** on that line to email it. The window says this is the first email. The link made before stops working.
+
 The company's own record says the same of that paper. So does **Papers for this site** on a job and on a development. Each reads *email did not go* until an email goes or the signer opens the link.
 
 :::example A paper that was never sent
@@ -454,7 +524,7 @@ Someone you typed in has no page of their own. This list is where their papers a
 
 ## Write or change a paper
 
-Press **Contract library**, beside **Send a paper**. The library opens over the list.
+Press **Contract library**, beside **Send a paper**. On a computer it is the book icon. The library opens over the list.
 
 The library is the same one People has under Contracts. Write a paper there, change one, or build a packet.
 
@@ -475,10 +545,17 @@ Press the name on a line.
 - A voided contract opens as a preview in its own window.
 - A signed staff, sub or partner agreement opens its signed record.
 - One that is still waiting opens People, on Contracts, at that paper. The person's papers are open and that paper's line is marked. Press **Resend** on the line to send it again.
+- A paper only shown as a code reads *link made* there, not *sent*. Its press reads **Send**, since no email has gone yet.
 - A trade company's paper that waits opens People, on Contracts, too. The paper is marked under the company's row. Press **Send for signature** there to send it again.
 - Maybe no one on your People list works at that company. The tab then says so. That paper is kept in GC mode.
 - A work order opens the work order window.
 - A GC project's paper opens the GC page.
+
+A signed record says how the paper was signed when it was signed on our own device. The record then reads *Signed in person, on our own device.* under the signer's name.
+
+Someone may have pressed a press such as **I saw Lena Park sign** under a signing code. The record then names that person, with the day and the time. It reads like *Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.*
+
+Someone may type one name on a signing code's page and sign with another. The record then shows both names. The typed name reads after **Typed on the signing code's page:**, beside **Signed as:**.
 
 Press the green job name to open the job.
 
@@ -498,6 +575,24 @@ A person who signs an agreement you emailed gets their signed copy by email. The
 The copy goes to the address the paper was sent to. A paper signed in person, with no address, emails nobody.
 
 An hours statement, a W-9 and a certificate are never emailed.
+
+## Email a signed copy again
+
+Someone who signed off a signing code may have given a mobile number and no email. They got no copy. You can send one from the paper's signed record.
+
+1. Press the name of the signed agreement.
+2. Press **Email the signed copy…** on its signed record.
+3. Read **Email it to**. It opens on the address the paper kept.
+4. To change it, press the address, type another and press **Keep**.
+5. Press **Email the copy**.
+
+The record then says where the copy went. **Copy last emailed** shows the time.
+
+**Mobile they gave** shows the number a person typed on the code's page. Call or text them to ask for an address. The app sends no text.
+
+The email is the one the signer gets at the signature, with the same PDF. Nothing on the paper changes.
+
+Only the office sees the press. An estimator does not.
 
 ## You are told when an outside company signs
 

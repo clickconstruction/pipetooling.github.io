@@ -33,6 +33,8 @@ import PeopleVehiclesTab from '../components/people/PeopleVehiclesTab'
 import PeopleHousingTab from '../components/people/PeopleHousingTab'
 import PeopleLicensesTab from '../components/people/PeopleLicensesTab'
 import PeopleOffsetsTab from '../components/people/PeopleOffsetsTab'
+import { PayrollViewSwitch } from '../components/people/PayrollViewSwitch'
+import { payrollViewFromParam, payrollViewParams, type PayrollView } from '../lib/people/payrollViewSwitch'
 import PeopleContractsTab from '../components/people/PeopleContractsTab'
 import PeopleSubsTab from '../components/people/PeopleSubsTab'
 import PeopleHrTab from '../components/people/PeopleHrTab'
@@ -54,7 +56,6 @@ import PayRunPaymentsView from '../components/people/PayRunPaymentsView'
 import { PeopleUsersTab } from '../components/people/PeopleUsersTab'
 import {
   KIND_LABELS,
-  KIND_TO_USER_ROLE,
   KINDS,
 } from '../components/people/peopleUsersTabShared'
 import { PeopleHoursTeams } from '../components/people/PeopleHoursTeams'
@@ -78,7 +79,6 @@ import {
   hoursTabSectionHeaderGap,
 } from '../components/people/peopleHoursTabShared'
 import { useSearchParams } from 'react-router-dom'
-import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { buildPayStubHtml, openPayStubWindow } from '../lib/peopleDocuments/buildPayStubHtml'
 import { PayStubViewModal } from '../components/pay/PayStubViewModal'
@@ -93,6 +93,8 @@ import {
   type PersonKind,
   type UsePeopleRosterDeps,
 } from '../hooks/usePeopleRoster'
+import { canBeIndividualContractor } from '../lib/people/individualContractor'
+import { IndividualContractorTick } from '../components/people/IndividualContractorTick'
 import { useUsersTabTags } from '../hooks/useUsersTabTags'
 import { usePayStubsData } from '../hooks/usePayStubsData'
 import { usePayrollPreviewPricing } from '../hooks/usePayrollPreviewPricing'
@@ -101,6 +103,7 @@ import { usePayrollCatchUp } from '../hooks/usePayrollCatchUp'
 import { useBulkGeneratePayStubs } from '../hooks/useBulkGeneratePayStubs'
 import type { PayReportRun } from '../lib/pay/bulkPayReports'
 import { BulkGeneratePayStubsConfirm } from '../components/pay/BulkGeneratePayStubsConfirm'
+import { InviteAsUserModal } from '../components/people/InviteAsUserModal'
 import { payrollForecastUnpaidRows } from '../lib/pay/payrollForecastRows'
 import { RecordPayStubPaymentModal } from '../components/pay/RecordPayStubPaymentModal'
 import { useRecordPayStubPayment } from '../hooks/useRecordPayStubPayment'
@@ -161,8 +164,10 @@ import {
 } from '../lib/peopleHoursPendingByCell'
 import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
 import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
+import { companyWeekRangeAt } from '../utils/companyWeek'
 import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
 import { PeopleHoursPendingCellPopover } from '../components/people/PeopleHoursPendingCellPopover'
+import { useSessionsBidDays } from '../hooks/useSessionsBidDay'
 import { PeopleHoursBulkApprovePendingModal } from '../components/people/PeopleHoursBulkApprovePendingModal'
 import { PeopleHoursApprovalsQueueModal } from '../components/people/PeopleHoursApprovalsQueueModal'
 import { PeopleHoursPhoneView, type HoursPhoneViewKey } from '../components/people/PeopleHoursPhoneView'
@@ -231,11 +236,10 @@ const PEOPLE_HOURS_CLOCK_REALTIME_MAX_USER_IDS = 150
 export default function People() {
   const [searchParams, setSearchParams] = useSearchParams()
   /** Payroll tab view (v2.2168, dev-only): **Pay run** (the per-report table, key "reports") or **Balances** (the per-person ledger, key "ledger" — v2.3317 renamed the labels only; the key and the ?view=ledger&person=<name> deep-link are unchanged). */
-  const [payrollView, setPayrollView] = useState<'reports' | 'ledger' | 'payments'>(() => {
-    const v = searchParams.get('view')
-    // v2.3577: a third view, Payments — one row per payment made; ?view=payments deep-links it.
-    return v === 'ledger' ? 'ledger' : v === 'payments' ? 'payments' : 'reports'
-  })
+  // v2.3577: a third view, Payments — one row per payment made; ?view=payments deep-links it.
+  const [payrollView, setPayrollView] = useState<PayrollView>(() => payrollViewFromParam(searchParams.get('view')))
+  /** The place beside the Payroll view's switch, where the open view draws its own header (punch list #470). */
+  const [payrollHeaderSlot, setPayrollHeaderSlot] = useState<HTMLDivElement | null>(null)
   const { user: authUser, role: authRole, readOnly: authReadOnly } = useAuth()
   const isDocVisible = useDocumentVisibility()
   const { showToast } = useToastContext()
@@ -267,6 +271,8 @@ export default function People() {
     setPhone,
     notes,
     setNotes,
+    individualContractor,
+    setIndividualContractor,
     saving,
     loadPeople,
     loadArchivedPeople,
@@ -296,7 +302,8 @@ export default function People() {
   const [error, setError] = useState<string | null>(null)
   const [archivingId, setArchivingId] = useState<string | null>(null)
   const [restoringId, setRestoringId] = useState<string | null>(null)
-  const [invitingId, setInvitingId] = useState<string | null>(null)
+  /** The invite window (v2.9262): the roster row a dev pressed Invite as user on. */
+  const [inviteFor, setInviteFor] = useState<Person | null>(null)
   /**
    * Add-to-roster follow-ons (v2.2762): attach a login and/or open the new person's desk. Since v2.6514 the add makes a
    * users row with no login, so the invite was a dead door (invite-user refuses a row that exists); v2.6789 attaches the
@@ -446,13 +453,9 @@ export default function People() {
   const [hoursDisplayOrder, setHoursDisplayOrder] = useState<Record<string, number>>({})
   const hoursTeams = usePeopleHoursTeams({ canAccessPay, setError, archived: archivedRoster, payConfig, getCostForPersonDate })
   const { loadTeams } = hoursTeams
-  const [hoursDateStart, setHoursDateStart] = useState(() => {
-    const d = new Date()
-    const day = d.getDay()
-    const start = new Date(d)
-    start.setDate(d.getDate() - day)
-    return localCalendarDayKey(start)
-  })
+  // The week the Hours tab opens on is the company's, as its day view is (finding 900): read once, so both ends agree.
+  const [hoursOpeningWeek] = useState(() => companyWeekRangeAt(Date.now()))
+  const [hoursDateStart, setHoursDateStart] = useState(hoursOpeningWeek.start)
   // Pay History tab state
   const {
     payStubs,
@@ -530,13 +533,7 @@ export default function People() {
   const [hoursFocusRequest, setHoursFocusRequest] = useState<{ workDate: string; personName: string } | null>(null)
   const [hoursFlashWorkDate, setHoursFlashWorkDate] = useState<string | null>(null)
   const [hoursFlashPersonName, setHoursFlashPersonName] = useState<string | null>(null)
-  const [hoursDateEnd, setHoursDateEnd] = useState(() => {
-    const d = new Date()
-    const day = d.getDay()
-    const start = new Date(d)
-    start.setDate(d.getDate() - day + 6)
-    return localCalendarDayKey(start)
-  })
+  const [hoursDateEnd, setHoursDateEnd] = useState(hoursOpeningWeek.end)
   /** Earliest Hours-tab date visible to this viewer, or null for no limit (non-assistants, or the unlimited setting). */
   const { floorYmd: hoursFloorYmd } = useAssistantHoursWindow(isAssistant)
   // Snap-back invariant: no code path may leave the range below the floor.
@@ -641,6 +638,11 @@ export default function People() {
     () => [...pendingApprovalClockSessions, ...approvedClockSessions],
     [pendingApprovalClockSessions, approvedClockSessions],
   )
+  // The bids of each day on People → Hours (punch list #488): one read for the Sessions list, the Pending window and
+  // the week grid's strips together, over the week's sessions of every status but rejected, since a person's whole
+  // day says which bid fell in which session.
+  const hoursBidDaySessions = useMemo(() => [...pendingClockSessions, ...approvedClockSessions], [pendingClockSessions, approvedClockSessions])
+  const { ofSession: hoursBidDayOf, ofDay: hoursBidDayStripOf } = useSessionsBidDays(hoursBidDaySessions, prefixMap)
   const alignHoursQueueCount = useMemo(
     () => buildAlignHoursQueue(alignHoursSessions).totalSessions,
     [alignHoursSessions],
@@ -687,7 +689,7 @@ export default function People() {
   )
   const [hoursDayAuditModal, setHoursDayAuditModal] = useState<{ personName: string; workDate: string } | null>(null)
 
-  // Offset form state — only the Record-payment "employee credit" entry point lives here.
+  // Offset form state — only the Record-payment "the extra as an advance" entry point lives here.
   // The Offsets tab UI (list, search, apply-to-stub, add/edit) is in PeopleOffsetsTab.
 
   // Drilldown modal awareness: while a drilldown modal is open we defer
@@ -1029,38 +1031,12 @@ export default function People() {
     return users.some((u) => u.email && u.email.toLowerCase() === e)
   }
 
-  async function inviteAsUser(p: Person) {
-    if (!p.email?.trim()) {
-      setError('Add an email in Edit to invite as user.')
-      return
-    }
-    if (isAlreadyUser(p.email)) {
-      setError('This email already has an account.')
-      return
-    }
-    setInvitingId(p.id)
+  /**
+   * After the invite window sent an invite for a roster row: read the roster again, and fold a duplicate the
+   * invite left (a roster row and an account under one address) into the account.
+   */
+  async function afterInvite(sentEmail: string) {
     setError(null)
-    const role = KIND_TO_USER_ROLE[p.kind as PersonKind]
-    const { data, error: eFn } = await supabase.functions.invoke('invite-user', {
-      body: { email: p.email.trim(), role, name: p.name || undefined, redirectTo: `${window.location.origin}/accept-invite` },
-    })
-    setInvitingId(null)
-    if (eFn) {
-      let msg = eFn.message
-      if (eFn instanceof FunctionsHttpError && eFn.context?.json) {
-        try {
-          const b = (await eFn.context.json()) as { error?: string } | null
-          if (b?.error) msg = b.error
-        } catch { /* ignore */ }
-      }
-      setError(msg)
-      return
-    }
-    const err = (data as { error?: string } | null)?.error
-    if (err) {
-      setError(err)
-      return
-    }
     await loadPeople()
     const { data: usersData } = await supabase
       .from('users')
@@ -1069,7 +1045,7 @@ export default function People() {
       .in('role', ['assistant', 'controller' as 'assistant', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent'])
     const usersAfterInvite = (usersData ?? []) as Array<{ id: string; email: string | null; name: string }>
     const dups = findPersonUserDuplicates(people, usersAfterInvite, payConfig)
-    const invitedDup = dups.find((d) => d.email.toLowerCase() === p.email?.trim().toLowerCase())
+    const invitedDup = dups.find((d) => d.email.toLowerCase() === sentEmail.trim().toLowerCase())
     if (invitedDup) {
       const userId = usersAfterInvite.find((u) => u.email?.toLowerCase() === invitedDup.email?.toLowerCase())?.id
       try {
@@ -1086,12 +1062,6 @@ export default function People() {
         setError(formatErrorMessage(mergeErr, 'Merge failed'))
       }
     }
-  }
-
-  /** The ⋯ menu's Invite as user on a roster record with no users row: the app's one confirm window, then invite-user. */
-  async function confirmInvite(p: Person) {
-    const ok = await confirmDialog({ message: `Send ${p.name} an invite at ${p.email ?? 'their email'}? They get an email to set their own password.`, confirmLabel: 'Send the invite' })
-    if (ok) await inviteAsUser(p)
   }
 
   /**
@@ -1407,16 +1377,16 @@ export default function People() {
     }
   }, [activeTab, isDev])
 
-  /** Contracts groups archived people at the bottom (v2.1409) and Offsets folds them into an Archived users section (v2.1669) — both need the archived-name set, which otherwise only loads for pay/hours/review surfaces. */
+  /** Contracts groups archived people at the bottom (v2.1409), Offsets folds them into an Archived users section (v2.1669) and so does Payroll → Balances (punch list #470) — all three need the archived-name set, which otherwise only loads for pay/hours/review surfaces. */
   useEffect(() => {
-    if ((activeTab === 'contracts' && canAccessContracts) || activeTab === 'offsets') {
+    if ((activeTab === 'contracts' && canAccessContracts) || activeTab === 'offsets' || (activeTab === 'pay_stubs' && payrollView === 'ledger')) {
       const t = setTimeout(() => {
         void loadRosterPeople()
       }, 80)
       return () => clearTimeout(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadRosterPeople is a stable page-level loader (same convention as the review-tab effect above)
-  }, [activeTab, canAccessContracts])
+  }, [activeTab, canAccessContracts, payrollView])
 
   // ---- Inline Team Summary callbacks (replace the old iframe postMessage handlers) ----
   //
@@ -1557,6 +1527,14 @@ export default function People() {
    * only sets `revoked_at`) so revoked hours drop off the grid as soon as `people_hours` updates.
    */
   const hoursGridNameJoin = useMemo(() => buildHoursGridNameJoin(users), [users])
+  /** A day's bids as a strip in its cell (punch list #488), by the join the cell's pending sums use. */
+  const hoursBidStripForCell = useCallback(
+    (personName: string, workDate: string) => {
+      const userId = hoursGridNameJoin.userIdByPersonName.get(personName.trim())
+      return userId ? hoursBidDayStripOf(userId, workDate) : undefined
+    },
+    [hoursGridNameJoin, hoursBidDayStripOf],
+  )
   /** v2.839: one memoized raw-sums map replaces per-cell users.find scans and shares the badge map's join, so cell and badge can never disagree. */
   const pendingHoursSumsByCell = useMemo(
     () => buildClosedPendingHoursSumsByCell(pendingClockSessions, hoursGridNameJoin.personNameByUserId),
@@ -2033,11 +2011,18 @@ export default function People() {
           restorePerson={restorePerson}
           restoringId={restoringId}
           isAlreadyUser={isAlreadyUser}
-          invitingId={invitingId}
-          inviteAsUser={(p) => void confirmInvite(p)}
+          inviteAsUser={(p) => setInviteFor(p)}
           deleteFreshPerson={canDeleteFreshPerson ? (row) => void deleteFreshRow(row) : undefined}
         />
       )}
+      {inviteFor ? (
+        <InviteAsUserModal
+          person={{ personId: inviteFor.id, name: inviteFor.name, email: inviteFor.email, kind: inviteFor.kind, archived: false, accountUserId: inviteFor.account_user_id ?? null, endDate: null }}
+          onClose={() => setInviteFor(null)}
+          onSent={(sent) => void afterInvite(sent.email)}
+          onChanged={() => void loadPeople()}
+        />
+      ) : null}
 
       {activeTab === 'overhead' && canAccessOverheadTab && (
         <PeopleOverheadTab
@@ -2050,39 +2035,20 @@ export default function People() {
         />
       )}
 
+      {/* One line under the Pay tabs (punch list #470): the view's switch at the left, as the page's name, and
+          the open view's own header in the place beside it. The rule over it keeps 1.5rem clear for every tab;
+          this line takes 1rem of that back, so it stands 8px under the rule. */}
       {activeTab === 'pay_stubs' && canSeePayrollLedgerViews ? (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.5rem' }}>
-          <div role="tablist" aria-label="Payroll view" style={{ display: 'inline-flex', border: '1px solid var(--border-strong)', borderRadius: 8, overflow: 'hidden' }}>
-            {(
-              [
-                ['reports', 'Pay run'],
-                ['ledger', 'Balances'],
-                ['payments', 'Payments'],
-              ] as const
-            ).map(([v, label]) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={payrollView === v}
-                onClick={() => {
-                  setPayrollView(v)
-                  const next = new URLSearchParams(searchParams)
-                  if (v === 'ledger' || v === 'payments') {
-                    next.set('view', v)
-                    if (v === 'payments') next.delete('person')
-                  } else {
-                    next.delete('view')
-                    next.delete('person')
-                  }
-                  setSearchParams(next, { replace: true })
-                }}
-                style={{ font: 'inherit', fontSize: '0.8rem', fontWeight: 650, padding: '0.3rem 0.8rem', border: 'none', background: payrollView === v ? '#2563eb' : 'var(--surface)', color: payrollView === v ? '#fff' : 'var(--text-700)', cursor: 'pointer' }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div data-payroll-header-line style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem 0.75rem', marginTop: '-1rem', marginBottom: '0.4rem' }}>
+          <PayrollViewSwitch
+            view={payrollView}
+            tall={narrowViewport}
+            onPick={(v) => {
+              setPayrollView(v)
+              setSearchParams(payrollViewParams(searchParams, v), { replace: true })
+            }}
+          />
+          <div ref={setPayrollHeaderSlot} style={{ display: 'contents' }} />
         </div>
       ) : null}
 
@@ -2100,11 +2066,13 @@ export default function People() {
           onGenerateReport={generateCatchUpReport}
           authUserId={authUser?.id ?? null}
           showToast={showToast}
+          headerSlot={payrollHeaderSlot}
+          archived={archivedRoster}
         />
       )}
 
       {activeTab === 'pay_stubs' && canSeePayrollLedgerViews && payrollView === 'payments' && (
-        <PayRunPaymentsView onViewStub={(stub) => void viewPayStubInModal(stub)} />
+        <PayRunPaymentsView onViewStub={(stub) => void viewPayStubInModal(stub)} headerSlot={payrollHeaderSlot} />
       )}
 
       {activeTab === 'pay_stubs' && canAccessPay && !(canSeePayrollLedgerViews && payrollView !== 'reports') && (
@@ -2140,6 +2108,7 @@ export default function People() {
             setDraftPayrollModalOpen(true)
           }}
           draftPayrollDisabled={showPeopleForHours.length === 0}
+          headerSlot={canSeePayrollLedgerViews ? payrollHeaderSlot : undefined}
         />
       )}
 
@@ -2161,9 +2130,9 @@ export default function People() {
       {payStubDeleteConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: Z_PEOPLE_PAY_MODAL_NESTED, paddingTop: 'var(--app-top-chrome, 0px)' }}>
           <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 400 }}>
-            <h2 style={{ margin: '0 0 1rem', fontSize: '1.25rem' }}>Are you sure?</h2>
+            <h2 style={{ margin: '0 0 1rem', fontSize: '1.25rem' }}>Delete {payStubDeleteConfirm.person_name}’s pay report?</h2>
             <p style={{ margin: '0 0 1rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-              Delete this pay report for {payStubDeleteConfirm.person_name} ({new Date(payStubDeleteConfirm.period_start + 'T12:00:00').toLocaleDateString()} – {new Date(payStubDeleteConfirm.period_end + 'T12:00:00').toLocaleDateString()})? A dev can put it back for 90 days from Settings → Data &amp; recovery → Recently deleted.
+              Period {new Date(payStubDeleteConfirm.period_start + 'T12:00:00').toLocaleDateString()} – {new Date(payStubDeleteConfirm.period_end + 'T12:00:00').toLocaleDateString()}. A dev can put it back for 90 days from Settings → Data &amp; recovery → Recently deleted.
             </p>
             <p style={{ margin: '0 0 0.5rem', fontSize: '0.875rem' }}>{typedConfirmMessage('delete this pay report', payReportPeriodWord(payStubDeleteConfirm.period_end))}</p>
             <input
@@ -2620,6 +2589,7 @@ export default function People() {
                 toggleHoursDayCorrect={toggleHoursDayCorrect}
                 saveHours={saveHours}
                 openManualHoursDraftFromBlur={openManualHoursDraftFromBlur}
+                bidStripForCell={hoursBidStripForCell}
               />
             </>
           )}
@@ -2647,6 +2617,7 @@ export default function People() {
             reloadHours={() => loadPeopleHoursRef.current?.()}
             rejectedSectionOpen={rejectedSectionOpen}
             onToggleRejected={() => setRejectedSectionOpen((o) => !o)}
+            bidDayOf={hoursBidDayOf}
           />
           </>
           )}
@@ -2854,6 +2825,8 @@ export default function People() {
                 <label htmlFor="p-notes" style={{ display: 'block', marginBottom: 4, fontSize: '0.8125rem', fontWeight: 600 }}>Notes</label>
                 <textarea id="p-notes" value={notes} onChange={(e) => setNotes(e.target.value)} disabled={saving} rows={2} style={{ width: '100%', padding: '0.45rem' }} />
               </div>
+              {/* One person working for themselves, or a worker of a sub that is a company: the office says so on the sub's own file (punch list #457, call A). */}
+              {editing && canBeIndividualContractor(kind) ? <IndividualContractorTick checked={individualContractor} onChange={setIndividualContractor} disabled={saving} /> : null}
               {!editing ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8125rem' }}>
                   {isDev ? (
@@ -3017,6 +2990,7 @@ export default function People() {
               pendingCellPopover.entry.workDate,
             )
           }
+          bidDayOf={hoursBidDayOf}
         />
       ) : null}
 

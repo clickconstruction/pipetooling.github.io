@@ -2,7 +2,7 @@
 title: schedule people onto jobs
 category: Jobs & Scheduling
 roles: assistant, superintendent, master_technician
-keywords: schedule, dispatch, assign, blocks, equipment, machines, machine, excavator, skid steer, not coming in, share schedule, phone, board, day strip, copy to techs, desktop view, tech card
+keywords: schedule, dispatch, assign, blocks, equipment, machines, machine, excavator, skid steer, not coming in, share schedule, text schedule, email schedule, phone, board, day strip, copy to techs, desktop view, tech card, your day moved, told their day moved
 order: 10
 ---
 The Schedule page is where the office puts people on jobs. Only devs, leaders, assistants, and superintendents can open it.
@@ -13,7 +13,7 @@ Its address is `/schedule-dispatch`. If you can see it, you can edit it.
 
 On a phone, the page uses a compact header. The three view tabs sit in a segmented switch with **Day** first. A {{button:outline|+ Schedule}} button has a menu that names every scheduling flow. Those are Add one job, Quick Assign, Fill several days at once, and Copy as a linked chain. The last two hop you to the People grid where the cells live. The page also opens on the **Day** view on phones. Desktop keeps the full layout.
 
-At every width, a single **⋯** menu at the top right holds the page's tools. They are **Visible hours**, **Dispatch settings**, and **Share**. **Visible hours** is on the Day view. The item shows the active window, and the ⋯ button glows blue while one is set.
+At every width, a single **⋯** menu at the top right holds the page's tools. They are **Visible hours**, **Dispatch settings**, and **Share schedule…**. **Visible hours** is on the Day view. The item shows the active window, and the ⋯ button glows blue while one is set.
 
 On a phone, the People toolbar adds a green **⚡ Assign work** button. It is the same quick flow described in the Dispatch Mode guide. The flow is job → people with availability ribbons → suggested time → schedule. The hub has three view tabs: **People**, **Jobs**, and **Day**. It also has a {{button:outline|Dispatch Settings}} button for edit roles. The People view is the workhorse. It is a weekly grid with people down the left and days across the top. Today's column is tinted yellow and boxed in orange so it is easy to spot. You use the **Search Person or Job** box to jump around. You hide weekend columns when you do not need them. An **Expected manpower** readout totals who is scheduled.
 
@@ -82,11 +82,13 @@ Type the bid number in the Assign-work search, pick the {{chip:purple|Bid}} row,
 People grid: a violet card, {{chip:purple|bid}} **Bid visit · B412 · Oakmont Clubhouse**, 9:00–11:00. Day view: the bar reads **Bid visit · B412 · Oakmont Clubhouse** and the Clocked line under it shows what actually happened. Jobs tab: a **Bid visit · B412 · Oakmont Clubhouse** row with a 1 under Tuesday.
 :::
 
-Each block can carry **job instructions**. You click the pencil, "Edit job instructions", to open the **Job instructions** modal. You press {{button:blue|Save}}. Instructions are what the tech sees about the assignment. So you use them for gate codes, scope reminders, and arrival details.
+Each block can carry **job instructions**. You click the pencil, "Edit job instructions", to open the **Job instructions** modal. You press {{button:blue|Save}}. Instructions are what the tech sees about the assignment. Use them for scope reminders and arrival details. Keep entry codes in [Site access](/help/share-job-updates-with-estimating).
 
 ### Moving a block — no need to delete and re-add
 
 Every block has a **dotted grip** on its left edge. **Drag the grip** to any other person or day cell and the block moves there. Its times ride along. Linked crew copies move together. You get a warning if the landing spot overlaps something already scheduled. The grip turns red while a special mode is active, like multi-cell add or linked copy. It also turns red when you do not have edit rights. You tap it and it tells you why.
+
+A moved block tells the person it moves. The app tells only the people whose own day changed, for a day in the next seven days. The person who lost the day and the person who gained it are both told. A new block, a deleted block and a change of hours tell nobody. Read [see what changed on my job](/help/see-what-changed-on-my-job#when-your-day-on-a-job-moves) for what the person sees. Your notice says how many were told, such as *Told 1 person their day moved.*
 
 ## Move a block from your phone
 
@@ -237,10 +239,18 @@ Once confirmed, the cell shows a {{chip:red|Not coming in}} chip. You click the 
 
 ## Sharing the day's schedule
 
-You press {{button:blue|Share}} to open the **Schedule share** modal:
+Open **⋯** and press **Share schedule…**. Pick **Text** to share a live link. Choose **Email now** for a copy of the board. Use **Recurring email** for a standing email.
 
-- **Send now**: you pick recipients. You choose what to include: ☑ **Current day**, ☐ **Next day**, ☐ **Rest of week**. You check the **What will send** panel, and press the button. The button counts who gets the email, like {{button:blue|Send to 3}}. A person with no email on file stays picked in red with **Add an email ▸**, which opens their desk. The button then reads like {{button:blue|Send to 3 · 1 has no email ▸}}, and the rest still send.
-- **Recurring**: you set up automatic shares. You pick recipients, days of the week, and a Central-time send time. Then you press {{button:blue|Create recurring share}}. Existing shares can be paused with {{button:outline|Pause}} and resumed under "Active & paused shares".
+### Text a schedule link
+
+Pick a date. Choose **Their own schedule** for the crew. Each person signs in to see their own assignments in Job Mode. Choose **Dispatch board** only for people who already have Dispatch access. They see the day with their usual permissions.
+
+Read the preview. The text contains the date and a sign-in link. No job details go in the message. Press **Open messages…** and choose the recipient in your messaging app. You send it there. On a computer or if the message opens blank, use **Copy text** and paste it into a message.
+
+### Email a copy
+
+- In **Email now**, pick recipients. You choose what to include: ☑ **Current day**, ☐ **Next day**, ☐ **Rest of week**. You check the **What will send** panel, and press the button. The button counts who gets the email, like {{button:blue|Send to 3}}. A person with no email on file stays picked in red with **Add an email ▸**, which opens their desk. The button then reads like {{button:blue|Send to 3 · 1 has no email ▸}}, and the rest still send.
+- In **Recurring email**, set up automatic shares. You pick recipients, days of the week, and a Central-time send time. Then you press {{button:blue|Create recurring share}}. Existing shares can be paused with {{button:outline|Pause}} and resumed under "Active & paused shares".
 
 **What will send** lists exactly what the email will contain. That is every block on the days you ticked, grouped by person the way the email is, bid visits included. It has a headline like *12 blocks · 5 people · 2 days*. If nothing is scheduled it says so, and so will the email. It is the board as you can see it right now. Every recipient gets that same email.
 
@@ -271,6 +281,14 @@ The automation stays polite:
 :::example It's a normal block
 Auto-added blocks are ordinary Office-job blocks — drag them, retime them, or delete them exactly like one you made yourself. Hours clocked against them land in overhead, same as always.
 :::
+
+### An office day that reads as bids
+
+Some office days are spent on bids. The person keeps a list of those bids at clock out. That day's Office block then reads {{chip:gray|Bids · 3}} on the People view. Hold the pointer on it to see the office job.
+
+Press the block to see the bids. Each line shows a bid's number, its name and what was done. No line shows a time. Press {{button:outline|Open the office job}} to open the job as before.
+
+A day with no kept list reads as the Office block. Today's block reads as bids only after the person keeps a list. Dispatch Mode's **Schedule** tab reads the same way.
 
 ## Daily rhythm
 

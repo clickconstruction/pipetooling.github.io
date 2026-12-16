@@ -1,13 +1,58 @@
 ---
 title: read the bid board
 category: Office
-roles: dev, master_technician, assistant, estimator
-keywords: reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+roles: dev, master_technician, assistant, controller, estimator
+keywords: sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
-The Bid Board shows every bid in five sections. It also shows Estimating Health at the bottom.
+If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
 
-You open it at Bids → Bid Board. The sections are **Unsent / Working**, **Not yet won or lost**, **Won**, **Started or Complete**, and **Lost**. **Estimating Health** sits at the bottom.
+## Find a sent bid
+
+Choose **Sent bids** next to **Worklist**. The newest sent dates come first. You can search by project, GC or bid number. Choose **Awaiting decision** to see bids still waiting for an answer.
+
+A bid appears once even if you sent it to several GCs. If another GC still needs a separate letter, you can also find the bid in **Worklist**.
+
+If you search from **Worklist**, use the link to see matching sent bids. It keeps your search and team member selection.
+
+## See people and robots
+
+Choose **My color** to highlight your name. The color is private. On Team board, **People** shows submission stages. Choose **By person** for the owner of the next step. **Everyone** includes both the estimator and the account manager. The **Robots** row covers those same bids. Press a count on each row to narrow the list.
+
+Choose **Needs you** to find bids that need setup. **Link plans** opens the bid editor. **Fix access** opens instructions for a file the robot cannot read. Add a readable PDF or give the robot access, then check again.
+
+The five bars track plans, counts, takeoff, pricing and the final number.
+Blue means working, amber needs attention and green means done.
+Astra shows elapsed time for its latest turn when recorded.
+Open the status for pickup and finish times or your place in line. **Move to front** is available on your queued Astra requests. The active bid finishes first. [Ask for a count](/help?g=ask-astra-to-count-a-test-bid).
+
+## Find the next step
+
+Open **Bids** and select **Bid Board**. Choose **Classic** for the map and the usual sections. Choose {{button:outline|Team board}} to return to the Worklist. This browser remembers your choice for your account.
+
+A link to one bid opens **Classic** to show that bid. Your saved choice stays the same.
+
+**Worklist** shows unsent bids. A bid stays here if another GC still needs a separate letter. Check **Pipeline** for all stages. Use **Followup** for calls.
+
+Choose **By person** to group outgoing bids by estimator. The person filter finds bids for either the estimator or the account manager.
+
+Press **Go/no-go** to review a new bid. **Go** shows the next step. **Pass** hides it from your Worklist. Open **Pipeline** and choose **Reconsider** to change your mind.
+
+Choose **Set next step** to record who you are waiting on. You can pick a day to check back. Press **Save wait**. Find the bid in **Waiting** and press **Edit wait** to resolve it. The bid deadline stays visible.
+
+Go, Pass and waits stay in this browser for your account. Other people do not see them. Your usual bid edits still update the bid for everyone.
+
+## Check the robot
+
+When the robot reports progress, a purple bar appears below your green and blue bar. Press the purple bar to see the current step and what the robot has finished. Open **Read the run** for more detail. Close the window to return to the bid.
+
+## Look at plans
+
+Press **Preview** to check the main set. The viewer suggests a plumbing floor plan when it recognizes one. Check the sheet and revision. Use the sheet index to pick another page. The plans icon opens the set or lets you choose between sets. A plus on a missing link opens **Files** where you can add it.
+
+## Read Classic
+
+The sections are **Unsent / Working**, **Not yet won or lost**, **Won**, **Started or Complete**, and **Lost**. **Estimating Health** sits at the bottom.
 
 ## Jump between sections
 
@@ -33,7 +78,7 @@ While the board is still fetching after you open it, you see **Loading bids…**
 
 Each row leads with the bid number, flanked by **jump icons**. They are Counts, Takeoffs, Labor, Pricing, and Cover Letter, in the same order as the tabs across the top. You hover one to see its name. You click it to land on that tab for that bid, one click from the board. A thin **flow bar** runs under the icons. Green phases are done, blue is the next move, grey is not yet. You hover it for *7 of 9 done · next: Cover letter*. See [see where a bid is in the estimating flow](?g=see-where-a-bid-is-in-the-flow). The **Edit** gear sits on the number's right. A red badge next to the number means unread notes. Then:
 
-- **Robot icon**: right before the bid number. On a live bid it says the robot is on it. Outline means queued. Solid means counting. 🔒 means its number is sealed until you send. Green ✓ means scored after you sent. In amber with a **?** or a count, it means the robot needs something from you. That is plans it cannot open or a question it asked. You click to fix or answer. On a sent or decided bid the icon wears a grade letter, **A** through **X**. The grade says how much a robot can learn from the record. The small **?** beside the **Bid #** header opens the full key. On a phone it sits beside the trade chip in the pill row. See [let the robots shadow a bid](?g=let-the-robots-shadow-a-bid).
+- **The robot's line**: one line of words under the bid's name. It says whether a robot has picked the bid up, and where the robot is. A bar of five parts under it shows the robot's run. Amber words mean something waits on you, and the press that mends it is in the line. A won, lost or started bid has no line. It wears a small robot mark right before its number, with a grade letter, **A** through **X**. The grade says how much a robot can learn from the record. See [let the robots shadow a bid](?g=let-the-robots-shadow-a-bid).
 - **Due Date**: a chip with the weekday and date on top and a signed day count under it. ***(+4)*** means four days past due. ***(-2)*** means due in two days. The red and amber colors appear **only on unsent bids**. Once a bid is sent, the chip goes quiet, because the wait is on the GC. Once it is decided the day count drops too. That quiet is on purpose. The board's colours are about getting the letter out the door. **Chasing a sent bid lives on the Followup tab**. Its **Call queue** ranks every builder by who has waited longest. It lists the pending bids nobody has talked to in over a week. See [follow up with builders on their bids](?g=follow-up-with-builders). Not sure what a color means? You tap the little red, yellow and grey key beside the **Due Date** header for the legend.
 - **Last Contact**: the same two-line pattern. The date sits on top. ***(+6)*** means six days since you last touched the bid. You tap it to log a contact. A sent bid with a day to call again wears a small chip under it, like {{chip:blue|☎ Jan 5}}. The chip is blue while the day is ahead. It turns amber on the day and red after it. Hover it for who to ask for. See [follow up with builders](/help/follow-up-with-builders).
 - **Links**: icons for only the artifacts the bid actually has. Those are the project folder, job plans, CountTooling plans, and the bid submission.
@@ -84,11 +129,11 @@ Open **Customer review**, click the top customer, and the contributors panel sho
 
 ## The 🤖 tab — where digital-twin bids live
 
-Bids owned or worked by a **digital twin** do not sit among the human rows. A digital twin is an AI estimator account, one of the 🤖 ones. Everything robot lives under one **🤖 Robots** tab next to Bid Board. The red count on it is audits waiting on you. It has views inside. The **Robot Board** is our bids seen through the robots. It has the same sections as the Bid Board. Each row shows the robot's number and how far off it was once we sent. **Audits** is robot bids waiting on a human review. The **Scoreboard** shows how close the robots are to our numbers by job type. It shows what is yours to do, and every run they have made. Each sealed run on a live bid is told as a five-step story. The steps are picked up, estimated blind, price sealed 🔒, waiting on our bid, and opened & scored. Then come the practice runs on past bids. The robot's sealed price stays hidden until our bid goes out. So nobody's estimate can be influenced. The tab only appears when there are robot bids or audits. Its badge counts the audits waiting on you. Opening it lands on Audits when any are pending. Guide: *see how close the robots are to our numbers*.
+Bids owned or worked by a **digital twin** do not sit among the human rows. A digital twin is an AI estimator account, one of the 🤖 ones. Everything robot lives under one **🤖 Robots** tab next to Bid Board. The red count on it is audits waiting on you. It has views inside. The **Robot Board** is our bids seen through the robots. It has the same sections as the Bid Board. Each row shows the robot's number and how far off it was once we sent. **Audits** is robot bids waiting on a human review. The **Robot scoreboard** shows how close the robots are to our numbers by job type. It shows what is yours to do, and every run they have made. Each sealed run on a live bid is told as a five-step story. The steps are picked up, estimated blind, price sealed 🔒, waiting on our bid, and opened & scored. Then come the practice runs on past bids. The robot's sealed price stays hidden until our bid goes out. So nobody's estimate can be influenced. The tab only appears when there are robot bids or audits. Its badge counts the audits waiting on you. Opening it lands on Audits when any are pending. Guide: *see how close the robots are to our numbers*.
 
 For the program's operators there is also a dev-only **Console** view. It holds the robot queue with its kickoff prompts. It holds the practice library of graded past bids. It holds the operator tools that used to live under Settings.
 
-- The Robot Board lists **our** bids, not the robots' copies. It has one row per bid a robot has worked, in the Bid Board's own sections. Before we send, the row shows only where the robot stands: queued, working, or sealed 🔒. It never shows its number. Once we send with a bid value, the row shows the robot's number, ours, and how far off it was.
+- The Robot Board lists **our** bids, not the robots' copies. It has one row per bid a robot has worked, in the Bid Board's own sections. Before we send, the row shows the robot's line, in the same words as the Bid Board. It never shows its number. Once we send with a bid value, the row shows the robot's number, ours, and how far off it was.
 - A bid gets there on its own. Every plumbing bid with a readable plans link is shadowed by default. Nobody assigns a robot. The robot's own copies, the ZZ bids, never show as rows. They open from a row's doors.
 - The human Bid Board's section counts and pills **do not count robot work**, so your Pending number stays yours.
 
@@ -99,15 +144,24 @@ with a value — as a review beside your number, right then. Guide: *review the 
 when you send*.
 :::
 
-## The robot icon on each row — can a robot bid this?
+## The robot's line on each bid
 
-Every row carries a small robot icon just left of the bid number. The {{icon:help|?}} beside the **Bid #** header opens the key. The key shows each state, the reference grades, and why a robot's number stays sealed until you send:
+Every live bid says its robot in one line of words under its name. The line answers two things in order. Has a robot picked the bid up? And if so, where is it?
 
-- **Grey**: a robot cannot duplicate this bid yet. You click it to see exactly what is missing. Plans link and service type are the blockers. Each has a fix hint. You can jump straight into the Edit form.
-- **Yellow**: the bid has everything a robot needs. **You click it to request a robot bid**. The icon turns green and the request lands in the robot queue.
-- **Green**: a robot bid has been requested. Hover shows when. You click again to withdraw the request.
-- ***Grade badge (A / B / C / D / X)***: on **won, lost, and started** bids the icon answers a different question. How much can a robot learn from this record? Green A is a complete training reference. Amber is partly recorded. Grey X is no plans on file. You click for the checklist of what is missing and the quickest fix.
-- ***🤖 (colorful)***: a robot bid already exists. You click for a side-by-side comparison. It shows the robot's number against ours, counts, and footage. It has jump links to the robot's counts, pricing, and CountTooling takeoff, plus our own counts and pricing.
+- *No robot yet. The next round picks it up.* means the bid waits its turn. Astra counts are separate. Choose **Ask Astra to count** to queue one.
+- *No robot can start.* means something stops the robot, and the line names it. Press **See what it needs**. Plans link and service type are the usual blockers. Each has a fix hint. You can jump straight into the Edit form.
+- *A robot picked this up at 9:02 AM.* means a robot is on the bid. The rest of the line names the step it is on.
+- *Waits on you.* is in amber. It means the robot waits on your check or your answer. The press is in the line.
+- *Scored.* means a robot bid exists and yours has gone out. Press **See it beside yours** for a side by side comparison. It shows the robot's number against ours, counts, and footage. It has jump links to the robot's counts, pricing, and CountTooling takeoff, plus our own counts and pricing.
+- *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in**. A sheet opens with the press that puts the bid back.
+
+A bar of five parts under the words shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number. Press the purple bar to open the robot’s status. Press the timing sentence to open the pipeline.
+
+The same line follows the bid to three more places. It sits on the bid's card on the Working board. It sits at the top of the bid on Counts, Takeoff and the other tabs that work one bid. It sits on the bid's row on the Robot Board. Every place reads the same words and opens the same sheet.
+
+A row of chips over the board counts the bids in each state. The chips are **Not picked up**, **Robot working**, **Waits on you**, **Done**, **Blind** and **Left to you**. Press a chip to see only those bids. Press it again to see every bid.
+
+On **won, lost, and started** bids a small robot mark with a grade answers a different question. How much can a robot learn from this record? Green A is a complete training reference. Amber is partly recorded. Grey X is no plans on file. You press the mark for the checklist of what is missing and the quickest fix.
 
 ## Deciding whether to bid at all
 

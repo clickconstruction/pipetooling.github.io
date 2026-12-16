@@ -63,10 +63,11 @@ export function agreementCanBeSent(row: Pick<AgreementRow, 'kind' | 'state' | 'j
 
 /**
  * Whether a waiting line may carry reminders by email (punch list #376): a staff, sub or partner paper that can be
- * sent again. An outside party's paper carries none: that chase is the office's own.
+ * sent again, and since punch list #439 an outside party's too (the owner's answer of 2026-11-30: a vendor is
+ * reminded to sign, up to three times). A trade company's own paper carries none: its trade email is its chase.
  */
 export function agreementMayHaveReminders(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): boolean {
-  return (row.kind === 'person_agreement' || row.kind === 'partner_agreement') && agreementCanBeSentAgain(row)
+  return (row.kind === 'person_agreement' || row.kind === 'partner_agreement' || isPartyAgreementKind(row.kind)) && agreementCanBeSentAgain(row)
 }
 
 /**

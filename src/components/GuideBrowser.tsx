@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { isAssistantLike } from '../lib/subcontractorLikeRole'
 import { HELP_GUIDES } from '../lib/helpGuideRegistry'
@@ -13,8 +13,7 @@ import {
 } from '../lib/helpGuides'
 import { searchHelpGuides } from '../lib/helpGuideSearch'
 import { helpGuideMarkdownToSafeHtml } from '../lib/helpGuideHtml'
-import { stepHelpRing } from '../lib/helpGuideRing'
-import { applyHeadingAnchors } from '../lib/helpGuideAnchors'
+import { applyHeadingAnchors, guideLanding, headingWithAnchor } from '../lib/helpGuideAnchors'
 import { recordNavClick } from '../lib/navClickTelemetry'
 import { GUIDE_DOOR_PARAM, guideOpenEvent, type GuideDoor } from '../lib/guideOpenTelemetry'
 import { displayLabelForUserRole } from '../lib/userRoleDisplay'
@@ -70,6 +69,8 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
   const { user, role } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  // The address's `#heading`, as the router holds it: the scroll below reads it, and a rewrite of the address keeps it.
+  const { hash: addressHash } = useLocation()
   const [query, setQuery] = useState('')
   const [showAll, setShowAll] = useState(false)
   /** Role lens: null = my normal view; a role = "show me what THEY see". */
@@ -88,6 +89,8 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
   // React's double effect never write twice, and the door is then taken off the address: a copied
   // address carries the guide, not the press that opened it for someone else. An old slug leaves the
   // address the same way (v2.7050), so the address a person copies carries the name that lasts.
+  // The rewrite keeps the address's `#heading` (finding 1091): `setSearchParams` writes the search alone and
+  // drops it, so a link to a heading of another guide opened the guide and never reached the heading.
   const recordedOpen = useRef<string | null>(null)
   useEffect(() => {
     if (!selectedSlug) {
@@ -103,9 +106,10 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
       const next = new URLSearchParams(searchParams)
       next.delete(GUIDE_DOOR_PARAM)
       if (renamed) next.set(GUIDE_PARAM, selectedSlug)
-      setSearchParams(next, { replace: true })
+      const search = next.toString()
+      navigate({ search: search ? `?${search}` : '', hash: addressHash }, { replace: true })
     }
-  }, [askedSlug, selectedSlug, selectedGuide, searchParams, setSearchParams, user?.id, role])
+  }, [askedSlug, selectedSlug, selectedGuide, searchParams, navigate, addressHash, user?.id, role])
 
   // Office roles already see everything; the toggle only matters for scoped roles.
   const seesAllByDefault =
@@ -137,16 +141,29 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
   )
   // Heading anchors (v2.3594): the sanitizer strips ids, so they are stamped on the rendered
   // article, and a `#fragment` on the address (the Lien desk's § Rules door) scrolls to it.
+  // A guide opened with no heading starts at its top (what followed finding 1091): nothing else moves the page, so
+  // a press far down the list or far down another guide left the reader partway down the new one.
   const articleRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
+  /** The guide the last draw showed: `undefined` before any draw, `null` for the list. */
+  const drawnSlug = useRef<string | null | undefined>(undefined)
   useEffect(() => {
+    const before = drawnSlug.current
+    drawnSlug.current = selectedSlug
     const root = articleRef.current
     if (!root || !articleHtml) return
     applyHeadingAnchors(root)
-    const hash = typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : ''
-    if (!hash) return
-    const target = root.querySelector<HTMLElement>(`[id="${CSS.escape(hash)}"]`)
-    target?.scrollIntoView({ block: 'start' })
-  }, [articleHtml])
+    const heading = headingWithAnchor(root, addressHash.replace(/^#/, ''))
+    const frame = frameRef.current
+    const landing = guideLanding({
+      heading: heading !== null,
+      firstDraw: before === undefined,
+      sameGuide: before === selectedSlug,
+      topAboveView: (frame?.getBoundingClientRect?.().top ?? 0) < 0,
+    })
+    if (landing === 'heading') heading?.scrollIntoView?.({ block: 'start' })
+    else if (landing === 'top') frame?.scrollIntoView?.({ block: 'start' })
+  }, [articleHtml, addressHash, selectedSlug])
 
   /** A heading of the guide (v2.4868) rides as the address's `#fragment`, which the effect above scrolls to. */
   function openGuide(slug: string, anchor?: string | null, door: GuideDoor = 'list') {
@@ -182,7 +199,7 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
 
   if (selectedGuide) {
     return (
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
+      <div ref={frameRef} data-guide-frame={selectedGuide.slug} style={{ maxWidth: 720, margin: '0 auto', scrollMarginTop: '4.5rem' }}>
         <button
           type="button"
           onClick={backToList}
@@ -211,13 +228,6 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
             className="help-guide-body"
             style={{ fontSize: '0.9375rem', lineHeight: 1.6, color: 'var(--text-700)' }}
             onClick={(e) => {
-              // The robot's ring (v2.5747): Next step and Start over move the seven segments in place.
-              const ringPress = (e.target as HTMLElement).closest('button[data-help-ring]')
-              if (ringPress) {
-                const ring = ringPress.closest('.help-ring')
-                if (ring) stepHelpRing(ring, ringPress.getAttribute('data-help-ring') === 'reset' ? 'reset' : 'next')
-                return
-              }
               // A guide-to-guide link (`/help/<slug>` in the markdown) comes through
               // helpGuideHtml as `a[data-guide]`; open it in place instead of reloading.
               const link = (e.target as HTMLElement).closest('a[data-guide], a[data-app], a[data-anchor]')
@@ -225,7 +235,7 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
               const anchor = link?.getAttribute('data-anchor')
               if (anchor) {
                 e.preventDefault()
-                articleRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(anchor)}"]`)?.scrollIntoView?.({ block: 'start' })
+                if (articleRef.current) headingWithAnchor(articleRef.current, anchor)?.scrollIntoView?.({ block: 'start' })
                 return
               }
               const slug = link?.getAttribute('data-guide')

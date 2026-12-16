@@ -1,7 +1,7 @@
 ---
 title: check a machine before you run it
 category: Field Work
-roles: master_technician, helpers, assistant, dev
+roles: all
 keywords: machine, excavator, skid steer, drill, pre-use check, walk around, gauges, fuel, hydraulic, hour meter, hours, photos, held, leaving check, label, QR, rental
 ---
 
@@ -11,9 +11,9 @@ A machine gets a walk around before it runs. The walk takes about two minutes. I
 
 The Job Mode card on your Dashboard lists the machines on your job under the stage checklists. Each one reads **Not checked today** until someone walks it. Tap the line to open the check.
 
-Every machine also has a label with a QR code on it. Scan it with your phone's camera. The check opens on that machine. If the machine is not on a job yet, the check asks which job it is on first.
+Every machine also has a label with a QR code on it. Scan it with your phone's camera. Sign in if asked. The check opens if you have access to that machine. Ask Dispatch for help if the label cannot open it. If the machine is not on a job yet, the check asks which job it is on first.
 
-A label the board does not know yet offers a short form instead. Choose {{button:blue|Ours}} or {{button:outline|Rental}}. A rental takes who it is from and the make. The agreement number may stay blank. Tap {{button:blue|Add the Sunbelt rental}} and the check opens. Dispatch sees the new machine on the fleet board.
+The office can add a machine if the label is new. Choose {{button:blue|Ours}} or {{button:outline|Rental}}. A rental takes who it is from and the make. The agreement number may stay blank. Tap {{button:blue|Add the Sunbelt rental}} and the check opens. Dispatch sees the new machine on the fleet board.
 
 ## Walk around
 

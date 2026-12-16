@@ -1,3 +1,4 @@
+import { plumbingFloorPage } from '../../lib/bids/teamBoard'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
@@ -48,7 +49,7 @@ export function BidPlansButton({ bid, onOpen }: { bid: BidWithBuilder | null; on
  * never a count of the robot's own. Under it: the hits with Open sheet, the sheet index, the
  * schedules as tables, the notes with their flags.
  */
-export function BidPlansPanel({ bid, shellBidId, canWrite, open, onClose, userId = null, shadowSealed = null, openAtPage = null, fixturesReady = false }: { bid: BidWithBuilder | null; shellBidId: string | null; canWrite: boolean; open: boolean; onClose: () => void; /** v2.5737: who asks. */ userId?: string | null; /** v2.5737: the bid's shadow is sealed (true), open (false) or there is none (null) — the robot looks only once sealed or none. */ shadowSealed?: boolean | null; /** Robot fixtures (punch list #221, PR 3b): Open sheet from the fixtures window — `{ page, nonce }` so the same page opens twice. */ openAtPage?: { page: number; nonce: number } | null; /** PR 4: the robot's fixtures are ready on this bid — the footer says where. */ fixturesReady?: boolean }) {
+export function BidPlansPanel({ bid, shellBidId, canWrite, open, onClose, userId = null, shadowSealed = null, openAtPage = null, fixturesReady = false, preferFloorPlan = false }: { preferFloorPlan?: boolean; bid: BidWithBuilder | null; shellBidId: string | null; canWrite: boolean; open: boolean; onClose: () => void; /** v2.5737: who asks. */ userId?: string | null; /** v2.5737: the bid's shadow is sealed (true), open (false) or there is none (null) — the robot looks only once sealed or none. */ shadowSealed?: boolean | null; /** Robot fixtures (punch list #221, PR 3b): Open sheet from the fixtures window — `{ page, nonce }` so the same page opens twice. */ openAtPage?: { page: number; nonce: number } | null; /** PR 4: the robot's fixtures are ready on this bid — the footer says where. */ fixturesReady?: boolean }) {
   const phone = useMatchMedia('(max-width: 640px)')
   const { showToast } = useToastContext()
   // v2.5737 (PR 7): Ask the robot to look — the thread on the bid, an ask as yourself, an RFI from an answer.
@@ -64,7 +65,7 @@ export function BidPlansPanel({ bid, shellBidId, canWrite, open, onClose, userId
   const plansLink = (bid?.plans_link ?? '').trim() || null
   const { state, substrate } = usePlanPages({ bidId: open ? (bid?.id ?? null) : null, plansLink, shellBidId, enabled: open && !!bid, canWrite })
   const [q, setQ] = useState('')
-  const [fold, setFold] = useState<{ index: boolean; schedules: boolean; notes: boolean }>({ index: false, schedules: false, notes: false })
+  const [fold, setFold] = useState<{ index: boolean; schedules: boolean; notes: boolean }>({ index: preferFloorPlan, schedules: false, notes: false })
   const [viewer, setViewer] = useState<{ page: number; scale: number } | null>(null)
   const [bytes, setBytes] = useState<ArrayBuffer | null>(null)
   const [bytesState, setBytesState] = useState<'idle' | 'loading' | 'failed'>('idle')
@@ -114,12 +115,13 @@ export function BidPlansPanel({ bid, shellBidId, canWrite, open, onClose, userId
   const inTrade = substrate?.rollup?.sheet_inventory?.in_trade?.length ?? null
 
   // Robot fixtures (PR 3b): Open sheet from the fixtures window lands here once the pages are known.
+  const requestedPage = openAtPage?.page ?? (preferFloorPlan ? plumbingFloorPage(pages) : undefined)
   const openAtKey = openAtPage ? `${openAtPage.page}:${openAtPage.nonce}` : ''
   useEffect(() => {
-    if (!open || !openAtPage || state.kind !== 'ready') return
-    void openSheet(openAtPage.page)
+    if (!open || requestedPage == null || state.kind !== 'ready') return
+    void openSheet(requestedPage)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, openAtKey, state.kind])
+  }, [open, openAtKey, requestedPage, state.kind])
   async function openSheet(page: number) {
     setViewer({ page, scale: phone ? 0.45 : 0.7 })
     if (bytes || bytesState === 'loading' || !bid) return
@@ -140,7 +142,7 @@ export function BidPlansPanel({ bid, shellBidId, canWrite, open, onClose, userId
 
   const shell: React.CSSProperties = phone
     ? { position: 'fixed', inset: 0, zIndex: 1006, background: 'var(--surface)', overflowY: 'auto', padding: 'calc(0.75rem + var(--app-top-chrome, 0px)) 0.9rem 1.2rem' }
-    : { position: 'fixed', top: 'var(--app-top-chrome, 0px)', right: 0, bottom: 0, width: 'min(460px, 92vw)', zIndex: 1006, background: 'var(--surface)', borderLeft: '1px solid var(--border)', boxShadow: '-8px 0 28px rgba(0,0,0,0.12)', overflowY: 'auto', padding: '0.9rem 1rem 1.2rem' }
+    : { position: 'fixed', top: 'var(--app-top-chrome, 0px)', right: 0, bottom: 0, width: preferFloorPlan ? 'min(850px, 94vw)' : 'min(460px, 92vw)', zIndex: 1006, background: 'var(--surface)', borderLeft: '1px solid var(--border)', boxShadow: '-8px 0 28px rgba(0,0,0,0.12)', overflowY: 'auto', padding: '0.9rem 1rem 1.2rem' }
   const pf: React.CSSProperties = { font: 'inherit', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-strong)', background: 'none', border: 'none', borderTop: '1px solid var(--border)', padding: '0.5rem 0 0.2rem', margin: '0.5rem 0 0', width: '100%', textAlign: 'left', cursor: 'pointer', display: 'flex', gap: '0.4rem', alignItems: 'baseline' }
   const muted: React.CSSProperties = { color: 'var(--text-muted)', fontWeight: 400, fontSize: '0.74rem' }
 
@@ -153,6 +155,10 @@ export function BidPlansPanel({ bid, shellBidId, canWrite, open, onClose, userId
         </span>
         <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
       </div>
+      {preferFloorPlan && <p style={muted}>
+        {requestedPage != null ? 'Suggested plumbing plan · verify the sheet and revision.' : 'Main set · choose a sheet from the index if available.'}
+        {plansLink && <> <a href={plansLink} target="_blank" rel="noreferrer">Open main set</a></>}
+      </p>}
 
       <input
         type="search"

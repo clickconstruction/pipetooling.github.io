@@ -46,6 +46,8 @@ import {
   agreementStateChip,
   agreementTag,
   agreementKindChips,
+  agreementsPickFromSearch,
+  agreementsPickHref,
   agreementsEmptyWords,
   agreementsReader,
   canActOnAgreements,
@@ -60,6 +62,9 @@ import {
   emailDidNotGoOnRow,
   paperIdsToAskOfEmail,
   withEmailDidNotGo,
+  LINK_MADE_BY_HAND_FACT,
+  linkMadeByHandOnRow,
+  withLinkMadeByHand,
 } from './agreementsLedger'
 
 /** Every name, job and date here is made up. */
@@ -247,6 +252,30 @@ describe('the chips', () => {
   })
 })
 
+describe('the chips a link picks (finding 886)', () => {
+  it('writes the address of the tab on a pair of chips, and reads it back', () => {
+    const href = agreementsPickHref({ kind: 'jobs', state: 'waiting' })
+    expect(href).toBe('/documents?tab=agreements&kind=jobs&state=waiting')
+    expect(agreementsPickFromSearch(href.slice(href.indexOf('?')))).toEqual({ kind: 'jobs', state: 'waiting' })
+  })
+
+  it('reads no pick from an address that names neither row', () => {
+    expect(agreementsPickFromSearch('?tab=agreements')).toBeNull()
+    expect(agreementsPickFromSearch('')).toBeNull()
+  })
+
+  it('reads the tab’s own pick for a row the address leaves out or misnames', () => {
+    expect(agreementsPickFromSearch('?state=signed')).toEqual({ kind: 'all', state: 'signed' })
+    expect(agreementsPickFromSearch('?kind=orders')).toEqual({ kind: 'orders', state: 'live' })
+    expect(agreementsPickFromSearch('?kind=nonsense&state=nonsense')).toEqual({ kind: 'all', state: 'live' })
+  })
+
+  it('gives a reader no chip their role lacks', () => {
+    expect(agreementsPickFromSearch('?kind=jobs&state=waiting', 'estimator')).toEqual({ kind: 'all', state: 'waiting' })
+    expect(agreementsPickFromSearch('?kind=orders&state=waiting', 'estimator')).toEqual({ kind: 'orders', state: 'waiting' })
+  })
+})
+
 describe('the find box', () => {
   it('asks nothing under two characters', () => {
     expect(agreementFindWords('')).toEqual([])
@@ -278,7 +307,13 @@ describe('the site (punch list #439)', () => {
     expect(agreementsSiteAsked({ keys: ['118 old quarry trail sampleton tx'] })).toBe(true)
     expect(agreementsNarrowed({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } })).toBe(true)
     expect(agreementsNarrowed({ kind: 'all', state: 'live', typed: '', site: null })).toBe(false)
-    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    // A site alone names the site and the press that undoes the pick: no filter was set by hand.
+    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } })).toEqual({ main: 'No paper is on file for this site.', next: 'Clear the site', tail: '' })
+    expect(plainWordsFailures('No paper is on file for this site. Clear the site')).toEqual([])
+    // A chip or a search beside the site keeps the filters' words: the press clears them all.
+    expect(agreementsEmptyWords({ kind: 'outside', state: 'live', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    expect(agreementsEmptyWords({ kind: 'all', state: 'ended', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: 'harbor', site: { keys: ['k'] } }).next).toBe('Clear the search')
   })
 
   it('reads the site’s three columns with every line', () => {
@@ -356,7 +391,7 @@ describe('the site (punch list #439)', () => {
   })
 
   it('passes the plain-words rules', () => {
-    for (const line of [AGREEMENTS_SITE_WORDS.lead, AGREEMENTS_SITE_WORDS.everyHint, plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX')), plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', 'Old Quarry Ranch'))]) expect(plainWordsFailures(line), line).toEqual([])
+    for (const line of [AGREEMENTS_SITE_WORDS.lead, AGREEMENTS_SITE_WORDS.hint, AGREEMENTS_SITE_WORDS.everyHint, plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX')), plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', 'Old Quarry Ranch'))]) expect(plainWordsFailures(line), line).toEqual([])
     expect(AGREEMENTS_SITE_KEYS_MAX).toBe(40)
   })
 })
@@ -796,6 +831,25 @@ describe('a paper whose email did not go (punch list #439, finding 513)', () => 
     expect(emailDidNotGoOnRow(r)).toBe(false)
     expect(agreementStateChip(r, TODAY).words).toBe('viewed, not signed')
     expect(agreementDayWords(r, TODAY)).toBe('Sent Nov 29')
+  })
+
+  it('a waiting paper whose link was made by hand reads Made with its day, and its chip is as it was (finding 692)', () => {
+    const byHand = paper({ state: 'waiting', facts: { status: 'sent', [LINK_MADE_BY_HAND_FACT]: true } })
+    expect(linkMadeByHandOnRow(byHand)).toBe(true)
+    expect(agreementDayWords(byHand, TODAY)).toMatch(/^Made /)
+    // The same paper with no such mark was emailed: Sent.
+    expect(agreementDayWords(paper({ state: 'waiting', facts: { status: 'sent' } }), TODAY)).toMatch(/^Sent /)
+    expect(agreementStateChip(byHand, TODAY)).toEqual(agreementStateChip(paper({ state: 'waiting', facts: { status: 'sent' } }), TODAY))
+    // A signed paper says Signed, and a job's contract carries no such mark.
+    expect(agreementDayWords(paper({ state: 'signed', facts: { status: 'signed', [LINK_MADE_BY_HAND_FACT]: true } }), TODAY)).toMatch(/^Signed /)
+    expect(linkMadeByHandOnRow(row({ kind: 'job_contract', state: 'waiting', facts: { [LINK_MADE_BY_HAND_FACT]: true } }))).toBe(false)
+  })
+
+  it('puts that mark on the lines whose papers were answered, and on no other', () => {
+    const rows = [paper({ id: 'supply_house_agreement:p1', source_id: 'p1', state: 'waiting' }), paper({ id: 'supply_house_agreement:p2', source_id: 'p2', state: 'waiting' })]
+    const marked = withLinkMadeByHand(rows, new Set(['p2']))
+    expect(marked.map((r) => linkMadeByHandOnRow(r))).toEqual([false, true])
+    expect(withLinkMadeByHand(rows, new Set())).toEqual(rows)
   })
 
   it('a signed paper, one never sent and a job’s contract never say it, whatever fact they carry', () => {

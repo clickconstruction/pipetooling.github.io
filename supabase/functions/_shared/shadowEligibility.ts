@@ -204,7 +204,7 @@ export function bidRef(bidNumber: string | number | null | undefined): string {
 // shell is open" and never called the dispatcher, while the Queue read Ready · 4.
 // ---------------------------------------------------------------------------
 
-export type ShellHold = 'closed' | 'parked' | 'in_hand' | 'orphaned'
+export type ShellHold = 'closed' | 'parked' | 'waiting' | 'go_on' | 'in_hand' | 'orphaned'
 
 export type ShellHoldInput = {
   /** The shell's shadow run status; null when the bid has no run. */
@@ -217,11 +217,42 @@ export type ShellHoldInput = {
   parked: boolean
   /** The latest heartbeat or ledger note on the shell, ISO; null when it has none. */
   lastWordAt: string | null
+  /** A run in steps (punch list #468, step 4): the stop after the fixtures, on a bid beside its estimator. Absent on a run that never stopped. */
+  step?: ShellStepInput | null
+}
+
+/** What a run that stopped after its fixtures holds: its seal, the end of its wait, whether it went on, and her check. */
+export type ShellStepInput = {
+  /** `twin_shadow_runs.fixtures_sealed_at`. */
+  sealedAt: string | null
+  /** `twin_shadow_runs.fixtures_wait_until`. */
+  waitUntil: string | null
+  /** `twin_shadow_runs.went_on_at`. */
+  wentOnAt: string | null
+  /** `bid_fixture_pulls.checked_at` of the bid's newest read. */
+  checkedAt: string | null
+}
+
+/**
+ * Where a run in steps stands, without writing anything. Null on a run that never stopped or has gone on.
+ * waiting: sealed at its fixtures, her check not finished, the wait not run out.
+ * go_on: her check is finished or the wait has run out, and the robot has not gone on yet.
+ * The database decides the same thing when the robot asks (`robot_fixtures_go_on`); this is the read a round makes first.
+ */
+export function shellStep(step: ShellStepInput | null | undefined, nowMs: number): 'waiting' | 'go_on' | null {
+  if (!step?.sealedAt || step.wentOnAt) return null
+  if (step.checkedAt) return 'go_on'
+  const until = step.waitUntil ? Date.parse(step.waitUntil) : NaN
+  // A seal with no end to its wait cannot be waited out, so the robot goes on.
+  if (!Number.isFinite(until) || nowMs >= until) return 'go_on'
+  return 'waiting'
 }
 
 /**
  * closed: void, locked or scored, the reference was sent, or a ZZ Shadow with no run behind it — not a round's to touch.
  * parked: waiting on a person's plans; `next_shadow` hands it back when the ask is answered.
+ * waiting: stopped after its fixtures, waiting on the estimator's check; `next_shadow` hands it back when she has checked or the wait has run out.
+ * go_on: stopped after its fixtures, and her check is in or the wait ran out: the next round's first job, whoever spoke last.
  * in_hand: a word within the orphan window, so another round of this key is working it.
  * orphaned: open, unparked and silent past the window: the next round's first job.
  */
@@ -229,6 +260,8 @@ export function shellHold(input: ShellHoldInput, nowMs: number, orphanMinutes = 
   if (!input.status) return input.namedShadow ? 'closed' : null
   if (input.status !== 'open' || input.referenceSent) return 'closed'
   if (input.parked) return 'parked'
+  const step = shellStep(input.step, nowMs)
+  if (step) return step
   const last = input.lastWordAt ? Date.parse(input.lastWordAt) : NaN
   if (Number.isFinite(last) && nowMs - last <= orphanMinutes * 60_000) return 'in_hand'
   return 'orphaned'
@@ -246,6 +279,10 @@ export function shellHoldWords(hold: ShellHold): string {
       return 'Closed. Not yours to touch this round.'
     case 'parked':
       return 'Parked on a plans ask. Leave it parked.'
+    case 'waiting':
+      return 'Waits on the estimator\'s check of your fixtures. Leave it: next_shadow hands it back.'
+    case 'go_on':
+      return 'Her check is in, or your wait ran out. Your first job: get_fixtures_check, then go on from it.'
     case 'in_hand':
       return 'Another round of this key is working it. Leave it alone.'
     case 'orphaned':

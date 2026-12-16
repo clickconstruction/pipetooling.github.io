@@ -10,7 +10,7 @@
  * run's `fetch` is a spy that refuses: a call that still goes out fails the test that made it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { makeInvoice, makeJob, renderWithProviders } from '../../test/renderSmokeMocks'
 import type { SiteSecrecyRow } from '../../lib/addresses/siteSecrecy'
 import type { TestReportDocumentRow } from '../../lib/jobsDocuments/testReportDocumentRow'
@@ -26,6 +26,7 @@ import type { JobFolderFilesRead } from '../../lib/jobs/jobFolderFiles'
 import type { JobPhotosRead } from '../../lib/photos/jobPhotos'
 import { payApplicationSnapshot } from '../../lib/aiaPayApplicationHistory'
 import { PAINTED_MAP_DOCUMENT_WORDS } from '../../lib/paintedMap/paintedMapDocuments'
+import { announceSentCopy } from '../../lib/sent/sentCopyEvents'
 import { JobWindowDocumentsTab } from './JobWindowDocumentsTab'
 import { payApplicationWriteFromForm, savedPayApplicationFromRow, type PayApplicationRow, type SavedPayApplication } from '../../lib/aiaPayApplications'
 import { moneyText } from '../../test/moneyText'
@@ -48,6 +49,8 @@ vi.mock('../../lib/addresses/siteSecrecyIo', () => ({
   supabaseSiteSecrecyIo: { readLive: (site: unknown) => secrecyReadSpy(site), readCounts: () => Promise.resolve({ jobs: 2, signed: 1 }) },
 }))
 vi.mock('../../hooks/useSitePapers', () => ({ useSitePapers: () => ({ rows: [], answers: [], failure: null, reading: false, retry: () => {} }) }))
+// Printed signing codes (punch list #458, step 8) has its own tests. Here the site has none, and nothing is read.
+vi.mock('../../hooks/usePrintCodes', () => ({ usePrintCodes: () => ({ read: null, atMs: 0, failure: null, reading: false, retry: () => {} }) }))
 // A lone job's ask reads the site's jobs and bids only at the press (punch list #439): here it must never be asked.
 const addressReachSpy = vi.fn((_address: string) => Promise.resolve({ jobs: [], bidIds: [] }))
 vi.mock('../../lib/addresses/addressReachIo', () => ({ readAddressReach: (address: string) => addressReachSpy(address) }))
@@ -644,6 +647,32 @@ describe('JobWindowDocumentsTab', () => {
     expect(screen.queryByRole('heading', { name: 'Sent from this job' })).toBeNull()
   })
 
+  it('reads the copies again when one is filed about this job while the tab is open (finding 1020)', async () => {
+    renderWithProviders(<JobWindowDocumentsTab job={job} />)
+    await screen.findByTestId('job-documents-sent-empty')
+    // A print in a window over the tab (the Lien window's copies to mail) files its copy and announces it.
+    sent = [{ id: 's1', kind: 'lien_affidavit_copy', title: 'Copy of lien affidavit', how: 'print', recipientName: '', recipientEmails: [], subject: '', sourceTable: '', sourceId: null, copyPath: 's1/copy.html', copyType: 'text/html', copyHash: 'h1', attachments: [], sentByName: 'Dana', sourceSnapshot: null, sentAt: '2026-12-07T16:28:00Z' }]
+    // A copy about another job, or about no job, is not this tab's to read.
+    act(() => announceSentCopy(['another-job']))
+    act(() => announceSentCopy([]))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.queryByTestId('job-documents-sent-row')).toBeNull()
+    act(() => announceSentCopy(['another-job', job.id]))
+    const rows = await screen.findAllByTestId('job-documents-sent-row')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.textContent).toMatch(/^Copy of lien affidavitPrinted Dec 7, 2026/)
+    expect(screen.queryByTestId('job-documents-sent-empty')).toBeNull()
+    // A filing is the proof a row exists: a read that answers none failed, and the list stands.
+    sent = []
+    act(() => announceSentCopy([job.id]))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getAllByTestId('job-documents-sent-row')).toHaveLength(1)
+  })
+
   it('says so when the job has no contract and no lien paper, and each names its window (#184)', async () => {
     renderWithProviders(<JobWindowDocumentsTab job={job} />)
     const contract = (await screen.findByText(/^No contract has been sent or signed on this job\./)).closest('[data-empty-state]') as HTMLElement
@@ -889,4 +918,33 @@ describe('Secrecy on this site on the Documents tab (punch list #439, piece 4c)'
     expect(screen.queryByTestId('job-site-secrecy')).toBeNull()
     expect(secrecyReadSpy).not.toHaveBeenCalled()
   })
+
+  it('offers Show a signing code at the top of the tab too, over the plans, for a job with an address (finding 719)', async () => {
+    authRole = 'master_technician'
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '12 Sample St' })} />)
+    await screen.findByText(/^No contract has been sent or signed on this job\./)
+    const top = screen.getByTestId('job-signing-code-top')
+    // It is the tab's first thing, so no scroll stands before it.
+    expect(top.parentElement?.firstElementChild).toBe(top)
+    const presses = screen.getAllByRole('button', { name: 'Show a signing code' })
+    // The section's own press is still where it was, beside the site's papers.
+    expect(presses).toHaveLength(2)
+    expect(top.contains(presses[0]!)).toBe(true)
+    expect(screen.getByTestId('job-signing-code').contains(presses[1]!)).toBe(true)
+    expect(Number.parseFloat(presses[0]!.style.minHeight)).toBeGreaterThanOrEqual(44)
+  })
+
+  it('draws no press at the top for a job with no address, where the section says why, or for a role that shows no code', async () => {
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '  ' })} />)
+    await screen.findByText(/^No contract has been sent or signed on this job\./)
+    expect(screen.queryByTestId('job-signing-code-top')).toBeNull()
+    expect(screen.getByTestId('job-signing-code-dead')).toBeTruthy()
+    cleanup()
+    authRole = 'superintendent'
+    renderWithProviders(<JobWindowDocumentsTab job={makeJob({ id: 'job-1', development_id: null, job_address: '12 Sample St' })} />)
+    await screen.findByText(/^No contract has been sent or signed on this job\./)
+    expect(screen.queryByTestId('job-signing-code-top')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show a signing code' })).toBeNull()
+  })
 })
+

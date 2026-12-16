@@ -7,6 +7,8 @@ import { installDomShims } from '../test/renderSmokeMocks'
 const state = vi.hoisted(() => ({ canAccessLicenses: true, tables: {} as Record<string, unknown>, rpc: [] as unknown, writes: [] as string[] }))
 
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'viewer' }, profileName: 'Lou Lead' }) }))
+// The places section reads through its own seam (punch list #504, PR 4): stood in for here, its smoke is its own.
+vi.mock('../components/logbook/MyPlacesSection', () => ({ MyPlacesSection: ({ userId }: { userId: string }) => <section data-testid="my-places">Where the app knows I was · {userId}</section> }))
 vi.mock('../hooks/usePeopleAccess', () => ({ usePeopleAccess: () => ({ canAccessLicenses: state.canAccessLicenses, accessResolved: true }) }))
 vi.mock('../lib/supabase', () => {
   function builder(table: string) {
@@ -111,6 +113,12 @@ describe('Logbook page', () => {
     expect(screen.getByRole('button', { name: 'Print the summary sheet' })).toBeTruthy()
   })
 
+  it('draws no places on a teammate’s logbook: they are the person’s own to read', async () => {
+    mount()
+    expect(await screen.findByText('Jordan’s logbook')).toBeTruthy()
+    expect(screen.queryByTestId('my-places')).toBeNull()
+  })
+
   it('says who it opens for when the viewer cannot see Licenses', () => {
     state.canAccessLicenses = false
     mount()
@@ -157,6 +165,14 @@ describe('My logbook (own)', () => {
   it('says how it opens when the office has not shown it', async () => {
     state.rpc = null
     mount('/my-logbook')
-    expect((await screen.findByTestId('logbook-not-shown')).textContent).toContain('Your logbook opens here once the office shows it to you.')
+    expect((await screen.findByTestId('logbook-not-shown')).textContent).toContain('Your hours toward a license open here once the office shows them to you.')
+    // The person's own places are theirs to read all the same (punch list #504, PR 4).
+    expect(screen.getByTestId('my-places').textContent).toContain('Where the app knows I was')
+  })
+
+  it('lists the person’s own places under their logbook, and never on a teammate’s', async () => {
+    state.rpc = { name: 'Jordan Price', hours: [], licenses: [], signers: [], targets: [], office_job_id: null }
+    mount('/my-logbook')
+    expect(await screen.findByTestId('my-places')).toBeTruthy()
   })
 })

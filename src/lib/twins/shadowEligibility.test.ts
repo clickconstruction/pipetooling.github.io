@@ -12,6 +12,7 @@ import {
   shadowHoldWords,
   shellHold,
   shellHoldWords,
+  shellStep,
   ymdMinusDays,
   type ShadowCandidateBid,
   type ShadowHoldReason,
@@ -167,8 +168,39 @@ describe('shellHold · what the server tells a round about its own shells', () =
   it('a parked shell stays parked though its own round just spoke on it, so it never reads as in hand', () => {
     expect(shellHold({ status: 'open', referenceSent: false, parked: true, lastWordAt: at(1) }, NOW)).toBe('parked')
   })
+  it('a run that stopped after its fixtures waits on her check, however long ago its word was (punch list #468, step 4)', () => {
+    const step = { sealedAt: at(60), waitUntil: at(-180), wentOnAt: null, checkedAt: null }
+    expect(shellStep(step, NOW)).toBe('waiting')
+    expect(shellHold({ status: 'open', referenceSent: false, parked: false, lastWordAt: at(60), step }, NOW)).toBe('waiting')
+    expect(shellHold({ status: 'open', referenceSent: false, parked: false, lastWordAt: null, step }, NOW)).toBe('waiting')
+  })
+  it('her check in, or the wait run out: the next round goes on, though a word was just spoken', () => {
+    const checked = { sealedAt: at(60), waitUntil: at(-180), wentOnAt: null, checkedAt: at(5) }
+    const ranOut = { sealedAt: at(300), waitUntil: at(60), wentOnAt: null, checkedAt: null }
+    const atTheEnd = { sealedAt: at(240), waitUntil: at(0), wentOnAt: null, checkedAt: null }
+    const noEnd = { sealedAt: at(10), waitUntil: null, wentOnAt: null, checkedAt: null }
+    for (const step of [checked, ranOut, atTheEnd, noEnd]) {
+      expect(shellStep(step, NOW)).toBe('go_on')
+      expect(shellHold({ status: 'open', referenceSent: false, parked: false, lastWordAt: at(1), step }, NOW)).toBe('go_on')
+    }
+  })
+  it('a run that never stopped, or that has gone on, reads as it did before', () => {
+    const never = { sealedAt: null, waitUntil: null, wentOnAt: null, checkedAt: null }
+    const goneOn = { sealedAt: at(300), waitUntil: at(60), wentOnAt: at(20), checkedAt: at(30) }
+    for (const step of [never, goneOn, null, undefined]) {
+      expect(shellStep(step, NOW)).toBeNull()
+      expect(shellHold({ status: 'open', referenceSent: false, parked: false, lastWordAt: at(3), step }, NOW)).toBe('in_hand')
+      expect(shellHold({ status: 'open', referenceSent: false, parked: false, lastWordAt: at(16), step }, NOW)).toBe('orphaned')
+    }
+  })
+  it('a stopped run is closed when its reference went out, and parked when a plans ask is open', () => {
+    const step = { sealedAt: at(60), waitUntil: at(-180), wentOnAt: null, checkedAt: null }
+    expect(shellHold({ status: 'open', referenceSent: true, parked: false, lastWordAt: at(60), step }, NOW)).toBe('closed')
+    expect(shellHold({ status: 'locked', referenceSent: false, parked: false, lastWordAt: at(60), step }, NOW)).toBe('closed')
+    expect(shellHold({ status: 'open', referenceSent: false, parked: true, lastWordAt: at(60), step }, NOW)).toBe('parked')
+  })
   it('the words are plain', () => {
-    for (const h of ['closed', 'parked', 'in_hand', 'orphaned'] as const) expect(plainWordsFailures(shellHoldWords(h))).toEqual([])
+    for (const h of ['closed', 'parked', 'waiting', 'go_on', 'in_hand', 'orphaned'] as const) expect(plainWordsFailures(shellHoldWords(h))).toEqual([])
   })
 })
 

@@ -324,11 +324,176 @@ SELECT ps.same('in San Antonio a sprinkler permit on the job''s own number close
    FROM public.research_permits_v4('San Antonio', CURRENT_DATE - 60, false) WHERE permit_number = 'SA-APP-1'),
   'none:open:open:1:2');
 
+-- Builders, the dollars declared and every city in one read (migration *_research_builders_v2, punch list #465,
+-- step 1). One city of the new read is the old read, column for column, in every city of this bed.
+SELECT ps.same('one city of research_builders_v2 is research_builders, column for column',
+  (SELECT count(*)::text FROM (VALUES ('Skim City'), ('San Antonio'), ('Elm City'), ('Fern City'), ('No Such City')) c(city),
+     LATERAL ((SELECT key, name, sample_contact, kind, mark, mark_reason, mark_by_name, mark_at, permits, open, last_permit_on, plumber, plumber_jobs, bids, won, last_bid_on
+                 FROM public.research_builders_v2(ARRAY[c.city])
+               EXCEPT SELECT * FROM public.research_builders(c.city))
+              UNION ALL
+              (SELECT * FROM public.research_builders(c.city)
+               EXCEPT SELECT key, name, sample_contact, kind, mark, mark_reason, mark_by_name, mark_at, permits, open, last_permit_on, plumber, plumber_jobs, bids, won, last_bid_on
+                 FROM public.research_builders_v2(ARRAY[c.city]))) d),
+  '0');
+-- Ridgeline declares a value on two of its three San Antonio permits and a zero on the third. Brookline's first Fern
+-- City job declares one, and it files a job in Elm City too. Harbor Fitouts declares nothing.
+UPDATE public.permits SET declared_value = 250000 WHERE id = '00000000-0000-0000-0000-0000003020d1';
+UPDATE public.permits SET declared_value = 0 WHERE id = '00000000-0000-0000-0000-0000003020d6';
+UPDATE public.permits SET declared_value = 750000.50 WHERE id = '00000000-0000-0000-0000-0000003020d7';
+UPDATE public.permits SET declared_value = 90000 WHERE id = '00000000-0000-0000-0000-0000003021a1';
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key, declared_value) VALUES
+  ('00000000-0000-0000-0000-0000003021b1', 'Elm City', 'bed', 'EC-9', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '31 BIRCH RD', '31 birch rd', CURRENT_DATE - 1, NULL, 'Ada Brook, Brookline Build', 'brooklinebuild', 10000);
+SELECT ps.same('every city in one read: a name is one row, with its dollars, how many permits declare some, and its cities',
+  (SELECT string_agg(key || ':' || permits || '/' || open || ':' || COALESCE(declared::text, 'none') || '/' || declared_permits || ':' || array_to_string(cities, '+'), ' ' ORDER BY key)
+   FROM public.research_builders_v2(ARRAY['San Antonio', 'Elm City', 'Fern City'])
+   WHERE key IN ('ridgelineinteriors', 'brooklinebuild', 'harborfitouts')),
+  'brooklinebuild:3/2:100000/2:Elm City+Fern City harborfitouts:1/0:none/0:San Antonio ridgelineinteriors:3/1:1000000.50/2:San Antonio');
+SELECT ps.same('a city not asked for adds nothing, and no city reads nothing',
+  (SELECT permits || ':' || declared::text || ':' || array_to_string(cities, '+') FROM public.research_builders_v2(ARRAY['Fern City']) WHERE key = 'brooklinebuild')
+  || ' ' || (SELECT count(*)::text FROM public.research_builders_v2(ARRAY[]::text[]))
+  || ' ' || (SELECT count(*)::text FROM public.research_builders_v2(NULL)),
+  '2:90000:Fern City 0 0');
+
+-- The Scoreboard's read (migration *_scoreboard_permits, punch list #466, step 2): every plumbing permit of the
+-- cities asked for in one value, and the commercial jobs that name a plumber as research_permits names him. Quill
+-- pulls a second permit of the same type on the same day, and one permit names nobody.
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key) VALUES
+  ('00000000-0000-0000-0000-0000003021c1', 'San Antonio', 'bed', 'MEP-2', 'Plumbing General Permit', 'plumbing', 'issued', false, 'Plumbing', '9 QUILL CT', '9 quill ct', NULL, CURRENT_DATE - 2, ' Quill Plumbing ', 'quillplumbing'),
+  ('00000000-0000-0000-0000-0000003021c2', 'San Antonio', 'bed', 'MEP-3', 'Plumbing General Permit', 'plumbing', 'issued', false, 'Plumbing', '11 QUILL CT', '11 quill ct', NULL, CURRENT_DATE - 4, '  ', NULL);
+-- A row on a building permit's own number that carries the building's name or company is the applicant's, never a
+-- plumber's. The city's own type rides along, so the page decides what a sprinkler permit counts for.
+SELECT ps.same('the Scoreboard reads every plumbing permit, grouped, and says which carry the building''s own applicant',
+  (SELECT string_agg(COALESCE(e->>1, '-') || ':' || (e->>2) || ':' || (CURRENT_DATE - (e->>3)::date) || ':' || (e->>4) || 'x' || (e->>5), ' ' ORDER BY COALESCE(e->>1, '-') COLLATE "C")
+   FROM jsonb_array_elements(public.scoreboard_permits(ARRAY['San Antonio'], CURRENT_DATE - 60)->'permits') e),
+  '-:Plumbing General Permit:4:falsex1 Green Arc Irrigation:Plumbing Irrigation Permit:1:falsex1 Ian Holt, Ridgeline Interiors:Plumbing General Permit:5:truex1 Nora Vance, Ridgeline Interiors:Plumbing Irrigation Permit:1:truex1 Otis Reed, Harbor Fitouts:Plumbing General Permit:3:truex1 Quill Plumbing:Plumbing General Permit:2:falsex2');
+SELECT ps.same('its jobs are the commercial permits research_permits names a plumber on, each with its builder',
+  (SELECT string_agg((e->>0) || ':' || (e->>1) || ':' || (CURRENT_DATE - (e->>2)::date) || ':' || COALESCE(e->>3, '-') || ':' || (e->>4), ' | ' ORDER BY (e->>0) COLLATE "C")
+   FROM jsonb_array_elements(public.scoreboard_permits(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City'], CURRENT_DATE - 60)->'jobs') e)
+  || ' | ' || (SELECT count(*)::text FROM unnest(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City']) c(city), public.research_permits(c.city, CURRENT_DATE - 60, false) r WHERE r.plumber IS NOT NULL),
+  'Elm City:Wren Plumbing:5:-:Pat Lime, Lime Build | Fern City:Heron Plumbing:7:-:Ada Brook, Brookline Build | Oak City:Finch Plumbing:12:-:Mara Stone, Stonefield Build | Skim City:Blue Heron Plumbing:9:Ridgeway Builders:RIDGEWAY BUILDERS LLC | 4');
+SELECT ps.same('a city listed twice counts once, the day holds the old permit out, and no city or no day reads nothing',
+  (SELECT jsonb_array_length(d->'permits') || '/' || jsonb_array_length(d->'jobs') FROM (SELECT public.scoreboard_permits(ARRAY['Elm City', 'Elm City'], CURRENT_DATE - 60) AS d) x)
+  || ' ' || (SELECT jsonb_array_length(public.scoreboard_permits(ARRAY['Oak City'], CURRENT_DATE - 60)->'permits') || '/' || jsonb_array_length(public.scoreboard_permits(ARRAY['Oak City'], CURRENT_DATE - 400)->'permits'))
+  || ' ' || public.scoreboard_permits(ARRAY[]::text[], CURRENT_DATE - 60)::text
+  || ' ' || public.scoreboard_permits(NULL, CURRENT_DATE - 60)::text
+  || ' ' || public.scoreboard_permits(ARRAY['Elm City'], NULL)::text,
+  '1/1 2/3 {"jobs": [], "permits": []} {"jobs": [], "permits": []} {"jobs": [], "permits": []}');
+-- The caller's own row policies decide: an estimator reads the permits, a helper reads none.
+SELECT ps.sign_in('00000000-0000-0000-0000-0000003020a1');
+SET LOCAL ROLE authenticated;
+SELECT ps.same('an estimator reads the Scoreboard''s permits', jsonb_array_length(public.scoreboard_permits(ARRAY['San Antonio'], CURRENT_DATE - 60)->'permits')::text, '6');
+RESET ROLE;
+SELECT ps.sign_in('00000000-0000-0000-0000-0000003020a3');
+SET LOCAL ROLE authenticated;
+SELECT ps.same('a helper reads none of them', public.scoreboard_permits(ARRAY['Skim City', 'San Antonio', 'Elm City'], CURRENT_DATE - 60)::text, '{"jobs": [], "permits": []}');
+RESET ROLE;
+
+-- Builders, the People side's read (migration *_research_builder_contacts, punch list #465, step 4): the same permits
+-- research_builders_v2 counts, by the company's key and the line the city wrote. A second person files a job for
+-- Brookline, so one company has two lines.
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key, declared_value) VALUES
+  ('00000000-0000-0000-0000-0000003021d1', 'Fern City', 'bed', 'FC-9', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '40 PINE ST', '40 pine st', CURRENT_DATE - 3, NULL, '  Cy Dale, Brookline Build ', 'brooklinebuild', 5000);
+SELECT ps.same('the lines of a company, each with its permits, its open jobs, its dollars, its newest day and its cities, the most permits first',
+  (SELECT string_agg((e->>'contact') || '=' || (e->>'key') || ':' || (e->>'permits') || '/' || (e->>'open') || ':' || COALESCE(e->>'declared', 'none') || '/' || (e->>'declared_permits')
+                     || ':' || (CURRENT_DATE - (e->>'last_permit_on')::date) || ':' || (SELECT string_agg(c, '+') FROM jsonb_array_elements_text(e->'cities') c), ' | ' ORDER BY n)
+   FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['San Antonio', 'Elm City', 'Fern City'])->'lines') WITH ORDINALITY AS l(e, n)
+   WHERE e->>'key' IN ('ridgelineinteriors', 'brooklinebuild', 'harborfitouts')),
+  'Ada Brook, Brookline Build=brooklinebuild:3/2:100000/2:1:Elm City+Fern City | Nora Vance, Ridgeline Interiors=ridgelineinteriors:3/1:1000000.50/2:6:San Antonio | Cy Dale, Brookline Build=brooklinebuild:1/1:5000/1:3:Fern City | Otis Reed, Harbor Fitouts=harborfitouts:1/0:none/0:20:San Antonio');
+-- The lines of a key add up to its row in research_builders_v2, in every city of this bed and in all of them at once.
+SELECT ps.same('the lines of every company add up to its row in research_builders_v2',
+  (SELECT count(*)::text
+   FROM (VALUES (ARRAY['Skim City']), (ARRAY['San Antonio']), (ARRAY['Elm City']), (ARRAY['Oak City']), (ARRAY['Fern City']),
+                (ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City'])) c(cities),
+     LATERAL ((SELECT key, permits, open, last_permit_on, declared, declared_permits FROM public.research_builders_v2(c.cities)
+               EXCEPT
+               SELECT e->>'key', sum((e->>'permits')::integer)::integer, sum((e->>'open')::integer)::integer, max((e->>'last_permit_on')::date),
+                      sum((e->>'declared')::numeric), sum((e->>'declared_permits')::integer)::integer
+               FROM jsonb_array_elements(public.research_builder_contacts(c.cities)->'lines') e GROUP BY e->>'key')
+              UNION ALL
+              (SELECT e->>'key', sum((e->>'permits')::integer)::integer, sum((e->>'open')::integer)::integer, max((e->>'last_permit_on')::date),
+                      sum((e->>'declared')::numeric), sum((e->>'declared_permits')::integer)::integer
+               FROM jsonb_array_elements(public.research_builder_contacts(c.cities)->'lines') e GROUP BY e->>'key'
+               EXCEPT
+               SELECT key, permits, open, last_permit_on, declared, declared_permits FROM public.research_builders_v2(c.cities))) d)
+  || ' ' || ((SELECT count(*) FROM public.research_builders_v2(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City']))
+             = (SELECT count(DISTINCT e->>'key') FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City'])->'lines') e))::text,
+  '0 true');
+SELECT ps.same('a city not asked for adds nothing, a city listed twice counts once, and no city reads nothing',
+  (SELECT string_agg((e->>'contact') || ':' || (e->>'permits'), ' ' ORDER BY e->>'contact') FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['Elm City', 'Elm City'])->'lines') e)
+  || ' ' || public.research_builder_contacts(ARRAY[]::text[])::text
+  || ' ' || public.research_builder_contacts(NULL)::text,
+  'Ada Brook, Brookline Build:1 Pat Lime, Lime Build:1 {"lines": []} {"lines": []}');
+-- The caller's own row policies decide: an estimator reads the lines, a helper reads none.
+SELECT ps.sign_in('00000000-0000-0000-0000-0000003020a1');
+SET LOCAL ROLE authenticated;
+SELECT ps.same('an estimator reads the lines', jsonb_array_length(public.research_builder_contacts(ARRAY['Fern City'])->'lines')::text, '2');
+RESET ROLE;
+SELECT ps.sign_in('00000000-0000-0000-0000-0000003020a3');
+SET LOCAL ROLE authenticated;
+SELECT ps.same('a helper reads none of them', public.research_builder_contacts(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Fern City'])::text, '{"lines": []}');
+RESET ROLE;
+
+-- One job's dollars count once (migration *_research_builders_job_dollars_once, punch list #465, finding 896). In Hale
+-- City Kestrel Build files one job at 9 Mill Rd in three permits, and each declares the job's whole value. A fourth
+-- permit there declares another value. A job next door declares the same value as the first, and the city gave two
+-- more permits no address. The three count once, on the newest, and the lower id of the two filed on one day. The
+-- other four each count. Every permit still counts as one that declares some.
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key, declared_value) VALUES
+  ('00000000-0000-0000-0000-0000003022e1', 'Hale City', 'bed', 'HC-1', 'Comm Remodel Permit', 'building', 'issued', false, 'Commercial remodel', '9 MILL RD', '9 mill rd', CURRENT_DATE - 10, CURRENT_DATE - 8, 'Jo Kest, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e2', 'Hale City', 'bed', 'HC-2', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '9 MILL RD', '9 mill rd', CURRENT_DATE - 6, NULL, 'Lee Marr, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e3', 'Hale City', 'bed', 'HC-3', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '9 MILL RD', '9 mill rd', CURRENT_DATE - 6, NULL, 'Sam Poll, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e4', 'Hale City', 'bed', 'HC-4', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '9 MILL RD', '9 mill rd', CURRENT_DATE - 4, NULL, 'Jo Kest, Kestrel Build', 'kestrelbuild', 50000),
+  ('00000000-0000-0000-0000-0000003022e5', 'Hale City', 'bed', 'HC-5', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '11 MILL RD', '11 mill rd', CURRENT_DATE - 2, NULL, 'Jo Kest, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e6', 'Hale City', 'bed', 'HC-6', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', NULL, NULL, CURRENT_DATE - 12, NULL, 'Jo Kest, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e7', 'Hale City', 'bed', 'HC-7', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', NULL, NULL, CURRENT_DATE - 12, NULL, 'Lee Marr, Kestrel Build', 'kestrelbuild', 400000);
+SELECT ps.same('one job''s value on three permits counts once, and another value, another address and a permit with no address each count',
+  (SELECT key || ':' || permits || ':' || declared || '/' || declared_permits FROM public.research_builders_v2(ARRAY['Hale City']) WHERE key = 'kestrelbuild'),
+  'kestrelbuild:7:1650000/7');
+SELECT ps.same('the dollars sit on the line the carrying permit was filed under, a line whose one permit does not carry holds none, and the lines add up',
+  (SELECT string_agg((e->>'contact') || ':' || (e->>'permits') || ':' || COALESCE(e->>'declared', 'none') || '/' || (e->>'declared_permits'), ' | ' ORDER BY n)
+          || ' ' || sum((e->>'declared')::numeric) || '/' || sum((e->>'declared_permits')::integer)
+   FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['Hale City'])->'lines') WITH ORDINALITY AS l(e, n)),
+  'Jo Kest, Kestrel Build:4:850000/4 | Lee Marr, Kestrel Build:2:800000/2 | Sam Poll, Kestrel Build:1:none/1 1650000/7');
+SELECT ps.same('asked for with every other city, the job still counts once',
+  (SELECT declared::text FROM public.research_builders_v2(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City', 'Hale City']) WHERE key = 'kestrelbuild'),
+  '1650000');
+
+-- One job's dollars count once across a site's buildings and units (migration *_research_builders_site_dollars_once,
+-- punch list #465, finding 1030). In Ivy City Lark Build files one job at 40 Pier St: twice at the plain address, and
+-- once each at UNIT DP1, at UNIT DP2 and at BLDG 2 UNIT 7, all on one day with the job's whole value. Those five count
+-- once, on the lowest id. A permit at UNIT DP3 filed on another day counts. So does one at 42 Pier St, another site,
+-- one at STE 5, a tail the rule does not take off, and one at UNIT DP1 with another value. An older permit at UNIT
+-- DP1 with the first value is folded by the first rule, at its own address. Every permit still counts as one that
+-- declares some.
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key, declared_value) VALUES
+  ('00000000-0000-0000-0000-0000003023a1', 'Ivy City', 'bed', 'IC-1', 'Building Permit', 'building', 'applied', false, 'New commercial', '40 PIER ST', '40 pier st', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a2', 'Ivy City', 'bed', 'IC-2', 'Building Permit', 'building', 'applied', false, 'New commercial', '40 PIER ST', '40 pier st', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a3', 'Ivy City', 'bed', 'IC-3', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP1', '40 pier st unit dp1', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a4', 'Ivy City', 'bed', 'IC-4', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP2', '40 pier st unit dp2', CURRENT_DATE - 8, NULL, 'Bo Finch, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a5', 'Ivy City', 'bed', 'IC-5', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST BLDG 2 UNIT 7', '40 pier st bldg 2 unit 7', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a6', 'Ivy City', 'bed', 'IC-6', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP3', '40 pier st unit dp3', CURRENT_DATE - 3, NULL, 'Bo Finch, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a7', 'Ivy City', 'bed', 'IC-7', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '42 PIER ST UNIT DP1', '42 pier st unit dp1', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a8', 'Ivy City', 'bed', 'IC-8', 'Building Permit', 'building', 'applied', false, 'Commercial remodel', '40 PIER ST STE 5', '40 pier st ste 5', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a9', 'Ivy City', 'bed', 'IC-9', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP1', '40 pier st unit dp1', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 70000),
+  ('00000000-0000-0000-0000-0000003023aa', 'Ivy City', 'bed', 'IC-10', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP1', '40 pier st unit dp1', CURRENT_DATE - 20, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000);
+SELECT ps.same('one job''s value at a site''s plain address, two units and a building counts once, and another day, another street number, a suite and another value each count',
+  (SELECT key || ':' || permits || ':' || declared || '/' || declared_permits FROM public.research_builders_v2(ARRAY['Ivy City']) WHERE key = 'larkbuild'),
+  'larkbuild:10:3670000/10');
+SELECT ps.same('across a site the dollars sit on the line the carrying permit was filed under, and the lines add up',
+  (SELECT string_agg((e->>'contact') || ':' || (e->>'permits') || ':' || COALESCE(e->>'declared', 'none') || '/' || (e->>'declared_permits'), ' | ' ORDER BY n)
+          || ' ' || sum((e->>'declared')::numeric) || '/' || sum((e->>'declared_permits')::integer)
+   FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['Ivy City'])->'lines') WITH ORDINALITY AS l(e, n)),
+  'Ann Lark, Lark Build:8:2770000/8 | Bo Finch, Lark Build:2:900000/2 3670000/10');
+SELECT ps.same('the first rule''s own city reads as it did: nothing there ends in a unit or a building',
+  (SELECT declared::text FROM public.research_builders_v2(ARRAY['Hale City', 'Ivy City']) WHERE key = 'kestrelbuild'),
+  '1650000');
+
 -- The fences reached the two new tables, and the new reads are closed to the anon key.
 SELECT ps.same('both tables carry the read-only fence',
   (SELECT count(DISTINCT tablename)::text FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('builders', 'builder_marks') AND permissive = 'RESTRICTIVE'), '2');
 SELECT ps.same('anon runs none of the new functions',
-  (SELECT count(*)::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('research_permits_v2', 'research_builders', 'permit_funnel', 'permit_set_builder_keys', 'permit_skim_wait', 'permit_address_plumbing_counts', 'permit_is_building_plumbing', 'research_permits_v3', 'research_permits_v4', 'research_bid_counts', 'research_bid_party_key') AND has_function_privilege('anon', p.oid, 'EXECUTE')), '0');
+  (SELECT count(*)::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('research_permits_v2', 'research_builders', 'research_builders_v2', 'research_builder_contacts', 'scoreboard_permits', 'permit_funnel', 'permit_set_builder_keys', 'permit_skim_wait', 'permit_address_plumbing_counts', 'permit_is_building_plumbing', 'research_permits_v3', 'research_permits_v4', 'research_bid_counts', 'research_bid_party_key') AND has_function_privilege('anon', p.oid, 'EXECUTE')), '0');
 
 DO $$ BEGIN RAISE NOTICE 'permit_skim PASSED'; END $$;
 ROLLBACK;

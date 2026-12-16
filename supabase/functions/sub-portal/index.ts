@@ -37,6 +37,7 @@ import {
 import { publicViewDecision } from '../_shared/publicViewCounting.ts'
 import { grantPlansLink } from '../_shared/viewGrant.ts'
 import { internalFunctionCall } from '../_shared/internalFunctionCall.ts'
+import { isAskedForMiles, isMilesAction, MILE_REPORT_REFUSALS, mileWeekAsked, milesCardFor, planMilesAnswer, type MileReport, type MilesCard, type StubPeriod } from '../_shared/mileReports.ts'
 import {
   buildSubPortalPapers,
   planPortalAnswer,
@@ -302,6 +303,55 @@ async function answerFromPage(req: Request, admin: Admin, link: { id?: string | 
   return plan.row.kind === 'received' ? jsonResponse({ ok: true, already: false, received: said.received }) : jsonResponse({ ok: true, wrong: said.wrong[0] ?? null })
 }
 
+type MilesPerson = { id: string; name: string; kind?: string | null; archived_at?: string | null }
+
+/**
+ * What the miles card stands on (punch list #500): whether this contractor is asked, their answer for the week asked,
+ * and their stubs from that week on. Asked means a sub on the pay roster, since the stub is the paper the miles print
+ * on. The pay tables name a person by id where they have one and by name where they do not, so both are read.
+ */
+async function readMilesGround(admin: Admin, person: MilesPerson, todayYmd: string): Promise<{ asked: boolean; reports: MileReport[]; stubs: StubPeriod[] }> {
+  const week = mileWeekAsked(todayYmd)
+  if (!week || person.kind !== 'sub' || person.archived_at) return { asked: false, reports: [], stubs: [] }
+  const [byId, byName] = await Promise.all([
+    admin.from('people_pay_config').select('person_name').eq('person_id', person.id).limit(1),
+    admin.from('people_pay_config').select('person_name').is('person_id', null).eq('person_name', person.name).limit(1),
+  ])
+  if (byId.error) throw byId.error
+  if (byName.error) throw byName.error
+  const onPayRoster = (byId.data ?? []).length + (byName.data ?? []).length > 0
+  if (!isAskedForMiles(person, onPayRoster)) return { asked: false, reports: [], stubs: [] }
+  const [reports, stubsById, stubsByName] = await Promise.all([
+    admin.from('contractor_mile_reports').select('person_id, week_start, miles, reported_day').eq('person_id', person.id).eq('week_start', week.weekStart),
+    admin.from('pay_stubs').select('period_start, period_end').eq('person_id', person.id).gte('period_end', week.weekStart).limit(60),
+    admin.from('pay_stubs').select('period_start, period_end').is('person_id', null).eq('person_name', person.name).gte('period_end', week.weekStart).limit(60),
+  ])
+  if (reports.error) throw reports.error
+  if (stubsById.error) throw stubsById.error
+  if (stubsByName.error) throw stubsByName.error
+  return { asked: true, reports: (reports.data ?? []) as MileReport[], stubs: [...((stubsById.data ?? []) as StubPeriod[]), ...((stubsByName.data ?? []) as StubPeriod[])] }
+}
+
+/** One press on the miles card: *Report N miles*, or *No miles this week*. It writes the week's one row, first or changed. */
+async function milesFromPage(req: Request, admin: Admin, link: { id?: string | null }, person: MilesPerson, body: Record<string, unknown>): Promise<Response> {
+  // The office looking at a contractor's page is not the contractor: the miles are the driver's own word.
+  const who = await publicViewDecision(req, admin, Deno.env.get('SUPABASE_ANON_KEY'))
+  if (who.viewer !== 'outside') return jsonResponse({ error: MILE_REPORT_REFUSALS.officeLooking }, 403)
+  const todayYmd = todayYmdInAppTz()
+  const ground = await readMilesGround(admin, person, todayYmd)
+  const plan = planMilesAnswer(body, { asked: ground.asked, todayYmd, stubs: ground.stubs })
+  if (!plan.ok) return jsonResponse({ error: plan.reason }, plan.status)
+  const fwd = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  const row = { person_id: person.id, week_start: plan.weekStart, miles: plan.miles, reported_day: todayYmd, reported_at: new Date().toISOString(), link_id: link.id ?? null, said_from: fwd || req.headers.get('cf-connecting-ip') || null }
+  const { error } = await admin.from('contractor_mile_reports').upsert(row, { onConflict: 'person_id,week_start' })
+  if (error) {
+    console.error('sub-portal miles not saved', error)
+    return jsonResponse({ error: 'That could not be saved. Please try again, or call the office.' }, 500)
+  }
+  const kept: MileReport = { person_id: person.id, week_start: plan.weekStart, miles: plan.miles, reported_day: todayYmd }
+  return jsonResponse({ ok: true, miles: milesCardFor({ todayYmd, reports: [kept], stubs: ground.stubs }) })
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   try {
@@ -389,7 +439,7 @@ serve(async (req) => {
 
     const { data: person } = await admin
       .from('people')
-      .select('id, name, email')
+      .select('id, name, email, kind, archived_at')
       .eq('id', link.person_id)
       .maybeSingle()
     if (!person) return jsonResponse({ error: 'Not found' }, 404)
@@ -397,6 +447,8 @@ serve(async (req) => {
     const personEmail = ((person as { email?: string | null }).email ?? '').trim() || null
 
     // An answer writes one row and reads nothing else of the page. It is not a view, so it is not counted as one.
+    // The miles card's two presses (punch list #500) are answers of their own.
+    if (isAnswer && isMilesAction(answerBody.action)) return await milesFromPage(req, admin, link, { id: link.person_id, name: personName, kind: (person as MilesPerson).kind, archived_at: (person as MilesPerson).archived_at }, answerBody)
     if (isAnswer) return await answerFromPage(req, admin, link, { id: link.person_id, name: personName }, answerBody)
 
     // View counting — fire-and-forget, the statement never fails on measurement. Office
@@ -716,6 +768,17 @@ serve(async (req) => {
       papers = null
     }
 
+    // Miles (punch list #500): the card for a contractor who gets a pay stub. Its reads are its own, so a failure here
+    // leaves the page as it was: `miles` is null and nothing else changes.
+    let miles: MilesCard | null = null
+    try {
+      const ground = await readMilesGround(admin, { id: link.person_id, name: personName, kind: (person as MilesPerson).kind, archived_at: (person as MilesPerson).archived_at }, todayYmd)
+      miles = ground.asked ? milesCardFor({ todayYmd, reports: ground.reports, stubs: ground.stubs }) : null
+    } catch (e) {
+      console.error('sub-portal miles not read', e)
+      miles = null
+    }
+
     // Papers before a job opens (step 6): this read is the lock for a person with no login. Every Pipeline job the page
     // shows something of is asked about once, and a job the sub still owes a paper on keeps its number, days and money
     // and nothing that says where it is or what the work is.
@@ -758,6 +821,8 @@ serve(async (req) => {
       papers: shown.papers,
       // The jobs that wait on this sub's signature, each with its number and its papers. Empty for most.
       job_papers: jobPapers,
+      // The miles card for the pay week just ended. Null for a person who is not asked.
+      miles,
     })
   } catch (e) {
     console.error('sub-portal error', e)

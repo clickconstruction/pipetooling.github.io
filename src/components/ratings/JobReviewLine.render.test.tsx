@@ -64,7 +64,7 @@ describe('JobReviewLine (v2.5946, punch list #185)', () => {
   it('a five reads as five stars with the Google press and offers no call', async () => {
     render(<JobReviewLine jobId="job-1312" io={ioWith([[row({ score: 5, words: '', googlePressedAt: '2026-10-27T15:02:00Z' })]])} />)
     expect(await screen.findByText('5 stars')).toBeTruthy()
-    expect(screen.getByText(/pressed Post it on Google/)).toBeTruthy()
+    expect(screen.getByText(/pressed Open Google reviews/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'I called' })).toBeNull()
   })
 

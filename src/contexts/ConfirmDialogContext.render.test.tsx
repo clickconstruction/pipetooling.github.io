@@ -20,10 +20,10 @@ function Asker() {
 }
 
 let typed: string | null | undefined = undefined
-function Prompter({ required }: { required?: boolean }) {
+function Prompter({ required, inputLabel }: { required?: boolean; inputLabel?: string }) {
   const promptDialog = usePromptDialog()
   return (
-    <button type="button" onClick={() => void promptDialog({ title: 'Why?', message: 'Say why.', confirmLabel: 'Send the reason', required }).then((v) => (typed = v))}>
+    <button type="button" onClick={() => void promptDialog({ title: 'Why?', message: 'Say why.', confirmLabel: 'Send the reason', required, inputLabel }).then((v) => (typed = v))}>
       Ask why
     </button>
   )
@@ -245,5 +245,29 @@ describe('ConfirmDialogProvider · where the focus opens (finding 339)', () => {
     fireEvent.click(w.act)
     await act(async () => {})
     expect(answer).toBe(true)
+  })
+
+  it('gives the box a label of its own when the window names one, and none when it does not', async () => {
+    const { unmount } = render(
+      <ConfirmDialogProvider>
+        <Prompter inputLabel="The reason" />
+      </ConfirmDialogProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Ask why' }))
+    const box = screen.getByRole('textbox', { name: 'The reason' })
+    expect(screen.getByText('The reason').tagName).toBe('LABEL')
+    fireEvent.change(box, { target: { value: 'The owner said go' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send the reason' }))
+    await act(async () => {})
+    expect(typed).toBe('The owner said go')
+    unmount()
+    render(
+      <ConfirmDialogProvider>
+        <Prompter />
+      </ConfirmDialogProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Ask why' }))
+    expect(screen.getByRole('textbox').getAttribute('aria-label')).toBeNull()
+    expect(document.querySelector('label')).toBeNull()
   })
 })

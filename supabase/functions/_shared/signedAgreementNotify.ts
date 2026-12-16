@@ -1,7 +1,8 @@
 /**
  * Signed agreements stream — the IO half (v2.2743): resolve recipients, optionally auto-create
  * the job, build the letter, send. Used by accept-estimate and sign-bid-room. Best-effort: a
- * failure here is logged, never surfaced to the customer who just signed.
+ * failure here is logged, never surfaced to the customer who just signed. A ZZ Test row's
+ * signature makes its job and mails nobody (`signedAgreementZz.ts`).
  */
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendEmailViaResend } from './resendSendEmail.ts'
@@ -9,6 +10,7 @@ import { logEmailSendBestEffort } from './logEmailSend.ts'
 import { EMAIL_FROM } from './emailFrom.ts'
 import { APP_CALENDAR_TZ } from './appTimeZone.ts'
 import { buildSignedAgreementEmail, type SignedAgreementEmailInput } from './signedAgreementEmail.ts'
+import { signedAgreementTestRow } from './signedAgreementZz.ts'
 import {
   AUTO_CREATE_TWIN_WINDOW_DAYS,
   decideAutoCreateJob,
@@ -181,6 +183,14 @@ export async function notifySignedAgreement(args: SignedAgreementNotifyArgs): Pr
   }
 
   let recipients = 0
+  // A ZZ Test row's signature mails nobody (the person's pick, 2026-12-09): the list is empty on prod and falls back
+  // to every dev, master, assistant and controller, so a walk's signature would mail the office. The job above is
+  // still made. A name that cannot be read is not a ZZ name, so a real signature is never held (`signedAgreementZz.ts`).
+  const testMark = await signedAgreementTestRow(admin, args.estimateId, args.email)
+  if (testMark) {
+    console.log(JSON.stringify({ event: 'signed_agreement_staff_mail_held', reason: 'zz_test', by: testMark, kind: args.kind, estimate_id: args.estimateId }))
+    return { job, autoCreateOn, recipients }
+  }
   try {
     const key = Deno.env.get('RESEND_API_KEY')
     if (!key) return { job, autoCreateOn, recipients }

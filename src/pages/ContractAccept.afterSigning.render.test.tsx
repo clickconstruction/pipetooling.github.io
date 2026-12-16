@@ -22,6 +22,7 @@ vi.mock('../hooks/useAuth', async () => {
 
 import { ToastProvider } from '../contexts/ToastContext'
 import ContractAccept from './ContractAccept'
+import { keepNextPerson } from '../lib/contracts/codeNextPerson'
 import { installDomShims } from '../test/renderSmokeMocks'
 
 const PAPER = {
@@ -41,6 +42,7 @@ const PAPER = {
 let loaded: Record<string, unknown> = PAPER
 
 beforeEach(() => {
+  window.sessionStorage.clear()
   device.signedIn = false
   loaded = PAPER
   vi.stubGlobal(
@@ -105,6 +107,33 @@ describe('the sign page says a signed copy was emailed only when it was (finding
   })
 })
 
+describe('a device handed over off a signing code (finding 726)', () => {
+  const CODE = 'a'.repeat(64)
+
+  it('offers the next person the code’s page again, over the way back into the app', async () => {
+    device.signedIn = true
+    keepNextPerson('/contract/accept?t=tok-9&inperson=1', CODE)
+    await signAt('/contract/accept?t=tok-9&inperson=1')
+    const next = screen.getByRole('link', { name: 'Next person' })
+    expect(next.getAttribute('href')).toBe(`/contract/code?c=${CODE}&inperson=1`)
+    expect(Number.parseFloat(next.style.minHeight)).toBeGreaterThanOrEqual(44)
+    expect(screen.getByTestId('contract-thank-you-next-person').textContent).toContain('Press it for someone else at the table. The page opens with its boxes empty.')
+    // The office's own way back is still there, under it.
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Return to ClickTooling' })).toBeTruthy())
+  })
+
+  it('offers nothing of the kind for a paper signed by its own link, in person or not', async () => {
+    keepNextPerson('/contract/accept?t=another&inperson=1', CODE)
+    await signAt('/contract/accept?t=tok-9&inperson=1')
+    expect(screen.queryByTestId('contract-thank-you-next-person')).toBeNull()
+    cleanup()
+    // The signer's own phone never shows it, even with the pair kept for this link.
+    keepNextPerson('/contract/accept?t=tok-9', CODE)
+    await signAt('/contract/accept?t=tok-9')
+    expect(screen.queryByTestId('contract-thank-you-next-person')).toBeNull()
+  })
+})
+
 describe('the sign page after signing (finding 516)', () => {
   it('an outside signer is told they are done, and is offered no Sign in', async () => {
     await signAt()
@@ -144,3 +173,38 @@ describe('the sign page after signing (finding 516)', () => {
     expect(screen.queryByTestId('contract-thank-you-done')).toBeNull()
   })
 })
+
+describe('the sign page says when no signed copy went (finding 722)', () => {
+  const NONE = 'No copy was emailed to you. Ask the person who gave you this paper for one.'
+  const answering = (signedCopy?: string) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('get-contract-for-signer')) return new Response(JSON.stringify(loaded), { status: 200 })
+        return new Response(JSON.stringify({ ok: true, documentId: 'pcd-9', ...(signedCopy ? { signedCopy } : {}) }), { status: 200 })
+      }),
+    )
+
+  it('the function says none went: the page says so and whom to ask, over the line that they are done', async () => {
+    answering('not_sent')
+    await signAt()
+    expect(screen.getByText(NONE)).toBeTruthy()
+    expect(screen.getByText(DONE)).toBeTruthy()
+  })
+
+  it('says nothing of a copy when the send is not known yet, or the function is an older one', async () => {
+    for (const answer of ['pending', undefined]) {
+      answering(answer)
+      await signAt()
+      expect(screen.queryByText(NONE), String(answer)).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('never says it beside the line that a copy was emailed', async () => {
+    answering('sent')
+    await signAt()
+    expect(screen.queryByText(NONE)).toBeNull()
+  })
+})
+

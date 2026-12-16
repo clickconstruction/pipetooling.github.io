@@ -9,6 +9,8 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
 const db = vi.hoisted(() => ({ kept: null as unknown }))
 
+// The record's own press to email a copy reads the role (punch list #458, call 15). A reader sees none.
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ role: 'estimator', readOnly: false, user: { id: 'u1' } }) }))
 vi.mock('../../lib/supabase', () => {
   const row = {
     id: 'pcd-1',

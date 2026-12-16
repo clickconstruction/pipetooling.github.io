@@ -300,3 +300,17 @@ In an iPhone simulator, iOS 26.4, Safari, on box ZZ4 of the ZZ Test Walk Project
 - **Not read:** 402 wide after v2.8738, and any On site sheet but Add a part with the keys up. How tall the room is on a real phone is not known from a simulator.
 
 With this look findings 301 and 310 read clean. It does not close the card: the tiles call's mock-up, two of v2.8612's four places and the owner's look on a phone are still in `next`.
+
+## Run 24's looks (2026-12-06)
+
+Finding 970: a box opened by its own address, the one its label opens, said the box was not on this job any more when the job's boxes had not been read yet or their read had failed. Mended in the code as v2.9400 and waiting to merge when this was written. Seen in a headless browser with the read held: *Loading the boxes…* with **Back to the containers**. With the read dropped: the failure's reason with **Retry**, and the box draws after the press.
+
+Finding 971, on the same ground: the Materials desk said no job had a container before its read was back. Mended as v2.9401, waiting to merge. Seen with the read held: no count, no empty words, no Drive folders card.
+
+## Run 24's question, answered
+
+The owner answered on 2026-12-07: build the picks.
+
+1. **Two failures at once with the signal lost.** Left as it is: the top line is the app's health and the block is this read.
+
+Seen in a headless browser with the read dropped, on the look branch of run 24. No picture kept in the repo.

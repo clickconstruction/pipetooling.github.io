@@ -13,6 +13,7 @@ import {
   type ShareScope,
 } from '../../lib/scheduleShareDates'
 import { schedulePreviewLines, type SchedulePreviewBlockRow, type SchedulePreviewLine } from '../../lib/scheduleSharePreview'
+import { ScheduleTextPanel } from './ScheduleTextPanel'
 import { ScheduleEmailPreviewPanel } from './ScheduleEmailPreviewPanel'
 import { EmptyState } from '../EmptyState'
 import { SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE } from '../../lib/bids/bidStyles'
@@ -128,18 +129,21 @@ export function ScheduleShareModal({
   open,
   onClose,
   baseDateYmd,
+  textDay = baseDateYmd,
 }: {
   open: boolean
   onClose: () => void
   /** Today (Central) — base date for an instant share. */
   baseDateYmd: string
+  /** The visible day on the Dispatch board. The email choices stay relative to today. */
+  textDay?: string
 }) {
   const { showToast } = useToastContext()
   const { user: authUser } = useAuth()
   // A held person's door (punch list #184): their desk's Access & account, where the email is changed.
   const desk = useOptionalPersonDesk()
   const viewerId = authUser?.id ?? null
-  const [tab, setTab] = useState<'now' | 'recurring'>('now')
+  const [tab, setTab] = useState<'now' | 'text' | 'recurring'>('now')
   const [users, setUsers] = useState<UserRow[]>([])
   const [usersError, setUsersError] = useState<string | null>(null)
 
@@ -483,35 +487,39 @@ export function ScheduleShareModal({
           Share schedule
         </h2>
 
-        <div role="tablist" aria-label="Share mode" style={{ display: 'flex', gap: 4, marginBottom: '0.75rem' }}>
-          {(['now', 'recurring'] as const).map((t) => (
+        <div role="tablist" aria-label="Share mode" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: '0.75rem' }}>
+          {(['now', 'text', 'recurring'] as const).map((t) => (
             <button
               key={t}
               role="tab"
               type="button"
               aria-selected={tab === t}
+              disabled={sending}
               onClick={() => setTab(t)}
               style={{
-                padding: '0.35rem 0.75rem',
+                padding: '0.35rem 0.55rem',
+                minHeight: 44,
                 fontSize: '0.85rem',
                 borderRadius: 6,
                 border: '1px solid var(--border-strong)',
-                background: tab === t ? '#2563eb' : 'var(--surface)',
+                background: tab === t ? '#1d4ed8' : 'var(--surface)',
                 color: tab === t ? '#fff' : 'var(--text-700)',
                 fontWeight: tab === t ? 600 : 400,
                 cursor: 'pointer',
               }}
             >
-              {t === 'now' ? 'Send now' : 'Recurring'}
+              {t === 'now' ? 'Email now' : t === 'text' ? 'Text' : 'Recurring email'}
             </button>
           ))}
         </div>
 
-        {usersError ? (
+        {usersError && tab !== 'text' ? (
           <p style={{ margin: '0 0 0.5rem', fontSize: '0.8rem', color: 'var(--text-red-700)' }}>{usersError}</p>
         ) : null}
 
-        {tab === 'now' ? (
+        {tab === 'text' ? (
+          <ScheduleTextPanel initialDay={textDay} onClose={onClose} />
+        ) : tab === 'now' ? (
           <div>
             <p style={{ margin: '0 0 0.6rem', fontSize: '0.85rem', color: 'var(--text-600)', lineHeight: 1.4 }}>
               Email an immediate copy of the full dispatch board (grouped by person) to the people you pick.

@@ -556,7 +556,7 @@ export function BankingMercuryTxDetailModal({
                 <textarea
                   value={noteDraft}
                   onChange={(e) => setNoteDraft(e.target.value)}
-                  placeholder="Add a note — shows on the Ledger and Drag Sort…"
+                  placeholder="Add a note — shows on the Ledger and By category…"
                   rows={2}
                   style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', border: '1px solid var(--border-strong)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: '0.82rem', fontFamily: 'inherit', background: 'var(--surface)', color: 'inherit' }}
                 />

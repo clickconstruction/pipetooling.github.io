@@ -14,7 +14,7 @@ describe('the queue lanes’ help sentences (punch list #151 PR 3)', () => {
     expect(LANE_NOTES.needsYou(true)).toContain(NEEDS_YOU_NOTE.clause)
   })
 
-  it('ends We owe them with the calls’ own sentence', () => {
-    expect(LANE_NOTES.weOwe).toMatch(/Quo closes it when the call lands in the thread\.$/)
+  it('explains which call task to close in We owe them', () => {
+    expect(LANE_NOTES.weOwe).toMatch(/Press I called on the task you finished\.$/)
   })
 })

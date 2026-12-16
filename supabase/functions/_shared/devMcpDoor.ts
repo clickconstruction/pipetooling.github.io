@@ -17,6 +17,7 @@ export const REDACTED = '‹redacted›'
 /** Tables whose whole point is a secret; never read through the door. */
 export const DENIED_TABLES: ReadonlySet<string> = new Set([
   'dev_mcp_credentials',
+  'job_review_memory',
   'inspection_portal_credentials',
   'push_subscriptions',
   'twin_credentials',

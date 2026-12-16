@@ -11,7 +11,9 @@
  * surfaces read the same to a GC.
  */
 
-import { addressLines, escapeHtml } from './bidDocuments/htmlDoc'
+// From the two files with no browser global, never `htmlDoc`: the edge copies this kernel (punch list #491, PR 9).
+import { addressLines } from './bidDocuments/addressLines'
+import { escapeHtml } from './bidDocuments/escapeHtml'
 import type { EstimateLineItemNormalized } from './estimateLineItemNormalize'
 
 export type EstimateChangeOrderFields = {

@@ -9,7 +9,8 @@ import { townFromAddress, travelFor, travelWords } from '../../lib/gc/map'
 import { answerRecord, quotedWords, type AnswerRecord } from '../../lib/gc/reliability'
 import { benchOriginWords, showsBenchOrigin, type BenchOrigin } from '../../lib/prospects/benchOrigin'
 import type { GcState, Invite, Partner } from '../../lib/gc/types'
-import { partnersToVet, vettingOf, vettingWords } from '../../lib/gc/vetting'
+import { applicationParts, partnersToVet, vettingOf, vettingWords } from '../../lib/gc/vetting'
+import { APPLIED_FROM_SITE, applicationsWaitingWords, appliedFromSiteTitle, certificateLine } from '../../lib/gc/applicationWords'
 import { shortDate } from '../../lib/gc/words'
 import { GcBoardStrip, type BoardStripItem } from './GcBoardStages'
 import { Btn, Card, Chip, input, td, th, type Tone } from './gcUi'
@@ -68,9 +69,12 @@ export function GcTradePartners({
   onFind,
   origins = {},
   holds = null,
+  showWaiting = false,
 }: {
   state: GcState
   writes: TradePartnerWrites
+  /** A developer reads how many site applicants are not whole yet (punch list #499, pick 499-S). Unset: the line never shows. */
+  showWaiting?: boolean
   onOpenProject: (projectId: string) => void
   /** Where a company came from (v2.5807): the Prospects sub it landed as, by company id, so the line under the name reads it until the first quote. */
   origins?: Record<string, BenchOrigin>
@@ -123,6 +127,11 @@ export function GcTradePartners({
   return (
     <section aria-label="Trade partners" style={{ display: 'grid', gap: '0.9rem' }}>
       <VetQueue state={state} writes={writes} />
+      {showWaiting && (state.applicationsWaiting ?? 0) > 0 && (
+        <div data-gc-applications-waiting={state.applicationsWaiting} style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+          {applicationsWaitingWords(state.applicationsWaiting ?? 0)}
+        </div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
           {benches.length > 0 ? (
@@ -216,6 +225,7 @@ function VetRow({ partner, writes }: { partner: Partner; writes: TradePartnerWri
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const form = partner.vetting?.form
+  const parts = applicationParts(partner)
   const amount = Number(limit.replace(/[^0-9.]/g, ''))
   const decide = (status: 'approved' | 'declined', withLimit: boolean) => {
     setBusy(true)
@@ -262,15 +272,22 @@ function VetRow({ partner, writes }: { partner: Partner; writes: TradePartnerWri
           {partner.trades.join(', ')} · {partner.contact || 'no contact yet'}
         </span>
         <VettingChip partner={partner} />
+        {partner.appliedFromSiteOn && (
+          <Chip tone="blue" title={appliedFromSiteTitle(partner.appliedFromSiteOn)}>
+            {APPLIED_FROM_SITE}
+          </Chip>
+        )}
       </div>
-      {form ? (
+      {parts.count > 0 ? (
         <div style={{ display: 'grid', gap: '0.2rem' }}>
-          {row('Form came in', shortDate(form.sentOn))}
-          {row('License', form.license)}
-          {row('Insurance', form.insurance)}
-          {row('Years in business', form.yearsInBusiness)}
-          {row('References', form.references)}
-          {row('Jobs like ours', form.pastJobs)}
+          {form && row(parts.whole ? 'Form came in' : 'Last part came in', shortDate(form.sentOn))}
+          {row('License', form?.license || 'Not in yet')}
+          {row('Insurance certificate', certificateLine(partner))}
+          {form?.insurance ? row('Insurance', form.insurance) : null}
+          {row('Years in business', form?.yearsInBusiness ?? 'Not given')}
+          {row('References', form?.references || 'Not in yet')}
+          {row('Jobs like ours', form?.pastJobs || 'Not given')}
+          {!parts.whole && <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Their form is {parts.count} of 3 in. You can still decide if you know enough.</div>}
         </div>
       ) : (
         <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Their form has not come in. You can still decide if you know enough.</div>

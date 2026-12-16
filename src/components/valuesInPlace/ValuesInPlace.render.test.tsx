@@ -98,6 +98,83 @@ describe('ChangeableValue', () => {
     expect(onKeep).toHaveBeenCalledWith('7', { reason: '' })
   })
 
+  // Punch list #481, finding 806. The owner's pick: the year only when it differs.
+  it('a day too early names the year only when the day typed is in another year', () => {
+    render(<FirstDay onKeep={vi.fn()} min="2026-12-01" />)
+    fireEvent.click(screen.getByRole('button', { name: FIRST_DAY }))
+    const box = screen.getByLabelText('our first day') as HTMLInputElement
+    fireEvent.change(box, { target: { value: '2025-12-08' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(screen.getByRole('alert').textContent).toBe('Pick Dec 1, 2026 or later.')
+    fireEvent.change(box, { target: { value: '2026-11-08' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(screen.getByRole('alert').textContent).toBe('Pick Dec 1 or later.')
+  })
+
+  // Punch list #481, finding 763. A number is typed over whole, so its field opens selected. A text and a date
+  // open as the browser opens them. jsdom keeps no selection for a number box, so the call itself is counted.
+  describe('what is selected when the field opens', () => {
+    const selected: HTMLInputElement[] = []
+    const watchSelect = () => {
+      selected.length = 0
+      vi.spyOn(HTMLInputElement.prototype, 'select').mockImplementation(function (this: HTMLInputElement) {
+        selected.push(this)
+      })
+    }
+    afterEach(() => vi.restoreAllMocks())
+
+    it('a number field opens with its value selected, each time it opens', () => {
+      watchSelect()
+      render(<ChangeableValue text="10 days" label="days of notice" type="number" value="10" whole onKeep={vi.fn()} />)
+      expect(selected).toEqual([])
+      fireEvent.click(screen.getByRole('button', { name: '10 days, days of notice, press to change' }))
+      const box = screen.getByLabelText('days of notice') as HTMLInputElement
+      expect(selected).toEqual([box])
+      expect(document.activeElement).toBe(box)
+      // Typing never selects again: the selection is the opening's alone.
+      fireEvent.change(box, { target: { value: '12' } })
+      expect(selected).toHaveLength(1)
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(screen.getByRole('button', { name: '10 days, days of notice, press to change' }))
+      expect(selected).toHaveLength(2)
+      expect(selected[1]).toBe(screen.getByLabelText('days of notice'))
+    })
+
+    it('a number field that starts open is selected too', () => {
+      watchSelect()
+      render(<ChangeableValue text="10 days" label="days of notice" type="number" value="10" whole startOpen onKeep={vi.fn()} />)
+      expect(selected).toEqual([screen.getByLabelText('days of notice')])
+    })
+
+    it('a text, a date and a choice open with nothing selected by the field', () => {
+      watchSelect()
+      render(
+        <>
+          <ChangeableValue text="Ray" label="who we ask" type="text" value="Ray" onKeep={vi.fn()} />
+          <FirstDay onKeep={vi.fn()} />
+          <ChangeableValue
+            text="By email"
+            label="how we ask"
+            type="choice"
+            value="email"
+            choices={[
+              { value: 'email', label: 'By email' },
+              { value: 'call', label: 'By phone' },
+            ]}
+            onKeep={vi.fn()}
+          />
+        </>,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Ray, who we ask, press to change' }))
+      fireEvent.click(screen.getByRole('button', { name: FIRST_DAY }))
+      fireEvent.click(screen.getByRole('button', { name: 'By email, how we ask, press to change' }))
+      expect(screen.getByLabelText('who we ask')).toBeTruthy()
+      expect(screen.getByLabelText('our first day')).toBeTruthy()
+      expect(screen.getByLabelText('how we ask')).toBeTruthy()
+      expect(selected).toEqual([])
+    })
+  })
+
   it('waits on a save that takes time, then closes', async () => {
     let done: () => void = () => {}
     const onKeep = vi.fn(() => new Promise<void>((resolve) => (done = resolve)))

@@ -136,6 +136,7 @@ describe('JobWindowModal', () => {
       },
     })
     const head = screen.getByTestId('job-window-head')
+    expect(screen.getByRole('button', { name: 'Review issue' })).toBeTruthy()
     expect(head.textContent).toContain('9001')
     expect(head.textContent).toContain('Kitchen rough-in')
     expect(within(head).getByLabelText('Close job window').getAttribute('title')).toBe('Close · esc')

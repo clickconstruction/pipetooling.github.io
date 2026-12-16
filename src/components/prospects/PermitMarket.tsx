@@ -6,9 +6,11 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { FindNamesSheet } from '../bids/FindNamesSheet'
 import { BuilderSheet } from './PermitBuilders'
 import { PermitCallList } from './PermitCallList'
+import { WhoHoldsByCompany } from './PermitMarketHolders'
 import { HowMuchIsBuilt, WhoHoldsTheWork } from './PermitMarketShape'
 import type { Researcher } from './PermitSkimDeck'
 import { useBuilderAnswers } from '../../hooks/useBuilderAnswers'
+import { useBuilderNames } from '../../hooks/useBuilderNames'
 import { usePermitMarket } from '../../hooks/usePermitMarket'
 import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
 import { reachDay, reachWords, recordsReach } from '../../lib/research/permitReach'
@@ -17,6 +19,7 @@ import { callChips, callRows, callRowsShowing, callTiles, foldCallAnswers, trend
 import { foldLookups } from '../../lib/research/builderLookups'
 import { builderTies, noValueBandsWords, permitsByKind, permitsByMonth, plumbersByJobs, valueBands, valueBandsWords } from '../../lib/research/permitMarketShape'
 import { withAnsweredBids } from '../../lib/research/builderAnswers'
+import { foldBuilderRows } from '../../lib/research/builderNames'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import type { ResearchPermitRow } from '../../lib/research/permitResearch'
 import {
@@ -49,13 +52,15 @@ import {
  * looked up. Market says what the permits mean for us: who to call, whether the companies we
  * price for build in the cities we read, and how long there is to call once a city shows a job.
  *
- * Five parts, in order. **Call this week** ([`PermitCallList`]) is five builders with their
+ * Six parts, in order. **Call this week** ([`PermitCallList`]) is five builders with their
  * reasons as tags. **Do the companies we bid build here?** lists every company we priced a job
  * for in two years beside the permits its names pulled, with what that reads as. A name on the
  * row opens the builder's sheet, the one Builders opens. A company with no permit on record
  * offers **Tie a name**, since it may file under a person or another name. **The clock** draws
  * the quarter marks of the days between two dates on the city's permits. **Who holds the work**
- * is drawn only where the permits name plumbers. **How much is being built** counts the city's
+ * is drawn only where the permits name plumbers. **Who holds the work, by company**
+ * ([`WhoHoldsByCompany`], punch list #465) draws the companies with the most dollars declared over
+ * every city, each with its two shares. **How much is being built** counts the city's
  * commercial permits by month, kind and size. Four tiles sit over them.
  *
  * Values in place: every count, span of days, amount and name on the page is worked out by the
@@ -119,7 +124,12 @@ export function PermitMarket({
   const [opened, setOpened] = useState<Opened | null>(null)
   const [tying, setTying] = useState<BidCompany | null>(null)
 
-  const companies = useMemo(() => (market.ground ? bidCompanies({ bids: market.ground.bids, builders: market.ground.builders, book: ground?.book ?? null, todayYmd }) : []), [market.ground, ground, todayYmd])
+  // The names a person folded together on Builders (punch list #465, step 6): one company here too.
+  const names = useBuilderNames()
+  const companies = useMemo(
+    () => (market.ground ? bidCompanies({ bids: market.ground.bids, builders: market.ground.builders, book: ground?.book ?? null, names: names.book, todayYmd }) : []),
+    [market.ground, ground, names.book, todayYmd],
+  )
   const counts = useMemo(() => bidCompanyChipCounts(companies), [companies])
   const list = useMemo(() => bidCompaniesShowing(companies, showing), [companies, showing])
   // The city's Builders rows with the bids a tie adds, as Builders shows them.
@@ -128,6 +138,12 @@ export function PermitMarket({
     return ground ? withAnsweredBids(raw, ground.book, ground.bids, todayYmd) : [...raw]
   }, [market.ground, city, ground, todayYmd])
   const namesPlumbers = useMemo(() => cityNamesPlumbers(cityBuilders), [cityBuilders])
+  // The call list offers a company once: its names are one row, added up as Builders adds them.
+  const callBuilders = useMemo(() => {
+    const raw = market.ground?.builders.find((c) => c.city === city)?.rows ?? []
+    const folded = foldBuilderRows(raw, names.book)
+    return ground ? withAnsweredBids(folded, ground.book, ground.bids, todayYmd) : folded
+  }, [market.ground, city, names.book, ground, todayYmd])
   const permits = market.permits
   const clocks = useMemo(() => marketClocks({ city, applications: permits ?? [], rows, namesPlumbers, todayYmd }), [city, permits, rows, namesPlumbers, todayYmd])
   const scale = clockScaleDays(clocks)
@@ -151,7 +167,7 @@ export function PermitMarket({
     if (market.lookupsError) market.reloadLookups()
     if (rowsError) onRetryRows()
   }
-  const callList = useMemo(() => (permits ? callRows({ builders: cityBuilders, permits, rows, standings, lookups, recordsStartYmd: recordsStart, todayYmd }) : []), [permits, cityBuilders, rows, standings, lookups, recordsStart, todayYmd])
+  const callList = useMemo(() => (permits ? callRows({ builders: callBuilders, permits, rows, standings, lookups, recordsStartYmd: recordsStart, todayYmd }) : []), [permits, callBuilders, rows, standings, lookups, recordsStart, todayYmd])
   const chips = useMemo(() => callChips({ trendKnown: known, hasApplications, valuesReliable: reliable }), [known, hasApplications, reliable])
   const board = useMemo(() => plumbersByJobs(rows, todayYmd), [rows, todayYmd])
   const ties = useMemo(() => builderTies(rows, todayYmd), [rows, todayYmd])
@@ -163,7 +179,7 @@ export function PermitMarket({
   }, [permits, city])
 
   /** A name on a company's row: the builder's sheet, with the bids a tie adds, as Builders opens it. */
-  const openSource = (s: BidCompanyPermits) => {
+  const openSource = (s: Pick<BidCompanyPermits, 'city' | 'builderKey'>) => {
     const row = market.ground?.builders.find((c) => c.city === s.city)?.rows.find((r) => r.key === s.builderKey)
     if (!row) return
     setOpened({ city: s.city, row: ground ? (withAnsweredBids([row], ground.book, ground.bids, todayYmd)[0] ?? row) : row })
@@ -231,7 +247,7 @@ export function PermitMarket({
         isMobile={isMobile}
         list={callList}
         chips={chips}
-        builders={cityBuilders}
+        builders={callBuilders}
         standings={standings}
         rows={rows}
         loading={callLoading}
@@ -362,6 +378,18 @@ export function PermitMarket({
         )}
       </div>
 
+      <WhoHoldsByCompany
+        ground={ground}
+        todayYmd={todayYmd}
+        isMobile={isMobile}
+        onOpenBuilder={(key) => {
+          // The sheet is one city's: this city's where the name files here, else the first city it files in.
+          const cities = market.ground?.builders ?? []
+          const at = cities.find((c) => c.city === city && c.rows.some((r) => r.key === key)) ?? cities.find((c) => c.rows.some((r) => r.key === key))
+          if (at) openSource({ city: at.city, builderKey: key })
+        }}
+      />
+
       {permits != null && permits.length > 0 && (
         <div style={{ ...section, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 18 }}>
           <HowMuchIsBuilt city={city} months={months} kinds={kinds} sizeWords={sizeWords} />
@@ -440,5 +468,5 @@ function ClockBar({ clock, scale }: { clock: MarketClock; scale: number }) {
 function MarketBuilderSheet({ opened, authUserId, todayYmd, namesPlumbers, ground, onAnswered, onLookupChecked, onClose, onSaved }: { opened: Opened; authUserId: string; todayYmd: string; namesPlumbers: boolean; ground: BuilderAnswersGround | null; onAnswered: () => void; /** A fact checked on the sheet: the call list behind it reads the lookups again. */ onLookupChecked: () => void; onClose: () => void; onSaved: () => void }) {
   const recordsStart = usePermitRecordsStart(opened.city)
   const reach = useMemo(() => recordsReach(recordsStart, todayYmd), [recordsStart, todayYmd])
-  return <BuilderSheet row={opened.row} city={opened.city} authUserId={authUserId} todayYmd={todayYmd} reach={reach} namesPlumbers={namesPlumbers} ground={ground} onAnswered={onAnswered} onLookupChecked={onLookupChecked} onClose={onClose} onSaved={onSaved} />
+  return <BuilderSheet pageLink row={opened.row} city={opened.city} authUserId={authUserId} todayYmd={todayYmd} reach={reach} namesPlumbers={namesPlumbers} ground={ground} onAnswered={onAnswered} onLookupChecked={onLookupChecked} onClose={onClose} onSaved={onSaved} />
 }

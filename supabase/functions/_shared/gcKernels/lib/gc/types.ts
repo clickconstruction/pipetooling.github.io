@@ -126,12 +126,18 @@ export interface PartnerVettingForm {
   license: string
   /** Their insurance company and the policy's limits, as they wrote it. */
   insurance: string
-  yearsInBusiness: number
+  /** Null: not given. Since punch list #499 (PR 2b) only the license and the two references are asked for. */
+  yearsInBusiness: number | null
   /** Two or three people we can call, as they wrote them. */
   references: string
   /** Jobs like ours they did, as they wrote them. */
   pastJobs: string
   sentOn: string
+  /**
+   * Which parts are in, as the portal's slice says them (punch list #499, PR 2b): the portal never reads the references
+   * themselves. Unset: read from the words above, as the office's page does (`applicationFormParts`).
+   */
+  parts?: { license: boolean; references: boolean }
 }
 
 /**
@@ -614,6 +620,11 @@ export interface Partner {
   coiReceived?: { id: string; sentOn: string; expires: string | null }
   /** Whether we have checked them (question 3). Unset: a company we know, approved. */
   vetting?: PartnerVetting
+  /**
+   * The day the company applied through the site's public door (punch list #499, pick 499-R). Unset: the office added
+   * it. While it is new to us and its application is not whole, the office's read leaves it out (`officeCompanies`).
+   */
+  appliedFromSiteOn?: string
   /** Calls and notes with the company itself, not about one ask (the company window, 2026-10-04). Newest first. */
   contacts?: { on: string; by: string; note: string }[]
   /** The contact's phone and email, for Follow up's Call, Text and Email (the owner, 2026-10-04). Unset: a made-up one stands in (`partnerReach`). */
@@ -899,6 +910,11 @@ export interface GcState {
   customerSends?: CustomerSend[]
   /** Schedule templates, oldest first (G-44): a job's shape for the next job like it. Unset: none saved. */
   scheduleTemplates?: ScheduleTemplate[]
+  /**
+   * How many companies applied from the site and are not whole yet (punch list #499, pick 499-S): the office's read
+   * leaves them out of `partners`, and a developer reads the count on Trade partners. Unset: none, or not counted.
+   */
+  applicationsWaiting?: number
 }
 
 /** What the trade typed on a draw's pay application. The numbers are rebuilt from the draws (`payApplicationForDraw`). */
@@ -1062,6 +1078,17 @@ export interface ChangeOrder {
    */
   sourceMessageId?: string
   signerContactId?: string
+  /**
+   * The scope lines it holds until the customer signs (punch list #507, `gc_change_order_holds`). Absent or empty: it
+   * holds nothing, as a credit or a paper change does. The lines stay once it is signed or declined, as the record of
+   * what it held: whether a hold still counts is `changeOrderHolds.ts`'s to say, never this list alone.
+   */
+  holds?: string[]
+  /**
+   * The office let its held work start before the customer signed (`gc_change_order_hold_lifts`): the company's day, who
+   * as their name read that day, and the reason they gave. Absent: not let start.
+   */
+  holdLift?: { on: string; by: string; reason: string }
 }
 
 /** What an RFI's answer changes: nothing, the plans (a new set follows from Plans), or cost and days. */

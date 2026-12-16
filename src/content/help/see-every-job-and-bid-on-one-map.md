@@ -56,7 +56,7 @@ On a phone the rail sits under the map.
 
 ## Draw an area
 
-Pick the polygon tool at the top left of the map. Click along the edge of an area. Click the first point again to close the shape. The map and the rail then show only the pins inside the shape. Press {{button:outline|Clear draw}} to remove the shape.
+Pick the polygon tool at the top left of the map. Click along the edge of an area. Click the first point again to close the shape. The map and the rail then show only the pins inside the shape. Press {{button:outline|Clear area filter}} to remove the shape.
 
 ## Records the map cannot place
 

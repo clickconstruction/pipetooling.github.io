@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { installDomShims, renderWithProviders } from '../../test/renderSmokeMocks'
-import { shortDay, ymdPlusDays, type ResearchPermitRow } from '../../lib/research/permitResearch'
+import { RESEARCH_CITIES, shortDay, ymdPlusDays, type ResearchPermitRow } from '../../lib/research/permitResearch'
 import { reachDay } from '../../lib/research/permitReach'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { val } from '../../lib/valuesInPlace'
+import { resetPermitSheet } from '../../lib/research/permitSheetStore'
+import { isUpdatePillHeldForSigning, resetUpdatePillSigningHoldForTests } from '../../lib/updatePillSigningHold'
 
 const io = vi.hoisted(() => ({
   loadResearchPermits: vi.fn(),
@@ -26,9 +29,11 @@ const io = vi.hoisted(() => ({
   putBackPermit: vi.fn(),
   loadPermitHistory: vi.fn(),
   loadBuilders: vi.fn(),
+  loadBuildersOf: vi.fn(),
   markBuilder: vi.fn(),
   saveBuilder: vi.fn(),
   loadPermitsOfBuilder: vi.fn(),
+  loadBuilderStanding: vi.fn(),
   loadPermitFunnel: vi.fn(),
   loadNewestPermitDay: vi.fn(),
 }))
@@ -38,6 +43,18 @@ vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 // Market's own reads (punch list #405): its render test holds what it draws; here it only has to open.
 const marketIo = vi.hoisted(() => ({ loadMarketBids: vi.fn(), loadBuildersOfCities: vi.fn(), loadMarketPermits: vi.fn(), loadCallAnswers: vi.fn(), recordCallAnswer: vi.fn(), loadBuilderLookups: vi.fn(), loadBuilderLookupOf: vi.fn(async () => ({ rows: [], checks: [] })), recordLookupCheck: vi.fn() }))
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
+// The sheet of what we want (punch list #464, step 2): no change kept, unless a test says so.
+const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), keepSheetChanges: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
+vi.mock('../../lib/research/permitSheetIo', () => sheetIo)
+// What a robot read ahead (punch list #464, step 4): no note and no run, unless a test says so.
+const noteIo = vi.hoisted(() => ({ loadResearchNotes: vi.fn(async (): Promise<unknown[]> => []), loadLatestResearchRun: vi.fn(async (): Promise<unknown> => null) }))
+vi.mock('../../lib/research/researchNoteIo', () => noteIo)
+// The answers under the sheet (step 5) have a smoke of their own: here none was given.
+vi.mock('../../lib/research/sheetLessonsIo', () => ({ loadSheetAnswers: vi.fn(async () => []) }))
+// A company's page reads whether we ever called it (punch list #465). Here it reads no lead.
+vi.mock('../../lib/research/builderLastCallIo', () => ({ loadBuilderCalls: vi.fn(async () => ({ leads: 0, calls: 0, last: null })) }))
+// The names a person folded together (punch list #465, step 6). The table is absent here.
+vi.mock('../../lib/research/builderNamesIo', () => ({ loadBuilderNameAnswers: vi.fn(async () => null), recordBuilderNameAnswers: vi.fn() }))
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),
   fetchStreetViewImageBlob: vi.fn(),
@@ -45,7 +62,7 @@ const streetView = vi.hoisted(() => ({
   googleStreetViewPanoUrl: (lat: number, lng: number) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`,
 }))
 vi.mock('../../lib/fetchStreetViewPreview', () => streetView)
-vi.mock('../../hooks/useOfficeAnchor', () => ({ useOfficeAnchor: () => null }))
+vi.mock('../../hooks/useOfficeAnchor', () => ({ useOfficeAnchor: () => null, useOfficeAnchorState: () => ({ anchor: null, settled: true }) }))
 vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => false }))
 // The map canvases are lazy and heavy; a list of pin buttons drives the same callbacks (the Bid Board smoke's stand-in).
 vi.mock('../map/PinsMapGoogleCanvas', () => ({ default: () => <div data-testid="google-canvas" /> }))
@@ -70,6 +87,20 @@ loadAhead(() => import('../map/PinsMapImageryCanvas'))
 /** The address as the router holds it, for the deep link's tests. */
 function Address() {
   return <span data-testid="address">{useLocation().search}</span>
+}
+
+/** The browser's Back, and two links a page outside the tab could hold, for the tests of a link followed (finding 870). */
+function Back() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>
+        Back
+      </button>
+      <Link to="/prospects?tab=permits&view=market">to Market</Link>
+      <Link to="/prospects?tab=permits&x=1">to Skim’s address</Link>
+    </>
+  )
 }
 
 /** The records in these tests start thirty days back, so every count says the day and not a year (punch list #307). */
@@ -151,13 +182,18 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     io.putBackPermit.mockReset().mockResolvedValue(undefined)
     io.loadPermitHistory.mockReset().mockResolvedValue([])
     io.loadBuilders.mockReset().mockResolvedValue([])
+    // Builders reads `research_builders_v2` for the cities it is given. Each case sets what a city's read gives, as before.
+    io.loadBuildersOf.mockReset().mockImplementation((cities: string[]) => io.loadBuilders(cities[0]))
     io.markBuilder.mockReset().mockResolvedValue(undefined)
     io.saveBuilder.mockReset().mockResolvedValue(undefined)
     io.loadPermitsOfBuilder.mockReset().mockResolvedValue([])
+    io.loadBuilderStanding.mockReset().mockResolvedValue([])
     io.loadPermitFunnel.mockReset().mockResolvedValue(null)
     // No newest day is read unless a test says so: the picker's rows are the names alone.
     io.loadNewestPermitDay.mockReset().mockResolvedValue(null)
     io.loadContactHistory.mockReset().mockResolvedValue(new Map([['ridgewaybuilders', { key: 'ridgewaybuilders', bids: 5, won: 3, last_bid_on: '2026-09-01', on_deck: false }]]))
+    noteIo.loadResearchNotes.mockReset().mockResolvedValue([])
+    noteIo.loadLatestResearchRun.mockReset().mockResolvedValue(null)
   })
   afterEach(() => {
     cleanup()
@@ -258,6 +294,60 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     expect(io.approachFromPermit).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }), 'gc', 'u1', expect.objectContaining({ phone: '(210) 555-0199', website: 'https://example.com', ownerOfRecord: 'SAMPLE HOLDINGS LLC' }))
   })
 
+  it('the card of who pulled it offers the company’s page, and closes on the way (punch list #465, step 2)', async () => {
+    // A row the older read returned carries no key: the card offers no page.
+    await openLedger()
+    fireEvent.click(screen.getByRole('button', { name: 'Ridgeway Builders' }))
+    await waitFor(() => expect(screen.getByText('(210) 555-0199')).toBeTruthy())
+    expect(screen.queryByRole('link', { name: 'Everything they are working on' })).toBeNull()
+    cleanup()
+    io.loadResearchPermits.mockResolvedValue([row({ builder_key: 'ridgewaybuilders' })])
+    await openLedger()
+    fireEvent.click(screen.getByRole('button', { name: 'Ridgeway Builders' }))
+    const link = await screen.findByRole('link', { name: 'Everything they are working on' })
+    expect(link.getAttribute('href')).toBe('/prospects?tab=permits&view=builders&builder=ridgewaybuilders')
+    fireEvent.click(link)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  describe('a link pressed inside the tab is followed (finding 870)', () => {
+    const draw = (route: string) =>
+      renderWithProviders(
+        <>
+          <ProspectsResearchTab authUserId="u1" />
+          <Address />
+          <Back />
+        </>,
+        { route },
+      )
+
+    it('the card’s press ends on the company’s page, and Back returns to the view it left', async () => {
+      io.loadResearchPermits.mockResolvedValue([row({ builder_key: 'ridgewaybuilders' })])
+      io.loadBuilders.mockResolvedValue([{ key: 'ridgewaybuilders', name: null, sample_contact: 'Ridgeway Builders', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 4, open: 2, last_permit_on: '2026-11-06', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null }])
+      draw('/prospects?tab=permits')
+      fireEvent.click(await screen.findByRole('button', { name: 'Ledger' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Ridgeway Builders' }))
+      fireEvent.click(await screen.findByRole('link', { name: 'Everything they are working on' }))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Builders' }).getAttribute('aria-pressed')).toBe('true'))
+      expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders&builder=ridgewaybuilders')
+      expect(screen.queryByRole('dialog')).toBeNull()
+      // The page itself is drawn, read for the name's key.
+      await waitFor(() => expect(io.loadBuilderStanding).toHaveBeenCalledWith(expect.anything(), 'ridgewaybuilders', expect.anything()))
+      // Back leaves the page for the tab as its address says it, and the address is not written over.
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Builders' }).getAttribute('aria-pressed')).toBe('false'))
+      expect(screen.getByTestId('address').textContent).toBe('?tab=permits')
+    })
+
+    it('a view that does not ride the address stays when the address changes under it', async () => {
+      draw('/prospects?tab=permits')
+      fireEvent.click(await screen.findByRole('button', { name: 'Ledger' }))
+      fireEvent.click(screen.getByRole('link', { name: 'to Skim’s address' }))
+      await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&x=1'))
+      expect(screen.getByRole('button', { name: 'Ledger' }).getAttribute('aria-pressed')).toBe('true')
+    })
+  })
+
   it('the address opens The building: the county, every field the city sent, the permits on the address, and a Google search', async () => {
     await openLedger()
     fireEvent.click(screen.getByRole('button', { name: '100 SAMPLE ST' }))
@@ -310,11 +400,33 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       expect(io.loadResearchPermits).toHaveBeenLastCalledWith('San Antonio', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), false)
     })
 
+    it('keeps the answer bar at the foot of the window at a desk, and the new-version pill waits while it is up (findings 864 and 865)', async () => {
+      resetUpdatePillSigningHoldForTests()
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      expect(isUpdatePillHeldForSigning()).toBe(false)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pass' }))
+      const bar = document.querySelector<HTMLElement>('[data-skim-answer-bar]')!
+      // The reasons and Undo are on the bar, and the bar holds the foot of the window however long the card is.
+      expect(within(bar).getByRole('button', { name: 'Undo' })).toBeTruthy()
+      expect(within(bar).getByRole('button', { name: 'Too far' })).toBeTruthy()
+      expect(bar.style.position).toBe('sticky')
+      expect(bar.style.bottom).toBe('16px')
+      expect(isUpdatePillHeldForSigning()).toBe(true)
+
+      // The answer taken back: the bar goes, and the pill is free to show again.
+      fireEvent.click(within(bar).getByRole('button', { name: 'Undo' }))
+      expect(document.querySelector('[data-skim-answer-bar]')).toBeNull()
+      expect(isUpdatePillHeldForSigning()).toBe(false)
+      expect(io.recordVerdict).not.toHaveBeenCalled()
+    })
+
     it('opens on one card, best first, and holds an answer until the next one so Undo can take it back', async () => {
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
       await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
       // The row with a plumbing permit never enters the deck; the one that waits says why it leads.
-      expect(screen.getByText('No plumber yet · a builder we won with · $1.4M')).toBeTruthy()
+      expect(screen.getByText(/A builder we won with\./)).toBeTruthy()
       expect(screen.queryByText('300 HOPKINS ST')).toBeNull()
       expect(io.loadResearchPermits).toHaveBeenCalledWith('San Antonio', '2000-01-01', false)
       // The county's owner of record fills the Property line for the top card.
@@ -336,6 +448,152 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ledger' }))
       await waitFor(() => expect(io.recordVerdict).toHaveBeenCalledTimes(1))
       expect(io.recordVerdict).toHaveBeenCalledWith({ permitId: 'p1', verdict: 'not_for_us', reason: 'Passed on the skim: too far.', lookAgainOn: null, prospectId: null, userId: 'u1', reasonCode: 'too_far', forUserId: null })
+    })
+
+    it('opens the sheet of what we want over the deck on a press, and deals the deck by a kept change (punch list #464, step 2)', async () => {
+      resetPermitSheet()
+      // Somebody kept one day as the longest a permit may have been filed, so the one permit that waits is too old.
+      sheetIo.loadSheetChanges.mockResolvedValueOnce([{ id: 'c1', key: 'fresh_days', value: 1, previous: 45, undoes: null, changed_by: 'u1', changed_at: '2026-12-02T16:00:00Z' }])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      const group = () => screen.getByRole('group', { name: 'What we want, in three bands' })
+      await waitFor(() => expect(within(group()).getByRole('button', { name: '1 Likely not a fit' })).toBeTruthy())
+
+      const press = screen.getByRole('button', { name: 'What we want' })
+      expect(press.getAttribute('aria-expanded')).toBe('false')
+      expect(screen.queryByRole('region', { name: 'What we want' })).toBeNull()
+      fireEvent.click(press)
+      const sheet = await screen.findByRole('region', { name: 'What we want' })
+      expect(within(sheet).getByRole('button', { name: '1, the days since it was filed, press to change' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Hide What we want' }))
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'What we want' })).toBeNull())
+      resetPermitSheet()
+    })
+
+    it('says its band on a chip and in three lines, and a band press narrows the deck (punch list #464)', async () => {
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      // Three presses over the deck, each with its count. None is lit, so the deck is the one it always was.
+      const group = screen.getByRole('group', { name: 'What we want, in three bands' })
+      const presses = within(group).getAllByRole('button')
+      expect(presses.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false'])
+      const counted = presses.map((b) => Number((b.getAttribute('aria-label') ?? '').split(' ')[0]))
+      expect(counted.reduce((a, b) => a + b, 0)).toBe(1)
+      // The card reads the same three lines, each with its own first word.
+      expect(screen.getByText('Fits.')).toBeTruthy()
+      expect(screen.getByText('Missing.')).toBeTruthy()
+      expect(screen.getByText('Watch for.')).toBeTruthy()
+      // A press on a band that holds nothing says so, and one press deals every permit again.
+      const emptyAt = counted.indexOf(0)
+      const emptyPress = presses[emptyAt]
+      if (!emptyPress) throw new Error('one band holds nothing on a deck of one')
+      fireEvent.click(emptyPress)
+      const after = within(screen.getByRole('group', { name: 'What we want, in three bands' })).getAllByRole('button')
+      expect(after.map((b) => b.getAttribute('aria-pressed'))).toEqual([0, 1, 2].map((i) => String(i === emptyAt)))
+      expect(screen.getByText(/^Nothing waiting on a skim in /)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Show every permit' }))
+      expect(screen.getByText('Fits.')).toBeTruthy()
+      expect(io.recordVerdict).not.toHaveBeenCalled()
+    })
+
+    it('draws what a robot read ahead: the violet chip, the one line, each fact with its source, and the run’s count (punch list #464, step 4)', async () => {
+      const readAt = new Date().toISOString()
+      noteIo.loadResearchNotes.mockResolvedValue([
+        {
+          permit_id: 'p1',
+          builder_key: 'ridgewaybuilders',
+          band: 'want',
+          facts: [
+            { key: 'builder', words: `${val('permits', '14')} permits in the last year, in ${val('cities', '3')} cities.`, source: "the cities' permit feeds" },
+            { key: 'us', words: `${val('bids', '5')} bids in two years, ${val('won', '3')} won.`, source: 'our bids' },
+          ],
+          could_not_find: ['Who to ask for, and an office phone.', 'Who owns the lot. Nobody has opened it at the county yet.'],
+          line: '14 permits in the last year. Shops around.',
+          read_at: readAt,
+        },
+      ])
+      noteIo.loadLatestResearchRun.mockResolvedValue({ ran_at: readAt, want: 12, want_read: 12, acceptable: 41, acceptable_read: 30, not_fit: 9, ms: 4200, error: null })
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      // One read for the deck's permits, and the chip beside the band's says when.
+      await waitFor(() => expect(screen.getByText(/^Read by a robot, \d/)).toBeTruthy())
+      expect(noteIo.loadResearchNotes).toHaveBeenCalledTimes(1)
+      expect(noteIo.loadResearchNotes).toHaveBeenCalledWith(['p1'])
+      // The one violet line under the three band lines.
+      expect(screen.getByText("The robot's read.")).toBeTruthy()
+      expect(screen.getByText(/14 permits in the last year\. Shops around\./)).toBeTruthy()
+      // The list: a label, the fact with its values apart, its source, and what could not be found last.
+      const read = screen.getByRole('region', { name: 'The robot’s read' })
+      expect(within(read).getByText('The builder')).toBeTruthy()
+      expect(within(read).getByText('14').closest('b')).toBeTruthy()
+      expect(within(read).getByText("· the cities' permit feeds")).toBeTruthy()
+      expect(within(read).getByText('Us and them')).toBeTruthy()
+      expect(within(read).getByText('· our bids')).toBeTruthy()
+      const labels = within(read).getAllByText(/^(The builder|Us and them|Could not find)$/).map((n) => n.textContent)
+      expect(labels).toEqual(['The builder', 'Us and them', 'Could not find'])
+      expect(within(read).getByText('Who to ask for, and an office phone. Who owns the lot. Nobody has opened it at the county yet.')).toBeTruthy()
+      // Under the three presses, how many a robot read and how many wait, over every city.
+      expect(screen.getByText(/^Every city, today at /)).toBeTruthy()
+      expect(screen.getByText(/wait for the next run\./)).toBeTruthy()
+      expect(io.recordVerdict).not.toHaveBeenCalled()
+    })
+
+    it('a card nobody read draws no chip and no list, and a notes read that fails still deals the deck (punch list #464, step 4)', async () => {
+      noteIo.loadResearchNotes.mockRejectedValue(new Error('the read timed out'))
+      noteIo.loadLatestResearchRun.mockRejectedValue(new Error('the read timed out'))
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      const group = await screen.findByRole('group', { name: 'What we want, in three bands' })
+      expect(within(group).getAllByRole('button')).toHaveLength(3)
+      expect(screen.getByText('Fits.')).toBeTruthy()
+      expect(screen.queryByText(/^Read by a robot/)).toBeNull()
+      expect(screen.queryByRole('region', { name: 'The robot’s read' })).toBeNull()
+      expect(screen.queryByText(/^Every city/)).toBeNull()
+    })
+
+    it('passes the last band in one press, holds back what a second line argues for, and puts it back on Undo (punch list #464, step 3)', async () => {
+      // Site work alone is the last band's kind. The large one has its size arguing for a look.
+      io.loadResearchPermits.mockResolvedValue([
+        row(),
+        row({ id: 's1', address: '200 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000002', work_type: 'Commercial site work', declared_value: 60_000, area_sf: null, contact: 'Marlow Sitework' }),
+        row({ id: 's2', address: '500 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000003', work_type: 'Commercial site work', declared_value: 3_400_000, area_sf: null, contact: 'Calder & Finch' }),
+      ])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      const group = await screen.findByRole('group', { name: 'What we want, in three bands' })
+      // No band pressed: no box, so the deck is the one it always was.
+      expect(screen.queryByRole('region', { name: 'Pass the last band' })).toBeNull()
+      fireEvent.click(within(group).getByRole('button', { name: /Likely not a fit$/ }))
+      const box = () => within(screen.getByRole('region', { name: 'Pass the last band' }))
+      expect(box().getByText(/^\d+ permits? (is|are) likely not a fit\.$/)).toBeTruthy()
+      expect(box().getByText(/^Held back for a look, \d+:$/)).toBeTruthy()
+      expect(box().getByText('Calder & Finch. Held: $3.4M declared.')).toBeTruthy()
+      expect(io.recordVerdict).not.toHaveBeenCalled()
+
+      fireEvent.click(box().getByRole('button', { name: /^Pass \d+ of \d+$/ }))
+      await waitFor(() => expect(box().getByText(/^Passed \d+ permits?\.$/)).toBeTruthy())
+      expect(io.recordVerdict).toHaveBeenCalledWith(expect.objectContaining({ permitId: 's1', verdict: 'not_for_us', reasonCode: 'likely_not_a_fit', reason: 'Passed on the skim: likely not a fit. Site work alone.', userId: 'u1' }))
+      expect(io.recordVerdict).not.toHaveBeenCalledWith(expect.objectContaining({ permitId: 's2' }))
+      // The held permit is still on the deck, with its reason.
+      expect(box().getByText('Calder & Finch. Held: $3.4M declared.')).toBeTruthy()
+
+      fireEvent.click(box().getByRole('button', { name: 'Undo' }))
+      await waitFor(() => expect(io.putBackPermit).toHaveBeenCalledWith('s1', 'u1'))
+      await waitFor(() => expect(box().getByRole('button', { name: /^Pass \d+ of \d+$/ })).toBeTruthy())
+    })
+
+    it('waits for our history with the names before it draws a count, and stands without it when the read fails (finding 853)', async () => {
+      const lands: Array<{ resolve: (h: Map<string, unknown>) => void; reject: (e: unknown) => void }> = []
+      io.loadContactHistory.mockReset().mockImplementation(() => new Promise((resolve, reject) => lands.push({ resolve, reject })))
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      await waitFor(() => expect(lands.length).toBeGreaterThan(0))
+      // The permits are in and the history is not: no count is said yet, so none is taken back.
+      expect(screen.getByText('Reading the permits…')).toBeTruthy()
+      expect(screen.queryByRole('group', { name: 'What we want, in three bands' })).toBeNull()
+      // A read that fails still ends the wait.
+      for (const l of lands) l.reject(new Error('the read timed out'))
+      const group = await screen.findByRole('group', { name: 'What we want, in three bands' })
+      expect(within(group).getAllByRole('button')).toHaveLength(3)
+      expect(screen.queryByText('Reading the permits…')).toBeNull()
     })
 
     it('answers by arrow key on a desk, and Dig in opens the kept ones', async () => {
@@ -417,7 +675,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       expect(screen.getByText('Good')).toBeTruthy()
       await waitFor(() => expect(screen.getByText(`4 permits ${SINCE}. 2 have no plumber yet.`)).toBeTruthy())
       // The mark lifts the card and says so.
-      expect(screen.getByText('No plumber yet · a builder marked Good · a builder we won with')).toBeTruthy()
+      expect(screen.getByText(/A builder we won with, marked Good\./)).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Investigate' }))
       await waitFor(() => expect(screen.getByText('Investigating. Who?')).toBeTruthy())
       fireEvent.click(screen.getByRole('button', { name: 'Sam' }))
@@ -532,7 +790,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         io.loadResearchPermits.mockResolvedValue([samPassed()])
         renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
         fireEvent.click(await screen.findByRole('button', { name: 'Second look: 1 passed by someone else' }))
-        expect(screen.getByText(/^Passed by Sam, .*: too far$/)).toBeTruthy()
+        expect(await screen.findByText(/^Passed by Sam, .*: too far$/)).toBeTruthy()
         expect(screen.getByText('60 MILLRACE ROW, 78245')).toBeTruthy()
 
         fireEvent.click(screen.getByRole('button', { name: 'Pass' }))
@@ -553,7 +811,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         io.loadResearchPermits.mockResolvedValue([samPassed()])
         renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
         fireEvent.click(await screen.findByRole('button', { name: 'Second look: 1 passed by someone else' }))
-        fireEvent.click(screen.getByRole('button', { name: 'Investigate' }))
+        fireEvent.click(await screen.findByRole('button', { name: 'Investigate' }))
         expect(screen.getByRole('button', { name: 'Investigating 1' })).toBeTruthy()
         expect(screen.getByRole('button', { name: 'Closed 0' })).toBeTruthy()
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
@@ -579,7 +837,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
         expect(await screen.findByText('Nothing waiting on a skim.')).toBeTruthy()
         fireEvent.click(screen.getByRole('button', { name: 'Second look · 1 someone else passed' }))
-        expect(screen.getByText(/^Passed by Sam/)).toBeTruthy()
+        expect(await screen.findByText(/^Passed by Sam/)).toBeTruthy()
       })
     })
 
@@ -707,13 +965,45 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       })
     })
 
+    /** Builders opens on every city (punch list #465). These cases read one city's own lines, so they pick it. */
+    async function openBuildersIn(city: string) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      fireEvent.change(screen.getByLabelText('City'), { target: { value: city } })
+    }
+
+    it('Builders opens on All five cities and reads them in one call, and a city picked reads it alone', async () => {
+      io.loadBuildersOf.mockResolvedValue([
+        { key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null, declared: 400000, declared_permits: 3, cities: ['Austin', 'San Antonio'] },
+      ])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      // Off Builders the picker holds one city, and every city is not a choice.
+      const picker = (await screen.findByLabelText('City')) as HTMLSelectElement
+      expect(within(picker).queryByRole('option', { name: 'All five cities' })).toBeNull()
+      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Tall Pine Development' })).toBeTruthy())
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('*')
+      expect(within(screen.getByLabelText('City')).getByRole('option', { name: 'All five cities' })).toBeTruthy()
+      expect(io.loadBuildersOf).toHaveBeenCalledWith([...RESEARCH_CITIES])
+      expect(screen.getByLabelText('Share of dollars: 100.0%')).toBeTruthy()
+      expect(document.body.textContent).toContain('1 drawn here of 1 company')
+      // A city picked reads that city alone, and the browser remembers it as it does any picked city.
+      io.loadBuildersOf.mockClear()
+      fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Austin' } })
+      await waitFor(() => expect(io.loadBuildersOf).toHaveBeenCalledWith(['Austin']))
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('Austin')
+      // And every city is one pick away again.
+      fireEvent.change(screen.getByLabelText('City'), { target: { value: '*' } })
+      await waitFor(() => expect(io.loadBuildersOf).toHaveBeenCalledWith([...RESEARCH_CITIES]))
+      window.localStorage.removeItem('permits.lastCity')
+    })
+
     it('Builders lists who is building, and a mark needs its reason', async () => {
       io.loadBuilders.mockResolvedValue([
         { key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: 'Copperline Mechanical', plumber_jobs: 4, bids: 0, won: 0, last_bid_on: null },
         { key: 'ridgewaybuilders', name: null, sample_contact: 'Dana Whitlock, Ridgeway Builders', kind: 'gc', mark: 'good', mark_reason: 'Pays on time.', mark_by_name: 'Eve', mark_at: '2026-03-03T15:00:00Z', permits: 4, open: 2, last_permit_on: '2026-11-06', plumber: 'Blue Heron Plumbing', plumber_jobs: 2, bids: 5, won: 3, last_bid_on: '2026-06-01' },
       ])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
-      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await openBuildersIn('San Antonio')
       await waitFor(() => expect(screen.getByRole('button', { name: 'Tall Pine Development' })).toBeTruthy())
       expect(screen.getByRole('button', { name: '3 or more permits and never bid 1' })).toBeTruthy()
       expect(screen.getByText('5 priced, 3 won')).toBeTruthy()
@@ -721,10 +1011,15 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       // Every count says how far back it can see: the line over the list, the column, the sheet.
       await waitFor(() => expect(screen.getByText(`San Antonio's records here start ${SINCE.replace('since ', '')}. Every count is what we can see since then.`)).toBeTruthy())
       expect(screen.getByRole('columnheader', { name: `Permits ${SINCE}` })).toBeTruthy()
+      // A name opens its profile, which covers every city, so the picker says so. The sheet opens from the profile.
       fireEvent.click(screen.getByRole('button', { name: 'Tall Pine Development' }))
+      expect(await screen.findByRole('heading', { level: 2, name: 'Tall Pine Development' })).toBeTruthy()
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('*')
+      fireEvent.click(screen.getByRole('button', { name: 'Mark, kind and ties' }))
       const sheet = await screen.findByRole('dialog')
-      expect(within(sheet).getByText(new RegExp(`^5 permits ${SINCE}, 1 with no plumber yet`))).toBeTruthy()
-      expect(within(sheet).getByText(`Their permits ${SINCE}`)).toBeTruthy()
+      // Over every city no one day is where the records start, so the sheet's counts say what we can see.
+      expect(within(sheet).getByText(/^5 permits we can see, 1 with no plumber yet/)).toBeTruthy()
+      expect(within(sheet).getByText('Their permits')).toBeTruthy()
       fireEvent.click(within(sheet).getByRole('button', { name: 'Avoid' }))
       fireEvent.click(within(sheet).getByRole('button', { name: 'Mark as Avoid' }))
       expect(io.markBuilder).not.toHaveBeenCalled()
@@ -732,6 +1027,20 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       fireEvent.change(within(sheet).getByLabelText('Why, in a line'), { target: { value: 'Slow pay on the Millrace job.' } })
       fireEvent.click(within(sheet).getByRole('button', { name: 'Mark as Avoid' }))
       await waitFor(() => expect(io.markBuilder).toHaveBeenCalledWith('tallpinedevelopment', 'avoid', 'Slow pay on the Millrace job.', 'u1'))
+    })
+
+    it('a company’s profile reads every city, and a city picked over it goes back to that city’s list (punch list #465, step 2)', async () => {
+      io.loadBuilders.mockResolvedValue([{ key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null }])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await openBuildersIn('San Antonio')
+      fireEvent.click(await screen.findByRole('button', { name: 'Tall Pine Development' }))
+      expect(await screen.findByRole('heading', { level: 2, name: 'Tall Pine Development' })).toBeTruthy()
+      const picker = screen.getByLabelText('City') as HTMLSelectElement
+      expect(picker.value).toBe('*')
+      fireEvent.change(picker, { target: { value: 'Austin' } })
+      await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'Tall Pine Development' })).toBeNull())
+      expect(picker.value).toBe('Austin')
+      expect(await screen.findByRole('group', { name: 'Which builders' })).toBeTruthy()
     })
 
     it('lists the names that look like a customer behind a chip, and ties one on the press', async () => {
@@ -742,7 +1051,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       siteIo.loadAllNameAnswers.mockResolvedValue({ rows: [], me: 'u1' })
       siteIo.loadCustomerNames.mockResolvedValue([{ id: 'c7', name: 'Tall Pine Development' }, { id: 'c8', name: 'Larkspur Dental' }])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
-      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await openBuildersIn('San Antonio')
       fireEvent.click(await screen.findByRole('button', { name: 'Looks like a customer 1' }))
       expect(await screen.findByText('One name begins the other')).toBeTruthy()
       expect(screen.getByText('Tall Pine Development', { selector: 'strong' })).toBeTruthy()
@@ -775,6 +1084,41 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         // Another view takes Market off the address.
         fireEvent.click(screen.getByRole('button', { name: 'Builders' }))
         await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders'))
+      })
+
+      it('a link to Market pressed on another view opens Market (finding 870)', async () => {
+        renderWithProviders(
+          <>
+            <ProspectsResearchTab authUserId="u1" />
+            <Address />
+            <Back />
+          </>,
+          { route: '/prospects?tab=permits&view=builders' },
+        )
+        await screen.findByRole('button', { name: 'Builders' })
+        fireEvent.click(screen.getByRole('link', { name: 'to Market' }))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Market' }).getAttribute('aria-pressed')).toBe('true'))
+        expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=market')
+      })
+
+      it('the builder’s sheet over Market opens the company’s page, and Back returns to Market (finding 870)', async () => {
+        renderWithProviders(
+          <>
+            <ProspectsResearchTab authUserId="u1" />
+            <Address />
+            <Back />
+          </>,
+          { route: '/prospects?tab=permits&view=market' },
+        )
+        fireEvent.click(await screen.findByRole('button', { name: 'San Antonio 5' }))
+        const sheet = await screen.findByRole('dialog')
+        fireEvent.click(within(sheet).getByRole('link', { name: 'Everything they are working on' }))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Builders' }).getAttribute('aria-pressed')).toBe('true'))
+        expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders&builder=tallpinedevelopment')
+        expect(screen.queryByRole('dialog')).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Market' }).getAttribute('aria-pressed')).toBe('true'))
+        expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=market')
       })
 
       it('opens on Market in the city the address names', async () => {
@@ -822,6 +1166,24 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         expect(io.loadBuilders).toHaveBeenCalledWith('Austin')
         expect(io.loadBuilders).not.toHaveBeenCalledWith('San Antonio')
         // Builders and the chip stay on the address for a reload; the city is taken once and remembered by the browser.
+        await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders&looks=1'))
+        expect(window.localStorage.getItem('permits.lastCity')).toBe('Austin')
+      })
+
+      it('a link to the chip pressed while the tab is open on another view is followed, city and all (finding 870)', async () => {
+        renderWithProviders(
+          <>
+            <ProspectsResearchTab authUserId="u1" />
+            <Address />
+            <Link to="/prospects?tab=permits&view=builders&looks=1&city=Austin">names that look like a customer</Link>
+          </>,
+          { route: '/prospects?tab=permits' },
+        )
+        await screen.findByRole('button', { name: /^Skim/ })
+        fireEvent.click(screen.getByRole('link', { name: 'names that look like a customer' }))
+        expect(await screen.findByText('One name begins the other')).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'Looks like a customer 1' }).getAttribute('aria-pressed')).toBe('true')
+        expect(io.loadBuilders).toHaveBeenCalledWith('Austin')
         await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders&looks=1'))
         expect(window.localStorage.getItem('permits.lastCity')).toBe('Austin')
       })
@@ -890,14 +1252,18 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         expect(screen.getByTestId('address').textContent).toBe('?tab=permits')
         fireEvent.click(screen.getByRole('button', { name: 'Builders' }))
         await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders'))
+        // Opened by its press the list reads every city, and the chip is one city's: a city picked draws it, off.
+        expect(screen.queryByRole('button', { name: /^Looks like a customer/ })).toBeNull()
+        fireEvent.change(screen.getByLabelText('City'), { target: { value: 'San Antonio' } })
         expect((await screen.findByRole('button', { name: 'Looks like a customer 1' })).getAttribute('aria-pressed')).toBe('false')
+        expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders')
       })
     })
 
     it('draws no look-alike chip before the answers table is on the database', async () => {
       io.loadBuilders.mockResolvedValue([{ key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null }])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
-      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await openBuildersIn('San Antonio')
       await waitFor(() => expect(screen.getByRole('button', { name: 'Tall Pine Development' })).toBeTruthy())
       expect(screen.queryByRole('button', { name: /^Looks like a customer/ })).toBeNull()
     })
@@ -905,7 +1271,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     it('reads one step further back on the press, and reads where the records start again', async () => {
       io.loadBuilders.mockResolvedValue([{ key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null }])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
-      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await openBuildersIn('San Antonio')
       const since = ymdPlusDays(RECORDS_START, -92)
       const press = await screen.findByRole('button', { name: `Read back to ${reachDay(since, todayYmdInAppTz())}` })
       const reads = io.loadRecordsStart.mock.calls.length

@@ -39,12 +39,23 @@ INSERT INTO public.gc_scope_items (id, package_id, position, label) VALUES
 INSERT INTO public.gc_scope_exclusions (package_id, position, label, by) VALUES
   ('00000000-0000-0000-0000-0000000006b1', 0, 'Permits & fees', 'the owner');
 
--- The companies: one we know, one new to us with no form, one approved up to $50,000, one declined.
+-- The companies: one we know, one new to us with no form, one approved up to $50,000, one declined. Two more new to
+-- us (punch list #499, PR 3): one whose application is in part, a license alone, and one whose application is whole.
 INSERT INTO public.gc_companies (id, name, trades, vetting_status, vetting_limit, vetting_note) VALUES
   ('00000000-0000-0000-0000-000000000611', 'Lonestar Earthworks', '{Sitework}', NULL, NULL, ''),
   ('00000000-0000-0000-0000-000000000612', 'Hillside Excavation', '{Sitework}', 'new', NULL, ''),
   ('00000000-0000-0000-0000-000000000613', 'Capped Concrete', '{Concrete}', 'approved', 50000, ''),
-  ('00000000-0000-0000-0000-000000000614', 'Gone Grading', '{Sitework}', 'declined', NULL, 'no insurance');
+  ('00000000-0000-0000-0000-000000000614', 'Gone Grading', '{Sitework}', 'declined', NULL, 'no insurance'),
+  ('00000000-0000-0000-0000-000000000615', 'Halfway Hauling', '{Sitework}', 'new', NULL, ''),
+  ('00000000-0000-0000-0000-000000000616', 'Whole Works', '{Sitework}', 'new', NULL, '');
+-- Their applications, as the portal's verbs leave them: a license alone; and a license, two references and a
+-- certificate waiting for the office's look.
+INSERT INTO public.gc_company_vetting_forms (company_id, license, insurance, years_in_business, reference_list, reference_rows, past_jobs, sent_on) VALUES
+  ('00000000-0000-0000-0000-000000000615', 'TX 5150', '', NULL, '', NULL, '', DATE '2026-10-06'),
+  ('00000000-0000-0000-0000-000000000616', 'TX 6160', '', NULL, E'Ana Ruiz, 210-555-0188\nBo Tran, 210-555-0199',
+     '[{"name": "Ana Ruiz", "phone": "210-555-0188"}, {"name": "Bo Tran", "phone": "210-555-0199"}]', '', DATE '2026-10-06');
+INSERT INTO public.person_contract_documents (person_name, company_id, document_name, doc_type, expires_at, url, status, sent_at, contract_lineage_id, lineage_version) VALUES
+  ('gc-company:00000000-0000-0000-0000-000000000616', '00000000-0000-0000-0000-000000000616', 'COI (from their portal)', 'coi', DATE '2027-06-30', '', 'received', TIMESTAMPTZ '2026-10-06 15:00Z', gen_random_uuid(), 1);
 
 -- The asks. Lonestar's carries the office's numbers: a plug on paving, a cover on two exclusions (one of
 -- them the Known "Permits & fees", which does not count), and an alternate taken.
@@ -55,7 +66,9 @@ INSERT INTO public.gc_invites (id, package_id, company_id, status, plugs, exclus
   ('00000000-0000-0000-0000-000000000623', '00000000-0000-0000-0000-0000000006b2', '00000000-0000-0000-0000-000000000613', 'bid', '{}', '{}', '{}'),
   ('00000000-0000-0000-0000-000000000624', '00000000-0000-0000-0000-0000000006b1', '00000000-0000-0000-0000-000000000614', 'bid', '{}', '{}', '{}'),
   ('00000000-0000-0000-0000-000000000625', '00000000-0000-0000-0000-0000000006b4', '00000000-0000-0000-0000-000000000611', 'bid', '{}', '{}', '{}'),
-  ('00000000-0000-0000-0000-000000000626', '00000000-0000-0000-0000-0000000006b2', '00000000-0000-0000-0000-000000000611', 'invited', '{}', '{}', '{}');
+  ('00000000-0000-0000-0000-000000000626', '00000000-0000-0000-0000-0000000006b2', '00000000-0000-0000-0000-000000000611', 'invited', '{}', '{}', '{}'),
+  ('00000000-0000-0000-0000-000000000627', '00000000-0000-0000-0000-0000000006b1', '00000000-0000-0000-0000-000000000615', 'bid', '{}', '{}', '{}'),
+  ('00000000-0000-0000-0000-000000000628', '00000000-0000-0000-0000-0000000006b1', '00000000-0000-0000-0000-000000000616', 'bid', '{}', '{}', '{}');
 
 -- The quotes. Lonestar's older $58,000 is replaced by $52,000, which leaves paving out, offers two
 -- alternates and names three exclusions (one with a unit price, one with a null one, as a quote typed
@@ -69,7 +82,9 @@ INSERT INTO public.gc_quotes (invite_id, amount, based_on_rev, includes, alterna
   ('00000000-0000-0000-0000-000000000622', 60000, 1, '{"00000000-0000-0000-0000-0000000006e1": "yes", "00000000-0000-0000-0000-0000000006e2": "yes"}', '[]', NULL, NULL, 'trade', TIMESTAMPTZ '2026-10-06 10:00Z'),
   ('00000000-0000-0000-0000-000000000623', 61200, 1, '{"00000000-0000-0000-0000-0000000006e3": "yes"}', '[]', NULL, NULL, 'office', TIMESTAMPTZ '2026-10-06 11:00Z'),
   ('00000000-0000-0000-0000-000000000624', 40000, 1, '{"00000000-0000-0000-0000-0000000006e1": "yes", "00000000-0000-0000-0000-0000000006e2": "yes"}', '[]', NULL, NULL, 'trade', TIMESTAMPTZ '2026-10-06 12:00Z'),
-  ('00000000-0000-0000-0000-000000000625', 18000, 0, '{}', '[]', NULL, NULL, 'trade', TIMESTAMPTZ '2026-10-06 13:00Z');
+  ('00000000-0000-0000-0000-000000000625', 18000, 0, '{}', '[]', NULL, NULL, 'trade', TIMESTAMPTZ '2026-10-06 13:00Z'),
+  ('00000000-0000-0000-0000-000000000627', 61000, 1, '{"00000000-0000-0000-0000-0000000006e1": "yes", "00000000-0000-0000-0000-0000000006e2": "yes"}', '[]', NULL, NULL, 'trade', TIMESTAMPTZ '2026-10-06 14:00Z'),
+  ('00000000-0000-0000-0000-000000000628', 62000, 1, '{"00000000-0000-0000-0000-0000000006e1": "yes", "00000000-0000-0000-0000-0000000006e2": "yes"}', '[]', NULL, NULL, 'trade', TIMESTAMPTZ '2026-10-06 15:00Z');
 
 CREATE SCHEMA gat;
 CREATE FUNCTION gat.same(label text, got text, want text) RETURNS void LANGUAGE plpgsql AS $$
@@ -144,6 +159,14 @@ SELECT gat.same('no quote, no number', coalesce(public.gc_leveled_total('0000000
 -- refused hillside: Hillside Excavation is not vetted yet. They have not sent their form.
 SELECT gat.refused('a company new to us', $q$SELECT public.gc_award('00000000-0000-0000-0000-000000000622')$q$,
   'Hillside Excavation is not vetted yet. They have not sent their form.');
+-- A form is in only when all three parts are (punch list #499, PR 3): a license alone is one of three, and the
+-- license, the two references and a certificate that came in are the form.
+-- refused halfway: Halfway Hauling is not vetted yet. Their form is 1 of 3 in.
+SELECT gat.refused('a company new to us with a part of its form', $q$SELECT public.gc_award('00000000-0000-0000-0000-000000000627')$q$,
+  'Halfway Hauling is not vetted yet. Their form is 1 of 3 in.');
+-- refused whole: Whole Works is not vetted yet. Their form came in. Approve them on Trade partners first.
+SELECT gat.refused('a company new to us with its whole form', $q$SELECT public.gc_award('00000000-0000-0000-0000-000000000628')$q$,
+  'Whole Works is not vetted yet. Their form came in. Approve them on Trade partners first.');
 -- refused capped: Capped Concrete is approved up to $50,000. This award is $61,200.
 SELECT gat.refused('over the approved limit', $q$SELECT public.gc_award('00000000-0000-0000-0000-000000000623')$q$,
   'Capped Concrete is approved up to $50,000. This award is $61,200.');

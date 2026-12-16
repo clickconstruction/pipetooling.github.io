@@ -219,6 +219,7 @@ export default function EstimateAcceptStaffPreview() {
     <div style={pageShellStyle}>
       <EstimateAcceptBody
         variant="staffPreview"
+        previewBanner={<><strong>Staff preview</strong> · You can try the options here. Nothing will be sent.</>}
         estimate={{
           title: docTitle,
           for_line: docForLine,

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { LIEN_RUN_STEP_WORDS, lienRunRowNext, lienRunTickDay, type LienRunRow } from '../../lib/jobs/lienRunChecklist'
 import { LIEN_RUN_GROUPS, lienRunPartOf, type LienRunPartKey, type LienRunStep } from '../../lib/jobs/lienRunParts'
-import { trackingShape } from '../../lib/jobs/lienDeskRun'
+import { duplicateRecipientTracking, trackingShape } from '../../lib/jobs/lienDeskRun'
 import { runClosePaidPress, runPaidFoldWords } from '../../lib/jobs/lienRunClosePaid'
 import { lienSignatureWhen } from '../../lib/jobs/lienNoticeSignature'
 import LienRunMailedCopies, { type LienRunMailedCopiesPress } from './LienRunMailedCopies'
@@ -138,6 +138,7 @@ export default function LienRunChecklist({ rows, busy, viewer, onMarkPrinted, on
           </b>
           <span className="lienRunCheckAmt">{formatUsdNoCents(r.amount)}</span>
           <span className="lienRunCheckWho">{who}</span>
+          {r.dispatchWarning && <span className="lienRunCheckWait" role="alert">{r.dispatchWarning}</span>}
           {r.held ? (
             <span className="lienRunCheckHeld" data-testid={`run-check-held-${r.itemId}`}>Held · {r.held}</span>
           ) : (
@@ -220,6 +221,7 @@ export default function LienRunChecklist({ rows, busy, viewer, onMarkPrinted, on
           </div>
           <div className="lienRunCheckTick" data-tick="mailed" data-on={r.mailed ? 'yes' : 'no'}>
             <span className="lienRunCheckTickName">{LIEN_RUN_STEP_WORDS.mailed}</span>
+            {duplicateRecipientTracking(r.recipients) && <span className="lienRunCheckWait" role="alert">Check both envelopes. Two recipients have the same tracking number.</span>}
             {r.mailed && boxes.length === 0 ? (
               <span className="lienRunCheckDone" data-testid={`run-check-mailed-${r.itemId}`}>✓ {r.mailed.tracking}</span>
             ) : (

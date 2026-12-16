@@ -87,6 +87,19 @@ function burst(over: Partial<{ actor_name: string; bundles: number; window_start
   }
 }
 
+describe('legal reminders', () => {
+  it('shows the current private count, escalates on the due date and clears when none remain', () => {
+    const base = { count: 2, today: '2026-11-01', todayCount: 0, overdue: 0, unassigned: 1 }
+    const nudge = (legalActions: NeedsYouInputs['legalActions']) =>
+      buildNeedsYouItems(inputs({ legalActions })).find(i => i.key === 'legal-actions')
+    expect(nudge(base)).toMatchObject({ severity: 'amber', figure: '2' })
+    expect(nudge({ ...base, todayCount: 1 })?.severity).toBe('red')
+    expect(nudge({ ...base, overdue: 1 })?.severity).toBe('red')
+    expect(nudge({ ...base, count: 0, unassigned: 0 })).toBeUndefined()
+    expect(nudge('unavailable')?.title).toBe('Check legal reminders')
+  })
+})
+
 describe('customer waiting (v2.3248): tier 0, red while uncalled, amber once called', () => {
   it('names the lead and the wait; sorts first; quiet when disabled or null', () => {
     const on = buildNeedsYouItems(inputs({
@@ -274,6 +287,21 @@ describe('buildNeedsYouItems', () => {
     expect(buildNeedsYouItems(inputs({ inKindCreditsEnabled: false, inKindCredits: { due: [due('2026-11-01', 1500)], total: 1500 } }))).toEqual([])
     expect(buildNeedsYouItems(inputs({ inKindCreditsEnabled: true, inKindCredits: { due: [], total: 0 } }))).toEqual([])
     expect(buildNeedsYouItems(inputs({ inKindCreditsEnabled: true, inKindCredits: null }))).toEqual([])
+  })
+
+  it('a load that needs a call (punch list #502, decision 10): one Deliveries line, red when it holds work, gated by the flag', () => {
+    const row = (title: string, holdsNextWork = false) => ({ title, status: 'due Dec 5, not in', holdsNextWork })
+    const one = buildNeedsYouItems(inputs({ loadsToCallEnabled: true, loadsToCall: { rows: [row('ZZ Test water heaters')], holding: 0 } }))
+    expect(one.map((i) => i.key)).toEqual(['loads-to-call'])
+    expect(one[0]).toMatchObject({ severity: 'amber', kicker: 'Deliveries', title: 'A load needs a call', figure: '1', actionLabel: 'Open Deliveries' })
+    expect(one[0]!.detail).toBe('ZZ Test water heaters, due Dec 5, not in. Open Deliveries to call who brings it.')
+    const two = buildNeedsYouItems(inputs({ loadsToCallEnabled: true, loadsToCall: { rows: [row('ZZ Test cast iron', true), row('ZZ Test water heaters')], holding: 1 } }))
+    expect(two[0]).toMatchObject({ severity: 'red', title: '2 loads need a call', figure: '2' })
+    expect(two[0]!.detail).toBe('ZZ Test cast iron, due Dec 5, not in. 1 more. One holds work that starts by the next working day. Open Deliveries to call who brings it.')
+    expect(NEEDS_YOU_RANK['loads-to-call']).toBe(40)
+    expect(buildNeedsYouItems(inputs({ loadsToCallEnabled: false, loadsToCall: { rows: [row('ZZ Test water heaters')], holding: 0 } }))).toEqual([])
+    expect(buildNeedsYouItems(inputs({ loadsToCallEnabled: true, loadsToCall: { rows: [], holding: 0 } }))).toEqual([])
+    expect(buildNeedsYouItems(inputs({ loadsToCallEnabled: true, loadsToCall: null }))).toEqual([])
   })
 
   it('a stage at 100% that is not billed (punch list #397, PR 7): one amber billing line, gated by the flag', () => {
@@ -1612,6 +1640,19 @@ describe('robot-asleep and robot-blocked (v2.5734, punch list #142)', () => {
     const two = buildNeedsYouItems(inputs({ robotBlockedEnabled: true, robotBlocked: { count: 2, first: { bidId: 'b-507', bidNumber: '507', project: 'Live Oak Pediatrics' } } })).find((i) => i.key === 'robot-blocked')!
     expect(two.title).toBe('The robot is blocked on 2 bids')
     expect(buildNeedsYouItems(inputs({ robotBlockedEnabled: true, robotBlocked: { count: 0, first: null } })).some((i) => i.key === 'robot-blocked')).toBe(false)
+  })
+  it('the robot’s fixtures that wait on her check: one bid names it, several count them, Counts is the door', () => {
+    const first = { bidId: 'b-9001', bidNumber: '9001', project: 'ZZ Test Ridgeway medical office', found: 8, foundAt: '2026-12-08T15:14:00Z' }
+    const one = buildNeedsYouItems(inputs({ robotFixturesWaitEnabled: true, robotFixturesWait: { count: 1, first } })).find((i) => i.key === 'robot-fixtures-wait')!
+    expect(one.title).toBe('The robot found 8 fixtures on ZZ Test Ridgeway medical office')
+    expect(one.detail).toBe('Check them to see them. About 3 minutes.')
+    expect(one.actionLabel).toBe('Check them')
+    expect(one.figure).toBe('1')
+    expect(one.severity).toBe('amber')
+    const two = buildNeedsYouItems(inputs({ robotFixturesWaitEnabled: true, robotFixturesWait: { count: 2, first } })).find((i) => i.key === 'robot-fixtures-wait')!
+    expect(two.title).toBe('The robot found fixtures on 2 bids')
+    expect(buildNeedsYouItems(inputs({ robotFixturesWaitEnabled: true, robotFixturesWait: null })).some((i) => i.key === 'robot-fixtures-wait')).toBe(false)
+    expect(buildNeedsYouItems(inputs({ robotFixturesWaitEnabled: false, robotFixturesWait: { count: 1, first } })).some((i) => i.key === 'robot-fixtures-wait')).toBe(false)
   })
 })
 

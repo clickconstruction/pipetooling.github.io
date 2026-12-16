@@ -1,41 +1,41 @@
-import type { CSSProperties } from 'react'
+import { PanelLeft, Table2 } from 'lucide-react'
 import { TAKEOFF_VIEWS, type TakeoffView } from '../../lib/bids/takeoffView'
+import './TakeoffViews.css'
 
-/** The bordered pill look the Counts / Pricing / Cover Letter Old/New pills used (v2.2385 idiom). */
-function pillStyle(on: boolean): CSSProperties {
-  return {
-    padding: '0.2rem 0.6rem',
-    borderRadius: 999,
-    border: on ? '1px solid #2563eb' : '1px solid var(--border-strong)',
-    background: on ? '#2563eb' : 'var(--surface)',
-    color: on ? '#fff' : 'var(--text-muted)',
-    fontSize: '0.78rem',
-    fontWeight: 600,
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-  }
-}
-
-/**
- * One at a time / Sheet pills at the right end of the title row, beside Print, on Takeoffs (v2.2768; labels v2.2990; Old retired v2.3588).
- * Presentational: the tab owns the state and the per-device persistence.
- */
+/** The tab owns the selected fixture and browser preference. */
 export function TakeoffViewPills({ view, onChange }: { view: TakeoffView; onChange: (next: TakeoffView) => void }) {
   return (
-    <span role="tablist" aria-label="Takeoffs view" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-      {TAKEOFF_VIEWS.map((v) => (
-        <button
-          key={v.id}
-          type="button"
-          role="tab"
-          aria-selected={view === v.id}
-          title={v.title}
-          onClick={() => onChange(v.id)}
-          style={pillStyle(view === v.id)}
-        >
-          {v.label}
-        </button>
-      ))}
+    <span role="tablist" aria-label="Takeoffs view" className="takeoff-switch">
+      <span aria-hidden="true" className="takeoff-switch-label">Switch view</span>
+      <span role="presentation" className="takeoff-switch-options">
+        {TAKEOFF_VIEWS.map((v) => {
+          const Icon = v.id === 'new1' ? PanelLeft : Table2
+          return (
+            <button
+              key={v.id}
+              type="button"
+              role="tab"
+              aria-selected={view === v.id}
+              tabIndex={view === v.id ? 0 : -1}
+              title={v.title}
+              onClick={() => onChange(v.id)}
+              onKeyDown={(event) => {
+                const { key, currentTarget } = event
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return
+                event.preventDefault()
+                event.stopPropagation()
+                const tabs = currentTarget.parentElement?.querySelectorAll('button')
+                const target = key === 'Home' ? 0 : key === 'End' ? 1 : v.id === 'new1' ? 1 : 0
+                tabs?.[target]?.focus()
+                tabs?.[target]?.click()
+              }}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {v.label}
+            </button>
+          )
+        })}
+      </span>
     </span>
   )
 }

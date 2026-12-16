@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { estimateDraftNetBelowZeroStopsSave } from './estimateDraftPersist'
 import {
   buildEstimateDraftPersistPayload,
   estimateDraftHeldDateMessage,
@@ -150,5 +151,27 @@ describe('estimateDraftUnfinishedDates', () => {
     expect(estimateDraftUnfinishedDateBlocksSend([], 2026)).toBeNull()
     expect(estimateDraftUnfinishedDateBlocksSend(['valid_until'], 2026)).toBe('Finish the “Expires on” date before this goes out. Type the year in full, like 2026.')
     expect(estimateDraftUnfinishedDateBlocksSend(['response_requested_by'], 2026)).toBe('Finish the “Response requested by” date before this goes out. Type the year in full, like 2026.')
+  })
+})
+
+describe('estimateDraftNetBelowZeroStopsSave (finding 1109)', () => {
+  it('stops a change order that nets below $0, in plain words with the next press', () => {
+    const why = estimateDraftNetBelowZeroStopsSave(-2500, true)
+    expect(why).toContain('A change order whose net is below $0 cannot be saved yet.')
+    expect(why).toContain('Nothing typed since the last save is kept.')
+    expect(why).toContain('Press + Added work')
+    // The person never reads the database's own words.
+    expect(why).not.toContain('constraint')
+    expect(why).not.toContain('estimates_total_cents_check')
+  })
+
+  it('stops an estimate too, in its own words', () => {
+    expect(estimateDraftNetBelowZeroStopsSave(-1, false)).toContain('An estimate whose total is below $0 cannot be saved.')
+  })
+
+  it('stops nothing at $0 or more: a credit that added work covers is saved as before', () => {
+    expect(estimateDraftNetBelowZeroStopsSave(0, true)).toBeNull()
+    expect(estimateDraftNetBelowZeroStopsSave(2500, true)).toBeNull()
+    expect(estimateDraftNetBelowZeroStopsSave(0, false)).toBeNull()
   })
 })

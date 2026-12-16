@@ -167,7 +167,7 @@ describe('Training page', () => {
     const finalRow = document.querySelector('[data-final-row]') as HTMLButtonElement
     expect(finalRow.disabled).toBe(true)
     expect(finalRow.textContent).toContain('opens when every lesson is done')
-    expect(screen.getByText('1 of 3 lessons')).toBeTruthy()
+    expect(screen.getByText('1 of 3 lessons completed')).toBeTruthy()
     expect(document.querySelector('[data-standing]')).toBeNull()
     expect((screen.getByText('Next lesson ›') as HTMLButtonElement).disabled).toBe(true)
     // punch list #116: the figure line draws its figure under the sentence, named by its caption, with no bullet

@@ -3,6 +3,9 @@
  * The older confirm component (v2.8429): its plain window's two presses stand 44 px tall at a
  * phone's width and keep the desk look at a desk, the size the shared confirm took in v2.8397
  * (`confirmPressSize`). The `keep` window's three presses keep their own 44 px at both widths.
+ *
+ * `details` (v2.9205): content a caller hands in is drawn under the body and over the presses. A window that hands
+ * in none draws what it always drew, piece for piece.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
@@ -90,5 +93,57 @@ describe('ConfirmDialog · the keep window', () => {
       expect(screen.getByRole('button', { name: 'Cancel' }).parentElement!.style.flexDirection).toBe('column')
       cleanup()
     }
+  })
+})
+
+describe('ConfirmDialog · details under the body', () => {
+  /** The window's own pieces, in order, by tag. */
+  const pieces = () => [...screen.getByRole('alertdialog').firstElementChild!.children].map((el) => el.tagName)
+
+  it('a window with no details draws its title, its body and its presses and nothing more', () => {
+    stubWidth(false)
+    plain()
+    expect(pieces()).toEqual(['H3', 'P', 'DIV'])
+    expect(document.querySelector('[data-confirm-details]')).toBeNull()
+    const drawn = screen.getByRole('alertdialog').outerHTML
+    cleanup()
+    // Nothing handed in, in every way a caller can hand in nothing, is the same window to the letter.
+    for (const nothing of [undefined, null, false, '']) {
+      render(<ConfirmDialog title="Remove this row?" body="It leaves the list." details={nothing} confirmLabel="Remove the row" onConfirm={noop} onCancel={noop} />)
+      expect(screen.getByRole('alertdialog').outerHTML.replace(/id="[^"]*"|aria-labelledby="[^"]*"/g, '')).toBe(drawn.replace(/id="[^"]*"|aria-labelledby="[^"]*"/g, ''))
+      cleanup()
+    }
+  })
+
+  it('details are drawn once, between the body and the presses', () => {
+    stubWidth(false)
+    render(
+      <ConfirmDialog
+        title="Remove this row?"
+        body="It leaves the list."
+        details={
+          <ul aria-label="What goes with it">
+            <li>A made-up line</li>
+          </ul>
+        }
+        confirmLabel="Remove the row"
+        onConfirm={noop}
+        onCancel={noop}
+      />,
+    )
+    expect(pieces()).toEqual(['H3', 'P', 'DIV', 'DIV'])
+    const window = screen.getByRole('alertdialog').firstElementChild!
+    expect(window.children[2]!.hasAttribute('data-confirm-details')).toBe(true)
+    expect(screen.getByRole('list', { name: 'What goes with it' }).textContent).toBe('A made-up line')
+    // The presses are the ones the window always had, in their order, and the safe one still opens with the cursor.
+    expect(screen.getAllByRole('button').map((press) => press.textContent)).toEqual(['Cancel', 'Remove the row'])
+    expect(document.activeElement?.textContent).toBe('Cancel')
+  })
+
+  it('the keep window takes details the same way, over its three presses', () => {
+    stubWidth(false)
+    render(<ConfirmDialog title="Leave this page?" details={<p>A made-up line</p>} confirmLabel="Leave without saving" keep={{ label: 'Save and leave', onPress: noop }} onConfirm={noop} onCancel={noop} />)
+    expect(pieces()).toEqual(['H3', 'DIV', 'DIV'])
+    expect(screen.getAllByRole('button')).toHaveLength(3)
   })
 })

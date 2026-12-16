@@ -14,6 +14,9 @@ import type { LateFinish } from '../../lib/gc/lateFinish'
 import type { FinishOutlook } from '../../lib/gc/schedule/finishOutlook'
 import { GcAskForDays } from './GcAskForDays'
 import type { RecoveryOffer } from '../../lib/gc/schedule/recovery'
+import type { LikelyFinish } from '../../lib/gc/schedule/likelyFinish'
+import { likelyMeasure } from '../../lib/gc/schedule/likelyFinishReads'
+import { ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
 
 export function ScheduleWhy() {
   return (
@@ -31,6 +34,7 @@ export function Measures({
   late,
   best,
   outlook,
+  likely,
   onAsk,
   askNote,
 }: {
@@ -38,6 +42,8 @@ export function Measures({
   late?: LateFinish
   best?: RecoveryOffer
   outlook?: FinishOutlook
+  /** A likely finish (punch list #505): the range and the facts it read, beside the Projected finish. Unset: not a job being built. */
+  likely?: LikelyFinish | null
   onAsk?: () => void
   /** Under the whose-days line when this reader has no Ask for the days (PR 16b-ii): who asks instead. */
   askNote?: string
@@ -77,6 +83,48 @@ export function Measures({
         {rel.done} of {rel.of} verified marks were done. {rel.waiting > 0 ? `${rel.waiting} ${rel.waiting === 1 ? 'mark waits' : 'marks wait'} on our superintendent.` : ''}
       </Measure>
       {m.finish && <FinishMeasure finish={m.finish} contract={m.contract} {...(late ? { late } : {})} {...(best ? { best } : {})} {...(outlook ? { outlook } : {})} {...(onAsk ? { onAsk } : {})} {...(askNote ? { askNote } : {})} />}
+      {likely && <LikelyMeasure likely={likely} />}
+    </div>
+  )
+}
+
+/**
+ * A likely finish (punch list #505, PR 3), beside the Projected finish it argues with: the range as the value, where
+ * it sits against the contract's day, then what it read, one fact a line with the days each adds in a column. A
+ * person's own word, My finish date, is a fact too. Ours only: not on the paper, the portal or the letter.
+ */
+function LikelyMeasure({ likely }: { likely: LikelyFinish }) {
+  const head = likelyMeasure(likely)
+  return (
+    // Its own row: three facts a line each need the width, and the range sits under the Projected finish it argues with.
+    <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+    <Measure label="A likely finish" value={head.value} tone={head.tone} chip={head.chip}>
+      <span data-tour="gc-likely-finish" style={{ display: 'grid', gap: '0.4rem', color: 'var(--text-base)' }}>
+        <span>
+          <ValueSentence text={likely.words.likely} />
+        </span>
+        {likely.kind === 'range' && (
+          <>
+            <ValueLines>
+              {likely.facts.map((f) => (
+                <ValueLine key={f.key} label={<ValueSentence text={f.words} />}>
+                  <ValueSentence text={f.adds} />
+                </ValueLine>
+              ))}
+              {/* A person's own word is a fact too (the decision's pick 6). It adds no days: it is said, not worked out. */}
+              {likely.said && (
+                <ValueLine label={<span data-gc-likely-said><ValueSentence text={likely.said.words} /></span>}>
+                  <span style={{ color: 'var(--text-muted)' }}>My finish date</span>
+                </ValueLine>
+              )}
+            </ValueLines>
+            <span style={{ color: 'var(--text-muted)' }}>
+              <ValueSentence text={likely.words.read} /> It is arithmetic over the job's own record. It moves no date.
+            </span>
+          </>
+        )}
+      </span>
+    </Measure>
     </div>
   )
 }

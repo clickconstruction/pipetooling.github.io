@@ -9,7 +9,7 @@ summary: >
   to mark a report opened, so a person can clear work off a list. The plan is one swipe for both
   cards: left, a strip that names the act, Undo, and a folded group at the foot that holds what was
   put away. The reading also found things neither ask named, listed below for each card.
-next: The swipe back and the sign held in the lens frame on 2026-11-26, in light and in dark, and Recent Reports' swipe held through View as. Left for a simulator on a quiet Mac: Reduce Motion, the keyboard and the sign's feel. The signed-in checks stay with the person's own phone, since a swipe a person makes ends the sign for that account for good. Two small faults that walk met are mended (v2.8653, v2.8654) and were seen on the live site on 2026-11-27, in the pane and not in a simulator: both hold. Then retire the card.
+next: The swipe back and the sign held in the lens frame on 2026-11-26, in light and in dark, and Recent Reports' swipe held through View as. Reduce Motion passed in the simulator on 2026-12-08. Left for a simulator on a quiet Mac: the keyboard and the sign's feel. The signed-in checks stay with the person's own phone, since a swipe a person makes ends the sign for that account for good. Two small faults that walk met are mended (v2.8653, v2.8654) and were seen on the live site on 2026-11-27, in the pane and not in a simulator: both hold. Then retire the card.
 size: L as a train of six (S · M · M · M · S · S); left: the simulator's walk
 blocker: None.
 opinion: build — the owner said go on every recommendation

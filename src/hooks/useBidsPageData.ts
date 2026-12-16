@@ -9,6 +9,7 @@
  * stood in the page so they run in the order they ran. The page keeps the trade that is
  * picked, its loading and error lines, and the role load's own effect.
  */
+import { BID_LIST_SELECT } from '../lib/bids/bidListSelect'
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { supabase } from '../lib/supabase'
 import { loadBidEntryRecency } from '../lib/bids/bidEntryRecency'
@@ -17,19 +18,12 @@ import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/
 import { fetchBidGcRecipientsMap, type BidGcRecipientsMap } from '../lib/bids/bidGcRecipients'
 import { canOpenBids, type BidsRole, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { filterActiveCustomersForPicker } from '../lib/customerArchive'
+import { defaultBidsTradeId, tradesForSeat } from '../lib/bids/bidsDefaultTrade'
 import type { BidWithBuilder, EstimatorUser } from '../types/bidWithBuilder'
 import type { Bid } from '../types/bids'
 import type { Database } from '../types/database'
 import { withSupabaseRetry } from '../utils/errorHandling'
 
-/**
- * The board's bid row with its joins. Typed as a plain string: the literal grew past what
- * supabase-js's select parser will walk ("Type instantiation is excessively deep", TS2589, on
- * CI's tsc once `development:development_id(id, name)` joined it); the rows are cast to `Raw`
- * below either way.
- */
-const BID_LIST_SELECT: string =
-  '*, customers(*), bids_gc_builders(*), estimator:users!bids_estimator_id_fkey(id, name, email), account_manager:users!bids_account_manager_id_fkey(id, name, email), service_type:service_types(id, name, color), development:development_id(id, name)'
 
 type GcBuilder = Database['public']['Tables']['bids_gc_builders']['Row']
 type Customer = Database['public']['Tables']['customers']['Row']
@@ -193,24 +187,9 @@ export function useBidsPageData(input: {
     const types = (data as unknown as ServiceType[]) ?? []
     setServiceTypes(types)
     
-    // For estimators/primaries/superintendents with restrictions, filter to allowed types
-    const visibleTypes = (estimatorServiceTypeIds && estimatorServiceTypeIds.length > 0)
-      ? types.filter((st) => estimatorServiceTypeIds.includes(st.id))
-      : (primaryServiceTypeIds && primaryServiceTypeIds.length > 0)
-        ? types.filter((st) => primaryServiceTypeIds.includes(st.id))
-        : (superintendentServiceTypeIds && superintendentServiceTypeIds.length > 0)
-          ? types.filter((st) => superintendentServiceTypeIds.includes(st.id))
-          : types
-    // Fallback: if filter yields no types (e.g. stale primary_service_type_ids), use all
-    const typesToUse = visibleTypes.length > 0 ? visibleTypes : types
-    const defaultId = (() => {
-      if (typesToUse.length === 1) return typesToUse[0]?.id
-      const plumbing = typesToUse.find((st) => st.name === 'Plumbing')
-      if (plumbing) return plumbing.id
-      const electrical = typesToUse.find((st) => st.name === 'Electrical')
-      if (electrical) return electrical.id
-      return typesToUse[0]?.id
-    })()
+    // A seat held to some trades sees those alone, and the pill starts on the page's own first pick (`bidsDefaultTrade.ts`).
+    const typesToUse = tradesForSeat(types, { estimator: estimatorServiceTypeIds, primary: primaryServiceTypeIds, superintendent: superintendentServiceTypeIds })
+    const defaultId = defaultBidsTradeId(typesToUse)
     if (defaultId) {
       setSelectedServiceTypeId((prev) => {
         if (!prev || !typesToUse.some((st) => st.id === prev)) return defaultId

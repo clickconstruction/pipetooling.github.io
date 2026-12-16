@@ -21,10 +21,11 @@ const CONTACT_SELECT = 'id, customer_id, customer_contact_person_id, supply_hous
 
 /**
  * `email_failed_at` is finding 513's mark (`20261130035956_paper_email_did_not_go.sql`): a line whose paper's email
- * did not go says so (finding 645).
+ * did not go says so (finding 645). `link_made_at` is set while a paper's working link is one made by hand with nothing
+ * emailed (`20261130081355_paper_link_made_by.sql`): its line reads *Made*, not *Sent* (finding 692).
  */
 export const PARTY_PAPER_SELECT =
-  'id, document_name, doc_type, status, party_contact_id, signer_name, signer_title, signer_printed_name, signing_for, signed_at, sent_at, created_at, signer_last_viewed_at, supersedes_person_contract_document_id, site_address, site_address_key, site_development_id, site_prints_address, email_failed_at'
+  'id, document_name, doc_type, status, party_contact_id, signer_name, signer_title, signer_printed_name, signing_for, signed_at, sent_at, created_at, signer_last_viewed_at, supersedes_person_contract_document_id, site_address, site_address_key, site_development_id, site_prints_address, email_failed_at, link_made_at'
 
 /** The people at a party: the people on file at a customer, or the reps of a supply house, archived ones among them. */
 async function readPartyPeopleIds(party: PartyRecord): Promise<string[]> {

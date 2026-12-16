@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-11-30
+last_updated: 2026-12-13
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -253,8 +253,11 @@ A new policy on their tables that calls another helper grants it to them too.
 
 `dev-mcp` (v2.3640, [`docs/dev-mcp/README.md`](./dev-mcp/README.md)) adds **no role and no policy on business tables**: a key in `dev_mcp_credentials` resolves to a `users` row that must be an active `dev`, the function mints that person's own session, and every read is a GET against the app's API under that session — RLS and `auth.uid()` checks decide what comes back, and PostgREST's read-only GET transaction refuses writes.
 Since v2.8432 `check_query_plan` reads the plan of a fixed statement through `dev_query_plan` over that GET door: `SECURITY INVOKER`, so the plan is the dev's own under RLS, open to a dev alone (`is_dev()`), with no SQL taken from the caller, no new role and no new policy.
-The one write path (v2.3722) is one hundred and fifty-six verbs, fifty-eight of them POSTing one of twenty-five named RPCs as the dev, twenty-four of them dev-gated and one the app's own `trip_save` (one hundred and fifty-six since v2.8257, one hundred and fifty-four since v2.8052, whose statement pair calls the `sub-statement` function as the dev, which reads under the papers window's own RLS and registers through `mint_sub_paper`'s office gate, with no new role and no new policy;
+The one write path (v2.3722) is one hundred and sixty-two verbs, fifty-eight of them POSTing one of twenty-five named RPCs as the dev, twenty-four of them dev-gated and one the app's own `trip_save` (one hundred and sixty-two since v2.9736, one hundred and sixty since v2.9502, one hundred and fifty-eight since v2.9444, one hundred and fifty-six since v2.8257, one hundred and fifty-four since v2.8052, whose statement pair calls the `sub-statement` function as the dev, which reads under the papers window's own RLS and registers through `mint_sub_paper`'s office gate, with no new role and no new policy;
 Since v2.8257 `plan_paper_words` → `apply_paper_words` load a paper's words as a draft, with no RPC: a builder's draft or one new Contract Book entry, written as the dev under each table's own RLS, never a publish and never a change to an entry that exists.
+Since v2.9444 `plan_job_team` → `apply_job_team` add people to a job's team and take people off it, with no RPC: the rows of `jobs_ledger_team_members`, written as the dev under the table's own insert and delete policies, the write Edit Job's Team row makes, with no new role and no new policy.
+Since v2.9736 `plan_claim_by_hand` → `apply_claim_by_hand` set or clear a job's lien claim by hand, with no RPC: the job's one `job_lien_claim_corrections` row, written as the dev under the table's own office policies, the row the Lien desk's claim box saves, with no new role and no new policy.
+Since v2.9502 `plan_change_order` → `apply_change_order` make a change order draft on a bid, with no RPC: one `estimates` row, written as the dev under the table's own insert policy, the row the Change order tab's Create draft inserts, with no new role and no new policy.
 one hundred and fifty-two since v2.8000, whose standing pair POSTs `dev_engagement_write`, the one door of `person_engagements`, which takes a dev alone and is the door Standing… on People → HR writes through, with no new role and no new policy;
 one hundred and fifty since v2.7987, whose `drop_kept_plan` POSTs `dev_kept_plan_decide` and whose kept plans POST `dev_kept_plan_keep`, the two doors of `dev_seat_kept_plans`, each taking a dev alone, with no new role and no new policy;
 one hundred and forty-nine since v2.7976, whose case pair POSTs `dev_case_write`, the door the Case view on People → HR writes a case's items and log through, which takes a dev alone, with no new role and no new policy;
@@ -344,6 +347,12 @@ The controller sees the desk's section and presses nothing.
 The office's **Waiting on** card (v2.7568, punch list #365, PR 2) is drawn for the assistant and the controller alone (`canSeeWaitingOnLeader`).
 It adds no policy and no function: the waivers, the tagged notes and the line budgets are read under the office's own row-level security, and its **Remind** is `notify-lien-approval`, whose gate is the office roles.
 
+The Dashboard's **My numbers** card (v2.9657, punch list #506) is drawn for every role but a helper and a subcontractor (`canHaveMyNumbers`), and lists a number only for a seat whose door opens the number's page (`myNumbersFor` in `lib/dashboard/myNumbers.ts`).
+Each door is the page's own: `isStagesOfficeRole` for the Pipeline's two, `canOpenMessages`, `canOpenGcProjects`, `isOwnerOrDev` for the Bridge, People's Hours rule with the pay approval list (`opensPeopleHours`), and for Bids sent (v2.9661) the Bid Board's Health rule, every Bids role but a primary and a superintendent (`opensBidBoardHealth`).
+It adds no policy and no function: a tile reads what its page reads under the viewer's own row-level security, and a person's picks are their own rows of `user_dashboard_buttons`.
+**Change** (v2.9665) writes those rows under the table's own policy, *Users manage own dashboard buttons*, so a person changes their own picks and no other's, and the sheet lists only what `myNumbersFor` opens to the seat.
+So a superintendent and a primary have no card today, since no listed page opens to them.
+
 ### My finish date — a person's word on when a job finishes (v2.7807, `20261118110000_job_finish_calls.sql`, punch list #396)
 
 - **`job_finish_calls`** (`docs/migrations/20261118110000_job_finish_calls.md`): one row a saying, never changed.
@@ -380,12 +389,16 @@ Each lane adds to its own line below, never to the paragraph above, so two lanes
   the door migration's own comment says 23) open to its team since the schedule's PR 10 (v2.5114, `20261021000000_gc_schedule_team_door.sql`): `gc_on_schedule_team(project)` lets in the GC office (`gc_office_team()`) and the job's project manager (`gc_projects.project_manager_user_id`), a what-if copy stays its own person's, and the templates take anyone on a GC job's team (`gc_on_any_schedule_team()`).
   The job's superintendent joins in that one helper at Building's door.
   Their one door on `/gc`, the **Schedule** button on each project's card and its window, takes the office's five roles (`canUseGcSchedule` / `GC_SCHEDULE_TEAM` in `src/lib/gc/access.ts`).
-  Ten of the tables stay append-only by privilege, which no policy can open (`GC_SCHEDULE_APPEND_ONLY` in `src/lib/gc/doors.ts`;
+  Since v2.9628 `doors.ts` lists 24 tables at the schedule's door, the newest `gc_company_change_receipts`.
+  Eleven of the tables stay append-only by privilege, `gc_company_change_receipts` the eleventh since v2.9628, which no policy can open (`GC_SCHEDULE_APPEND_ONLY` in `src/lib/gc/doors.ts`;
   `doors.test.ts` reads every grant).
   Tell the trades' two writes (the schedule's PR 13a, v2.5173, `20261010110000_gc_schedule_tells.sql`): `gc_schedule_record_tells`, the office's record of who it told, is `SECURITY INVOKER`, and writes `gc_schedule_move_tells`, one of the 22 the team door opens, so the team is its gate since PR 10 (the client's **Tell the trades** still shows to whoever may send a trade email, `canTell`);
   `gc_trade_answer_dates`, a company's answer, is granted to the service role only, for `submit-gc-trade-portal` once it has turned a link into its company (the Portal's P5d).
   A trade's four writes from its portal (the schedule's PR 14a, v2.5196, `20261010160000_gc_schedule_trade_writes.sql`): `gc_trade_say_late`, `gc_trade_keep_day`, `gc_trade_set_crew_count` and `gc_trade_mark_lookahead` are `SECURITY INVOKER` and granted to the service role only, for the same submit function (the Portal's P5d-ii);
   each checks the link's company owns the awarded trade on a job being built.
+  `gc_trade_weeks_on_closed_jobs()` (v2.9687, `docs/migrations/20261210202000_gc_trade_weeks_on_closed_jobs.md`) answers each company's verified look-ahead weeks on closed GC jobs, in counts only, to the GC office team alone (`gc_office_team()`).
+  It is `SECURITY DEFINER`, and anyone else, an archived account and a digital twin get no row and no error.
+  Since v2.9692 `/gc` calls it once for the page (`useTradeRecord`, behind `canOpenGcProjects`) for a likely finish, and no trade's portal reads it.
 
 - **Building:** Building's ten tables (`gc_daily_logs`, `gc_punch_items`, `gc_submittals`, `gc_rfis`, `gc_weekly_reports` and their children, `20261008030000`) stay dev only until Building's door, and so do its windows, the **Daily log**, **Punch list** (U3b-ii, v2.5143), **Submittals** and **RFIs** on a building job's card (`canUseGcBuilding` / `GC_BUILDING_TEAM` in `src/lib/gc/access.ts`;
   `access.test.ts` fails when that list and `doors.ts` disagree).
@@ -537,10 +550,27 @@ Its **Nothing this period** and **Put it back** are a dev's while Bill day is bu
 The daily log's **Claims to check** takes the daily log's gate, a dev's until Building's door, which gives it to the superintendent.
 An office screen that needs a change order's non-money half (the schedule, Building, the Portal) reads the view `gc_change_orders_office`, there since v2.5156 (`20261010081000`, the schedule's PR 16b-i): no `cost`, `price` or `pct_done`, its owner's rights behind a `security_barrier`, gated on `gc_office_team()` in its own `WHERE`, read only for `authenticated` (every verb revoked, `SELECT` granted back) and nothing for `anon`.
 Its `description` and `schedule_words` are the money team's words, shown as typed.
+Since v2.9556 (punch list #491, PR 6) the change orders list on a Development page draws a job's GC desk change orders read only: the money team reads `gc_change_orders` with its price, the rest of the office team reads this view with none, and nobody else is asked for (`gcDeskSeatFor`).
+Since v2.9569 (PR 6b) the job window's Bill tab draws the same rows by the same gate, and the read leaves only once the Bill tab shows.
 Since Messages cut 4b (v2.5280, `20261012180000_change_orders_from_messages.sql`) the office team drafts a change order from a customer's message: `gc_draft_change_order_from_message` is `SECURITY DEFINER`, holds `gc_office_team()` in its body, refuses a training account and a digital twin in words, and returns only the new order's id and number, never a money column.
 The table and every other change-order function stay the money team's, so the money team prices the draft and sends it: `gc_send_change_order_to_sign` (`SECURITY INVOKER`) writes `gc_change_order_sends`, which the money team reads and inserts into (no update or delete;
 the signer's fields are the service role's), and its file goes in the private bucket `gc-change-orders`, which the money team reads and adds to (no update or delete, never a training account or a twin).
 The office view carries the order's `signer_contact_id` and `source_message_id` since then.
+Since v2.9656 (punch list #507, PR 1a, `20261210062159_gc_change_order_holds.sql`) an unsigned change order may hold scope lines: `gc_change_order_holds` keeps the lines, and `gc_change_order_hold_lifts` keeps the one row of a change order the office let start unsigned, with the day, the name and the reason.
+Since v2.9672 the Change orders window draws **Let it start** and **Remind the customer** for the GC money team alone: the first calls `gc_let_change_order_start`, which refuses anyone else in words, and the second goes through `gc-customer-email`'s kind `change_order`, whose gate is the money team.
+Since v2.9674 the Needs you line for a hold about to stop a crew shows to the GC money team alone (`canSeeGcMoney` in `needsYouSources.ts`), though the office team may read a hold: the line's door and both presses are the money team's.
+Since v2.9675 `gc-trade-portal` and `customer-portal` read the two hold tables with the service role and hand a trade only whose move it is and the added work's description for its own held lines, and a customer only the planned day of the work their own sent change order holds.
+Since v2.9678 (`20261210131700_gc_crew_job_holds.sql`, punch list #507, PR 3b) `gc_crew_job_holds(job ids)` (SECURITY DEFINER, `authenticated`) answers, for a job the caller may read by `can_read_job_activity(job, false)`, the status and description of each unsigned change order that holds a scope line of the GC trade linked to that job and that the office has not let start, and nothing else of it, a training account reading it and a digital twin and an archived caller reading no row.
+Since v2.9723 (`20261213012423_crew_job_holds_own_change_orders.sql`, punch list #507, call 5) the same function answers a second leg under the same four gates: an unsigned change order that names the job (`estimates.contract_job_id`, a draft or a sent one) with a line that adds money, or a field write-up handed to the office and not priced yet, its description without the wizard's *Job* and *Phone* paragraphs.
+The money team writes `gc_change_order_holds` and `gc_change_order_hold_lifts` through `gc_change_order_holds_money` and `gc_change_order_hold_lifts_money`, every verb on `gc_money_team()`.
+The office team reads both through `gc_change_order_holds_office_read` and `gc_change_order_hold_lifts_office_read`, `FOR SELECT` on `gc_office_team()`, since a hold carries no dollar.
+Nobody else signed in reads either, `anon` has no grant, and the four fences apply.
+A lift stays as written: `authenticated` has no UPDATE, DELETE or TRUNCATE on `gc_change_order_hold_lifts`.
+`gc_draft_change_order` takes the lines in its draft's `holds`, each a scope line of the same job, and is otherwise as it was.
+`gc_set_change_order_holds` replaces a change order's held lines while it is a draft or sent, and refuses once it is signed or declined.
+`gc_let_change_order_start` keeps the lift once, and refuses a blank reason, a change order that holds no line and one that is signed or declined.
+`gc_set_change_order_holds` and `gc_let_change_order_start` are `SECURITY INVOKER`, say their refusal in words to a training account, a digital twin and anyone off the money team, and are granted to `authenticated` alone.
+Since v2.9660 the Change orders window keeps the ticks through `gc_set_change_order_holds` for the GC money team alone, and that window and the Schedule read both tables under the policies above.
 
 **Messages, cut 1** (v2.5258, `20261012010000_messages_spine.sql`): `contacts`, `contact_channels`, `contact_jobs` and `messages` are the office team's, `gc_office_team()`, one policy a table (the realtime feed on `messages` and `contacts`, v2.5572, reads the same policies).
 Signed in, the team reads them and changes them only through `name_contact`, `tie_message` and `set_default_job` (`SECURITY INVOKER`, so training mode and a twin change nothing);
@@ -564,7 +594,7 @@ The chips decide nothing about the lines: the feed's reads are unchanged, and ev
 The tech's door's migration also holds `contacts.has_until` (`contacts_has_until_held`, the team's UPDATE on it), the INSERT and UPDATE grant on `messages.office_only` for team lines only, `messages_office_wait_minutes` and `messages_office_hours_v1`, which only the owner or a dev changes (`is_master_or_dev()`), and `notification_history.message_id`.
 `tie_message` stamps who tied a line by hand in `messages.tied_by` (R7, v2.5425, `20261013230000`) and stays `SECURITY INVOKER`, the team holding UPDATE on that one column.
 Cut 3's reply box writes through functions too: a team note through cut 2's `add_note`, a logged call through `log_call` (v2.5710, punch list #140 PR 7: `SECURITY DEFINER` behind the same `follow_up_press` guard, since a client may insert notes and events only;
-it writes our `call` line, the day they gave as a written promise of kind `said`, and closes the person's open call tasks), and an email through `messages-email`, which asks `gc_office_team()` as the caller, refuses a training account and a twin, and writes the email's line as the service role.
+it writes our `call` line, the day they gave as a written promise of kind `said`, and leaves the person's call tasks open), and an email through `messages-email`, which asks `gc_office_team()` as the caller, refuses a training account and a twin, and writes the email's line as the service role.
 The tech's door also reads the phone's lines for Job Mode's **Message the customer** (v2.5449: `jobModeMessagesOffered` in `messages/jobBox.ts`, the field's `canMessageCustomersFromJobMode`, on since v2.5505 (`JOB_MODE_MESSAGES_ON = true`) now that `quo-send` takes a tech's text) through `quick_replies_phone_tech` (v2.5445, `20261014040000_quick_replies_phone_tech.sql`): the team's customer lines with a `phone_order`, not removed, and never a version or another line.
 The push for a reply (R5, v2.5479 and v2.5481, `20261014110000_messages_notify_cron.sql`): `messages-notify` pushes a customer's, a lead's or a sub's reply to whoever has it only on a server-to-server call with `X-Cron-Secret` (`CRON_SECRET`), never for a signed-in caller, and reads with the service role.
 Its office is the five office roles (`_shared/messagesTeams.ts`, held to `GC_OFFICE_TEAM`) and its techs `messages_tech_team()`'s two (held to `MESSAGES_TECH_TEAM`).
@@ -579,6 +609,9 @@ It sends nothing while `app_settings` `bridge_weekly_sheet_on_v1` is off, as it 
 the owner or a dev turns it on from the Bridge through its own key-scoped policies, `dev_update_bridge_weekly_sheet_on` and `master_or_dev_update_bridge_weekly_sheet_on`, and the Monday cron `bridge-weekly-sheet` posts only while it is on.
 Five RPCs the mail reads let the service role through their gate (the pay speeds, the promises, the chase touches, the tally parts, the unattributed count), bodies verbatim;
 a signed-in caller's answer is unchanged.
+The Scoreboard's place by month (v2.9434, `20261207061500_scoreboard_months.sql`, punch list #466 step 4): `scoreboard_months` is read by the owner and a dev, since its one policy asks `is_master_or_dev()`, the database's side of the page's own gate (`canOpenScoreboard`).
+Its rows are written only by `permit-pull`, as the service role, one row a calendar month, and no policy lets a signed-in person write the table by hand.
+
 A Build job's wait (v2.8709, `20261127074500_job_build_waits.sql`, punch list #192 write A): `job_build_waits` is read by whoever reads its job, since its one policy asks `jobs_ledger` under the reader's own policies.
 Its rows are written only by `set_job_build_wait`, for the office (`is_office_staff()`: dev, owner, assistant, controller), which stamps who and when on the server and writes one line on the job's Activity.
 An archived caller and a training account change nothing, and no policy lets a signed-in person write the table by hand.
@@ -638,7 +671,10 @@ The messages flows bed holds each.
 the office writes through three SECURITY DEFINER functions with EXECUTE to `authenticated`, revoked from `PUBLIC` and `anon`, each gated by `follow_up_press` (signed out, a training account, a twin and anyone off the office team are refused in words): `call_task_add` (an empty *what* or no day refused;
 a second add for the same person, step and job moves the open task), `call_task_done` (*called* with a team note or *skipped*;
 refused for a task that is not open) and `call_task_move` (today or later only).
-`call_tasks_close_by_call` is the webhook's, EXECUTE to `service_role` alone.
+`call_tasks_close_by_call` remains a no-op for older webhook deployments.
+The owner and developers can search the company call log through quo_call_log under row policies.
+The office reads quo_attention and can settle one task with call_task_done.
+Only primary and helpers on the job can request its customer callback through quo_field_callback.
 `flow_steps.call_script`, `call_script_es` and `suggest_call` ride the flows' own policies and `flow_save`.
 The three fences cover the table;
 the messages follow-up bed holds each.
@@ -692,6 +728,25 @@ the owner or a dev turns it on or off from Settings → Phone and texts → **Re
 **Messages, cut 7a** (v2.5372, `20261013110000_drive_links.sql`): `drive_links` (our own link to one file in a job's Drive folder, by the link's SHA-256) is the office team's to read, `gc_office_team()`, one policy.
 Nobody signed in writes it: the `drive-link` edge function (7b) makes a link as the service role, and the office cuts one off through `cut_drive_link` (a definer function, the office team, never a training account or a twin).
 `drive_link_views` reads the opens back for the office team only, never who opened.
+
+**A link to a few of a job's photos** (v2.9566, `20261208215500_job_photo_shares.sql`, punch list #501): `job_photo_shares` is read by a link's maker and by the office and the estimators, on a job they may open (`can_report_stage_progress`).
+Whoever may add a photo to the job makes one as themselves, of that job's own added photos, counted under their own read of `job_photo_notes`.
+The insert is refused on a job whose site has secrecy on (`job_site_is_secret`).
+The maker, the office and the estimators turn one off, and a signed-in caller can write `cut_at` and nothing else, which a trigger stamps and keeps.
+Anyone with the link opens it through the `photo-share` function, which reads with the service role and answers the job's name and each photo's own words, never the address or the taker.
+Since v2.9623 the function sends a filed photo only when its Drive file is a picture inside the job's own photo folders, and a bucket copy only from the object named by the photo's own id.
+`anon` holds nothing, and the four fences apply.
+Since v2.9573 the Job photos window offers **Make a link to 2 photos** to whoever just added photos there, and lists a job's links under **Shared from this job** to those who may read them.
+At a secret site the window offers neither that press nor **Share 2 photos**, and it offers neither until the site has been read.
+Since v2.9596 **Select** offers the same two presses on photos picked in the grid, to whoever can open the window, under the same hold at a secret site and the table's same insert rule.
+Since v2.9606 the window offers **Send 2 photos to a contact…** to the office team alone (`sendOffered` over `jobBoxOffered`, the client's copy of `gc_office_team()`), the people `quo-send` and `messages-email` let send, and to the job's customer alone.
+The window holds a secret site: the press is not drawn at a secret site or when the site could not be read, and it is dead until the site has been read.
+`quo-send` does not check a site's secrecy, so for a text the window's hold is the only one.
+A text's link is a `job_photo_shares` row the sender inserts as themselves under the table's same insert rule.
+Since v2.9608 an email carries a job photo as the `jobPhoto` file source of `messages-email`, which reads the photo's `job_photo_notes` row and its picture with the service role, behind the function's own caller gate.
+The function takes a job photo only on an email tied to a Pipeline job, and only a row of that job with `added_at` set, so a guessed id of another job's photo is answered as a photo that is not there.
+For that source alone the function refuses a job whose site has secrecy on (`job_site_secret_core`, asked as the service role), in the window's own words, and refuses when that read fails.
+The function's other file sources do not check a site's secrecy.
 The new `message_attachments` columns (`sent_as`, `drive_link_id`, `drive_file_id`) are written by the service role only;
 the team still writes only `paper_answer`.
 `public_page_views` takes the surface `drive_link`, written by the function, read by a dev as before.
@@ -738,6 +793,17 @@ Since v2.6568 one door comes before those gates, for the dev seat alone: a `tag`
 since v2.6715 a tag onto a person's HR file, `person`, may read an archived login's box, its entries written as the dev), and then runs the same `tag` — or, with `plan`, its dry run and nothing written — out of that login's box as that person under the same delegation and the same planner, logged `gmail_mine_seat_tag` / `gmail_mine_tag_plan` with the dev and the login;
 a person's own press carrying `as` or `plan` is refused.
 Its cron door (v2.6279, PR 4: `X-Cron-Secret` alone, which no signed-in caller opens) reads, as each person whose switch is on and who would pass that gate to tag, that person's own box for the conversations they tagged and nothing else, and writes as the service role, a box's line it ties stamped with the tagger.
+Since v2.9808 the estimator menu and Job threads link to `/estimator-jobs` for jobs covered by `is_job_people` or a seven-day office link.
+The server requires the estimator role for this list and omits billing-only and ZZ jobs.
+The shared detail includes up to 50 explicitly shared thread entries and excludes unrelated ledger and time details.
+Only waiting and working jobs accept new handoffs.
+Office staff and linked estimators can set or retire an entry, while office staff and current team members or workers dispatched for today can reveal it.
+The estimator role alone never reveals a saved value.
+Office staff manage temporary links.
+The new operations refuse archived, training, digital twin and paperwork-blocked callers.
+See [the handoff migration](migrations/20261215201849_estimator_job_handoff.md).
+
+The **Job threads** tab, `/messages?tab=jobs` (v2.9709, punch list #498, PR 3), is drawn for everyone the page opens for (`canOpenMessages`), with no migration: each list is read under the reader's own policies, so it changes nothing about who may read a note.
 The tab, `/messages?tab=my-email` (v2.6274, PR 3), and its card on Settings → Your account, **My email in Messages**, are the office team's (`canOpenMessages`, `GC_OFFICE_TEAM`), each person reading only their own mail: the function reads the signed-in person's `users.email` alone, so nobody on the team reads another's box through the app, and the card writes only the caller's own row.
 
 **Messages, cut 10's photos** (v2.5457, `20261014070000_photo_saves.sql`): `photo_saves` (a job's tick, *Save every photo on this job to Drive as it comes in*) is the office team's to read, `gc_office_team()`, one policy.
@@ -856,6 +922,13 @@ It is `SECURITY DEFINER` over `email_send_log`, a dev's and since v2.6762 the ow
   It lives on `clock_sessions` itself — trigger `clock_sessions_guard_approval` refuses the `approved_at` write, whatever screen or RPC it came from;
   `approve_clock_sessions` skips a held session instead of failing the batch and `approve_clock_sessions_v2` says how many it left (`held_own`, `held_typed`).
   Salary-schedule sessions and writes with no signed-in person (cron, service role, the agent roles) are outside it.
+- **Where a clock in was pressed** (v2.9667, punch list #504): People → Hours draws *on the lot* or an amber line on a row of **Clock sessions**, for the roles that open the Hours tab and never on the viewer's own row (`pressLineIsFor` in `src/lib/clock/pressPlaceLine.ts`).
+  It adds no policy and no role: the place, the phone's accuracy and the answer are columns of `clock_sessions` the reader's own policy already serves, the job's point is `address_geocodes`, and the person's number for **Call** is `users.phone` under the reader's own policy.
+  The reach is `app_settings` `clock_off_lot_miles_v1`, read by every signed-in user and set by a dev alone under the table's own dev policy, on the **Clock in away from the job** card of Settings → Jobs, bills and liens.
+  Since v2.9668 the Currently In map draws the same line and counts a pin by it for a dev, the office and a master on the pay approval list (`approvesHoursByRole` in `src/lib/clock/approvesHours.ts`, the list read by `useApprovesHours`), which is narrower than the strip's own approve presses, shown to every master.
+  Every other viewer of the map sees each pin count everyone, with no line and no read.
+  Since v2.9677 My Team on the Dashboard draws the line too, for a dev, the office and a master on the pay approval list (the section's `canApprove`).
+  The approvals queue window and the phone's Who's in draw it for whoever opens them, behind the Hours doors' own gates.
 - **Imported sessions** (v2.6425, `import_clock_sessions(p_rows jsonb)`, `SECURITY DEFINER`, EXECUTE to `authenticated`, refused inside unless `is_dev()`): a dev puts days the app never recorded into `clock_sessions` as `origin = 'imported'`, one row a person, a day and a job (a partial unique index makes a rerun skip what is there), unapproved, each note naming its source;
   the insert policies still admit only `user_punch`, so nothing else writes one.
   The typed-hours triggers record only `user_punch`, so an imported row holds nobody;
@@ -973,6 +1046,17 @@ Since v2.7625 GC mode's papers are in it under the same rule: `gc_owner_contract
 No policy changed for it, and nobody reads a paper through it that they could not read before.
 Since v2.7932 a waiting staff, sub or partner line carries **Send again** and **Show the signing link** (**Copy the signing link** until v2.9051): both call `send-contract-for-signature` as the reader, which reads the paper under the caller's own policy and refuses one it cannot read.
 Since v2.8101 that function also says who may send before it reads the paper: the four roles that write one, never a training account or a digital twin.
+`signing_codes` (v2.9071, punch list #458, `20261130210442_signing_codes.sql`) is one row a signing code, read by the four roles that send a paper (`is_office_staff()`) and written only by `signing-code` and `signing-code-open` with the service role: no signed-in caller inserts, changes or deletes one.
+`signing-code` makes, ends and witnesses a code, a window's or one to print, for those four roles alone, never an archived account, a training account or a digital twin, in the send's own words (`signingCodeCallerRefusal`).
+Since v2.9116 its `tell` action keeps how whoever showed a code is told of a signature, for the same four roles and on a code of their own alone: someone else's code answers 403.
+`signing-code-open` is public: the code's token is its only key, it answers only our company, who showed the code and the paper's name, and a code whose maker may no longer send a paper stops working for everyone.
+Since v2.9176 (punch list #471, step 3) a walk-up with a name alone is filed by `signing-code-open` under a contact started by that name, and `accept-contract`, public by the paper's own link, takes the email or the mobile at the signing and may fold that one contact into the contact that holds the address, with the service role: only a contact of kind `unknown` with no channel that holds that one paper (`placeSignerReach`).
+Since v2.9182 (punch list #471, step 4) an ended code's answer from `signing-code-open` and a dead or expired link's answer from `get-contract-for-signer` carry the company's Phone from Settings' company block, which is the company's public number and never a person's, and still no paper, site or name.
+`signing_code_take_seat` is the service role's alone.
+Since v2.9078 **Show a signing code** is drawn on a job's Documents tab for the four roles that send a paper (`canActOnAgreements`), and the window reads `signing_codes` and the code's papers under the caller's own row policies.
+Since v2.9082 the same press is on a development's page and on Documents → Agreements for the same four roles, and an estimator, who reads that tab, has none.
+On the code's list **Take it back** is drawn for a dev and the controller alone (`canTakeBackPapers`, v2.8530), and **I saw these N sign** is whoever showed the code's own press: `signing-code` refuses a witness of someone else's code.
+Since v2.9112 **Printed signing codes** is drawn on a job's Documents tab and a development's page for the same four roles (`canActOnAgreements`), its list reads `signing_codes` under the caller's own row policy, and since v2.9136 **End** is drawn on every line for those four roles, since `signing-code` ends a code to print for any caller who may send a paper and a window's code for its maker alone.
 Since v2.8348 (punch list #403, the owner's first decision) an outside party's line that is not signed carries **Take back**: one delete of the paper's row as the caller, asking for a party's paper with no job that is unsent or sent, so a signed paper is never removed and the signing link ends with the row.
 Since v2.8488 a trade company's own paper that is not signed is taken back through `take_back_company_paper` (`20261124103000`), a definer whose door, since v2.8530 and `20261124214500`, is a dev and the controller (`is_dev()` or `is_controller()`, where it was the leader and a dev), with a training account, a digital twin and an archived caller refused first: it refuses a paper a job requires, one a newer copy replaced and one GC mode is waiting on (an open `gc_trade_promises` row of the paper's kind), and the press is drawn for the same two roles on Documents → Agreements and on People → Contracts.
 Since v2.8530 (punch list #403, the answer of 2026-11-24) the press is drawn for a dev and the controller (`canTakeBackPapers`), and no longer for the two roles the library lets delete a paper (`canDeleteFromContractLibrary`, below, unchanged), so the leader has no **Take back**: for an outside party's paper that is the app's own rule, since `person_contract_documents`' delete policy has answered the office's four roles since `20260714200000_dissolve_assistant_pay_linkage.sql`, and no policy changed.
@@ -981,13 +1065,17 @@ Since v2.8352 a party's line that was never sent carries **Send**, the window an
 Since v2.7937 **Send a paper** writes a person's copy as People → Contracts' quick send does, under `person_contract_documents`' own write policy, and reads the Contract Book and the roster under theirs.
 Since v2.7938 the tab's **Contract library** door opens People's library with one copy of its role rules (`contractLibraryRoles.ts`): the owner and a dev delete, and the controller and a dev see the Forms tab.
 Since v2.8933 (punch list #453, first drawn for a dev alone in v2.8911) the tab's **Upload a document** is drawn for the four office roles (`canUploadDocuments`: the owner, an assistant, the controller and a dev), whom migration `20261129164317` lets store a file in the `contract-form-templates` bucket and write an agreement form, and a refusal there reads *Your account may not keep a document here yet.*
-Since v2.8929 the tab's list **Documents you uploaded** is drawn for the same roles, reads `contract_form_templates`, `contract_template_documents` and `person_contract_documents` under their own policies, and deletes a draft through `contract_form_templates`' delete policy.
+Since v2.8929 the tab's list **Uploaded documents** is drawn for the same roles, reads `contract_form_templates`, `contract_template_documents` and `person_contract_documents` under their own policies, and deletes a draft through `contract_form_templates`' delete policy.
 Since v2.7726 a person's copy of a paper a job requires is in it with its job, under the same read as every person's agreement: the office.
 `primary` and `superintendent` open `/documents` without the tab, and an old link to `?tab=agreements` shows them Estimates.
 Since v2.8175 (punch list #403, the owner's call 8) an `estimator` has the tab to read, and an old link to it lands them on it: the kind chips are the ones their role reads (*All*, *Outside companies*, *Work orders*), with no **Send a paper**, no **Contract library**, and no act on a line, and since v2.8668 with **Find by site…**, which narrows the same read by `site_address_key` and, since v2.8961, by `site_development_id` when the picked address is in a development.
 Since v2.8388 (the owner's second decision) a signed line's name is a press that opens the signed record for an estimator (`agreementReaderDoor`), and a waiting paper, a work order and a job stay plain words.
 A training estimator's lines open nothing, on the tab and on a company's own page (`canOpenSignedRecord`), the default it was built on, which the owner has yet to read: a training account reads the line only.
 Their list is what the view answers them under each table's own read, an outside company's papers from `person_contract_documents` and work orders from `step_commitments`, so no policy changed for it.
+Since v2.9517 (punch list #439, the owner's nine picks) a picked site has **Copy a link** for every role with the tab, and the link `/documents?tab=agreements&site=<id>` opens the site for those roles alone, each still reading the rows their own role reads.
+A role without the tab that opens such a link reads *This link is not for your login* on the Documents page with no ask of the database (`siteLinkRefusedHere`), a reader who owes a secret site's paper is shown nothing of the site until they sign (`site_link_open` answers *owes_paper*), and a training account copies a link that exists and makes none.
+Since v2.9541 (finding 1053) the layout's guard leaves a site's link where it was opened (`layoutLeavesReaderHere`), so a helper and a subcontractor, who have no Documents page, read those words too in place of being sent to the Dashboard with none.
+A nav link, a pin and a search door still read `isPathAllowedForRole`, which gives those two roles no Documents page.
 Since v2.8354 (`20261123083000_agreements_every_party_paper.sql`) the view lists a party's paper of every kind and every state, so their list also holds an outside company's W-9, certificate and paper never sent, rows their policy already read.
 Since v2.7977 (punch list #403, `20261120010000_paper_party.sql`, the owner's calls 4 and 7) one more read policy, `person_contract_documents_estimator_outside`, lets an estimator read a paper that is with an outside company: a trade company's own paper (`company_id`), or a party's paper whose contact (`party_contact_id`) is a customer, a person at one, a supply house, a rep, a trade company or a person at one.
 Since v2.8108 (`20261120080000_estimator_reads_outside_papers.sql`, the owner's call 9) that is every kind of such a paper, a W-9 and an insurance certificate among them, where v2.7977 opened an agreement alone, and the rule is the function `paper_is_outside_company`.
@@ -1041,6 +1129,7 @@ Since v2.8013 (punch list #376, `20261120133000_person_paper_reminders.sql`) a w
 The switch for all is the `app_settings` row `person_paper_reminders_v1`, which the owner and a dev change under one update policy on that key, and it ships off.
 `remind-person-papers` runs as the service role behind the cron secret and has no caller.
 Since v2.8016 `person-paper-pdf` opens the PDF of a signed paper of plain words or clauses for the four roles that send a paper, and only for a row the caller's own policy reads: an archived account is refused.
+Since v2.9129 the same function emails a signed agreement's PDF to an address the office gives (`email_to`), for those four roles alone and never a training account or a digital twin (`copyResendCallerRefusal`): an estimator who may open the PDF is refused the email.
 An estimator who is not a digital twin opens it too when the paper is with an outside company (`estimator_reads_paper`, asked as the caller), Taunya's call of 2026-11-21, as calls 10 and 11 give them such a company's signed form.
 `open-contract-form-pdf` keeps its own gate for a form's PDF: a dev, the controller and a pay-approved master.
 Since v2.8934 (punch list #439, the person's yes of 2026-11-29) the office also opens a signed form that asks for no hidden number: an `assistant`, and a `master_technician` who is not pay-approved, when the form's layout has no box marked sensitive and its row keeps no `form_hints`, and never a signed hours statement.
@@ -1060,10 +1149,19 @@ the per-statement form template and the person copy are written as the service r
 **Lien desk** (v2.3405, `20260914180000_lien_desk.sql`): `job_lien_desk_items` — **read / insert / update** dev · assistant-like · master (`is_dev() OR is_assistant() OR role = 'master_technician'`), **delete** dev.
 **The bank confirmed the funds** (v2.8632, punch list #435 piece 4): the press on a Payoffs place card is drawn for **dev · master_technician · controller** alone (`canConfirmFunds` in `lienPayoffCard.ts`, the owner's answer of 2026-11-25), a client gate like the Release of record tab's *Release it anyway…*.
 **Release it anyway… before a check clears** (v2.8735, punch list #437 call 4): on the Release of record tab the press that lets a release go while its paying check has not cleared is drawn for **dev · master_technician · controller** alone (`canActBeforeCheckClears` in `checkCleared.ts`, the owner's answer of 2026-11-25), and an assistant reads *A leader, a controller or a dev can release it before the check clears.* in its place.
-Since v2.8742 the database holds the same three for all three early writes: a trigger on `job_lien_filings` (`job_lien_filings_early_on_check_guard`, migration `20261127164654`) refuses, from any other signed-in caller, a `release_of_record` row that gains `releasedBeforeClearedReason` or `releasedUnpaidReason` and any set, change or removal of `fields.fundsConfirmed`, and lets every other insert and update through.
+Since v2.8742 the database holds the same three for the two early writes on a check: a trigger on `job_lien_filings` (`job_lien_filings_early_on_check_guard`, migration `20261127164654`) refuses, from any other signed-in caller, a `release_of_record` row that gains `releasedBeforeClearedReason` and any set, change or removal of `fields.fundsConfirmed`, and lets every other insert and update through.
 The same list is the one `canConfirmFunds` reads, so every early press on a check that has not cleared names the same three roles, with the controller named by itself and the assistant left out.
-Since v2.8740 the press on a release with money still open is drawn for the same three alone (`canReleaseAnyway` in `lienReleaseOfRecord.ts`, which is that one list), on the person's answer of 2026-11-27, and an assistant reads *A leader, a controller or a dev can release it with money still open.* in its place.
-The money-still-open press is held on the server too, on the person's answer of 2026-11-28: a release is an insert on `job_lien_filings` under `job_lien_filings_insert_office` (the office, `is_office_staff`, and a job's own master), which reads no bill and no bank row, and the trigger of v2.8742 refuses a row that gains `releasedUnpaidReason` from anyone but the three, as it does the before-a-check-clears reason and the funds confirmation.
+**Release it anyway… with money still open** (v2.9264, punch list #477, the owner's words of 2026-12-02): the press is drawn for the office, **dev · master_technician · controller · assistant** (`canOverrideRelease` in `lienReleaseOfRecord.ts`, which is `isOfficeRole`), and opens the prompt with its three boxes, a legal reason and a note (`LienReleaseOverrideWindow.tsx`), and anyone else reads *The office can release it with money still open.* in its place.
+It replaces the rule of v2.8740 and of the person's answers of 2026-11-27 and 2026-11-28, which kept that press with a leader, a controller and a dev.
+While the job's last check has not cleared the prompt is not offered: an assistant reads *A leader, a controller or a dev can release it before the check clears.*, and the three keep their typed reason.
+The money-still-open press is held on the server too: since migration `20261203044629` the trigger of v2.8742 takes a new `release_of_record` row that gains `releasedUnpaidReason` from the office (`is_office_staff`) only when `fields.releaseOverride` carries the caller's own id, the three boxes true, a note, and a reason equal to `releasedUnpaidReason`, and refuses anyone but the three who writes or changes `fields.releaseOverride` any other way.
+A leader, a controller and a dev pass the trigger with or without the record, and the screen asks them for it too.
+
+**Whether the Lien desk lists a job for retainage** (v2.9298, `20261203230200_lien_retainage_standing.sql`, finding 873): `lien_retainage_standing(job, days ahead)` is `SECURITY DEFINER` and answers the office alone (`is_office_staff()`: a dev, a leader, a controller, an assistant), the same four `list_lien_retainage_windows` answers.
+It hands back the job's id, whether the list holds it and one of five words for why not, and no name, address or amount.
+Anyone else gets no row, and the Lien window's Retainage tab then draws no desk door.
+The tab's doors to Edit Job are drawn for those four alone (`isLienOffice`).
+Test: `npm run test:pg:lien-retainage-standing` (`supabase/tests/lien_retainage_standing/`).
 **The releases on the run** (v2.8648, punch list #435 piece 5): the *Releases* card's print press and its two values, *Notarized* and *Copies sent*, are drawn for the lien office alone, **dev · master_technician · assistant · controller** (`isLienOffice`, checked in `LienDeskPage`), a client gate over the row's own update policy, and anyone else on the desk reads the list with no press.
 **The returned check's mark** (v2.8662, punch list #435): the press *Hold N releases on the Lien desk* in Accounts Receivable's returned-check case is drawn for whoever may apply a deposit there (`canRecordArPayments`, the office set), the gate of every press in the case, over the release row's own update policy.
 The write of **The bank confirmed the funds**, and the write of the day a release was asked for in writing, is the affidavit row's own `fields` on `job_lien_filings` under that table's existing UPDATE policy, with no new role and no new policy.
@@ -1081,6 +1179,10 @@ The client draws **Leave out**, **Leave out again** and **Put it back** for the 
 anyone else who opens the desk reads the checklist.
 **A window that has closed** (v2.7801, `LienClosedWindow`): the Board's closed window adds no write and no policy, so its three presses are refused or allowed by the functions they call, *Keep collecting* by `set_job_lien_path_answer`, *Let it go* by `set_job_collections_flag` and `set_job_uncollectible`, *Record it closed* by the insert policy on `job_lien_desk_items`;
 the client draws them live for the lien office alone (`isLienOffice`: dev · master · assistant · controller) and dead with *The office answers this.* for anyone else, who still reads the window.
+**A lapsed lien's answer** (v2.9201, `LienLapsedWindow`): the write is the affidavit row's own `fields` on `job_lien_filings` under that table's existing UPDATE policy, with no new role and no new policy.
+The client draws the bin's press and the window's presses for the lien office alone (`isLienOffice`), and anyone else opens the window from a chip and reads the answer with *The office answers a lapsed lien.*
+**The call to counsel** (v2.9207, `LienCounselWindow`): the same write on the affidavit row's `fields` under the same UPDATE policy, with the row's press and the window's press drawn for the lien office alone and the row read by anyone who reads To do.
+Since v2.9271 **Take the call back** in `LienCounselCalledWindow` is that same write with the call left out, drawn for the lien office alone, and anyone else opens the list and reads it with *The office can take a call back.*
 The approval guard trigger decides who may approve: `approval_mode = 'leader'` requires the caller to be a **master or dev** (an assistant's update is refused with 42501) — and since v2.5082 (migration `20261010020000`) the same guard decides who may **sign**: a newly set `signed_at` needs `signed_by` with role master or dev, and unless the write is under that signer's own sign-in it must say `signed_on_device_of = auth.uid()` with mode `draw`, so the office can never place his name (`signLienDeskItem`) — or, since v2.5788 (migration `20261023150000`), mode `code`: the leader's own **signing code** (four to six digits, set by himself under Settings → Your account through `set_lien_sign_code`, master / dev only;
 `user_sign_codes` has no policies and no grants, only its five SECURITY DEFINER functions reach it — since v2.5924 `check_lien_sign_code`, the shared checker that owns the counter writes, EXECUTE revoked from clients, which `sign_lien_release_with_code` goes through) typed on the signed-in user's screen and checked by `sign_lien_desk_item_with_code` (callable by the office set, not in training mode;
 five wrong codes lock it fifteen minutes;
@@ -1191,6 +1293,11 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **A sheet's fixture on a takeoff** (v2.6916) — the bundle line (`bids_takeoff_rough_part_lines`), the assembly (`material_templates`, `material_template_items`) and its bundle price (`material_template_prices`) are written by the client under the caller's own policies on those tables, as the Add Assembly window writes them;
   the functions only record the placement.
   Nobody places onto a bid they could not edit by hand.
+- **The office's low mark on a part** (v2.9647, punch list #503, `20261210024942_part_low_mark.sql`) — `material_parts.low_mark` is read and changed under the parts book's own policies, the seven roles.
+  `part_low_marks()` (`20261210025618_part_low_marks_read.sql`) is SECURITY DEFINER with `EXECUTE` revoked from anon, and hands every signed-in seat part id and mark for the marked parts and nothing else of the book.
+  A helper and a subcontractor, who read no row of `material_parts`, read the marks through it.
+  A caller with no `users` row and an archived caller read nothing, and anon cannot call it.
+  Training mode and the twin fence close writes, so both read the marks.
 - **Merging two parts** (v2.6921, `20261111120000_merge_material_parts.sql`) — `merge_material_parts(keep, drop)` is SECURITY DEFINER behind `price_sheet_gate`, `EXECUTE` to `authenticated`, revoked from `anon`;
   the bid version lock still refuses a merge that would touch a line in a version someone else locked.
   `material_part_distinct_pairs` is read, inserted and deleted by `may_edit_parts_book()`, with the four fences.
@@ -1251,7 +1358,8 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **A site's materials on one screen** (v2.7074, punch list #330): `?site=<development id>` on the On site tab and on Jobs → Materials draws every part across the site's jobs from the rows the desk already read, so the gate above decides it and a job the reader may not touch adds nothing.
   Since v2.7818 the screen's **By person** look, every press and box move on the site by who made it, is offered at the desk's mount to dev, master_technician, assistant and controller alone (`isOfficeRole`), a client gate over rows those roles already read, and the crew's mount never offers it.
 - **Who changed a box** (v2.7825, `20261118140000_on_site_box_changes.sql`): `job_container_changes` is read by the on-site gate on the box's job, as `job_container_names` is, and written by its trigger alone.
-  `on_site_removed_answers`, a part tie or a site price deleted, is read by `on_site_can_tie_parts()` with `on_site_can_read_ties()` and written by its trigger alone.
+  `on_site_removed_answers`, a part tie or a site price deleted, is read with `on_site_can_read_ties()` and written by its trigger alone.
+  Since v2.9127 a removed price is read by `on_site_can_read_money()` and a removed tie by that helper or `on_site_can_tie_parts()`, so a primary reads no removed price.
 - **A watch on one person** (v2.7825, `20261118150000_person_watches.sql`): `person_watches` and `watched_box_opens` are read by devs alone (`is_dev()`), and a dev inserts and updates a watch and never deletes one.
   `on_site_note_box_open(uuid)` is granted to every signed-in caller, writes only for a caller with a live watch and answers nothing either way, so no caller learns from it whether they are watched.
   `person_watch_notices` (v2.7842), the notices a watch sent, is read by devs alone and written by the `watch-notify-dispatch` function with the service role, which answers 401 to any call without the cron secret.
@@ -1274,11 +1382,19 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   Since v2.7078 the same roles tie a typed name to a parts-book part with the same kind of row (**This is a parts-book part**);
   the picker reads `material_parts` under that table's own select policy, and the site's **Worth** is drawn only for the roles that read the desk's money.
 - **`on_site_prices`** (v2.7159, punch list #342, `docs/migrations/20261113160000_on_site_prices.md`): a price a person accepted for a row of a site's materials (what a bill paid, typed, or since v2.7216 a parts-book part's price taken without the tie), or the answer that the row is not a part to price, scoped as a tie is.
-  A price is money, so **read**, **insert** and **delete** are all held to `on_site_can_tie_parts()` on a scope `on_site_can_read_ties` lets the caller read: a superintendent or a crew member on the job reads nothing.
+  A price is money, so **read**, **insert** and **delete** are all held to `on_site_can_read_money()`, the office roles dev, master_technician, assistant and controller since v2.9127, on a scope `on_site_can_read_ties` lets the caller read: a superintendent or a crew member on the job reads nothing.
   Insert is in the caller's own name.
   No update policy and no update grant.
   The on-site ledger and the Parts Book are never changed by an answer.
   Training mode's blocks, the twin fence and the archived caller's block apply.
+  Until v2.9127 the three were held to `on_site_can_tie_parts()`, which names primary (`docs/migrations/20261202120756_on_site_ledger_value.md`).
+  A primary, the client-side login, reads and writes no site price: a price is what the material cost us.
+- **`on_site_multipliers`** (v2.9127, `docs/migrations/20261202120756_on_site_ledger_value.md`): the multiplier the office sets for a site's materials and the reason for it, scoped as a price is.
+  The site screen's **Ledger value** tile is the site's Worth times the newest row of the scope.
+  **Read** by `on_site_can_read_money()` on a scope `on_site_can_read_ties(development_id, job_id)` lets the caller read.
+  **Insert** in the caller's own name and **delete** by `on_site_can_set_multiplier()`, dev and controller, on the same scopes.
+  No update policy and no update grant: an answer is undone by deleting its row, and the one before it stands again.
+  The tile is drawn on the office's site screen alone (`SiteLedgerValueTile`, where Worth is drawn), with the multiplier a press for a dev or a controller and a plain value for a leader or an assistant.
 - **A row's job is its container's** (v2.6808, `docs/migrations/20261109160000_on_site_move_job.md`): a `BEFORE INSERT` trigger on `job_material_movements` and `job_box_photos` gives a new row the job of the container it names (a definer lookup, so it sees a box the caller cannot), and the INSERT policy above then judges the row on that job;
   a press under a job the box has left lands with the box or is refused.
   **No policy lets anyone change a row's job**, and since v2.7240 no direct update of a box or a photo does either (`job_containers_keep_job`, `job_box_photos_guard`).
@@ -1307,6 +1423,9 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   `mint_sticker_run`, `place_sticker` and, since v2.7406, `place_sticker_range` (a caller of `place_sticker` once a sticker, so whoever may place one sticker may place a range) are `SECURITY INVOKER`, since the gate reads the ledger under the caller's own RLS and would say yes to every job inside a definer.
   `sticker_by_code` and `box_sticker_facts` are `SECURITY DEFINER` reads for a signed-in caller who holds the code or the id: the number, blank / on a box / lost, the box with its name and job, who put it there and when.
   The code is the capability there, as it is for a label signed out, and neither is granted to `anon`.
+  Since v2.9450 (finding 991, `docs/migrations/20261207080600_box_reach.md`) `box_reach(box id)` answers one word about a box to a signed-in caller who holds its id: `open`, `out_of_reach`, `shut` or `none`.
+  It is `SECURITY INVOKER` and reads the box under the caller's own RLS first, and `box_hidden_kind`, `SECURITY DEFINER`, is the one read past the policies, which answers `shut` to the job's team alone.
+  Neither answers the job, the box's name or anything else of the row, and neither is granted to `anon`.
   Training mode's blocks, the digital-twin fence and the archived fence apply to all four tables.
 - The phone's **Short** press (v2.6742) writes no on-site row: it inserts the Job Parts Tally's request into **`jobs_tally_parts`** under that table's own insert policy (`is_office_staff()`, or a dev, master, assistant or primary who reaches the job), so a helper or subcontractor on the job's team is refused and the tab says what to tell the office instead.
 - The private bucket **`box-photos`** (2 MB a file, images only) holds a shot as `<job_id>/<photo_id>.jpg` until the photo sweep files it in Drive and deletes it;
@@ -1326,6 +1445,20 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The gate opens for the task's own people, never for a name the caller hands in.
   The page is `/first-look/:id`;
   it has no role gate of its own, since the database answers no look to anyone else.
+- **The site's public door, no sign-in and no code** (v2.9698, punch list #499): the `site-ask` function takes a visitor's ask from the company's public site and lands it as a Prospects row, its contact and one line on Messages.
+  Its guard is a hidden box, the form's shape and a limit of 5 asks an hour and 20 a day from one address and 60 a day through the whole door, and every refusal happens before any row is written.
+  Nothing in the post chooses an owner, a channel, a role or an id: the row's owner is the owner's account, read by role on the server, never a sample account, a training account or a digital twin.
+  `site_asks`, which the limit counts, has row security on and no policy, so no signed-in user and no visitor reads or writes a row;
+  `site_ask_land` is the service role's alone.
+  A developer reads a count and a time, never a row, through `site_ask_counts`.
+  `contact_for_prospect` lets the server's own key past its two sign-in gates for this door, and nobody signed in gains anything.
+- **The site's second public door, no sign-in and no code** (v2.9729, punch list #499, PR 2): the `site-vendor` function takes a vendor's four boxes from the company's public site and makes one company on Trade partners, not vetted yet, with the moment it applied.
+  Its guard is the first door's: a hidden box, the form's shape and a limit of 5 an hour and 20 a day from one address and 60 a day through the whole door, counted apart from a visitor's asks.
+  Nothing in the post chooses a vetting, a link or an id, and the office's **Approve**, **Approve up to this** and **Decline** are untouched.
+  The door's answer never carries the company's portal link: the link goes by mail to an address on record for that company, and never to an address a stranger typed beside a company's phone.
+  A company whose every link the office turned off gets no new link from this door, and a company on record is mailed three times a day at most.
+  `site_vendor_land` is the service role's alone, and `gc_companies.applied_from_site_at` is written by it and by nothing a browser sends.
+  Since v2.9734 the office's read of the bench leaves a site applicant out until its application is whole (`officeCompanies`, in the client): no policy changes, the row stays the office team's to read, and the line that counts the ones waiting shows for a developer alone.
 - **The box page, no sign-in** (v2.6797, punch list #294): the `box-read` function reads one live container by the eight-character code its label's QR carries, as the service role, and since v2.7379 answers the box's name as its label prints it, its kind and the office's own number (the Phone of Settings' company block since v2.7390, the team box's text line before), since v2.7405 the company's own email and the bids box's address where Settings holds them, and nothing the box holds: it selects no place, part, count or photo, and refuses the search and the photo it once served (`?find=`, `?photo=`) with 401 `sign_in` before the database is touched (Taunya's call of 2026-11-15;
   from v2.6797 it answered the place, the newest photo's bytes, the lines with their counts and the day of the last count to anyone with the code).
   Never the job, the customer, a price or a person's name;
@@ -1335,6 +1468,57 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   Since v2.7072 the code may be a sticker's: one on a box answers that box and no more than a label does;
   a reserved one, on no box yet, answers its number and nothing else, never the run, the job or a person;
   a lost one answers its number and the day.
+
+### Materials → Deliveries — every job's loads by day (punch list #502, v2.9642, no migration)
+
+- **The tab** is for the office roles and an estimator (`materialsTabsFor` in `materialsTabs.ts`).
+  A primary and a superintendent do not get it, and `?tab=deliveries` sends them to Parts Book.
+- **It reads under the caller's own row policies and adds none** (`deliveryLoadsIo.ts`).
+  The delivery waits, what they hold and the bars are the schedule's tables, open to the schedule's team (`gc_on_schedule_team`, → *Schedule* above), so a reader outside that team sees no schedule's load.
+  The ordered lines are `bid_procurement_items`, open to whoever may price the bid (`can_access_bid_for_pricing`).
+  The job, its stage windows, the submittal rows, the supply houses, their contacts and the jobs' accounts are each read under their own policy, and a row a policy hides is a load with no job, no hold or no rep.
+- **Set the day writes two columns and no more**: `gc_schedule_waits.expected_on`, which the schedule's team may write, and `bid_procurement_items.expected_on`, which whoever may price the bid may write.
+  A write the policy refuses changes no row, and the tab says the row is gone or not this person's to change.
+
+### A delivery's arrival — `delivery_arrivals` and its press (v2.9650, `20261210031118_delivery_arrivals.sql`, punch list #502)
+
+- **`delivery_arrivals`** is one row a press (`docs/migrations/20261210031118_delivery_arrivals.md`).
+  The office roles and an estimator read every row (`is_office_or_estimator`), which is the hour on the Deliveries tab.
+  Since v2.9684 the screens call it: the Job Mode card's **It's here** and the arrival sheet for anyone the gate answers, and **It's here** on a row of Materials → Deliveries for whoever has that tab, where an estimator off the job is refused in the function's words.
+  Anyone else reads the rows of a job they may take a delivery on (`delivery_can_touch_job`).
+  A digital twin reads none, estimator or not.
+  Nobody but a dev inserts, changes or deletes a row directly, and `anon` has no grant.
+  The four fences apply.
+- **`delivery_land_order(arrival_id)`** lands an arrived order's parts in the job's Unsorted place (v2.9699, `docs/migrations/20261210223800_delivery_land_order.md`).
+  Only the person who pressed **All of it is here** lands it, and they must still pass the gate.
+  A training account, a digital twin and an archived account are refused in words.
+  The private writer runs as its owner, so a helper who reads no purchase order still lands one.
+  The public function reads the current name under the caller's purchase order policies on every result, including a replay.
+  The [shared receipt and movement](./migrations/20261216062415_delivery_inventory_privacy.md) carry no copy of that name.
+  Since v2.9700 the arrival sheet calls it after **All of it is here** is kept on an order's load, and never for a wait or a load that came short (`shouldLand` in `deliveryLanding.ts`).
+  Since v2.9724 it reads the purchase order picked on the load's lines first (`bid_procurement_items.purchase_order_id`, `docs/migrations/20261213012632_delivery_order_pick.md`).
+  The line's own four policies hold the pick, as they hold its typed number.
+  Since v2.9751 **Retry inventory** uses the same arrival ID, recipient and current job checks.
+  The pending list uses the existing arrival read policy and filters to the signed-in recipient.
+  The matching helper and the insert trigger grant no direct access to authenticated or anonymous clients.
+- **One gate, `delivery_can_touch_job(job_id)`**, SECURITY DEFINER with row security off.
+  It says yes to the same people `on_site_can_touch_job(job_id)` does (→ *Materials on site*): the office on every job, anyone on the job's team list, a primary on a job they are the account manager of, and anyone on its crew or its schedule this week or last or with a clock session of their own on it.
+  It says no to a person who still owes the job a paper, a digital twin, an archived account and a caller signed in to nothing.
+  It is written out and does not call `on_site_can_touch_job`, which reads `jobs_ledger` under the caller's policies and so says yes to every job inside a function that runs as its owner.
+  A change to who reads a job's row in `jobs_ledger` is restated in it, and the bed holds the two functions to the same answer person by person.
+- **The three doors run as their owner**, because a helper reads neither a schedule's waits nor a bid's order log.
+  `delivery_loads_for_job` answers a job's loads due today or overdue and not in, with no money and no other job's rows, and `[]` to a caller the gate refuses.
+  `delivery_arrive` keeps the arrival under the caller's own id, and on **All of it is here** writes `gc_schedule_waits.done_on` or `bid_procurement_items.delivered_on` and no other column.
+  `delivery_arrival_set_ticket` writes `ticket_id` on the caller's own arrival, on the company's day of the press, with a ticket the caller took and has not removed.
+  Each refuses in words a caller signed in to nothing, a training account, a digital twin, an archived account and a person the gate refuses.
+  A training account reads the loads and presses nothing.
+- **A wait's job is its project's billing job**, which has no crew, so the press on a wait is the office's today.
+  An order's job is the newest job made from the line's bid.
+- `EXECUTE` is `authenticated`'s on the four, and nobody's but the owner's on `delivery_order_bid_of_job`.
+- **A short load tells the office** (v2.9701, call 502-P4): `notify-job-change`'s kind `delivery_short` takes an arrival's id and no words.
+  Only the person who took the delivery in may ask (`delivery_arrivals.by_user`), and only for an arrival answered `short`.
+  The told are the office as `is_office_staff` names it (dev, master_technician, assistant, controller), never an archived account, a digital twin or the caller, and a job's primary is not told.
+  The function claims `office_told_at` with the service role before it pushes, so a second ask tells nobody.
 
 ### Painted maps — lines and places on a job or a development (v2.7202, `20261113220000_painted_maps.sql`, punch list #345)
 
@@ -1624,12 +1808,16 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   **update** (the words, the stage) by the taker, or by the office and the estimator (`is_office_or_estimator`), so the office may fix a photo's description later;
   **delete** by the taker only while `added_at` is null (a window closed without the press discards its shots;
   an added photo stays, Drive is its home).
+  Since v2.9623 (`20261209220000_job_photo_notes_filed_by_server.sql`, the SQL bed `job-photo-notes-filed-by-server`) a photo's filing is the server's: the trigger `job_photo_notes_hold_filing` starts a signed-in caller's new row with no `drive_file_id` and no `filed_at`, takes a `storage_path` only at the row's own place, and keeps all three through a signed-in caller's change.
+  The photo-save sweep writes them with the service role.
   The private bucket **`job-photo-notes`** (2 MB a file;
   JPEG, PNG, WebP) holds a shot as `<job_id>/<photo_id>.jpg` until the photo sweep files it;
   its policies read the job from the path through the same gate, and the taker may delete their own object.
   The Job photos window (v2.6365) opens for every role from the Pipeline row's camera icon and the phone card's ⋯ sheet, and since v2.6368 from the Job Mode card's Photos line and the job window's Documents tab;
   a field user sees the jobs the gate lets them see (on the team, clocked in, or under the sub rule).
   Training mode's blocks and the digital-twin fence apply.
+  Since v2.9708 (punch list #497, PR 1) **Mark it** is offered under a photo the person has just added in the window, so whoever may add a photo may keep a marked copy of their own new one.
+  The copy is a `job_photo_notes` row under the same policies, and `marked_of` (v2.9706) adds no gate: the key only refuses a delete of a photo from under its copy.
 - **`counter_tickets` · `counter_ticket_pages`** (punch list #295 PR 1, `docs/migrations/20261109190000_counter_tickets.md`, v2.6812): a photo of a supply house ticket or a receipt.
   **Read** by the person who took it, the office (`is_office_staff()`: dev, leader, assistant, controller) and the holder of the card its charge is on (`counter_ticket_charge_is_mine`);
   the pages and the private bucket **`counter-tickets`** (10 MB a file;
@@ -1687,6 +1875,11 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   Since v2.8273 it can also write a `confirmed` row, a sub's confirm of a work statement, and does not while `SUB_PAPER_CONFIRM_LIVE` is false: the answer is refused as an unknown action, and the office looking at a sub's page is refused as for the other two.
   It reads `sub_papers` and never writes it, so a number is given only by the office.
   A signed-in teammate or a preview of a sub's page cannot answer for the sub.
+- **`contractor_mile_reports`** (punch list #500, `docs/migrations/20261210204100_contractor_mile_reports.md`, v2.9690): a contractor's own miles for a pay week, a record that is never part of pay.
+  **Read** by a dev and by pay access (`has_payroll_access()`), and by nobody else by policy, so an assistant reads none.
+  It has no write policy, and every write privilege is revoked from `anon` and `authenticated`.
+  A row is written only by the sub portal's function, which holds the service key, for the person the link names.
+  Since v2.9694 that function writes it: one row a week, on **Report miles** or **No miles this week**, for a sub on the pay roster alone, and never for the office looking at the sub's page.
   Since v2.7609 the office marks a sub's note answered through `answer_sub_paper_ack` (`docs/migrations/20261117190000_sub_paper_ack_answered.md`), a definer function for the same office roles that refuses a training account, a digital twin and an archived account.
   It writes three columns and nothing else, and the table stays read only by grant.
   Since v2.7983 the papers window sends a paper by email: its **Send to** press shows for the same office roles (`isOfficeRole`) and not for an account in training, so a superintendent gets none.
@@ -1812,6 +2005,16 @@ A tech reads only their own row;
   The mirror `plan_part_mirror_job_links(part)` and its three triggers are `SECURITY DEFINER`, since an estimator may switch a part's set without the right to update job rows;
   they write only the current set's link onto `jobs_ledger.job_plans_link` of the jobs naming the part.
 
+### Astra review in Counts (v2.9746)
+
+Only the assigned active human with write access and an eligible open Astra draft can compare or choose a quantity.
+The plan fingerprint travels only with a visible draft.
+Opening a citation uses the existing plan access check and grants no worksheet or approval rights.
+The eligible roles are dev, master technician, assistant, controller and estimator.
+The server checks the current draft event, bid ownership, plan revision, selected version and worksheet fingerprint.
+The private request snapshot and log have no client table access.
+[Migration and rollback](migrations/20261214082811_astra_counts_review.md).
+
 ### Robot fixtures — the fixtures the robot found, for the estimator to take (v2.6180, `20261030230000_robot_fixtures.sql`, punch list #221)
 
 - **`bid_fixture_pulls`** (one per read of a bid's set: the human bid, the shell, the run, the set link, the sheet count, the check's summary, the robot's total) and **`bid_fixture_pull_rows`** (each fixture with its backing text, pins, scope flag, check, book entry and unit price;
@@ -1824,6 +2027,27 @@ A tech reads only their own row;
   **`bids_count_rows.plan_tag`** rides the count rows' policies.
   **`twin_shadow_runs.assisted_at` / `assist_kind` / `fixtures_score`** are written by the RPCs and by `score_locked_shadows`;
   the run's readers are unchanged.
+- **The check** (v2.9491, `20261207200100_robot_fixtures_check.sql`, punch list #468 step 2): on a bid set *Beside me* the estimator sees the robot's fixtures by answering every row.
+  Her answers are columns on the two tables above, written only by the doors below: `check_opened_at`, `check_opened_by` and `checked_at` on the read, and `check_answer`, `check_count`, `check_answered_at` and `check_answered_by` on a row.
+  **`bid_fixture_missed_rows`** (a fixture she says the robot missed) is **SELECT** for `authenticated` under `can_access_bid_for_pricing(bid_id)`, with no INSERT / UPDATE / DELETE policy or privilege for anyone.
+  The four doors are SECURITY DEFINER behind `robot_fixture_gate`: `open_robot_fixtures_check(p_pull_id)`, `answer_robot_fixture(p_row_id, p_answer, p_count, p_reason)`, `add_robot_fixture_missed(p_pull_id, p_name, p_count)` and `remove_robot_fixture_missed(p_id)`.
+  The Counts tab finds the read through `robot_fixtures_check_pull(p_bid_id)`, a read-only SECURITY DEFINER function that answers the newest read's id and the check's stamps to a caller who can price the bid, and no count, name, price or total.
+  Who may check is whoever may price the bid, held further by `robots_beside_refusal(p_bid_id, p_user)`, which no signed-in caller runs directly.
+  It refuses a bid set *Blind*, a bid left to a person, a digital twin, a person listed off in `app_settings` `robots_beside_v1`, and a bid that is not a ZZ bid while that row's `liveBids` is off.
+  Opening the check stamps the bid's runs `assisted_at`, as taking a fixture does, so the run leaves the gate from the first look.
+  All four appliers run on the new table.
+- **A run in steps** (v2.9580, `20261209021500_robot_run_in_steps.sql`, punch list #468 step 4): a robot's run on a bid set *Beside me* stops after its fixtures and goes on from her check or from its own step.
+  The three doors `robot_fixtures_stop(p_shell_bid_id)`, `robot_fixtures_go_on(p_shell_bid_id)` and `robot_run_hold(p_shell_bid_id)` are SECURITY DEFINER and granted to `service_role` alone, so only `twin-mcp` runs them.
+  `robot_check_wait()` answers the wait and is granted to `authenticated` and `service_role`.
+  Going on from her check hands the robot her answer to each of its own rows and the rows she says it missed, and no count row, takeoff or price of hers.
+  Which bids are stopped is `robots_beside_refusal(p_bid_id, p_user)` answering null for the bid's own estimator.
+- **The read rule** (v2.9500, `20261208005400_robot_fixtures_seal.sql`, punch list #468 step 2): the restrictive `SELECT` policy `robot_fixtures_seal` on `bid_fixture_pulls` and `bid_fixture_pull_rows` holds back a read the function `sealed_robot_fixture_pull_ids()` names.
+  A read on a person's bid is closed to a signed-in caller until the bid is sent, she opened her check of it, the robot's run is sealed, or a row of it is in her count or set aside.
+  The seal is read from the run that wrote the read, from a run on the read's shell, and from the bid's newest run, so the table is never more closed than the Counts tab's own gate.
+  A dev reads every read, the service role is held by no row policy, and a robot's read on its own shell is left as it was.
+  The page still counts the fixtures before the seal, since `robot_progress` and the doors are SECURITY DEFINER.
+  **Test**: `npm run test:pg:robot-fixtures-seal` (`supabase/tests/robot_fixtures_seal/`).
+  **Test**: `npm run test:pg:robot-fixtures-check` (`supabase/tests/robot_fixtures_check/`).
 
 
 ### Training — courses with a clock (v2.5565, `20261015060000_training_courses.sql`)
@@ -1910,6 +2134,7 @@ A tech reads only their own row;
   Of its work (P4b-i, v2.5044) it reads its own award, statement of work, charges and change requests, another company's award only as `elsewhere`, and of a change order only its part, never the price.
   Of the job (P5c-1, v2.5152), on the trades awarded to it only, it reads the submittals, the RFIs (never their cost, change order or who asked), its punch items, its draws and reports, and the change orders sent to it with their description, never who of ours typed a row.
   Of its own papers it reads where each stands, never a paper's link, body or values, and since P5b-1 (v2.5201) the day it sent its vetting form, never its answers.
+  Since v2.9731 (punch list #499) it also reads back the license it wrote in that form and whether its two references are in (`references_in`), never the references themselves nor its other answers.
   Since v2.6746 (punch list #205) it reads its own `gc_trade_files` rows on its projects by name, purpose and Drive link, never the Drive id, the record or the bytes, and since v2.6748 its thread with us (`_shared/gcTradeThread.ts`): the lines on its own contact, a line tied to a project only where it has an invite, the writer by first name only.
   Since v2.4935 its presses write through `submit-gc-trade-portal` (below).
 - **What the link holder may write** (v2.4925): only through `submit-gc-trade-portal`, which resolves the link with the service role and calls P2a's `gc_trade_<verb>` functions (`20261008140000_gc_trade_writes.sql`) with the link's company first.
@@ -1923,7 +2148,7 @@ A tech reads only their own row;
   Since P5a-1 (v2.5172) the link holder uploads one through the kind `file`, only for a record its next kind's verb would take (its submittal while it is its move, a trade it signed for, its own open ask), into the job's Drive folder, which is not shared with it.
   Since v2.6746 it also sends a file with one line of its own (`for: 'note'`, no kind after it) on a job past bidding where it signed its statement of work, else `notAwarded`, and since v2.6748 the kind `portal_message` writes a line on its own contact in `messages` (`writeTradeLine`: 20 an hour, a project only where it has an invite, else `notYours`), which the office reads under `messages`' team policy.
   `gc_trade_ask_change`, `gc_trade_submit_quote` and `gc_trade_submittal_send` store a file's https link and tie the company's own uploaded file to its record, never another company's.
-  Its own papers (P5b-m, v2.5191, `20261010140000_gc_portal_p5b_papers.sql`) have three verbs, also the service role's alone: `gc_trade_coi` files a certificate only from the company's own upload not yet filed (a certificate's `gc_trade_files` row is on no job), `gc_trade_vetting_form` writes the vetting form only while the company is new (`vetDecided`), and `gc_trade_paper_open` opens only the company's own master agreement the office sent (`msaNotSent`) or its W-9, copied from the Contract Book's W-9 for subs when it has none, storing the hash of a fresh signing token.
+  Its own papers (P5b-m, v2.5191, `20261010140000_gc_portal_p5b_papers.sql`) have three verbs, also the service role's alone: `gc_trade_coi` files a certificate only from the company's own upload not yet filed (a certificate's `gc_trade_files` row is on no job), `gc_trade_vetting_form` writes the vetting form only while the company is new (`vetDecided`), a piece at a time since v2.9731 (`20261213023149_gc_trade_application_pieces.sql`), and `gc_trade_paper_open` opens only the company's own master agreement the office sent (`msaNotSent`) or its W-9, copied from the Contract Book's W-9 for subs when it has none, storing the hash of a fresh signing token.
   Since P5b-1 (v2.5201) the kinds `vetting_form` and `paper_link` call the first two;
   `paper_link` mints the signing token itself and hands the verb only its hash, and the page goes to `/contract/accept`, where the company signs as any signer does.
   Since P5d-ii-1 (v2.5206) the link holder also writes its side of the schedule through the schedule lane's 13a and 14a verbs, each the service role's alone with the link's company first: it answers new dates it was told of, says one of its own bars will be late, keeps the day after our push back, gives its crew count for this week or the next two, and marks its own look-ahead until our superintendent checks it.
@@ -2210,11 +2435,12 @@ The signer never sees office boxes;
 
 **The database lock** closes a job to a helper, a subcontractor, a superintendent or an estimator who still owes it a paper.
 `job_shut_to_me(job)` is true for them and false for the prompt-only roles (`job_papers_prompt_only()`: dev, master technician, assistant, controller, primary), who meet the prompt alone.
-The restrictive policy `job_papers_fence` (`TO authenticated`, every command) sits on `jobs_ledger`, `jobs_ledger_thread_notes`, `jobs_tally_parts`, `job_stage_windows`, `file_index`, `messages`, `painted_maps` and `step_commitments`.
+The restrictive policy `job_papers_fence` (`TO authenticated`, every command) sits on `jobs_ledger`, `jobs_ledger_thread_notes`, `jobs_tally_parts`, `job_stage_windows`, `file_index`, `messages`, `painted_maps`, `step_commitments` and, since v2.9604, `job_change_receipts`.
 `helper_on_job`, `subcontractor_can_read_jobs_ledger_row`, `can_report_stage_progress`, `on_site_can_touch_job`, `superintendent_report_job_anchor_allowed` and `superintendent_can_touch_job_thread` answer false for a job shut to the caller.
 `job_schedule_blocks` and `jobs_ledger_team_members` stay readable, so a locked person's list can show the job's number and a lock.
 Since v2.8692 (punch list #439, piece 4, `20261127052337_site_secrecy.sql`) a required paper may be one a site wrote (`job_required_papers.site_secrecy_id`), and for such a row one signature a person covers every job of the site, and a subcontractor's login is neither asked nor shut out (`site_paper_covers_user`).
 `site_secrecy` is read by the office and the estimator (`is_office_or_estimator`) and written by nobody but `site_secrecy_turn_on`, `site_secrecy_turn_off` and, since v2.9060, `site_secrecy_set_details` (a site's code name and its contact, a name and a phone), which the four office roles call and a digital twin, an archived account and a training account do not.
+Since v2.9516 `site_links` keeps the id a link to one site's papers carries: nobody reads or writes it directly, `site_link_make` answers a site's id to the accounts with the Agreements tab, and `site_link_open` answers one of four states, with nothing of a secret site for a reader who owes its paper.
 `site_secrecy_preview` is the office's too.
 **The lists and the service key** (v2.7665, `20261118020000_job_papers_lists.sql`): `search_jobs_ledger`, `list_assigned_jobs_for_dashboard`, `list_superintendent_jobs_for_dashboard` and `list_jobs_for_tally` answer a job shut to the caller with its number alone, and `list_reports_with_job_info` leaves its reports out.
 A locked job is found by its number and never by its name, its address or its development.
@@ -2276,6 +2502,32 @@ Only the office or the service role makes one for someone else.
 The policies on `person_contract_documents` are unchanged: a person never reads their own paper's row, only the functions' answers and the signing page.
 A training-mode account cannot sign, since starting a paper is a write.
 
+### A change on a job: the receipts (v2.9604, `20261209190000_job_change_receipts.sql`, punch list #494)
+
+`job_change_receipts` holds one row for each person a change on a job was for: the words they were told, what became of the push, and when they pressed **I saw it**.
+A person reads their own rows.
+The office and the estimators read every row (`is_office_or_estimator`), which is the office's line of who was told and who has seen it.
+A primary and a superintendent read their own rows alone.
+The one write a signed-in caller has is `seen_at` on their own row, and a trigger stamps it with the database's time and keeps the first press.
+Every other write is the sender's, with the service role.
+Since v2.9622 the office and the estimators may ask the sender to tell a job's people of a signed change order they just put on a job (`notify-job-change`, which reads the record itself and takes no words).
+Since v2.9625 the same people may ask it of an owner's change order they recorded as signed and of an RFI's answer they recorded on the GC desk, and since v2.9638 the people told are the project's superintendents, its project manager and the person of ours who asked an RFI, whose row names the project (`project_id`) and no job.
+Since v2.9629 anyone signed in may ask it to tell the people a move of theirs on the schedule changes a day for, and the function tells only of a move the schedule's own ledger holds under the caller's name.
+The table carries `job_papers_fence`, so a person who still owes the job a paper reads none of its rows until they sign, and a row with no job passes the fence since v2.9638 (`20261210012000_job_change_receipts_project.sql`).
+`anon` holds nothing, and the four fences apply.
+
+### A change on a job: a trade company's receipt (v2.9628, `20261209223000_gc_company_change_receipts.sql`, punch list #494)
+
+`gc_company_change_receipts` holds one row for each trade company told of a change on a GC job: a signed change order or an answered RFI, the day it was told, and when the company pressed **We saw it**.
+The schedule's team for the job reads and adds rows (`gc_on_schedule_team`: the GC office and the job's project manager), through `gc_record_change_tells`, which runs as its caller.
+That verb reads the change order and the RFI under the caller's own policies, so while Building's records are a dev's only a dev finds a change to tell.
+Since v2.9643 the schedule's **Tell the trades** calls it, once for each change after `gc-trade-email` sent the change's email or answered that it went before, so only whoever may send a trade email writes a row (`GC_TRADE_EMAIL_ROLES`, a dev today).
+Nobody signed in edits or deletes a row.
+**We saw it** is `gc_trade_saw_change`, the service role's alone, called by the trade portal's function for the company its link turned into, and the first press stands.
+A company reads its rows through that function and never through a policy.
+Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, and `gc-trade-portal` hands the company only its receipts not yet pressed, on its own projects, each with the words its email already carried.
+`anon` holds nothing, and the four fences apply.
+
 ### Contract documents: type/expiry/identity columns (v2.1213, `20260801200000_contract_doc_types_expiry.sql`)
 - `person_contract_documents` gains `doc_type` (agreement|coi|w9|license|other, default agreement), `expires_at`, and `person_id` (FK `people`, resolver backfill + `contract_docs_set_person_id` trigger).
   **No RLS changes** — column-additive;
@@ -2305,6 +2557,22 @@ A training-mode account cannot sign, since starting a paper is a write.
   Counts **bundles** (whole jobs/bids/customers), because one job delete archives ~20 rows and a row-only threshold would fire on every ordinary delete.
 - **Scope**: **excludes the caller's own deletions** by design — other devs still see your bursts, so no spree is invisible to everyone.
   Thresholds live in `app_settings` (`bulk_delete_alert_*_v1`, all-read/dev-write) and are read server-side so the notice and its numbers cannot disagree.
+
+### A held check — the record (v2.9344, `20261204140200_held_check_tables.sql`)
+- **What**: `held_checks` and `held_check_lines` keep a check that is held for its bills until the bank makes it good (punch list #437, piece 3).
+  Nothing reads them to chase a bill or release a lien yet.
+  Since v2.9351 (`20261204171800_held_check_accounts_receivable.sql`) Accounts Receivable reads them: `list_mercury_transactions_for_bank_payments` and `count_mercury_transactions_for_bank_payments` leave out a deposit under a live hold, `apply_mercury_bank_payment_allocations` refuses a deposit under a live hold, and it and `mark_invoice_paid` refuse a payment past what a live hold leaves open on a bill, for every caller those four already answer.
+  Since v2.9348 (`20261204141600_held_check_count.sql`) the count writes a held check's payments with nobody signed in, from a trigger on `mercury_transactions`, a trigger on `held_checks` and the daily `count_held_checks()`, which answers a `dev` and the service role alone.
+  `count_held_check_now()` is `master_technician`, `controller` and `dev` only, with a typed reason.
+- **Who reads**: a line is read by whoever reads its bill, since its policy asks the bill table (`jobs_ledger_invoices`) under the caller's own rules.
+  So office staff (`is_office_staff()`) read every line and a `primary` reads the lines on the bills of their own jobs.
+  A check is read by office staff and by whoever reads one of its lines.
+- **Who writes**: nobody at the table, which has no write policy and grants `authenticated` `SELECT` alone.
+  `hold_check_for_bills()`, `let_held_check_go()` and `pair_held_check()` are office staff only, SECURITY DEFINER, revoked from `anon`.
+  `_held_check_deposit_refusal()` is revoked from every client role.
+  The SQL bed `held-check` reads each of these back.
+- **Who sees the screens** (v2.9350): the Dashboard's **Checks** card inside Money in, the held checks' line of Needs you (source `heldChecks`, `needsYouSources.ts`) and the hold's window draw for office staff alone (`isOfficeRole`), the four the three functions answer, and read nothing for anyone else.
+  Payoffs on the Lien desk reads the live holds on its jobs' bills under the reader's own policies, and a seat that may not read them sees its liens as before.
 
 ### Checks that came back — the case (v2.4320, `20261001230000_ar_returned_check_cases.sql`)
 - **What**: `mercury_transaction_ar_returned` grows into the case of a returned check (source, reason, opened, closed, replaced by).
@@ -2364,7 +2632,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   the `users.read_only` column was always role-agnostic).
   **Nobody can flag their own account** — a read-only user cannot clear the flag themselves, so self-flagging was an unrecoverable lockout.
 - **At the invite moment** (v2.2872;
-  since v2.4348 both ways are **+ Hire**: *Email them a link* and *Set a password now*): the form carries a **Start in training mode (read-only)** checkbox;
+  since v2.4348 both ways are **+ Hire**: *Email them a link* and *Set a password now*, and since v2.9424 a dev's third choice there, *Make a link, send no email*, which makes the login through `invite-user` with `send_email: false` and shows the link to the dev who pressed): the form carries a **Start in training mode (read-only)** checkbox;
   `invite-user` / `create-user` accept `read_only?: boolean` and write it on the `public.users` upsert, so the account is flagged before its first sign-in.
   Service-role writes pass `users_guard_privileged_columns` (`auth.uid()` IS NULL) — no migration.
   The same PR removed the dialogs' `master_technician` default (role is an explicit choice;
@@ -2469,6 +2737,8 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **`user_bid_activity`** holds the seconds a bid was in front while the person was at work on it, one row a person, a bid, a Bids tab and a five-minute bucket.
 - It follows the Activity tab's rule and goes no wider: the person reads their own rows, the owner and a dev read every row, and so does anyone on `user_app_activity_viewers`.
 - No client writes it: `bump_user_bid_activity()` writes it as the caller, never raises, and writes nothing under View as, in training mode or for a digital twin.
+- Since v2.9633 the takeoff tool's server writes it too, through `takeoff-beat` and the service-only `bump_takeoff_tool_activity()`, for the person and the bid it names by its own ids.
+- That door holds the bridge secret and no JWT, and it writes nothing for a digital twin, a person in training mode or an archived person.
 - **`bid_day_entries`** holds the list a person left at clock out, one row a person, a company day and a bid, kept or taken off.
 - It is read by whoever may read the person's clock sessions: the person, a dev, payroll access and the office (`is_assistant()`, so the controller too).
 - A person writes only their own rows, for today or yesterday by the company's day, on a bid they can read, and no one deletes a row.
@@ -2477,8 +2747,40 @@ A training-mode account cannot sign, since starting a paper is a write.
 - The three picks: the kept list is read by the person, a dev, payroll access and the office, and not by a lead.
 - The trace is read by the person, the owner, a dev and only those on the Activity tab's viewer list, so the office does not read it unless granted.
 - The trace is kept with no end date.
-- **The beat's sender** (v2.8609): `useBidActivityBeat` in `Layout.tsx` sends for the bid in the Bids page's address, only while the person pressed, typed or scrolled in the last five minutes, and sends nothing while View as is on.
+- **The beat's sender** (v2.8609): `useBidActivityBeat` in `Layout.tsx` sends for the bid in front, the one in the Bids page's address or, since v2.9490, the one open in the Bid window on the Bid Board or Followup (`bidInFrontOf`), only while the person pressed, typed or scrolled in the last five minutes, and sends nothing while View as is on.
+- **The stretches kept with the list** (v2.9160, `20261202123544_bid_day_entries_seen.sql`): `bid_day_entries.seen` holds where in the day each kept bid was seen, as five-minute pairs the person hands in at clock out.
+- It is read by whoever reads the row, so the office reads when a bid was in front for the bids a person kept, and for no other bid.
+- The trace itself (`user_bid_activity`) is read by nobody new.
+- **The owner's answer** (2026-12-02, relayed whole by the managing session): asked on 2026-12-02 whether the office may read when in the day each kept bid was in front, and shown the pick *Yes: the times of the kept bids ride with the kept list* beside his answer of 2026-11-25, the owner typed "h3 its pick" in the managing session.
+- It narrows his pick of 2026-11-25 for kept bids alone: the office still does not read the trace, and reads the times of the bids a person kept, as the person handed them in.
+- **Asked again before the migration merged** (2026-12-02, typed in the next run's managing session): to *may the office read what time of day each kept bid was in front?* the person typed "Yes, H3 stands".
+- **Read by whoever can read the bid** (v2.9287, `20261203080345_bid_day_read_by_bid.sql`): a second read rule, `bid_day_entries_select_by_bid`, lets anyone who can read a row's bid read that row, whole, with its times of day.
+- It asks `bids` under the caller's own policies, so a primary reads only the rows of their own bids, and a lead, a helper and a superintendent, who read no bid, read no row by it.
+- Writes are unchanged, and the trace (`user_bid_activity`) is read by nobody new.
+- **The person's answers** (2026-12-03, pressed in the `hours` thread's question windows): to *who should see another person's bids on a bid's page and the Schedule?* they pressed "Everyone who opens the page", and to *should the new read keep the times of day a bid was open with the office only?* they pressed "No, show everyone".
+- These widen the picks of 2026-11-25 and 2026-12-02 above, which kept the list and its times of day to the person, a dev, payroll access and the office.
 - **Test**: `npm run test:pg:bid-day` (`supabase/tests/bid_day/`).
+- **The Schedule's read** (v2.9289, `20261203173245_schedule_bid_days.sql`, punch list #469 step 6): `list_schedule_bid_days()` is `SECURITY DEFINER` and answers, to the five roles the Schedule page opens for and never to a person who has left, the kept bids of a person with an office block that day as a number, a name, changed or added, and one tab.
+- It hands out no size and no time of day, and through it a superintendent reads those numbers and names though they open no bid (the person's answer *Count and labels*, 2026-12-03).
+- **The time said for a bid added by hand** (v2.9299, `20261203221937_bid_day_said_seconds.sql`): `bid_day_entries.said_seconds` is written by the person alone through `save_my_bid_day()`, only on a row whose source is `person`, and is read by whoever reads the row.
+- **What a person says of a quiet stretch** (v2.9631, `20261209233000_bid_day_said_stretches.sql`, punch list #475): `bid_day_said_stretches` is written by the person alone, for their own last seven days, through `save_my_bid_day_stretch()`, which is `SECURITY INVOKER` and refuses under View as, in training mode and for a digital twin.
+- It is read by the person, a dev, pay access and the office, and not by a reader of the row's bid, since a stretch on no bid has no bid to read by.
+- **A bid's hours** (v2.9302, `20261203231056_bid_hours_read.sql`, punch list #475 step 3): `list_bid_hours()` runs as its caller, keeps the bids the caller reads from `bids` under their own rules, and answers each person's hours on them a day, split from office days and clocked straight on, with no dollars, no wage and no time of day.
+- It reads through `app_private.bid_hours_core()`, which is `SECURITY DEFINER`, does not ask who its caller is and sits in a schema the API does not serve, so `app_private` is never added to the API's schemas.
+- The core refuses a request whose path names it, a digital twin is answered nothing, and `app_private` holds no table and no function open to `PUBLIC` or `anon`.
+- Since v2.9308 the pages draw it: whoever can open a bid reads who spent how long on it, on the History window's **On the clock** chip and on the Labor tab's **Bid labor recorded** line, as hours with no dollars.
+- The dollars of those hours are worked out in the page and drawn only for a dev, a master technician and the controller (`canSeeBidCostDollars`), so an estimator reads hours and no wage.
+- Through it a person who can open a bid reads a teammate's hours on that bid, which before were read by a dev, a person with pay access, the controller and an assistant (the person's answer *A read function*, 2026-12-03).
+- **Test**: `npm run test:pg:bid-hours` (`supabase/tests/bid_hours/`).
+- **A robot's own copy of a bid** (v2.9338, `20261205050700_robot_copy_seal_until_on_record.sql`, punch list #468 step 1): the restrictive `SELECT` policy `robot_copy_seal` on `bids_count_rows`, `bid_pricing_assignments` and `bids_submission_entries` holds back the rows of a copy whose bid has no `bid_date_sent` and whose run is not scored, read once a statement from `sealed_robot_copy_ids()`.
+  A dev reads every copy, a digital twin reads its own (`created_by` or `estimator_id`), and an estimator, assistant, controller, master technician or primary reads a copy's rows once the bid is sent or the copy's run is scored, which a recorded best effort does before the send.
+  The copy's own `bids` row and its `bid_audits` row stay readable, and anon cannot run the function.
+  Since v2.9499 a workflow tab opened on a sealed copy says so above its content (`SealedRobotCopyLine`), by one read of `sealed_robot_copy_ids()` that changes no permission.
+  The first try, v2.9331 (`20261204105800_robot_copy_seal.sql`), closed a copy until the bid was sent and was taken back the same day by v2.9339 (`20261204121600_robot_copy_seal_taken_back.sql`), since a best effort opens the robot's envelope before that.
+  **Test**: `npm run test:pg:robot-copy-seal` (`supabase/tests/robot_copy_seal/`).
+- **A bid's way with the robots** (v2.9488, punch list #468 step 2): `bids.robot_way` is written by whoever may write the bid, under the `bids` policies as they stand, with no new policy.
+  Who is offered *Beside me* is `app_settings` `robots_beside_v1`, read by every signed-in user, as `app_settings` is, and written only by a dev under the table's own dev policy.
+  The row is a setting of what the screens offer, never a fence: a later step's server check holds *Beside me* to the people and the bids it names.
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
 - **Who**: **`dev`**, **`master_technician`**, **`assistant`**, and **`primary`** with the same job-access pattern as **`mark_invoice_paid`** (RPC **`revert_stripe_oob_invoice_payment`** enforces this).
@@ -2590,6 +2892,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   portal/compliance the sub-portal RPC gates.
   Locked rows stay visible with a `dev only` tag.
   A viewer in training mode sees a banner and no live buttons.
+  The header's *No pay setup* gap is judged only for a viewer with pay access (`canAccessPay`, v2.9513, finding 1029): anyone else reads no pay rows, so the header draws no pay gap and no **Set up pay** for them.
 - **People → HR** (`?tab=hr`, dev-only, v2.2221;
   the person file since v2.6392): per-person HR files — curated Summary/Narrative (`person_files`, devs manage;
   since v2.6608 written through the dev-only definer `dev_person_doc_write`, the People → HR editor's Save since v2.6610) + named documents (`documents` + `document_revisions`, v2.6613 as `person_documents` / `person_document_revisions`, the old names kept as views since v2.6716 made it the one documents table for people and matters: on a person's rows dev SELECT/INSERT/UPDATE, **no DELETE** — `archived_at` retires a row;
@@ -2700,6 +3003,8 @@ A training-mode account cannot sign, since starting a paper is a write.
   hidden for other roles;
   since v2.2907 its tint is its state — faint = never minted, blue = live, red = turned off — from the one kernel `src/lib/portal/portalGlobeTint.ts` the sub globe shares).
   The portal page itself is public-by-token (`/portal?t=…`), scoped to that customer's bills only.
+- **Sub portal links** (`20260902210000_sub_portal_links.sql`): `mint_sub_portal_link` makes or rotates a sub's link for dev / master / assistant-like alone, the roles `SubPortalGlobeButton` draws for.
+  Since v2.9697 the person desk's **Portal** row reads **No link yet**, **On** or **Off** from the globe's own state (`deskPortalRow.ts`), and offers **Create their link** to those same roles, with the words alone for anyone else.
 - Jobs page — Labor tab: Add labor jobs per person (fixture rows, job #, date, labor rate)
 - Jobs page — Sub Sheet Ledger tab: View all labor jobs;
   Edit and Delete (own jobs);
@@ -2735,9 +3040,8 @@ A training-mode account cannot sign, since starting a paper is a write.
   Masters must be in **`pay_approved_masters`** (same gate as Hours / Payroll — the underlying `clock_sessions` RLS and `people_pay_config` wages require it, so a non-approved master would only see a silently-zero tab)
 
 **Bids**:
-- Full access to all bids features
+- [Estimating workflow and Bid Costs](./BIDS_SYSTEM.md#role-access), including dollar amounts
 - Create, edit, delete bids
-- All tabs (Board, Counts, Takeoff, Cost Estimate, Pricing, Cover Letter, Submission)
 - Manage takeoff/labor/price book versions
 
 **Materials**:
@@ -2823,7 +3127,7 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **People → Users → Team leads modal**: retired v2.3616 (see *Supervision*)
 
 **Bids**:
-- Full access to all bids features (same as master/dev)
+- [Estimating workflow and Bid Costs](./BIDS_SYSTEM.md#role-access) in hours for assistants
 - Can create customers via "+ Add new customer" in Bids (must select master)
 - Manage bids, counts, takeoffs, cost estimates, pricing
 
@@ -2869,8 +3173,14 @@ A training-mode account cannot sign, since starting a paper is a write.
   A superintendent is turned away from that lens with the other office lenses, and a primary by its own allowlist.
   Since v2.7940 the same people may say whether a permit on a bid's address is that bid's job: `bid_permit_answers` reads and inserts to `user_can_research_permits()`, an insert only as oneself, with no update or delete, and a take-back is one more insert.
   Since v2.7982 the same people may answer a builder Market's call list offers: `builder_call_answers` reads and inserts to `user_can_research_permits()`, an insert only as oneself, with no update or delete, and **Put back** is one more insert (the list itself, v2.7993).
+  Since v2.9498 the same people may say that two names on permits are one company: `builder_name_answers` reads and inserts to `user_can_research_permits()`, an insert only as oneself, with no update or delete, and a take-back is one more insert.
+  Since v2.9501 the press is on a company's page under Prospects → Permits → Builders: **Fold in another name**, then **Same company** or **Not them**, and **Take back** on a name folded in.
   Since v2.8118 what was looked up about a builder is kept in `builder_lookups`, read by `user_can_research_permits()` and inserted only by a dev account under its own name (`is_dev()`), with no update or delete.
   Since v2.8118 a press on a looked-up fact (**Checked**, **Wrong**, **Not right**, **Put back**) is one insert into `builder_lookup_checks` by anyone who reads permits, as oneself, with no update or delete (the Ask for block, v2.8121).
+  Since v2.9223 (punch list #464, `20261202202715_permit_sheet_changes.sql`) the same people read `permit_sheet_changes`, the changes kept on the sheet of what we want, and insert one in their own name (`changed_by = auth.uid()`) dated as it is kept, with no update or delete, and an undo is one more insert.
+  Since v2.9442 (punch list #464 step 4, `20261207064514_permit_research_notes.sql`) the same people read `permit_research_notes` and `permit_research_runs`, the research note a robot writes for a permit and the log of each run, and only the `permit-research` function writes either, as the service role.
+  Since v2.9607 the same function also writes `permit_lookups` rows of kind `parcel`, as the service role and with `looked_up_by` null, for the lots it asks the county for each morning.
+  Who may read `permit_lookups` does not change.
   The State roll tab (`/prospects?tab=roll`, v2.8198, punch list #411) is not theirs: it opens to `users.team_prospects_access`, the Hiring switch itself, through `user_can_read_license_roll()` on `license_roll`, `license_roll_changes`, `license_roll_pulls`, `license_roll_counties`, `license_roll_left_off` and `license_roll_notes`.
   A shared Hiring column does not open the State roll.
   Its **Our own** view (v2.8233) is drawn only for a person who also passes People → Licenses' gate (`canAccessLicenses`), and it reads and writes `person_licenses` under that table's own policy, so it reaches no one the Licenses tab does not.
@@ -3029,6 +3339,7 @@ The client's gate is `canTagInTaskNotes` (`src/lib/jobs/noteTags.ts`), the seven
 **Job thread notes** (v2.5526, `20261014220000_helper_on_job_thread_notes.sql`): a helper or a subcontractor on a job's crew (`jobs_ledger_team_members`) reads and posts its `jobs_ledger_thread_notes`, Job Mode's **Something else** note among them, and so does one with a schedule block on it this week or last.
 The field branch of both policies asks the SECURITY DEFINER `helper_on_job(job)`, since `jobs_ledger_team_members`' SELECT policy hides a helper's own crew row and the old in-policy check never saw it.
 The branch's own dispatch check (a block on any day) stays as it was.
+Since v2.9715 (finding 1081, `20261211203542_change_order_note_no_price.sql`) the note `apply_estimate_to_job` leaves on that thread names the paper and what changed and carries no amount, since the crew reads it and a teammate reads no money.
 
 **The job's own row** (v2.7375, `20261116020000_jobs_ledger_crew_reads.sql`): the same `helper_on_job(job)` opens the job's `jobs_ledger` row to a person on its crew, so a helper, a superintendent or an estimator reads the customer, the status and the plans before their first clock-in there.
 Until then the row opened to a field role only through a clock session of their own on the job, or through the subcontractor's team-or-schedule rule.
@@ -3083,8 +3394,9 @@ The window's **Open your portal** is drawn only while the person has a live port
 
 **Permissions**:
 
-**Bids - Full Access**:
-- All 14 tabs (`BIDS_TABS` in [`Bids.tsx`](../src/pages/Bids.tsx)): Bid Board, Builder Review, Unsent/Working, Bid Costs, Estimators, Counts, Takeoff, Cost Estimate (Labor), Pricing, Cover Letter, Submission & Followup, RFI, Change Order, Lien Release
+**Bids (estimator)**
+- Estimators can open the estimating workflow and see [Bid Costs](./BIDS_SYSTEM.md#bid-costs-tab) in hours.
+- Day book and the dev-only robot Queue and Console are unavailable to estimators (see [Bids role access](./BIDS_SYSTEM.md#role-access) and the [route tests](../src/lib/bids/bidsTabAccess.test.ts)).
 - Create, edit, and delete bids
 - Enter counts, map templates, calculate costs
 - Manage price book assignments;
@@ -3257,7 +3569,8 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 - Dashboard, Projects, Workflow, Jobs, Bids, Materials, Calendar, Checklist, Settings, Tally
 - **Blocked**: Customers (direct), People, Templates, Prospects
 - **Jobs tabs**: Reports, Sub Sheet Ledger (hide Team Labor, Crew P&L, Stages)
-- **Bids tabs**: Bid Board, Builder Review, Counts, Takeoff, Cost Estimate, RFI, Change Order, Lien Release (hide Pricing, Cover Letter, Submission — and the doors into it: the board's Last contact date is read, not clicked, and By builder draws no View submissions glass)
+- **[Bids navigation](./BIDS_SYSTEM.md#role-access)** — By builder is the only Followup view.
+  The board shows Last contact as a date without a link, and By builder omits View submissions.
 - **Customers**: Create from Bids modal only (like estimator)
 - **Assign people**: Yes (Workflow) — superintendent can assign subcontractors to stages
 - **Write someone up**: since v2.8157 (punch list #410) a superintendent sends a field report about a person through `land_person_report`, as a leader and a dev do, never about themselves, and reads only their own rows of `person_reports`, while the queue and the HR file stay a dev's.
@@ -3272,6 +3585,8 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 - Devs, masters, and assistants assign superintendents to specific projects via the Workflow page (Assigned Superintendents section)
 - `project_superintendents(project_id, superintendent_id)` table;
   RLS uses `can_access_project_row` for assigners
+- On a project that has a `gc_projects` row, the GC office team (`gc_office_team()`) reads, adds and removes rows too, by three policies of its own (v2.9649, `20261210030300_gc_office_names_gc_project_superintendents.sql`).
+  A GC project has no owning master, so `can_access_project_row` answers no for it and the assigners' policies refused everyone (finding 1084).
 - Superintendents gain access **only** via project assignment.
   Adoption (`master_superintendents`) grants no project access — true in code since **v2.2836** for all of: `projects` (3-arg `can_access_project_row` takes the `project_superintendents` branch before any adoption check), `project_workflows` (`can_access_project`), `project_workflow_steps` (`can_access_project_via_workflow` → `can_access_project`), `workflow_step_line_items` CRUD and step-anchored `step_commitments` (`can_access_project_via_step`), and step actions (`can_access_step_for_action`).
   Each helper branches on `role = 'superintendent'` before consulting `master_adopted_current_user`.
@@ -3319,8 +3634,8 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 - Team and Crew P&L tabs hidden
 
 **Bids**:
-- Draft flow: Bid Board, Builder Review, Counts, Takeoff, Cost Estimate, RFI, Change Order, Lien Release
-- Pricing, Cover Letter, Submission tabs hidden
+- Draft flow includes Bid Board, Counts, Takeoffs, Labor, RFI, Change Order and Lien Release.
+- The [route tests](../src/lib/bids/bidsTabAccess.test.ts) list all allowed views, including Unsent/Working and Estimators.
 
 **Materials**:
 - Price book and Assembly book (subject to superintendent_service_type_ids if set)
@@ -3332,7 +3647,7 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 **What They Cannot Do**:
 - No People page (only enough access to support Workflow assignment)
 - No Customers page (create from Bids modal only)
-- No Pricing, Cover Letter, Submission tabs on Bids
+- No Pricing, Cover Letter, Submittals or Followup → By status in Bids
 
 **Layout Behavior**:
 - Navigation shows: Dashboard, Projects, Workflow, Jobs, Bids, Materials, Calendar, Checklist, Settings, Tally
@@ -3421,10 +3736,13 @@ Mercury **Person** attribution (job splits modal): staff use **`list_users_for_b
 | **Quickfill** (`/quickfill`) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **Moneyfill** (`/moneyfill`, v2.1378 — dev, the owner and the controller since v2.6763, punch list #188 row 68, `canOpenMoneyfill`; dev + controller only before; assistants are excluded, `Moneyfill.tsx` redirects them to `/dashboard`) | ✅ | ✅ | ❌ (controller ✅) | ❌ | ❌ | ❌ | ❌ |
 | **The Bridge** (`/bridge`, v2.2677 — the owner's and a dev's since v2.6763, punch list #188 row 69, dev only before; `Bridge.tsx` redirects every other role to `/dashboard`; its one table, `bridge_calls` — the week's call on the weakest link, v2.5233, `20261011000000_bridge_calls.sql`, which the page stopped reading and writing in v2.7105 (punch list #334) — is RLS through `is_dev()` and, since `20261109006000_dev_gates_pages_quickfill.sql`, `is_master_or_dev()`, as is the `bridge_weekly_sheet_on_v1` switch with the three write fences; the cash floor, the typed cash on hand and the accounts left out of cash (`bridge_cash_floor_usd_v1`, `bridge_cash_on_hand_v1`, `bridge_cash_accounts_out_v1`) save for the owner too since v2.6964 (`20261112013000_bridge_cash_keys_owner.sql`, insert and update through `is_master_or_dev()`), a dev alone before, and so does the list of what the page leaves out (`bridge_left_out_v1`) since v2.7095 (`20261113050000_bridge_left_out_key_owner.sql`, the same shape); from v2.6864 (`20261110213000_bridge_moves_reach_people.sql`) until v2.7105, when the call came off the page, any signed-in account read the moves of the standing call that carry its own id, and stamped one done, through `bridge_my_moves()` and `bridge_mark_my_move_done()`, two SECURITY DEFINER functions dropped by `20261113100000_drop_bridge_move_functions.sql` (v2.7115)) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **The Scoreboard** (`/scoreboard`, v2.9310, punch list #466: the owner's and a dev's, `canOpenScoreboard` in `scoreboardAccess.ts` through `pageGate`, the one line the Bridge's row of tabs reads to draw its tab since v2.9329, and `Scoreboard.tsx` redirects every other role to `/dashboard`; the page writes nothing, and its one read, `scoreboard_permits`, runs as the caller, so `permits_select` decides the rows) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **A GC's margin report** (`/customers/:id/margin-report`, v2.9362, punch list #485: the owner's and a dev's, `canOpenMarginReport` in `src/lib/gcMargin/marginReportAccess.ts` through `pageGate`, and every other role, the controller included, is sent to `/dashboard`; the **Margin report** press on the company's page, and since v2.9565 on a builder's row in Bids → By builder and in a GC's opened row in GC Review, draws for the same two and nobody else; the page reads `jobs_ledger` with its bills and payments and the Job window's cost sources under their own policies, the figures of the profit band those two roles already read, and it makes no new call on the database and writes nothing; since v2.9553 it takes our own crew's wages on those jobs off both margins, and that line is pay: `fetchGcMarginCrew` asks `has_payroll_access()` first, so of the two roles that open the page a dev and an owner approved for pay see the wages, read under their own policies from `people_crew_jobs`, the recorded hours, `people_pay_config` and `pay_stub_days`, and an owner not approved for pay sees the report with no wage counted and words that say why; since v2.9563 the cost of bidding their work is the same: `fetchGcMarginBids` asks `has_payroll_access()` first, then reads the GC's `bids`, `bid_gcs`, `bids_gc_builders` and `people_crew_bids` under the reader's own policies) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **The Console** (`/console`, v2.9321, punch list #463: the owner's and a dev's, `isOwnerOrDev` through `pageGate`, and `Console.tsx` redirects every other role to `/dashboard`; the page writes nothing, and its reads are Prospects → Overview's own and, since v2.9324 to v2.9341, the Dashboard's, Bids' and Accounts Receivable's own counts for nine lines of the Market, Sales, Build and Collect bands, with *Sign the paper* reading Documents → Agreements' own count since v2.9357 (`countAgreementsWaitingOrThrow` over `agreements_on_file`), each run as the caller, so a step behind a door the caller does not hold on Prospects is words with no count) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Partnerships** (`/partnerships`, v2.1880 — **dev only**; partner deal config per [`PARTNERSHIPS_PLAN.md`](./PARTNERSHIPS_PLAN.md); `Partnerships.tsx` redirects every other role to `/dashboard`; tables are dev-only RLS — partner-facing surfaces read config via SECURITY DEFINER RPCs, never directly) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Checklist** (`/checklist`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Roadmap** (`/roadmap`, v2.2916 — the planner as its own page; `PRIMARY_PATHS` admits it, `canOpenRoadmap` is the door) | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
-| **Punch list** (`/punch-list`, v2.3558 — the to-do board rendered from `src/content/punchList.generated.ts`; `canOpenPunchList` is the door, a refused link lands on Today) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Punch list** (`/punch-list`, v2.3558 — the [to-do board](../to-dos/README.md) loaded from `virtual:punch-list` by [Vite](../vite.config.ts); [`canOpenPunchList`](../src/lib/todos/punchListAccess.ts) is the door, a refused link lands on Today; since v2.9256 its tab in the Bridge's row of tabs is drawn by the same door, and the Bridge's by `isOwnerOrDev`, `src/lib/bridge/sisterPages.ts`) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Partner statement** (`/my-statement`, v2.2157 — the partner's own statement page, the customer portal's sibling on paper; self-gating through the `get_my_partner_*` RPCs: a caller with no live partnership sees a quiet "no partner statement" note. Partners can be sub-like OR `estimator` accounts (Bryan is an estimator), so the path is in the sub-like, estimator, and (v2.2179) primary allowlists; the nav's Statement link (v2.2165, `useIsPartner`) shows only when `get_my_partner_summary` says the caller is a partner; devs reach the same view through Partnerships → "View as …") | ✅ (lens / own) | — | — | ✅ partners only | ✅ partners only | ✅ partners only | — |
 | **Tally** (`/tally`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Documents** (`/documents`) | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ (hidden since PR #275 (2026-07-13); restored v2.2181 now that rows are scoped to Account-Man jobs) | ✅ |
@@ -3475,7 +3793,7 @@ Projects and Prospects hidden
 
 **Superintendent**: Any page except Dashboard/Projects/Workflow/Jobs/Dispatch/Bids/Materials/Estimates/**Documents**/Calendar/Checklist/Settings/Tally/Help → `/dashboard`;
 Jobs shows Reports, Sub Sheet Ledger;
-Bids shows draft tabs only (no Pricing, Cover Letter, Submission);
+Bids limits [estimating and Followup views](./BIDS_SYSTEM.md#role-access);
 Materials shows Price book and Assembly book;
 People and Customers pages blocked
 
@@ -3610,6 +3928,7 @@ staff paths still use **`is_dev_or_master_or_assistant()`** unchanged.
 | **Emails & reports** (`?tab=settings-emails`, v2.1321; the owner since v2.6753, punch list #188 row 5): the streams' recipient lists, the report schedules' on/off and their recipients, the two signed-agreement switches. The streams' seven `app_settings` keys, `recurring_job_report_schedules` and its recipients, and `get_global_email_schedule()` admit `is_master_or_dev()` (`20261109000500_dev_gates_settings_tabs.sql`); `isOwnerOrDev` in `doorRoles.ts`. | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Company → Office address** (v2.2088; the owner since v2.6753, #188 row 14): `app_settings.office_address_v1`, insert, update and delete for `is_master_or_dev()` (`20261109000500`). | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Company → Our names on plumbing permits** (v2.6959, punch list #307): the names a city lists that are us, `app_settings.permit_our_names_v1`, insert and update for `is_master_or_dev()` (`20261112003000_permit_our_names_policy.sql`; `isOwnerOrDev` mounts the card). Everyone signed in reads the row, and the permit lines that use it show to `canResearchPermits` roles alone. | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Company → The company on our secrecy papers** (v2.9081, punch list #457, step 2): the company's legal name and who a secrecy paper from outside the company goes to first, `app_settings.secrecy_company_legal_name_v1` and `secrecy_outside_paper_goes_to_v1`, insert and update for `is_master_or_dev()` (`20261130170707_secrecy_company_paper_values.sql`; `canSetCompanyPaperValues` draws the presses). The card is mounted for the office's four roles (`canReadCompanyPaperValues`), and an assistant and the controller read the two values with no press. | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Company → Map default view** (v2.2088; the office since v2.6753, #188 row 15): `app_settings.map_default_view_v1`, insert, update and delete for `is_office_staff()` (`20261109000500`); `isOfficeRole` in `doorRoles.ts`. | ✅ | ✅ | ✅ (controller too) | ❌ | ❌ | ❌ | ❌ |
 | **Your account → Everyone's salaried workday** (the pointer to People → Users → Pay, v2.3705; the owner since v2.6753, #188 row 17) | ✅ | ✅ | ❌ (a salaried assistant sees their own workday only) | ❌ | ❌ | ❌ | ❌ |
 | **Your account → Your card and footer** (v2.6943, punch list #313): a person's own email footer and business card, with their photo. The card shows for every role but a subcontractor. The writes are the database's call (`20261111200000_person_card_facts.sql`): a person their own row and photo folder, the office anyone's | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
@@ -3676,6 +3995,7 @@ The `merge-customers` bed holds the refusals: nobody signed out, an estimator, a
 | Licenses tab (license type, note, date of expiry per person; since v2.6424 the expired ones first with the days since, then the thirty-day strip; since v2.6630 the morning sweep `license_expiry_notices_sweep()` files the Dispatch notice for every license inside the window a Save never asked about, runnable with no session or by a dev, anyone else refused in words; since v2.6626 `license_targets` — one row a person and trade: the class worked toward, the board's number, the hours before the clock and their source — is read by the row's own teammate or the Licenses audience and written by the audience alone, under the four fences, `20261107050000`) | ✅ | ✅ If Pay Approved | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Licenses tab — **Hours log** (per-person approved hours by job + board CSV, v2.767): `SECURITY DEFINER` RPC **`list_user_license_hours_log`** gates dev / assistant-like / Pay-Approved master and raises otherwise (never silently partial); hours only, no wages. The **logbook** (`/logbook/:userId`, v2.6472) opens for the same audience (`canAccessLicenses`) over the same RPC. Its **Edit** and **Add a license** (v2.6473) write `person_licenses` under the tab's own policy, so they reach no one the Licenses tab does not | ✅ | ✅ If Pay Approved | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **My logbook** (`/my-logbook`, v2.6483): a teammate's own logbook once the Licenses audience pressed **Show … this logbook** (`logbook_shares`, written by that audience only); read through `my_logbook()` on `auth.uid()` alone, NULL until shown; no license edits. The path is on every restricted role's list in [`layoutRouteAccess.ts`](../src/lib/layoutRouteAccess.ts) since v2.6502 (before it, Layout's guard bounced a helper, primary, superintendent or estimator home), and the phone dock's More sheet lists it as the gear menu does | ✅ If shown | ✅ If shown | ✅ If shown | ✅ If shown | ✅ If shown | ✅ If shown | ✅ If shown |
+| **Where the app knows I was** on `/my-logbook` (v2.9669): the signed-in person's own clock presses with the place each kept, read from their own `clock_sessions` rows under the table's row policy, shown or not, and never drawn on a teammate's `/logbook/:userId` | ✅ Own | ✅ Own | ✅ Own | ✅ Own | ✅ Own | ✅ Own | ✅ Own |
 | **Hours statements** (the job window's Documents tab and the person's desk Hours, v2.6097, punch list #212): the window, Save a draft and Print; since v2.6411 Send for signature…, Sign here now, File a signed scan… and Open the signed PDF, and since v2.6413 the Legal desk's Evidence tab (Ask <name>…, Add to evidence); payroll data, a dev's and the controller's alone since v2.6450 (`can_touch_hours_statement`), the section tagged *Controllers and devs only*; since v2.6661 a sheet paper's **Company** field writes `hours_statements.labor_company`, so a sub's attestation names their company | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Statements of charges** (the job window's Documents tab, v2.6447, punch list #254): the window, Save the statement and Print, Print and Open on a row; the customer copy carries no pay, but the gate is the hours statement's (`can_touch_hours_statement(false)`: a dev or the controller) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **The standings every charge reader shares** (`charge_standings()`, v2.6490, punch list #254): every login's Charged as, people who left included, for the Job Summary's Charges and Premium columns, the Charges window and the charged hours statement; `is_dev() OR has_payroll_access()`, refused otherwise | ✅ | ✅ If Pay Approved | ❌ (controller ✅) | ❌ | ❌ | ❌ | ❌ |
@@ -3691,6 +4011,7 @@ The `merge-customers` bed holds the refusals: nobody signed out, an estimator, a
 
 **Payroll / Housing / Offsets (assistants):** since the v2.660–v2.663 pay-visibility overhaul, these tabs are hidden from assistants (`canAccessPay` in **`usePeopleAccess.ts`** is dev / controller / Pay-Approved-master only).
 **Payroll** and **Offsets** are also blocked at the DB — the pay-stub family and **`person_offsets`** require **`has_payroll_access()`** (migration **`20260714120000_assistant_pay_lockdown.sql`**).
+The day pay is counted from (`app_settings.pay_counting_start`, punch list #467) is read by every signed-in role and changed by a dev or the controller alone, through the key-scoped policy `dev_or_controller_update_pay_counting_start` (migration **`20261201231000_pay_counting_start.sql`**).
 **Housing** table RLS still admits plain **assistant** (v2.661's **`20260714200000_dissolve_assistant_pay_linkage.sql`** rewrote the old master-linked checks to `is_assistant()`), but no assistant-visible UI reads those tables — the grant is latent.
 **Vehicles** left this bundle in v2.1650 (owner decision): the tab is gated by the new **`canAccessVehicles`** (dev / controller / Pay-Approved master / **assistant**), matching the `is_assistant()` table RLS that had been latent since v2.661.
 Master adoption confers nothing: `is_assistant_of_pay_approved_master()` was dropped in v2.661.
@@ -3725,6 +4046,9 @@ No UPDATE/DELETE — office management stays with the office pool above.
 
 **Machines (punch list #270, `20261106030000_machines.sql`, v2.6555–v2.6557):** a machine is a `vehicles` row with `kind = 'machine'`, under the vehicles policies above (the office pool writes it;
 a holder reads it).
+Every signed-in role can open a machine label at `/m/:code` (v2.9739).
+The existing vehicle read determines whether the check opens.
+Only a writable office login gets the form to add an unknown machine.
 Its templates and questions (`machine_templates`, `machine_check_questions`) read to anyone signed in and are written by masters, devs and assistants (devs alone delete a template;
 the card that edits them, Settings → Jobs, bills and liens → **Machine templates**, shows to the same three, `dev-master-office` in `lib/settings/jobsBillingGroups.ts`, v2.6561, and retires a template to inactive rather than deleting it).
 A check (`machine_checks`) is inserted by its own `by_user_id`, read by anyone signed in, updated by its author or the office, deleted by a dev;
@@ -3763,6 +4087,8 @@ since v2.1411 the surfaces are the **Contract library** modal's Documents/Packet
 
 ### Bids System
 
+For the complete navigation rules, including controller access, see [Bids role access](./BIDS_SYSTEM.md#role-access) and [route tests](../src/lib/bids/bidsTabAccess.test.ts).
+
 | Feature | dev | master | assistant | sub | estimator | primary | superintendent |
 |---------|-----|--------|-----------|-----|-----------|---------|----------------|
 | View bids | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
@@ -3770,20 +4096,20 @@ since v2.1411 the surfaces are the **Contract library** modal's Documents/Packet
 | Edit bid number | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Delete bids | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Bid Board tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Builder Review tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
+| Followup → By builder | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
 | RFI tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Change Order tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Lien Release tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Lien Release tab — send an UNCONDITIONAL out (v2.5893: Copy for email / Print / Download PDF on an unconditional form; `BID_LIEN_WAIVER_SENDER_ROLES` in [`bidLienWaiver.ts`](../src/lib/bids/bidLienWaiver.ts) — controller passes too; every other role drafts it and sees the leader hold line; since v2.5958 a paper the leader's code signed opens its outputs for anyone who sees it) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Lien Release tab — the waiver recorded on the bid, Already on this bid (v2.5958, migration `20261027020000`: a `job_lien_releases` row with `bid_id` and no job, minted when a paper goes out or is signed. The office's own policies cover every row (controller too); an estimator reads, makes and updates a bid's waivers only, never a job's, and the `job_lien_releases_estimator_guard` trigger holds his row to the paper he made, unsigned, but for the leader's code. Any other role's print or copy still goes out, unrecorded) | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Lien Release tab — **Sign with his code** on a held unconditional (v2.5958, board 3; `BID_LIEN_WAIVER_CODE_DOOR_ROLES`: the held assistant and estimator. The leader at the screen types his code; `sign_lien_release_with_code` admits an estimator on a bid's waiver only, never a job's, never a twin or training mode, with the signer still a live master or dev; `lien_sign_code_status` answers an estimator about a leader's code. Dev, master and controller are never held, so they never see the door) | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ |
-| Counts tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Takeoff tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Cost Estimate tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Pricing tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
-| Cover Letter tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
+| Counts tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Takeoffs tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Labor tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Pricing tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| Cover Letter tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Submittals tab (v2.3466) | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
-| Submission tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
+| Followup → By status | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Manage book versions | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 
 ### Materials System
@@ -3816,6 +4142,9 @@ since v2.1411 the surfaces are the **Contract library** modal's Documents/Packet
 
 **Invite as user** on a People → Users row's ⋯ menu shows only to a dev since v2.4877 (`invite-user` refuses anyone else — *Only devs can invite users*);
 the person desk's *No login* gap reads *Ask a dev to invite* for every other role.
+Since v2.9262 both the row's press and a dev's *No login* banner on the person desk open the invite window (`InviteAsUserModal`), which draws the email before the send.
+Since v2.9293 the row's press is offered only on a roster row with no `users` row behind it (finding 871): a row whose account is archived is already a person, and an invite would make a second one.
+Its restore of an archived roster row and its save of a changed address are the Users tab's own writes on `people`, so no role gains anything.
 
 ### Data Export
 
@@ -4152,6 +4481,23 @@ SELECT * FROM master_shares WHERE viewing_master_id = auth.uid();
 3. User has required role for function
 4. Service role key configured (for admin functions)
 
+## Bid Board views (v2.9743)
+
+The human board offers **Team board** alongside Classic to dev, master_technician, assistant, controller and estimator with Pricing and Followup access.
+Other roles keep their existing access.
+The view uses the same bids and existing action permissions.
+The progress button opens the existing robot status dialog.
+The plan preview uses the read-only viewer.
+Personal choices stay in this browser.
+No new database permissions.
+
+## Robot question RFIs (v2.9749)
+
+Writable human dev, master_technician, assistant, controller and estimator users may draft from an open estimator question on its bid.
+Astra requires the assigned estimator and current waiting event.
+The invoker function uses the existing bid, queue and ledger policies.
+The modal grants no new access to other roles, archived accounts, read-only logins or digital twins.
+
 ## Bid Board job chips (v2.2741)
 
 The J#### chip in the Bid Board's Links column (the job made from a bid's signed proposal) renders only for `dev`, `master_technician`, `assistant`, and `controller` — the roles that can open Jobs.
@@ -4254,7 +4600,7 @@ Row 97's signal is held by the database too since v2.8532: on the private Realti
 | 102 | People → **Feedback** · `/people?tab=feedback` | dev | anonymity promised to the crew |
 | 103 | People → **Day book**; Bids → **Day book**; the Who worked line · `/people?tab=day_book` | dev and controller | the owner's decision 2 of 2026-09-22 stands until he says otherwise |
 | 104 | People → **Payroll**, **Offsets**, **Employment**, **Housing** · `/people?tab=pay_stubs` | dev, controller, pay-approved owner | already a role (pay approval); the Tally pay bar reads the same gate |
-| 105 | People → Users → **Invite as user**; Hire → **Send the invite** | dev | makes a login; the edge function holds the line |
+| 105 | People → Users → **Invite as user**, and the same press on the person desk's *No login* banner (v2.9262); Hire → **Send the invite** | dev | makes a login; the edge function holds the line |
 | 106 | People → **Imitate** (drawn only on a person whose login is attached, v2.7813), and since v2.7786 the **View as <first name>** line in the Task Mode look window on Review (`lookOffersViewAs`, punch list #381); the person desk's **account rows** (role, sign-in email, password, access flags) and **Merge a duplicate…** | dev | a role change or a merge is not undone by a confirm |
 | 107 | Person desk → the **Sites** rows (v2.8667; the lone **CountTooling** row before it): a seat made, retired or brought back on CountTooling and on TakeoffTooling, and **Role there** (CountTooling's overseer, lead and admin; TakeoffTooling's user, admin or dev), over `ct-bridge` and `tt-bridge` | dev | a sister site's seat and its role there are a dev's to issue, and both bridges answer devs only |
 | 108 | Legal desk → **Mark attorney-ready**, **Pull back** · `/jobs?tab=stages&legal=1` | dev | his own call of 2026-09-11; if he reopens it, a typed confirm for himself is the shape |
@@ -4328,6 +4674,17 @@ dev only before) — the ⚙ dials and *Use for everyone* render for `isOwnerOrD
 A dev's exploration of other settings is per device (localStorage) and never changes what anyone else sees.
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
+
+**Restricted matter communications** (v2.9767).
+A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies.
+Scope and exhibits stay separate from job tags, shared documents and firm access.
+See [matter review](dev-mcp/MATTER_REVIEW.md).
+The office can read and append job_issue_entries for a job it can read through can_read_job_activity(job_id, true) (v2.9766).
+The two shared job reviews check the actual active office reader, financial job access and row policies again per request.
+Only developers can include company mail or inspect its attachments.
+The private job_review_memory table is denied to client roles and to generic MCP reads.
+These entries stay outside job thread notes, counsel packets and client portals.
+
 
 The ⚖ Legal desk, a page at `/legal-desk` since v2.5894 whose doors are the Pipeline's Collections tier, the stage bar and the ☰ Section tools menu (v2.5750;
 links to the page since v2.5936, punch list #182), the ⋯ tools menu's row under the Lien desk (v2.5990, gated `legalDeskEligible` = `canManageCollections`, with no wait for Collections rows), the Lien desk's door and the Dashboard's law-firm lines, is visible to the Collections managers — **dev, master_technician, assistant, controller** (`canManageCollections`;
@@ -4461,6 +4818,17 @@ both read-only appliers and the twin write fence run.
 
 ### Robot rounds (v2.5733, punch list #142)
 
+Only active human dev writers see the pickup switch or can call set_astra_pickup successfully.
+The server checks the Console’s personal permission before revealing a result.
+Automatic pickup needs no estimator.
+Only the assigned human can open its work.
+A trainee can compare after sending, with no approval or adoption through that comparison.
+
+Assigned dev, estimator, master technician, assistant and controller users can request an Astra count on an eligible saved plumbing bid set to Beside me.
+Only the current owner can move or undo an active queue ticket.
+Operators see status without draft access on other bids.
+Read-only, archived and digital twin accounts cannot request or reorder manual counts.
+
 `robot_agents()` (the Console's status rows, which name robot keys) and `robot_rounds_stop()` (**Stop the rounds** / **Start again** on one key) answer only a `dev` or a `master_technician`, checked inside the SECURITY DEFINER functions;
 everyone else gets no rows or a refusal.
 `robot_progress()` and `robot_run_signals()` (v2.5732, the bar on the bid and *Read the run*) answer the bid roles — dev, master, assistant, controller, estimator — and select no money column.
@@ -4474,6 +4842,10 @@ everyone else gets no rows or a refusal.
   No new gate.
 - **Costs on the Jobs & bids table (v2.6215)**: dev and controller only (`canSeeSiteCosts`, `src/lib/developments/siteCosts.ts`) — each job's parts buckets and sub labor as one figure, the same number the Job window's profit band shows.
   Masters, assistants and estimators see no Costs column.
+- **The Change orders look (v2.9549, punch list #491)**: a change order's amount draws for a dev or a controller alone (`canSeeSiteCosts`), in the list, the site's sum, the count tile's card and History.
+  Every other reader of the page sees each row, its state and its days with no amount.
+  Since v2.9579 **Bill it** and the door to a bill are offered by the office door alone (`canBill` in `siteChangeOrders.ts`), so an estimator, who has no Job window, keeps a row's words with no press.
+  The group *From the GC desk* is gated apart, by `gcDeskSeatFor` over the view `gc_change_orders_office`, written above.
 - **The Scoreboard on the Money look (v2.6407, punch list #250)**: dev and controller read all nine columns (`scoreboardColumnsFor(canSeeSiteCosts(role))`, `src/lib/developments/scoreboard.ts`) — hours, days, labor, subs, parts, overhead, earned, cost and profit — and the overhead day share reads the job day ledger as the Job window's Burn does;
   a master or an assistant reads Hours · Days · Earned, no wage and no cost, through the office door's own `jobs_ledger` reads and the clock's rows under their policies (`people_pay_config` is closed to the role, so a wage would read $0, and the column is not drawn);
   an estimator keeps the one line with no money.

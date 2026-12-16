@@ -50,6 +50,7 @@ import {
   surroundingIconColorForRequirement,
 } from '../../lib/dispatchNoteRequirements'
 import { BlockMachineChips } from '../machines/MachineStops'
+import { useScheduleBlockBidDay } from '../../contexts/ScheduleBidDaysContext'
 
 function HubPeopleBlockCard({
   block,
@@ -152,6 +153,8 @@ function HubPeopleBlockCard({
   // just another job card (Tier-2 #22, J18-F6). Both card buttons open the bid — there is no
   // Job Detail or job week for it; `onOpenJob` routes the anchor through `scheduleBlockTarget`.
   const isBidBlock = block.job_id == null
+  // An office block on a day whose bids were kept reads as those bids (punch list #469, step 6).
+  const bidDay = useScheduleBlockBidDay()({ userId: block.assignee_user_id, workDate, jobId: block.job_id })
   const groupId = block.shared_block_group_id
   const showLinkedFloat = Boolean(groupId && linkPeerCount > 1)
   const showEditNoteBtn = canEdit && !placementPickingActive && !linkedCopyActive && !!onRequestEditBlockNote
@@ -292,7 +295,7 @@ function HubPeopleBlockCard({
             }
             onOpenHubJobDetail(block, workDate)
           }}
-          title={isBidBlock ? 'Open this bid' : undefined}
+          title={isBidBlock ? 'Open this bid' : bidDay ? getJobDisplayTitle(scheduleBlockAnchorId(block)) : undefined}
           style={{
             display: 'block',
             width: '100%',
@@ -336,7 +339,7 @@ function HubPeopleBlockCard({
               wordBreak: 'break-word',
             }}
           >
-            {getJobDisplayTitle(scheduleBlockAnchorId(block))}
+            {bidDay ? bidDay.title : getJobDisplayTitle(scheduleBlockAnchorId(block))}
           </span>
           {(() => {
             const addr = getJobAddress?.(scheduleBlockAnchorId(block)) ?? ''

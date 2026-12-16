@@ -326,7 +326,7 @@ export function TransactionDetailModal({
         async () =>
           supabase
             .from('mercury_accounting_label_rules')
-            .update({ name: draft.name, enabled: draft.enabled, label_id: draft.labelId, criteria: draft.criteria as unknown as Json })
+            .update({ name: draft.name, enabled: draft.enabled, label_id: draft.labelId, criteria: draft.criteria as unknown as NonNullable<Json> })
             .eq('id', editRuleId),
         'tx detail update rule',
       )

@@ -15,6 +15,7 @@ import { supabaseJobPhotosIo, type JobPhotosIo } from './jobPhotosIo'
 import { supabaseUploadedPhotosIo, type UploadedPhotosIo } from './uploadedPhotosIo'
 import { postJobThreadNoteBody } from '../jobs/postJobThreadNote'
 import { bytesAlreadyThere } from './shotTiles'
+import { photoTimeFromColumns, type PhotoTimeFrom } from './photoFacts'
 
 const db = supabase as unknown as SupabaseClient
 
@@ -35,11 +36,15 @@ export type SendShotInput = {
   byUserId: string
   byName: string
   takenAt: string
+  /** Where that time came from (punch list #496): the file's own, or the moment it was added. Left out or null, the row names no column. */
+  takenAtFrom?: PhotoTimeFrom | null
   originalBytes: number
   width: number
   height: number
   /** Where the phone was when the shot was taken (punch list #413). Left out or null, the row keeps no point. */
   takenPoint?: TakenPoint | null
+  /** A marked copy (punch list #497): the photo it was drawn on. Left out, the row is a photo as taken and never names the column. */
+  markedOf?: string | null
 }
 
 /** The io a shot-tile host mounts: where the bytes and the row go, and how an unadded shot is taken back. */
@@ -71,7 +76,9 @@ export async function sendJobPhotoNote(input: SendShotInput): Promise<{ storageP
       width: input.width,
       height: input.height,
       storage_path: storagePath,
+      ...photoTimeFromColumns(input.takenAtFrom),
       ...takenPointColumns(input.takenPoint),
+      ...(input.markedOf ? { marked_of: input.markedOf } : null),
     },
     { onConflict: 'id' },
   )
@@ -176,6 +183,67 @@ export async function loadJobUploadedPhotos(jobId: string, limit = 500): Promise
   return (data ?? []) as UploadedPhotoRow[]
 }
 
+/**
+ * The marked copies among a job's added photos, each with the photo it was drawn on: the copy's id to that photo's
+ * id (punch list #497, finding 1104 and PR 3). The `uploaded_photos` view carries nothing of the tie, so the window
+ * asks for it apart, to say *marked* on those tiles and to offer **See it as taken** on an opened copy. Throws with
+ * the reason; the window treats it as an extra and draws the grid without the word.
+ */
+export async function loadJobMarkedCopies(jobId: string): Promise<Map<string, string>> {
+  const { data, error } = await db.from('job_photo_notes').select('id, marked_of').eq('job_id', jobId).not('marked_of', 'is', null).not('added_at', 'is', null)
+  if (error) throw new Error(formatErrorMessage(error, 'The marked photos did not read.'))
+  return new Map(((data ?? []) as Array<{ id: string; marked_of: string }>).map((r) => [r.id, r.marked_of]))
+}
+
+/** How many ids one read asks for: a page of Documents → Photos is 100 rows, and an id is 36 characters of the address. */
+const IDS_A_READ = 100
+
+function inReads(ids: ReadonlyArray<string>): string[][] {
+  const out: string[][] = []
+  for (let i = 0; i < ids.length; i += IDS_A_READ) out.push(ids.slice(i, i + IDS_A_READ))
+  return out
+}
+
+/**
+ * The marked copies among the job photos named, each with the photo it was drawn on (punch list #497, PR 3):
+ * `loadJobMarkedCopies` for a list that is not one job's, which is Documents → Photos. Asked by the rows shown, so
+ * the read is as wide as the page. Throws with the reason; the page treats it as an extra and draws no chip.
+ */
+export async function loadMarkedCopiesAmong(ids: ReadonlyArray<string>): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  for (const some of inReads(ids)) {
+    const { data, error } = await db.from('job_photo_notes').select('id, marked_of').in('id', some).not('marked_of', 'is', null).not('added_at', 'is', null)
+    if (error) throw new Error(formatErrorMessage(error, 'The marked photos did not read.'))
+    for (const r of (data ?? []) as Array<{ id: string; marked_of: string }>) out.set(r.id, r.marked_of)
+  }
+  return out
+}
+
+/**
+ * Job photos by their ids, as the view draws them (punch list #497, PR 3): the photo a marked copy was drawn on when
+ * it is not among the rows of the page. A photo the reader may not read, or one that is gone, is not in the answer.
+ * Throws with the reason.
+ */
+export async function loadJobPhotosByIds(ids: ReadonlyArray<string>): Promise<UploadedPhotoRow[]> {
+  const out: UploadedPhotoRow[] = []
+  for (const some of inReads(ids)) {
+    const { data, error } = await db.from('uploaded_photos').select(UPLOADED_PHOTOS_SELECT).eq('source', 'job').in('id', some)
+    if (error) throw new Error(formatErrorMessage(error, 'The photo as taken did not read.'))
+    out.push(...((data ?? []) as UploadedPhotoRow[]))
+  }
+  return out
+}
+
+/** The two reads Documents → Photos makes for its marked copies. */
+export interface MarkedOnPageIo {
+  copies: typeof loadMarkedCopiesAmong
+  taken: typeof loadJobPhotosByIds
+}
+
+export function supabaseMarkedOnPageIo(): MarkedOnPageIo {
+  return { copies: loadMarkedCopiesAmong, taken: loadJobPhotosByIds }
+}
+
 /** How many photos the view holds for one job (every source), for the Job Mode card's line; null when the count cannot be read. */
 export async function countJobUploadedPhotos(jobId: string): Promise<number | null> {
   try {
@@ -221,6 +289,8 @@ export interface JobPhotosWindowIo {
   rows: (jobId: string) => Promise<UploadedPhotoRow[]>
   /** The photos of the bid the job was won from (punch list #306, PR 9); a window handed no such read lists the job's alone. */
   bidRows?: (jobId: string) => Promise<UploadedPhotoRow[]>
+  /** The job's marked copies, each id to the id of the photo it was drawn on (punch list #497); a window handed no such read says *marked* on no tile. */
+  markedCopies?: (jobId: string) => Promise<ReadonlyMap<string, string>>
   drive: JobPhotosIo
   photos: UploadedPhotosIo
   shots: ShotIo
@@ -228,10 +298,10 @@ export interface JobPhotosWindowIo {
   editWords: typeof editJobPhotoNoteWords
   /** The job's folder links when the door did not hand them over. */
   links: typeof loadJobPhotoLinks
-  /** The one line on the job's thread after the press, best-effort. */
-  thread: (jobId: string, authorUserId: string, body: string) => Promise<boolean>
+  /** The one line on the job's thread after the press, best-effort. A marked copy's note is written under the copy's id, `noteId` (punch list #497, PR 2). */
+  thread: (jobId: string, authorUserId: string, body: string, noteId?: string) => Promise<boolean>
 }
 
 export function supabaseJobPhotosWindowIo(): JobPhotosWindowIo {
-  return { rows: loadJobUploadedPhotos, bidRows: loadJobBidPhotos, drive: supabaseJobPhotosIo(), photos: supabaseUploadedPhotosIo(), shots: jobPhotoNotesShotIo, add: addJobPhotoNotes, editWords: editJobPhotoNoteWords, links: loadJobPhotoLinks, thread: postJobThreadNoteBody }
+  return { rows: loadJobUploadedPhotos, bidRows: loadJobBidPhotos, markedCopies: loadJobMarkedCopies, drive: supabaseJobPhotosIo(), photos: supabaseUploadedPhotosIo(), shots: jobPhotoNotesShotIo, add: addJobPhotoNotes, editWords: editJobPhotoNoteWords, links: loadJobPhotoLinks, thread: postJobThreadNoteBody }
 }

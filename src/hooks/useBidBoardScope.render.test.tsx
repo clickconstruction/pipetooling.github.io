@@ -22,6 +22,7 @@ const db = vi.hoisted(() => ({
   budgetChipArgs: [] as Array<{ ids: string[]; enabled: boolean }>,
   stripArgs: [] as Array<{ ids: string[]; enabled: boolean }>,
   photoCountGens: [] as number[],
+  jobDoorGens: [] as number[],
 }))
 
 vi.mock('../lib/supabase', () => ({
@@ -64,7 +65,12 @@ vi.mock('./useBidPhotoCountsByBid', () => ({
   },
 }))
 // The job each bid became (punch list #306, PR 6) is its own hook, with its own read of the page's bids.
-vi.mock('./useBidJobDoorsByBid', () => ({ useBidJobDoorsByBid: () => new Map() }))
+vi.mock('./useBidJobDoorsByBid', () => ({
+  useBidJobDoorsByBid: (_ids: unknown, _enabled: boolean, gen = 0) => {
+    db.jobDoorGens.push(gen)
+    return new Map()
+  },
+}))
 // The money strips (v2.5651) are the page's other one read; the lens's own smokes cover them.
 vi.mock('./useBidBoardMoneyStrips', () => ({
   useBidBoardMoneyStrips: () => ({ byBid: new Map(), lines: [], loaded: true, reload: () => {} }),
@@ -196,6 +202,19 @@ describe('useBidBoardScope', () => {
     expect(gen()).toBe(before)
     act(() => { window.dispatchEvent(new CustomEvent(OUTBOX_LANDED_EVENT, { detail: { pressId: 'p2', kind: 'bid-photos', result: { bid_id: 'open-1', added: 2 } } })) })
     await waitFor(() => expect(gen()).toBe(before + 1))
+  })
+
+  // Finding 1071: the J camera read *none yet* after photos were added in the Job photos window it opens.
+  it('the Job photos window’s add, and a job’s photos landing from the queue, read the job doors again', async () => {
+    const { result } = await setup({ role: 'estimator' })
+    const gen = () => db.jobDoorGens[db.jobDoorGens.length - 1]
+    const before = gen() ?? 0
+    act(() => { result.current.refreshBidJobDoors() })
+    await waitFor(() => expect(gen()).toBe(before + 1))
+    act(() => { window.dispatchEvent(new CustomEvent(OUTBOX_LANDED_EVENT, { detail: { pressId: 'p3', kind: 'bid-photos', result: { bid_id: 'open-1', added: 1 } } })) })
+    expect(gen()).toBe(before + 1)
+    act(() => { window.dispatchEvent(new CustomEvent(OUTBOX_LANDED_EVENT, { detail: { pressId: 'p4', kind: 'job-photos', result: { added: 2 } } })) })
+    await waitFor(() => expect(gen()).toBe(before + 2))
   })
 
   it('linking a job: confirm, the RPC, the toast, the event', async () => {

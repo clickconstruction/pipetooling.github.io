@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change orders: second pass</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:#e9edf3; color:#111827; font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2.sec { font-size:18px; margin:34px 0 2px; }
+  p.lead { margin:2px 0 0; max-width:900px; color:#374151; }
+  .strip { display:flex; gap:22px; align-items:flex-start; flex-wrap:wrap; padding:14px 0 6px; }
+  .strip.dark { background:#0b1220; padding:18px; border-radius:16px; margin-top:10px; }
+  .strip.dark figcaption { color:#e5e7eb; } .strip.dark figcaption span { color:#9ca3af; }
+  figure { margin:0; flex:none; width:380px; max-width:100%; }
+  figure.wide { width:680px; }
+  figcaption { font-weight:700; font-size:14px; margin:0 0 8px; }
+  figcaption span { display:block; font-weight:400; color:#6b7280; }
+  ul.why { margin:8px 0 0; padding:0 0 0 18px; font-size:13px; color:#374151; }
+  ul.why.bad { color:#991b1b; } ul.why.good { color:#166534; }
+
+  .app { --page:#f0f2f5; --surface:#ffffff; --subtle:#f9fafb; --strong:#111827; --base:#374151; --muted:#6b7280; --border:#cfd4db; --border-strong:#aab2bd;
+         --link:#2563eb; --tint:#eff6ff; --amber:#92400e; --amber-bg:#fffbeb; --amber-line:#f59e0b; --green:#15803d; --green-bg:#f0fdf4; --red:#b91c1c; --red-bg:#fef2f2; --track:#d1d5db;
+         background:var(--page); color:var(--base); border:1px solid #9aa3af; border-radius:14px; overflow:hidden; font-size:14px; }
+  .dark .app { --page:#111827; --surface:#1f2937; --subtle:#18212f; --strong:#f9fafb; --base:#d1d5db; --muted:#9ca3af; --border:#374151; --border-strong:#4b5563;
+         --link:#60a5fa; --tint:#1e3358; --amber:#fcd34d; --amber-bg:#3a2f11; --amber-line:#d97706; --green:#4ade80; --green-bg:#12301f; --red:#fca5a5; --red-bg:#3b1414; --track:#4b5563; border-color:#4b5563; }
+  .app.phone { width:380px; max-width:100%; border-radius:26px; }
+  .pad { padding:14px; } .phone .pad { padding:10px; }
+  .bar { display:flex; gap:8px; padding:8px 14px; background:var(--surface); border-bottom:1px solid var(--border); font-size:13px; color:var(--muted); }
+  .bar b { color:var(--strong); } .bar .where { margin-left:auto; font-family:ui-monospace,Menlo,monospace; font-size:11px; }
+  .ttl { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
+  .ttl h3 { margin:0; font-size:17px; color:var(--strong); } .ttl .sub { color:var(--muted); font-size:13px; }
+  .press { display:inline-block; padding:4px 10px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--base); font-size:12.5px; font-weight:600; white-space:nowrap; }
+  .press.go { background:#2563eb; border-color:#2563eb; color:#fff; }
+  .press.quiet { border-color:var(--border); color:var(--muted); font-weight:500; }
+  .door { color:var(--link); font-weight:600; white-space:nowrap; font-size:12.5px; }
+  .sect { background:var(--surface); border:1px solid var(--border); border-radius:10px; margin:0 0 12px; overflow:hidden; }
+  .sect > h4 { display:flex; align-items:center; gap:8px; margin:0; padding:9px 12px; border-bottom:1px solid var(--border); font-size:15px; color:var(--strong); }
+  .sect > h4 small { font-weight:600; font-size:12px; color:var(--muted); } .sect > h4 .right { margin-left:auto; }
+  .m i { font-style:normal; font-size:.78em; font-weight:600; opacity:.85; }
+  .neg { color:var(--red); }
+
+  /* First pass, as it was drawn. */
+  .sum1 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-bottom:1px solid var(--border); }
+  .sum1 div { padding:8px 12px; border-left:1px solid var(--border); font-size:12px; color:var(--muted); } .sum1 div:first-child { border-left:0; }
+  .sum1 b { display:block; font-size:16px; color:var(--strong); } .sum1 .wait { background:var(--amber-bg); } .sum1 .wait b { color:var(--amber); }
+  .co1 { display:grid; grid-template-columns:44px minmax(0,1fr) 104px 40px 104px; gap:2px 10px; align-items:center; padding:8px 12px; border-top:1px solid var(--border); }
+  .co1 b { color:var(--strong); } .co1 .st { display:block; font-size:12.5px; color:var(--muted); line-height:22px; }
+  .co1 .net { text-align:right; font-weight:700; color:var(--strong); } .co1 .days { text-align:right; font-size:12.5px; color:var(--muted); } .co1 .go { text-align:right; }
+  .chip { display:inline-block; padding:0 8px; margin-right:5px; border-radius:999px; border:1px solid var(--border-strong); font-size:11.5px; font-weight:700; line-height:19px; }
+  .chip.draft { color:var(--muted); border-style:dashed; } .chip.sent { color:var(--link); border-color:var(--link); background:var(--tint); }
+  .chip.billed { color:var(--green); border-color:var(--green); background:var(--green-bg); } .chip.no { color:var(--red); border-color:var(--red); background:var(--red-bg); }
+
+  /* Second pass. The sum: one fact a line, the values in a column. */
+  .vl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 14px; padding:9px 12px; border-bottom:1px solid var(--border); font-size:13.5px; }
+  .vl .v { text-align:right; font-weight:700; color:var(--strong); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .vl .t, .vl .t + .v { border-top:1px solid var(--border-strong); padding-top:3px; margin-top:2px; }
+  .vl .q, .vl .q + .v { color:var(--muted); font-weight:500; }
+  /* The row: what it is, where it stands on the path, its amount, its one next press. */
+  .co { display:grid; grid-template-columns:minmax(0,1fr) 104px 126px; grid-template-areas:"what net next"; gap:2px 12px; align-items:center; padding:9px 12px; border-top:1px solid var(--border); }
+  .co:first-child { border-top:0; }
+  .co .what { grid-area:what; min-width:0; }
+  .co .what b { color:var(--strong); }
+  .co .what .t { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--strong); }
+  .co .what .t .n { font-weight:700; margin-right:6px; }
+  .co .what .t .j { color:var(--muted); font-weight:600; margin-right:6px; }
+  .co .what .s { display:block; font-size:12.5px; line-height:20px; color:var(--muted); margin-top:2px; }
+  .co .what .s b.ours { color:var(--amber); } .co .what .s b.theirs { color:var(--link); } .co .what .s b.done { color:var(--green); } .co .what .s b.dead { color:var(--red); }
+  .co .net { grid-area:net; text-align:right; font-weight:700; color:var(--strong); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .co .next { grid-area:next; text-align:right; }
+  .phone .co { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"what what" "net next"; row-gap:7px; }
+  .phone .co .net { text-align:left; } .phone .co .what .t { white-space:normal; }
+  /* The path: written, sent, signed, on the job, billed. */
+  .trk { display:inline-flex; gap:2px; margin-right:7px; vertical-align:1px; }
+  .trk i { width:15px; height:6px; border-radius:3px; background:var(--track); }
+  .trk i.f { background:var(--green); } .trk i.ours { background:var(--amber-line); } .trk i.theirs { background:var(--link); } .trk i.dead { background:var(--red); }
+  .grp { display:flex; gap:8px; padding:5px 12px; background:var(--subtle); border-top:1px solid var(--border); font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .grp.you { background:var(--amber-bg); color:var(--amber); }
+  .fold { padding:8px 12px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); }
+  .paper { font-size:11.5px; font-weight:700; color:var(--link); margin-left:6px; white-space:nowrap; }
+
+  /* The status window: a press on a row's path opens it. */
+  .scrim { background:rgba(17,24,39,.5); padding:22px; }
+  .phone .scrim { padding:70px 0 0; }
+  .win { background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.3); overflow:hidden; }
+  .phone .win { border-radius:18px 18px 0 0; border-width:1px 0 0; }
+  .win .head { display:flex; gap:10px; align-items:flex-start; padding:12px 14px 8px; }
+  .win .head > div > b { display:block; font-size:16px; color:var(--strong); } .win .head span b { color:var(--strong); } .win .head span { font-size:12.5px; color:var(--muted); }
+  .win .head .x { margin-left:auto; font-size:18px; color:var(--muted); line-height:1; }
+  .big { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:4px 14px 12px; font-size:11.5px; color:var(--muted); text-align:center; }
+  .big i { display:block; height:8px; border-radius:4px; background:var(--track); margin-bottom:4px; }
+  .big .f i { background:var(--green); } .big .ours i { background:var(--amber-line); } .big .theirs i { background:var(--link); } .big .dead i { background:var(--red); }
+  .big .f, .big .ours, .big .theirs, .big .dead { color:var(--strong); font-weight:700; }
+  .step { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:2px 10px; align-items:start; padding:10px 14px; border-top:1px solid var(--border); }
+  .step .dot { width:16px; height:16px; margin-top:2px; border-radius:50%; border:2px solid var(--track); font-size:10px; line-height:12px; text-align:center; color:#fff; font-weight:700; }
+  .step.f .dot { background:var(--green); border-color:var(--green); } .step.theirs .dot { background:var(--link); border-color:var(--link); }
+  .step.ours .dot { background:var(--amber-line); border-color:var(--amber-line); } .step.dead .dot { background:var(--red); border-color:var(--red); }
+  .step .h { font-weight:700; color:var(--strong); } .step .d { display:block; font-size:12.5px; color:var(--muted); font-weight:400; } .step .d b { color:var(--strong); }
+  .step.todo .h { color:var(--muted); font-weight:600; }
+  .step.theirs, .step.ours { background:var(--subtle); }
+  .step .act { text-align:right; display:flex; flex-direction:column; gap:5px; align-items:flex-end; }
+  .foot { display:flex; flex-wrap:wrap; gap:6px 16px; padding:10px 14px; border-top:1px solid var(--border); background:var(--subtle); }
+
+  .flow { display:grid; grid-template-columns:190px minmax(0,680px); gap:10px 16px; align-items:center; margin-top:12px; }
+  .flow .cap { font-weight:700; font-size:14px; } .flow .cap span { display:block; font-weight:400; color:#6b7280; font-size:12.5px; }
+  .flow .app .sect { margin:0; border:0; border-radius:0; }
+  @media (max-width:900px) { .flow { grid-template-columns:1fr; } figure.wide { width:100%; } }
+</style>
+</head>
+<body>
+
+<h1>Change orders: a second pass</h1>
+<p class="lead">You asked whether the first drawing is the best we can do, and whether the flow is right. It was a ledger: it showed every change order and left you to work out what to do. The second pass turns each row into a step on a path with one press. Same bid, same four change orders, made-up names and figures.</p>
+
+<h2 class="sec">1. The same list, first pass beside second</h2>
+<div class="strip">
+  <figure class="wide">
+    <figcaption>First pass <span>Four tiles, five columns, three kinds of door.</span></figcaption>
+    <div class="app"><div class="pad">
+      <div class="sect">
+        <h4>Change orders on this bid <small>4</small></h4>
+        <div class="sum1"><div>Contract<b class="m">$184,500<i>.00</i></b></div><div>Signed (1)<b class="m">+$6,240<i>.00</i></b></div><div>Now<b class="m">$190,740<i>.00</i></b></div><div class="wait">Waiting (1)<b class="m">+$11,875<i>.00</i></b></div></div>
+        <div class="co1"><b>CO 1</b><span><b>Add floor drains, mech room</b><span class="st"><span class="chip billed">Billed</span>bill 3 · signed Nov 12 by Marla Quist</span></span><span class="net m">+$6,240<i>.00</i></span><span class="days">+2 d</span><span class="go door">Est. 301 ›</span></div>
+        <div class="co1"><b>CO 2</b><span><b>Upgrade to tankless heaters</b><span class="st"><span class="chip no">Declined</span>Nov 20 · “Owner keeps the tanks”</span></span><span class="net m">+$9,300<i>.00</i></span><span class="days">0 d</span><span class="go door">Est. 309 ›</span></div>
+        <div class="co1"><b>CO 3</b><span><b>Reroute 4-inch main at the footing</b><span class="st"><span class="chip sent">Sent</span>7 days ago · opened twice</span></span><span class="net m">+$11,875<i>.00</i></span><span class="days">+5 d</span><span class="go door">Est. 318 ›</span></div>
+        <div class="co1"><b>CO 4</b><span><b>Delete rooftop hose bibbs</b><span class="st"><span class="chip draft">Draft</span>kept Dec 6</span></span><span class="net m neg">−$1,390<i>.00</i></span><span class="days">0 d</span><span class="go"><span class="press">Keep writing</span></span></div>
+      </div>
+    </div></div>
+    <ul class="why bad">
+      <li>The tiles do not add up by eye. The estimate page and the job drew the same sum two other ways.</li>
+      <li>A chip names a state. It does not say how far along the change order is, or whose move it is.</li>
+      <li>The days column reads <i>0 d</i> on most rows.</li>
+      <li>The list is in number order, so the one you must act on sits last.</li>
+    </ul>
+  </figure>
+
+  <figure class="wide">
+    <figcaption>Second pass <span>One sum that adds up. A path on each row. One next press. What needs you comes first.</span></figcaption>
+    <div class="app" id="bids2"><div class="pad">
+      <div class="sect">
+        <h4>Change orders on this bid <small>4</small><span class="right"><span class="press">+ New change order</span></span></h4>
+        <div class="vl">
+          <span>Contract</span><span class="v m">$184,500<i>.00</i></span>
+          <span>Signed change orders (1)</span><span class="v m">+$6,240<i>.00</i></span>
+          <span class="t">Now</span><span class="v m">$190,740<i>.00</i></span>
+          <span class="q">Waiting on the customer (1)</span><span class="v m q">+$11,875<i>.00</i></span>
+        </div>
+        <div class="grp you">Needs you</div>
+        <div class="co"><span class="what"><span class="t"><span class="n">CO 4</span>Delete rooftop hose bibbs</span><span class="s"><span class="trk"><i class="ours"></i><i></i><i></i><i></i><i></i></span><b class="ours">Draft</b> · kept Dec 6</span></span><span class="net m neg">−$1,390<i>.00</i></span><span class="next"><span class="press go">Finish and send</span></span></div>
+        <div class="grp">Waiting on the customer</div>
+        <div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing<span class="paper">▤ Final copy</span></span><span class="s"><span class="trk"><i class="f"></i><i class="theirs"></i><i></i><i></i><i></i></span><b class="theirs">Sent</b> 7 days ago · opened twice · +5 days</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press">Remind</span></span></div>
+        <div class="grp">Done</div>
+        <div class="co"><span class="what"><span class="t"><span class="n">CO 1</span>Add floor drains, mech room<span class="paper">▤ Final copy</span></span><span class="s"><span class="trk"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span><b class="done">Billed</b> on bill 3 · signed Nov 12 · +2 days</span></span><span class="net m">+$6,240<i>.00</i></span><span class="next"><span class="door">Bill 3 ›</span></span></div>
+        <div class="co"><span class="what"><span class="t"><span class="n">CO 2</span>Upgrade to tankless heaters</span><span class="s"><span class="trk"><i class="f"></i><i class="dead"></i><i></i><i></i><i></i></span><b class="dead">Declined</b> Nov 20 · “Owner keeps the tanks”</span></span><span class="net m">+$9,300<i>.00</i></span><span class="next"><span class="press quiet">Write it again</span></span></div>
+      </div>
+    </div></div>
+    <ul class="why good">
+      <li>The sum is one fact a line with the values in a column, the same drawing in all four places.</li>
+      <li>Five steps: written, sent, signed, on the job, billed. Amber is our move. Blue is theirs. Green is done.</li>
+      <li>A row's name opens it. Its one press is the next step.</li>
+      <li>The form sits behind <b>+ New change order</b> once a bid has any. With none, it is open as today.</li>
+    </ul>
+  </figure>
+</div>
+
+<h2 class="sec">2. The flow: one change order, one press at each step</h2>
+<p class="lead">This is the whole life of one. The left column says who acts and where. You never have to hunt for the next screen.</p>
+<div class="flow">
+  <div class="cap">1. You start typing <span>Bids → Change Order, the form as today. Kept on this device.</span></div>
+  <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">New</span>Reroute 4-inch main at the footing</span><span class="s"><span class="trk"><i></i><i></i><i></i><i></i><i></i></span><b>On this device</b> · typed 2:14 PM · not saved yet</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press go">Keep writing</span></span></div></div></div>
+
+  <div class="cap">2. Create draft <span>You stay on the bid. The row takes its number.</span></div>
+  <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing</span><span class="s"><span class="trk"><i class="ours"></i><i></i><i></i><i></i><i></i></span><b class="ours">Draft</b> · kept Dec 1</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press go">Finish and send</span></span></div></div></div>
+
+  <div class="cap">3. The final copy <span>Optional. Copy &amp; open Google Doc, make it exact, paste its link back.</span></div>
+  <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing<span class="paper">▤ Final copy</span></span><span class="s"><span class="trk"><i class="ours"></i><i></i><i></i><i></i><i></i></span><b class="ours">Draft</b> · final copy linked Dec 1</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press go">Finish and send</span></span></div></div></div>
+
+  <div class="cap">4. Sent <span>The customer's move. Your press is a reminder.</span></div>
+  <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing<span class="paper">▤ Final copy</span></span><span class="s"><span class="trk"><i class="f"></i><i class="theirs"></i><i></i><i></i><i></i></span><b class="theirs">Sent</b> 7 days ago · opened twice · +5 days</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press">Remind</span></span></div></div></div>
+
+  <div class="cap">5. Signed <span>Your move again. The job is already picked.</span></div>
+  <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing<span class="paper">▤ Final copy</span></span><span class="s"><span class="trk"><i class="f"></i><i class="f"></i><i class="ours"></i><i></i><i></i></span><b class="ours">Signed</b> Dec 9 by Marla Quist · not on JP-2231 yet</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press go">Put on job</span></span></div></div></div>
+
+  <div class="cap">6. On the job <span>Its lines are the job's lines. It still needs you until it is billed.</span></div>
+  <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing<span class="paper">▤ Final copy</span></span><span class="s"><span class="trk"><i class="f"></i><i class="f"></i><i class="f"></i><i class="ours"></i><i></i></span><b class="ours">On the job</b> since Dec 9 · not billed</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press go">Bill it</span></span></div></div></div>
+
+  <div class="cap">7. Billed <span>Done. The press is a door to the bill.</span></div>
+  <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing<span class="paper">▤ Final copy</span></span><span class="s"><span class="trk"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span><b class="done">Billed</b> on bill 4 · Dec 20</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="door">Bill 4 ›</span></span></div></div></div>
+
+  <div class="cap">Or: declined <span>The path stops. One press starts a new one from its words.</span></div>
+  <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing</span><span class="s"><span class="trk"><i class="f"></i><i class="dead"></i><i></i><i></i><i></i></span><b class="dead">Declined</b> Dec 9 · “Too much for a reroute”</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press quiet">Write it again</span></span></div></div></div>
+</div>
+
+<h2 class="sec">3. Press the path: the status window</h2>
+<p class="lead">Yes. A press on the five bars opens this window, in every place the row is drawn. It says what happened at each step, with its date and its person, and what the next step will do. The step it stands on carries the same one press as the row. The row's name still opens the whole change order.</p>
+<div class="strip">
+  <figure class="wide"><figcaption>Sent, the customer's move <span>The steps ahead say what each will do, in grey.</span></figcaption><div class="app" id="win-sent"><div class="scrim"><div class="win"><div class="head"><div><b>CO 3 · Reroute 4-inch main at the footing</b><span>JP-2231 Bldg C · <b class="m">+$11,875<i>.00</i></b> · +5 days</span></div><span class="x">×</span></div><div class="big"><span class="f"><i></i>Written</span><span class="theirs"><i></i>Sent</span><span class=""><i></i>Signed</span><span class=""><i></i>On the job</span><span class=""><i></i>Billed</span></div><div class="step f"><span class="dot">✓</span><span><span class="h">Written</span><span class="d"><b>Dec 1</b> by <b>Theo Marsh</b> · from Bids → Change Order · Est. 318</span></span><span class="act"></span></div><div class="step theirs"><span class="dot"></span><span><span class="h">Sent · waiting on the customer</span><span class="d"><b>Dec 1</b> to <b>Marla Quist</b> · opened <b>twice</b>, last on <b>Dec 6</b> · respond by <b>Dec 15</b></span></span><span class="act"><span class="press go">Remind</span><span class="press quiet">Record a decline</span></span></div><div class="step todo"><span class="dot"></span><span><span class="h">Signed</span><span class="d">When they sign, this window asks you to put it on <b>JP-2231</b>.</span></span><span class="act"></span></div><div class="step todo"><span class="dot"></span><span><span class="h">On the job</span><span class="d">Adds its lines to the job. The contract goes from <b>$190,740.00</b> to <b>$202,615.00</b>.</span></span><span class="act"></span></div><div class="step todo"><span class="dot"></span><span><span class="h">Billed</span><span class="d">Names the bill it goes on.</span></span><span class="act"></span></div><div class="foot"><span class="door">Open the change order ›</span><span class="door">▤ Final copy ›</span><span class="door">Copy &amp; open Google Doc</span></div></div></div></div>
+    <ul class="why good">
+      <li>The press target is the row's whole second line, bars and words, not the bars alone. Five bars 6 pixels tall are too small for a thumb.</li>
+      <li>The window never leaves the page you are on. The three doors at the foot are how you go further.</li>
+    </ul></figure>
+  <figure class="wide"><figcaption>Signed, your move <span>The press names the act and the job.</span></figcaption><div class="app"><div class="scrim"><div class="win"><div class="head"><div><b>CO 2 · Lav faucets to the owner's pick</b><span>JP-2229 Bldg A · <b class="m">+$4,650<i>.00</i></b></span></div><span class="x">×</span></div><div class="big"><span class="f"><i></i>Written</span><span class="f"><i></i>Sent</span><span class="ours"><i></i>Signed</span><span class=""><i></i>On the job</span><span class=""><i></i>Billed</span></div><div class="step f"><span class="dot">✓</span><span><span class="h">Written</span><span class="d"><b>Nov 28</b> by <b>Theo Marsh</b> · from the field's Make change order</span></span><span class="act"></span></div><div class="step f"><span class="dot">✓</span><span><span class="h">Sent</span><span class="d"><b>Nov 29</b> to <b>Marla Quist</b> · opened <b>once</b></span></span><span class="act"></span></div><div class="step ours"><span class="dot"></span><span><span class="h">Signed · needs you</span><span class="d"><b>Dec 3</b> by <b>Marla Quist</b>, typed signature · not on the job yet, so no bill can carry it</span></span><span class="act"><span class="press go">Put on job JP-2229</span></span></div><div class="step todo"><span class="dot"></span><span><span class="h">On the job</span><span class="d">Adds its lines to the job. The contract goes from <b>$96,150.00</b> to <b>$100,800.00</b>.</span></span><span class="act"></span></div><div class="step todo"><span class="dot"></span><span><span class="h">Billed</span><span class="d">Names the bill it goes on.</span></span><span class="act"></span></div><div class="foot"><span class="door">Open the change order ›</span><span class="door">▤ Final copy ›</span><span class="door">Copy &amp; open Google Doc</span></div></div></div></div></figure>
+</div>
+<div class="strip">
+  <figure class="wide"><figcaption>Declined <span>The path stops, so the steps after it are not drawn.</span></figcaption><div class="app"><div class="scrim"><div class="win"><div class="head"><div><b>CO 2 · Upgrade to tankless heaters</b><span>JP-2231 Bldg C · <b class="m">+$9,300<i>.00</i></b></span></div><span class="x">×</span></div><div class="big"><span class="f"><i></i>Written</span><span class="dead"><i></i>Declined</span><span class=""><i></i>Signed</span><span class=""><i></i>On the job</span><span class=""><i></i>Billed</span></div><div class="step f"><span class="dot">✓</span><span><span class="h">Written</span><span class="d"><b>Nov 14</b> by <b>Theo Marsh</b> · from Bids → Change Order · Est. 309</span></span><span class="act"></span></div><div class="step dead"><span class="dot">✕</span><span><span class="h">Declined</span><span class="d">Sent <b>Nov 14</b> · declined <b>Nov 20</b> by <b>Marla Quist</b> · “Owner keeps the tanks”</span></span><span class="act"><span class="press">Write it again</span></span></div><div class="foot"><span class="door">Open the change order ›</span><span class="door">▤ Final copy ›</span><span class="door">Copy &amp; open Google Doc</span></div></div></div></div></figure>
+  <figure><figcaption>At a phone's width <span>The same window as a sheet from the bottom.</span></figcaption><div class="app phone" data-clone="win-sent"></div></figure>
+</div>
+
+<h2 class="sec">4. The Development page's card, second pass</h2>
+<div class="strip">
+  <figure class="wide">
+    <figcaption>At desk width <span>Across a site the job leads the row, and what needs you leads the card.</span></figcaption>
+    <div class="app" id="site2"><div class="pad">
+      <div class="ttl"><h3>⌂ Cedar Hollow Phase 2</h3><span class="sub">Ridgeway Builders</span></div>
+      <div class="sect">
+        <h4>Change orders <small>7 on this site</small></h4>
+        <div class="vl">
+          <span>Signed on this site (3)</span><span class="v m">+$13,040<i>.00</i></span>
+          <span>Signed and not billed yet (2)</span><span class="v m" style="color:var(--amber)">+$6,800<i>.00</i></span>
+          <span class="q">Waiting on the customer (2)</span><span class="v m q">+$15,075<i>.00</i></span>
+        </div>
+        <div class="grp you">Needs you · 3</div>
+        <div class="co"><span class="what"><span class="t"><span class="j">JP-2229 Bldg A</span><span class="n">CO 2</span>Lav faucets to the owner's pick</span><span class="s"><span class="trk"><i class="f"></i><i class="f"></i><i class="ours"></i><i></i><i></i></span><b class="ours">Signed</b> Dec 3 by Marla Quist · not on the job</span></span><span class="net m">+$4,650<i>.00</i></span><span class="next"><span class="press go">Put on job</span></span></div>
+        <div class="co"><span class="what"><span class="t"><span class="j">JP-2229 Bldg A</span><span class="n">CO 1</span>Swap two water heaters</span><span class="s"><span class="trk"><i class="f"></i><i class="f"></i><i class="f"></i><i class="ours"></i><i></i></span><b class="ours">On the job</b> since Nov 26 · not billed</span></span><span class="net m">+$2,150<i>.00</i></span><span class="next"><span class="press go">Bill it</span></span></div>
+        <div class="co"><span class="what"><span class="t"><span class="j">JP-2231 Bldg C</span><span class="n">CO 4</span>Delete rooftop hose bibbs</span><span class="s"><span class="trk"><i class="ours"></i><i></i><i></i><i></i><i></i></span><b class="ours">Draft</b> · kept Dec 6</span></span><span class="net m neg">−$1,390<i>.00</i></span><span class="next"><span class="press go">Finish and send</span></span></div>
+        <div class="grp">Waiting on the customer · 2</div>
+        <div class="co"><span class="what"><span class="t"><span class="j">JP-2231 Bldg C</span><span class="n">CO 3</span>Reroute 4-inch main at the footing</span><span class="s"><span class="trk"><i class="f"></i><i class="theirs"></i><i></i><i></i><i></i></span><b class="theirs">Sent</b> 7 days ago · opened twice · +5 days</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press">Remind</span></span></div>
+        <div class="co"><span class="what"><span class="t"><span class="j">JP-2230 Bldg B</span><span class="n">CO 1</span>Hose bibb at the trash enclosure</span><span class="s"><span class="trk"><i class="f"></i><i class="theirs"></i><i></i><i></i><i></i></span><b class="theirs">Sent</b> 2 days ago · not opened</span></span><span class="net m">+$3,200<i>.00</i></span><span class="next"><span class="press">Remind</span></span></div>
+        <div class="fold">▸ Done · 2: 1 billed · 1 declined</div>
+      </div>
+    </div></div>
+    <ul class="why good">
+      <li>The amber line is the one to watch: work the customer signed that no bill carries yet.</li>
+      <li>Each piece's row on the page keeps only a small tag, <i>2 CO · 1 needs you</i>, which jumps here. The first pass repeated the money there.</li>
+    </ul>
+  </figure>
+  <figure><figcaption>At a phone's width</figcaption><div class="app phone" data-clone="site2"></div></figure>
+</div>
+
+<h2 class="sec">5. In the dark theme</h2>
+<div class="strip dark">
+  <figure class="wide"><figcaption>Bids · second pass</figcaption><div class="app" data-clone="bids2"></div></figure>
+  <figure><figcaption>Development · second pass, phone</figcaption><div class="app phone" data-clone="site2"></div></figure>
+  <figure><figcaption>The status window, phone</figcaption><div class="app phone" data-clone="win-sent"></div></figure>
+</div>
+
+<script>
+  document.querySelectorAll('[data-clone]').forEach(function (el) {
+    var src = document.getElementById(el.getAttribute('data-clone'));
+    if (src) el.innerHTML = src.innerHTML;
+  });
+</script>
+</body>
+</html>

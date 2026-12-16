@@ -22,6 +22,7 @@
 import { lienStandInFlag, lienStandInLine, type LienStandInSource } from './lienBillMonths'
 import { noticeDeadlineForMonth } from './lienDeadlines'
 import { signingCountyWords } from './lienSigningCounty'
+import { countyWords } from './countyWords'
 
 export type LienHelpPaper = {
   /** `868 · Service Visit`, as the desk labels the job. */
@@ -243,7 +244,7 @@ const WRITE = '<span class="lien-help-write"></span>'
  * them in Settings (`lienHelpClerkLine`); without one the step says only that the clerk charges a fee.
  */
 export function lienHelpAfterSteps(clerkCounty: string, hasContractor: boolean, clerkLine = '', hasCode = false): string[] {
-  const clerk = clerkCounty.trim() ? `${clerkCounty.trim()} County Clerk` : 'County Clerk of the property’s county'
+  const clerk = countyWords(clerkCounty) ? `${countyWords(clerkCounty)} Clerk` : 'County Clerk of the property’s county'
   return [
     `File the original with the <strong>${esc(clerk)}</strong>. That is the property’s county. ${clerkLine.trim() ? `<br/><span class="lien-help-small">${esc(clerkLine.trim())}</span>` : 'The clerk charges a fee for each paper.'}`,
     `Write on the stamped copy, and here. Recording number ${WRITE} Filed on ${WRITE}`,
@@ -260,7 +261,7 @@ export function lienHelpAfterSteps(clerkCounty: string, hasContractor: boolean, 
 
 /** The same steps in a few words each, for the guide copy's side column. */
 export function lienHelpAfterStepsShort(clerkCounty: string, hasContractor: boolean): string[] {
-  const clerk = clerkCounty.trim() ? `${clerkCounty.trim()} County Clerk` : 'County Clerk of the property’s county'
+  const clerk = countyWords(clerkCounty) ? `${countyWords(clerkCounty)} Clerk` : 'County Clerk of the property’s county'
   return [`File with the <strong>${esc(clerk)}</strong>.`, 'In the app: <strong>Record filing…</strong>', hasContractor ? 'Mail copies to the owner and the contractor.' : 'Mail a copy to the owner.', 'In the app: <strong>Enter mail numbers…</strong>']
 }
 

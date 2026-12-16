@@ -2,8 +2,7 @@
  * Punch list #140 PR 7: the reply box's fourth kind, **Call**. The office dials, talks, then logs it: what they said,
  * the day they gave, whose move it leaves. The words and the one rule (nothing saves without their words); the write
  * is `log_call` (`replyIo.ts` → `followUpIo.logCall`), which lands the call as our line so Needs a reply clears, writes
- * the day as a written promise so the thread's chip reads *Their move · until …*, and closes the person's calls to
- * make. *Our move* writes what we still owe through the send window's own `mark_owed`, so nothing is stored twice.
+ * the day as a written promise so the thread's chip reads *Their move · until …*, and leaves call tasks to explicit review. *Our move* writes what we still owe through the send window's own `mark_owed`, so nothing is stored twice.
  */
 import { dayLabel, type DayKept } from './owed'
 

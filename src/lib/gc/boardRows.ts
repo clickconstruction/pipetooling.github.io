@@ -12,10 +12,12 @@
  */
 import type { Json } from '../../types/database'
 import { extractContactFromCustomer } from '../customerContactDisplay'
+import { isoToPlainDateInAppTz } from '../personContractAppliedDate'
 import { companyPapers, type CompanyPaperRow } from './companyPapers'
 import { townFromAddress } from './map'
 import type { GcProjectView } from './projectRows'
 import { setTouches, type PlanSetSendRow } from './setTouches'
+import { waitsOnApplication } from './vetting'
 import type {
   AskContact,
   BidTab,
@@ -64,6 +66,8 @@ export interface CompanyRow {
   vetting_note: string
   /** The kinds of email the main contact gets. Null or missing: every kind. */
   contact_gets?: string[] | null
+  /** The moment it applied through the site's door (punch list #499). Null or missing: the office added it. */
+  applied_from_site_at?: string | null
 }
 
 /** `gc_invites`: one company asked to quote one trade. */
@@ -291,6 +295,8 @@ export interface BoardRows {
   userNames?: Record<string, string>
   /** The vetting forms that came in (B3-b). Missing: none read, so no company shows a form. */
   vettingForms?: VettingFormRow[]
+  /** How many site applicants the office's read left out because a part is missing (`officeCompanies`). Missing: none. */
+  applicationsWaiting?: number
   /** The people each company named (B3-c). Missing: none read, so each company is its main contact alone. */
   people?: PersonRow[]
   /** Points from the app's geocoded addresses, by the address as written. Missing: the towns stand in. */
@@ -440,8 +446,20 @@ function vettingOf(c: CompanyRow, names: Record<string, string>, form: VettingFo
     ...(c.vetting_decided_on ? { decidedOn: c.vetting_decided_on } : {}),
     ...(c.vetting_decided_by ? { decidedBy: names[c.vetting_decided_by] ?? 'Someone on our team' } : {}),
     ...(c.vetting_note ? { note: c.vetting_note } : {}),
-    ...(form ? { form: { license: form.license, insurance: form.insurance, yearsInBusiness: form.years_in_business ?? 0, references: form.reference_list, pastJobs: form.past_jobs, sentOn: form.sent_on } } : {}),
+    ...(form ? { form: { license: form.license, insurance: form.insurance, yearsInBusiness: form.years_in_business, references: form.reference_list, pastJobs: form.past_jobs, sentOn: form.sent_on } } : {}),
   }
+}
+
+/**
+ * Whole, then seen (punch list #499, picks 499-R and 499-S): the companies the office's read keeps. A company that
+ * applied from the site and is still new to us shows once its license, its insurance certificate and its two
+ * references are all in; until then it is on no office screen, and `waiting` counts it for a developer. One the
+ * office added, and one we have decided on, always shows. The rule is `waitsOnApplication`, read from each company's
+ * own form and papers as the screens read them. The row stays in the table: only this read leaves it out.
+ */
+export function officeCompanies(rows: Pick<BoardRows, 'companies' | 'vettingForms' | 'papers'>): { companies: CompanyRow[]; waiting: number } {
+  const companies = rows.companies.filter((c) => !c.applied_from_site_at || !waitsOnApplication(partnerFromRows(c, [], [], rows)))
+  return { companies, waiting: rows.companies.length - companies.length }
 }
 
 /**
@@ -460,6 +478,7 @@ export function partnerFromRows(
   const quoted = new Set(quotes.map((q) => q.invite_id))
   const basePoint = pointOf(rows as BoardRows, c.address)
   const vetting = vettingOf(c, rows.userNames ?? {}, rows.vettingForms?.find((f) => f.company_id === c.id))
+  const appliedOn = isoToPlainDateInAppTz(c.applied_from_site_at ?? null)
   const people = (rows.people ?? []).filter((p) => p.company_id === c.id).map((p) => ({ id: p.id, name: p.name, email: p.email, role: p.role, gets: mailGroups(p.gets) }))
   // The company's own call log, newest first (`Partner.contacts`, the schedule's call list reads it): its lines on no ask. An ask's are on `Invite.contacts`.
   const own = (rows.contacts ?? [])
@@ -485,6 +504,7 @@ export function partnerFromRows(
     ...(c.address ? { address: c.address } : {}),
     ...(c.license ? { license: c.license } : {}),
     ...(vetting ? { vetting } : {}),
+    ...(appliedOn ? { appliedFromSiteOn: appliedOn } : {}),
     ...(c.phone ? { phone: c.phone } : {}),
     ...(c.email ? { email: c.email } : {}),
     ...(people.length ? { people } : {}),
@@ -726,6 +746,7 @@ export function boardStateFromRows(rows: BoardRows): GcState {
     customers,
     projects: rows.projects.map((p) => boardProjectFromView(p, rows, invitesByPackage)),
     partners: rows.companies.map((c) => partnerFromRows(c, rows.invites, rows.quotes, { ...rows, awarded })),
+    ...(rows.applicationsWaiting ? { applicationsWaiting: rows.applicationsWaiting } : {}),
     tradePromises: rows.promises.map((p) => promiseFromRows(p, rows.promiseMoves)),
     // Oldest first, as the kernels read them (paperSendsFor, paperStep's history).
     ...(rows.paperSends

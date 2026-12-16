@@ -191,6 +191,6 @@ describe('the words', () => {
   })
 
   it('the fixed words are plain words', () => {
-    for (const words of [FIND_BY_ADDRESS_WORDS.lead, FIND_BY_ADDRESS_WORDS.everyHint, FIND_BY_ADDRESS_WORDS.waitsNotSent, FIND_BY_ADDRESS_WORDS.waitsEmail]) expect(plainWordsFailures(words)).toEqual([])
+    for (const words of [FIND_BY_ADDRESS_WORDS.lead, FIND_BY_ADDRESS_WORDS.hint, FIND_BY_ADDRESS_WORDS.everyHint, FIND_BY_ADDRESS_WORDS.waitsNotSent, FIND_BY_ADDRESS_WORDS.waitsEmail]) expect(plainWordsFailures(words)).toEqual([])
   })
 })

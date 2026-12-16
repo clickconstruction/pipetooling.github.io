@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { lienHoursAfterHandDayValues, lienLastWorkSourceValues } from '../../lib/jobs/lienDayValues'
 import { lienHoursAfterHandDay, LIEN_LAST_WORK_CLEAR, lienLastWorkDay, type LienLastWorkJob } from '../../lib/jobs/lienLastWorkDay'
-import { LIEN_LAST_WORK_KEEP_HINT, LIEN_LAST_WORK_SET_BY_HAND_WORDS, LIEN_LAST_WORK_VALUE_LABEL, lienLastWorkBackTo, lienLastWorkBackWords, lienLastWorkClearedWords, lienLastWorkOpeningDay } from '../../lib/jobs/lienLastWorkDoor'
+import { LIEN_LAST_WORK_KEEP_HINT, LIEN_LAST_WORK_SET_BY_HAND_WORDS, LIEN_LAST_WORK_VALUE_LABEL, lienLastWorkBackTo, lienLastWorkBackWords, lienLastWorkClearedWords, lienLastWorkLineFolds, lienLastWorkOpeningDay } from '../../lib/jobs/lienLastWorkDoor'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { LienLastWorkDayWindow } from './LienLastWorkDayWindow'
 import { useLienLastWorkDayWrite } from './useLienLastWorkDayWrite'
@@ -182,8 +182,8 @@ export function LienLastWorkDayLine({
           }}
           onClose={() => {
             // The window closes itself after a save too. Only a window the Lien window's press opened, closed with
-            // nothing saved, folds the line away.
-            const fold = open.from === 'start' && !saved.current
+            // nothing saved, folds the line away, and never over a day set by hand: its line has the press that takes it off.
+            const fold = lienLastWorkLineFolds({ from: open.from, saved: saved.current, source: d.source })
             saved.current = false
             setWin(null)
             if (fold) onCancel?.()

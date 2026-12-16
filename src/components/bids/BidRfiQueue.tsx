@@ -47,7 +47,11 @@ type DraftFailure = { sheet_ref: string | null; question: string; why: string }
 // then this untyped view keeps strict mode honest without hand-editing generated types.
 const rfiDb = supabase as unknown as SupabaseClient
 
-export function BidRfiQueue({ bid, authUser }: { bid: BidWithBuilder; authUser: User | null }) {
+export function BidRfiQueue({ bid, authUser, linked }: {
+  bid: Pick<BidWithBuilder, 'id' | 'customer_id'> & { customers: { name: string | null } | null }
+  authUser: Pick<User, 'id'> | null
+  linked?: { id: string; onChange: () => void; edit: () => void }
+}) {
   const { showToast } = useToastContext()
   const [rfis, setRfis] = useState<RfiRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -171,12 +175,13 @@ export function BidRfiQueue({ bid, authUser }: { bid: BidWithBuilder; authUser: 
   async function transition(rfi: RfiRow, to: RfiStatus, patch: Partial<RfiRow> = {}) {
     setBusy(true)
     try {
-      const { data: rows, error } = await rfiDb
+      let update = rfiDb
         .from('bids_rfis')
         .update({ status: to, updated_at: new Date().toISOString(), ...patch })
         .eq('id', rfi.id)
         .eq('status', rfi.status) // stale-row guard: transition only from the status we displayed
-        .select('id')
+      if (rfi.updated_at) update = update.eq('updated_at', rfi.updated_at)
+      const { data: rows, error } = await update.select('id')
       if (error) throw new Error(error.message)
       if (updateRefused(rows, 'bids_rfis')) {
         showToast(RFI_NOT_APPLIED_MESSAGE, 'error')
@@ -188,6 +193,7 @@ export function BidRfiQueue({ bid, authUser }: { bid: BidWithBuilder; authUser: 
       if (to === 'answered') await stampLedger(rfiAuditNote('answered', merged))
       if (to === 'withdrawn') await stampLedger(rfiAuditNote('withdrawn', merged))
       await loadRfis()
+      linked?.onChange()
     } catch (e) {
       showToast(formatErrorMessage(e), 'error')
     } finally {
@@ -204,6 +210,7 @@ export function BidRfiQueue({ bid, authUser }: { bid: BidWithBuilder; authUser: 
 
   return (
     <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.9rem 1rem', marginBottom: '1.25rem', background: 'var(--surface)' }}>
+      {!linked && <>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
         <h3 style={{ margin: 0, fontSize: '1rem' }}>RFI queue</h3>
         <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
@@ -289,7 +296,10 @@ export function BidRfiQueue({ bid, authUser }: { bid: BidWithBuilder; authUser: 
         </button>
       </div>
 
-      {rfis.map((rfi) => {
+      </>}
+      {linked && loading && <p>Checking the RFI…</p>}
+      {linked && !loading && !rfis.some(r => r.id === linked.id) && <p role="alert">Reopen the question to check this RFI.</p>}
+      {rfis.filter(r => !linked || linked.id === r.id).map((rfi) => {
         const chip = STATUS_STYLE[rfi.status]
         const next = allowedTransitions(rfi.status)
         const pick = sendPick[rfi.id] ?? {
@@ -306,6 +316,7 @@ export function BidRfiQueue({ bid, authUser }: { bid: BidWithBuilder; authUser: 
               {rfi.sheet_ref && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{rfi.sheet_ref}</span>}
               {rfi.source !== 'manual' && <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>via {rfi.source === 'ct_note' ? 'CountTooling flag' : 'substrate'}</span>}
               <span style={{ flex: 1 }} />
+              {linked && rfi.status === 'draft' && <button type="button" style={btnStyle} disabled={busy} onClick={linked.edit}>Edit draft</button>}
               {next.includes('approved') && (
                 <button type="button" style={btnStyle} disabled={busy} onClick={() => void transition(rfi, 'approved')}>Approve</button>
               )}
@@ -317,6 +328,7 @@ export function BidRfiQueue({ bid, authUser }: { bid: BidWithBuilder; authUser: 
               )}
             </div>
             <div style={{ marginTop: '0.3rem', whiteSpace: 'pre-wrap' }}>{rfi.question}</div>
+            {rfi.robot_impact && <p>{rfi.robot_impact}</p>}
             {rfi.status === 'sent' && (
               <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                 Sent {rfi.sent_at ? new Date(rfi.sent_at).toLocaleDateString() : ''}{rfi.sent_via ? ` via ${rfi.sent_via}` : ''}

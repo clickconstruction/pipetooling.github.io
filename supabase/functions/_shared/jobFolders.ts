@@ -11,6 +11,13 @@
  * outside a Shared Drive is never moved and never takes a file (the service account cannot own bytes in a My Drive); the
  * job is held with the reason on `jobs_ledger.drive_folder_hold`, and the office's door is to move the folder into the
  * Shared Drive by hand or clear the link.
+ *
+ * One job, one folder (v2.9626): the row decides. A folder a run found or made for a job with none becomes the job's
+ * only by being written on a link that is still empty, in one conditional update, after the five inside it are made.
+ * Two runs in the same second can each make one; the first to write keeps its folder, and the other reads the row
+ * again, puts the folder it made in Drive's trash and places the job through the folder the row now names. A run that
+ * finds a folder of the job's name made seconds ago, on no row yet, waits for the run that is filling it. A customer's
+ * folder is settled the same way.
  */
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { DRIVE, driveFolderIdFromUrl, findOrCreateFolder } from './driveUpload.ts'
@@ -142,13 +149,45 @@ export async function renameFolder(token: string, id: string, name: string): Pro
   await drivePatch(token, id, '', { name })
 }
 
+/**
+ * A folder this run made a moment ago and no row names, into Drive's trash, so a search by name never finds it and
+ * Drive keeps it for thirty days. Best-effort: false when Drive refuses, and the folder stays where it is.
+ */
+export async function trashMadeFolder(token: string, id: string): Promise<boolean> {
+  try {
+    await drivePatch(token, id, '', { trashed: true })
+    return true
+  } catch (e) {
+    console.warn('a folder made beside the one kept did not go to the trash', id, e instanceof Error ? e.message : e)
+    return false
+  }
+}
+
+/** A folder by its name under a parent, with when Drive made it, never made here; null when there is none. */
+async function findFolderSeen(token: string, parentId: string, name: string): Promise<{ id: string; createdTime: string | null } | null> {
+  const q = encodeURIComponent(`name = '${name.replace(/'/g, "\\'")}' and '${parentId}' in parents and mimeType = '${FOLDER_MIME}' and trashed = false`)
+  const found = (await fetch(`${DRIVE}/files?q=${q}&fields=files(id,createdTime)&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then((r) => r.json())) as { files?: { id: string; createdTime?: string }[] }
+  const first = found.files?.[0]
+  return first?.id ? { id: first.id, createdTime: first.createdTime ?? null } : null
+}
+
 /** A folder by its name under a parent, never made; null when there is none. */
 async function findFolder(token: string, parentId: string, name: string): Promise<string | null> {
-  const q = encodeURIComponent(`name = '${name.replace(/'/g, "\\'")}' and '${parentId}' in parents and mimeType = '${FOLDER_MIME}' and trashed = false`)
-  const found = (await fetch(`${DRIVE}/files?q=${q}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
-    headers: { Authorization: `Bearer ${token}` },
-  }).then((r) => r.json())) as { files?: { id: string }[] }
-  return found.files?.[0]?.id ?? null
+  return (await findFolderSeen(token, parentId, name))?.id ?? null
+}
+
+/** A folder made this long ago or less, on no row yet, may still be another run's: its five are not all made. */
+export const FOLDER_JUST_MADE_MS = 20_000
+/** How long a run waits for the run that is filling a just-made folder to write it on the job, and how often it looks. */
+export const FOLDER_WAIT_MS = 8_000
+export const FOLDER_WAIT_STEP_MS = 500
+
+/** Whether Drive made a folder within the last few seconds, by Drive's own time. An unreadable time is not just now. */
+export function folderJustMade(createdTime: string | null | undefined, nowMs: number): boolean {
+  const made = createdTime ? Date.parse(createdTime) : Number.NaN
+  return Number.isFinite(made) && nowMs - made <= FOLDER_JUST_MADE_MS && made - nowMs <= FOLDER_JUST_MADE_MS
 }
 
 type CustomerFolder = { ok: true; id: string; name: string; url: string; source: 'kept' | 'found' | 'made'; renamed: boolean } | { ok: false; hold: FolderHold }
@@ -232,8 +271,51 @@ export class FolderTree {
     }
     const made = found ? { id: found, created: false } : await findOrCreateFolder(this.token, this.rootId, name)
     const url = folderUrl(made.id)
-    await this.admin.from('customers').update({ google_drive_link: url }).eq('id', customer.id).or('google_drive_link.is.null,google_drive_link.eq.')
+    const { data: written } = await this.admin.from('customers').update({ google_drive_link: url }).eq('id', customer.id).or('google_drive_link.is.null,google_drive_link.eq.').select('id')
+    if ((written ?? []).length === 0) {
+      // Another run wrote the customer's folder first: use the one the row names, and put back the one made here.
+      const { data: now } = await this.admin.from('customers').select('id, name, google_drive_link').eq('id', customer.id).maybeSingle()
+      const theirs = driveFolderIdFromUrl((now as CustomerFolderRow | null)?.google_drive_link ?? null)
+      if (theirs && theirs !== made.id) {
+        if (made.created) await trashMadeFolder(this.token, made.id)
+        return this.placeCustomer({ ...customer, google_drive_link: folderUrl(theirs) })
+      }
+    }
     return { ok: true, id: made.id, name, url, source: made.created ? 'made' : 'found', renamed: false }
+  }
+
+  /**
+   * The links of a folder found or made for a job whose own link was empty, written only while it still is. Null when
+   * they were written. When another run wrote a folder first, the row as it now reads, so the caller places the job
+   * through that folder; a folder this run made is put in the trash first, with whatever this run made inside it.
+   */
+  private async recordOrYield(job: JobFolderRow, folderId: string, madeHere: boolean, patch: Record<string, string | null>, what: string): Promise<JobFolderRow | null> {
+    const { data, error } = await this.admin.from('jobs_ledger').update(patch).eq('id', job.id).or('google_drive_link.is.null,google_drive_link.eq.').select('id')
+    if (error) throw new Error(`${what} but not recorded on the job: ${error.message}`)
+    if ((data ?? []).length > 0) return null
+    const { data: now } = await this.admin.from('jobs_ledger').select(JOB_FOLDER_COLUMNS).eq('id', job.id).maybeSingle()
+    const row = (now as JobFolderRow | null) ?? null
+    const theirs = driveFolderIdFromUrl(row?.google_drive_link ?? null)
+    if (!row || !theirs) {
+      // The link holds something that is no folder (blank space): record as before.
+      const { error: plain } = await this.admin.from('jobs_ledger').update(patch).eq('id', job.id)
+      if (plain) throw new Error(`${what} but not recorded on the job: ${plain.message}`)
+      return null
+    }
+    // Another run wrote this same folder (it found it by name): nothing goes to the trash, and its links stand.
+    if (madeHere && theirs !== folderId) await trashMadeFolder(this.token, folderId)
+    return row
+  }
+
+  /** The job's row once a run has written a folder on it, looked for every half second; null when none came in time. */
+  private async waitForLink(jobId: string): Promise<JobFolderRow | null> {
+    for (let waited = 0; waited < FOLDER_WAIT_MS; waited += FOLDER_WAIT_STEP_MS) {
+      await new Promise((resolve) => setTimeout(resolve, FOLDER_WAIT_STEP_MS))
+      const { data } = await this.admin.from('jobs_ledger').select(JOB_FOLDER_COLUMNS).eq('id', jobId).maybeSingle()
+      const row = (data as JobFolderRow | null) ?? null
+      if (row && driveFolderIdFromUrl(row.google_drive_link)) return row
+    }
+    return null
   }
 
   /** The customer a job names, read once per run. */
@@ -308,9 +390,14 @@ export class FolderTree {
       if (source !== 'bid') source = 'kept'
     } else {
       // A folder of the job's name already under its customer, or a flat one under the root from before the tree.
-      const underCustomer = await findFolder(this.token, parentId!, wantedName)
+      const underCustomer = await findFolderSeen(this.token, parentId!, wantedName)
       if (underCustomer) {
-        folderId = underCustomer
+        // Made seconds ago and on no row yet: another run is filling it. Wait for its row, then use what it wrote.
+        if (folderJustMade(underCustomer.createdTime, Date.now())) {
+          const written = await this.waitForLink(job.id)
+          if (written) return this.placeJob(written)
+        }
+        folderId = underCustomer.id
         source = 'found'
       } else {
         const flat = await findFolder(this.token, this.rootId, wantedName)
@@ -320,9 +407,11 @@ export class FolderTree {
           source = 'found'
           act = 'moved'
         } else {
-          folderId = (await findOrCreateFolder(this.token, parentId!, wantedName)).id
-          source = 'made'
-          act = 'made'
+          // Only a folder this run's own create made is `made`: one Drive showed on the second look is another's.
+          const made = await findOrCreateFolder(this.token, parentId!, wantedName)
+          folderId = made.id
+          source = made.created ? 'made' : 'found'
+          act = made.created ? 'made' : 'in_place'
         }
       }
     }
@@ -335,9 +424,16 @@ export class FolderTree {
     const patch: Record<string, string | null> = { drive_folder_hold: null, drive_folder_tidied_at: now }
     if (folderUrl(folderId) !== ownLink) patch.google_drive_link = folderUrl(folderId)
     const stampedOf = () => Object.keys(patch).filter((k) => k !== 'drive_folder_hold' && k !== 'drive_folder_tidied_at')
+    // A folder found or made for a job with none is the job's only once the row says so (one job, one folder).
+    const unkept = source === 'found' || source === 'made'
     if (this.settings.foldersMade === 'as-needed' && source !== 'kept') {
-      const { error } = await this.admin.from('jobs_ledger').update(patch).eq('id', job.id)
-      if (error) throw new Error(`The folder was placed but not recorded on the job: ${error.message}`)
+      if (unkept) {
+        const other = await this.recordOrYield(job, folderId, source === 'made', patch, 'The folder was placed')
+        if (other) return this.placeJob(other)
+      } else {
+        const { error } = await this.admin.from('jobs_ledger').update(patch).eq('id', job.id)
+        if (error) throw new Error(`The folder was placed but not recorded on the job: ${error.message}`)
+      }
       const later: FolderOut = { url: '', source: 'later', writable: null }
       return {
         folder: { url: folderUrl(folderId), source },
@@ -363,8 +459,14 @@ export class FolderTree {
     const plansOut = plansLink ? await this.keptLink(plansLink) : madeOrFound(plans)
     if (!picturesLink) patch.job_pictures_link = picturesOut.url
     if (!plansLink) patch.job_plans_link = plansOut.url
-    const { error } = await this.admin.from('jobs_ledger').update(patch).eq('id', job.id)
-    if (error) throw new Error(`The folders were placed but not recorded on the job: ${error.message}`)
+    if (unkept) {
+      // The five are made before the links are written, so a folder the row names is whole when another run reads it.
+      const other = await this.recordOrYield(job, folderId, source === 'made', patch, 'The folders were placed')
+      if (other) return this.placeJob(other)
+    } else {
+      const { error } = await this.admin.from('jobs_ledger').update(patch).eq('id', job.id)
+      if (error) throw new Error(`The folders were placed but not recorded on the job: ${error.message}`)
+    }
     return {
       folder: { url: folderUrl(folderId), source },
       act,

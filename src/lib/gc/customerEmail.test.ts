@@ -38,10 +38,13 @@ import {
   certifyAskMail,
   changeOrderMail,
   changeOrderMailFacts,
+  changeOrderReminderMail,
+  remindedWords,
   contractMail,
   contractMailFacts,
   emailedWords,
   gcCustomerEmailRefusal,
+  gcCustomerEmailRefusalWords,
   interestBillMail,
   interestBillMailFacts,
   payAppMail,
@@ -180,6 +183,35 @@ describe('the words of a change order to sign', () => {
         'Reply to sign it, or with any questions.',
       ],
     })
+  })
+
+  it('the reminder says it still waits, the day it went, and the day the held work is planned for (punch list #507)', () => {
+    expect(changeOrderReminderMail(co, '2026-10-01', '2026-11-30')).toEqual({
+      subject: 'Reminder: change order 2 for Fair Oaks Shops, Building D waits on your signature',
+      lines: [
+        'Hello Elena,',
+        'Change order 2 for Fair Oaks Shops, Building D still waits on your signature: Add a coffee bar cabinet, per the customer.',
+        'We sent it on Oct 1.',
+        `It adds ${money(1100)} to your price.`,
+        'It adds 3 days to the job.',
+        `This work waits on your signature. It is planned for ${weekdayDate('2026-11-30')}.`,
+        'Reply to sign it, or with any questions.',
+      ],
+    })
+    // No day it went and no held work on the schedule: those two lines are left out.
+    expect(changeOrderReminderMail({ ...co, days: 0 }, null, null).lines).toEqual([
+      'Hello Elena,',
+      'Change order 2 for Fair Oaks Shops, Building D still waits on your signature: Add a coffee bar cabinet, per the customer.',
+      `It adds ${money(1100)} to your price.`,
+      'Reply to sign it, or with any questions.',
+    ])
+  })
+
+  it('every email about a change order after the first is a reminder, said with its last day', () => {
+    expect(remindedWords([])).toBeNull()
+    expect(remindedWords([{ on: '2026-10-01' }])).toBeNull()
+    expect(remindedWords([{ on: '2026-10-01' }, { on: '2026-10-08' }])).toBe('Reminded on Oct 8.')
+    expect(remindedWords([{ on: '2026-10-01' }, { on: '2026-10-08' }, { on: '2026-10-12' }])).toBe('Reminded 2 times, last on Oct 12.')
   })
 
   it('takes a credit off the price, and a time extension changes no price', () => {
@@ -509,6 +541,17 @@ describe('what gc-customer-email reads and sends', () => {
     expect(readCustomerEmailAnswer({ to: 'Cibolo', email: 'elena@cibolo.test', copied: true, test: true }, null)).toEqual({ ok: true, to: 'Cibolo', email: 'elena@cibolo.test', copied: true, test: true })
     expect(readCustomerEmailAnswer(null, { error: 'mystery', detail: 'x' })).toEqual({ ok: false, key: 'failed', detail: 'x' })
     expect(gcCustomerEmailRefusal('noEmail')).toBe('There is no email address on file for them. Add one on the customer, then send it again.')
+    // Finding 1095: a send the mail service refused shows the service's reason, and offers a second press only when one can work.
+    expect(gcCustomerEmailRefusalWords({ key: 'sendFailed', detail: ' Invalid `to` field.\n Use a real address ' })).toBe('The email service refused it. It said: Invalid `to` field. Use a real address.')
+    expect(gcCustomerEmailRefusalWords({ key: 'sendFailed', detail: 'That domain takes no mail.' })).toBe('The email service refused it. It said: That domain takes no mail.')
+    expect(gcCustomerEmailRefusalWords({ key: 'sendFailed', detail: 'x'.repeat(300) })).toHaveLength('The email service refused it. It said: '.length + 200)
+    expect(gcCustomerEmailRefusalWords({ key: 'sendFailed' })).toBe('The email service refused it and gave no reason.')
+    expect(gcCustomerEmailRefusalWords({ key: 'sendFailed', detail: 'Resend said no' })).toBe('The email service refused it and gave no reason.')
+    for (const busy of ['Resend 503', 'Resend 429', 'Too many requests', 'You have exceeded the rate limit.']) expect(gcCustomerEmailRefusalWords({ key: 'sendFailed', detail: busy })).toBe('The email service is busy. Try again in a minute.')
+    expect(gcCustomerEmailRefusalWords({ key: 'sendFailed', detail: 'Resend 403' })).toBe('The email service refused it. It said: Resend 403.')
+    expect(gcCustomerEmailRefusalWords({ key: 'noEmail', detail: 'x' })).toBe(gcCustomerEmailRefusal('noEmail'))
+    expect(gcCustomerEmailRefusalWords({ key: 'failed' })).toBe('The email was not sent.')
+    for (const words of [gcCustomerEmailRefusalWords({ key: 'sendFailed' }), gcCustomerEmailRefusalWords({ key: 'sendFailed', detail: 'Resend 403' })]) expect(words).not.toMatch(/try again/i)
     expect(readCustomerEmailAnswer(null, { error: 'notCertified' })).toEqual({ ok: false, key: 'notCertified' })
     expect([gcCustomerEmailRefusal('notSent'), gcCustomerEmailRefusal('otherProject'), gcCustomerEmailRefusal('alreadySent')]).toEqual([
       'That change order is not waiting on their signature.',

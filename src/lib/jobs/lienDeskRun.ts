@@ -1,20 +1,23 @@
+import { trackingKey, trackedMethod, TRACKING_CONFLICT } from './lienSendTracking'
 import { lienRunStreetBeside } from './lienRunStreet'
 import { buildLienNoticeBlocks, FILING_PRINT_TIGHT_LEADING, FILING_SIGNATURE_FONT_LINK, filingDocHtml, filingHtmlHasTypedSignature, filingLetterheadFromIssuer, type FilingDocBlock, type FilingDocExtras, type LienNoticeFields, type LienNoticeInstrument } from '../jobsDocuments/lienFilingDocuments'
 import { filingDocumentPayload } from './lienFilingDocumentLink'
 import { claimSplit, claimSplitWords, correctedClaim } from './lienClaimCorrection'
 import { lienNoticeParted, lienNoticePartedHold, runNoticePrintRefusal, type LienNoticeMoney, type LienNoticeParted } from './lienNoticeParted'
-import { demandDate, demandMoney } from '../jobsDocuments/demandLetter'
+import { noticeLetter, retainageLetter } from './lienPacketContent'
+import { demandDate } from '../jobsDocuments/demandLetter'
 import type { PhysicalInvoiceIssuer } from '../physicalInvoiceIssuer'
 import { effectiveJobLedgerNumber } from '../ledgerDisplayPrefixes'
-import { lienPropertyOwnerDisplayName, resolveLienProperty } from './lienProperty'
-import { ownerFromRollUnconfirmed } from './ownerConfirm'
+import { lienDestinations } from './lienDestinations'
+import { resolveLienProperty } from './lienProperty'
+import { ownerReviewHold, OWNER_REVIEW_HOLD } from './lienOwnerReview'
 import type { LienDeskEntry } from './lienDesk'
 import type { LienDeskData } from './lienDeskData'
-import { buildLienNoticeFieldsForJob, buildLienRetainageNoticeFieldsForJob, describeNoticeMonths, homesteadStatementApplies, lienRetainageCoverLetter, parseLienDeskDraftFields } from './lienNoticeDraft'
+import { buildLienNoticeFieldsForJob, buildLienRetainageNoticeFieldsForJob, describeNoticeMonths, homesteadStatementApplies, parseLienDeskDraftFields } from './lienNoticeDraft'
 import type { LienRetainageEntry } from './lienDeskRetainage'
-import { affidavitMonthWordFor, coverLetterKindFor, coverLetterParagraphs, counselCoverLetterTemplate, fillCoverLetter } from './gcOnNotice'
-import { lienSupplierLetterParagraphFor, type LienSupplierJob } from './lienJobSuppliers'
-import { conditionalReleaseParagraph, noticeReleaseEnclosureWords, noticeReleaseLabel, noticeReleasePageHtml, type NoticeRelease } from './lienNoticeRelease'
+import { coverLetterParagraphs } from './gcOnNotice'
+import type { LienSupplierJob } from './lienJobSuppliers'
+import { noticeReleaseEnclosureWords, noticeReleaseLabel, noticeReleasePageHtml, type NoticeRelease } from './lienNoticeRelease'
 import { recipientViaDocsmit, runEnvelopes, type RunEnvelope } from './runEnvelopes'
 import { RUN_PAPER_CSS, runDividerHtml, runMailing, runPageFoot, runSheetHtml } from './lienRunPaper'
 import { payPageBlocks, type PayPageAssets, type PayPageRow } from './lienNoticePayPage'
@@ -49,6 +52,7 @@ export const RUN_SEND_METHODS: ReadonlyArray<{ key: RunSendMethod; label: string
 
 export type RunRecipient = {
   key: 'owner' | 'original_contractor'
+  source?: string
   label: string
   name: string
   address: string
@@ -102,8 +106,11 @@ export type RunNotice = {
   /** Put a GC on notice (v2.3482): the run's letter, fills resolved for this notice — replaces the cover note on the owner's copy. Null when the item carries none. */
   coverLetter: string | null
   recipients: RunRecipient[]
-  /** The owner came from the appraisal roll (the nightly save, v2.3450) and no person has confirmed it — the run refuses until someone does. */
+  /** A missing or stale job review or a paper made before the change holds every copy. */
   ownerUnconfirmed: boolean
+  dispatchBlock?: string
+  dispatchWarning?: string
+  ownerHold?: string | null
   /** The pay offer (v2.4713): the leader's discount on each enclosed bill paid in full by a day, carried from the desk item to the pay page; absent or null = none. */
   offer?: LienPayOffer | null
   /** The conditional release enclosed with the notice (v2.4729): behind the owner's letter and the GC's form, named in the letter; absent or null = none. */
@@ -209,8 +216,8 @@ export function buildLienDeskRun(
     const gc = e.gcCustomerId ? data.gcsById[e.gcCustomerId] : undefined
     const address = job?.customer_address_id ? data.addressesById[job.customer_address_id] ?? null : null
     const property = resolveLienProperty(address, data.ownerByJob[e.jobId] ?? null)
-    const ownerName = lienPropertyOwnerDisplayName(property.owner)
     const draft = parseLienDeskDraftFields(item.fields)
+    const ownerHold = ownerReviewHold(job, address, property.owner, { id: item.id, owner: draft?.noticeRecipients?.owner })
     const months = item.months.length ? item.months.slice().sort() : e.dueMonths
     // The paper as the desk would draw it today (v2.7517): the claim from the bills less a figure set by hand, its split
     // and its retainage. A stored draft still prints as stored; this is what it is set beside (`lienNoticeParted`).
@@ -232,14 +239,13 @@ export function buildLienDeskRun(
     const fields = draft?.notice ?? jobFields
     const jobNumber = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—' : '—'
     const name = (job?.job_name ?? '').trim()
-    // The owner's email as the property resolves it (v2.6497): the override's, else the property record's.
-    const ownerEmail = property.owner.email
-    const gcEmail = draft?.gcEmail || gc?.email || ''
     const phone = signerPhoneFor ? signerPhoneFor(job?.master_user_id ?? null) : (issuer?.phone ?? '').trim()
     const release = draft?.releaseId ? (opts?.releases?.get(draft.releaseId) ?? null) : null
     out.push({
       itemId: item.id,
       jobId: e.jobId,
+      dispatchBlock: data.dispatchBlocks?.[e.jobId],
+      dispatchWarning: data.dispatchWarnings?.[e.jobId],
       kind: 'notice_53_056',
       mailBy: e.earliestDeadline,
       propertyId: job?.customer_address_id ?? null,
@@ -263,17 +269,13 @@ export function buildLienDeskRun(
       },
       // Counsel's letter everywhere (v2.3828): the box on the desk now turns counsel's letter on or off; the short routine note is gone.
       coverNote: null,
-      coverLetter: item.cover_note || draft?.coverLetter ? fillCoverLetter(counselCoverLetterTemplate({ stored: draft?.coverLetter, gcName: gc?.name ?? fields.originalContractorName, claimantName: fields.claimantName, property }), { property: (job?.job_address ?? '').trim(), months: describeNoticeMonths(months), job: jobNumber, amount: demandMoney(fields.claimAmount), staleNote: draft?.staleNote ?? '', contact: fields.contactPerson, phone, affidavitMonth: affidavitMonthWordFor(property?.propertyKind), trade: job?.service_type?.name, supplyHouses: draft?.housesInLetter === false ? '' : lienSupplierLetterParagraphFor(opts?.suppliers?.get(e.jobId), { propertyKind: property.propertyKind ?? '', todayYmd, payerName: gc?.name ?? fields.originalContractorName, claim: moneyNumber(fields.claimAmount) }), conditionalRelease: release ? conditionalReleaseParagraph(demandMoney(fields.claimAmount)) : '' }) : null,
-      ownerUnconfirmed: property.owner.source === 'property_record' && ownerFromRollUnconfirmed(address),
+      coverLetter: noticeLetter({ fields, property, job, gc, draft, months, jobNumber, phone, todayYmd, supplier: opts?.suppliers?.get(e.jobId), release: !!release, cover: item.cover_note }),
+      ownerUnconfirmed: Boolean(ownerHold),
+      ownerHold,
       offer: lienOfferFromItem(item),
       release,
       ...(draft?.payLines ? { payLines: draft.payLines } : {}),
-      recipients: (
-        [
-          { key: 'owner', label: 'Owner of record', name: ownerName, address: property.owner.mailingAddress, email: ownerEmail, method: 'certified_mail', tracking: '' },
-          { key: 'original_contractor', label: 'Original contractor', name: gc?.name ?? fields.originalContractorName, address: gc?.address ?? '', email: gcEmail, method: 'certified_mail', tracking: '', courtesy: gcEmail.trim() !== '' },
-        ] satisfies RunRecipient[]
-      ).map((r) => runRecipientWithPiece(r, data.mailPiecesByItem?.[item.id])),
+      recipients: lienDestinations(property.owner, gc, draft, fields.originalContractorName).map((r) => runRecipientWithPiece(r, data.mailPiecesByItem?.[item.id])),
     })
   }
   return out
@@ -304,8 +306,8 @@ export function buildLienRetainageRun(
     const retPhone = (signerPhoneFor ? signerPhoneFor(job?.master_user_id ?? null) : '') || (issuer?.phone ?? '').trim()
     const address = job?.customer_address_id ? data.addressesById[job.customer_address_id] ?? null : null
     const property = resolveLienProperty(address, data.ownerByJob[e.jobId] ?? null)
-    const ownerName = lienPropertyOwnerDisplayName(property.owner)
     const draft = parseLienDeskDraftFields(item.fields)
+    const ownerHold = ownerReviewHold(job, address, property.owner, { id: item.id, owner: draft?.noticeRecipients?.owner })
     // The § 53.057 form as the desk would draw it today (v2.7517): the retainage on the job is its figure.
     const jobFields = buildLienRetainageNoticeFieldsForJob({
       jobName: job?.job_name,
@@ -321,12 +323,11 @@ export function buildLienRetainageRun(
     const fields = draft?.notice ?? jobFields
     const jobNumber = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—' : '—'
     const name = (job?.job_name ?? '').trim()
-    // The owner's email as the property resolves it (v2.6497): the override's, else the property record's.
-    const ownerEmail = property.owner.email
-    const gcEmail = draft?.gcEmail || gc?.email || ''
     out.push({
       itemId: item.id,
       jobId: e.jobId,
+      dispatchBlock: data.dispatchBlocks?.[e.jobId],
+      dispatchWarning: data.dispatchWarnings?.[e.jobId],
       kind: 'retainage_53_057',
       // What was mailed (v2.7525): the retainage notice keeps its scans as the monthly notice does.
       mailedCopies: parseLienMailedCopies((item as { mailed_copies?: unknown }).mailed_copies),
@@ -350,23 +351,13 @@ export function buildLienRetainageRun(
       },
       // Counsel's letter everywhere (v2.3844): the retainage notice's cover is a letter in counsel's form, not the old one-paragraph note.
       coverNote: null,
-      coverLetter: item.cover_note ? lienRetainageCoverLetter({ claimantName: fields.claimantName, gcName: gc?.name ?? fields.originalContractorName, property: (job?.job_address ?? '').trim(), amount: demandMoney(fields.claimAmount), inClaim: e.inClaim, endedHow: e.contractEndedHow, endedOn: e.contractEndedOn ? demandDate(e.contractEndedOn) : '', paymentBond: e.paymentBond, kind: coverLetterKindFor(property), contact: fields.contactPerson, phone: retPhone, trade: job?.service_type?.name }) : null,
-      ownerUnconfirmed: property.owner.source === 'property_record' && ownerFromRollUnconfirmed(address),
-      recipients: (
-        [
-          { key: 'owner', label: 'Owner of record', name: ownerName, address: property.owner.mailingAddress, email: ownerEmail, method: 'certified_mail', tracking: '' },
-          { key: 'original_contractor', label: 'Original contractor', name: gc?.name ?? fields.originalContractorName, address: gc?.address ?? '', email: gcEmail, method: 'certified_mail', tracking: '', courtesy: gcEmail.trim() !== '' },
-        ] satisfies RunRecipient[]
-      ).map((r) => runRecipientWithPiece(r, data.mailPiecesByItem?.[item.id])),
+      coverLetter: retainageLetter({ fields, property, job, gc, e, phone: retPhone, cover: item.cover_note }),
+      ownerUnconfirmed: Boolean(ownerHold),
+      ownerHold,
+      recipients: lienDestinations(property.owner, gc, draft, fields.originalContractorName).map((r) => runRecipientWithPiece(r, data.mailPiecesByItem?.[item.id])),
     })
   }
   return out
-}
-
-/** The form's Claim amount as a number ("17585.00" or "$17,585.00"); 0 when it is not one. */
-function moneyNumber(s: string): number {
-  const n = Number(String(s ?? '').replace(/[$,\s]/g, ''))
-  return Number.isFinite(n) ? n : 0
 }
 
 /** "Notice of claim for unpaid labor or materials (Tex. Prop. Code § 53.056)" / the retainage form's name — the cover page's "Enclosed:" line and the run's words. */
@@ -379,19 +370,53 @@ export function runNoticeWhatWords(n: Pick<RunNotice, 'kind' | 'months'>): strin
   return n.kind === 'retainage_53_057' ? 'retainage' : describeNoticeMonths(n.months)
 }
 
-export const RUN_OWNER_UNCONFIRMED_PROBLEM = 'Owner of record: from the roll, unconfirmed — press Confirm on the desk first'
+export const RUN_OWNER_UNCONFIRMED_PROBLEM = OWNER_REVIEW_HOLD
 
 /** A recipient sent by email needs an address; everything else can go without a tracking number (typed later). An owner nobody confirmed (v2.3450) blocks the record. */
 /** The run's word for a notice the leader has not signed (v2.5086): the envelope is held, and the run does not record it. */
 export const RUN_UNSIGNED_PROBLEM = 'Unsigned: the leader signs it from his phone, types his code or draws it here with Leader here, sign ▸, or signed the paper with a pen — record that with He signed the paper ▸.'
 
+export function duplicateRecipientTracking(recipients: readonly Pick<RunRecipient, 'tracking' | 'method' | 'key'>[]): boolean {
+  // The checklist also checks hand-delivery references (verified closeout, #11401).
+  const seen = new Map<string, string>()
+  for (const r of recipients) {
+    const number = trackingKey(r.tracking)
+    if (!number || r.method === 'email') continue
+    if (seen.has(number) && seen.get(number) !== r.key) return true
+    seen.set(number, r.key)
+  }
+  return false
+}
+
+export function envelopeDestination(r: Pick<RunRecipient, 'name' | 'address'>) {
+  return [r.name, r.address].map(x => x.trim().replace(/\s+/g, ' ').toLowerCase()).join(' · ')
+}
+
+/** Flag every affected row before a batch starts, including two owners at different addresses. */
+export function conflictingRunItems(notices: readonly Pick<RunNotice, 'itemId' | 'recipients'>[]) {
+  const seen = new Map<string, string>()
+  const conflicts = new Set<string>()
+  for (const n of notices) for (const r of n.recipients) {
+    const number = trackingKey(r.tracking)
+    if (!number || !trackedMethod(r.method)) continue
+    const envelope = JSON.stringify([r.key, r.method, envelopeDestination(r), r.pieceId])
+    if (seen.has(number) && seen.get(number) !== envelope) conflicts.add(number)
+    seen.set(number, envelope)
+  }
+  const held = new Set<string>()
+  for (const n of notices) if (n.recipients.some(r => trackedMethod(r.method) && conflicts.has(trackingKey(r.tracking)))) held.add(n.itemId)
+  return held
+}
+
 export function runNoticeProblems(n: RunNotice): string[] {
   const out: string[] = []
+  if (n.dispatchBlock) out.push(n.dispatchBlock)
+  if (duplicateRecipientTracking(n.recipients)) out.push(TRACKING_CONFLICT)
   // v2.7517: the stored paper and the bills have parted, so the signed pages would state a claim the rest of the packet
   // contradicts. First, since it is the one hold that is about what the paper says. A notice already printed is not held
   // for it: the paper is out of the printer as it was, and the row keeps the door that takes it back.
   if (n.parted && !n.printedAt) out.push(lienNoticePartedHold(n.parted))
-  if (n.ownerUnconfirmed) out.push(RUN_OWNER_UNCONFIRMED_PROBLEM)
+  if (n.ownerUnconfirmed) out.push(n.ownerHold ?? RUN_OWNER_UNCONFIRMED_PROBLEM)
   // v2.5086: a builder said the leader has not signed it; a notice the builder said nothing about (undefined) is not held for it.
   // v2.5533: nor is one already printed — the paper went out as it was; the run records it as it went, and the row keeps the doors to record a pen signature first.
   if (n.signature === null && !n.printedAt) out.push(RUN_UNSIGNED_PROBLEM)

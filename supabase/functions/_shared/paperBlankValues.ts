@@ -15,9 +15,12 @@
  * A party's paper and a trade company's are filed under a stored name (`party:…`, `gc-company:…`), which is never
  * printed: with nobody named, the blank has no value.
  *
+ * The company's legal name and who an outside secrecy paper goes to are the company's own, two rows of `app_settings`
+ * the owner or a dev sets on Settings → Company (`COMPANY_BLANK_SETTINGS`). A row that is missing or empty is no value.
+ *
  * A blank with no value makes the paper *not ready*: the page shows nothing to sign and the signing stores nothing.
- * So nobody signs words that show braces. Two blanks have no source yet and so hold any paper that carries them: the
- * company's legal name, and the day the base agreement was signed (card #457's step 3).
+ * So nobody signs words that show braces. One blank has no source yet and so holds any paper that carries it: the day
+ * the base agreement was signed (card #457's step 3).
  */
 import { filedSignerName } from './paperSigner.ts'
 import { blanksIn, fillPlainBlanks, type PlainBlank } from './plainPaperBlanks.ts'
@@ -71,6 +74,28 @@ async function siteFor(admin: BlankAdmin, doc: Record<string, unknown>): Promise
   return null
 }
 
+/**
+ * The row of `app_settings` each of the company's blanks reads, by the blank's key. The app's own file names the same
+ * two keys (`src/lib/contracts/companyPaperValues.ts`), and a test holds the two lists together.
+ */
+export const COMPANY_BLANK_SETTINGS: Readonly<Record<string, string>> = {
+  company_name: 'secrecy_company_legal_name_v1',
+  outside_paper_goes_to: 'secrecy_outside_paper_goes_to_v1',
+}
+
+/** The company's values, by the blank's key. One read for both. A value not set is left out. */
+async function companyValues(admin: BlankAdmin): Promise<Record<string, string>> {
+  const { data, error } = await (admin.from('app_settings').select('key, value_text').in('key', Object.values(COMPANY_BLANK_SETTINGS)) as Result)
+  if (error) throw error
+  const out: Record<string, string> = {}
+  for (const row of Array.isArray(data) ? data : []) {
+    const blank = Object.keys(COMPANY_BLANK_SETTINGS).find((k) => COMPANY_BLANK_SETTINGS[k] === bag(row).key)
+    const value = word(bag(row).value_text)
+    if (blank && value) out[blank] = value
+  }
+  return out
+}
+
 /** The values a copy's blanks read now, for the blanks its words hold. Only the sources those blanks need are read. */
 export async function blankValuesNow(admin: BlankAdmin, doc: Record<string, unknown>, held: ReadonlyArray<PlainBlank>): Promise<Record<string, string>> {
   const out: Record<string, string> = {}
@@ -85,6 +110,10 @@ export async function blankValuesNow(admin: BlankAdmin, doc: Record<string, unkn
     set('code_name', word(site?.code_name))
     set('site_contact_name', word(site?.contact_name))
     set('site_contact_phone', word(site?.contact_phone))
+  }
+  if (held.some((b) => b.key in COMPANY_BLANK_SETTINGS)) {
+    const company = await companyValues(admin)
+    for (const key of Object.keys(COMPANY_BLANK_SETTINGS)) set(key, company[key] ?? '')
   }
   return out
 }

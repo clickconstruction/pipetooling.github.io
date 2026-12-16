@@ -23,6 +23,30 @@ export const ACCOUNT_MAN_RELATIONSHIP_SHORT: Record<AccountManRelationship, stri
   only: 'only',
 }
 
+/**
+ * Whether the Account Man just left the team (finding 1042): on it before this change and off it now. The Edit Job form
+ * mirrors the database's team-removal trigger with this. It used to clear any Account Man who was not on the team it
+ * held, so a job opened with one who was never on the team (the dev seat's job update can set that) lost the pick
+ * with no press, and the form's own save carried it blank.
+ */
+export function accountManLeftTeam(accountManId: string | null | undefined, teamBefore: ReadonlyArray<string>, teamNow: ReadonlyArray<string>): boolean {
+  return Boolean(accountManId) && teamBefore.includes(accountManId as string) && !teamNow.includes(accountManId as string)
+}
+
+/**
+ * The people the Who select offers: the team by name, and the job's Account Man when they are not on it, marked, so
+ * the select shows who the job holds and not *none* (finding 1042).
+ */
+export function accountManChoices(users: ReadonlyArray<{ id: string; name: string }>, teamMemberIds: ReadonlyArray<string>, accountManId: string | null | undefined): Array<{ id: string; label: string; offTeam: boolean }> {
+  const team = users
+    .filter((u) => teamMemberIds.includes(u.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((u) => ({ id: u.id, label: u.name, offTeam: false }))
+  if (!accountManId || teamMemberIds.includes(accountManId)) return team
+  const name = users.find((u) => u.id === accountManId)?.name?.trim()
+  return [...team, { id: accountManId, label: name ? `${name} · not on the team` : 'Not on the team', offTeam: true }]
+}
+
 export function parseAccountManRelationship(value: string | null | undefined): AccountManRelationship | null {
   return (ACCOUNT_MAN_RELATIONSHIPS as readonly string[]).includes(value ?? '')
     ? (value as AccountManRelationship)

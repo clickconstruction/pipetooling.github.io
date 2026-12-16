@@ -1,6 +1,8 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { notifySignedAgreement } from '../_shared/signedAgreementNotify.ts'
+import { notifyChangeOrderSigned } from '../_shared/jobChangeNotify.ts'
+import { webPushSender } from '../_shared/webPushSend.ts'
 import { clientIpFromRequest, insertEstimateCustomerEvent } from '../_shared/logEstimateCustomerEvent.ts'
 import { writeEstimateThreadLine } from '../_shared/estimateThreadLine.ts'
 import { canDeclineEstimate, normalizeEstimateDeclineReason } from '../_shared/estimateDecline.ts'
@@ -457,6 +459,14 @@ serve(async (req) => {
       })
     } catch (notifyErr) {
       console.error('accept-estimate: notify staff failed (non-fatal)', notifyErr)
+    }
+
+    // Punch list #494: a signed change order tells the people on its job, each through their Push me hours. Any other
+    // paper tells nobody here. Best effort: the signature above is the act, and the sender never throws.
+    try {
+      await notifyChangeOrderSigned(admin, row.id, webPushSender(admin, 'accept-estimate'))
+    } catch (changeErr) {
+      console.error('accept-estimate: telling the job’s people failed (non-fatal)', changeErr)
     }
 
     return new Response(JSON.stringify({ ok: true }), {

@@ -1,21 +1,27 @@
 ---
 name: "Clock out: the bids of the day"
 number: 445
-group: gated
-status: asked 2026-11-25 · the traces read in the code and counted on prod the same day · mock-up drawn with three ways and a pick · the owner's three looks the same day: one line shape for every row, the colour strip on the pick, and a tick in place of the words Take off · the owner's go the same day (I like it, build it) · the ground is live as v2.8605, the beat as v2.8609 and the Clock out list as v2.8610 (2026-11-26) · walked live 2026-11-26 as the dev on two ZZ Test bids, every step a pass · the walk met three things: the note box opens on the clock-in's plan, as built since v2.6092; the strip starts at the beat's five-minute bucket; and a locked bid's refused price stays typed in its field · the person the same day on the note box: keep it, and add one line saying where the words came from, built as v2.8641 and merged the same day, with no line over a Job Mode note · the last two are mended in v2.8637 and v2.8636, merged the same day · the toasts say their role to a screen reader since v2.8638, merged the same day · the locked price and the toast's *alert* were seen live the same day, reads only; the note box's line was seen live later that day, a pass; the strip's start could not be read that day, since the account already held a bid beat from before the clock in · left: a look at those, then the Bid Board, the My Time card and CountTooling on the owner's word
+group: ready
+status: asked 2026-11-25 · the traces read in the code and counted on prod the same day · mock-up drawn with three ways and a pick · the owner's three looks the same day: one line shape for every row, the colour strip on the pick, and a tick in place of the words Take off · the owner's go the same day (I like it, build it) · the ground is live as v2.8605, the beat as v2.8609 and the Clock out list as v2.8610 (2026-11-26) · walked live 2026-11-26 as the dev on two ZZ Test bids, every step a pass · the walk met three things: the note box opens on the clock-in's plan, as built since v2.6092; the strip starts at the beat's five-minute bucket; and a locked bid's refused price stays typed in its field · the person the same day on the note box: keep it, and add one line saying where the words came from, built as v2.8641 and merged the same day, with no line over a Job Mode note · the last two are mended in v2.8637 and v2.8636, merged the same day · the toasts say their role to a screen reader since v2.8638, merged the same day · the locked price and the toast's *alert* were seen live the same day, reads only; the note box's line was seen live later that day, a pass; the strip's start could not be read that day, since the account already held a bid beat from before the clock in · left: a look at those, then the Bid Board, the My Time card and CountTooling on the owner's word · 2026-12-07, by the walker of run 26: the strip's start seen again, a pass · three faults found on the way and mended the same day: a bid taken off the list came back (finding 1018, v2.9476, its look a pass), a bid the person cannot read counted as worked on (finding 1019, v2.9477, its look a pass on the beat), and a list with every bid taken off could not be kept (finding 1023, v2.9479, its look owed) · 2026-12-13 owner review — Pilot time tracking on one linked CountTooling bid
 summary: >
   An estimator works one bid at a time, and the app already records most of that work without being asked.
   This card reads those records into a list at clock out: the bids the person worked on today, with nothing
   to type. The person takes one off or adds one the app missed in one press. Step 1 needs no new table. The
   later steps add one small beat so the list also holds bids a person read and did not change.
-next: The Bid Board, the My Time card and CountTooling, each on the owner's word. The strip's start (v2.8637) was seen live on 2026-11-27 in the walking thread's sitting 33: *Your day* began at the clock in's own minute, and the walk's clock session and goals record were taken back.
+next: Pilot one linked bid with #475. Check short overlaps at the source before using bid costs. Recheck finding 1044.
 size: L as a train of six (S · M · M · S · S · M); steps 1 to 3 are live; left: the Bid Board, the My Time card and CountTooling (S · S · M)
-blocker: The owner's word on each of the three builds left.
+blocker: The pilot needs the CountTooling side of the link.
 ver: v2.8605 · 8609 · 8610 · 8636 · 8637 · 8638 · 8641 · 8651
-opinion: build — the owner said build it, and the first three pieces are live; the last three wait on the owner's word
+opinion: build — Check overlapping time across the two apps before using it in reports. Leave the separate cost and salary decisions on #475.
 ---
 
 # Clock out: the bids of the day (#445)
+
+**Owner review · 2026-12-13.** Pilot time tracking on one linked CountTooling bid. Check overlapping time across the two apps before using it in reports. Leave the separate cost and salary decisions on #475.
+
+**Verification · 2026-12-13.** One fictional bid, two apps. The existing day reader counted 40 minutes for 20 minutes of pricing and 30 of takeoff with 10 minutes shared. In one five-minute bucket, two minutes per app with a minute shared read as four minutes for three elapsed. The input is identical to four consecutive minutes. Keep the pilot out of costs until the sender can distinguish the two cases. No live activity was written.
+
+The 2026-12-08 checks of fixes 1023 and 1034 passed, with Pricing untried. Finding 1044 (v2.9537) still needs a walkthrough.
 
 The repo is public. Every bid, job number, time and count in `mockup.html` is made up. The counts in this
 card are real counts with no name beside them. The two people measured are called **E1** and **A1**.
@@ -367,7 +373,7 @@ and the sheet's section.
 | 2 | The beat names the bid and counts only an active person, with its table, its read rule and an index on the ledger by person | M | A migration and its push |
 | 3 | The pick in the sheet: the strip, the two shelves, the tick that takes a bid off or adds it, the chips, the kept list saved at the press | M | A migration and its push |
 | 4 | The Bid Board sets the bid in front | S | Nothing |
-| 5 | The list on the My Time card, and where the office reads it beside the hours | S | Nothing |
+| 5 | The list on the My Time card, and where the office reads it beside the hours. Drawn and planned as punch list #469 (`to-dos/bids-on-my-time`), on the owner's ask of 2026-12-01, which also takes the list out of the session's note | S | Nothing |
 | 6 | CountTooling sends the beat | M | A change in the other app, and a function deploy if it comes through a function |
 
 Each step ships its help guide, release note and docs the usual way. Step 1 stands alone and answers the
@@ -421,6 +427,8 @@ with no clock out, and CountTooling's beat.
   a trace can vouch for should rise, most of all for the days that held no change.
 
 ## Where it stands
+
+- **Finding 1034, mended in v2.9520** (2026-12-08 UTC, run 28's night). A press on Takeoffs or Labor dropped the bid from the address while the bid stayed open, so the beat stopped and the time on those tabs counted for nothing. The Bids page now reports the bid open on Counts, Takeoffs, Labor or Pricing. Its look is owed.
 
 Read and measured on 2026-11-25, and the mock-up drawn and changed three times on the owner's looks the
 same day. The owner said to build it. Steps 1 to 3 are live: the ground as v2.8605 (PR #9878, its migration

@@ -76,6 +76,19 @@ describe('ContractFormFill · the signer’s own details', () => {
     expect(container.querySelector('[data-filled-ahead]')).toBeNull()
   })
 
+  it('at a desk, Check your answers says which lines came filled in, until one is changed (finding 996)', async () => {
+    media.narrow = false
+    const { container } = render(<Page />)
+    await screen.findByText('Check your answers')
+    // No card is drawn at a desk for a plain line: the list is where the signer is told.
+    expect(container.querySelector('[data-filled-ahead]')).toBeNull()
+    const said = () => Array.from(container.querySelectorAll('[data-review-filled-ahead]')).map((el) => el.closest('[data-review-row]')?.getAttribute('data-review-row'))
+    expect(said()).toEqual(['legal_name', 'phone'])
+    expect(container.querySelector('[data-review-row="legal_name"] [data-review-filled-ahead]')?.textContent).toBe('We filled this in. Change it if it is wrong.')
+    fireEvent.change(container.querySelector<HTMLInputElement>('[data-fill-key="legal_name"]')!, { target: { value: 'Harbor Line Supply Company, LLC' } })
+    expect(said()).toEqual(['phone'])
+  })
+
   it('on a phone, the address is one step of six lines kept as one line', async () => {
     const { container } = render(<Page />)
     await screen.findByText('1 of 4 · required')

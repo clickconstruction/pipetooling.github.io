@@ -1,4 +1,5 @@
 import { EMPTY_SCHEDULE, scheduleDraftOf, type BidScheduleDraft } from './bidSchedule'
+import { robotWayColumnOf, type RobotWayColumn } from './robotWay'
 import { useCallback, useMemo, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -57,6 +58,8 @@ export type BidEditFormValues = {
   gcCustomerSearch: string
   /** "Don't let robots shadow this bid" (v2.3142, bids.robot_opt_out). */
   robotOptOut: boolean
+  /** The way a robot bids on it (punch list #468, bids.robot_way); '' on a new bid nobody has pressed, which starts on what is offered. */
+  robotWay: RobotWayColumn | ''
 }
 
 export type BidEditFormSetters = {
@@ -97,6 +100,7 @@ export type BidEditFormSetters = {
   setGcCustomerId: Dispatch<SetStateAction<string>>
   setGcCustomerSearch: Dispatch<SetStateAction<string>>
   setRobotOptOut: Dispatch<SetStateAction<boolean>>
+  setRobotWay: Dispatch<SetStateAction<RobotWayColumn | ''>>
 }
 
 export type BidEditFormResetOptions = {
@@ -185,6 +189,7 @@ export function bidRowToFormValues(bid: BidWithBuilder, opts: BidEditFormLoadOpt
     lastContact: toDatetimeLocal(bid.last_contact),
     notes: bid.notes ?? '',
     robotOptOut: (bid as { robot_opt_out?: boolean | null }).robot_opt_out === true,
+    robotWay: robotWayColumnOf(bid as { robot_way?: string | null }),
   }
 }
 
@@ -233,6 +238,7 @@ export function useBidEditForm(): BidEditForm {
   const [gcCustomerId, setGcCustomerId] = useState('')
   const [gcCustomerSearch, setGcCustomerSearch] = useState('')
   const [robotOptOut, setRobotOptOut] = useState(false)
+  const [robotWay, setRobotWay] = useState<RobotWayColumn | ''>('')
   const [initialValues, setInitialValues] = useState<BidEditFormValues | null>(null)
 
   const reset = useCallback((opts: BidEditFormResetOptions) => {
@@ -272,6 +278,7 @@ export function useBidEditForm(): BidEditForm {
     setLastContact('')
     setNotes('')
     setRobotOptOut(false)
+    setRobotWay('')
     setFormServiceTypeId(opts.serviceTypeId)
     setProjectContactExpanded(true)
   }, [])
@@ -313,6 +320,7 @@ export function useBidEditForm(): BidEditForm {
     setLastContact(v.lastContact)
     setNotes(v.notes)
     setRobotOptOut(v.robotOptOut)
+    setRobotWay(v.robotWay)
     setFormServiceTypeId(v.formServiceTypeId)
     setProjectContactExpanded(v.projectContactExpanded)
     setInitialValues(v)
@@ -368,6 +376,7 @@ export function useBidEditForm(): BidEditForm {
     gcCustomerId,
     gcCustomerSearch,
     robotOptOut,
+    robotWay,
   }
 
   const setters: BidEditFormSetters = {
@@ -408,6 +417,7 @@ export function useBidEditForm(): BidEditForm {
     setGcCustomerId,
     setGcCustomerSearch,
     setRobotOptOut,
+    setRobotWay,
   }
 
   return { values, setters, reset, loadFromBid, initialValues, markSaved, missingFields, canSubmit }

@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   BID_DAY_COLORS,
+  BID_DAY_SAID_CHOICES,
+  BID_DAY_SAID_START,
+  bidDayEmptyWords,
   bidDayEntries,
   bidDayMarksFromKept,
-  bidDayNote,
+  bidDaySaidFromKept,
+  bidDaySaidLabel,
+  bidDayHasListToKeep,
+  bidDayKeepLabel,
+  bidDayKeptCount,
+  bidDayKeptWords,
   bidDayPressLabel,
   bidDayRowLine,
   bidDaySize,
@@ -12,6 +20,7 @@ import {
   buildBidDayList,
   readBidDay,
   type BidDayPayload,
+  worksOnBids,
 } from './bidDay'
 
 // A made-up day, 2026-11-25 in the company's zone: clocked in at 7:00 (13:00 UTC), read at 15:00 (21:00 UTC).
@@ -62,6 +71,8 @@ describe('tab words', () => {
     expect(bidDayTabLabel('cover-letter')).toBe('Cover Letter')
     expect(bidDayTabLabel('submission-followup')).toBe('Followup')
     expect(bidDayTabLabel('permit_news')).toBe('Permit News')
+    // Time in the takeoff tool comes in under a tab of its own (punch list #475).
+    expect(bidDayTabLabel('counttooling')).toBe('CountTooling')
   })
   it('joins the first two', () => {
     expect(bidDayTabsLabel(['takeoffs', 'pricing', 'counts'])).toBe('Takeoffs and Pricing')
@@ -272,16 +283,142 @@ describe('what the press keeps', () => {
   )
   const list = buildBidDayList(read, new Map([[B431, 'off']]), [B420], names)
 
-  it('writes the note one line a kept bid, the job beside its bid, then what the person typed', () => {
-    expect(bidDayNote(list, '  Site walk  ')).toBe('B398 · ZZ Test b398 (J1007): 5 minutes, Pricing\nB420 · ZZ Test b420\nSite walk')
-    expect(bidDayNote(buildBidDayList(null, none, [], names), '')).toBe('')
+  it('keeps every row of the upper shelf, kept or off, and leaves an opened bid alone', () => {
+    const upper = [
+      { bid_id: B398, state: 'kept', source: 'app', seen_seconds: 300, tabs: ['pricing'], changes: 2, seen: [[Date.parse(at('17:00')) / 1000, 300]], said_seconds: null },
+      { bid_id: B420, state: 'kept', source: 'person', seen_seconds: null, tabs: [], changes: 0, seen: [], said_seconds: 900 },
+    ]
+    // B431 was only opened and nobody said anything of it: no row.
+    expect(bidDayEntries(buildBidDayList(read, new Map(), [B420], names))).toEqual(upper)
+    // The same bid taken off by the person: its off is kept after the upper shelf (finding 1018).
+    expect(bidDayEntries(list)).toEqual([...upper, { bid_id: B431, state: 'off', source: 'app', seen_seconds: 300, tabs: ['counts'], changes: 0, seen: [[Date.parse(at('18:00')) / 1000, 300]], said_seconds: null }])
   })
 
-  it('keeps every row of the upper shelf, kept or off, and leaves an opened bid alone', () => {
-    expect(bidDayEntries(list)).toEqual([
-      { bid_id: B398, state: 'kept', source: 'app', seen_seconds: 300, tabs: ['pricing'], changes: 2 },
-      { bid_id: B420, state: 'kept', source: 'person', seen_seconds: null, tabs: [], changes: 0 },
+  it('keeps the off of an opened bid that was kept earlier in the day, so it does not come back (finding 1018)', () => {
+    // The day already holds B431 as kept, from an earlier Keep my list.
+    const stored = bidDayMarksFromKept([{ bid_id: B431, state: 'kept', source: 'app', said_seconds: null }] as never)
+    const before = buildBidDayList(read, stored, [], names)
+    expect(before.worked.map((r) => [r.bidId, r.kept])).toEqual([[B398, true], [B431, true]])
+    // Take off: it reads with the opened bids again, marked as taken off.
+    const after = buildBidDayList(read, new Map(stored).set(B431, 'off'), [], names)
+    expect(after.worked.map((r) => r.bidId)).toEqual([B398])
+    expect(after.opened.map((r) => [r.bidId, r.kept, r.takenOff])).toEqual([[B431, false, true]])
+    // The press sends its off, which replaces the kept row.
+    expect(bidDayEntries(after).map((e) => [e.bid_id, e.state])).toEqual([[B398, 'kept'], [B431, 'off']])
+    // Read again with the off stored: still among the opened, and Add puts it back on the list.
+    const again = buildBidDayList(read, new Map([[B431, 'off']]), [], names)
+    expect(again.opened.map((r) => r.bidId)).toEqual([B431])
+    expect(bidDayEntries(buildBidDayList(read, new Map([[B431, 'kept']]), [], names)).map((e) => [e.bid_id, e.state])).toEqual([[B398, 'kept'], [B431, 'kept']])
+    // A caller that hands the upper shelf alone gets what it always got.
+    expect(bidDayEntries({ worked: after.worked }).map((e) => e.bid_id)).toEqual([B398])
+  })
+
+  it('keeps about how long the person said a bid they added took, and no said time on a bid the app saw (punch list #475)', () => {
+    const said = new Map([[B420, 3600], [B398, 1800]])
+    const kept = bidDayEntries(buildBidDayList(read, new Map(), [B420], names, said))
+    expect(kept.map((k) => [k.bid_id, k.source, k.said_seconds])).toEqual([
+      [B398, 'app', null],
+      [B420, 'person', 3600],
     ])
+  })
+
+  it('keeps where in the day each bid was seen: each five minutes with its seconds, oldest first', () => {
+    const day = readBidDay(
+      payload({
+        // Three changes in a row with no beat: the two ends are half of five minutes, the middle all of it.
+        changes: [
+          { bid_id: B412, at: at('15:10'), own: 1, app: 0, tables: ['bids_count_rows'] },
+          { bid_id: B412, at: at('15:00'), own: 1, app: 0, tables: ['bids_count_rows'] },
+          { bid_id: B412, at: at('15:05'), own: 2, app: 0, tables: ['bids_count_rows'] },
+        ],
+        beats: [
+          { bid_id: B398, tab: 'pricing', at: at('14:00'), seconds: 45 },
+          { bid_id: B398, tab: 'pricing', at: at('16:30'), seconds: 200 },
+          { bid_id: B398, tab: 'labor', at: at('16:30'), seconds: 200 },
+        ],
+      }),
+    )
+    const sec = (hhmm: string) => Date.parse(at(hhmm)) / 1000
+    expect(day?.bids.find((b) => b.bidId === B412)?.pieces).toEqual([
+      [Date.parse(at('15:00')), 150],
+      [Date.parse(at('15:05')), 300],
+      [Date.parse(at('15:10')), 150],
+    ])
+    // B398 was only opened, so the person ticks it onto the list. Its second stretch is capped at five minutes.
+    const kept = bidDayEntries(buildBidDayList(day, new Map([[B398, 'kept']]), [], names))
+    expect(kept.find((e) => e.bid_id === B398)?.seen).toEqual([
+      [sec('14:00'), 45],
+      [sec('16:30'), 300],
+    ])
+    expect(kept.find((e) => e.bid_id === B412)?.seen.map(([, seconds]) => seconds)).toEqual([150, 300, 150])
+    // What a row keeps adds up to the size it shows.
+    for (const e of kept) expect(e.seen.reduce((sum, [, seconds]) => sum + seconds, 0)).toBe(e.seen_seconds)
+  })
+})
+
+describe('About how long? (punch list #475)', () => {
+  it('offers four lengths and starts a new row on the first', () => {
+    expect(BID_DAY_SAID_CHOICES.map(bidDaySaidLabel)).toEqual(['15 min', '30 min', '1 hour', '2 hours'])
+    expect(BID_DAY_SAID_START).toBe(BID_DAY_SAID_CHOICES[0])
+  })
+
+  it('reads a length that is none of the four in minutes or hours', () => {
+    expect(bidDaySaidLabel(2700)).toBe('45 min')
+    expect(bidDaySaidLabel(5400)).toBe('1.5 hours')
+    expect(bidDaySaidLabel(20)).toBe('1 min')
+  })
+
+  it('reads back what an earlier clock out of the day said, for a bid added by hand alone', () => {
+    const said = bidDaySaidFromKept([
+      { bid_id: B420, state: 'kept', source: 'person', said_seconds: 1800 },
+      { bid_id: B398, state: 'kept', source: 'app', said_seconds: 600 },
+      { bid_id: B431, state: 'kept', source: 'person', said_seconds: null },
+      { bid_id: B412, state: 'kept', source: 'person' },
+    ])
+    expect([...said]).toEqual([[B420, 1800]])
+    expect(bidDaySaidFromKept(null).size).toBe(0)
+  })
+
+  it('draws a bid added by hand on what was said, on 15 minutes with nothing said, and a bid the app saw on none', () => {
+    const read = readBidDay(payload({ beats: [{ bid_id: B398, tab: 'pricing', at: at('17:00'), seconds: 300 }], changes: [{ bid_id: B398, at: at('17:00'), own: 1, app: 0, tables: ['bid_pricing_assignments'] }] }))
+    const list = buildBidDayList(read, new Map([[B431, 'kept']]), [B420], names, new Map([[B431, 7200]]))
+    expect(list.worked.map((r) => [r.bidId, r.said])).toEqual([
+      [B398, null],
+      [B431, 7200],
+      [B420, 900],
+    ])
+  })
+})
+
+describe('a list with every bid taken off can still be kept (finding 1023)', () => {
+  const row = (bidId: string, kept: boolean, takenOff?: true) => ({ bidId, kept, ...(takenOff ? { takenOff } : {}) }) as never
+  it('has a list to keep with a bid on the list, or with an opened bid the person took off', () => {
+    expect(bidDayHasListToKeep({ worked: [row('a', true)], opened: [] })).toBe(true)
+    expect(bidDayHasListToKeep({ worked: [row('a', false)], opened: [] })).toBe(true)
+    expect(bidDayHasListToKeep({ worked: [], opened: [row('a', false, true)] })).toBe(true)
+    // An opened bid nobody said anything of is not a list, and neither is an empty day.
+    expect(bidDayHasListToKeep({ worked: [], opened: [row('a', false)] })).toBe(false)
+    expect(bidDayHasListToKeep({ worked: [], opened: [] })).toBe(false)
+  })
+
+  it('says what the press keeps, an empty list included', () => {
+    expect(bidDayKeepLabel('Keep my list', { worked: [row('a', true), row('b', true)], opened: [], keptCount: 2 })).toBe('Keep my list · 2 bids')
+    expect(bidDayKeepLabel('Keep my list', { worked: [], opened: [row('a', false, true)], keptCount: 0 })).toBe('Keep my list · no bids')
+    expect(bidDayKeepLabel('Keep my list', { worked: [row('a', false)], opened: [], keptCount: 0 })).toBe('Keep my list · no bids')
+    // Nothing to keep: the verb alone, on a press that is dead.
+    expect(bidDayKeepLabel('Keep my list', { worked: [], opened: [row('a', false)], keptCount: 0 })).toBe('Keep my list')
+  })
+
+  it('the toast says the count, or that no bid is on the list', () => {
+    expect(bidDayKeptWords(2)).toBe('Your list for today is kept: 2 bids.')
+    expect(bidDayKeptWords(1)).toBe('Your list for today is kept: 1 bid.')
+    expect(bidDayKeptWords(0)).toBe('Your list for today is kept: no bid is on it.')
+    // Finding 1027: a take-off is a row the save writes, and it is not a bid kept.
+    const sent = [{ state: 'kept' as const }, { state: 'off' as const }, { state: 'off' as const }]
+    expect(bidDayKeptCount(sent)).toBe(1)
+    expect(bidDayKeptCount(sent.slice(1))).toBe(0)
+    expect(bidDayKeptWords(bidDayKeptCount(sent.slice(1)))).toBe('Your list for today is kept: no bid is on it.')
+    expect(bidDayKeptCount([])).toBe(0)
   })
 })
 
@@ -290,5 +427,28 @@ describe('bidDayPressLabel', () => {
     expect(bidDayPressLabel('Complete clock out', 4)).toBe('Complete clock out · 4 bids')
     expect(bidDayPressLabel('Complete clock out', 1)).toBe('Complete clock out · 1 bid')
     expect(bidDayPressLabel('Complete clock out', 0)).toBe('Complete clock out')
+  })
+})
+
+describe('worksOnBids', () => {
+  it('offers the day on My time to the roles that work on bids', () => {
+    expect(worksOnBids('estimator')).toBe(true)
+    expect(worksOnBids('assistant')).toBe(true)
+    expect(worksOnBids('helper')).toBe(false)
+    expect(worksOnBids(null)).toBe(false)
+  })
+})
+
+describe('bidDayEmptyWords', () => {
+  it('names a note only where there is one to type', () => {
+    expect(bidDayEmptyWords({ opened: 2, board: 0, noteBelow: true })).toBe('Tick a bid below to add it, or say what you did.')
+    expect(bidDayEmptyWords({ opened: 2, board: 0, noteBelow: false })).toBe('Tick a bid below to add it.')
+    expect(bidDayEmptyWords({ opened: 0, board: 3, noteBelow: true })).toBe('Add the bids you worked on, or say what you did below.')
+    expect(bidDayEmptyWords({ opened: 0, board: 3, noteBelow: false })).toBe('Add the bids you worked on from your board below.')
+  })
+
+  it('away from the clock out, offers no press that is not there: no opened bid and no board', () => {
+    expect(bidDayEmptyWords({ opened: 0, board: 0, noteBelow: false })).toBe('A bid you change on the Bids page today shows here.')
+    expect(bidDayEmptyWords({ opened: 0, board: 0, noteBelow: true })).toBe('Add the bids you worked on, or say what you did below.')
   })
 })

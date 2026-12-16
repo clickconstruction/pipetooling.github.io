@@ -44,6 +44,32 @@ function readBy(raw: unknown): ReleaseBy | null {
   return at ? { by: text(r.by), name: text(r.name), at } : null
 }
 
+/** The paper's own facts on a release row: the nine its print draws. */
+export const RELEASE_PAPER_KEYS = ['county', 'claimantCompany', 'claimantPersonName', 'recordingNumber', 'filedDate', 'legalDescription', 'propertyAddress', 'ownerName', 'paymentDate'] as const
+export type ReleasePaperKey = (typeof RELEASE_PAPER_KEYS)[number]
+
+/** Where a row keeps its paper as it stood at its last print (finding 812, v2.9238). */
+export const RELEASE_PRINTED_PAPER_KEY = 'printedPaper'
+
+const paperOf = (f: Record<string, unknown>): Record<ReleasePaperKey, string> => Object.fromEntries(RELEASE_PAPER_KEYS.map((k) => [k, text(f[k])])) as Record<ReleasePaperKey, string>
+
+/** The paper as it stood at its last print, or null when the row keeps none: no print, or a print marked before v2.9238. */
+export function releasePrintedPaper(fields: unknown): Record<ReleasePaperKey, string> | null {
+  const kept = asObject(fields)[RELEASE_PRINTED_PAPER_KEY]
+  return kept && typeof kept === 'object' && !Array.isArray(kept) ? paperOf(kept as Record<string, unknown>) : null
+}
+
+/**
+ * The paper's facts that changed since its last print, in the paper's order. Empty when it was not printed, when the
+ * row keeps no copy of the print, or when nothing changed. A paper signed before a notary must be the one on the row.
+ */
+export function releasePaperChangedSincePrint(fields: unknown): ReleasePaperKey[] {
+  const printed = releasePrintedPaper(fields)
+  if (!printed) return []
+  const now = paperOf(asObject(fields))
+  return RELEASE_PAPER_KEYS.filter((k) => now[k] !== printed[k])
+}
+
 /** The three facts off a release row's `fields`. A broken one reads as not there. */
 export function releaseFacts(fields: unknown): ReleaseFacts {
   const f = asObject(fields)
@@ -79,8 +105,14 @@ export type ReleaseFactsChange = {
 export function releaseFactsPatch(fields: unknown, change: ReleaseFactsChange): Record<string, unknown> {
   const out = asObject(fields)
   if (change.printed !== undefined) {
-    if (change.printed) out[RELEASE_FACT_KEYS.printed] = { by: change.printed.by, name: change.printed.name, at: change.printed.at }
-    else delete out[RELEASE_FACT_KEYS.printed]
+    // The print keeps the paper as it stood (v2.9238), for every screen that marks one: the tab, Payoffs and the run.
+    if (change.printed) {
+      out[RELEASE_FACT_KEYS.printed] = { by: change.printed.by, name: change.printed.name, at: change.printed.at }
+      out[RELEASE_PRINTED_PAPER_KEY] = paperOf(out)
+    } else {
+      delete out[RELEASE_FACT_KEYS.printed]
+      delete out[RELEASE_PRINTED_PAPER_KEY]
+    }
   }
   if (change.notarizedYmd !== undefined) {
     const day = change.notarizedYmd.trim()

@@ -12,7 +12,26 @@ import type { TakeoffPartPricesModalTarget } from './TakeoffPartPricesModal'
 import type { Database } from '../../types/database'
 import type { MaterialTemplateWithAssemblyType, TakeoffRoughPartLineRow } from '../../lib/bids/bidPricingEngineTypes'
 import { EmptyState } from '../EmptyState'
-import { MoneyText } from '../Money'
+import { Money, MoneyText } from '../Money'
+import { moneyWords } from '../../lib/moneyParts'
+import {
+  BUNDLE_KEEP_PART_LINES_LABEL,
+  BUNDLE_USE_UNSET,
+  bundleKeepPicked,
+  bundleLineWords,
+  bundlePriceAddedGoesOnLine,
+  bundlePriceInUse,
+  bundlePriceLineIsAt,
+  bundleSaveLabel,
+  bundleUseAfterRemove,
+  bundleUseLine,
+  type BundlePriceDraft,
+  type BundlePriceOnFile,
+  type BundleUseChoice,
+} from '../../lib/bids/bundleUseChoice'
+
+/** A bundle price row of Edit Assembly, as the rule reads it. */
+const priceOnFile = (p: { id: string; supply_house_name: string; price: number }): BundlePriceOnFile => ({ id: p.id, supplyHouseName: p.supply_house_name, price: p.price })
 
 type SupplyHouse = Database['public']['Tables']['supply_houses']['Row']
 
@@ -53,11 +72,11 @@ export type TakeoffAssemblyAuthoringModalsProps = {
   setTakeoffNewItemPartId: Dispatch<SetStateAction<string>>
   saveAsAssemblyCountRowId: string | null
   setSaveAsAssemblyCountRowId: Dispatch<SetStateAction<string | null>>
-  takeoffNewTemplateApplyPriceIndex: number | null
-  setTakeoffNewTemplateApplyPriceIndex: Dispatch<SetStateAction<number | null>>
+  takeoffNewTemplateBundleUse: BundleUseChoice
+  setTakeoffNewTemplateBundleUse: Dispatch<SetStateAction<BundleUseChoice>>
   takeoffRoughPartLines: TakeoffRoughPartLineRow[]
-  setTakeoffRoughPartLines: Dispatch<SetStateAction<TakeoffRoughPartLineRow[]>>
-  insertRoughBundleLine: (countRowId: string, templateId: string, unitPrice: number) => Promise<TakeoffRoughPartLineRow>
+  /** Replace a fixture’s part lines with one bundle line at a price: the hook’s one function for it. */
+  replaceRowLinesWithBundle: (countRowId: string, templateId: string, unitPrice: number) => Promise<{ ok: true } | { ok: false; reason: string }>
   // Edit Template modal (open pointer + PartFormModal-routed part id parent-owned)
   editTemplateModalOpen: boolean
   setEditTemplateModalOpen: Dispatch<SetStateAction<boolean>>
@@ -67,6 +86,10 @@ export type TakeoffAssemblyAuthoringModalsProps = {
   setEditTemplateModalName: Dispatch<SetStateAction<string | null>>
   editTemplateNewItemPartId: string
   setEditTemplateNewItemPartId: Dispatch<SetStateAction<string>>
+  /** The bundle line Edit Assembly was opened from, with its fixture's name (punch list #474). Null from any other door. */
+  editTemplateLine?: { lineId: string; fixture: string } | null
+  /** Puts a bundle price on that line: the write the breakdown's Use this price makes. */
+  putBundlePriceOnLine?: (lineId: string, price: number) => void
 }
 
 /**
@@ -78,7 +101,7 @@ export type TakeoffAssemblyAuthoringModalsProps = {
  * Parent-owned (passed as props): the modal open pointers, the picker states
  * `handleBidsPartFormSave` routes into after a PartFormModal save, the
  * Save-as-Assembly bridge (`saveAsAssemblyCountRowId` +
- * `takeoffNewTemplateApplyPriceIndex`), the Add Assembly name/items drafts
+ * `takeoffNewTemplateBundleUse`), the Add Assembly name/items drafts
  * (seeded by the rough region's `openSaveAsAssemblyFromRough`), and the parts
  * catalog + its load effects. The Add Parts to Template modal and the parts-preview
  * cache went with By Stage, the only editor that opened or read them (v2.4389).
@@ -106,11 +129,10 @@ export function TakeoffAssemblyAuthoringModals({
   setTakeoffNewItemPartId,
   saveAsAssemblyCountRowId,
   setSaveAsAssemblyCountRowId,
-  takeoffNewTemplateApplyPriceIndex,
-  setTakeoffNewTemplateApplyPriceIndex,
+  takeoffNewTemplateBundleUse,
+  setTakeoffNewTemplateBundleUse,
   takeoffRoughPartLines,
-  setTakeoffRoughPartLines,
-  insertRoughBundleLine,
+  replaceRowLinesWithBundle,
   editTemplateModalOpen,
   setEditTemplateModalOpen,
   editTemplateModalId,
@@ -119,6 +141,8 @@ export function TakeoffAssemblyAuthoringModals({
   setEditTemplateModalName,
   editTemplateNewItemPartId,
   setEditTemplateNewItemPartId,
+  editTemplateLine = null,
+  putBundlePriceOnLine,
 }: TakeoffAssemblyAuthoringModalsProps) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
@@ -127,7 +151,7 @@ export function TakeoffAssemblyAuthoringModals({
   // because every close path runs closeTakeoffAddTemplateModal)
   const [takeoffNewTemplateDescription, setTakeoffNewTemplateDescription] = useState('')
   // Draft supply-house bundle prices for the new assembly (saved together on "Save").
-  const [takeoffNewTemplatePrices, setTakeoffNewTemplatePrices] = useState<Array<{ supplyHouseId: string; supplyHouseName: string; price: number }>>([])
+  const [takeoffNewTemplatePrices, setTakeoffNewTemplatePrices] = useState<BundlePriceDraft[]>([])
   const [takeoffNewTemplatePriceSupplyHouseId, setTakeoffNewTemplatePriceSupplyHouseId] = useState('')
   const [takeoffNewTemplatePriceValue, setTakeoffNewTemplatePriceValue] = useState('')
   const [savingTakeoffNewTemplate, setSavingTakeoffNewTemplate] = useState(false)
@@ -141,10 +165,16 @@ export function TakeoffAssemblyAuthoringModals({
   const [editTemplateNewPriceSupplyHouseId, setEditTemplateNewPriceSupplyHouseId] = useState('')
   const [editTemplateNewPriceValue, setEditTemplateNewPriceValue] = useState('')
   const [editTemplatePriceSaving, setEditTemplatePriceSaving] = useState(false)
+  /** The price the last add put on the open line by itself, so the line of words says that it did. */
+  const [editTemplateLineMovedId, setEditTemplateLineMovedId] = useState<string | null>(null)
   const [editTemplatePriceEditing, setEditTemplatePriceEditing] = useState<Record<string, string>>({})
   // Editable assembly name (material_templates.name) draft + in-flight save flag.
   const [editTemplateNameDraft, setEditTemplateNameDraft] = useState('')
   const [editTemplateNameSaving, setEditTemplateNameSaving] = useState(false)
+
+  // The bundle price this save puts on the fixture: only when the window came from Save as Assembly.
+  const bundlePriceForFixture = saveAsAssemblyCountRowId ? bundlePriceInUse(takeoffNewTemplatePrices, takeoffNewTemplateBundleUse) : null
+  const bundleUseWords = saveAsAssemblyCountRowId ? bundleUseLine(takeoffNewTemplatePrices, takeoffNewTemplateBundleUse) : null
 
   function closeTakeoffAddTemplateModal() {
     setTakeoffAddTemplateModalOpen(false)
@@ -156,7 +186,7 @@ export function TakeoffAssemblyAuthoringModals({
     setTakeoffNewTemplatePriceSupplyHouseId('')
     setTakeoffNewTemplatePriceValue('')
     setSaveAsAssemblyCountRowId(null)
-    setTakeoffNewTemplateApplyPriceIndex(null)
+    setTakeoffNewTemplateBundleUse(BUNDLE_USE_UNSET)
   }
 
   async function saveTakeoffNewTemplate(e: React.FormEvent) {
@@ -215,32 +245,21 @@ export function TakeoffAssemblyAuthoringModals({
     }
     await loadMaterialTemplates()
 
-    // Save-as-Assembly override: if launched from a rough count row and the user picked
-    // a bundle price with "Use for takeoff", collapse that fixture's individual part lines
-    // into one bundle line at the chosen price.
+    // Save-as-Assembly override: if launched from a rough count row and a bundle price is
+    // in use ("Use for takeoff": a lone price by the rule, else her own pick), collapse that
+    // fixture's individual part lines into one bundle line at that price.
     const overrideCountRowId = saveAsAssemblyCountRowId
-    const overridePrice =
-      takeoffNewTemplateApplyPriceIndex != null
-        ? takeoffNewTemplatePrices[takeoffNewTemplateApplyPriceIndex]?.price
-        : undefined
+    const overridePrice = bundlePriceForFixture?.price
     if (overrideCountRowId && overridePrice != null) {
-      const existingForRow = takeoffRoughPartLines.filter((l) => l.countRowId === overrideCountRowId)
-      const savedIds = existingForRow.filter((l) => l.isSaved).map((l) => l.id)
-      if (savedIds.length > 0) {
-        const { error: delError } = await supabase
-          .from('bids_takeoff_rough_part_lines')
-          .delete()
-          .in('id', savedIds)
-        if (delError) {
-          setError(`Failed to replace part lines: ${delError.message}`)
-          setSavingTakeoffNewTemplate(false)
-          return
-        }
+      // One function with the list of bundle prices not in use (punch list #474, step 2): `useTakeoffRoughLines`.
+      const replaced = await replaceRowLinesWithBundle(overrideCountRowId, templateId, overridePrice)
+      if (!replaced.ok) {
+        setError(`Failed to replace part lines: ${replaced.reason}`)
+        setSavingTakeoffNewTemplate(false)
+        return
       }
-      setTakeoffRoughPartLines((prev) => prev.filter((l) => l.countRowId !== overrideCountRowId))
-      await insertRoughBundleLine(overrideCountRowId, templateId, overridePrice)
       const asmName = takeoffNewTemplateName.trim() || 'Assembly'
-      showToast(`Saved "${asmName}" and applied its bundle price ($${overridePrice.toFixed(2)}).`, 'success')
+      showToast(`Saved "${asmName}" and applied its bundle price (${moneyWords(overridePrice)}).`, 'success')
     }
 
     closeTakeoffAddTemplateModal()
@@ -294,11 +313,22 @@ export function TakeoffAssemblyAuthoringModals({
     setEditTemplateNewPriceValue('')
     setEditTemplatePriceEditing({})
     setEditTemplatePrices([])
+    setEditTemplateLineMovedId(null)
     void Promise.all([loadEditTemplateItems(editTemplateModalId), loadEditTemplatePrices(editTemplateModalId)])
     // Deliberately NOT keyed on editTemplateModalName: renaming via
     // saveEditTemplateName must not reset/reload the open modal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editTemplateModalOpen, editTemplateModalId])
+
+  // Edit Assembly opened from a bundle line (punch list #474, step 1): the line it came from, while that line is
+  // still this assembly's bundle line on the bid. The radios say which price the line is at, and a press moves it.
+  const editLine =
+    editTemplateModalOpen && editTemplateLine && putBundlePriceOnLine
+      ? (takeoffRoughPartLines.find((l) => l.id === editTemplateLine.lineId && l.partId == null && l.sourceTemplateId === editTemplateModalId) ?? null)
+      : null
+  const editPricesOnFile = editTemplatePrices.map(priceOnFile)
+  const editLineAt = editLine ? bundlePriceLineIsAt(editPricesOnFile, editLine.unitPrice) : null
+  const editLineWords = editLine ? bundleLineWords({ fixture: editTemplateLine?.fixture ?? '', lineUnitPrice: editLine.unitPrice, prices: editPricesOnFile, movedPriceId: editTemplateLineMovedId }) : null
 
   function closeEditTemplateModal() {
     setEditTemplateModalOpen(false)
@@ -344,7 +374,7 @@ export function TakeoffAssemblyAuthoringModals({
     if (error) {
       setError(`Failed to load bundle prices: ${error.message}`)
       setEditTemplatePrices([])
-      return
+      return []
     }
     type Row = { id: string; supply_house_id: string; price: number; supply_houses?: { name: string } | { name: string }[] | null }
     const rows = ((data ?? []) as Row[]).map((r) => {
@@ -352,6 +382,7 @@ export function TakeoffAssemblyAuthoringModals({
       return { id: r.id, supply_house_id: r.supply_house_id, supply_house_name: sh?.name ?? '—', price: Number(r.price) || 0 }
     })
     setEditTemplatePrices(rows)
+    return rows
   }
 
   async function addEditTemplatePrice() {
@@ -369,7 +400,11 @@ export function TakeoffAssemblyAuthoringModals({
     } else {
       setEditTemplateNewPriceSupplyHouseId('')
       setEditTemplateNewPriceValue('')
-      await loadEditTemplatePrices(editTemplateModalId)
+      const rows = await loadEditTemplatePrices(editTemplateModalId)
+      // Opened from a bundle line, a lone price goes onto that line by itself (the person, 2026-12-02). A second price moves nothing.
+      const goes = editLine ? bundlePriceAddedGoesOnLine(rows.map(priceOnFile), editLine.unitPrice) : null
+      if (goes && editLine) putBundlePriceOnLine?.(editLine.id, goes.price)
+      setEditTemplateLineMovedId(goes?.id ?? null)
     }
     setEditTemplatePriceSaving(false)
   }
@@ -596,35 +631,31 @@ export function TakeoffAssemblyAuthoringModals({
                 <div style={{ padding: '0.75rem 0.9rem' }}>
                   <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                     {saveAsAssemblyCountRowId
-                      ? 'A bundle price a supply house quotes for this whole assembly. Pick one below with “Use for takeoff” to replace this fixture’s part lines with a single bundle line at that price.'
+                      ? 'A bundle price a supply house quotes for this whole assembly. The one marked “Use for takeoff” replaces this fixture’s part lines with a single bundle line when you save. A lone price starts marked.'
                       : 'A bundle price a supply house quotes for this whole assembly. Saved with the assembly and usable later via Add assembly → Add as bundle.'}
                   </p>
                   {takeoffNewTemplatePrices.length > 0 && (
                     <div style={{ display: 'grid', gap: '0.4rem', marginBottom: '0.75rem' }}>
-                      {takeoffNewTemplatePrices.map((p, idx) => (
+                      {takeoffNewTemplatePrices.map((p) => (
                         <div key={p.supplyHouseId} style={{ display: 'grid', gridTemplateColumns: saveAsAssemblyCountRowId ? 'auto minmax(0, 1fr) 90px 26px' : 'minmax(0, 1fr) 90px 26px', gap: '0.5rem', alignItems: 'center' }}>
                           {saveAsAssemblyCountRowId && (
                             <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-700)', whiteSpace: 'nowrap' }}>
                               <input
                                 type="radio"
                                 name="takeoff-apply-bundle-price"
-                                checked={takeoffNewTemplateApplyPriceIndex === idx}
-                                onChange={() => setTakeoffNewTemplateApplyPriceIndex(idx)}
+                                checked={bundlePriceForFixture?.supplyHouseId === p.supplyHouseId}
+                                onChange={() => setTakeoffNewTemplateBundleUse({ kind: 'price', supplyHouseId: p.supplyHouseId })}
                               />
                               Use for takeoff
                             </label>
                           )}
                           <span style={{ fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.supplyHouseName}</span>
-                          <span style={{ fontSize: '0.875rem', textAlign: 'right' }}><MoneyText text={`$${p.price.toFixed(2)}`} /></span>
+                          <span style={{ fontSize: '0.875rem', textAlign: 'right' }}><Money amount={p.price} /></span>
                           <button
                             type="button"
                             onClick={() => {
-                              setTakeoffNewTemplatePrices((prev) => prev.filter((_, i) => i !== idx))
-                              setTakeoffNewTemplateApplyPriceIndex((cur) => {
-                                if (cur == null) return cur
-                                if (cur === idx) return null
-                                return cur > idx ? cur - 1 : cur
-                              })
+                              setTakeoffNewTemplatePrices((prev) => prev.filter((x) => x.supplyHouseId !== p.supplyHouseId))
+                              setTakeoffNewTemplateBundleUse((cur) => bundleUseAfterRemove(cur, p.supplyHouseId))
                             }}
                             tabIndex={-1}
                             aria-label={`Remove ${p.supplyHouseName} bundle price`}
@@ -635,6 +666,22 @@ export function TakeoffAssemblyAuthoringModals({
                           </button>
                         </div>
                       ))}
+                      {saveAsAssemblyCountRowId && (
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-700)', justifySelf: 'start' }}>
+                          <input
+                            type="radio"
+                            name="takeoff-apply-bundle-price"
+                            checked={bundleKeepPicked(takeoffNewTemplateBundleUse)}
+                            onChange={() => setTakeoffNewTemplateBundleUse({ kind: 'keep' })}
+                          />
+                          {BUNDLE_KEEP_PART_LINES_LABEL}
+                        </label>
+                      )}
+                      {bundleUseWords && (
+                        <p role="status" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                          <MoneyText text={bundleUseWords} />
+                        </p>
+                      )}
                     </div>
                   )}
                   {(() => {
@@ -688,7 +735,7 @@ export function TakeoffAssemblyAuthoringModals({
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
                 <button type="button" onClick={closeTakeoffAddTemplateModal} style={{ padding: '0.5rem 1rem', background: 'var(--bg-muted)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer' }}>Cancel</button>
-                <button type="submit" disabled={savingTakeoffNewTemplate} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{savingTakeoffNewTemplate ? 'Saving…' : 'Save assembly'}</button>
+                <button type="submit" disabled={savingTakeoffNewTemplate} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{savingTakeoffNewTemplate ? 'Saving…' : <MoneyText text={bundleSaveLabel(bundlePriceForFixture)} />}</button>
               </div>
             </form>
         </ModalShell>
@@ -851,10 +898,12 @@ export function TakeoffAssemblyAuthoringModals({
               </div>
               <div style={{ padding: '0.75rem 0.9rem' }}>
                 <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                  Bundle prices a supply house quotes for this whole assembly. Used when adding this assembly as a bundle and shown in the bundle breakdown.
+                  {editLine
+                    ? 'Bundle prices a supply house quotes for this whole assembly. The one marked “Use for takeoff” is the price this fixture’s line is at. Pick another to put it on the line. A lone price you add goes on the line by itself.'
+                    : 'Bundle prices a supply house quotes for this whole assembly. Used when adding this assembly as a bundle and shown in the bundle breakdown.'}
                 </p>
                 {editTemplatePrices.length > 0 && (
-                  <div style={{ display: 'grid', gap: '0.4rem', marginBottom: '0.75rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.4rem', marginBottom: '0.75rem' }}>
                     {editTemplatePrices.map((p) => {
                       const editingVal = editTemplatePriceEditing[p.id]
                       const isEditing = editingVal !== undefined
@@ -870,8 +919,24 @@ export function TakeoffAssemblyAuthoringModals({
                         else cancelEdit()
                       }
                       return (
-                        <div key={p.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 7rem 26px', gap: '0.5rem', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.supply_house_name}</span>
+                        // With the radio in the row it wraps: in a narrow window the price drops under the house's name, which keeps its room.
+                        <div key={p.id} style={editLine ? { display: 'flex', flexWrap: 'wrap', gap: '0.25rem 0.5rem', alignItems: 'center' } : { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 7rem 26px', gap: '0.5rem', alignItems: 'center' }}>
+                          {editLine && (
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-700)', whiteSpace: 'nowrap' }}>
+                              <input
+                                type="radio"
+                                name="edit-assembly-line-bundle-price"
+                                checked={editLineAt?.id === p.id}
+                                onChange={() => {
+                                  setEditTemplateLineMovedId(null)
+                                  putBundlePriceOnLine?.(editLine.id, p.price)
+                                }}
+                              />
+                              Use for takeoff
+                            </label>
+                          )}
+                          <span style={{ flex: '1 1 5rem', minWidth: 0, fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.supply_house_name}</span>
+                          <span style={{ flex: '0 0 7rem', marginLeft: 'auto', minWidth: 0, display: 'flex', justifyContent: 'flex-end' }}>
                           {isEditing ? (
                             <input
                               type="number"
@@ -897,25 +962,31 @@ export function TakeoffAssemblyAuthoringModals({
                               type="button"
                               onClick={() => setEditTemplatePriceEditing((prev) => ({ ...prev, [p.id]: String(p.price) }))}
                               title="Click to change this bundle price"
-                              aria-label={`Change ${p.supply_house_name} bundle price, currently $${p.price.toFixed(2)}`}
+                              aria-label={`Change ${p.supply_house_name} bundle price, currently ${moneyWords(p.price)}`}
                               style={{ justifySelf: 'end', padding: '0.15rem 0', background: 'none', border: 'none', borderBottom: '1px dashed var(--border-400)', borderRadius: 0, color: 'var(--text-blue-700)', cursor: 'pointer', fontSize: '0.875rem' }}
                             >
-                              <MoneyText text={`$${p.price.toFixed(2)}`} />
+                              <Money amount={p.price} />
                             </button>
                           )}
+                          </span>
                           <button
                             type="button"
                             onClick={() => void removeEditTemplatePrice(p.id)}
                             tabIndex={-1}
                             aria-label={`Remove ${p.supply_house_name} bundle price`}
                             title="Remove bundle price"
-                            style={{ width: 26, height: 26, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: 4, cursor: 'pointer' }}
+                            style={{ flex: '0 0 26px', width: 26, height: 26, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: 4, cursor: 'pointer' }}
                           >
                             ×
                           </button>
                         </div>
                       )
                     })}
+                    {editLineWords && (
+                      <p role="status" style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                        <MoneyText text={editLineWords} />
+                      </p>
+                    )}
                   </div>
                 )}
                 {(() => {

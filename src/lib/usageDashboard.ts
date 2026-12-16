@@ -1,8 +1,9 @@
 import { GUIDE_MISSING_CONTROL, GUIDE_OPENED_CONTROL, parseGuideOpenedTarget } from './guideOpenTelemetry'
 import { currentHelpGuideSlug } from './helpGuideFormerSlugs'
+import { DISPATCH_BADGE_SHOWN_CONTROL } from './dispatchInboxBadge'
 import { ERROR_SHOWN_CONTROL, parseErrorShownTarget } from './errorShownSink'
 /**
- * Settings → Usage (v2.2342): pure shaping for the dev-only usage readout.
+ * Settings → Usage (v2.2342): pure shaping for the usage readout.
  * Inputs are the rows returned by the usage_* RPCs; outputs are ready-to-render
  * panel models (bars carry `frac` 0..1 against the panel max).
  */
@@ -48,7 +49,8 @@ export function topPages(rows: UsagePageRow[], filter: UsageRoleFilter, limit: n
   return list.slice(0, limit).map((r) => ({ ...r, frac: max > 0 ? r.value / max : 0 }))
 }
 
-const CONTROL_LABELS: Record<string, string> = {
+// Only controls whose events represent explicit presses belong here.
+const PRESS_LABELS: Record<string, string> = {
   'top-nav': 'top nav',
   'bottom-tab': 'bottom tabs',
   'gear-menu': 'gear menu',
@@ -71,8 +73,31 @@ const CONTROL_LABELS: Record<string, string> = {
   call_pressed: 'Call',
 }
 
+const DISPLAY_LABELS = new Map([
+  [DISPATCH_BADGE_SHOWN_CONTROL, 'Dispatch badge'],
+  [ERROR_SHOWN_CONTROL, 'Error notice'],
+])
+
 export function controlLabel(control: string): string {
-  return CONTROL_LABELS[control] ?? control
+  if (Object.prototype.hasOwnProperty.call(PRESS_LABELS, control)) return PRESS_LABELS[control]!
+  return DISPLAY_LABELS.get(control) ?? control
+}
+
+/** A recorded event need not be a press. Unreviewed controls stay visible, with each group scaled independently. */
+export function groupUsageEvents(rows: UsageClickRow[]) {
+  const presses: UsageClickRow[] = []
+  const displays: UsageClickRow[] = []
+  const other: UsageClickRow[] = []
+  for (const row of rows) {
+    if (Object.prototype.hasOwnProperty.call(PRESS_LABELS, row.control)) presses.push(row)
+    else if (DISPLAY_LABELS.has(row.control)) displays.push(row)
+    else other.push(row)
+  }
+  return [
+    { kind: 'press', label: 'What people pressed', rows: controlTotals(presses) },
+    { kind: 'display', label: 'What the app showed', rows: controlTotals(displays) },
+    { kind: 'other', label: 'Other events', rows: controlTotals(other) },
+  ].filter(group => group.rows.length > 0)
 }
 
 /** Clicks by control kind, all roles, sorted; bars scale against the leader. */
@@ -141,13 +166,11 @@ export function needsYouStats(rows: UsageClickRow[]): NeedsYouStats {
   return stats
 }
 
-/** Pages under `thresholdMinutes` company-wide — the fold-candidate list, quietest first. */
-export function quietPages(rows: UsagePageRow[], thresholdMinutes: number): Array<{ page: string; minutes: number }> {
-  const byPage = new Map<string, number>()
-  for (const r of rows) byPage.set(r.page, (byPage.get(r.page) ?? 0) + r.minutes)
-  return [...byPage.entries()]
-    .filter(([, minutes]) => minutes < thresholdMinutes)
-    .map(([page, minutes]) => ({ page, minutes }))
+/* Count visitors per page or tab across all current roles, using the same aggregation as the top pages. */
+export function quietPages(rows: UsagePageRow[], thresholdMinutes: number) {
+  return topPages(rows, 'all', rows.length)
+    .filter(row => row.value < thresholdMinutes)
+    .map(({ label, value, people }) => ({ page: label, minutes: value, visitors: people }))
     .sort((a, b) => a.minutes - b.minutes || a.page.localeCompare(b.page))
 }
 

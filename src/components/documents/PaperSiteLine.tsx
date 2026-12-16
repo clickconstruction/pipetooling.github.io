@@ -28,6 +28,7 @@ export function PaperSiteLine({
   site,
   box,
   kept = false,
+  keptByCode = false,
   onPick,
   onTakeOff,
   onPrint,
@@ -37,6 +38,8 @@ export function PaperSiteLine({
   box: SitePrintBox | null
   /** The paper's row is written: the site and the box stand as they were sent. */
   kept?: boolean
+  /** The row was written by Show a code to scan, so the line names no Send email (finding 689). */
+  keptByCode?: boolean
   /** Opens **Which site is it for?**. */
   onPick: () => void
   onTakeOff: () => void
@@ -50,7 +53,7 @@ export function PaperSiteLine({
       <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', margin: '0 0 0.25rem', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.15rem 0.6rem' }} data-testid="contract-send-site">
         <span>{site ? <ValueSentence text={paperSiteSentence(site)} /> : PAPER_SITE_WORDS.none}</span>
         {kept ? (
-          <span>{PAPER_SITE_WORDS.kept}</span>
+          <span>{keptByCode ? PAPER_SITE_WORDS.keptByCode : PAPER_SITE_WORDS.kept}</span>
         ) : (
           <>
             <button type="button" style={{ ...siteLink, ...pressFloor }} onClick={onPick}>

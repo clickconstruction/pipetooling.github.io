@@ -30,6 +30,7 @@
 import { JOBS_BILLING_CHILD_ANCHORS, JOBS_BILLING_TAB, jobsBillingAnchorToTab } from './settings/jobsBillingGroups'
 import { movedSettingsCardAnchorNow, movedSettingsCardAnchorToTab } from './settings/settingsFoldCards'
 import { OUR_NAMES_CARD, OUR_NAMES_TAB } from './research/ourNames'
+import { COMPANY_PAPER_CARD, COMPANY_PAPER_TAB } from './contracts/companyPaperValues'
 
 /** Section anchor id → the settings tab/group that renders it. */
 export const SETTINGS_HASH_ANCHOR_TO_TAB: Readonly<Record<string, string>> = {
@@ -45,12 +46,15 @@ export const SETTINGS_HASH_ANCHOR_TO_TAB: Readonly<Record<string, string>> = {
   'settings-recently-deleted': 'settings-data',
   'settings-page-pins': 'settings-dashboard',
   'settings-claim-code': 'settings-advanced-tools',
+  'settings-connection-check': 'settings-advanced-tools',
   // Jobs, bills and liens (punch list #261): every card and heading, from the kernel; the Legal desk's firm window has opened `settings-legal-firm` since v2.4711.
   ...jobsBillingAnchorToTab(),
   // The three cards that left Jobs, bills and liens (punch list #261 PR 2): each on its new tab, by its new anchor and its old one.
   ...movedSettingsCardAnchorToTab(),
   // Our names on plumbing permits (punch list #307): the bid guide and the search land on the card.
   [OUR_NAMES_CARD.anchor]: OUR_NAMES_TAB,
+  // The company on our secrecy papers (punch list #457): the search and the Contract library's guide land on the card.
+  [COMPANY_PAPER_CARD.anchor]: COMPANY_PAPER_TAB,
   // The editors Settings → Contracts & terms opens.
   'settings-estimate-public-terms': 'settings-catalogs',
   'settings-estimate-cx-defaults': 'settings-catalogs',

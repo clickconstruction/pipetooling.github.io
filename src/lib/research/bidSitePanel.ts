@@ -10,6 +10,7 @@ import { shortDay, shortMoney, sqFtWords } from './permitResearch'
 import { ROBOT_BID_RE } from '../bids/bidPursuit'
 import { leadPermit, looksLikeThisJob, permitsOnSite, plumbingListing, plumbingTypeOf, readBidAddress, seenOutOfWords, type BidSite, type BidSitePermit, type PlumbingType } from './bidSite'
 import { isOurName, NO_OUR_KEYS, type OurNameKeys } from './ourNames'
+import type { Chip } from './chipTypes'
 
 /** A permit as `bid_site_permits` returns it. */
 export type SitePermitRow = BidSitePermit & {
@@ -34,8 +35,7 @@ export function sitePermitOrder(a: SitePermitRow, b: SitePermitRow): number {
   return 0
 }
 
-export type ChipTone = 'green' | 'amber' | 'red' | 'grey' | 'blue'
-export type Chip = { words: string; tone: ChipTone }
+export type { Chip, ChipTone } from './chipTypes'
 
 /** The chip on a plumbing permit whose listed name is one of ours (`ourNames.ts`). It says whose permit it is, never that a bid was won. */
 export const OURS_CHIP: Chip = { words: 'Ours', tone: 'green' }

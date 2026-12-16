@@ -15,7 +15,9 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { useToastContext } from '../../contexts/ToastContext'
 import { isAssistantLike } from '../../lib/subcontractorLikeRole'
-import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
+import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
+import { newJobQuestionLabel, type NewJobTrade } from '../../lib/newJobQuestionJob'
+import { readNewJobTrade } from '../../lib/newJobQuestionJobIo'
 import { backfillSubmittalJob, createFirstRevisionFromPicks, loadPicksForBid, setSubmittalsNotNeeded, type BidPicks } from '../../lib/submittals/firstRevisionClient'
 import { wonQuestionState, wonQuestionSubline } from '../../lib/submittals/wonQuestion'
 import ResponsiveModalShell from '../ResponsiveModalShell'
@@ -37,7 +39,10 @@ export default function JobSubmittalsAfterCreatePrompt({ jobId, onClose }: { job
   const { showToast } = useToastContext()
   const navigate = useNavigate()
   const eligible = promptEligibleRole(role)
+  const prefixes = useLedgerPrefixMap()
   const [job, setJob] = useState<PromptJob | null>(null)
+  // The job's trade, for the letters on its number: its own row's read, `undefined` when that read is refused.
+  const [trade, setTrade] = useState<NewJobTrade>(undefined)
   const [bid, setBid] = useState<PromptBid | null>(null)
   const [picks, setPicks] = useState<BidPicks | null>(null)
   const [busy, setBusy] = useState(false)
@@ -80,7 +85,10 @@ export default function JobSubmittalsAfterCreatePrompt({ jobId, onClose }: { job
         onCloseRef.current()
         return
       }
+      const jobTrade = await readNewJobTrade(j.id)
+      if (cancelled) return
       setJob(j)
+      setTrade(jobTrade)
       setBid(b)
       setPicks(p)
     })()
@@ -91,7 +99,7 @@ export default function JobSubmittalsAfterCreatePrompt({ jobId, onClose }: { job
 
   if (!jobId || !job || !picks) return null
   const bidId = job.bid_id as string
-  const label = `${effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—'} · ${(job.job_name ?? '').trim() || bid?.project_name || '—'}`
+  const label = newJobQuestionLabel(job, trade, prefixes, bid?.project_name)
   const bidLabel = bid?.bid_number ? `B${bid.bid_number}` : 'the bid'
   const tabHref = `/bids?tab=submittals&bidId=${bidId}`
 

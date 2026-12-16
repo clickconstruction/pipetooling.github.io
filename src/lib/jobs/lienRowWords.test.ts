@@ -2,6 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { lienAffidavitNoticeTag, lienDayLeftWords, lienHeadDay, lienRowLine, lienDeskDeadlineWords } from './lienRowWords'
 
 describe('lienRowLine', () => {
+  it('where the list reads by what you do, a row says its sentence in place of the stage’s word and the one fact (v2.9134, punch list #460)', () => {
+    const row = { kind: 'notice' as const, sub: 'Notice to send', detail: 'September 2026', why: 'The notice for ⟪months|September 2026⟫ is drafted. Send it for approval.' }
+    // The stage stays, for the door to the row's steps. The one fact is in the sentence.
+    expect(lienRowLine(row, { stage: 'To send for Master approval', sentence: true })).toEqual({ stage: 'To send for Master approval', detail: '', tags: [], why: row.why })
+    // A row with no bin says its sentence too.
+    expect(lienRowLine({ ...row, kind: 'retainage' as const }, { stage: null, sentence: true })).toEqual({ stage: null, detail: '', tags: [], why: row.why })
+    // An affidavit keeps where its notice stands beside the sentence.
+    const tag = { tone: 'ok' as const, words: 'Notice sent Oct 14' }
+    expect(lienRowLine({ ...row, kind: 'affidavit' as const }, { stage: 'Ready to file', notice: tag, sentence: true }).tags).toEqual([tag])
+    // Any other list, and a row with no sentence, read as they did.
+    expect(lienRowLine(row, { stage: 'To send for Master approval' })).toEqual({ stage: 'To send for Master approval', detail: 'September 2026', tags: [] })
+    expect(lienRowLine({ kind: 'notice', sub: 'Notice to send', detail: 'September 2026' }, { stage: 'To send for Master approval', sentence: true })).toEqual({ stage: 'To send for Master approval', detail: 'September 2026', tags: [] })
+  })
+
   it('the Board’s bin first, then the one thing to know; a stage that says it all stands alone', () => {
     expect(lienRowLine({ kind: 'notice', sub: 'Notice to send', detail: 'September 2026' }, { stage: 'To send for Master approval' })).toEqual({ stage: 'To send for Master approval', detail: 'September 2026', tags: [] })
     expect(lienRowLine({ kind: 'affidavit', sub: 'Affidavit approved · ready to file', detail: '' }, { stage: 'Ready to file' })).toEqual({ stage: 'Ready to file', detail: '', tags: [] })

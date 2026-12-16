@@ -296,8 +296,9 @@ describe('/messages: Follow up with the kind pills', () => {
 
   it('keeps the search in the URL: a link with q= lands on the lines, and typing writes it (v2.5708)', async () => {
     at('/messages?kind=trade&q=detention')
-    const box = (await screen.findByLabelText('Search every message')) as HTMLInputElement
+    const box = (await screen.findByLabelText('Search messages in Trade partners')) as HTMLInputElement
     expect(box.value).toBe('detention')
+    expect(await screen.findByRole('heading', { name: /^Trade partners · Lines that match/ })).toBeTruthy()
     await waitFor(() => expect(loadMessagesView).toHaveBeenCalled())
     expect(await screen.findAllByTestId('search-hit')).toBeTruthy()
     fireEvent.change(box, { target: { value: 'pond' } })

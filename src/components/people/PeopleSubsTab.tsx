@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { formatErrorMessage } from '../../utils/errorHandling'
 import { supabase } from '../../lib/supabase'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { assignedNamesLabel, buildSubsHqRows, groupUnattributedSheets, type SubsHqResult, type UnattributedGroup } from '../../lib/people/subsHqRows'
@@ -49,7 +50,7 @@ import { MoneyText } from '../Money'
  *
  * The per-sub Documents expander is the compliance micro-editor: set a
  * document's type and expiry here (writes person_contract_documents
- * directly), or file a new COI / W-9 / license with "+ Add document"
+ * directly), or file a new COI / W-9 / license with "+ File a document"
  * (SubDocumentAddForm — the same door Person Desk → Paperwork mounts;
  * journey-map Tier-2 #33). Sending/signing stays on the Contracts tab.
  * doc_type is NOT NULL DEFAULT 'agreement' in the DB, so rows the Contracts
@@ -129,7 +130,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
   const [assignSavingKey, setAssignSavingKey] = useState<string | null>(null)
   const [showAllUnattributed, setShowAllUnattributed] = useState(false)
   const [benchMeta, setBenchMeta] = useState<Record<string, BenchMeta>>({})
-  const [benchFilter, setBenchFilter] = useState<BenchFilter>('active')
+  const [requestedFilter, setBenchFilter] = useState<BenchFilter>('active')
   /** The row whose inline Bench… form is open, with its draft. */
   const [benchForm, setBenchForm] = useState<{ personId: string; date: string; reason: string } | null>(null)
   const [benchSavingId, setBenchSavingId] = useState<string | null>(null)
@@ -150,7 +151,13 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
   const [papers, setPapers] = useState<{ key: string; name: string; open: SubPapersOpen } | null>(null)
   const owed = useSubsOwed(ledger.laborJobs, ledger.laborJobAssigneesByJobId, teamRule)
   const breakdown = useMemo(() => buildSubOwedBreakdown(owed.inputs, { rule: teamRule }), [owed.inputs, teamRule])
-  const owedReady = ledger.laborJobsLoadedOnce && owed.ready
+  // The roster and the sheet detail read payments independently. Neither can
+  // confirm the other's figures, including a zero, until both have succeeded.
+  const [rosterPaymentError, setRosterPaymentError] = useState<string | null>(null)
+  const [retrying, setRetrying] = useState(false)
+  const paymentError = rosterPaymentError ?? ledger.paymentReadError
+  const balancesUnavailable = !!paymentError || retrying
+  const owedReady = !balancesUnavailable && ledger.laborJobsLoadedOnce && owed.ready
   // Punch list #346: the subs' sheets that also name a teammate, and the window that takes the teammates off.
   const rideAlongs = useMemo(
     () =>
@@ -170,7 +177,9 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
   /** The row whose Balance due is open, by the breakdown's key (`id:<people id>`). */
   const [owedOpenKey, setOwedOpenKey] = useState<string | null>(() => (searchParams.get('owed') ? `id:${searchParams.get('owed')}` : null))
   const [subSearch, setSubSearch] = useState('')
-  const [owedSort, setOwedSort] = useState<OwedSort>('owed')
+  const [requestedSort, setOwedSort] = useState<OwedSort>('owed')
+  const benchFilter = balancesUnavailable && requestedFilter === 'owed' ? 'all' : requestedFilter
+  const owedSort = balancesUnavailable && (requestedSort === 'owed' || requestedSort === 'ready') ? 'name' : requestedSort
   const paymentModalsRef = useRef<SubLaborPaymentModalsHandle>(null)
   /** On a phone the roster is cards. The six-column table is one press away, for the bench and the documents. */
   const [phoneTable, setPhoneTable] = useState(false)
@@ -219,11 +228,13 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
       }
       setCreditByPersonId(credits)
     }
+    let paymentFailure: string | null = null
     if (sheetIds.length > 0) {
       const [itemsRes, paymentsRes] = await Promise.all([
         supabase.from('people_labor_job_items').select('job_id, fixture, count, hrs_per_unit, is_fixed, labor_rate, direct_labor_amount').in('job_id', sheetIds),
         supabase.from('people_labor_job_payments').select('id, job_id, amount, memo, created_at').in('job_id', sheetIds),
       ])
+      if (paymentsRes.error) paymentFailure = formatErrorMessage(paymentsRes.error, 'Could not read payments')
       itemsByJob = new Map()
       for (const it of (itemsRes.data ?? []) as Array<{ job_id: string; fixture: string; count: number; hrs_per_unit: number; is_fixed?: boolean; labor_rate?: number | null; direct_labor_amount?: number | null }>) {
         ;(itemsByJob.get(it.job_id) ?? itemsByJob.set(it.job_id, []).get(it.job_id)!).push(it)
@@ -280,6 +291,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
       .sort((a, b) => a.name.localeCompare(b.name))
     setRoster(activeRoster)
 
+    setRosterPaymentError(paymentFailure)
     setResult(
       buildSubsHqRows({
         people: subPeople.map((p) => ({
@@ -446,7 +458,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
     await load()
   }
 
-  const balanceDueByPersonId = useMemo(() => new Map((result?.rows ?? []).map((r) => [r.personId, r.balanceDue] as const)), [result])
+  const balanceDueByPersonId = useMemo(() => new Map((rosterPaymentError ? [] : result?.rows ?? []).map((r) => [r.personId, r.balanceDue] as const)), [result, rosterPaymentError])
 
   // ── Punch list #346: the row that opens, the acts in place, the reach ─────────────────────────────────────
   const canAct = !readOnly && role != null && CAN_ADD_DOCUMENT_ROLES.has(role)
@@ -553,8 +565,17 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
     )
   }
 
+  async function retryBalances() {
+    setRetrying(true)
+    try {
+      await Promise.all([load(), loadLedger()])
+    } finally {
+      setRetrying(false)
+    }
+  }
+
   if (error) return <p style={{ color: 'var(--text-red-700)' }}>{error}</p>
-  if (!result) return <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
+  if (!result || (user?.id && !ledger.laborJobsLoadedOnce)) return <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
   if (result.rows.length === 0 && unattributedGroups.length === 0) return <EmptyState {...subsRosterEmptyWords(onOpenHire ?? null)} />
 
   // Archived-and-settled sheets are history, not problems — they get a quiet
@@ -584,7 +605,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
   const teamSheetsLine = owedReady ? teamSheetsLineWords(teamSheetCount, teamRule === 'owed' ? tiles.teamOpen : tiles.payrollOpen, teamRule) : ''
   /** Teammates paid as sub labor who have no row on this roster (their roster kind is not `sub`). */
   const rosterIds = new Set(result.rows.map((r) => r.personId))
-  const teamWithoutRow = teamPeople.filter((p) => !p.personId || !rosterIds.has(p.personId))
+  const teamWithoutRow = balancesUnavailable ? [] : teamPeople.filter((p) => !p.personId || !rosterIds.has(p.personId))
   const crewSummaryLine = (crewSheetCount > 0 || teamSheetCount > 0) && (
     <p data-testid="subs-crew-pay-line" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
       {teamSheetsLine || `${crewSheetCount} ${crewSheetCount === 1 ? 'sheet names' : 'sheets name'} a teammate and no sub.`}{' '}
@@ -612,7 +633,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                 title="File a COI, W-9, license, or a paper-signed agreement — typed from the start so the badge flips"
                 style={{ padding: '0.15rem 0.55rem', borderRadius: 5, border: '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-link)', fontFamily: 'inherit' }}
               >
-                + Add document
+                + File a document
               </button>
             ) : null}
           </div>
@@ -632,7 +653,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
           {(docsByPerson[personId] ?? []).length === 0 ? (
             <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               {canAddDocument
-                ? 'No documents yet — file a COI or W-9 with + Add document, or send a contract from the Contracts tab.'
+                ? 'No documents yet. + File a document files a COI or a W-9. Send a contract from the Contracts tab.'
                 : 'No documents yet — a contracts role can file a COI or W-9 here, or send a contract from the Contracts tab.'}
             </p>
           ) : (
@@ -683,7 +704,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
 
   // The rows the chips, the search and the sort leave.
   const allRows = [...benchRows.active, ...benchRows.bench]
-  const owedRows = allRows.filter((x) => figureFor(x.row).amount > 0)
+  const owedRows = balancesUnavailable ? [] : allRows.filter((x) => figureFor(x.row).amount > 0)
   const chipRows = benchFilter === 'owed' ? owedRows : benchFilter === 'active' ? benchRows.active : benchFilter === 'bench' ? benchRows.bench : allRows
   const searchedRows = chipRows.filter((x) => owedPersonMatches(x.row.name, owedPersonById(breakdown, x.row.personId), subSearch))
   const shownRows =
@@ -707,9 +728,22 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
   return (
     <div>
       {viewSwitch}
-      {owedError ? <p style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem' }}>{owedError}</p> : null}
+      {balancesUnavailable ? (
+        <div role="alert" style={{ marginBottom: '0.75rem' }}>
+          <p>Balances unavailable. {retrying ? 'Checking payments…' : paymentError}</p>
+          {owedOpenKey && <p>Sheet details unavailable until balances load.</p>}
+          <button
+            type="button"
+            disabled={retrying}
+            onClick={() => void retryBalances()}
+            style={{ padding: '0.45rem 0.8rem', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-link)', cursor: retrying ? 'default' : 'pointer', opacity: retrying ? 0.6 : 1 }}
+          >
+            Retry balances
+          </button>
+        </div>
+      ) : owedError ? <p style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem' }}>{owedError}</p> : null}
       {owedReady ? <PeopleSubsReach tiles={tiles} rule={teamRule} narrow={narrow} onOpenPayRun={() => navigate('/jobs?tab=subs&view=pay')} /> : null}
-      {actionableGroups.length > 0 && (
+      {!balancesUnavailable && actionableGroups.length > 0 && (
         <div
           style={{
             marginBottom: '1rem',
@@ -838,8 +872,8 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
           )}
         </div>
       )}
-      {archivedSummaryLine}
-      {crewSummaryLine}
+      {!balancesUnavailable && archivedSummaryLine}
+      {!balancesUnavailable && crewSummaryLine}
       {rideAlongLine ? (
         <p data-testid="subs-ride-along-line" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
           {rideAlongLine}{' '}
@@ -851,7 +885,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', margin: '0.5rem 0 0.35rem' }} role="group" aria-label="Show subs">
         {(
           [
-            ['owed', `Owed · ${owedRows.length}`],
+            ['owed', balancesUnavailable ? 'Owed · unavailable' : `Owed · ${owedRows.length}`],
             ['active', `Active · ${benchRows.active.length}`],
             ['bench', `On the bench · ${benchRows.bench.length}`],
             ['all', `All · ${benchRows.active.length + benchRows.bench.length}`],
@@ -860,6 +894,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
           <button
             key={key}
             type="button"
+            disabled={balancesUnavailable && key === 'owed'}
             aria-pressed={benchFilter === key}
             onClick={() => setBenchFilter(key)}
             style={{
@@ -890,7 +925,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
             Sort
             <select aria-label="Sort the subs" value={owedSort} onChange={(e) => setOwedSort(e.target.value as OwedSort)} style={{ padding: '0.2rem 0.3rem', borderRadius: 6, border: '1px solid var(--border)', fontSize: '0.78rem', fontFamily: 'inherit' }}>
               {OWED_SORTS.map((k) => (
-                <option key={k} value={k}>
+                <option key={k} value={k} disabled={balancesUnavailable && (k === 'owed' || k === 'ready')}>
                   {OWED_SORT_LABEL[k]}
                 </option>
               ))}
@@ -922,7 +957,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                   ) : (
                     <b>{row.name}</b>
                   )}
-                  {fig.amount > 0 || (fig.person && fig.person.sheets.length > 0) ? (
+                  {balancesUnavailable ? <span>Unavailable</span> : fig.amount > 0 || (fig.person && fig.person.sheets.length > 0) ? (
                     <button
                       type="button"
                       data-testid={`subs-owed-press-${row.personId}`}
@@ -939,7 +974,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: DOT[status.tone], flexShrink: 0 }} />
                   <span>
-                    {[status.kind === 'active' ? 'Active' : `Bench since ${status.since}`, v.sheetCount > 0 ? `${v.sheetCount} ${v.sheetCount === 1 ? 'sheet' : 'sheets'} on ${v.jobCount} ${v.jobCount === 1 ? 'job' : 'jobs'}` : status.lastWorkedLine, v.ready > 0 ? `${owedMoney(v.ready)} ready` : ''].filter(Boolean).join(' · ')}
+                    {[status.kind === 'active' ? 'Active' : `Bench since ${status.since}`, v.sheetCount > 0 ? `${v.sheetCount} ${v.sheetCount === 1 ? 'sheet' : 'sheets'} on ${v.jobCount} ${v.jobCount === 1 ? 'job' : 'jobs'}` : status.lastWorkedLine, !balancesUnavailable && v.ready > 0 ? `${owedMoney(v.ready)} ready` : ''].filter(Boolean).join(' · ')}
                   </span>
                 </div>
                 {fig.team ? <div style={{ marginTop: 4, fontSize: '0.7rem', fontWeight: 650, color: 'var(--text-violet-700)' }}>{sheetOwedToChip('team')}</div> : null}
@@ -1133,7 +1168,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                   )}
                 </td>
                 <td style={{ padding: '0.6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: fig.amount > 0 ? 700 : 400 }}>
-                  {fig.amount > 0 || (fig.person && fig.person.sheets.length > 0) ? (
+                  {balancesUnavailable ? <span>Unavailable</span> : fig.amount > 0 || (fig.person && fig.person.sheets.length > 0) ? (
                     <button
                       type="button"
                       data-testid={`subs-owed-press-${row.personId}`}
@@ -1149,7 +1184,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                   )}
                   {owedReady && owedUnderFigure(fig.person) ? <div style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-muted)' }}>{owedUnderFigure(fig.person)}</div> : null}
                   {fig.team ? <div style={{ fontSize: '0.7rem', fontWeight: 650, color: 'var(--text-violet-700)' }}>{sheetOwedToChip('team')}</div> : null}
-                  {creditNoteWords(creditByPersonId.get(row.personId) ?? 0) ? (
+                  {!balancesUnavailable && creditNoteWords(creditByPersonId.get(row.personId) ?? 0) ? (
                     <div data-testid={`subs-credit-${row.personId}`} title="Sent past what their sheets needed. The next payment to them offers it first." style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-green-700)' }}>
                       <MoneyText text={creditNoteWords(creditByPersonId.get(row.personId) ?? 0)} />
                     </div>
@@ -1186,8 +1221,8 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                   </div>
                 </td>
                 <td style={{ padding: '0.6rem', fontSize: '0.8125rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                  {row.sheetCount} sheet{row.sheetCount === 1 ? '' : 's'} · {row.settledCount} settled
-                  {row.backchargeTotal > 0 ? <> · <MoneyText text={money(row.backchargeTotal)} /> backcharged</> : null}
+                  {row.sheetCount} sheet{row.sheetCount === 1 ? '' : 's'} {balancesUnavailable ? null : `· ${row.settledCount} settled`}
+                  {!balancesUnavailable && row.backchargeTotal > 0 ? <> · <MoneyText text={money(row.backchargeTotal)} /> backcharged</> : null}
                 </td>
               </tr>
               )
@@ -1200,7 +1235,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                   </tr>
                 ) : null
               const owedRow =
-                owedOpen && !narrow ? (
+                owedOpen && !balancesUnavailable && !narrow ? (
                   <tr key={`${row.personId}-owed`}>
                     <td colSpan={6} style={{ padding: '0 0.6rem 0.6rem', borderBottom: '1px solid var(--border)' }}>
                       {owedReady ? renderOwedBlock(row.personId, row.name, fig.team ? null : row.balanceDue) : <p style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>Loading the sheets…</p>}
@@ -1269,11 +1304,11 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
         return g ? <WhoseSheetWindow group={g} roster={roster} suggestion={suggestionByGroup.get(g.key) ?? null} saving={assignSavingKey === g.key} onAssign={(person) => void assignGroup(g, person)} onClose={() => setAssignPickerKey(null)} /> : null
       })()}
 
-      {phoneOpen ? (
+      {phoneOpen && owedReady ? (
         <ScheduleSheet title={`What we owe ${phoneOpen.row.name}`} onClose={() => setOwedOpenKey(null)}>
           {renderOwedBlock(phoneOpen.row.personId, phoneOpen.row.name, figureFor(phoneOpen.row).team ? null : phoneOpen.row.balanceDue)}
         </ScheduleSheet>
-      ) : phoneOpenTeam?.personId ? (
+      ) : phoneOpenTeam?.personId && owedReady ? (
         <ScheduleSheet title={`What we owe ${phoneOpenTeam.name}`} onClose={() => setOwedOpenKey(null)}>
           {renderOwedBlock(phoneOpenTeam.personId, phoneOpenTeam.name, null)}
         </ScheduleSheet>

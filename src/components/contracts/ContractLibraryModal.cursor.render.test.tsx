@@ -73,12 +73,44 @@ describe('the two forms (finding 655)', () => {
     expect(cursor()).toBe(press('Edit ZZ Test site rules'))
   })
 
+  it('Add Contract opens with the cursor on the form and never on the Packet pick, whose menu a phone would open (finding 703)', () => {
+    openLibrary()
+    fireEvent.click(press('Add Contract'))
+    expect(cursor()).toBe(screen.getByRole('group', { name: 'New library entry' }))
+    expect(cursor()).not.toBe(screen.getByLabelText('Packet'))
+  })
+
+  it('a copy’s form still opens with the cursor on its name, the box a copy is given first', () => {
+    openLibrary()
+    fireEvent.click(press('Make a copy of ZZ Test site rules'))
+    expect(cursor()).toBe(screen.getByLabelText('Document name'))
+  })
+
   it('Cancel on Add Contract hands the cursor back to Add Contract', () => {
     openLibrary()
     fireEvent.click(press('Add Contract'))
     expect(screen.queryByRole('button', { name: 'Add Contract' })).toBeNull()
     fireEvent.click(press('Cancel'))
     expect(cursor()).toBe(press('Add Contract'))
+  })
+})
+
+describe('the words box on a phone (finding 704)', () => {
+  const widthIs = (narrow: boolean) => {
+    window.matchMedia = ((query: string) => ({ matches: narrow, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+  }
+  afterEach(() => widthIs(false))
+
+  it('stands 8 lines at a phone’s width and 18 at a desk’s, so the signer’s view is near it', () => {
+    widthIs(true)
+    openLibrary()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    expect((screen.getByLabelText('Library body') as HTMLTextAreaElement).rows).toBe(8)
+    cleanup()
+    widthIs(false)
+    openLibrary()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    expect((screen.getByLabelText('Library body') as HTMLTextAreaElement).rows).toBe(18)
   })
 })
 

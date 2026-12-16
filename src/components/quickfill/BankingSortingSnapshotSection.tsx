@@ -587,7 +587,7 @@ export function BankingSortingSnapshotSection() {
                 fontWeight: 500,
               }}
             >
-              Open Banking User Sort
+              Open Banking → By spender
             </Link>
           </div>
         </>

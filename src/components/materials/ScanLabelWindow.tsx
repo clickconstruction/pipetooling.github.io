@@ -8,7 +8,7 @@
  */
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { readScanTyped, SCAN_TYPED_SLIP, scanTypedWords } from '../../lib/materials/stickerPlace'
+import { readScanTyped, SCAN_TYPED_SLIP, scanTypedSlip, scanTypedWords } from '../../lib/materials/stickerPlace'
 
 const BLUE = '#2563eb'
 const press: CSSProperties = { minHeight: 48, width: '100%', boxSizing: 'border-box', borderRadius: 10, borderWidth: 1, borderStyle: 'solid', borderColor: BLUE, background: BLUE, color: '#fff', font: 'inherit', fontWeight: 700, fontSize: '1rem', cursor: 'pointer' }
@@ -25,7 +25,7 @@ export default function ScanLabelWindow({ onClose, onOpen }: { onClose: () => vo
       onOpen(read.code)
       return
     }
-    setSlip(SCAN_LABEL_SLIP)
+    setSlip(scanTypedSlip(read) ?? SCAN_LABEL_SLIP)
   }
   return createPortal(
     <div style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem' }} onClick={onClose}>

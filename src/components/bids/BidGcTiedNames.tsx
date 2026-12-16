@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
@@ -8,6 +9,7 @@ import { sitePermitLines as feedLines, type SitePermit } from '../../lib/researc
 import { loadPermitsOfBuilder, loadResearchers } from '../../lib/research/permitResearchIo'
 import { loadNameAnswers, onNameAnswered, recordNameAnswer } from '../../lib/research/bidSiteIo'
 import { foldNameAnswers, listedOnWords, tiedNames, type TiedName } from '../../lib/research/nameAnswers'
+import { builderProfileHref } from '../../lib/research/permitsLink'
 import { FindNamesSheet } from './FindNamesSheet'
 
 /**
@@ -26,11 +28,14 @@ export function BidGcTiedNames({
   customerIds,
   customerName,
   findPress = true,
+  pageLinks = false,
 }: {
   customerIds: readonly string[]
   customerName: string
   /** The press that opens Find their names on permits. Off inside that sheet itself. */
   findPress?: boolean
+  /** On the customer's own page a name with a permit is a link to the company's page on Builders. Off over a bid, where a link would leave the window. */
+  pageLinks?: boolean
 }) {
   const [finding, setFinding] = useState(false)
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
@@ -115,7 +120,13 @@ export function BidGcTiedNames({
           return (
             <div key={r.key} style={{ padding: '8px 0', borderBottom: '1px solid var(--border)', display: 'grid', gap: 3 }}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
-                <strong style={{ fontSize: '0.875rem' }}>{r.name}</strong>
+                {pageLinks && r.permits.length > 0 ? (
+                  <Link to={builderProfileHref(r.key)} title="Opens the company’s page on Builders." style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-link)' }}>
+                    {r.name}
+                  </Link>
+                ) : (
+                  <strong style={{ fontSize: '0.875rem' }}>{r.name}</strong>
+                )}
                 <span style={{ display: 'inline-block', borderRadius: 999, padding: '1px 8px', fontSize: '0.72rem', fontWeight: 600, background: r.tie === 'own' ? 'var(--bg-200)' : 'var(--bg-blue-tint)', color: r.tie === 'own' ? 'var(--text-700)' : 'var(--text-blue-700)' }}>{r.how}</span>
               </div>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'baseline', fontSize: '0.8125rem', color: 'var(--text-700)' }}>

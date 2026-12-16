@@ -2,7 +2,7 @@
 title: ask the architect a question while we build
 category: Jobs & Scheduling
 roles: dev
-keywords: gc mode, rfi, rfis, request for information, question, architect, plans, sheets, holds the work, change order
+keywords: gc mode, rfi, rfis, request for information, question, architect, plans, sheets, holds the work, change order, tells the crew, told on the job
 where: /gc
 order: 99
 ---
@@ -46,6 +46,10 @@ Press {{button:outline|We sent it another way}} when it went by phone or in a me
 5. Press {{button:blue|Save the answer}}.
 
 Once the RFI is answered, the work it held can start.
+
+Saving the answer tells the project's own people. Those people are its superintendents, its project manager and the person who asked. The notice says the answer and the work it lets run. Your notice says how many were told. Read [a change on a project you run](/help/see-what-changed-on-my-job#a-change-on-a-project-you-run) for what those people see.
+
+An answer a trade company should hear of reads *Not told yet.* under it. That company asked the question, or the answer held its work. **Tell the trades** on the schedule tells the company. Read [tell the trades their new dates](/help/tell-the-trades-their-new-dates). The line then reads *Told Sample Electric Co. on Dec 9.* The line also says whether the company pressed **We saw it** in its portal.
 
 ## Start a change order
 

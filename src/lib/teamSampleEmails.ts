@@ -40,6 +40,7 @@ import { ymdAddDays } from '../../supabase/functions/_shared/appTimeZone'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
 import { weekMailHtml, weekMailSubject, weekMailText } from './bridge/weekMail'
 import { sampleWeekMail } from './bridge/weekMailSample'
+import { TEAM_TEMPLATE_DEFAULTS } from './teamTemplateDefaults'
 
 export type BuiltTeamEmail = { subject: string; html: string; text: string }
 
@@ -53,26 +54,7 @@ export type TeamSampleContext = SampleEmailContext & {
   recipient: { name: string; email: string; role: string }
 }
 
-/**
- * The defaults the senders fall back to when no template row exists (`invite-user`,
- * `send-sign-in-email` carry the same strings; `teamSampleEmails.test.ts` reads their source to
- * keep these in step). The workflow default is the sample's own — the seeded rows are the
- * source of truth there and are always present in prod.
- */
-export const TEAM_TEMPLATE_DEFAULTS: Record<string, { subject: string; body: string }> = {
-  invitation: {
-    subject: 'Invitation to join ClickTooling',
-    body: "Hi {{name}},\n\nYou've been invited to join ClickTooling as a {{role}}. Click the link below to set up your account:\n\n{{link}}\n\nIf you didn't expect this invitation, you can safely ignore this email.",
-  },
-  sign_in: {
-    subject: 'Sign in to ClickTooling',
-    body: "Hi {{name}},\n\nClick the link below to sign in to your ClickTooling account:\n\n{{link}}\n\nIf you didn't request this sign-in link, you can safely ignore this email.",
-  },
-  stage_assigned_started: {
-    subject: '{{stage_name}} assigned to you — {{project_name}}',
-    body: 'Hi {{name}},\n\n{{assigned_to_name}} assigned you {{stage_name}} on {{project_name}}.\n\nOpen the workflow: {{workflow_link}}',
-  },
-}
+export { TEAM_TEMPLATE_DEFAULTS }
 
 /** A template email the way the senders build it: variables filled, the body escaped, paragraphs on blank lines. */
 export function renderTemplateEmail(template: { subject: string; body: string }, vars: Record<string, string>): BuiltTeamEmail {

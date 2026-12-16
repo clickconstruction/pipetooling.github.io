@@ -58,6 +58,10 @@ export default function EstimatePublicTerms() {
     <div data-theme="light" style={{ background: 'var(--surface)', color: 'var(--text-strong)', minHeight: '100vh', boxSizing: 'border-box' }}>
     <div style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem', maxWidth: 640, margin: '0 auto' }}>
       <h1 style={{ marginTop: 0 }}>Terms and Conditions</h1>
+      <style>{'@media print { .terms-signature-jump { display: none } }'}</style>
+      <a className="terms-signature-jump" href="#electronic-signatures" style={{ display: 'inline-block', marginBottom: '1rem', color: 'var(--text-link)' }}>
+        {lang === 'es' ? 'Ir a firmas y registros electrónicos ↓' : 'Jump to electronic signatures and records ↓'}
+      </a>
       {loading ? <p>Loading…</p> : null}
       {failed ? (
         <>
@@ -82,7 +86,7 @@ export default function EstimatePublicTerms() {
         </div>
       ) : null}
 
-      <section id="electronic-signatures" aria-labelledby="esign-heading" style={{ marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border)' }}>
+      <section id="electronic-signatures" tabIndex={-1} aria-labelledby="esign-heading" style={{ marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border)' }}>
         <h2 id="esign-heading" style={{ fontSize: '1.25rem', margin: '0 0 0.25rem' }}>{lang === 'es' ? 'Firmas y registros electrónicos' : 'Electronic signatures and records'}</h2>
         <p style={{ margin: '0 0 1rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
           {lang === 'es' ? `Versión ${ESIGN_CONSENT_VERSION}` : `Version ${ESIGN_CONSENT_VERSION}`}

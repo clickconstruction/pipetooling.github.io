@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { blankSeal, blankValuesNow, blanksShownAtSigning, keptBlankValues, paperBlanksFor, paperBlanksFrom } from '../../../supabase/functions/_shared/paperBlankValues'
-import { blanksIn } from './plainPaperBlanks'
+import { COMPANY_BLANK_SETTINGS, blankSeal, blankValuesNow, blanksShownAtSigning, keptBlankValues, paperBlanksFor, paperBlanksFrom } from '../../../supabase/functions/_shared/paperBlankValues'
+import { COMPANY_PAPER_BLANK_KEYS, COMPANY_PAPER_SETTING_KEYS, companyBlankValues, companyPaperValuesFromRows } from './companyPaperValues'
+import { blanksIn, plainBlank } from './plainPaperBlanks'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -12,8 +13,8 @@ const BODY = '<p>Placeholder words about {code_name}. Call {site_contact_name} a
 const SITE = { code_name: 'Sample Site A', contact_name: 'Jo Ferris', contact_phone: '512-555-0142' }
 
 type Row = Record<string, unknown>
-/** A stand-in for the service-role client: each table answers one row, and every read is counted. */
-function fakeAdmin(tables: Record<string, (filters: Record<string, unknown>) => Row | null>) {
+/** A stand-in for the service-role client: each table answers one row, or its rows to a read of several, and every read is counted. */
+function fakeAdmin(tables: Record<string, (filters: Record<string, unknown>) => Row | Row[] | null>) {
   const reads: Array<{ table: string; filters: Record<string, unknown> }> = []
   const from = (table: string) => {
     const filters: Record<string, unknown> = {}
@@ -27,9 +28,19 @@ function fakeAdmin(tables: Record<string, (filters: Record<string, unknown>) => 
         filters[`${col}:is`] = value
         return q
       },
+      in: (col: string, values: unknown) => {
+        filters[`${col}:in`] = values
+        return q
+      },
       maybeSingle: async () => {
         reads.push({ table, filters })
         return { data: tables[table]?.(filters) ?? null, error: null }
+      },
+      // A read of several rows is awaited as it stands.
+      then: (done: (v: { data: Row[]; error: null }) => unknown) => {
+        reads.push({ table, filters })
+        const got = tables[table]?.(filters) ?? []
+        return done({ data: Array.isArray(got) ? got : [got], error: null })
       },
     }
     return q
@@ -70,11 +81,55 @@ describe('what a copy’s blanks read', () => {
   })
 
   it('names every blank nothing fills: the paper is then not ready to sign', async () => {
-    const { admin } = fakeAdmin({ person_contract_documents: () => copy({ signing_body_html: '{code_name} {company_name} {base_signed_on} {site_address} {signer_name}' }), site_secrecy: () => ({ code_name: 'Sample Site A', contact_name: null, contact_phone: null }) })
+    const { admin } = fakeAdmin({ app_settings: () => [], person_contract_documents: () => copy({ signing_body_html: '{code_name} {company_name} {base_signed_on} {site_address} {signer_name}' }), site_secrecy: () => ({ code_name: 'Sample Site A', contact_name: null, contact_phone: null }) })
     const got = await paperBlanksFor(admin, 'pcd-1')
-    // The company's legal name and the day the base was signed have no source yet. The address prints only when ticked.
+    // The company's legal name is not set, and the day the base was signed has no source yet. The address prints only when ticked.
     expect(got.missing.map((b) => b.key)).toEqual(['company_name', 'base_signed_on', 'site_address'])
     expect(got.values).toEqual({ code_name: 'Sample Site A', signer_name: 'Lena Park' })
+  })
+
+  // Punch list #457, step 2: the company's two values, set on Settings → Company, fill their blanks.
+  const COMPANY_ROWS: Row[] = [
+    { key: 'secrecy_company_legal_name_v1', value_text: '  ZZ Test Plumbing,  LLC ' },
+    { key: 'secrecy_outside_paper_goes_to_v1', value_text: 'The office manager' },
+  ]
+
+  it('fills the company’s two blanks from its settings, in one read, tidied', async () => {
+    const held = blanksIn('By {company_name}. Take it to {outside_paper_goes_to}.')
+    const { admin, reads } = fakeAdmin({ app_settings: () => COMPANY_ROWS })
+    expect(await blankValuesNow(admin, copy(), held)).toEqual({ company_name: 'ZZ Test Plumbing, LLC', outside_paper_goes_to: 'The office manager' })
+    expect(reads).toEqual([{ table: 'app_settings', filters: { 'key:in': ['secrecy_company_legal_name_v1', 'secrecy_outside_paper_goes_to_v1'] } }])
+  })
+
+  it('leaves a value that is not set, or empty, with no value: the paper is then not ready', async () => {
+    const body = 'By {company_name}. Take it to {outside_paper_goes_to}.'
+    const { admin } = fakeAdmin({ app_settings: () => [{ key: 'secrecy_company_legal_name_v1', value_text: '   ' }], person_contract_documents: () => copy({ signing_body_html: body }) })
+    const got = await paperBlanksFor(admin, 'pcd-1')
+    expect(got.missing.map((b) => b.key)).toEqual(['company_name', 'outside_paper_goes_to'])
+    expect(got.values).toEqual({})
+  })
+
+  it('reads the company’s settings only for a paper that holds one of its blanks', async () => {
+    const { admin, reads } = fakeAdmin({ app_settings: () => COMPANY_ROWS })
+    await blankValuesNow(admin, copy(), blanksIn('Signed by {signer_name}.'))
+    expect(reads).toEqual([])
+    // One of the two is enough to read, and only the one the paper holds is handed back.
+    expect(await blankValuesNow(admin, copy(), blanksIn('By {company_name}.'))).toEqual({ company_name: 'ZZ Test Plumbing, LLC' })
+  })
+
+  it('reads the same two rows the app’s own card writes, for the same two blanks', () => {
+    // The functions cannot import the app's file, so the keys are written twice and held together here.
+    expect(COMPANY_BLANK_SETTINGS).toEqual({ [COMPANY_PAPER_BLANK_KEYS.legalName]: COMPANY_PAPER_SETTING_KEYS.legalName, [COMPANY_PAPER_BLANK_KEYS.outsidePaperGoesTo]: COMPANY_PAPER_SETTING_KEYS.outsidePaperGoesTo })
+    for (const key of Object.keys(COMPANY_BLANK_SETTINGS)) expect(plainBlank(key)?.source).toBe('company')
+    // And the app's own read of those rows hands back what the functions' read does.
+    expect(companyBlankValues(companyPaperValuesFromRows(COMPANY_ROWS))).toEqual({ company_name: 'ZZ Test Plumbing, LLC', outside_paper_goes_to: 'The office manager' })
+  })
+
+  it('a signed copy keeps the company’s name it was signed under, whatever the settings say today', async () => {
+    const { admin, reads } = fakeAdmin({ app_settings: () => [{ key: 'secrecy_company_legal_name_v1', value_text: 'ZZ Test Plumbing Two, LLC' }], person_contract_documents: () => copy({ status: 'signed', signing_body_html: 'By {company_name}.', blank_values: { company_name: 'ZZ Test Plumbing, LLC' } }) })
+    const got = await paperBlanksFor(admin, 'pcd-1')
+    expect(got.body).toBe('By ZZ Test Plumbing, LLC.')
+    expect(reads.map((r) => r.table)).toEqual(['person_contract_documents'])
   })
 
   it('prints the site’s address only when the office ticked the box, and falls back to who the paper is for', async () => {

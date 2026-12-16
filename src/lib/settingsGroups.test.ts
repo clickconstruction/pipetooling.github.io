@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { SETTINGS_ZONE_ORDER, getZonedSettingsGroups, canSeeWhatCustomersSee } from './settingsGroups'
+import { SETTINGS_ZONE_LABELS, SETTINGS_ZONE_ORDER, getZonedSettingsGroups, canSeeWhatCustomersSee, settingsRailZones } from './settingsGroups'
 
 describe('getZonedSettingsGroups', () => {
   it('null role gets nothing', () => {
@@ -206,5 +206,27 @@ describe('e2e/settings-tabs.spec.ts follows the tab list', () => {
   })
   it('every tab a dev sees is in the spec, in the same order', () => {
     expect(specLabels).toEqual(devLabels)
+  })
+})
+
+describe('settingsRailZones: the rail’s list as the desk and the phone’s sheet draw it', () => {
+  it('keeps every section once, under its zone, in the rail’s order', () => {
+    for (const role of ['dev', 'master_technician', 'assistant', 'controller', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent'] as const) {
+      const groups = getZonedSettingsGroups(role)
+      const zones = settingsRailZones(groups)
+      expect(zones.flatMap((z) => z.groups.map((g) => g.id)).sort(), role).toEqual(groups.map((g) => g.id).sort())
+      for (const z of zones) {
+        expect(z.label, role).toBe(SETTINGS_ZONE_LABELS[z.zone])
+        expect(z.groups.every((g) => g.zone === z.zone), role).toBe(true)
+        expect(z.groups.length, role).toBeGreaterThan(0)
+      }
+      const order = zones.map((z) => SETTINGS_ZONE_ORDER.indexOf(z.zone))
+      expect(order, role).toEqual([...order].sort((a, b) => a - b))
+    }
+  })
+  it('leaves out a zone with no section, so no heading stands over nothing', () => {
+    const you = getZonedSettingsGroups('dev').filter((g) => g.zone === 'you')
+    expect(settingsRailZones(you).map((z) => z.zone)).toEqual(['you'])
+    expect(settingsRailZones([])).toEqual([])
   })
 })

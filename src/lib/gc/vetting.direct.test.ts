@@ -31,7 +31,8 @@ describe('vetting a company new to us', () => {
     const site = s.projects.find((p) => p.id === 'boerne')!.packages.find((k) => k.id === 'site')!
     expect(site.invites.filter((i) => i.bid).map((i) => [i.id, awardGate(s, site, i)])).toEqual([
       ['site-lonestar', { ok: false, why: 'Lonestar Earthworks is approved up to $150,000. This award is $184,900.' }],
-      ['site-tricounty', { ok: false, why: 'Tri-County Site is not vetted yet. They have not sent their form.' }],
+      // Tri-County's insurance certificate is on file, one of an application's three parts (punch list #499, PR 3).
+      ['site-tricounty', { ok: false, why: 'Tri-County Site is not vetted yet. Their form is 1 of 3 in.' }],
     ])
     const open = initialGcState().projects.find((p) => p.id === 'boerne')!.packages.find((k) => k.id === 'site')!
     expect(awardGate(initialGcState(), open, open.invites[0]!)).toEqual({ ok: true, why: null })

@@ -10,6 +10,7 @@ import { isUrlLikelyMapsOrDirectionsPortal, normalizeSupplyHouseWebsiteUrlForSto
 import { VENDOR_KINDS, VENDOR_KIND_HINTS, vendorKindLabel, vendorKindOf, type VendorKind } from '../lib/materials/vendorKind'
 import type { TradeType } from '../lib/materials/supplyHouseTrades'
 import { parseLeadTime } from '../lib/submittals/leadTime'
+import { supplyHouseEditWindowZ } from '../lib/materials/supplyHousePhone'
 import { JOB_ACCOUNT_POLICIES, JOB_ACCOUNT_POLICY_HINTS, JOB_ACCOUNT_POLICY_LABELS, jobAccountPolicyOf, type JobAccountPolicy } from '../lib/materials/jobSupplyHouseAccounts'
 
 type SupplyHouse = Database['public']['Tables']['supply_houses']['Row']
@@ -348,7 +349,7 @@ export function SupplyHouseForm({
 
   if (variant === 'modal') {
     return (
-      <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 800, paddingTop: 'var(--app-top-chrome, 0px)' }}>
+      <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: supplyHouseEditWindowZ(narrow), paddingTop: 'var(--app-top-chrome, 0px)' }}>
         <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, maxWidth: narrow ? 480 : 560, width: '90%', maxHeight: 'min(90vh, 100%)', overflow: 'auto' }}>
           {formContent}
         </div>

@@ -431,10 +431,23 @@ export function bidHistoryCaption(rows: ReadonlyArray<BidHistoryRow>): string {
       return `Took back ${noun('cost_estimate_labor_rows', labor('insert') || labor('delete'))} set aside before`
     case 'labor-use-parked':
       return 'Used set-aside hours on a fixture'
+    case 'open-setup':
+      // What a tab sets up by itself on a first open (finding 1031): the Default takeoff book, the estimate the hours hang on.
+      return rows.every((r) => r.table === 'bids') ? 'Picked the Default takeoff book' : rows.every((r) => r.table === 'cost_estimates') ? 'Started the labor estimate' : 'Set the bid up on its first open'
     case 'price-brush': {
       // The margin brush (PR 5): one stroke, or its Undo, over many rows' prices.
       const priced = new Set(rows.map((r) => r.countRowId ?? r.recordId)).size
       return `Brushed ${priced} ${priced === 1 ? 'price' : 'prices'}`
+    }
+    case 'price-apply': {
+      // The solver's Apply (punch list #508): every draft it wrote, one press.
+      const priced = new Set(rows.map((r) => r.countRowId ?? r.recordId)).size
+      return `Applied ${priced} solver ${priced === 1 ? 'price' : 'prices'}`
+    }
+    case 'price-back': {
+      // Back to $… after an Apply (punch list #508): the prices written back to where the price opened.
+      const priced = new Set(rows.map((r) => r.countRowId ?? r.recordId)).size
+      return `Went back to the opening price, ${priced} ${priced === 1 ? 'price' : 'prices'}`
     }
     case 'percent-row': {
       // The Percent row: the row it adds, or the prices the Workbench re-wrote so each rule row follows its rows.

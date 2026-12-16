@@ -41,6 +41,7 @@ export type JobsBillingSlug =
   | 'test-reports'
   | 'developments'
   | 'trips'
+  | 'clock-away'
   | 'city-lines'
   | 'county-suggestions'
   | 'invoice-issuer'
@@ -111,6 +112,7 @@ export const JOBS_BILLING_GROUPS: readonly JobsBillingGroup[] = [
       card('test-reports', 'Test reports', 'who certifies, the words on the paper, who sends', 'dev-master-office'),
       card('developments', 'Manage developments', 'the list: rename, the default GC, archive', 'dev-master-office'),
       card('trips', 'Trips', 'how far a site is from the shop before it is a trip from home', 'dev'),
+      card('clock-away', 'Clock in away from the job', 'how far from the job a clock in may be before it reads as away from the job', 'dev'),
       card('city-lines', 'Job address city line breaks', 'extra city names the address reader knows', 'dev-master-office'),
       card('county-suggestions', 'Property county suggestions', 'extra city = county pairs', 'dev-master-office'),
     ],

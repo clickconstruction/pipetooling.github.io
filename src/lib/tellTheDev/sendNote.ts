@@ -18,7 +18,7 @@ type NoteRow = {
   body: string
   page_key: string
   page_path: string
-  context: Json
+  context: NonNullable<Json>
 }
 
 export async function sendDevNote(args: {
@@ -41,7 +41,7 @@ export async function sendDevNote(args: {
     body: checked.body,
     page_key: args.pageKey,
     page_path: args.pagePath,
-    context: args.context as unknown as Json,
+    context: args.context as unknown as NonNullable<Json>,
   }
   try {
     await withSupabaseRetry(async () => supabase.from('help_feedback').insert(row), 'send a note to the dev')

@@ -60,7 +60,7 @@ function renderTab(bids: BidWithBuilder[]) {
 
 describe('BidsCallQueueTab', () => {
   it('renders the header totals and the fixed three-row table', async () => {
-    renderTab([
+    const { onOpenBuilderCard } = renderTab([
       bid({ project_name: 'Jarvis Burgers', bid_date_sent: '2026-06-01' }), // pending, quiet, tab gettable
       bid({ project_name: 'Animal Hospital', outcome: 'lost', bid_value: 300000 }), // needs reason + tab
     ])
@@ -74,7 +74,8 @@ describe('BidsCallQueueTab', () => {
     expect(screen.getByText(/Bid tabs/)).toBeTruthy()
     expect(screen.getByText('0 of 1 fresh')).toBeTruthy()
     expect(screen.getByText('0 of 1 recorded')).toBeTruthy()
-    expect(screen.getByText(/Start call/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Review & call' }))
+    expect(onOpenBuilderCard).toHaveBeenCalledTimes(1)
   })
 
   it('clicking the Loss reasons row opens the expansion with the six chips', async () => {

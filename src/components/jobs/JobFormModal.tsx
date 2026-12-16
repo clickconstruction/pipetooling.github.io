@@ -113,11 +113,15 @@ import { buildEditJobBillingBar } from '../../lib/jobs/editJobBillingBar'
 import { JobFormBillingHeader } from './JobFormBillingHeader'
 import { useBreakOffSlider } from './useBreakOffSlider'
 import { useJobCostSnapshot } from './useJobCostSnapshot'
+import { useJobChangeOrders } from '../../hooks/useJobChangeOrders'
+import { lineChangeOrderTags } from '../../lib/changeOrders/lineChangeOrders'
+import { JobChangeOrdersCard, JobChangeOrdersMoneyLine, type JobChangeOrderBillAct } from './JobChangeOrders'
+import { JobGcDeskChangeOrders } from './JobGcDeskChangeOrders'
 import { useJobMigrate } from './useJobMigrate'
 import { JobFormInvoiceList } from './JobFormInvoiceList'
 import { JobFormMoneyCard } from './JobFormMoneyCard'
 import { JobFormMakeABill } from './JobFormMakeABill'
-import { billTabFigures, billTabLines, pickedLineIdsToSeed, wholeRestAction } from '../../lib/jobs/billTabMoney'
+import { billTabFigures, billTabLines, pickedLineIdsAdded, pickedLineIdsToSeed, wholeRestAction } from '../../lib/jobs/billTabMoney'
 import { useJobStagePlanInputs } from '../../hooks/useJobStagePlanInputs'
 import { drawLabelsByInvoiceId, stagePlanFromForm } from '../../lib/jobs/stagePlanForm'
 import { fixtureRowsFromDb } from '../../lib/jobs/jobFormFixtureHydrate'
@@ -139,7 +143,9 @@ import { JobFormLaborCostPanel } from './JobFormLaborCostPanel'
 import { JobSubsOwedBlock } from './JobSubsOwedBlock'
 import { JobFormFixturesSection } from './JobFormFixturesSection'
 import { JobFormPeoplePicker } from './JobFormPeoplePicker'
+import { JOB_TEAM_PICKER_ROLES } from '../../lib/jobs/jobTeam'
 import { JobFormAccountManSection } from './JobFormAccountManSection'
+import { accountManLeftTeam } from '../../lib/jobs/accountMan'
 import { JobFormDeleteMigrateModals } from './JobFormDeleteMigrateModals'
 import { jobDeletedWords } from '../../lib/jobs/jobDeleteWords'
 import { JobFormFooter } from './JobFormFooter'
@@ -563,6 +569,12 @@ export default function JobFormModal({
   // The preview's Escape listener lives in `JobFormStripeLinePreviewDialog` (v2.3872); one stable closer for it.
   const closeStripeFixturePreview = useCallback(() => setStripeFixturePreviewOpen(false), [])
   const jobTotalBidDollars = useMemo(() => revenueDollarsFromFixtures(fixtures), [fixtures])
+  // The job's change orders (punch list #491, PR 4): read once the Bill region is first shown, for the money line and the card.
+  const [changeOrdersWanted, setChangeOrdersWanted] = useState(false)
+  useEffect(() => {
+    if (!embedded || embeddedRegion === 'bill') setChangeOrdersWanted(true)
+  }, [embedded, embeddedRegion])
+  const jobChangeOrdersRead = useJobChangeOrders({ jobId: mode === 'edit' && changeOrdersWanted ? (editing?.id ?? null) : null, bidId, jobTotalCents: Math.round(jobTotalBidDollars * 100) })
   // v2.1029: rider (hazmat) fees count toward the Job Total — display, billing
   // math, AND the revenue written on save (previously saving recomputed
   // revenue from fixtures alone, silently wiping the fee's revenue bump).
@@ -804,6 +816,56 @@ export default function JobFormModal({
     setSelectedSegmentIds(new Set(ids))
     landOnBillPicked()
   }, [tripLinePick, billTabLineRows, landOnBillPicked])
+  // A change order's bill presses on this tab's own card (punch list #511). The person is already here, so nothing
+  // opens: Bill it ticks the change order's lines that are on no bill and lands on Bill the N picked, as a pick from
+  // outside does. Here the press adds to the ticks already there (v2.9663), so two change orders go on one bill in
+  // two presses and a line ticked by hand stays ticked. A pick from outside the window still replaces them.
+  // The bill's door goes to that bill in the list below and lights its row for a moment.
+  const reloadJobChangeOrders = jobChangeOrdersRead.reload
+  const billChangeOrder = useCallback(
+    (act: JobChangeOrderBillAct) => {
+      if (act.kind === 'bill_it') {
+        // Its own lines that can be ticked, already ticked or not: a second press on the row changes nothing.
+        if (pickedLineIdsToSeed(act.lineIds, billTabLineRows).length > 0) {
+          setSelectedSegmentIds((prev) => new Set(pickedLineIdsAdded(prev, act.lineIds, billTabLineRows)))
+          landOnBillPicked()
+          return
+        }
+        // None of its lines can be ticked: what the card read is behind the tab, or the job's payments already cover them.
+        showToast('None of its lines can be ticked. They are on a bill already, or the payments on this job cover them.', 'info', 7000)
+        reloadJobChangeOrders()
+        return
+      }
+      const want = new Set(act.billIds)
+      stopLandingRef.current?.()
+      stopLandingRef.current = landWhenDrawn(
+        () => {
+          const rows = [...document.querySelectorAll<HTMLElement>('.jobInvoiceLedger [data-bill-id]')]
+          return rows.find((el) => want.has(el.dataset.billId ?? '')) ?? document.querySelector<HTMLElement>('.jobInvoiceLedger')
+        },
+        (el) => {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          if (!el.dataset.billId) return
+          el.dataset.landed = 'yes'
+          window.setTimeout(() => delete el.dataset.landed, 2000)
+        },
+      )
+    },
+    [billTabLineRows, landOnBillPicked, showToast, reloadJobChangeOrders],
+  )
+  // The card reads again when a bill is made, sent, paid or removed, and when a line goes on a bill or comes off
+  // one, so a row moves between Needs you and Done without the window being opened again.
+  const changeOrderBillsKey = useMemo(
+    () => [...(editing?.invoices ?? []).map((i) => `${i.id}:${i.status}`), ...fixtures.filter((f) => f.invoice_id).map((f) => `${f.id}>${f.invoice_id}`)].join('|'),
+    [editing?.invoices, fixtures],
+  )
+  const changeOrderBillsKeyRef = useRef<{ jobId: string | null; key: string } | null>(null)
+  useEffect(() => {
+    const jobId = editing?.id ?? null
+    const prev = changeOrderBillsKeyRef.current
+    changeOrderBillsKeyRef.current = { jobId, key: changeOrderBillsKey }
+    if (prev && prev.jobId === jobId && prev.key !== changeOrderBillsKey) reloadJobChangeOrders()
+  }, [editing?.id, changeOrderBillsKey, reloadJobChangeOrders])
   // The door back from a trip's line to its trip (punch list #391, PR 4): the job's lines as the database
   // gave them say which came from a trip. The door closes this window as any close does, then opens the trip.
   const lineTripDoorTargets = useLineTrips(editing?.fixtures ?? NO_LINE_TRIP_ROWS, mode === 'edit' && !!editing)
@@ -822,6 +884,27 @@ export default function JobFormModal({
     }
     return out
   }, [lineTripDoorTargets, navigate])
+  // A line that came from a change order wears its number (punch list #511): the job's lines as the database
+  // gave them remember the change order, and the list under them holds its number on the contract. The door
+  // closes this window as any close does, then opens the change order's page.
+  const jobChangeOrderLines = jobChangeOrdersRead.result?.list.lines ?? null
+  const lineChangeOrderDoors = useMemo(() => {
+    const tags = lineChangeOrderTags(editing?.fixtures ?? NO_LINE_TRIP_ROWS, jobChangeOrderLines)
+    if (tags.size === 0) return null
+    const out = new Map<string, { label: string; title: string; onOpen: () => void }>()
+    for (const [lineId, tag] of tags) {
+      out.set(lineId, {
+        label: tag.label,
+        title: tag.title,
+        onOpen: () => {
+          void closeFormRef.current?.().then((closed) => {
+            if (closed) navigate(tag.href)
+          })
+        },
+      })
+    }
+    return out
+  }, [editing?.fixtures, jobChangeOrderLines, navigate])
 
   const [segmentGeneratorOpen, setSegmentGeneratorOpen] = useState(false)
 
@@ -948,9 +1031,14 @@ export default function JobFormModal({
   // Team: already-incremental diff writes; short debounce batches rapid toggles.
   const [teamMemberIds, setTeamMemberIds] = useState<string[]>([])
   // Mirror of the DB team-removal trigger (v2.1466): un-teaming the Account
-  // Man clears the pick immediately in the open form too.
+  // Man clears the pick immediately in the open form too. Only a person who
+  // was on the team and has left it (finding 1042): a job opened with an
+  // Account Man who is not on its team keeps them, as the database does.
+  const teamBeforeRef = useRef<string[]>([])
   useEffect(() => {
-    if (accountManagerUserId && !teamMemberIds.includes(accountManagerUserId)) {
+    const before = teamBeforeRef.current
+    teamBeforeRef.current = teamMemberIds
+    if (accountManLeftTeam(accountManagerUserId, before, teamMemberIds)) {
       setAccountManagerUserId(null)
       setAccountManagerRelationship(null)
     }
@@ -1701,6 +1789,8 @@ export default function JobFormModal({
     persistedDiscountSnapshotRef.current = discountSnapshot(hydratedFixtures)
     setFixtureScopeExpandedById({})
     setSelectedSegmentIds(new Set())
+    // The team the job opens with is not a change to it: the mirror above compares from here (finding 1042).
+    teamBeforeRef.current = job.team_members.map((t) => t.user_id)
     setTeamMemberIds(job.team_members.map((t) => t.user_id))
     setNewInvoiceAmountInputFocused(false)
     setNewInvoiceAmount(breakOffPrefillAmountStringFromJob(job))
@@ -1815,7 +1905,7 @@ export default function JobFormModal({
           if (!authUser?.id) return
           // Tier-2 #19: shared active-people query — no archived or twin accounts in the job form's team list.
           const { data: usersRes } = await fetchActiveUsers<UserRow>('id, name, email, role', {
-            roles: ['assistant', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent', 'controller'],
+            roles: JOB_TEAM_PICKER_ROLES,
           })
           let usersList = usersRes
           if (meRole === 'dev') {
@@ -2776,6 +2866,7 @@ export default function JobFormModal({
               {/* Punch list #192, write A (v2.8726): a Build job that waits says so under its status, with Lift the wait for the office. Nothing on a job that does not wait. */}
               <JobBuildWaitFactRow jobId={editing.id} jobLabel={[editing.hcp_number || editing.click_number, editing.job_name].map((v) => (v ?? '').trim()).filter(Boolean).join(' · ') || 'this job'} canLift={isOfficeRole(authRole)} />
             <JobFormEditFactRows
+              onLienContractSaved={() => onSavedRef.current?.()}
               contractJob={initialJob ?? editing}
               workOrderJob={initialJob ?? editing}
               workOrderAuthUserId={authUser?.id}
@@ -2994,6 +3085,7 @@ export default function JobFormModal({
           <div style={{ display: !embedded || embeddedRegion === 'bill' ? 'flex' : 'none', flexDirection: 'column', gap: '0.75rem' }}>
           {/* Punch list #355 F (v2.7284): on a phone the money card, Make a bill, the bills and the payments come first and the line items last; the desk keeps its order. */}
           <div data-job-form-lines="" style={embedded && narrowViewport ? { order: 9 } : undefined}>
+          <JobChangeOrdersMoneyLine money={jobChangeOrdersRead.result?.money ?? null} billingUnavailable={jobChangeOrdersRead.billingUnavailable} />
           <JobFormFixturesSection
             fixtures={fixtures}
             riderRows={editing && hazmatIncidents.length > 0 ? <JobFormHazmatRiderRows job={editing} incidents={hazmatIncidents} onChanged={refreshHazmatIncidents} onBillSeparately={(row) => void billHazmatFeeSeparately(row)} billSeparatelyBusyId={billingFeeSeparatelyId} /> : null}
@@ -3022,10 +3114,38 @@ export default function JobFormModal({
             payerTags={billToParty === 'split' ? { customerName: customerName.trim() || null, gcName: gcNameForPayerTags } : null}
             isProject={kindRead.kind === 'project'}
             tripDoors={lineTripDoors}
+            changeOrderDoors={lineChangeOrderDoors}
           />
           {/* Extra trips nothing has billed, with Put on a bill and + Trip: on a job in a development, for the roles that read every trip. */}
           {embedded && mode === 'edit' && editing?.id && developmentId && seesJobBillTrips(authRole) ? (
             <JobBillTrips job={billTripsJob} developmentId={developmentId} siteName={billTripsSiteName} role={authRole} todayYmd={stagePlanToday} onLineAdded={tripLineAdded} linesSaved={billingAutosaveStatus} />
+          ) : null}
+          {/* Punch list #491, PR 4: the job's change orders under its lines, each with its step and one next press. */}
+          {mode === 'edit' && editing?.id ? (
+            <JobChangeOrdersCard
+              read={jobChangeOrdersRead}
+              bidId={bidId}
+              jobId={editing.id}
+              role={authRole}
+              onBill={billChangeOrder}
+              onLeave={(href) => {
+                void (async () => {
+                  if (await closeForm()) navigate(href)
+                })()
+              }}
+            />
+          ) : null}
+          {/* Punch list #491, PR 6b: the GC desk's change orders on a job a GC project bills, read only, for the GC office team. */}
+          {mode === 'edit' && editing?.id ? (
+            <JobGcDeskChangeOrders
+              jobId={changeOrdersWanted ? editing.id : null}
+              role={authRole}
+              onLeave={(href) => {
+                void (async () => {
+                  if (await closeForm()) navigate(href)
+                })()
+              }}
+            />
           ) : null}
           </div>
           {/* Job window (v2.1687): no divider and no "Billing" title — the Bill
@@ -3067,6 +3187,7 @@ export default function JobFormModal({
                 figures={billTabFigs}
                 segments={billTabSegments}
                 lines={billTabLineRows}
+                changeOrderTags={lineChangeOrderDoors}
                 plan={stagePlan}
                 coverage={segmentCoverage}
                 onPctCommit={editing?.id ? commitPctComplete : undefined}

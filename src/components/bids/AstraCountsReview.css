@@ -1,0 +1,72 @@
+.astra-counts {
+  --ac-accent: var(--text-violet-700);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: .7rem 0;
+  font-size: .875rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.astra-counts.ac-offer {
+  display: flex;
+  justify-content: end;
+  gap: .75rem;
+  flex-wrap: wrap;
+  background: transparent;
+  border: 0;
+}
+.astra-counts .ac-pad { padding: 1rem; }
+.astra-counts .ac-flex, .astra-counts .ac-band, .astra-counts button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+.astra-counts .ac-band {
+  justify-content: space-between;
+  padding: .65rem 1rem;
+  gap: .75rem 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.astra-counts .ac-head {
+  border-top: none;
+  font-size: .82rem;
+  background: color-mix(in srgb, var(--bg-violet-100) 48%, var(--surface));
+  border-radius: 10px 10px 0 0;
+}
+.astra-counts .ac-head:only-child { border-radius: 10px; }
+.astra-counts .ac-head button { background: transparent; }
+.astra-counts .ac-head b, .astra-counts.ac-offer button { color: var(--ac-accent); }
+.astra-counts .ac-info { flex: 1 1 15rem; min-width: 0; }
+.astra-counts .ac-source { font-size: .8rem; color: var(--text-muted); gap: .25rem .7rem; }
+.astra-counts .ac-alert { font-size: .8rem; color: var(--text-amber-700); }
+.astra-counts .ac-qty { text-align: center; color: var(--text-muted); font-size: .76rem; gap: 1rem; }
+.astra-counts .ac-qty b { display: block; font-size: 1.15rem; color: var(--text); }
+.astra-counts button {
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  padding: .45rem .75rem;
+  font: inherit;
+  font-size: .82rem;
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 600;
+  gap: .3rem;
+  min-height: 2.25rem;
+}
+.astra-counts .ac-apply { color: var(--ac-accent); border-color: var(--ac-accent); }
+.astra-counts .ac-link {
+  border: none;
+  padding: .25rem 0;
+  color: var(--ac-accent);
+  min-height: 1.75rem;
+}
+.astra-counts button:disabled { cursor: wait; opacity: .55; }
+.astra-counts button:not(:disabled):hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .astra-counts .ac-band { padding: .65rem; gap: .45rem; }
+  .astra-counts .ac-info { flex-basis: 100%; }
+  .astra-counts button { min-height: 2.65rem; }
+}

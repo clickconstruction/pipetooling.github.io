@@ -11,6 +11,10 @@
  * Since punch list #458 a link made by hand keeps its maker on the paper's own row (`paperLinkMaker.ts`), and that
  * person is told in the sender's place, whoever the paper is with. Whoever is told gets a push beside the email,
  * through their own hours (`pushHoursSend.ts`): the push needs no address, and the email needs no device.
+ *
+ * A paper off a signing code follows the pick of whoever showed the code (step 7, `signingCodeTell.ts`): a push, an
+ * email, both or neither, and the email in the push's place when the push finds no device. Every other paper is told
+ * both ways, as before.
  */
 import { CONTRACT_SIGNING_EMAIL_COMPANY, formatYmdForContractEmail } from './contractSigningEmail.ts'
 import { EMAIL_FROM } from './emailFrom.ts'
@@ -19,6 +23,7 @@ import { PAPER_SIGNED_NOTICE_EMAIL_TYPE, buildPaperSignedNotice, buildPaperSigne
 import { paperWord, partyFileWords } from './paperSigner.ts'
 import type { SignedPaperRow } from './personPaperSignedCopy.ts'
 import { sendPushHonouringHours } from './pushHoursSend.ts'
+import { noticeEmailGoes, noticePlan, readPaperCodeTell } from './signingCodeTell.ts'
 import { sendEmailViaResend } from './resendSendEmail.ts'
 import { webPushSender } from './webPushSend.ts'
 
@@ -64,7 +69,10 @@ export async function sendPaperSignedNotice(admin: Admin, row: SignedPaperRow, r
     const company = partyFileWords(row) || paperWord(row.person_name) || ''
     // The push goes to an account that is still here, with or without an address to email.
     const here = user != null && !('reason' in who && who.reason !== 'no_address')
-    const push = here ? await pushPaperSigned(admin, teller.userId, company, row) : undefined
+    // A paper off a code follows its shower's pick; any other paper is told both ways (null).
+    const plan = noticePlan(teller.by === 'link' ? await readPaperCodeTell(admin, row.id, teller.userId) : null)
+    const push = here && plan.push ? await pushPaperSigned(admin, teller.userId, company, row) : undefined
+    if (!noticeEmailGoes(plan, push)) return { told: false, reason: 'not_picked', ...(push ? { push } : {}) }
     if (!('to' in who)) return { told: false, reason: who.reason, ...(push ? { push } : {}) }
     if (!resendKey) return { told: false, reason: 'no_mail_key', ...(push ? { push } : {}) }
     const mail = buildPaperSignedNotice({

@@ -62,6 +62,10 @@ import { isAssistantLike } from '../../lib/subcontractorLikeRole'
 import { ScheduleDispatchUndoNotComingInModal } from './ScheduleDispatchUndoNotComingInModal'
 import ConfirmDialog from '../ConfirmDialog'
 import { markOffConfirmCopy } from '../../lib/scheduleDispatchNotComingInCopy'
+import { ScheduleBidDaysContext } from '../../contexts/ScheduleBidDaysContext'
+import { useScheduleBidDays } from '../../hooks/useScheduleBidDays'
+import type { ScheduleBidDay } from '../../lib/schedule/scheduleBidDays'
+import { ScheduleBidDayWindow } from './ScheduleBidDayWindow'
 import { SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE } from '../../lib/bids/bidStyles'
 
 const SCHEDULE_DISPATCH_HIDE_WEEKEND_STORAGE_KEY = 'scheduleDispatchHideWeekend'
@@ -214,8 +218,9 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
   const [personDayModal, setPersonDayModal] = useState<{ userId: string; name: string; ymd: string } | null>(null)
 
   const visibleDayKeys = useMemo(
-    () => (isTomorrow ? [tomorrowYmd] : getScheduleDispatchVisibleDayKeys(weekStart, hideWeekend)),
-    [isTomorrow, tomorrowYmd, weekStart, hideWeekend],
+    // Hiding weekend columns in a grid must not drop a link to Saturday or Sunday on the Day tab.
+    () => (isTomorrow ? [tomorrowYmd] : getScheduleDispatchVisibleDayKeys(weekStart, hideWeekend && hubTab !== 'day')),
+    [isTomorrow, tomorrowYmd, weekStart, hideWeekend, hubTab],
   )
   // One resolver for the `?day=` link (tested in scheduleDispatchDayLink.ts):
   // it focuses the week-grid column AND is the day the Day tab opens on —
@@ -261,7 +266,7 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
   const [teamMembers, setTeamMembers] = useState<ScheduleTeamMember[]>([])
   const [blocks, setBlocks] = useState<JobScheduleBlockRow[]>([])
 
-  const [shareModalOpen, setShareModalOpen] = useState(false)
+  const [shareDay, setShareDay] = useState<string | null>(null)
   const canEdit = role != null && CAN_USE_SCHEDULE_DISPATCH.has(role)
   /** "off" / undo / picker not-coming-in: only roles the time-off RPC accepts (J18-N2 — superintendent is refused server-side). */
   const canTimeOff = canEdit && canWriteTimeOff(role)
@@ -815,6 +820,19 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
     [getHubJobDisplayTitle, jobDetailModal, loadHub],
   )
 
+  // An office block on a day whose bids were kept reads *Bids · 9*, and a press on it shows the labels
+  // (punch list #469, step 6). One read for the week on screen. The window's own press opens the job as before.
+  const bidDayOf = useScheduleBidDays(weekStart, weekEnd, true)
+  const [bidDayOpen, setBidDayOpen] = useState<{ day: ScheduleBidDay; block: JobScheduleBlockRow; workDateYmd: string } | null>(null)
+  const openHubBlock = useCallback(
+    (block: JobScheduleBlockRow, workDateYmd: string) => {
+      const day = bidDayOf({ userId: block.assignee_user_id, workDate: workDateYmd, jobId: block.job_id })
+      if (day) setBidDayOpen({ day, block, workDateYmd })
+      else openHubJobDetail(block, workDateYmd)
+    },
+    [bidDayOf, openHubJobDetail],
+  )
+
   const saveHubBlockNote = useCallback(
     async (plain: string) => {
       if (!blockNoteEdit || !canEdit) return
@@ -865,7 +883,7 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
   }
 
   return (
-    <>
+    <ScheduleBidDaysContext.Provider value={bidDayOf}>
         <ScheduleDispatchModeBanners
           cardPlacementMode={cardPlacementMode}
           linkedCopyMode={linkedCopyMode}
@@ -905,10 +923,10 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
             showHideWeekendToggle={!isTomorrow}
             mobileNewMode={!isTomorrow && narrowViewport}
             weekNavRightSlot={
-              canEdit && !isTomorrow ? (
+              canEdit && !isTomorrow ? (day) => (
                 <button
                   type="button"
-                  onClick={() => setShareModalOpen(true)}
+                  onClick={() => setShareDay(day || columnFocusDayYmd || scheduleTodayYmd)}
                   style={{
                     padding: '0.4rem 0.85rem',
                     border: `1px solid ${SAFETY_ORANGE_UNDER_WORDS}`,
@@ -920,7 +938,7 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
                     cursor: 'pointer',
                   }}
                 >
-                  Share
+                  Share schedule…
                 </button>
               ) : undefined
             }
@@ -944,7 +962,7 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
             onWeekShift={shiftWeek}
             onThisWeek={goThisWeek}
             onOpenJob={openJobWeekGrid}
-            onOpenHubJobDetail={openHubJobDetail}
+            onOpenHubJobDetail={openHubBlock}
             focusPersonUserId={searchParams.get('focusPerson')?.trim() || null}
             roleByUserId={hubRoleByUserId}
             scheduleTodayYmd={scheduleTodayYmd}
@@ -1011,8 +1029,9 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
           />
         </DndContext>
         <ScheduleShareModal
-          open={shareModalOpen}
-          onClose={() => setShareModalOpen(false)}
+          open={shareDay !== null}
+          textDay={shareDay ?? scheduleTodayYmd}
+          onClose={() => setShareDay(null)}
           baseDateYmd={scheduleTodayYmd}
         />
         <ScheduleDispatchMultiCellBar
@@ -1182,6 +1201,19 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
           }}
           onSave={(plain) => void saveHubBlockNote(plain)}
         />
-    </>
+        {bidDayOpen ? (
+          <ScheduleBidDayWindow
+            day={bidDayOpen.day}
+            who={hubPeopleNameById.get(bidDayOpen.block.assignee_user_id) ?? ''}
+            officeJobTitle={getHubJobDisplayTitle(scheduleBlockAnchorId(bidDayOpen.block))}
+            onOpenJob={() => {
+              const open = bidDayOpen
+              setBidDayOpen(null)
+              openHubJobDetail(open.block, open.workDateYmd)
+            }}
+            onClose={() => setBidDayOpen(null)}
+          />
+        ) : null}
+    </ScheduleBidDaysContext.Provider>
   )
 }

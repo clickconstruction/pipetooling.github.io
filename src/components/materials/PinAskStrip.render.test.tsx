@@ -78,7 +78,11 @@ describe('PinAskStrip', () => {
     phone(null)
     renderWithProviders(<PinAskStrip container={box} byName="Priya Nair" onPinned={onPinned} onLater={onLater} />)
     fireEvent.click(screen.getByRole('button', { name: 'Pin it here' }))
-    expect((await screen.findByRole('alert')).textContent).toContain('Location is off for this app.')
+    const alert = await screen.findByRole('alert')
+    expect(alert.firstChild?.textContent).toBe('Location is off for this app. A7 was not pinned. Move the pin by hand, or allow location with these steps.')
+    // The steps the words point at are drawn under them, for this phone.
+    expect(alert.querySelectorAll('[data-allow-location-steps] li').length).toBeGreaterThan(0)
+    expect(alert.querySelector('[data-allow-location-already]')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
     expect(onLater).toHaveBeenCalledTimes(1)
   })

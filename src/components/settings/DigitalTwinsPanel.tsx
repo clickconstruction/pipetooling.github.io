@@ -91,7 +91,7 @@ export default function DigitalTwinsPanel() {
   const [busy, setBusy] = useState(false)
   const [issueForTwin, setIssueForTwin] = useState<string | null>(null)
   const [tokenLabel, setTokenLabel] = useState('')
-  const [freshToken, setFreshToken] = useState<{ twinName: string; twinEmail: string; token: string } | null>(null)
+  const [freshToken, setFreshToken] = useState<{ twinName: string; twinEmail: string; token: string; astra: boolean } | null>(null)
   // PR 6: "Set up on this Mac" — the twin the one-command Desktop setup is for (null = closed).
   const [setupFor, setSetupFor] = useState<TwinRow | null>(null)
   const [showKillCmd, setShowKillCmd] = useState(false)
@@ -314,19 +314,22 @@ export default function DigitalTwinsPanel() {
     }
   }
 
-  async function issueToken(t: TwinRow) {
+  async function issueToken(t: TwinRow, astra = false) {
     setBusy(true)
     try {
       // The prefix is part of the key: the servers hash the whole presented string.
       const token = formatTwinMcpKey(randomTokenHex(32))
-      const token_hash = await sha256Hex(token)
+      // An older twin endpoint only looks up plain hex hashes. It must never
+      // recognize a checker key, even during a partial rollout or rollback.
+      const token_hash = (astra ? 'astra:' : '') + await sha256Hex(token)
       const { error } = await (supabase as never as {
         from: (t: string) => { insert: (v: object) => Promise<{ error: { message: string } | null }> }
       })
         .from('twin_credentials')
-        .insert({ twin_user_id: t.id, token_hash, label: tokenLabel.trim() || 'unlabeled' })
+        .insert({ twin_user_id: t.id, token_hash, label: astra ? 'Astra · test bids only' : tokenLabel.trim() || 'unlabeled',
+          ...(astra ? { astra_only: true } : {}) })
       if (error) throw new Error(error.message)
-      setFreshToken({ twinName: t.name ?? t.email, twinEmail: t.email, token })
+      setFreshToken({ twinName: t.name ?? t.email, twinEmail: t.email, token, astra })
       setTokenLabel('')
       setIssueForTwin(null)
       await loadAll()
@@ -479,7 +482,14 @@ export default function DigitalTwinsPanel() {
         })}
       </div>
 
-      {freshToken ? (
+      {freshToken?.astra ? (
+        <div style={CARD}>
+          <strong>Astra checker key for {freshToken.twinName}</strong>
+          <p>This key is shown once. Save it with the checker on the rounds Mac. Keep it out of chats and desktop connectors.</p>
+          <button type="button" style={BTN_PRIMARY} onClick={() => void copy(freshToken.token, 'Astra key')}>Copy checker key</button>{' '}
+          <button type="button" style={BTN} onClick={() => setFreshToken(null)}>Done</button>
+        </div>
+      ) : freshToken ? (
         <TwinFreshKeyPanel twinName={freshToken.twinName} twinEmail={freshToken.twinEmail} token={freshToken.token} copy={copy} onDone={() => setFreshToken(null)} />
       ) : null}
 
@@ -608,6 +618,10 @@ export default function DigitalTwinsPanel() {
                         style={{ font: 'inherit', fontSize: '0.74rem', padding: '0.2rem 0.45rem', border: '1px solid var(--border-strong)', borderRadius: 999, width: '11rem' }}
                       />
                       <button type="button" style={{ ...BTN_PRIMARY, fontSize: '0.72rem', padding: '0.2rem 0.6rem' }} disabled={busy} onClick={() => void issueToken(t)}>Issue</button>
+                      {!liveCreds.length && twinSeatKindFromEmail(t.email) === 'estimator' ? (
+                        <button type="button" style={BTN} disabled={busy} onClick={() => void issueToken(t, true)}
+                          title="Reserve this twin for the Astra checker on ZZ Test bids only">Issue Astra test key</button>
+                      ) : null}
                       <button type="button" style={{ ...BTN, fontSize: '0.72rem', padding: '0.2rem 0.5rem' }} onClick={() => { setIssueForTwin(null); setTokenLabel('') }}>Cancel</button>
                     </span>
                   ) : (

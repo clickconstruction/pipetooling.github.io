@@ -290,6 +290,9 @@ describe('what a typed scan means', () => {
     expect(readScanTyped('10432')).toEqual({ kind: 'short' })
     expect(readScanTyped('4f2a9')).toEqual({ kind: 'short' })
     expect(readScanTyped('  ')).toEqual({ kind: 'empty' })
+    // A letter read for a digit is put right, and a character no code uses is not a code (finding 897).
+    expect(readScanTyped('4f2a-9c1o')).toEqual({ kind: 'code', code: '4F2A9C10' })
+    expect(readScanTyped('4f2a-9c1z')).toEqual({ kind: 'not_a_code' })
   })
 
   it('draws the field with the code’s dash after four', () => {

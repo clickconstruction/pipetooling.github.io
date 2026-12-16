@@ -20,11 +20,13 @@ import { hasOfficeBoxes } from '../../lib/forms/formSchema'
 import { ContractFormOfficeModal } from './formFill/ContractFormOfficeModal'
 import { paperForName } from '../../../supabase/functions/_shared/companyPaper'
 import { isPartyPaperName, paperSaysLine } from '../../lib/contracts/paperParty'
+import { signedOnPaperSentence } from '../../lib/contracts/paperSignedDay'
 import { signedClauseView, type ClausePaperView } from '../../lib/contracts/clauseSign'
 import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
+import { SignedCopyEmailPress } from './SignedCopyEmailPress'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordSiteLine } from '../../lib/contracts/signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, SIGNED_RECORD_TYPED_ON_CODE_LABEL, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordTypedOnCodeName, signedRecordWitnessLine, SIGNED_RECORD_FORM_DELETED, paperIsOfAForm } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -50,6 +52,8 @@ type PersonContractDocumentRow = Pick<
   | 'signer_name'
   | 'signer_title'
   | 'signing_for'
+  // The signing code the paper came off, or null (finding 792): its `signer_name` is then the name typed on the code's page.
+  | 'signing_code_id'
   // The site the paper names (punch list #439): an address as written, or a development.
   | 'site_address'
   | 'site_development_id'
@@ -77,6 +81,11 @@ type PersonContractSignedRecordModalProps = {
    * caller knows it from the list's row, and opens the window.
    */
   onAddToList?: () => void
+  /**
+   * The record's own card tied the paper to a record on file (finding 999). The caller reads its list again and stops
+   * offering **Add to a list**, here and on the paper's line.
+   */
+  onTied?: () => void
 }
 
 export function PersonContractSignedRecordModal({
@@ -84,13 +93,23 @@ export function PersonContractSignedRecordModal({
   onClose,
   documentId,
   onAddToList,
+  onTied,
 }: PersonContractSignedRecordModalProps) {
   // Finding 434: on a phone Close and Open the PDF stood 32 and 29 px. Each takes the Agreements presses' own floor.
+  // Finding 837: Add to a list stood 18 px, and a form's three presses had no floor. They take it too. A desk takes none.
   const pressFloor = paperPressFloor(useNarrowViewport640())
   const [row, setRow] = useState<PersonContractDocumentRow | null>(null)
   // The site the paper names, for the line under who signed (punch list #439). A development is said by its name.
   const developments = useDevelopmentNames(useMemo(() => (row?.site_development_id ? [row.site_development_id] : []), [row?.site_development_id]))
   const siteLine = row ? signedRecordSiteLine(row, developments) : ''
+  // How the paper was signed, from its consent row (finding 725): a paper handed over on our own device says so here.
+  const [signedHow, setSignedHow] = useState<string | null>(null)
+  const inPersonLine = row ? signedInPersonLine(signedHow) : ''
+  // Who said they saw it signed, and when (finding 748): the press under a signing code, kept on the paper's row.
+  const [witness, setWitness] = useState<{ witnessedAt: string | null; witnessName: string | null } | null>(null)
+  const witnessLine = row && witness ? signedRecordWitnessLine(witness) : ''
+  // The name typed on a signing code's page, when the signature's name is another (finding 792): the record shows both.
+  const typedOnCodeName = row ? signedRecordTypedOnCodeName(row) : ''
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [signatureSignedUrl, setSignatureSignedUrl] = useState<string | null>(null)
@@ -137,6 +156,7 @@ export function PersonContractSignedRecordModal({
       setPdfError(null)
       setSignedClauses(null)
       setKeptSettings(null)
+      setSignedHow(null)
       return
     }
     if (!documentId?.trim()) {
@@ -151,6 +171,8 @@ export function PersonContractSignedRecordModal({
     setError(null)
     setRow(null)
     setSignatureSignedUrl(null)
+    setSignedHow(null)
+    setWitness(null)
 
     void (async () => {
       try {
@@ -159,7 +181,7 @@ export function PersonContractSignedRecordModal({
             await supabase
               .from('person_contract_documents')
               .select(
-                'id, document_name, person_name, party_name, signer_name, signer_title, signing_for, site_address, site_development_id, site_prints_address, signing_body_html, signing_body_format, blank_values, canonical_document_url, url, status, signed_at, signer_printed_name, signer_consented_at, signer_signature_storage_path, form_template_id, form_values, form_hints, form_source, form_pdf_storage_path, form_scan_storage_path, form_keyed_by_user_id, office_completed_at, office_signer_printed_name, office_attested_at',
+                'id, document_name, person_name, party_name, signer_name, signer_title, signing_for, signing_code_id, site_address, site_development_id, site_prints_address, signing_body_html, signing_body_format, blank_values, canonical_document_url, url, status, signed_at, signer_printed_name, signer_consented_at, signer_signature_storage_path, form_template_id, form_values, form_hints, form_source, form_pdf_storage_path, form_scan_storage_path, form_keyed_by_user_id, office_completed_at, office_signer_printed_name, office_attested_at',
               )
               .eq('id', id)
               .maybeSingle(),
@@ -176,6 +198,39 @@ export function PersonContractSignedRecordModal({
           return
         }
         setRow(doc)
+        // How it was signed is on the paper's consent row alone (finding 725). A read of its own, beside the rest,
+        // that never fails the window: a reader who is not answered, or a paper with no such row, gets no line.
+        void (async () => {
+          try {
+            const consent = await withSupabaseRetry<{ method: string | null } | null>(
+              async () => await supabase.from('esign_consents').select('method').eq('record_type', PAPER_CONSENT_RECORD_TYPE).eq('record_id', id).order('consented_at', { ascending: false }).limit(1).maybeSingle(),
+              'load how the paper was signed',
+              { maxRetries: 0 },
+            )
+            if (!cancelled) setSignedHow(consent?.method ?? null)
+          } catch {
+            if (!cancelled) setSignedHow(null)
+          }
+        })()
+        // Who saw it signed is on the paper's own row, and their name on the people list (finding 748). A read of its
+        // own that never fails the window: with no witness there is no line, and with no name the line says when.
+        void (async () => {
+          try {
+            const seen = await withSupabaseRetry<{ witnessed_at: string | null; witnessed_by: string | null } | null>(
+              async () => await supabase.from('person_contract_documents').select('witnessed_at, witnessed_by').eq('id', id).maybeSingle(),
+              'load who saw the paper signed',
+              { maxRetries: 0 },
+            )
+            if (cancelled || !seen?.witnessed_at) return
+            setWitness({ witnessedAt: seen.witnessed_at, witnessName: null })
+            if (!seen.witnessed_by) return
+            const by = seen.witnessed_by
+            const who = await withSupabaseRetry<{ name: string | null } | null>(async () => await supabase.from('users').select('name').eq('id', by).maybeSingle(), 'load the name of who saw the paper signed', { maxRetries: 0 })
+            if (!cancelled && who?.name) setWitness({ witnessedAt: seen.witnessed_at, witnessName: who.name })
+          } catch {
+            // The line stays as far as it got: the time alone, or nothing.
+          }
+        })()
         // Not in the generated types yet: a read of its own, and a copy with none draws its body as before.
         const kept = await supabase.from('person_contract_documents' as never).select('clause_versions').eq('id', id).maybeSingle()
         const clauseVersions = kept.error ? null : (kept.data as unknown as { clause_versions?: unknown } | null)?.clause_versions
@@ -302,7 +357,9 @@ export function PersonContractSignedRecordModal({
     }
   }
 
-  const isForm = Boolean(row?.form_template_id)
+  // The paper's own row says it is a form's: the form itself may have been deleted since (finding 982).
+  const isForm = paperIsOfAForm(row)
+  const formDeleted = isForm && !row?.form_template_id
   const twoParty = Boolean(formSchema && hasOfficeBoxes(formSchema))
   const facts = row && formSchema ? formFacts(formSchema, row.form_values ?? null, row.form_hints ?? null) : []
   const paperMissing = row && formSchema && row.form_source === 'paper' ? missingRequired(formSchema, { ...(row.form_values ?? {}), ...Object.fromEntries(Object.keys(row.form_hints ?? {}).map((k) => [k, 'x'])) }) : []
@@ -379,15 +436,35 @@ export function PersonContractSignedRecordModal({
                     <strong>Signed as:</strong> {row.signer_printed_name.trim()}
                   </span>
                 ) : null}
-                {row.signer_consented_at ? (
-                  <span style={{ whiteSpace: 'nowrap' }}>
-                    <strong>Signed:</strong> {new Date(row.signer_consented_at).toLocaleString()}
-                  </span>
-                ) : row.signed_at ? (
-                  <span style={{ whiteSpace: 'nowrap' }}>
-                    <strong>Recorded:</strong> {new Date(row.signed_at).toLocaleString()}
+                {/* The name typed on the signing code's page, beside the signature's when the two differ (finding 792).
+                    It wraps at its spaces, since its label is long for a phone. */}
+                {typedOnCodeName ? (
+                  <span style={{ overflowWrap: 'anywhere' }} data-testid="signed-record-typed-on-code">
+                    <strong>{SIGNED_RECORD_TYPED_ON_CODE_LABEL}</strong> {typedOnCodeName}
                   </span>
                 ) : null}
+                {/* The day in words and the time to the minute, never the device's slashes and seconds (finding 788). */}
+                {signedRecordSignedWhen(row.signer_consented_at) ? (
+                  <span style={{ whiteSpace: 'nowrap' }} data-testid="signed-record-signed-when">
+                    <strong>Signed:</strong> {signedRecordSignedWhen(row.signer_consented_at)}
+                  </span>
+                ) : signedRecordRecordedDay(row.signed_at) ? (
+                  <span style={{ whiteSpace: 'nowrap' }} data-testid="signed-record-recorded-day">
+                    <strong>Recorded:</strong> {signedRecordRecordedDay(row.signed_at)}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
+            {/* A paper handed over on our own device: the office reads here that it was signed in person (finding 725). */}
+            {inPersonLine ? (
+              <p data-testid="signed-record-in-person" style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                {inPersonLine}
+              </p>
+            ) : null}
+            {/* Whoever showed the signing code said they saw it signed (finding 748). */}
+            {witnessLine ? (
+              <p data-testid="signed-record-witness" style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
+                <ValueSentence text={witnessLine} />
               </p>
             ) : null}
             {/* The site the paper names: a signed paper of words says nothing of it unless the office ticked the print. */}
@@ -443,7 +520,7 @@ export function PersonContractSignedRecordModal({
               {onAddToList ? (
                 <p style={{ fontSize: '0.875rem', marginTop: '-0.4rem', marginBottom: '1rem' }}>
                   They are on no list yet.{' '}
-                  <button type="button" onClick={onAddToList} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', color: 'var(--text-link)', fontWeight: 600 }}>
+                  <button type="button" onClick={onAddToList} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', color: 'var(--text-link)', fontWeight: 600, ...pressFloor }}>
                     Add to a list
                   </button>
                 </p>
@@ -487,7 +564,7 @@ export function PersonContractSignedRecordModal({
                 <details style={{ marginBottom: '0.75rem' }}>
                   <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem' }}>The full agreement</summary>
                   <div style={{ maxHeight: 'min(50vh, 420px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '1rem', background: 'var(--bg-subtle)', fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                    <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} />
+                    <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} ruleBlanks />
                   </div>
                 </details>
               ) : null}
@@ -505,7 +582,7 @@ export function PersonContractSignedRecordModal({
                     marginBottom: '0.75rem',
                   }}
                 >
-                  <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} />
+                  <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} ruleBlanks />
                 </div>
               ) : null}
 
@@ -530,6 +607,9 @@ export function PersonContractSignedRecordModal({
                 </div>
               ) : null}
 
+              {/* The copy by email (punch list #458, call 15): it draws itself for the office on a signed agreement, a form too. */}
+              {row ? <SignedCopyEmailPress documentId={row.id} pressStyle={pressFloor} /> : null}
+
               {isForm ? (
                 <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.85rem 1rem', background: 'var(--bg-subtle)', marginBottom: '0.75rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
@@ -539,12 +619,12 @@ export function PersonContractSignedRecordModal({
                     </div>
                     <span style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                       {row.form_pdf_storage_path ? (
-                        <button type="button" onClick={() => void openFormPdf('pdf')} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem' }}>
+                        <button type="button" onClick={() => void openFormPdf('pdf')} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem', ...pressFloor }}>
                           {pdfBusy ? 'Opening…' : twoParty && !row.office_completed_at ? 'Open the PDF so far' : twoParty ? 'Open the finished PDF' : row.form_source === 'paper' ? 'Open the filled PDF' : 'Open signed PDF'}
                         </button>
                       ) : null}
                       {row.form_scan_storage_path ? (
-                        <button type="button" onClick={() => void openFormPdf('scan')} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem' }}>
+                        <button type="button" onClick={() => void openFormPdf('scan')} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem', ...pressFloor }}>
                           {pdfBusy ? 'Opening…' : 'Open the paper scan'}
                         </button>
                       ) : null}
@@ -569,18 +649,22 @@ export function PersonContractSignedRecordModal({
                       <span style={{ color: 'var(--text-muted)' }}>
                         {row.office_completed_at ? `completed ${new Date(row.office_completed_at).toLocaleDateString()}${row.office_signer_printed_name ? `, signed as ${row.office_signer_printed_name}` : ''}${row.office_attested_at ? ' · attested' : ''}` : 'not completed yet — the PDF is not final until it is'}
                       </span>
-                      <button type="button" onClick={() => setOfficeOpen(true)} style={{ marginLeft: 'auto', padding: '0.3rem 0.7rem', fontWeight: 600, fontSize: '0.8125rem' }}>
+                      <button type="button" onClick={() => setOfficeOpen(true)} style={{ marginLeft: 'auto', padding: '0.3rem 0.7rem', fontWeight: 600, fontSize: '0.8125rem', ...pressFloor }}>
                         {row.office_completed_at ? 'View office section' : 'Complete the office section'}
                       </button>
                     </div>
                   ) : null}
                   {row.form_source === 'paper' ? (
                     <p style={{ margin: '0 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                      Signed on paper{row.signed_at ? ` on ${row.signed_at}` : ''}{row.signer_printed_name ? ` by ${row.signer_printed_name}` : ''}; the signature is on the scan, not typed.
+                      {signedOnPaperSentence({ signedAt: row.signed_at, printedName: row.signer_printed_name })}
                       {paperMissing.length > 0 ? ` Blank on the paper (required): ${paperMissing.map((m) => m.label).join(', ')}.` : ''}
                     </p>
                   ) : null}
-                  {formSchemaAsked && !formSchema ? (
+                  {formDeleted ? (
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }} data-testid="signed-record-form-deleted">
+                      {SIGNED_RECORD_FORM_DELETED}
+                    </p>
+                  ) : formSchemaAsked && !formSchema ? (
                     <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }} data-testid="signed-record-layout-closed">
                       {SIGNED_RECORD_LAYOUT_DID_NOT_READ}
                     </p>
@@ -611,7 +695,7 @@ export function PersonContractSignedRecordModal({
               ) : null}
 
               {/* Punch list #452: what the signer wrote about themselves, beside what their record holds. */}
-              {isForm && formSchema && row.status === 'signed' ? <PaperDetailsOffer documentId={row.id} schema={formSchema} values={row.form_values ?? null} onAddToList={onAddToList} /> : null}
+              {isForm && formSchema && row.status === 'signed' ? <PaperDetailsOffer documentId={row.id} schema={formSchema} values={row.form_values ?? null} onAddToList={onAddToList} onTied={onTied} /> : null}
 
               {!hasRenderableSigningBody && !canonical && !refUrl && !isForm ? (
                 <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { loadJobsOpenedFromBids } from '../lib/bids/bidJobsOpenedIo'
 import { bidBoardJobLinkLabel } from '../lib/bids/bidBoardJobLinks'
-import { bidDayEntries, bidDayMarksFromKept, bidDayNote, buildBidDayList, readBidDay, type BidDayEntry, type BidDayList, type BidDayPayload } from '../lib/clock/bidDay'
+import { bidDayEntries, bidDayMarksFromKept, bidDaySaidFromKept, buildBidDayList, readBidDay, type BidDayEntry, type BidDayList, type BidDayPayload } from '../lib/clock/bidDay'
 import { fetchMyBidDay } from '../lib/clock/bidDayIo'
 import { formatBidLedgerShortLine, type LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
 
@@ -20,10 +20,12 @@ export type ClockOutBidDay = {
   toggle: (bidId: string) => void
   /** Adds a bid the app missed. A bid the day already holds is ticked instead. */
   add: (pick: BidDayPick) => void
-  /** The note the clock session carries: one line a kept bid, then what the person typed. */
-  noteWith: (typed: string) => string
+  /** Says about how long a bid added by hand took, in seconds (punch list #475). */
+  say: (bidId: string, seconds: number) => void
   /** The rows the press keeps. */
   entries: () => BidDayEntry[]
+  /** True when the day could not be read. The clock-out sheet draws no list then; My time says so. */
+  failed: boolean
 }
 
 /**
@@ -42,8 +44,10 @@ export function useClockOutBidDay(opts: {
   const [payload, setPayload] = useState<BidDayPayload | null>(null)
   const [marks, setMarks] = useState<Map<string, 'kept' | 'off'>>(() => new Map())
   const [added, setAdded] = useState<string[]>([])
+  const [said, setSaid] = useState<Map<string, number>>(() => new Map())
   const [extraNames, setExtraNames] = useState<Map<string, BidDayPick>>(() => new Map())
   const [jobs, setJobs] = useState<Map<string, string>>(() => new Map())
+  const [failed, setFailed] = useState(false)
   const readGen = useRef(0)
 
   useEffect(() => {
@@ -52,17 +56,27 @@ export function useClockOutBidDay(opts: {
       setPayload(null)
       setMarks(new Map())
       setAdded([])
+      setSaid(new Map())
       setExtraNames(new Map())
       setJobs(new Map())
+      setFailed(false)
       return
     }
     const gen = ++readGen.current
+    setFailed(false)
+    let got = false
     void (async () => {
       try {
         const data = await fetchMyBidDay()
-        if (gen !== readGen.current || !data) return
+        if (gen !== readGen.current) return
+        if (!data) {
+          setFailed(true)
+          return
+        }
+        got = true
         setPayload(data)
         setMarks(bidDayMarksFromKept(data.kept))
+        setSaid(bidDaySaidFromKept(data.kept))
         const ids = (data.bids ?? []).map((b) => b.id)
         if (ids.length === 0) return
         const opened = await loadJobsOpenedFromBids(ids)
@@ -73,6 +87,7 @@ export function useClockOutBidDay(opts: {
         setJobs(byBid)
       } catch {
         /* no list: the sheet asks for the note as it always has */
+        if (gen === readGen.current && !got) setFailed(true)
       }
     })()
   }, [open, userId])
@@ -91,7 +106,7 @@ export function useClockOutBidDay(opts: {
       jobOf: (bidId: string) => jobs.get(bidId) ?? null,
     }
   }, [payload, boardPicks, extraNames, prefixMap, jobs])
-  const list = useMemo(() => buildBidDayList(read, marks, added, names), [read, marks, added, names])
+  const list = useMemo(() => buildBidDayList(read, marks, added, names, said), [read, marks, added, names, said])
 
   const toggle = useCallback(
     (bidId: string) => {
@@ -114,13 +129,17 @@ export function useClockOutBidDay(opts: {
     [],
   )
 
+  const say = useCallback((bidId: string, seconds: number) => {
+    if (!bidId || !(seconds > 0)) return
+    setSaid((prev) => new Map(prev).set(bidId, seconds))
+  }, [])
+
   const onList = useMemo(() => new Set([...list.worked, ...list.opened].map((r) => r.bidId)), [list])
   const board = useMemo(
     () => boardPicks.filter((b) => !onList.has(b.id)).map((b) => ({ id: b.id, name: formatBidLedgerShortLine(prefixMap, b.service_type_id ?? null, b.bid_number, b.project_name) })),
     [boardPicks, onList, prefixMap],
   )
   const show = payload != null && (!list.empty || role === 'estimator')
-  const noteWith = useCallback((typed: string) => bidDayNote(list, typed), [list])
   const entries = useCallback(() => bidDayEntries(list), [list])
-  return { show, list, workDate: payload?.day ?? '', board, toggle, add, noteWith, entries }
+  return { show, list, workDate: payload?.day ?? '', board, toggle, add, say, entries, failed }
 }

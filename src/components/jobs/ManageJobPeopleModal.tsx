@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToastContext } from '../../contexts/ToastContext'
 import { SearchableMultiSelect } from '../SearchableMultiSelect'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { JOB_TEAM_PICKER_ROLES } from '../../lib/jobs/jobTeam'
 
 /**
  * Add/remove the people assigned to a job (jobs_ledger_team_members). Opened from
@@ -13,16 +14,8 @@ import { formatErrorMessage } from '../../utils/errorHandling'
  * dev / master_technician / assistant — the roles the INSERT/DELETE RLS allows.
  */
 
-const ASSIGNABLE_ROLES = [
-  'assistant',
-  'master_technician',
-  'subcontractor',
-  'helpers',
-  'estimator',
-  'primary',
-  'superintendent',
-  'controller',
-] as const
+/** The roles the Edit Job form's Team row lists, from the one list both read. */
+const ASSIGNABLE_ROLES = JOB_TEAM_PICKER_ROLES
 
 const OVERLAY_STYLE: CSSProperties = {
   position: 'fixed',

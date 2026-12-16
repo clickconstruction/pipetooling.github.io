@@ -218,6 +218,18 @@ describe('§ 53.054 affidavit · the short form (punch list #305)', () => {
     expect(signed).not.toContain('COUNTY OF ___')
     // The county the paper is filed in is still the property's, in its own paragraph.
     expect(signed).toContain(short.county)
+    // Finding 877: a county typed with the word says it once, in the paragraph and on the county line, on each paper.
+    const typed = filingDocText(buildLienAffidavitBlocks({ ...short, county: 'Bexar County' }))
+    expect(typed).toContain('to improve this property in Bexar County, Texas')
+    expect(typed).not.toMatch(/County County/i)
+    const long = filingDocText(buildLienAffidavitBlocks({ ...short, form: undefined, county: 'Bexar County' }))
+    expect(long).toContain('COUNTY OF BEXAR\n')
+    expect(long).toContain('described property in Bexar County, Texas')
+    expect(long).not.toMatch(/County County/i)
+    const released = filingDocText(buildReleaseOfRecordBlocks({ county: 'Bexar County', claimantCompany: 'Sample Plumbing', claimantPersonName: 'Rey Master', recordingNumber: '1', filedDate: '2026-10-01', legalDescription: 'Lot 3', propertyAddress: '12 Sample Rd', ownerName: 'Pat Owner', paymentDate: '2026-11-09' }))
+    expect(released).toContain('COUNTY OF BEXAR\n')
+    expect(released).toContain('Official Public Records of Bexar County, Texas')
+    expect(released).not.toMatch(/County County/i)
     const last = blocks.length - 1
     expect(filingKeepTogetherRuns(blocks)).toEqual([[last - 2, last]])
   })

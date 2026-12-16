@@ -72,6 +72,7 @@ serve(async (req) => {
         .from('twin_credentials')
         .select('id, twin_user_id, revoked_at')
         .eq('token_hash', hash)
+        .eq('astra_only', false)
         .maybeSingle()
       if (credErr) return jsonResponse({ error: `Credential lookup failed: ${credErr.message}` }, 500)
       if (!cred || cred.revoked_at) return jsonResponse({ error: 'Unauthorized - unknown or revoked twin token' }, 401)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
 import { packetDeleteStaysWords, packetDeletedWords, packetSavedWords } from '../../lib/contracts/libraryAddContract'
@@ -18,8 +18,12 @@ import {
   type ContractBookTemplateDocument,
 } from './ContractBookModal'
 import { showStackedPart } from '../../lib/contracts/contractLibraryParts'
+import { isHandedOut, keptBackNames, KEPT_BACK_ON_SAVE } from '../../lib/contracts/packetHandOut'
+import { TEMPLATE_WORDS } from '../../lib/contracts/templateShelf'
 import { phoneThumbPressesCss } from '../../lib/phonePress'
 import { ContractScopeLibraryTab } from './ContractScopeLibraryTab'
+import { useLibraryCloseAsk } from './LibraryCloseAsk'
+import type { LibraryFormChange } from '../../lib/contracts/libraryUnsaved'
 import { FormStudio } from './formStudio/FormStudio'
 import { EmptyState } from '../EmptyState'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
@@ -203,20 +207,41 @@ export function ContractLibraryModal({
   // Escape closes the library only when it is the window on top and nothing above it took the key (finding 595: one
   // Escape on the send window, opened over the library by Save and send…, closed the library under it too).
   const isTopmost = useModalStackEntry(open)
+  // The Documents tab's Add or Edit form holds words that are not saved (finding 755): the window asks before it
+  // closes, by Escape or by **Close**. With nothing changed it closes at once.
+  // The form's answer is kept where the key press can read it at once (finding 771). Kept as state it was one draw
+  // behind the form, so Escape pressed right after a letter closed the window with no ask.
+  const formUnsaved = useRef(false)
+  /** The form's own reader of what it would lose, for the ask to list (finding 793). Kept only while it holds a change. */
+  const formLost = useRef<(() => LibraryFormChange[]) | null>(null)
+  /** The form's own way to drop the words it kept on this computer (punch list #459, step 5), for **Close without saving**. */
+  const formForget = useRef<(() => void) | null>(null)
+  const noteFormUnsaved = useCallback((held: boolean, lost: () => LibraryFormChange[], forget?: () => void) => {
+    formUnsaved.current = held
+    formLost.current = held ? lost : null
+    formForget.current = held ? (forget ?? null) : null
+  }, [])
+  const readFormUnsaved = useCallback(() => formUnsaved.current, [])
+  const readFormLost = useCallback(() => formLost.current?.() ?? [], [])
+  const dropFormWords = useCallback(() => formForget.current?.(), [])
+  const closeAsk = useLibraryCloseAsk(open, readFormUnsaved, onClose, readFormLost, dropFormWords)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || !isTopmost()) return
+      // The ask about unsaved words takes the key itself and keeps editing.
+      if (closeAsk.asking) return
       if (packetDeleteConfirmOpen) {
         e.preventDefault()
         setPacketDeleteConfirmOpen(false)
         return
       }
-      if (!packetSaving && !packetDeleting) onClose()
+      if (!packetSaving && !packetDeleting) closeAsk.askClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose, packetSaving, packetDeleting, packetDeleteConfirmOpen, isTopmost])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `closeAsk` is a new object each draw; its two parts are named
+  }, [open, closeAsk.askClose, closeAsk.asking, packetSaving, packetDeleting, packetDeleteConfirmOpen, isTopmost])
 
   // The window takes the cursor as it opens and hands it back to the press that opened it (finding 651). The
   // packet's delete confirm opens on **Cancel** and hands the cursor back to **Delete…**, or to the tab once the
@@ -236,8 +261,9 @@ export function ContractLibraryModal({
         currentDocNames: packetMode === 'new' ? [] : selectedPacketDocNames,
         assignments,
         personDocuments,
+        keptBackNames: keptBackNames(libraryDocs.map((d) => d.row)),
       }),
-    [packetMode, selectedPacketId, packetCheckedDocNames, selectedPacketDocNames, assignments, personDocuments],
+    [packetMode, selectedPacketId, packetCheckedDocNames, selectedPacketDocNames, assignments, personDocuments, libraryDocs],
   )
 
   const packetDirty =
@@ -334,6 +360,8 @@ export function ContractLibraryModal({
           'add packet document',
         )
         if (!insertedDoc?.id) continue
+        // A template joins the packet and is handed to nobody (punch list #459): it is not sent as it is.
+        if (!isHandedOut(sourceRow)) continue
         for (const personName of assignees) {
           const candidates = personDocuments.filter(
             (d) => d.person_name === personName && d.document_name === documentName,
@@ -429,7 +457,10 @@ export function ContractLibraryModal({
       type="button"
       role="tab"
       aria-selected={tab === key}
-      onClick={() => setTab(key)}
+      // Another tab takes the Documents tab's form away, so a changed form is asked about first (finding 757).
+      onClick={() => {
+        if (key !== tab) closeAsk.askBefore(() => setTab(key))
+      }}
       className="contractLibraryTab"
       style={{
         fontWeight: 600,
@@ -482,7 +513,7 @@ export function ContractLibraryModal({
           </h3>
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeAsk.askClose}
             disabled={packetSaving || packetDeleting}
             className="contractLibraryPress"
             style={{
@@ -520,8 +551,10 @@ export function ContractLibraryModal({
               sentCountByDocName={sentCountByDocName}
               companyHoldersByDocName={companyHoldersByDocName}
               onQuickSend={onQuickSend}
-              onOpenPackets={() => setTab('packets')}
+              onOpenPackets={() => closeAsk.askBefore(() => setTab('packets'))}
               onPaperPage={setPaperPageOpen}
+              onUnsaved={noteFormUnsaved}
+              askBefore={closeAsk.askBefore}
             />
             {/* The list's own foot: put away while a paper's own page stands in the list's place. */}
             {adHocDocNames.length > 0 && !paperPageOpen ? (
@@ -725,6 +758,11 @@ export function ContractLibraryModal({
                             }}
                           />
                           <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{documentName}</span>
+                          {!isHandedOut(row) ? (
+                            <span data-packet-template={documentName} style={{ flexShrink: 0, fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                              {TEMPLATE_WORDS.chip}
+                            </span>
+                          ) : null}
                           {versionLabel ? (
                             <span style={{ flexShrink: 0, fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                               {versionLabel}
@@ -746,10 +784,12 @@ export function ContractLibraryModal({
                         padding: '0.5rem 0.7rem',
                       }}
                     >
-                      {consequence.addedDocs.map(({ documentName, peopleNeedingCopy }) => (
-                        <div key={`add-${documentName}`}>
+                      {consequence.addedDocs.map(({ documentName, peopleNeedingCopy, keptBack }) => (
+                        <div key={`add-${documentName}`} data-packet-add={keptBack ? 'kept' : 'handed'}>
                           On Save: <strong>{documentName}</strong> is added
-                          {packetMode === 'new' || consequence.assigneeCount === 0
+                          {keptBack
+                            ? `. ${KEPT_BACK_ON_SAVE}`
+                            : packetMode === 'new' || consequence.assigneeCount === 0
                             ? ' (nobody is assigned this packet yet).'
                             : peopleNeedingCopy === 0
                               ? ` — all ${consequence.assigneeCount} assigned people already have a copy.`
@@ -937,6 +977,7 @@ export function ContractLibraryModal({
           </div>
         </div>
       ) : null}
+      {closeAsk.ask}
     </div>
   )
 }

@@ -156,6 +156,8 @@ export const PAPER_SITE_WORDS = {
   onFileOnly: 'A site is an address a job or a bid already has.',
   /** In place of the presses once the paper's row is written: the site and the box are the row's from then on. */
   kept: 'Kept with the paper when Send email was pressed.',
+  /** The same, for a paper made by **Show a code to scan**: Send email was never pressed (finding 689). */
+  keptByCode: 'Kept with the paper.',
 } as const
 
 /** The line once a site is named: `For the site at 118 Old Quarry Trl, Sampleton, TX.` */

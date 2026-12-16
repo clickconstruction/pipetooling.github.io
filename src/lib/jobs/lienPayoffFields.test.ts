@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import { plainWordsFailures } from '../plainWords'
-import { fundsConfirmedNow, fundsConfirmedWords, payoffFieldsPatch, payoffNote, readFundsConfirmed } from './lienPayoffFields'
+import { fundsConfirmedNow, fundsConfirmedWords, fundsForPayment, payoffFieldsPatch, payoffNote, readFundsConfirmed } from './lienPayoffFields'
 
 // Every name and day here is made up.
 const FUNDS = { by: 'u1', name: 'Alex Rivera', at: '2026-11-26T15:04:00Z', note: 'called the bank, the funds are good' }
@@ -38,6 +38,16 @@ describe('payoffFieldsPatch', () => {
     const out = payoffFieldsPatch({}, { funds: { ...FUNDS, extra: 1 } as typeof FUNDS })
     expect(out.fundsConfirmed).toEqual(FUNDS)
   })
+
+  it('keeps the payment a confirmation names, and reads it back (finding 1007)', () => {
+    const named = fundsConfirmedNow({ id: 'u1', name: 'Alex Rivera' }, 'called the bank, the funds are good', FUNDS.at, 'p1')
+    expect(named).toEqual({ ...FUNDS, paymentId: 'p1' })
+    const out = payoffFieldsPatch({}, { funds: named })
+    expect(out.fundsConfirmed).toEqual({ ...FUNDS, paymentId: 'p1' })
+    expect(payoffNote(out).funds).toEqual({ ...FUNDS, paymentId: 'p1' })
+    // A confirmation kept before the payment was named reads back with none.
+    expect(readFundsConfirmed(FUNDS)).toEqual(FUNDS)
+  })
 })
 
 describe('the press and its words', () => {
@@ -50,5 +60,39 @@ describe('the press and its words', () => {
     expect(plainSentence(words)).toBe('Alex Rivera confirmed the funds Nov 26.')
     expect(plainSentence(fundsConfirmedWords({ ...FUNDS, name: '' }))).toBe('A leader confirmed the funds Nov 26.')
     expect(plainWordsFailures(plainSentence(words))).toEqual([])
+  })
+})
+
+describe('fundsForPayment (finding 1007): the bank spoke of one check', () => {
+  const NAMED = { ...FUNDS, paymentId: 'p1' }
+
+  it('counts a named confirmation for its own payment and for no other', () => {
+    expect(fundsForPayment(NAMED, { id: 'p1', paid_on: '2026-11-24' })).toBe(NAMED)
+    // The check was taken off and another recorded: the word about the first says nothing of the second.
+    expect(fundsForPayment(NAMED, { id: 'p2', paid_on: '2026-11-24' })).toBeNull()
+    // The payment is gone and the job keeps none.
+    expect(fundsForPayment(NAMED, null)).toBeNull()
+    // A row read without its id cannot be the payment named.
+    expect(fundsForPayment(NAMED, { paid_on: '2026-11-24' })).toBeNull()
+  })
+
+  it('counts an older confirmation, which names none, only for a payment dated on or before its day', () => {
+    expect(fundsForPayment(FUNDS, { id: 'p1', paid_on: '2026-11-24' })).toBe(FUNDS)
+    expect(fundsForPayment(FUNDS, { id: 'p1', paid_on: '2026-11-26' })).toBe(FUNDS)
+    // A check dated after the word was given: the bank cannot have spoken of it.
+    expect(fundsForPayment(FUNDS, { id: 'p2', paid_on: '2026-11-27' })).toBeNull()
+    expect(fundsForPayment(FUNDS, { id: 'p2', paid_on: null })).toBeNull()
+  })
+
+  it('reads the confirmation’s day in the company’s time zone', () => {
+    // 03:00 UTC on Nov 27 is still the evening of Nov 26 in the office.
+    const late = { ...FUNDS, at: '2026-11-27T03:00:00Z' }
+    expect(fundsForPayment(late, { paid_on: '2026-11-26' })).toBe(late)
+    expect(fundsForPayment(late, { paid_on: '2026-11-27' })).toBeNull()
+  })
+
+  it('is null with no confirmation', () => {
+    expect(fundsForPayment(null, { id: 'p1', paid_on: '2026-11-24' })).toBeNull()
+    expect(fundsForPayment(undefined, null)).toBeNull()
   })
 })

@@ -53,4 +53,18 @@ describe('EstimateSupportingDocumentFieldset', () => {
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.getByText('How to share a file in Google Drive')).toBeTruthy()
   })
+
+  it('says on a change order that the link is where the final copy is kept, and gives the box its id', () => {
+    render(<EstimateSupportingDocumentFieldset {...props({ changeOrder: true, urlInputId: 'final-copy-box' })} />)
+    expect(screen.getByText('Final copy or supporting document (Optional)')).toBeTruthy()
+    expect(screen.getByTestId('final-copy-hint').textContent).toContain('Paste the link of the finished Google Doc here.')
+    expect(screen.getByPlaceholderText('https://drive.google.com/file/d/…').id).toBe('final-copy-box')
+    expect(screen.getByPlaceholderText('e.g. Final copy')).toBeTruthy()
+  })
+
+  it('keeps an estimate’s fieldset as it was', () => {
+    render(<EstimateSupportingDocumentFieldset {...props()} />)
+    expect(screen.getByText('Supporting document (Optional)')).toBeTruthy()
+    expect(screen.queryByTestId('final-copy-hint')).toBeNull()
+  })
 })

@@ -13,13 +13,13 @@
  */
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '../contexts/ToastContext'
 import { ConfirmDialogProvider } from '../contexts/ConfirmDialogContext'
 import { ThemeProvider } from '../contexts/ThemeContext'
 
-const smoke = vi.hoisted(() => ({ role: 'dev' as string }))
+const smoke = vi.hoisted(() => ({ role: 'dev' as string, unsent: false, robot: false, history: false }))
 
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub, SMOKE_AUTH_USER_ID } = await import('../test/renderSmokeMocks')
@@ -66,7 +66,7 @@ vi.mock('../lib/supabase', async () => {
       bid_value: 100000,
       outcome: null,
       bid_due_date: '2026-08-01',
-      bid_date_sent: '2026-08-01',
+      bid_date_sent: smoke.unsent ? null : '2026-08-01',
       last_contact: '2026-08-10T15:00:00Z',
       customer_id: builder.id,
       gc_builder_id: null,
@@ -80,7 +80,14 @@ vi.mock('../lib/supabase', async () => {
       estimator: null,
       account_manager: null,
       service_type: { id: 'st-1', name: 'Plumbing', color: null },
-    }],
+    }].flatMap((bid) => smoke.history ? [
+      bid,
+      { ...bid, id: 'bid-2', bid_number: '483', project_name: 'Jarvis Cafe', bid_date_sent: '2026-08-12', outcome: 'won' },
+      { ...bid, id: 'bid-3', bid_number: '484', project_name: 'Jarvis Deli', bid_date_sent: '2026-08-05', outcome: 'lost' },
+      { ...bid, id: 'bid-4', bid_number: '485', project_name: 'Jarvis Store', bid_date_sent: null },
+      { ...bid, id: 'bid-5', bid_number: '486', project_name: 'Jarvis Shop', bid_date_sent: null, outcome: 'won' },
+      { ...bid, id: 'bid-6', bid_number: '487', project_name: 'Jarvis Mall', bid_date_sent: '2026-07-21', outcome: 'started_or_complete' },
+    ] : [bid]),
   }
 
   return {
@@ -99,8 +106,26 @@ vi.mock('../hooks/useAuth', async () => {
   return useAuthModuleMock()
 })
 
+// Seed the five visible segments while the page owns the bid and opens the real status sheet.
+vi.mock('../hooks/useBidRobotLayer', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../hooks/useBidRobotLayer')>()
+  return {
+    ...real,
+    useBidRobotLayer: (...args: Parameters<typeof real.useBidRobotLayer>) => {
+      const layer = real.useBidRobotLayer(...args)
+      return smoke.robot ? {
+        ...layer,
+        robotLineFor: () => ({
+          head: 'Working.', line: 'Reading the plans.', group: 'working', tone: 'blue',
+          bar: ['now', 'todo', 'todo', 'todo', 'todo'], press: null,
+        }),
+      } : layer
+    },
+  }
+})
+
 import Bids from './Bids'
-import { installDomShims, settle } from '../test/renderSmokeMocks'
+import { installDomShims, settle, SMOKE_AUTH_USER_ID } from '../test/renderSmokeMocks'
 import { bidsTabOpenFor } from '../lib/bids/bidsTabAccess'
 import { followupLensCaption } from '../lib/bids/bidsLenses'
 
@@ -130,7 +155,13 @@ function renderBidsAt(url: string, role: string) {
   })
 }
 
+const boardViewKey = 'bid-team-view:' + SMOKE_AUTH_USER_ID
+
 afterEach(() => {
+  localStorage.removeItem(boardViewKey)
+  smoke.unsent = false
+  smoke.robot = false
+  smoke.history = false
   cleanup()
 })
 
@@ -144,13 +175,24 @@ const onByStatus = () => screen.queryByText(followupLensCaption('submission-foll
 async function landOnBoard(role: string) {
   renderBidsAt('/bids?tab=bid-board', role)
   await waitFor(() => expect(document.querySelector('[data-tabkey="bid-board"]')).toBeTruthy())
-  await waitFor(() => expect(screen.getAllByText(/Jarvis Burgers/).length).toBeGreaterThan(0))
+  await waitFor(() => {
+    if (bidsTabOpenFor('submission-followup', role) && localStorage.getItem(boardViewKey) !== 'classic') {
+      expect(screen.getByRole('button', { name: /^Pipeline 1/ })).toBeTruthy()
+    } else {
+      expect(screen.getAllByText(/Jarvis Burgers/).length).toBeGreaterThan(0)
+    }
+  })
   await settle()
 }
 
 describe('Bids — the Bid Board’s Last contact door', () => {
   it.each(BIDS_ROLES)('%s: the door is drawn only when By status stands for the role', async (role) => {
     await landOnBoard(role)
+    expect(!!screen.queryByRole('button', { name: 'Team board' })).toBe(bidsTabOpenFor('submission-followup', role))
+    if (bidsTabOpenFor('submission-followup', role)) {
+      expect(screen.getByRole('button', { name: 'Team board' }).getAttribute('aria-pressed')).toBe('true')
+      fireEvent.click(screen.getByRole('button', { name: /^Pipeline 1/ }))
+    }
     // The date is what the row knows; every role that reads the board reads it.
     expect(screen.getAllByText(/8\/10/).length).toBeGreaterThan(0)
     const doors = lastContactDoors()
@@ -181,6 +223,113 @@ describe('Bids — the By builder lens’s View submissions door', () => {
     }
     expect(doors.length).toBeGreaterThan(0)
     fireEvent.click(doors[0]!)
+    await waitFor(() => expect(onByStatus()).toBe(true))
+  })
+})
+
+describe('Bid Board view switch', () => {
+  it('opens the right robot status from the purple bar and returns focus on Escape', async () => {
+    smoke.unsent = true
+    smoke.robot = true
+    await landOnBoard('estimator')
+    const bar = await screen.findByRole('button', { name: 'Robot progress for Jarvis Burgers' })
+    expect(bar.querySelectorAll('[data-part]')).toHaveLength(5)
+    expect(bar.getAttribute('aria-haspopup')).toBe('dialog')
+    bar.focus()
+    fireEvent.click(bar)
+    const dialog = await screen.findByRole('dialog', { name: /Robot on b482.*Jarvis Burgers/ })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(screen.getByTestId('robot-status-subtitle').textContent).toBeTruthy()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(dialog.isConnected).toBe(false)
+    expect(document.activeElement).toBe(bar)
+    fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
+  })
+
+  it('keeps the active bid, its file slots and a personal wait through a Classic round trip', async () => {
+    smoke.unsent = true
+    await landOnBoard('estimator')
+    const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+    expect(screen.getByRole('button', { name: /^Worklist 1/ })).toBeTruthy()
+    expect(document.querySelectorAll('[data-bid-board-link-slots] [data-link-kind]')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: /^Photos:/ })).toBeTruthy()
+    press('Set next step')
+    fireEvent.change(screen.getByLabelText('Waiting on'), { target: { value: 'Supplier quote' } })
+    press('Save wait')
+    press('Classic')
+    press('Team board')
+    press(/^Waiting 1/)
+    press('Waiting on Supplier quote')
+    press('Resolve wait')
+    press('Classic')
+  })
+
+  it('remembers a deliberate Classic choice and a switch back to Team board across visits', async () => {
+    await landOnBoard('estimator')
+    expect(localStorage.getItem(boardViewKey)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
+    cleanup()
+    await landOnBoard('estimator')
+    expect(screen.getByRole('button', { name: 'Classic' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Team board' }))
+    cleanup()
+    await landOnBoard('estimator')
+    expect(screen.getByRole('button', { name: /^Worklist 0/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('takes an estimator from a Worklist search straight to a sent bid without losing the search', async () => {
+    await landOnBoard('estimator')
+    const search = screen.getByPlaceholderText(/Search/i) as HTMLInputElement
+    fireEvent.change(search, { target: { value: 'Burgers' } })
+    expect(screen.getByText('No active bids match your search.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 sent bid' }))
+    expect(screen.getByRole('button', { name: 'Sent bids 1' }).getAttribute('aria-pressed')).toBe('true')
+    expect(search.value).toBe('Burgers')
+    fireEvent.change(search, { target: { value: 'Burgersz' } })
+    expect(screen.getByRole('button', { name: 'Clear the search' })).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'Burgers' } })
+    expect(screen.getByRole('button', { name: 'Sent bids 1' }).getAttribute('aria-pressed')).toBe('true')
+    const row = within(screen.getByRole('article', { name: 'Jarvis Burgers' }))
+    expect(row.getByText('Sent Aug 1, 2026')).toBeTruthy()
+    expect(row.getByText('Awaiting decision')).toBeTruthy()
+    expect(row.queryByTitle('Edit due date')).toBeNull()
+    expect(row.getByRole('button', { name: /Open in Cover Letter/i })).toBeTruthy()
+    fireEvent.click(row.getByRole('button', { name: 'Log call' }))
+    await waitFor(() => expect(onByStatus()).toBe(true))
+  })
+
+  it('lists sent bids newest first across outcomes, excludes unstamped bids and keeps Worklist separate', async () => {
+    smoke.history = true
+    renderBidsAt('/bids?tab=bid-board', 'estimator')
+    const sent = await screen.findByRole('button', { name: 'Sent bids 4' })
+    await settle()
+    const names = () => screen.getAllByRole('article').map((row) => row.getAttribute('aria-label'))
+    expect(names()).toEqual(['Jarvis Store'])
+    fireEvent.change(screen.getByPlaceholderText(/Search/i), { target: { value: 'Jarvis' } })
+    expect(screen.getByRole('button', { name: 'Show 4 sent bids' })).toBeTruthy()
+    fireEvent.click(sent)
+    expect(names()).toEqual(['Jarvis Cafe', 'Jarvis Deli', 'Jarvis Burgers', 'Jarvis Mall'])
+    fireEvent.click(screen.getByRole('button', { name: 'Awaiting decision 1' }))
+    expect(names()).toEqual(['Jarvis Burgers'])
+    fireEvent.click(screen.getByRole('button', { name: 'Worklist 1' }))
+    expect(names()).toEqual(['Jarvis Store'])
+  })
+
+  it('starts in Team board, excludes submitted bids from Worklist and keeps all the doors in Pipeline', async () => {
+    await landOnBoard('estimator')
+    const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+    expect(screen.getByRole('button', { name: 'Team board' }).getAttribute('aria-pressed')).toBe('true')
+    press(/^Pipeline 1/)
+    for (const name of ['Counts', 'Takeoffs', 'Labor', 'Pricing', 'Cover Letter']) {
+      expect(screen.getByRole('button', { name: new RegExp('Open in ' + name + ' — Jarvis Burgers', 'i') })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: /^Worklist 0/ })).toBeTruthy()
+    expect(document.querySelector('[data-bid-board-link-slots]')).toBeTruthy()
+    press('Classic')
+    expect(lastContactDoors().length).toBeGreaterThan(0)
+    press('Team board')
+    press(/^Pipeline 1/)
+    press('Log call')
     await waitFor(() => expect(onByStatus()).toBe(true))
   })
 })

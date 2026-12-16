@@ -1,7 +1,8 @@
 import type { Database } from '../../types/database'
 import type { JobWithDetails } from '../../types/jobWithDetails'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
-import { billCheckClearsYmd, type ClearingPayment } from './checkClearing'
+import { isBankReference } from './checkCleared'
+import { billCheckClearsYmd, isCheckPayment, type ClearingPayment } from './checkClearing'
 import {
   LIEN_WAIVER_FORM_SHORT_LABELS,
   type LienWaiverFields,
@@ -275,11 +276,15 @@ export function owedLienReleasesByJob(
   return out
 }
 
-/** "Check #4471" / "ACH" / "Payment" — how a payment row names itself on the queue. */
+/**
+ * "Check #4471" / "ACH" / "Payment" — how a payment row names itself on the queue. A payment applied from a bank
+ * row keeps the bank's id for the transaction as its reference (`isBankReference`): it reads *Check*, with no number.
+ */
 export function lienQueuePaymentLabel(p: Pick<LienQueuePayment, 'payment_type' | 'reference_number'>): string {
   const type = (p.payment_type ?? '').trim()
-  const ref = (p.reference_number ?? '').trim()
-  const typeLabel = type ? type.charAt(0).toUpperCase() + type.slice(1) : ''
+  const typed = (p.reference_number ?? '').trim()
+  const ref = isBankReference(typed) ? '' : typed
+  const typeLabel = !type ? '' : isCheckPayment({ payment_type: type }) ? 'Check' : type.charAt(0).toUpperCase() + type.slice(1)
   if (typeLabel && ref) return `${typeLabel} #${ref}`
   if (typeLabel) return typeLabel
   if (ref) return `#${ref}`

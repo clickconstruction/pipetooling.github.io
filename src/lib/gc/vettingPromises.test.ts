@@ -21,9 +21,12 @@ describe('vetting (question 3)', () => {
   })
 
   it('a new company quotes but is not awarded until approved, and then only up to its limit', () => {
-    const fresh: Partner = { ...known, vetting: { status: 'new' } }
+    const fresh: Partner = { ...known, coiExpires: null, vetting: { status: 'new' } }
     expect(canAward(fresh, 1).ok).toBe(false)
     expect(vettingWords(fresh)).toBe('not vetted yet')
+    // A certificate on file is one of an application's three parts (punch list #499, PR 3).
+    expect(known.coiExpires).not.toBeNull()
+    expect(vettingWords({ ...known, vetting: { status: 'new' } })).toBe('not vetted yet · 1 of 3 in')
     const limited: Partner = { ...known, vetting: { status: 'approved', limit: 150_000 } }
     expect(canAward(limited, 150_000).ok).toBe(true)
     expect(canAward(limited, 150_001).why).toBe(`${known.company} is approved up to $150,000. This award is $150,001.`)

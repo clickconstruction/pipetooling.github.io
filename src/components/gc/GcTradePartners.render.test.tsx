@@ -62,6 +62,45 @@ describe('GcTradePartners', () => {
     await waitFor(() => expect(w.vetCompany).toHaveBeenCalledWith('hillside', 'approved', 150000, 'Ana vouched for them.'))
   })
 
+  it('punch list #499 · a whole application from the site shows with its mark, its three parts and form in', () => {
+    const rows = clinicBoardRows({
+      vettingForms: [{ ...hillsideForm, insurance: '', years_in_business: null, past_jobs: '' }],
+      papers: [{ id: 'coi1', company_id: 'hillside', doc_type: 'coi', status: 'received', sent_at: '2026-10-06T15:00:00Z', signed_at: null, expires_at: '2027-06-30', created_at: '2026-10-06T15:00:00Z' }],
+    })
+    rows.companies = rows.companies.map((c) => (c.id === 'hillside' ? { ...c, applied_from_site_at: '2026-10-05T16:00:00Z' } : c))
+    render(<GcTradePartners state={boardStateFromRows(rows)} writes={writes()} onOpenProject={() => undefined} />)
+    const row = document.querySelector('[data-gc-vet="hillside"]') as HTMLElement
+    expect(within(row).getByText('applied from the site').getAttribute('title')).toBe('They applied on our site Oct 5. Nobody on our team added them.')
+    expect(within(row).getByText('not vetted yet · form in')).toBeTruthy()
+    expect(within(row).getByText('Form came in')).toBeTruthy()
+    expect(within(row).getByText('Came in Oct 6. Open their window to look at it.')).toBeTruthy()
+    expect(within(row).queryByText(/of 3 in/)).toBeNull()
+  })
+
+  it('punch list #499 · a form with a part missing counts its parts, and form in waits for all three', () => {
+    render(<GcTradePartners state={boardStateFromRows(clinicBoardRows({ vettingForms: [hillsideForm] }))} writes={writes()} onOpenProject={() => undefined} />)
+    const row = document.querySelector('[data-gc-vet="hillside"]') as HTMLElement
+    expect(within(row).getByText('not vetted yet · 2 of 3 in')).toBeTruthy()
+    expect(within(row).getByText('Last part came in')).toBeTruthy()
+    expect(within(row).getByText('Not in yet')).toBeTruthy()
+    expect(within(row).getByText('Their form is 2 of 3 in. You can still decide if you know enough.')).toBeTruthy()
+    // The office added this company, so it carries no mark.
+    expect(within(row).queryByText('applied from the site')).toBeNull()
+  })
+
+  it('punch list #499 · only a developer reads how many site applicants are not whole yet', () => {
+    const state = { ...boardStateFromRows(clinicBoardRows()), applicationsWaiting: 2 }
+    const { unmount } = render(<GcTradePartners state={state} writes={writes()} onOpenProject={() => undefined} />)
+    expect(document.querySelector('[data-gc-applications-waiting]')).toBeNull()
+    unmount()
+    const shown = render(<GcTradePartners state={state} writes={writes()} onOpenProject={() => undefined} showWaiting />)
+    expect((document.querySelector('[data-gc-applications-waiting]') as HTMLElement).textContent).toMatch(/^For a developer: 2 companies applied on the site and are not whole yet\./)
+    shown.unmount()
+    // Nothing waits: no line, for a developer too.
+    render(<GcTradePartners state={boardStateFromRows(clinicBoardRows())} writes={writes()} onOpenProject={() => undefined} showWaiting />)
+    expect(document.querySelector('[data-gc-applications-waiting]')).toBeNull()
+  })
+
   it('says when the form has not come in, declines, and shows the problem in words when it does not save', async () => {
     const w = writes()
     vi.mocked(w.vetCompany).mockRejectedValueOnce(new Error('Only a dev can decide while this is built.'))

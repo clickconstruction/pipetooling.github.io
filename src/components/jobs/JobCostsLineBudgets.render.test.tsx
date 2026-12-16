@@ -41,6 +41,7 @@ function fixture(over: Partial<Fixture> & { id: string; name: string }): Fixture
     progress_report_id: null,
     sequence_order: 0,
     shared_with_gc: false,
+    source_estimate_id: null,
     stage_kind: 'order',
     trip_id: null,
     ...over,

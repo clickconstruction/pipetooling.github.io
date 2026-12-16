@@ -279,6 +279,33 @@ export function pairTwinReferences(twins: TwinPairingSource[], shadowRuns: Shado
 }
 
 /**
+ * The one read that says which pending bids are priced (v2.9274): each bid with at most one of its count rows. The
+ * relationship is named, because `bids` reaches `bids_count_rows` two ways and PostgREST refuses to choose
+ * (PGRST201). The read sets the limit on the embedded table: `.limit(1, { referencedTable: PENDING_PRICED_TABLE })`.
+ */
+export const PENDING_PRICED_SELECT = 'id, bids_count_rows!bids_count_rows_bid_id_fkey(id)'
+export const PENDING_PRICED_TABLE = 'bids_count_rows'
+/** The most bids one such read names, so its address stays short. */
+export const PENDING_PRICED_CHUNK = 100
+
+/** `ids` cut into reads of at most `size`. */
+export function pendingPricedChunks(ids: ReadonlyArray<string>, size: number = PENDING_PRICED_CHUNK): string[][] {
+  const out: string[][] = []
+  for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size))
+  return out
+}
+
+/**
+ * The pending bids with nothing to judge (v2.9274): `rows` is the read above, and a bid that came back with no
+ * count row is unpriced. So is a bid that did not come back: a count row is read through its bid (the row policy of
+ * `bids_count_rows`), so a bid this person cannot read had a count of 0 under the old count for each bid too.
+ */
+export function unpricedPendingBidIds(pendingIds: ReadonlyArray<string>, rows: ReadonlyArray<{ id: string; bids_count_rows?: ReadonlyArray<unknown> | null }>): Set<string> {
+  const priced = new Set(rows.filter((r) => (r.bids_count_rows?.length ?? 0) > 0).map((r) => r.id))
+  return new Set(pendingIds.filter((id) => !priced.has(id)))
+}
+
+/**
  * The pending count every badge shows (Audits tab label, Needs-you card): pending
  * audits that are neither sealed (reference unsent) nor unpriced (no PT rows).
  */

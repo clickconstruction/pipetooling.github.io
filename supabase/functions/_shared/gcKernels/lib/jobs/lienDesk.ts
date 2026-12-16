@@ -83,7 +83,7 @@ export type LienDeskItemRow = {
   created_at: string
   drafted_at: string
   drafted_by: string | null
-  fields: Json
+  fields: NonNullable<Json>
   held_at: string | null
   held_by: string | null
   hold_reason: string
@@ -91,12 +91,13 @@ export type LienDeskItemRow = {
   id: string
   job_id: string
   kind: string
-  mailed_copies: Json
+  mailed_copies: NonNullable<Json>
   months: string[]
   offer_by: string | null
   offer_pct: number
   offer_set_at: string | null
   offer_set_by: string | null
+  owner_review_legacy: boolean
   printed_at: string | null
   printed_by: string | null
   pulled_back_at: string | null
@@ -122,6 +123,8 @@ export type LienDeskItemRow = {
   voided_at: string | null
   word_channel: string
   word_note: string
+  job_activity_line_lien_closed_paid: undefined | null
+  job_activity_line_lien_courtesy: undefined | null
 }
 
 export type LienNoticePolicy = 'ask' | 'send' | 'hold'
@@ -713,9 +716,9 @@ export type LienDraftReadiness = { ready: true; reason: null } | { ready: false;
  * property; the remedy is a claim on the GC's payment bond. The order is the
  * order the pane lists its checks: GC, owner, months.
  */
-export function draftReadiness(input: { gcName: string; ownerName: string; ownerMailingAddress: string; monthsCount: number; /** The property's stored answer and every name read (`lienPropertyIsPublic`); absent, the printed name alone is asked, as before. */ ownerIsPublic?: boolean }): LienDraftReadiness {
+export function draftReadiness(input: { ownerHold?: string | null; gcName: string; ownerName: string; ownerMailingAddress: string; monthsCount: number; /** The property's stored answer and every name read (`lienPropertyIsPublic`); absent, the printed name alone is asked, as before. */ ownerIsPublic?: boolean }): LienDraftReadiness {
   if (!input.gcName.trim()) return { ready: false, reason: 'no_gc' }
-  if (!input.ownerName.trim() || !input.ownerMailingAddress.trim()) return { ready: false, reason: 'no_owner' }
+  if (input.ownerHold || !input.ownerName.trim() || !input.ownerMailingAddress.trim()) return { ready: false, reason: 'no_owner' }
   if (input.ownerIsPublic ?? ownerKind(input.ownerName) === 'public') return { ready: false, reason: 'public_owner' }
   if (input.monthsCount <= 0) return { ready: false, reason: 'no_months' }
   return { ready: true, reason: null }

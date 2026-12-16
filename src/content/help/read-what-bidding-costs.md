@@ -9,6 +9,8 @@ Bids → Bid Costs is the pursuit ledger. It shows what it costs us to bid.
 
 Every bid someone clocked time against shows its time. You clock time against a bid with Clock In → pick the bid. The office roles see that time priced at recorded wages. They also see any card charges or materials moved onto the bid from a job. See [move a job's costs onto a bid](/help/move-a-jobs-costs-onto-a-bid).
 
+A day on the Office job counts too. The app splits that day's hours onto the bids you kept at clock out. The bid you were changing keeps the clock until you change another bid or clock out. A bid you only opened takes the time the app saw it. A bid you added by hand takes the time you said. Days kept before 2 Dec 2026 count only the time the app saw. See [clock out with the bids of the day](/help/clock-out-with-the-bids-of-the-day).
+
 Dev, master and controller read dollars. Assistants and estimators read the same ledger in hours. The columns that would show a wage are simply not there.
 
 ## The four tiles
@@ -66,7 +68,7 @@ A bid nobody clocked against still won or lost, so it counts toward the hit rate
 
 - **Cost to bid**, or time to bid: the pursuit spend from the ledger.
 - **Bid value**: the job's price.
-- **Priced**: the margin the bid was priced at on the Workbench. It is kept on the bid when it is sent. Under it are our cost and the price it came from. *no labor rate* or *on rows with no cost* means it reads high. *not priced on the Workbench* means the bid has none.
+- **Priced**: the margin the bid was priced at on the Workbench. It is kept on the bid when it is sent. Under it are our cost and the price it came from. *no labor rate* or *on rows with no takeoff cost* means it reads high. *not priced on the Workbench* means the bid has none.
 - **Direct**: the job's direct margin at completion, read the way its Costs tab reads it. It is the price less spent ÷ % done, with no overhead in it. Under it are the dollars, and how many points the job runs under or over the priced margin. Dollar roles only.
 - **Predicted h** and **Recorded h**: the field hours the bid's count sheet predicted, and the hours actually recorded. The recorded hours are what the crew has put on the job.
 - **Predicted direct $**: what the bid's snapshot said the job would cost us directly. Dollar roles only. *materials only* means a takeoff was priced but no count sheet was filled. A takeoff is the parts list counted from the plans.

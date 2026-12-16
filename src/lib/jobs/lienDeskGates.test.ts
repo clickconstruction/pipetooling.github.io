@@ -14,6 +14,12 @@ const clear: LienDeskGatesInput = {
 }
 
 describe('buildLienDeskGates', () => {
+  it('holds a commercial notice even with a full name and mailing address when the review is stale', () => {
+    const { gates, verdict } = buildLienDeskGates({ ...clear, ownerHold: 'Review the parcel' })
+    expect(gates[0]).toMatchObject({ tone: 'blocker', title: 'Review the parcel' })
+    expect(verdict).toMatchObject({ ready: false, blockers: 1 })
+  })
+
   it('keeps the four gates in their fixed slots', () => {
     const { gates } = buildLienDeskGates(clear)
     expect(gates.map((g) => [g.n, g.key])).toEqual([[1, 'owner'], [2, 'gc'], [3, 'kind'], [4, 'months']])
@@ -88,6 +94,8 @@ describe('a job with no clock hours is dated from its creation month (v2.3747)',
 
   it('gate 3 as one line (v2.4718): the kind and county, the rule under it, the warning while the chooser is open, and who shares the record', () => {
     expect(propertyKindLine('residential', 'Bexar')).toBe('Residential · Bexar County')
+    // Finding 877: a county typed with the word says it once.
+    expect(propertyKindLine('residential', 'Bexar County')).toBe('Residential · Bexar County')
     expect(propertyKindLine('non_residential', '')).toBe('Commercial')
     expect(propertyKindLine('', 'Comal')).toBe('Not set · Comal County')
     expect(propertyKindRuleWords('residential')).toBe('Notice due the 15th of the 2nd month after the work')

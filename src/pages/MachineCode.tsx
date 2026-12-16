@@ -1,10 +1,11 @@
 /**
  * Equipment pre-use check (punch list #270): the door the machine's label opens, `/m/<code>`. Finds the machine by
  * its code and opens its check, pointed at the job it is on, else asking which job: the morning walk, or once today's
- * walk is signed, the short leaving check. A code no machine carries offers Add this machine, the rental's door.
+ * walk is signed, the short leaving check. The office can also add a new machine.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { isOfficeRole } from '../lib/doorRoles'
 import { useAuth } from '../hooks/useAuth'
 import { formatErrorMessage } from '../utils/errorHandling'
 import { clockWords, leaveState, lineState, machineName, todayDay, type CheckKind } from '../lib/machines/machines'
@@ -16,6 +17,12 @@ import { AddMachine } from '../components/machines/MachinesSection'
 export default function MachineCode() {
   const { code = '' } = useParams()
   const wanted = code.replace(/[^0-9a-z]/gi, '').toUpperCase()
+  const { user, role, readOnly } = useAuth()
+  // A second scan or a different reader must never leave the last machine's check on screen.
+  return <MachineLabelCheck key={`${user?.id}:${role}:${wanted}`} wanted={wanted} canAdd={isOfficeRole(role) && !readOnly} />
+}
+
+function MachineLabelCheck({ wanted, canAdd }: { wanted: string; canAdd: boolean }) {
   const nav = useNavigate()
   const { user, profileName } = useAuth()
   const [found, setFound] = useState<MachineForCheck | null | undefined>(undefined)
@@ -33,13 +40,16 @@ export default function MachineCode() {
       .then(async (f) => {
         if (!live) return
         setFound(f)
-        if (!f) setTemplates(await loadTemplates())
+        if (!f && canAdd) {
+          const choices = await loadTemplates()
+          if (live) setTemplates(choices)
+        }
       })
       .catch((e) => live && setProblem(formatErrorMessage(e, 'The machine did not read.')))
     return () => {
       live = false
     }
-  }, [wanted, rev])
+  }, [wanted, rev, canAdd])
 
   const today = todayDay()
   const machine = found?.machine ?? null
@@ -65,12 +75,14 @@ export default function MachineCode() {
           </p>
           <MachineCheckSheet machine={machine} questions={found.questions} checks={found.checks} kind={kind} jobId={machine.jobId} jobWords={machine.jobWords} userId={user?.id ?? null} byName={profileName ?? 'Someone at the machine'} onChanged={reload} onClose={() => nav('/dashboard')} />
         </>
-      ) : found === null ? (
+      ) : found === null && wanted && canAdd ? (
         <>
-          <h1 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-strong)' }}>{wanted ? `${wanted} is not a machine on the board` : 'That is not a machine code'}</h1>
+          <h1 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-strong)' }}>{wanted} is not a machine on the board</h1>
           <p style={{ margin: 0, color: 'var(--text-muted)' }}>A rental, or a label the board does not know yet. Add it and the check opens; Dispatch sees the new row on the fleet board to keep or let go.</p>
-          {wanted && templates.length ? <AddMachine templates={templates} code={wanted} onDone={reload} /> : null}
+          {templates.length ? <AddMachine templates={templates} code={wanted} onDone={reload} /> : null}
         </>
+      ) : found === null ? (
+        <p role="status">This label could not open a machine for you. Ask Dispatch to check the label and your access.</p>
       ) : null}
     </div>
   )

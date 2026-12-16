@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Render smoke for the shared "Add document" form (Subs row expander + Person
+ * Render smoke for the shared "File a document" form (Subs row expander + Person
  * Desk → Paperwork): nothing is written on open; Save with a COI and no expiry
  * is refused with the kernel's reason; a valid COI inserts once, typed, with
  * the expiry, then fires onSaved and the `sub_document_added` telemetry row.

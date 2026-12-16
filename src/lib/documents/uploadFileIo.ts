@@ -69,7 +69,7 @@ export async function readUpload(file: File): Promise<UploadRead> {
 export async function readBookForForms(): Promise<{ packets: ContractBookTemplate[]; bookEntries: BookEntryLite[] }> {
   const [packets, bookEntries] = await Promise.all([
     withSupabaseRetry(async () => supabase.from('contract_templates').select('id, name, sequence_order').order('sequence_order'), 'read the packets'),
-    withSupabaseRetry(async () => supabase.from('contract_template_documents').select('id, template_id, document_name, sequence_order, form_template_id').order('template_id').order('sequence_order'), 'read the Contract Book'),
+    withSupabaseRetry(async () => supabase.from('contract_template_documents').select('id, template_id, document_name, sequence_order, form_template_id, audience, book_version_date').order('template_id').order('sequence_order'), 'read the Contract Book'),
   ])
   return { packets: (packets ?? []) as unknown as ContractBookTemplate[], bookEntries: (bookEntries ?? []) as unknown as BookEntryLite[] }
 }

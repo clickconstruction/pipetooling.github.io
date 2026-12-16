@@ -502,7 +502,7 @@ export function BankingMercuryCategoryReviewTab({
       >
         <div>
           <div style={{ fontSize: '0.875rem', color: 'var(--text-700)' }}>
-            Each row is an accounting label from the Drag Sort / Accounting tabs.
+            Each row is an accounting label from the By category / Accounting tabs.
           </div>
           <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
             Click any category to open a searchable, sortable ledger below.

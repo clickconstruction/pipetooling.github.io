@@ -619,9 +619,9 @@ export function TellCustomerSheet({ moment, jobId, jobLabel, block, estimate, bi
                     </button>
                   </div>
                   {firstText ? (
-                    <div style={firstBox} data-testid="tell-first-text">
+                    <div style={moment === 'billed' ? { ...firstBox, flexWrap: 'wrap' } : firstBox} data-testid="tell-first-text">
                       <span style={firstChip}>{FIRST_TEXT_WORDS.chip}</span>
-                      <p style={firstHint}>{FIRST_TEXT_WORDS.hint(first)}</p>
+                      <p style={moment === 'billed' ? { ...firstHint, flex: '1 1 12rem', overflowWrap: 'anywhere' } : firstHint}>{FIRST_TEXT_WORDS.hint(first)}</p>
                     </div>
                   ) : null}
                   <textarea style={introHold ? { ...box, border: '1.5px solid var(--border-red)' } : box} value={text} aria-label="The text" disabled={busy} onChange={(e) => setBody(e.target.value)} data-testid="tell-body" />

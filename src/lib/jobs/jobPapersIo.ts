@@ -5,6 +5,8 @@
  */
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
+import { JOB_PAPER_LINK_ROAD } from '../contracts/blankSendHold'
+import { blankHoldForCopy } from '../contracts/personPaperSendIo'
 import { type BookPaperRow, type JobNeedingMe, type JobPapersRoster, type MyJobPapers, parseClosedJobIds, parseJobPapersRoster, parseJobsNeedingMe, parseMyJobPapers } from './jobPapers'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
@@ -82,6 +84,9 @@ export const supabaseJobPapersIo: JobPapersIo = {
       { maxRetries: 0 },
     )
     if (typeof documentId !== 'string' || !documentId) throw new Error('The paper could not be started.')
+    // No link is made for a paper whose blank has no value (finding 707): its page would turn the signer away.
+    const blankHold = await blankHoldForCopy(documentId, JOB_PAPER_LINK_ROAD)
+    if (blankHold) throw new Error(blankHold)
     const res = await fetch(`${supabaseUrl}/functions/v1/send-contract-for-signature`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await jwt()}`, apikey: anonKey },

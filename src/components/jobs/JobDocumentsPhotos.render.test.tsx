@@ -69,6 +69,22 @@ describe('JobDocumentsPhotos', () => {
     expect(screen.getByText(/1077/)).toBeTruthy()
   })
 
+  it('tells the window under it while the job’s photos are open, so Escape is left to them (finding 1108)', async () => {
+    const io = fakeIo()
+    const onOverlayOpenChange = vi.fn()
+    renderWithProviders(<JobDocumentsPhotos jobId="job-1" driveLink={FOLDER} picturesLink={null} io={io} windowIo={fakeWindowIo(io)} onOverlayOpenChange={onOverlayOpenChange} />)
+    const door = await screen.findByRole('button', { name: /open the job’s photos$/ })
+    // Nothing is open yet, so nothing is told.
+    expect(onOverlayOpenChange).not.toHaveBeenCalled()
+    fireEvent.click(door)
+    await waitFor(() => expect(document.querySelector('[data-job-photos-window]')).toBeTruthy())
+    expect(onOverlayOpenChange.mock.calls).toEqual([[true]])
+    // Escape is the photos window's: it closes, and the window under it is told it may take the key again.
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(document.querySelector('[data-job-photos-window]')).toBeNull())
+    expect(onOverlayOpenChange.mock.calls).toEqual([[true], [false]])
+  })
+
   it('says what fills an empty folder, and why a read failed with Try again', async () => {
     renderWithProviders(<JobDocumentsPhotos jobId="job-1" driveLink={FOLDER} picturesLink={null} io={fakeIo({ photos: [], waiting: 0 })} windowIo={fakeWindowIo(fakeIo())} />)
     expect(await screen.findByText('No photos in the folder yet. A photo taken in the app saves there.')).toBeTruthy()

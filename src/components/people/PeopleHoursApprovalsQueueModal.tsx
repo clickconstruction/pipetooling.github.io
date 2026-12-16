@@ -16,6 +16,8 @@ import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { shortJobOrBidLabelFromEmbeds } from '../../types/clockSessions'
 import type { ClockSessionRow } from '../../types/clockSessions'
+import { PressPlaceLine } from '../clock/PressPlaceLine'
+import { usePressLines } from '../../hooks/usePressLines'
 import { denverCalendarDayKey, formatDenverTimeOnly } from '../../utils/dateUtils'
 import { formatHoursShort } from '../../lib/myTeamApprovals'
 import { fetchAllPendingClockSessions, PENDING_APPROVALS_FETCH_CAP } from '../../lib/people/fetchAllPendingClockSessions'
@@ -118,6 +120,10 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
   const prefixMap = useLedgerPrefixMap()
   const { user: authUser, role } = useAuth()
   const [rows, setRows] = useState<ClockSessionRow[] | null>(null)
+  // Where each clock in was pressed (punch list #504): the queue opens only for the people who approve hours, and
+  // nobody reads a line on their own row.
+  const pressRows = useMemo(() => rows ?? [], [rows])
+  const pressLineOf = usePressLines(pressRows, authUserId)
   /** v2.5223: the dispatch schedule over the pending days, for the on-the-schedule rule; empty when the read fails (the chips are optional). */
   const [blocks, setBlocks] = useState<ScheduleBlockLite[]>([])
   /** person_name → salary flags for the "salary — counts as flat hours" chip; empty when the read fails (chips are optional). */
@@ -434,6 +440,12 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
             </span>
           ) : null}
           <TypedHoursStamp stamp={stamp} size="full" workDate={r.work_date} style={{ flexBasis: '100%' }} />
+          {/* Where the clock in was pressed against its job (punch list #504): the word, or the amber line with Call. */}
+          {pressLineOf(s.id) ? (
+            <span style={{ flexBasis: '100%' }}>
+              <PressPlaceLine line={pressLineOf(s.id)!.line} phone={pressLineOf(s.id)!.phone} personName={r.users?.name} />
+            </span>
+          ) : null}
         </div>
         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'nowrap', alignItems: 'center' }}>
           {stamp?.hold ? (

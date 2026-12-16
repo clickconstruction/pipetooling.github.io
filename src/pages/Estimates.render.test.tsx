@@ -20,7 +20,7 @@ type Step = { method: string; args: unknown[] }
 const world = vi.hoisted(() => ({
   estimates: [] as Array<Record<string, unknown>>,
   customers: [] as Array<Record<string, unknown>>,
-  writes: [] as Array<{ table: string; method: string; payload: unknown; filters: Array<[string, unknown]> }>,
+  writes: [] as Array<{ table: string; method: string; payload: unknown; filters: Array<[string, unknown]>; nulls: string[] }>,
   rpcs: [] as Array<{ name: string; args: unknown }>,
   sends: [] as Array<Record<string, unknown>>,
   /** How many times the detail page read its row. */
@@ -49,7 +49,7 @@ vi.mock('../lib/supabase', () => {
     const list = (rows: Row[]) => ({ data: single ? (rows[0] ?? null) : rows, error: null })
     for (const m of ['insert', 'update', 'delete', 'upsert']) {
       if (has(steps, m)) {
-        world.writes.push({ table, method: m, payload: arg(steps, m), filters: eqs(steps) })
+        world.writes.push({ table, method: m, payload: arg(steps, m), filters: eqs(steps), nulls: steps.filter((s) => s.method === 'is' && s.args[1] === null).map((s) => String(s.args[0])) })
         if (table === 'estimates' && m === 'update') {
           if (world.updateError) return { data: null, error: world.updateError }
           const id = eqValue(steps, 'id')
@@ -142,6 +142,18 @@ vi.mock('../lib/estimates/sendEstimateIo', async (orig) => {
       // A first send leaves the estimate sent, as the function does.
       if (request.mode === 'send') world.estimates = world.estimates.map((e) => (e.id === request.estimateId ? { ...e, status: 'sent', sent_at: new Date().toISOString(), customer_email: request.customerEmail } : e))
       return { kind: 'reply', httpOk: true, json: { ok: true, emailed: true, sent_to: 'owner@customer.test', accept_url: 'https://app.example/estimate/accept?t=fresh-token' } }
+    },
+  }
+})
+
+// Put it on a bid: the search answers one made-up bid and the write lands, as the strip's own test has it.
+vi.mock('../lib/changeOrders/changeOrderOnJobIo', async (orig) => {
+  const real = await orig<typeof import('../lib/changeOrders/changeOrderOnJobIo')>()
+  return {
+    ...real,
+    searchBidsToPutOn: async () => [{ id: 'bid-9', bid_number: '430', project_name: 'ZZ Quarry Lofts', service_type_id: null, address: '88 Quarry Ln' }],
+    putChangeOrderOnBid: async (input: { estimateId: string; bidId: string }) => {
+      world.estimates = world.estimates.map((e) => (e.id === input.estimateId ? { ...e, bid_id: input.bidId } : e))
     },
   }
 })
@@ -265,6 +277,34 @@ describe('Estimates — the list', () => {
     expect(screen.queryByRole('heading', { name: 'Declined' })).toBeNull()
   })
 
+  it('shows an empty change order that is on a bid, and leaves it out of the sweep and its count', async () => {
+    const blank = { title: '', customer_id: null, customers: null, line_items_snapshot: [], terms_snapshot: '', total_cents: 0 }
+    renderAt('/estimates', [
+      estimate({ ...blank, id: 'e-bid', estimate_number: 233, doc_kind: 'change_order', bid_id: 'bid-1' }),
+      estimate({ ...blank, id: 'e-debris', estimate_number: 234 }),
+      estimate({ ...blank, id: 'e-debris-co', estimate_number: 235, doc_kind: 'change_order' }),
+    ])
+    // The one on a bid is a row of the list. The two on nothing are behind the sweep.
+    expect(await screen.findByText('233')).toBeTruthy()
+    expect(screen.queryByText('234')).toBeNull()
+    expect(screen.queryByText('235')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Clean up 2 empty drafts/ }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog.textContent).toContain('Delete 2 empty drafts? These have no customer, title or line items, and are on no bid or job.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete 2 drafts' }))
+    await waitFor(() => expect(world.writes.some((w) => w.method === 'delete')).toBe(true))
+    const sweep = world.writes.find((w) => w.method === 'delete')!
+    expect(sweep.filters).toEqual([['status', 'draft']])
+    // The database holds the rule too, for a draft put on a bid since the list was read.
+    expect(sweep.nulls).toEqual(['bid_id', 'job_ledger_id', 'contract_job_id'])
+  })
+
+  it('offers no sweep when the only empty draft is on a job', async () => {
+    renderAt('/estimates', [estimate({ id: 'e-job', estimate_number: 240, doc_kind: 'change_order', title: '', customer_id: null, customers: null, line_items_snapshot: [], terms_snapshot: '', total_cents: 0, contract_job_id: 'job-1' })])
+    expect(await screen.findByText('240')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Clean up/ })).toBeNull()
+  })
+
   it('shows the Ledger’s totals on its tab', async () => {
     renderAt('/estimates', [estimate(), sentRow()])
     await screen.findByText('ZZ Water heater swap')
@@ -382,6 +422,20 @@ describe('Estimates — the draft’s engine', () => {
     expect(world.writes.filter((w) => w.method === 'delete')).toHaveLength(0)
   })
 
+  it('keeps a fresh, empty change order that was put on a bid in this visit', async () => {
+    const fresh = estimate({ doc_kind: 'change_order', title: '', customer_id: null, customers: null, line_items_snapshot: [], terms_snapshot: '', total_cents: 0, bid_id: null })
+    const view = renderAt({ pathname: '/estimates/101', state: { freshEstimateDraft: true } }, [fresh])
+    const strip = await screen.findByTestId('co-contract-strip')
+    fireEvent.click(await within(strip).findByRole('button', { name: 'Put it on a bid' }))
+    fireEvent.change(within(strip).getByRole('searchbox'), { target: { value: 'quarry' } })
+    fireEvent.click(await within(strip).findByRole('button', { name: /430 ZZ Quarry Lofts/ }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Put on this bid' }))
+    await screen.findByText(/This change order is on .*430 ZZ Quarry Lofts\./)
+    await settle()
+    view.unmount()
+    expect(world.writes.filter((w) => w.method === 'delete')).toHaveLength(0)
+  })
+
   it('keeps a fresh draft that has something in it', async () => {
     const view = renderAt({ pathname: '/estimates/101', state: { freshEstimateDraft: true } }, [estimate()])
     await screen.findByRole('button', { name: 'Save draft' })
@@ -422,6 +476,80 @@ describe('Estimates — the draft’s engine', () => {
     expect(await screen.findByText('Acceptance notify recipients')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
     expect(window.sessionStorage.getItem('estimate_accept_url:e-1')).toBe('https://app.example/estimate/accept?t=fresh-token')
+  })
+
+  it('draws This contract under a change order’s title, and its press brings the person to the box the final copy goes in', async () => {
+    renderAt('/estimates/101', [estimate({ doc_kind: 'change_order', title: 'ZZ change order' })])
+    const strip = await screen.findByTestId('co-contract-strip')
+    await within(strip).findByText('This change order names no bid, so its contract cannot be added up here.')
+    expect(within(strip).getByRole('button', { name: 'Copy & open Google Doc' })).toBeTruthy()
+    fireEvent.click(within(strip).getByRole('button', { name: 'Add the final copy’s link' }))
+    // The box is named Final copy when it had no name, and the cursor is in the link's box.
+    expect(await screen.findByDisplayValue('Final copy')).toBeTruthy()
+    expect(document.activeElement?.id).toBe('estimate-supporting-document-url')
+    expect(screen.getByText('Final copy or supporting document (Optional)')).toBeTruthy()
+  })
+
+  it('keeps This contract out from under the veil on a change order with no customer (walker finding 1055)', async () => {
+    renderAt('/estimates/101', [estimate({ doc_kind: 'change_order', title: 'ZZ change order', customer_id: null, customers: null })])
+    const strip = await screen.findByTestId('co-contract-strip')
+    await within(strip).findByText('This change order names no bid, so its contract cannot be added up here.')
+    // The veil draws what it covers at 58%. The strip is under none, and the editor still is.
+    const underVeil = (el: HTMLElement): boolean => {
+      for (let n = el.parentElement; n; n = n.parentElement) if (n.style.opacity === '0.58') return true
+      return false
+    }
+    expect(underVeil(strip)).toBe(false)
+    expect(underVeil(screen.getByRole('button', { name: 'Save draft' }))).toBe(true)
+    expect(within(strip).getByRole('button', { name: 'Copy & open Google Doc' })).toBeTruthy()
+    // The link's box is under the veil, so the press asks for the customer first and puts no cursor in the box.
+    fireEvent.click(within(strip).getByRole('button', { name: 'Add the final copy’s link' }))
+    expect(await screen.findByText('Choose a customer before editing this estimate.')).toBeTruthy()
+    expect(document.activeElement?.id).not.toBe('estimate-supporting-document-url')
+    expect(screen.queryByDisplayValue('Final copy')).toBeNull()
+  })
+
+  it('Delete draft stands outside the veil on a draft with no customer, and deletes it (walker finding 1065)', async () => {
+    renderAt('/estimates/101', [estimate({ doc_kind: 'change_order', title: 'ZZ change order', customer_id: null, customers: null })])
+    await screen.findByTestId('co-contract-strip')
+    await settle()
+    // One Delete draft, under no veil and inside nothing inert. Save draft and Send to customer still are.
+    const del = screen.getByRole('button', { name: 'Delete draft' })
+    const covered = (el: HTMLElement): boolean => {
+      for (let n = el.parentElement; n; n = n.parentElement) if (n.style.opacity === '0.58' || n.hasAttribute('inert')) return true
+      return false
+    }
+    expect(covered(del)).toBe(false)
+    expect(covered(screen.getByRole('button', { name: 'Save draft' }))).toBe(true)
+    expect(covered(screen.getByRole('button', { name: 'Send to customer' }))).toBe(true)
+    fireEvent.click(del)
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText('Delete this draft?')).toBeTruthy()
+    // The press asked to delete, not for a customer.
+    expect(screen.queryByText('Choose a customer before editing this estimate.')).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(world.writes.some((w) => w.table === 'estimates' && w.method === 'delete')).toBe(true))
+    expect(world.writes.find((w) => w.method === 'delete')!.filters).toEqual([
+      ['id', 'e-1'],
+      ['status', 'draft'],
+    ])
+  })
+
+  it('keeps one Delete draft in the foot row on a draft with a customer', async () => {
+    renderAt('/estimates/101', [estimate()])
+    const del = await screen.findByRole('button', { name: 'Delete draft' })
+    await settle()
+    expect(screen.getAllByRole('button', { name: 'Delete draft' })).toHaveLength(1)
+    expect(screen.queryByTestId('estimate-delete-draft-outside-veil')).toBeNull()
+    expect(del.parentElement).toBe(screen.getByRole('button', { name: 'Save draft' }).parentElement)
+  })
+
+  it('draws no This contract strip on an estimate', async () => {
+    renderAt('/estimates/101', [estimate()])
+    await screen.findByRole('button', { name: 'Send to customer' })
+    await settle()
+    expect(screen.queryByTestId('co-contract-strip')).toBeNull()
+    expect(screen.getByText('Supporting document (Optional)')).toBeTruthy()
   })
 })
 
@@ -718,6 +846,17 @@ describe('Estimates — an accepted estimate', () => {
     expect(screen.getByText('Acceptance notify recipients')).toBeTruthy()
     expect(screen.getByTestId('estimate-download-pdf')).toBeTruthy()
     expect(screen.queryByTestId('estimate-resend-link-panel')).toBeNull()
+  })
+
+  it('a signed change order on no job says so under This contract, and its Put on job opens the Create job window', async () => {
+    renderAt('/estimates/103', [acceptedRow({ doc_kind: 'change_order', title: 'ZZ change order' })])
+    const band = await screen.findByTestId('co-contract-needs-you')
+    expect(band.textContent).toContain('Signed and not on a job yet.')
+    // A signed change order with no bid can still take one.
+    expect(within(screen.getByTestId('co-contract-strip')).getByRole('button', { name: 'Put it on a bid' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(within(band).getByRole('button', { name: 'Put on job' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
   it('Unlink job asks first, then clears the link on an accepted row only', async () => {

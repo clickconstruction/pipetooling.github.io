@@ -1,3 +1,4 @@
+import { useScheduleBlockBidDay } from '../../contexts/ScheduleBidDaysContext'
 /**
  * The People board on a phone (v2.3156) — what `HubPeoplePanel` renders on a
  * narrow viewport in place of the week grid.
@@ -208,7 +209,10 @@ export function HubPeoplePhoneBoard(props: HubPeoplePhoneBoardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekKey])
 
-  const blockTitle = (b: JobScheduleBlockRow) => getJobDisplayTitle(scheduleBlockAnchorId(b))
+  // An office block on a day whose bids were kept reads as those bids (punch list #469, step 6).
+  const bidDayOf = useScheduleBlockBidDay()
+  const blockTitle = (b: JobScheduleBlockRow) =>
+    bidDayOf({ userId: b.assignee_user_id, workDate: b.work_date, jobId: b.job_id })?.title ?? getJobDisplayTitle(scheduleBlockAnchorId(b))
   const blockSummary = (b: JobScheduleBlockRow): CardBlockSummary => ({ label: blockTitle(b), startMinutes: timeToMinutes(b.time_start), endMinutes: timeToMinutes(b.time_end) })
   const dayBlocksFor = (userId: string, ymd: string): JobScheduleBlockRow[] =>
     [...(personDayBlocks.get(hubPersonDayKey(userId, ymd)) ?? [])].sort((a, b) => (a.time_start ?? '').localeCompare(b.time_start ?? ''))

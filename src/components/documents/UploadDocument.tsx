@@ -18,6 +18,8 @@ import type { ContractBookTemplate } from '../../lib/contracts/contractsLibraryI
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { IconPress, type IconPressSize } from '../IconPress'
+import { UploadDocumentIcon } from '../icons/AgreementsHeaderIcons'
 
 /**
  * Documents → Agreements, **Upload a document** (punch list #453): someone in the office brings a document of their
@@ -54,18 +56,33 @@ const TONE: Record<CheckLine['tone'], { mark: string; ink: string; fill: string;
 
 export function UploadDocument({
   pressStyle,
+  iconPress,
   onChanged,
   onSend,
   reopen = null,
+  noPress = false,
+  openAsk = null,
 }: {
   /** The look of the tab's own quiet presses, so this one stands with them. */
   pressStyle?: CSSProperties
+  /**
+   * The press is the shared icon press at this size, with its name on hover and on keyboard focus (v2.9296):
+   * the Agreements bar at a desk.
+   */
+  iconPress?: IconPressSize
   /** A document was kept or changed: the tab may read again. */
   onChanged?: () => void
   /** A document was kept as a paper: the tab's Send a paper starts on its name, at who it is with. */
   onSend?: (documentName: string) => void
   /** A document the tab's list asked to open again. A new object opens it at the marking. */
   reopen?: { row: FormTemplateRow } | null
+  /**
+   * Draws no press of its own: a phone's **More** sheet draws the press and closes before the window opens (finding
+   * 772). Drawn inside the sheet, this window opened over it and the sheet was still open after.
+   */
+  noPress?: boolean
+  /** With `noPress`: a new object opens the upload window, as this component's own press does. */
+  openAsk?: object | null
 }) {
   const { user } = useAuth()
   const narrow = useNarrowViewport640()
@@ -162,6 +179,14 @@ export function UploadDocument({
     }
   }
 
+  // Another press asked for the upload window (`noPress`). Only a new ask opens it: one already there as this is
+  // drawn was answered before, by the copy of this window a phone turned on its side put away.
+  const askSeen = useRef(openAsk)
+  useEffect(() => {
+    if (openAsk && openAsk !== askSeen.current) setOpen(true)
+    askSeen.current = openAsk
+  }, [openAsk])
+
   // The tab's list asked for a document again: read its file and the Book, and open it at the marking.
   useEffect(() => {
     if (!reopen) return
@@ -188,7 +213,7 @@ export function UploadDocument({
 
   function leave(row: FormTemplateRow) {
     setKept(null)
-    showToast(`${row.name} is kept. Open it again from Documents you uploaded.`, 'success')
+    showToast(`${row.name} is kept. Open it again from Uploaded documents.`, 'success')
     onChanged?.()
   }
 
@@ -211,9 +236,13 @@ export function UploadDocument({
 
   return (
     <>
-      <button type="button" style={{ ...(pressStyle ?? quiet), ...floor }} onClick={() => setOpen(true)}>
-        {UPLOAD_A_DOCUMENT_LABEL}
-      </button>
+      {noPress ? null : iconPress ? (
+        <IconPress icon={<UploadDocumentIcon />} label={UPLOAD_A_DOCUMENT_LABEL} size={iconPress} onClick={() => setOpen(true)} />
+      ) : (
+        <button type="button" style={{ ...(pressStyle ?? quiet), ...floor }} onClick={() => setOpen(true)}>
+          {UPLOAD_A_DOCUMENT_LABEL}
+        </button>
+      )}
       {open ? (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 714, paddingTop: 'var(--app-top-chrome, 0px)' }} onClick={() => (keeping ? undefined : close())}>
           <div

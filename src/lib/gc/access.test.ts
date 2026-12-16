@@ -228,7 +228,8 @@ describe('canUseGcSchedule', () => {
 
   it('is the office team exactly while doors.ts puts every schedule table behind the schedule’s door, so Building’s door changes both', () => {
     const schedule = Object.values(GC_TABLE_DOORS).filter((d) => d.lane === 'Schedule')
-    expect(schedule).toHaveLength(23)
+    // The schedule's own 23, and a company's change receipts since v2.9628 (punch list #494).
+    expect(schedule).toHaveLength(24)
     expect(schedule.every((d) => d.door === 'schedule')).toBe(true)
     expect([...GC_SCHEDULE_TEAM].sort()).toEqual(teamInSql('gc_office_team').sort())
   })

@@ -5,6 +5,7 @@ import { plainWordsFailures } from './plainWords'
 import {
   WINDOW_LOST_LINE_MS,
   WINDOW_LOST_TYPED_LINE_MS,
+  CONTRACT_QUESTION_INSTEAD,
   WINDOW_NAMES,
   WINDOW_UPDATING_WORDS,
   windowLoadView,
@@ -52,6 +53,18 @@ describe('the line a window leaves', () => {
     expect(windowLostLine('The job', true, true)).toEqual({ words: windowLostWords('The job'), ms: WINDOW_LOST_LINE_MS })
     expect(windowLostLine('The job', false, false)).toEqual({ words: windowLostWords('The job'), ms: WINDOW_LOST_LINE_MS })
     expect(WINDOW_LOST_TYPED_LINE_MS).toBeGreaterThan(WINDOW_LOST_LINE_MS)
+  })
+
+  it('a window that opens by itself names the hand’s way, never a press (v2.9303)', () => {
+    const what = WINDOW_NAMES.contractQuestion
+    const words = windowLostWords(what, CONTRACT_QUESTION_INSTEAD)
+    expect(words).toBe('The contract question could not open. Answer it on the job’s contract strip.')
+    expect(words).not.toMatch(/press it again/)
+    expect(plainWordsFailures(words)).toEqual([])
+    // The same line whatever the signal or the typed words: a reload would not bring the question back.
+    for (const [offline, typed] of [[false, false], [true, false], [false, true], [true, true]] as const) {
+      expect(windowLostLine(what, offline, typed, CONTRACT_QUESTION_INSTEAD)).toEqual({ words, ms: WINDOW_LOST_LINE_MS })
+    }
   })
   it('says nothing of the app’s own workings', () => {
     for (const what of Object.values(WINDOW_NAMES)) expect(windowLostWords(what)).not.toMatch(/chunk|cache|update|reload/i)

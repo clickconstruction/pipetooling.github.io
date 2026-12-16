@@ -3,7 +3,7 @@
  * which job papers open the Contract window, and the words around a new link. Every name here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { SEND_LABEL, SHOW_SIGNING_LINK_LABEL, agreementCanBeSent, agreementCanBeSentAgain, agreementOpensContractWindow, agreementPressName, linkWindowName, showSigningLinkConfirm } from './agreementsActs'
+import { SEND_LABEL, SHOW_SIGNING_LINK_LABEL, agreementCanBeSent, agreementCanBeSentAgain, agreementMayHaveReminders, agreementOpensContractWindow, agreementPressName, linkWindowName, showSigningLinkConfirm } from './agreementsActs'
 
 describe('agreementCanBeSentAgain', () => {
   it('is a staff, sub or partner paper that is out and not signed', () => {
@@ -118,5 +118,20 @@ describe('agreementPressName (finding 529)', () => {
     expect(agreementPressName('Send', 'Vendor NDA', '')).toBe('Send, Vendor NDA')
     expect(agreementPressName('Send', null, 'Priya Nair')).toBe('Send, with Priya Nair')
     expect(agreementPressName('Send', '  ', undefined)).toBe('Send')
+  })
+})
+
+describe('agreementMayHaveReminders (punch list #439: a vendor is reminded to sign)', () => {
+  const waiting = { state: 'waiting', facts: { status: 'sent' } }
+
+  it('a staff, sub or partner paper that waits, and an outside party’s too', () => {
+    for (const kind of ['person_agreement', 'partner_agreement', 'customer_agreement', 'supply_house_agreement', 'trade_agreement', 'outside_agreement']) expect(agreementMayHaveReminders({ kind, ...waiting }), kind).toBe(true)
+  })
+
+  it('never a trade company’s own paper, a job’s contract, or a paper that is not out', () => {
+    expect(agreementMayHaveReminders({ kind: 'company_agreement', ...waiting })).toBe(false)
+    expect(agreementMayHaveReminders({ kind: 'job_contract', ...waiting })).toBe(false)
+    expect(agreementMayHaveReminders({ kind: 'supply_house_agreement', state: 'signed', facts: { status: 'signed' } })).toBe(false)
+    expect(agreementMayHaveReminders({ kind: 'supply_house_agreement', state: 'not_sent', facts: { status: 'unsent' } })).toBe(false)
   })
 })

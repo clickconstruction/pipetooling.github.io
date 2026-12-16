@@ -3,8 +3,9 @@ import { isAssistantLike } from './subcontractorLikeRole'
 import { canTagInJobNotes } from './jobs/noteTags'
 import { canAccessBanking } from './bankingAccess'
 import { canWorkRobotAudits } from './bids/bidAudits'
-import { canOpenGcProjects } from './gc/access'
+import { canOpenGcProjects, canSeeGcMoney } from './gc/access'
 import { canUseDocumentBuilder } from './documentBuilder/access'
+import { canActOnAgreements } from './documents/agreementsLedger'
 import { canRoleSeeArBankUnallocatedDashboardBanner } from './arBankUnallocatedRoles'
 
 /**
@@ -25,6 +26,8 @@ export type NeedsYouSource =
   | 'tally'
   | 'tallyStaff'
   | 'arBank'
+  // A check at the bank to hold for its bills, or one the bank has answered (punch list #437, piece 3), the office's.
+  | 'heldChecks'
   | 'lostBids'
   | 'bidFollowups'
   | 'staleClaims'
@@ -38,6 +41,8 @@ export type NeedsYouSource =
   | 'claimDev'
   | 'robotAudits'
   | 'robotBlocked'
+  // The robot's fixtures on a bid of hers set Beside me, found and not yet checked (punch list #468, step 3).
+  | 'robotFixturesWait'
   | 'd22'
   | 'hoursApprovals'
   | 'hrReports'
@@ -53,6 +58,8 @@ export type NeedsYouSource =
   | 'stagesDone'
   // What customers owe us before a stage starts (punch list #382, PR 6), the office's.
   | 'startAnswersOwed'
+  // A load whose day passed, or one due today that holds work about to start (punch list #502), the office's.
+  | 'loadsToCall'
   // The card charges waiting on a receipt the text cannot get (punch list #299, the step after PR 2), the office's.
   | 'receiptChases'
   | 'lineBudgetsReview'
@@ -72,6 +79,8 @@ export type NeedsYouSource =
   // Looks like a customer (punch list #307): names on permits that may be one of our customers, the researchers'.
   | 'lookAlikes'
   | 'gcFollowUp'
+  // An unsigned change order about to stop a crew (punch list #507, decision 7): the GC money team's.
+  | 'gcHoldsStopCrew'
   | 'contractClauses'
   | 'robotBacklog'
   | 'robotSilence'
@@ -92,6 +101,7 @@ export type NeedsYouSource =
   | 'taggedNotes'
   // Papers before a job opens: the jobs that wait on the viewer's signature, whoever they are.
   | 'jobPapers'
+  | 'signingCodeAfter'
   // A GC's proposal of stricter settings for a job's paper that waits on an answer (punch list #389, step 6), the office's.
   | 'jobPaperProposals'
   // The picks a GC sent from a walked builder that nobody has read (punch list #404, step 10), the Document builder's team's.
@@ -101,6 +111,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'tally',
   'tallyStaff',
   'arBank',
+  'heldChecks',
   'lostBids',
   'bidFollowups',
   'staleClaims',
@@ -114,6 +125,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'claimDev',
   'robotAudits',
   'robotBlocked',
+  'robotFixturesWait',
   'd22',
   'hoursApprovals',
   'hrReports',
@@ -127,6 +139,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'baselineGaps',
   'stagesDone',
   'startAnswersOwed',
+  'loadsToCall',
   'receiptChases',
   'lineBudgetsReview',
   'materialsOnSite',
@@ -141,6 +154,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'permitSkim',
   'lookAlikes',
   'gcFollowUp',
+  'gcHoldsStopCrew',
   'contractClauses',
   'robotBacklog',
   'robotSilence',
@@ -157,6 +171,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'todaysSends',
   'taggedNotes',
   'jobPapers',
+  'signingCodeAfter',
   'jobPaperProposals',
   'gcPicksUnread',
 ]
@@ -215,6 +230,7 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'inKindCredits':
     case 'baselineGaps':
     case 'stagesDone':
+    case 'loadsToCall':
     case 'jobPaperProposals':
     case 'startAnswersOwed':
     case 'receiptChases':
@@ -228,6 +244,7 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'legalFirmActivity':
     case 'testReports':
     case 'bankReturned':
+    case 'heldChecks':
     case 'gcReview':
       return office
     case 'arBank':
@@ -258,11 +275,16 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'jobPapers':
       // Papers before a job opens: everyone signs, the office too, so the line is anyone's who owes a paper.
       return role != null
+    case 'signingCodeAfter':
+      // What happened after a signing code ended (punch list #458, step 7b): the four roles that show one.
+      return canActOnAgreements(role)
     case 'awayBackDay':
       // The day back (punch list #256 PR 9): the office set; `away_notes` reads empty for a master who is not pay-approved.
       return office
     case 'robotAudits':
     case 'robotBlocked':
+    // The hook reads her own bids alone (`bids.estimator_id`), the person's answer of 2026-12-08.
+    case 'robotFixturesWait':
       return canWorkRobotAudits(role)
     case 'd22':
       return role === 'dev' || role === 'estimator'
@@ -287,6 +309,10 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'lookAlikes':
       // The people who may research permits and answer on a name (`user_can_research_permits`).
       return office || role === 'estimator'
+    case 'gcHoldsStopCrew':
+      // The GC money team alone (pick 507-i): the Change orders window and both presses are theirs. The card's
+      // decision 7 says the office: `canOpenGcProjects(role)` here is the one line that widens it.
+      return canSeeGcMoney(role)
     case 'gcFollowUp':
     case 'customerMessages':
     case 'todaysSends':

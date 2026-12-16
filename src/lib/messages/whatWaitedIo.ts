@@ -6,6 +6,7 @@
  * purpose, as the Push me reads are: the embeds and the held channel are younger than the generated types' habits.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { JOB_CHANGE_QUIET_HOURS } from '../jobChanges/quietHours'
 import { supabase } from '../supabase'
 import type { OfficeHours } from './hasRule'
 import { pushedNow } from './pushHours'
@@ -87,11 +88,14 @@ export function supabaseWhatWaitedReads(client: unknown = supabase): WhatWaitedR
 
 /**
  * The line for one person at `now`: their hours, the rows held since the hours last closed, the lines those were for
- * and the answers after them, through the kernel. Null for any time, for nothing held, and for a read that fails.
+ * and the answers after them, through the kernel. Null for nothing held and for a read that fails. A person with no hours
+ * of their own is read as 6 AM to 8 PM, the hours a change on a job holds them by (`jobChanges/quietHours.ts`).
  */
 export async function loadWhatWaited(userId: string, now: string, reads: WhatWaitedReads = supabaseWhatWaitedReads()): Promise<WhatWaited | null> {
   try {
-    const hours = await reads.hours(userId)
+    // A person with no hours of their own is held by one sender alone, a change on a job (punch list #494), which
+    // reads them as 6 AM to 8 PM. The line reads them through the same hours, so what that sender held is named.
+    const hours = (await reads.hours(userId)) ?? JOB_CHANGE_QUIET_HOURS
     const since = waitedSince(now, hours)
     if (!since) return null
     const held = await reads.held(userId, since)

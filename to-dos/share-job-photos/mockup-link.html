@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Drawing: one link to the photos</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f4f6;color:#111827;font-size:14px;line-height:1.4}
+  .wrap{width:1260px;margin:0 auto;padding:20px}
+  .banner{background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:16px}
+  .cols{display:grid;grid-template-columns:repeat(3,375px);gap:47px}
+  h2{font-size:15px;margin:0 0 4px} .note{color:#6b7280;font-size:13px;margin:0 0 10px;min-height:54px}
+  .phone{background:#fff;border:1px solid #cfd4db;border-radius:22px;overflow:hidden;box-shadow:0 8px 28px rgba(17,24,39,.12);min-height:700px}
+  .pad{padding:14px 16px}
+  .head{padding:14px 16px 10px;border-bottom:1px solid #cfd4db} .head b{font-size:17px} .sub{color:#6b7280;font-size:13px}
+  .receipt{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .receipt b{color:#15803d}
+  .btn{font:inherit;font-weight:600;border-radius:8px;padding:11px 14px;border:1px solid #aab2bd;background:#fff;color:#374151;display:flex;justify-content:center;align-items:center;gap:7px;margin-top:8px}
+  .btn.blue{background:#2563eb;border-color:#2563eb;color:#fff;font-size:15px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #e5e7eb} .row:last-child{border-bottom:0}
+  .row b{font-weight:700} .lnk{color:#2563eb;font-weight:600;text-decoration:underline}
+  .card{border:1px solid #cfd4db;border-radius:10px;padding:10px 12px;margin-top:12px}
+  .ph{border-radius:8px;position:relative;overflow:hidden}
+  .ph.a{background:linear-gradient(135deg,#8d99ae,#b8c0cc 45%,#6b7a8f)} .ph.b{background:linear-gradient(160deg,#a68a64,#d4b996 50%,#7f6a4f)}
+  .ph::after{content:"";position:absolute;left:18%;right:18%;top:44%;height:12%;background:rgba(255,255,255,.55);border-radius:99px}
+  .ph::before{content:"";position:absolute;left:46%;top:18%;bottom:18%;width:9%;background:rgba(255,255,255,.4);border-radius:99px}
+  /* their phone's messages */
+  .msgs{background:#fff;min-height:700px} .msgs .top{text-align:center;padding:14px;border-bottom:1px solid #e5e7eb;background:#f9fafb}
+  .av{width:42px;height:42px;border-radius:50%;background:#9ca3af;margin:0 auto 4px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .bub{background:#e5e7eb;border-radius:18px;padding:9px 13px;max-width:78%;margin:14px 14px 6px}
+  .og{margin:0 14px;max-width:78%;border-radius:16px;overflow:hidden;background:#e5e7eb}
+  .og .ph{height:150px;border-radius:0} .og div.t{padding:9px 12px} .og small{color:#6b7280;display:block}
+  .time{color:#9ca3af;font-size:11px;margin:4px 18px}
+  /* the page */
+  .paper{background:#fbfaf7;min-height:700px} .brand{padding:16px;border-bottom:1px solid #e7e2d8;font-weight:800;letter-spacing:.02em}
+  .paper h3{font-size:20px;margin:14px 16px 2px} .paper .sub{margin:0 16px 12px}
+  .shot{margin:0 16px 16px} .shot .ph{aspect-ratio:4/3} .shot .w{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}
+  .foot{border-top:1px solid #e7e2d8;padding:12px 16px;color:#6b7280;font-size:12.5px}
+  .tag{font-size:11px;color:#6b7280;font-style:italic;text-align:center;padding:8px}
+</style></head>
+<body><div class="wrap">
+  <div class="banner"><b>A drawing, not the app.</b> Every name, number, address and date here is made up. The photos are grey blocks.</div>
+  <div class="cols">
+    <div>
+      <h2>1 · The sender, after the add</h2>
+      <p class="note">The same press at a desk and on a phone. It makes one link to these two photos and nothing else on the job.</p>
+      <div class="phone">
+        <div class="head"><b>Job photos</b><div class="sub">ZZ Test Job 2417 · 100 Test Street, Anytown</div></div>
+        <div class="pad">
+          <div class="receipt"><b>✓ 2 photos added to the job.</b>
+            <div class="btn blue">Share 2 photos</div>
+            <div class="sub" style="margin-top:8px">Makes a link to these 2 photos. It ends in 30 days.</div>
+          </div>
+          <div class="card">
+            <b>Shared from this job</b>
+            <div class="row" style="margin-top:6px"><span>2 photos · today 2:16 PM<br><span class="sub">by Carla V.</span></span><span style="text-align:right"><b>Opened 1 time</b><br><span class="sub">ends Jan 7</span></span></div>
+            <div class="row"><span class="lnk">Copy the link</span><span class="lnk">Turn the link off</span></div>
+          </div>
+          <div class="card">
+            <b>Activity</b>
+            <div class="row" style="margin-top:6px"><span>Carla V. shared 2 photos by a link: Cleanout by the back fence; Main shutoff, garage wall<br><span class="sub">Today 2:16 PM · first opened 2:19 PM</span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h2>2 · What the other person gets</h2>
+      <p class="note">A text or an email with one link. The link draws a card with the first photo, as a shared job does today.</p>
+      <div class="phone msgs">
+        <div class="top"><div class="av">CV</div><b>Carla V.</b><div class="sub">555-0117</div></div>
+        <div class="bub">Here are the cleanout and the shutoff from today.</div>
+        <div class="og"><div class="ph a"></div><div class="t"><b>2 photos · ZZ Test Job</b><small>ZZ Test Plumbing</small><small>clicktooling.com</small></div></div>
+        <div class="time">Today 2:16 PM</div>
+        <div class="tag">Their phone draws this, not the app.</div>
+      </div>
+    </div>
+    <div>
+      <h2>3 · The page the link opens, no sign-in</h2>
+      <p class="note">Only the shared photos and their words. No address, no taker's name, no way to the rest of the job.</p>
+      <div class="phone paper">
+        <div class="brand">ZZ TEST PLUMBING</div>
+        <h3>2 photos</h3>
+        <div class="sub">ZZ Test Job · sent December 8</div>
+        <div class="shot"><div class="ph a"></div><div class="w"><span>Cleanout by the back fence</span><span class="lnk">Save</span></div></div>
+        <div class="shot"><div class="ph b"></div><div class="w"><span>Main shutoff, garage wall</span><span class="lnk">Save</span></div></div>
+        <div class="foot">This page closes on January 7. Questions? Call 555-0100.</div>
+      </div>
+    </div>
+  </div>
+</div></body></html>

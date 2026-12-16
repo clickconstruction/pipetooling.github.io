@@ -50,6 +50,8 @@ const io = vi.hoisted(() => ({
   /** Who is signed in. The office's assistant unless a test says otherwise. */
   role: 'assistant' as string,
   takeBacks: [] as string[],
+  /** How many times *Uploaded documents* was read. */
+  uploadReads: 0,
   takeBackOutcome: { kind: 'taken' } as { kind: string },
   takeBackFail: null as null | Error,
 }))
@@ -79,11 +81,16 @@ vi.mock('../../lib/contracts/personPaperReminderIo', () => ({
 }))
 // Punch list #453: the list of uploaded documents reads through its own io, held here so the tab's smoke reads no network.
 vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
-  readUploadedDocuments: async () => ({ rows: io.uploaded, copies: [], packets: [], bookEntries: [] }),
+  readUploadedDocuments: async () => {
+    io.uploadReads += 1
+    return { rows: io.uploaded, copies: [], packets: [], bookEntries: [] }
+  },
   keepUploadedDocument: async () => ({ documentName: '' }),
   deleteUploadedDraft: async () => undefined,
   readUploadedPdfFile: async () => new ArrayBuffer(8),
 }))
+// Printed signing codes (punch list #458, step 8) has its own tests. Here there are none, and nothing is read.
+vi.mock('../../hooks/usePrintCodes', () => ({ usePrintCodes: () => ({ read: null, atMs: 0, failure: null, reading: false, retry: () => {} }) }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, user: { id: 'u1' } })
   return { useAuth: auth, useOptionalAuth: auth }
@@ -118,11 +125,12 @@ vi.mock('../../lib/contracts/personPaperSendIo', () => ({
     if (io.linkReadFail) throw io.linkReadFail
     return { status: 'sent', signer_last_viewed_at: io.linkViewedAt, signer_consented_at: null, signed_at: null, signer_printed_name: null }
   },
+  readLinkBlankHold: async () => null,
 }))
 // The signing link's window is its own file's to test: here it says what it was opened on, and its buttons close it and say signed.
 vi.mock('../contracts/SigningLinkWindow', () => ({
-  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; pressLabel: string; again?: boolean; againLabel?: string | null; onClose: () => void; onSigned?: () => void }) => (
-    <div data-testid="signing-link-window" data-again={p.again ? 'yes' : 'no'} data-again-label={p.againLabel ?? ''}>
+  SigningLinkWindow: (p: { url: string; documentId: string; paperName: string; withName: string | null; before: string | null | undefined; firstRow?: { signer_last_viewed_at: string | null } | null; pressLabel: string; again?: boolean; againLabel?: string | null; onClose: () => void; onSigned?: () => void }) => (
+    <div data-testid="signing-link-window" data-again={p.again ? 'yes' : 'no'} data-again-label={p.againLabel ?? ''} data-first-viewed={p.firstRow?.signer_last_viewed_at ?? ''}>
       {`${p.url}|${p.documentId}|${p.paperName}|${p.withName}|${p.before === undefined ? 'no stamp' : p.before}|${p.pressLabel}`}
       <button type="button" onClick={() => p.onSigned?.()}>
         fake signed
@@ -146,8 +154,8 @@ vi.mock('./PaperPartyAddToList', () => ({
   ),
 }))
 vi.mock('../contracts/ContractSendWindow', () => ({
-  ContractSendWindow: (p: { again?: boolean; docId: string | null; target: { personName: string; documentName: string } | null; initialEmail: string; wordingAsk?: { docId: string; source: { signingBodyHtml: string | null } } | null; onSent: (s: { docId: string; emailed: boolean; planKind: null }) => void }) => (
-    <div data-testid="send-window">
+  ContractSendWindow: (p: { again?: boolean; firstEmail?: boolean; docId: string | null; target: { personName: string; documentName: string } | null; initialEmail: string; wordingAsk?: { docId: string; source: { signingBodyHtml: string | null } } | null; onSent: (s: { docId: string; emailed: boolean; planKind: null }) => void }) => (
+    <div data-testid="send-window" data-first-email={p.firstEmail ? 'yes' : 'no'}>
       {`${p.again ? 'again' : 'first'}|${p.docId}|${p.target?.personName}|${p.target?.documentName}|${p.initialEmail}`}
       <span data-testid="send-window-wording">{p.wordingAsk ? `asks ${p.wordingAsk.docId} ${p.wordingAsk.source.signingBodyHtml}` : 'asks nothing'}</span>
       <button type="button" onClick={() => p.onSent({ docId: p.docId ?? '', emailed: true, planKind: null })}>
@@ -181,7 +189,17 @@ vi.mock('../jobs/JobContractModal', () => ({
 }))
 vi.mock('../jobs/JobContractRecordModal', () => ({ buildJobContractRecordHtml: () => '<html></html>' }))
 vi.mock('../contracts/PersonContractSignedRecordModal', () => ({
-  PersonContractSignedRecordModal: (p: { open: boolean; documentId: string | null }) => (p.open ? <div data-testid="signed-record-window">{p.documentId}</div> : null),
+  PersonContractSignedRecordModal: (p: { open: boolean; documentId: string | null; onAddToList?: () => void; onTied?: () => void }) =>
+    p.open ? (
+      <div data-testid="signed-record-window" data-offers-a-list={p.onAddToList ? 'yes' : 'no'}>
+        {p.documentId}
+        {p.onTied ? (
+          <button type="button" onClick={p.onTied}>
+            fake tie
+          </button>
+        ) : null}
+      </div>
+    ) : null,
 }))
 vi.mock('../jobs/WorkOrderAssemblerModal', () => ({
   WorkOrderAssemblerModal: (p: { open: boolean; jobs: Array<{ id: string }>; initial: { commitmentId?: string | null } | null }) =>
@@ -281,6 +299,21 @@ describe('DocumentsAgreementsTab', () => {
     expect(words[0]).toContain('With Ridgeway Builders · Noor Haddad signs · signing for Haddad Engineering')
     expect(words[1]).toContain('With Ridgeway Builders · Dana Ruiz signs, Project manager')
     expect(words[1]).not.toContain('signing for')
+  })
+
+  it('opens on the two chips a link picks, and reads under them from the first ask (finding 886)', async () => {
+    io.waiting = 3
+    renderWithProviders(<DocumentsAgreementsTab />, { route: '/documents?tab=agreements&kind=jobs&state=waiting' })
+    await screen.findByTestId('documents-agreements-empty')
+    expect(io.asks[0]).toEqual({ kind: 'jobs', state: 'waiting', typed: '', limit: 100 })
+    expect(io.counts[0]).toBe('jobs')
+    expect(screen.getByRole('button', { name: 'Job contracts' }).getAttribute('aria-pressed')).toBe('true')
+    expect((await screen.findByRole('button', { name: 'Waiting on a signature · 3' })).getAttribute('aria-pressed')).toBe('true')
+    // A chip pressed by hand wins, and stays picked.
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    await waitFor(() => expect(lastAsk()).toEqual({ kind: 'all', state: 'waiting', typed: '', limit: 100 }))
+    expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Job contracts' }).getAttribute('aria-pressed')).toBe('false')
   })
 
   it('asks again for a chip at once, and for typed words once the typing rests', async () => {
@@ -446,6 +479,24 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByTestId('add-to-list-window')).toBeNull()
   })
 
+  it('a paper tied to a record from its own window reads the list again, and the window stops offering a list (finding 999)', async () => {
+    const off = { job_id: null, job_name: null, job_hcp_number: null, job_click_number: null, job_address: null }
+    io.rows = [
+      row({ id: 'outside_agreement:p5', kind: 'outside_agreement', source_id: 'p5', state: 'signed', paper_name: 'Credit terms letter', with_name: 'Haddad Engineering', ...off, facts: { status: 'signed', party_kind: 'none', signer_name: 'Noor Haddad' } }),
+    ]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    const rows = await lines()
+    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Credit terms letter' }))
+    const record = await screen.findByTestId('signed-record-window')
+    expect(record.getAttribute('data-offers-a-list')).toBe('yes')
+    const asksBefore = io.asks.length
+    fireEvent.click(within(record).getByRole('button', { name: 'fake tie' }))
+    await waitFor(() => expect(io.asks.length).toBeGreaterThan(asksBefore))
+    // The window stays open on the paper, with no Add to a list of its own any more.
+    await waitFor(() => expect(screen.getByTestId('signed-record-window').getAttribute('data-offers-a-list')).toBe('no'))
+    expect(screen.getByTestId('signed-record-window').textContent).toBe('p5')
+  })
+
   it('only a paper that waits carries Send again and Show the signing link', async () => {
     io.rows = [signedPaper(), waitingPaper()]
     renderWithProviders(<DocumentsAgreementsTab />)
@@ -520,6 +571,25 @@ describe('DocumentsAgreementsTab', () => {
       expect(bryce.textContent).toBe(press)
       expect(screen.queryByRole('button', { name: press })).toBeNull()
     }
+  })
+
+  it('a paper whose link was only made by hand reads Made on its line, and its Send again is told it is the first email (findings 692 and 695)', async () => {
+    io.rows = [{ ...waitingPaper(), at_day: '2026-11-30', facts: { status: 'sent', link_made_by_hand: true } }]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    const [line] = await lines()
+    expect(line?.textContent).toContain('Made Nov 30')
+    expect(line?.textContent).not.toContain('Sent Nov 30')
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
+    expect((await screen.findByTestId('send-window')).getAttribute('data-first-email')).toBe('yes')
+  })
+
+  it('a paper that was emailed reads Sent, and its Send again is a send again', async () => {
+    io.rows = [{ ...waitingPaper(), at_day: '2026-11-30' }]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    const [line] = await lines()
+    expect(line?.textContent).toContain('Sent Nov 30')
+    fireEvent.click(screen.getByRole('button', { name: /^Send again(,|$)/ }))
+    expect((await screen.findByTestId('send-window')).getAttribute('data-first-email')).toBe('no')
   })
 
   it('Send again opens the Send window on that paper, and the list reads again once it is sent', async () => {
@@ -604,6 +674,22 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByRole('button', { name: 'Make the link' })).toBeNull()
   })
 
+  it('Show the code again hands the window the stamp from before the link, so a paper opened on it reads Opened (finding 709)', async () => {
+    io.rows = [waitingPaper()]
+    // The tab made the link when the paper had never been opened, and kept that beside it. The signer opened it since.
+    keepSigningLink('d2', 'https://x/contract/accept?t=new', null)
+    io.linkViewedAt = '2026-11-30T20:15:00Z'
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    fireEvent.click(await screen.findByRole('button', { name: /^Show the code again(,|$)/ }))
+    const shown = await screen.findByTestId('signing-link-window')
+    // The stamp handed over is the one from before the link (none), not the row's stamp as it stands now.
+    expect(shown.textContent).toContain('https://x/contract/accept?t=new|d2|Referral partner agreement|Bryce Tolland|null|Show the signing link')
+    expect(shown.getAttribute('data-first-viewed')).toBe('2026-11-30T20:15:00Z')
+    expect(io.sends).toHaveLength(0)
+    dropSigningLink('d2')
+  })
+
   it('a row that cannot be read before the link is made still shows the link, with no stamp', async () => {
     io.rows = [waitingPaper()]
     io.linkReadFail = new Error('offline')
@@ -642,9 +728,12 @@ describe('DocumentsAgreementsTab', () => {
     ).toBeTruthy()
     // Nothing is deleted until the confirm's own press, which names the act.
     expect(io.takeBacks).toEqual([])
+    const uploadReadsBefore = io.uploadReads
     fireEvent.click(screen.getByRole('button', { name: 'Take back the paper' }))
     expect(await screen.findByText('Mutual secrecy agreement was taken back from Tallgrass Supply Co. Its signing link no longer works.')).toBeTruthy()
     expect(io.takeBacks).toEqual(['p1'])
+    // Uploaded documents counts the papers out on each document, so it reads again too (finding 984).
+    await waitFor(() => expect(io.uploadReads).toBe(uploadReadsBefore + 1))
     await waitFor(() => expect(io.asks.length).toBe(before + 1))
   })
 
@@ -783,7 +872,7 @@ describe('DocumentsAgreementsTab', () => {
     io.role = 'assistant'
     io.uploaded = [{ id: 'f1', name: 'Site access agreement', status: 'draft', doc_type: 'agreement', page_count: 1, created_at: '2026-11-28T18:00:00Z', schema: { version: 1, pages: [{ width: 612, height: 792 }], boxes: [], groups: [], oneOfs: [], upload: { file: 'a.pdf', kind: 'pdf' } } }]
     const second = renderWithProviders(<DocumentsAgreementsTab />)
-    expect(await screen.findByRole('region', { name: 'Documents you uploaded' })).toBeTruthy()
+    expect(await screen.findByRole('region', { name: 'Uploaded documents' })).toBeTruthy()
     second.unmount()
     io.role = 'estimator'
     const third = renderWithProviders(<DocumentsAgreementsTab />)
@@ -887,11 +976,102 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByRole('button', { name: 'Contract library' })).toBeNull()
   })
 
+  it('stands the bar’s presses and its find box one height on a line: the box and the group of presses stretch on the bar, and each press in its group (finding 727)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByTestId('documents-agreements-empty')
+    const bar = screen.getByTestId('documents-agreements-bar')
+    expect(bar.style.alignItems).toBe('stretch')
+    // The presses are one group since v2.9296, so the group is the bar's own child and stretches its presses itself.
+    const group = screen.getByTestId('documents-agreements-bar-presses')
+    expect(group.parentElement).toBe(bar)
+    expect(group.style.alignItems).toBe('stretch')
+    for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).parentElement, name).toBe(group)
+    expect(screen.getByLabelText('Find an agreement').parentElement).toBe(bar)
+    // Nothing pins a press to a height of its own at a desk, which would stop the stretch.
+    for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).style.height, name).toBe('')
+  })
+
+  it('a desk’s bar draws Send a paper in words and the other presses as icons, each found by its name (v2.9296)', async () => {
+    const onFindByAddress = vi.fn()
+    io.role = 'dev'
+    renderWithProviders(<DocumentsAgreementsTab onFindByAddress={onFindByAddress} />)
+    await screen.findByTestId('documents-agreements-empty')
+    const group = screen.getByTestId('documents-agreements-bar-presses')
+    const names = Array.from(group.querySelectorAll('button')).map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    // Send a paper stands first after the find box, in words. The five after it are icons, in the order of the pick.
+    expect(names).toEqual(['Send a paper', 'Show a signing code', 'Contract library', 'Upload a document', 'Find by site…', 'Find by address…'])
+    const send = screen.getByRole('button', { name: 'Send a paper' })
+    expect(send.textContent).toBe('Send a paper')
+    expect(send.className).not.toContain('iconPress')
+    for (const name of ['Show a signing code', 'Contract library', 'Upload a document', 'Find by site…', 'Find by address…']) {
+      const press = screen.getByRole('button', { name })
+      expect(press.className, name).toBe('iconPress')
+      expect(press.getAttribute('data-size'), name).toBe('bar')
+      // The name hangs under the icon on hover and on keyboard focus. The drawing is silent.
+      expect(press.querySelector('.iconPressTip')!.firstChild!.textContent, name).toBe(name)
+      expect(press.querySelector('svg')!.getAttribute('aria-hidden'), name).toBe('true')
+      expect(press.hasAttribute('title'), name).toBe(false)
+    }
+    expect(screen.getByTestId('agreements-signing-code')).toBe(screen.getByRole('button', { name: 'Show a signing code' }))
+    // A pin and a house are near in meaning, so each says under its name what it finds, to a screen reader too.
+    const describes = (name: string) => document.getElementById(screen.getByRole('button', { name }).getAttribute('aria-describedby')!)!.textContent
+    expect(describes('Find by site…')).toBe('The papers for one site and its development.')
+    expect(describes('Find by address…')).toBe('Everything filed at one address.')
+    // The two at the bar's end hang their labels from their own end, so none runs past the page.
+    expect(screen.getByRole('button', { name: 'Find by site…' }).getAttribute('data-tip-side')).toBe('end')
+    expect(screen.getByRole('button', { name: 'Find by address…' }).getAttribute('data-tip-side')).toBe('end')
+    // Find by address… opens the page's own picker: the tab only asks for it.
+    expect(onFindByAddress).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Find by address…' }))
+    expect(onFindByAddress).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('the presses are one group that wraps under the find box whole, and the box keeps a floor (v2.9296)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByTestId('documents-agreements-empty')
+    const bar = screen.getByTestId('documents-agreements-bar')
+    const group = screen.getByTestId('documents-agreements-bar-presses')
+    // The bar wraps, the group never does: in a narrow window the group goes under the box in one row.
+    expect(bar.style.flexWrap).toBe('wrap')
+    expect(group.style.flexWrap).toBe('nowrap')
+    expect(group.style.flex).toBe('0 0 auto')
+    expect(Array.from(bar.children)).toEqual([screen.getByLabelText('Find an agreement'), group])
+    // The box's floor decides where the fold comes. It gives the box the row when the group no longer fits beside it.
+    const box = screen.getByLabelText('Find an agreement')
+    expect(box.style.flex).toBe('1 1 27rem')
+    expect(box.style.minWidth).toBe('0')
+    // With nobody handing it the page's picker, the tab draws no Find by address…, and Find by site… is the last.
+    expect(screen.queryByRole('button', { name: 'Find by address…' })).toBeNull()
+    expect(group.lastElementChild).toBe(screen.getByRole('button', { name: 'Find by site…' }))
+  })
+
+  it('Sort stands at the end of the State row at a desk, and the kinds keep their own row (v2.9296)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByTestId('documents-agreements-empty')
+    const row = screen.getByTestId('documents-agreements-state-row')
+    const state = screen.getByRole('group', { name: 'State' })
+    const sort = screen.getByTestId('documents-address-sort')
+    expect(Array.from(row.children)).toEqual([state, sort])
+    // Sort is pushed to the row's end, and it wraps under the chips by itself in a narrow window.
+    expect(row.style.justifyContent).toBe('space-between')
+    expect(row.style.flexWrap).toBe('wrap')
+    const kinds = screen.getByRole('group', { name: 'Kind of agreement' })
+    expect(row.contains(kinds)).toBe(false)
+    expect(kinds.nextElementSibling).toBe(row)
+    // The sort still sorts.
+    fireEvent.click(within(sort).getByRole('button', { name: 'By address' }))
+    expect(within(sort).getByRole('button', { name: 'By address' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('Send a paper and Contract library sit beside the find box, and the library opens in place', async () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await screen.findByTestId('documents-agreements-empty')
     const row = screen.getByLabelText('Find an agreement').parentElement
     expect(row?.contains(screen.getByRole('button', { name: 'Send a paper' }))).toBe(true)
+    // Punch list #458: the code anyone at the table can use has its press on the same bar, and opens nothing by itself.
+    expect(row?.contains(screen.getByRole('button', { name: 'Show a signing code' }))).toBe(true)
+    expect(screen.queryByRole('dialog', { name: 'Signing code' })).toBeNull()
     expect(screen.queryByTestId('contract-library')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Contract library' }))
     expect((await screen.findByTestId('contract-library')).textContent).toContain('open')
@@ -923,15 +1103,128 @@ describe('DocumentsAgreementsTab · the presses on a phone', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await lines()
     const all = presses()
+    // A phone's header (the owner's go of 2026-12-01): the filters press, More and Change stand in the page, and the
+    // chips and Contract library stand one tap away.
     expect(all.map((el) => el.textContent || el.getAttribute('aria-label'))).toEqual(
-      expect.arrayContaining(['Contract library', 'All', 'Sent and signed', 'Residential plumbing contract', 'Referral partner agreement', 'Send again', 'Show the signing link', 'Take back', 'Show more', 'Find an agreement']),
+      expect.arrayContaining(['Filters', 'More', 'Change', 'Residential plumbing contract', 'Referral partner agreement', 'Send again', 'Show the signing link', 'Take back', 'Show more', 'Find an agreement']),
     )
     for (const el of all) expect(`${el.textContent || el.getAttribute('aria-label')}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    expect(all.map((el) => el.textContent)).not.toEqual(expect.arrayContaining(['Contract library']))
+    // The one line over the list says what it shows, and the list's own count line is not drawn twice.
+    expect(screen.getByTestId('documents-agreements-line').textContent).toMatch(/agreements? · Sent and signed · Newest firstChange$/)
+    expect(screen.queryByTestId('documents-agreements-count')).toBeNull()
+    // The filters press opens the one sheet with every chip, each a fingertip tall. A pick shows on the press.
+    fireEvent.click(screen.getByTestId('documents-agreements-filters'))
+    const sheet = screen.getByRole('dialog', { name: 'What the list shows' })
+    const chips = Array.from(sheet.querySelectorAll<HTMLElement>('[role="group"] button'))
+    expect(chips.map((el) => el.textContent)).toEqual(expect.arrayContaining(['All', 'Job contracts', 'Warranties', 'Sent and signed', 'Signed', 'Newest first', 'By address']))
+    for (const el of chips) expect(`${el.textContent}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Signed' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog', { name: 'What the list shows' })).toBeNull()
+    expect(screen.getByTestId('documents-agreements-filters').textContent).toBe('Filters · 1')
+    expect(screen.getByRole('button', { name: 'Filters, 1 on' })).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId('documents-agreements-line').textContent).toMatch(/· Signed · Newest firstChange$/))
+    // Change opens the same sheet.
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'What the list shows' })).getByRole('button', { name: 'Sent and signed' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'What the list shows' })).toBeNull()
+    await lines()
+    // More holds the quiet presses: Contract library and Find by site… here, each a fingertip tall.
+    fireEvent.click(screen.getByTestId('documents-agreements-more'))
+    const more = screen.getByRole('dialog', { name: 'More for agreements' })
+    expect(Array.from(more.querySelectorAll('button')).map((el) => el.textContent)).toEqual(expect.arrayContaining(['Contract library', 'Find by site…']))
+    for (const el of Array.from(more.querySelectorAll<HTMLElement>('button')).filter((el) => el.textContent !== '×')) expect(`${el.textContent}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
     // A name's words sit in the middle of the press, as a button's and as a link's.
     expect(screen.getByRole('button', { name: 'Residential plumbing contract' }).style.display).toBe('inline-flex')
     expect(screen.getByRole('link', { name: 'Referral partner agreement' }).style.display).toBe('inline-flex')
     // A job's name inside the sentence stays the height of its words: growing it is a layout call (v2.8430's fragment).
     expect(screen.getByRole('link', { name: /^J2418/ }).style.minHeight).toBe('')
+  })
+
+  it('a phone’s sheets keep the title’s gutter, take the cursor and hand it back, and More closes on Upload a document (findings 772 to 774)', async () => {
+    stubPhoneWidth(true)
+    io.role = 'dev'
+    io.rows = rows()
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    // Finding 774: the cursor moves onto the sheet's title. It stood on the press behind the sheet.
+    const filtersPress = screen.getByTestId('documents-agreements-filters')
+    fireEvent.click(filtersPress)
+    const sheet = screen.getByRole('dialog', { name: 'What the list shows' })
+    expect(document.activeElement?.tagName).toBe('H2')
+    expect(sheet.contains(document.activeElement)).toBe(true)
+    // Finding 773: the body stands in from the screen's edge as far as the title does.
+    expect(within(sheet).getByTestId('documents-agreements-sheet-body').style.padding).toBe('0.75rem 1rem')
+    // Done hands the cursor back to the press that opened the sheet. It rested on no press.
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    expect(document.activeElement).toBe(filtersPress)
+    // Change opens the same sheet, and Escape hands the cursor back to Change.
+    const change = screen.getByRole('button', { name: 'Change' })
+    fireEvent.click(change)
+    expect(screen.getByRole('dialog', { name: 'What the list shows' }).contains(document.activeElement)).toBe(true)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.activeElement).toBe(change)
+    // More takes the cursor the same way, with the same gutter.
+    const morePress = screen.getByTestId('documents-agreements-more')
+    fireEvent.click(morePress)
+    const more = screen.getByRole('dialog', { name: 'More for agreements' })
+    expect(document.activeElement?.tagName).toBe('H2')
+    expect(more.contains(document.activeElement)).toBe(true)
+    expect(within(more).getByTestId('documents-agreements-sheet-body').style.padding).toBe('0.75rem 1rem')
+    // Finding 772: Upload a document closes More, and its window opens alone. It opened inside the sheet.
+    fireEvent.click(within(more).getByRole('button', { name: 'Upload a document' }))
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
+    const upload = screen.getByRole('dialog', { name: 'Upload a document' })
+    expect(document.activeElement).toBe(morePress)
+    fireEvent.click(within(upload).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // The press opens the window again: each press is a new ask.
+    fireEvent.click(morePress)
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a document' }))
+    expect(screen.getByRole('dialog', { name: 'Upload a document' })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
+  })
+
+  it('a phone’s header is as it was: no icon press, and Find by address… in words under More (v2.9296)', async () => {
+    stubPhoneWidth(true)
+    io.role = 'dev'
+    io.rows = rows()
+    const onFindByAddress = vi.fn()
+    renderWithProviders(<DocumentsAgreementsTab onFindByAddress={onFindByAddress} />)
+    await lines()
+    const tab = screen.getByRole('region', { name: 'Agreements' })
+    // The icons are a desk's. A phone keeps its three rows: the find box with Filters, Send a paper with Code and More, and the line.
+    expect(tab.querySelector('.iconPress')).toBeNull()
+    expect(screen.queryByTestId('documents-agreements-bar-presses')).toBeNull()
+    expect(screen.queryByTestId('documents-agreements-state-row')).toBeNull()
+    expect(Array.from(screen.getByTestId('documents-agreements-bar').children).map((el) => el.textContent || el.getAttribute('aria-label'))).toEqual(['Find an agreement', 'Filters'])
+    expect(Array.from(screen.getByTestId('documents-agreements-presses').querySelectorAll('button')).map((el) => el.textContent)).toEqual(['Send a paper', 'Code', 'More'])
+    expect(screen.getByTestId('agreements-signing-code').getAttribute('aria-label')).toBe('Show a signing code')
+    // More holds the quiet presses in words, Find by address… among them, and its press opens the page's picker.
+    fireEvent.click(screen.getByTestId('documents-agreements-more'))
+    const more = screen.getByRole('dialog', { name: 'More for agreements' })
+    expect(Array.from(more.querySelectorAll('button')).map((el) => el.textContent).filter((t) => t !== '×')).toEqual(['Contract library', 'Upload a document', 'Find by address…', 'Find by site…'])
+    fireEvent.click(within(more).getByRole('button', { name: 'Find by address…' }))
+    expect(onFindByAddress).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
+    // The sheet of filters keeps its three groups one under another.
+    fireEvent.click(screen.getByTestId('documents-agreements-filters'))
+    const body = within(screen.getByRole('dialog', { name: 'What the list shows' })).getByTestId('documents-agreements-sheet-body')
+    expect(Array.from(body.children).map((el) => el.getAttribute('aria-label') ?? el.textContent)).toEqual(['Kind of agreement', 'State', 'Sort', 'Done'])
+  })
+
+  it('a desk draws Upload a document’s own press in the bar, as it was', async () => {
+    stubPhoneWidth(false)
+    io.role = 'dev'
+    io.rows = rows()
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await lines()
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a document' }))
+    expect(screen.getByRole('dialog', { name: 'Upload a document' })).toBeTruthy()
   })
 
   it('adds no floor at a desk width: the look there is as it was', async () => {

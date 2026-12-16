@@ -19,13 +19,18 @@ const GROUPS = [
 ]
 
 function openWith(query: string) {
-  const box = screen.getByRole('combobox', { name: 'Search settings' })
+  const box = screen.getByRole('combobox', { name: 'Search settings and help' })
   fireEvent.focus(box)
   fireEvent.change(box, { target: { value: query } })
   return box
 }
 
 describe('SettingsSearchBar rows', () => {
+  it('mentions help only when the Guides tab is available', () => {
+    renderWithProviders(<SettingsSearchBar groups={GROUPS.filter(g => g.id !== 'settings-guides')} role="helpers" onPick={vi.fn()} />)
+    expect(screen.getByRole('combobox', { name: 'Search settings' }).getAttribute('placeholder')).toBe('Search settings…')
+  })
+
   it('"merge" lists the card in its tab and the tab door with "a tab →", the keyword last', () => {
     renderWithProviders(<SettingsSearchBar groups={GROUPS} role="dev" onPick={() => {}} />)
     openWith('merge')

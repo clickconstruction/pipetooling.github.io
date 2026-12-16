@@ -1,21 +1,26 @@
 ---
 name: "A device's install is forgiving, kept across a sign-in, and small after a deploy"
 number: 455
-group: gated
-status: steps 1 and 2 built 2026-11-30 on the owner's go (step 1 in PR 10407, step 2 in v2.8995) · step 3 waits on card #434's hold of `vite.config.ts` · step 4 is not to be built, on the owner's answer
+group: waiting
+status: steps 1 and 2 built 2026-11-30 on the owner's go (step 1 in PR 10407, step 2 in v2.8995) · step 3 waits on card #434's hold of `vite.config.ts` · step 4 is not to be built, on the owner's answer · 2026-12-13 owner review — Engineering owns the remaining measurement
 summary: >
   Every device downloads the whole app in the background: 1,018 files, about 16 MB over the air. One bad
   answer ends that install with no worker. Every merge renames 742 of the files, so each deploy costs a
   device 13 MB again. A sign-in by link throws everything away. A password sign-in empties the cache and
   leaves the device with nothing offline until the next deploy. Four steps, smallest first, mend these.
-next: Spike step 3, the ring, once card #434's work lets go of `vite.config.ts`. A walker makes the two looks: step 1's is in its PR, 10407, and step 2's in v2.8995's fragment.
+next: Coordinate with #434 and review the held experiment in PR #10430 before repeating it. Measure changed files and bytes after a small update and recheck sign-in offline.
+ask: dev · look · How many files and bytes change after a small deploy, and do previously cached pages still open offline after sign-in?
 size: M as a train of four (S · M · M · S); step 4 is built only on one answer
-blocker: Step 3 touches `vite.config.ts`, which card #434's work holds.
-opinion: build step 3 — it is the largest cost left, 742 files a merge on every device, and a spike says in a day whether `manualChunks` is enough
+blocker: Coordinate changes to vite.config.ts with #434. No new owner decision is needed.
+opinion: later — Keep full offline coverage and reuse downloaded files across sign-in.
 mockup: not required — the work changes no screen
 ---
 
 # A device's install is forgiving, kept across a sign-in, and small after a deploy (#455)
+
+**Owner review · 2026-12-13.** Engineering owns the remaining measurement. Keep full offline coverage and reuse downloaded files across sign-in.
+
+**Verification · 2026-12-13.** PR #10430 is open and marked HOLD. Keep the experiment on hold pending the engineering comparison.
 
 From run 12's findings 553, 566 and 570, brought by the two walkers. Read in the code and measured on 2026-11-30. Steps 1 and 2 are built (step 1 in PR 10407, step 2 in v2.8995); steps 3 and 4 are not. Client only: no migration, no edge function, nothing owed on prod.
 
@@ -99,3 +104,8 @@ Its cause is not proved. What this read adds: the sign-in's renewal loses its lo
 3. Since step 1: `signin` reads two files fetched, the cache whole and the app drawn with the host unreachable.
 4. Since step 2: `failed` reads an active worker and every file in the cache after one 503.
 5. After step 3: a one-merge new build reads tens of files.
+
+## Run 24's look 1 (2026-12-06)
+
+Look 1, the first-visit install (v2.8995), passed on the live build, read by `walking-2` at 20:24 UTC: a fresh signed-out profile on the sign-in page had its service worker active inside 22.5 seconds, with 1,155 files kept. No row was made.
+

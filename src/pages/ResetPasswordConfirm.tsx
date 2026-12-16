@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import PasswordInput from '../components/PasswordInput'
 
@@ -8,6 +8,7 @@ export default function ResetPasswordConfirm() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [invalidLink, setInvalidLink] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
   const navigate = useNavigate()
 
@@ -17,6 +18,7 @@ export default function ResetPasswordConfirm() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event) => {
       if (event === 'PASSWORD_RECOVERY') {
         setCheckingSession(false)
+        setInvalidLink(false)
         // Session is available, user can now set new password
       } else if (event === 'SIGNED_IN') {
         // Password was successfully updated, redirect
@@ -27,6 +29,7 @@ export default function ResetPasswordConfirm() {
     // Also check current session
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
+        setInvalidLink(false)
         setCheckingSession(false)
       } else {
         // Check if we're coming from a password reset link
@@ -43,12 +46,12 @@ export default function ResetPasswordConfirm() {
           }).then(({ data: { session }, error }) => {
             setCheckingSession(false)
             if (error || !session) {
-              setError('Invalid or expired reset link. Please request a new password reset.')
+              setInvalidLink(true)
             }
           })
         } else {
           setCheckingSession(false)
-          setError('Invalid or expired reset link. Please request a new password reset.')
+          setInvalidLink(true)
         }
       }
     })
@@ -84,6 +87,16 @@ export default function ResetPasswordConfirm() {
 
     // Success - redirect to sign in
     navigate('/sign-in', { replace: true, state: { message: 'Password reset successfully. Please sign in with your new password.' } })
+  }
+
+  if (!checkingSession && invalidLink) {
+    return (
+      <main style={{ maxWidth: 360, margin: '4rem auto', padding: '0 1rem' }}>
+        <h1 style={{ marginBottom: '1rem' }}>This reset link no longer works</h1>
+        <p role="alert">Ask the office for a new password reset link. Open the newest email you receive.</p>
+        <Link to="/sign-in">Back to sign in</Link>
+      </main>
+    )
   }
 
   if (checkingSession) {

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing: share the photos you just added</title>
+<style>
+  :root { --surface:#fff; --page:#f3f4f6; --border:#cfd4db; --border-strong:#aab2bd; --text:#111827; --text-700:#374151; --muted:#6b7280; --blue:#2563eb; --green:#15803d; --green-bg:#ecfdf5; --green-bd:#a7f3d0; --amber-bg:#fffbeb; --amber-bd:#fcd34d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--page); color:var(--text); font-size:14px; line-height:1.4; }
+  .wrap { max-width:1240px; margin:0 auto; padding:20px; }
+  .banner { background:var(--amber-bg); border:1px solid var(--amber-bd); border-radius:8px; padding:8px 12px; font-size:13px; margin-bottom:16px; }
+  h2 { font-size:15px; margin:22px 0 8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .piece { font-size:11px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; background:#111827; color:#fff; border-radius:999px; padding:2px 9px; }
+  .piece.later { background:#6b7280; }
+  .note { color:var(--muted); font-size:13px; margin:0 0 10px; }
+  .win { background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:0 8px 28px rgba(17,24,39,.12); overflow:hidden; }
+  .win-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:14px 18px 10px; border-bottom:1px solid var(--border); }
+  .win-head b { font-size:17px; }
+  .sub { color:var(--muted); font-size:13px; }
+  .x { color:var(--muted); font-size:20px; line-height:1; }
+  .win-body { padding:14px 18px 18px; }
+  .receipt { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--green-bg); border:1px solid var(--green-bd); border-radius:10px; padding:10px 12px; margin-bottom:14px; }
+  .receipt .said { flex:1 1 220px; min-width:0; }
+  .receipt .said b { color:var(--green); }
+  .btn { font:inherit; font-weight:600; border-radius:8px; padding:9px 14px; border:1px solid var(--border-strong); background:var(--surface); color:var(--text-700); white-space:nowrap; display:inline-flex; align-items:center; gap:7px; }
+  .btn.blue { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .btn.quiet { border-color:transparent; background:transparent; color:var(--muted); font-weight:500; }
+  .btn svg { width:16px; height:16px; }
+  .search { border:1px solid var(--border); border-radius:8px; padding:8px 10px; color:var(--muted); margin-bottom:10px; }
+  .day { font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:10px 0 6px; }
+  .grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+  .tile { position:relative; }
+  .ph { aspect-ratio:4/3; border-radius:8px; border:1px solid var(--border); position:relative; overflow:hidden; }
+  .ph.a { background:linear-gradient(135deg,#8d99ae 0%,#b8c0cc 45%,#6b7a8f 100%); }
+  .ph.b { background:linear-gradient(160deg,#a68a64 0%,#d4b996 50%,#7f6a4f 100%); }
+  .ph.c { background:linear-gradient(120deg,#6b8f71 0%,#a9c5a0 55%,#4f6f57 100%); }
+  .ph.d { background:linear-gradient(200deg,#7d8597 0%,#c0c5d1 60%,#5c6475 100%); }
+  .ph.e { background:linear-gradient(140deg,#9a8c98 0%,#c9ada7 50%,#6d6875 100%); }
+  .ph::after { content:""; position:absolute; left:18%; right:18%; top:44%; height:12%; background:rgba(255,255,255,.55); border-radius:99px; box-shadow:0 0 0 2px rgba(0,0,0,.12); }
+  .ph::before { content:""; position:absolute; left:46%; top:18%; bottom:18%; width:9%; background:rgba(255,255,255,.4); border-radius:99px; }
+  .add { aspect-ratio:4/3; border:2px dashed var(--border-strong); border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-700); font-weight:600; gap:4px; }
+  .cap { font-size:12.5px; margin-top:4px; }
+  .cap small { display:block; color:var(--muted); font-size:11.5px; }
+  .new { position:absolute; top:6px; left:6px; background:var(--green); color:#fff; font-size:10.5px; font-weight:700; border-radius:999px; padding:1px 7px; z-index:1; }
+  .tick { position:absolute; top:6px; right:6px; width:22px; height:22px; border-radius:50%; background:#fff; border:2px solid var(--border-strong); z-index:1; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#fff; }
+  .tick.on { background:var(--blue); border-color:var(--blue); }
+  .tile.on .ph { outline:3px solid var(--blue); outline-offset:1px; }
+  .bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; border-top:1px solid var(--border); margin:14px -18px -18px; padding:12px 18px; background:#f9fafb; }
+  .bar .said { flex:1 1 160px; color:var(--text-700); }
+  .two { display:grid; grid-template-columns:1.35fr 1fr; gap:18px; align-items:start; }
+  .act { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+  .line { display:flex; gap:10px; padding:8px 0; border-bottom:1px solid #e5e7eb; }
+  .line:last-child { border-bottom:0; }
+  .dot { width:28px; height:28px; border-radius:50%; background:#e5e7eb; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--text-700); }
+  .line small { color:var(--muted); display:block; }
+  .hl { background:#eff6ff; border-radius:8px; margin:0 -6px; padding:8px 6px; }
+  /* the phone's own share sheet, drawn */
+  .os { background:#1f2937; border-radius:14px; padding:0; overflow:hidden; position:relative; }
+  .os .dim { height:120px; background:linear-gradient(#4b5563,#374151); opacity:.6; }
+  .sheet { background:#f2f2f7; border-radius:14px 14px 0 0; padding:14px 14px 18px; margin-top:-14px; position:relative; }
+  .sheet .top { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+  .sheet .mini { width:44px; height:44px; border-radius:8px; flex:0 0 auto; }
+  .apps { display:flex; gap:14px; margin:10px 0 12px; }
+  .app { text-align:center; font-size:11px; color:#374151; width:62px; }
+  .app i { display:block; width:54px; height:54px; border-radius:13px; margin:0 auto 4px; }
+  .rows { background:#fff; border-radius:10px; }
+  .rows div { padding:11px 12px; border-bottom:1px solid #e5e7eb; }
+  .rows div:last-child { border-bottom:0; }
+  .tag { font-size:11px; color:var(--muted); font-style:italic; }
+  .phoneframe { border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--surface); }
+  .desk-only { display:block; } .phone-only { display:none; }
+  @media (max-width:640px) {
+    .wrap { padding:12px; }
+    .two { grid-template-columns:1fr; }
+    .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .desk-only { display:none; } .phone-only { display:block; }
+    .win { border-radius:14px 14px 0 0; }
+    .receipt .btn.blue { flex:1 1 100%; justify-content:center; padding:12px 14px; font-size:15px; }
+    .bar .btn { flex:1 1 100%; justify-content:center; padding:12px 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner"><b>A drawing, not the app.</b> Every name, number and address here is made up. The photos are grey blocks.</div>
+
+  <!-- 1 -->
+  <h2><span class="piece">Piece 1</span> Right after the press <i>Add 2 photos to the job</i></h2>
+  <p class="note">Today a toast says <i>2 photos added to the job</i> and is gone. The drawing keeps that line in the window, with one press beside it.</p>
+  <div class="win">
+    <div class="win-head">
+      <div><b>Job photos</b><div class="sub">ZZ Test Job 2417 · 100 Test Street, Anytown</div></div>
+      <span class="x">×</span>
+    </div>
+    <div class="win-body">
+      <div class="receipt">
+        <div class="said"><b>✓ 2 photos added to the job.</b><div class="sub">They are on the job now. Drive has them in a few minutes.</div></div>
+        <span class="btn blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+          <span class="phone-only">Share 2 photos</span><span class="desk-only">Download 2 photos</span>
+        </span>
+        <span class="btn desk-only">Send 2 photos to a contact…<span class="tag">&nbsp;piece 3, office</span></span>
+        <span class="btn quiet">Not now</span>
+      </div>
+      <div class="search">Find a photo on this job</div>
+      <div class="day">Today</div>
+      <div class="grid">
+        <div class="add"><span style="font-size:22px">＋</span>Add a photo</div>
+        <div class="tile"><span class="new">New</span><div class="ph a"></div><div class="cap">Cleanout by the back fence<small>Carla V. · 2:14 PM · Rough in</small></div></div>
+        <div class="tile"><span class="new">New</span><div class="ph b"></div><div class="cap">Main shutoff, garage wall<small>Carla V. · 2:15 PM · Rough in</small></div></div>
+        <div class="tile desk-only"><div class="ph c"></div><div class="cap">Trench before backfill<small>Marco D. · 9:02 AM · Underground</small></div></div>
+        <div class="tile desk-only"><div class="ph d"></div><div class="cap">Water heater stand<small>Marco D. · 8:40 AM · Rough in</small></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <h2><span class="piece">Piece 1</span> The phone's own share sheet takes it from there</h2>
+  <p class="note">The app hands over the two pictures and one line of words. The person picks Messages or Mail and their own contact. The pictures go as pictures, from their own number.</p>
+  <div class="two">
+    <div class="os">
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="top">
+          <div class="mini ph a"></div><div class="mini ph b"></div>
+          <div><b>2 photos</b><div class="sub">ZZ Test Job 2417: Cleanout by the back fence. Main shutoff, garage wall.</div></div>
+        </div>
+        <div class="apps">
+          <div class="app"><i style="background:#34c759"></i>Messages</div>
+          <div class="app"><i style="background:#0a84ff"></i>Mail</div>
+          <div class="app"><i style="background:#8e8e93"></i>Dana O.<br>555-0142</div>
+          <div class="app"><i style="background:#ffcc00"></i>Notes</div>
+        </div>
+        <div class="rows"><div>Copy</div><div>Save 2 images</div></div>
+        <div class="tag" style="margin-top:8px">The phone draws this sheet, not the app.</div>
+      </div>
+    </div>
+    <div>
+      <div class="act">
+        <b>Activity on ZZ Test Job 2417</b>
+        <div class="line hl"><span class="dot">CV</span><div>Carla V. shared 2 photos from her phone: Cleanout by the back fence; Main shutoff, garage wall<small>Today 2:16 PM · the app cannot see who received them</small></div></div>
+        <div class="line"><span class="dot">CV</span><div>Added 2 photos: Cleanout by the back fence; Main shutoff, garage wall<small>Today 2:15 PM</small></div></div>
+        <div class="line"><span class="dot">MD</span><div>Added 2 photos: Trench before backfill; Water heater stand<small>Today 9:02 AM</small></div></div>
+      </div>
+      <p class="note" style="margin-top:8px">One line lands on the job, so the office sees that photos left and which ones.</p>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <h2><span class="piece">Piece 2</span> Later, from the photo list</h2>
+  <p class="note">A new <b>Select</b> press turns on ticks. The bar at the bottom names the act and its count.</p>
+  <div class="win">
+    <div class="win-head">
+      <div><b>Job photos</b><div class="sub">ZZ Test Job 2417 · 3 picked</div></div>
+      <span class="btn" style="padding:6px 12px">Done picking</span>
+    </div>
+    <div class="win-body">
+      <div class="day">Today</div>
+      <div class="grid">
+        <div class="tile on"><span class="tick on">✓</span><div class="ph a"></div><div class="cap">Cleanout by the back fence<small>Carla V. · 2:14 PM</small></div></div>
+        <div class="tile on"><span class="tick on">✓</span><div class="ph b"></div><div class="cap">Main shutoff, garage wall<small>Carla V. · 2:15 PM</small></div></div>
+        <div class="tile on"><span class="tick on">✓</span><div class="ph c"></div><div class="cap">Trench before backfill<small>Marco D. · 9:02 AM</small></div></div>
+        <div class="tile desk-only"><span class="tick"></span><div class="ph d"></div><div class="cap">Water heater stand<small>Marco D. · 8:40 AM</small></div></div>
+        <div class="tile desk-only"><span class="tick"></span><div class="ph e"></div><div class="cap">Meter before we started<small>Marco D. · 8:31 AM</small></div></div>
+      </div>
+      <div class="bar">
+        <div class="said"><b>3 photos picked.</b> <span class="sub">Up to 10 go at once.</span></div>
+        <span class="btn blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+          <span class="phone-only">Share 3 photos</span><span class="desk-only">Download 3 photos</span>
+        </span>
+        <span class="btn desk-only">Send 3 photos to a contact…<span class="tag">&nbsp;piece 3, office</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <h2><span class="piece later">Piece 3, the office</span> Send to a contact, by the app's own road</h2>
+  <p class="note">The send window the office already uses in Messages, opened with the photos on it. An email carries the pictures. A text carries a link that ends in 30 days.</p>
+  <div class="win">
+    <div class="win-head"><div><b>Send 2 photos</b><div class="sub">ZZ Test Job 2417</div></div><span class="x">×</span></div>
+    <div class="win-body">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+        <span class="sub">To</span>
+        <span class="btn" style="padding:5px 10px;border-radius:999px">Dana Okafor · dana@example.com ▾</span>
+        <span class="btn" style="padding:5px 10px;border-radius:999px">Email</span>
+        <span class="btn quiet" style="padding:5px 10px">Text · 555-0142</span>
+      </div>
+      <div class="search" style="color:var(--text);min-height:58px">Dana, here are today's photos of the cleanout and the shutoff.</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="mini ph a" style="width:56px;height:42px;border-radius:6px"></div>
+        <div class="mini ph b" style="width:56px;height:42px;border-radius:6px"></div>
+        <span class="sub">2 pictures, 610 KB. They go as pictures on an email.</span>
+      </div>
+      <div class="bar"><div class="said sub">It lands on the job's thread and Activity, with who received it.</div><span class="btn blue">Email 2 photos to Dana</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

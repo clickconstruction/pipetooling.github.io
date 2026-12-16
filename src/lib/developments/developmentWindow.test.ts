@@ -263,6 +263,41 @@ describe('the look, built from the page’s read', () => {
     expect(JSON.stringify(overview.tiles)).not.toContain('$')
   })
 
+  it('lists the site’s change orders as the page does: the tile, a tag on the piece and lines in History, with no press on a row (punch list #491)', () => {
+    const changeOrders = [
+      { id: 'co1', estimate_number: 315, title: 'Change order', status: 'customer_accepted', total_cents: 465000, created_at: '2026-11-20T16:00:00Z', sent_at: '2026-11-21T16:00:00Z', acceptor_consented_at: '2026-11-24T15:00:00Z', acceptor_printed_name: 'Marla Quist', customer_email: null, job_ledger_id: null, bid_id: 'b1', change_order_fields: { description_of_change: 'Lav faucets to the owner’s pick' }, customer_attachment_url: null },
+    ]
+    const d = data({ inIt: { bids: [bid({ id: 'b1' })], jobs: [job({ id: 'j1', bid_id: 'b1' })] }, changeOrders })
+    const look = buildDevelopmentLook(d, { ...opts('office'), seesSiteMoney: true })
+    expect(look.tiles.map((t) => t.key)).toEqual(['waiting', 'changeOrders', 'bids', 'jobs', 'bidUndecided', 'openOnBills'])
+    expect(look.tiles.find((t) => t.key === 'changeOrders')).toMatchObject({ value: '1 needs you', sub: '1 signed, not on the job', tone: 'amber' })
+    expect(look.changeOrders.list.lines.map((l) => [l.stateWord, l.press])).toEqual([['Signed', null]])
+    expect([...look.changeOrderTags.values()]).toEqual([{ count: 1, needsYou: 1, words: '1 CO · 1 needs you' }])
+    const lines = look.lines.filter((l) => l.kind === 'change_order')
+    expect(lines.map((l) => l.verb)).toEqual(['Change order signed', 'Change order sent', 'Change order written'])
+    expect(lines[0]?.detail).toContain('+$4,650')
+    // An estimator reads the rows and the tile, with no dollar anywhere.
+    const overview = buildDevelopmentLook(d, opts('overview'))
+    expect(overview.tiles.map((t) => t.key)).toEqual(['waiting', 'changeOrders', 'bids', 'jobs'])
+    expect(JSON.stringify(overview.tiles)).not.toContain('$')
+    expect(JSON.stringify(overview.lines.filter((l) => l.kind === 'change_order'))).not.toContain('$')
+  })
+
+  it('carries the GC desk’s change orders on the site’s jobs, with a price for the GC money team alone (punch list #491, PR 6)', () => {
+    const gcDeskChangeOrders = {
+      projects: [{ id: 'p1', billing_job_id: 'j1' }],
+      rows: [{ id: 'g1', project_id: 'p1', number: 2, description: 'Owner adds a dog wash station', status: 'sent', sent_on: '2026-12-05', answered_on: null, days: 6, price: 18400 }],
+    }
+    const d = data({ inIt: { bids: [bid({ id: 'b1' })], jobs: [job({ id: 'j1', bid_id: 'b1' })] }, gcDeskChangeOrders })
+    const money = buildDevelopmentLook(d, { ...opts('office'), seesGcMoney: true })
+    expect(money.gcDeskChangeOrders.lines.map((l) => [l.key, l.priceCents, l.href])).toEqual([['gc:g1', 1840000, '/gc?changes=p1']])
+    expect(money.gcDeskChangeOrders.leads.get('gc:g1')).toBeTruthy()
+    const office = buildDevelopmentLook(d, opts('office'))
+    expect(office.gcDeskChangeOrders.lines.map((l) => [l.priceCents, l.href])).toEqual([[null, '/gc?focus=p1']])
+    // A reader who is not on the GC office team was served none, and the look holds none.
+    expect(buildDevelopmentLook(data({}), opts('office')).gcDeskChangeOrders.lines).toEqual([])
+  })
+
   it('a robot’s shadow bid is marked and left out of the counts', () => {
     const look = buildDevelopmentLook(data({ inIt: { bids: [bid({ id: 'b1' }), bid({ id: 'b2', bid_number: '600', estimator_id: 'u-robot' })], jobs: [] }, twinUserIds: new Set(['u-robot']) }), opts('office'))
     expect([...look.shadowBidIds]).toEqual(['b2'])

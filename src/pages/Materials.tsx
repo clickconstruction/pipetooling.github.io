@@ -1,3 +1,4 @@
+import { supplyHousesDoor } from '../lib/materials/bills/billViewer'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -13,6 +14,7 @@ import { materialsGroupsFor, materialsPressesFor, trackBadges, type MaterialsPre
 import { boxPagePath } from '../lib/materials/boxPage'
 import MaterialsGroupStrip from '../components/materials/MaterialsGroupStrip'
 import MaterialsOnSiteTab from '../components/materials/MaterialsOnSiteTab'
+import MaterialsDeliveriesTab from '../components/materials/MaterialsDeliveriesTab'
 import PrintLabelsWindow from '../components/materials/PrintLabelsWindow'
 import PrintStickersWindow from '../components/materials/PrintStickersWindow'
 import MaterialsPrintSheet from '../components/materials/MaterialsPrintSheet'
@@ -110,6 +112,7 @@ export default function Materials() {
   const [supplyHousesListToOpen, setSupplyHousesListToOpen] = useState<'movable' | 'finish' | null>(null)
   /** The thread's *Record this bill* (punch list #179, v2.6095): `?house=<id>&bill=<attachment id>` opens the house and its Add invoice window on that file — read once, then dropped from the URL. */
   const [billToOpen, setBillToOpen] = useState<string | null>(null)
+  const [invoiceToOpen, setInvoiceToOpen] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   
@@ -571,10 +574,15 @@ export default function Materials() {
   // Supply-house bill capture (punch list #179, v2.6095): the thread's Record this bill and the house's Record them
   // land on /materials?tab=supply-houses&house=<id>&bill=<attachment id>; the tab opens the house and the form on the file.
   useEffect(() => {
-    const house = searchParams.get('house')
-    if (!house) return
-    setSupplyHouseToAutoOpen(house)
-    setBillToOpen(searchParams.get('bill'))
+    // A lone `bill` is a bill's own id, from the viewer's *Open the bill* (`billEditHref`, finding 979).
+    const door = supplyHousesDoor(searchParams.get('house'), searchParams.get('bill'))
+    if (!door) return
+    if (door.kind === 'house') {
+      setSupplyHouseToAutoOpen(door.houseId)
+      setBillToOpen(door.fileId)
+    } else {
+      setInvoiceToOpen(door.invoiceId)
+    }
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
       next.delete('house')
@@ -734,6 +742,15 @@ export default function Materials() {
       setAddItemModalSearchQuery('')
       setAddItemModalDropdownOpen(false)
     }
+  }
+
+  // A part deleted in the window: both lists are read again, as after a save, so its row leaves the book (finding 1089).
+  async function handlePartDeleted() {
+    await reloadPartsFirstPage()
+    if (loadAllMode) {
+      await loadAllParts()
+    }
+    setPartFormOpen(false)
   }
 
   // "Save & add another": refresh the lists but keep the modal open for the next part.
@@ -1466,8 +1483,8 @@ export default function Materials() {
         </div>
       )}
 
-      {/* Service Type Filter — hidden on Supply Houses, Held for suppliers, What we buy and On site, which don't filter by service type */}
-      {visibleServiceTypes.length > 0 && activeTab !== 'supply-houses' && activeTab !== 'job-accounts' && activeTab !== 'what-we-buy' && activeTab !== 'on-site' && (
+      {/* Service Type Filter — hidden on Supply Houses, Held for suppliers, What we buy, On site and Deliveries, which don't filter by service type */}
+      {visibleServiceTypes.length > 0 && activeTab !== 'supply-houses' && activeTab !== 'job-accounts' && activeTab !== 'what-we-buy' && activeTab !== 'on-site' && activeTab !== 'deliveries' && (
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           {visibleServiceTypes.map(st => (
             <button
@@ -1512,6 +1529,8 @@ export default function Materials() {
         phone={isPhone}
         printSheet={{ open: printSheetOpen && printSheetOnJob, onClose: () => setPrintSheetOpen(false), onAnotherJob: () => { setPrintSheetOpen(false); setPrintLabels({ jobId: null }) } }}
       />
+      {/* Deliveries (punch list #502): every job's loads by day. Mounted while it is the tab, so it reads when opened. */}
+      {activeTab === 'deliveries' && canOpenMaterialsTab(myRole, 'deliveries') ? <MaterialsDeliveriesTab /> : null}
       {printSheetOpen && !printSheetOnJob ? (
         <MaterialsPrintSheet
           sheet={pagePrintSheet(stripPresses)}
@@ -1594,6 +1613,7 @@ export default function Materials() {
         onClose={() => setPartFormOpen(false)}
         onSave={handlePartSaved}
         onSaveAndAddAnother={handlePartSavedAndAddAnother}
+        onDeleted={handlePartDeleted}
         editingPart={editingPart}
         initialName={partFormInitialName}
         selectedServiceTypeId={selectedServiceTypeId}
@@ -2059,6 +2079,8 @@ export default function Materials() {
           onAutoOpenHouseHandled={() => setSupplyHouseToAutoOpen(null)}
           openBill={billToOpen}
           onOpenBillHandled={() => setBillToOpen(null)}
+          openInvoiceId={invoiceToOpen}
+          onOpenInvoiceHandled={() => setInvoiceToOpen(null)}
           openList={supplyHousesListToOpen}
           onOpenListHandled={() => setSupplyHousesListToOpen(null)}
         />

@@ -143,7 +143,7 @@ export function BidGcPermits({
       )}
       {view.elsewhere && <div style={muted}>{view.elsewhere}</div>}
       {view.unreadable && <div style={muted}>{view.unreadable}</div>}
-      <BidGcTiedNames customerIds={customerIds} customerName={customerName} />
+      <BidGcTiedNames customerIds={customerIds} customerName={customerName} pageLinks={onItsOwnPage} />
     </div>
   )
 }

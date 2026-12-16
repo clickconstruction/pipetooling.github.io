@@ -145,7 +145,7 @@ export function TallyPayrollRulesModal({
     }
     setSaving(true)
     try {
-      const payload = { name: form.name.trim(), criteria: criteria as unknown as Json, enabled: true }
+      const payload = { name: form.name.trim(), criteria: criteria as unknown as NonNullable<Json>, enabled: true }
       if (editingId) {
         await withSupabaseRetry(
           () => supabase.from('mercury_tally_payroll_rules').update(payload).eq('id', editingId),

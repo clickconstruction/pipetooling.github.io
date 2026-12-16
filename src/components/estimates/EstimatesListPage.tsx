@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { canOpenBillingNotifications } from '../../lib/jobs/stagesRoleGates'
 import { estInputBase, estPrimaryButton, estSecondaryButton } from './estimatesPageStyles'
 import { ESTIMATE_LIST_CUSTOMER_SNAPSHOT_BTN_CLASS, EstimateListCards, EstimateListTable, type EstimateListStagesThread } from './EstimateListTable'
-import { estimateDeclinedRowLabel, estimateListRowMatchesSearch, formatEstimateMoney as formatMoney, type EstimateListCustomerEvent, type EstimateListRow } from '../../lib/estimates/estimateListRows'
+import { ESTIMATE_LIST_SELECT, estimateDeclinedRowLabel, estimateListRowMatchesSearch, formatEstimateMoney as formatMoney, type EstimateListCustomerEvent, type EstimateListRow } from '../../lib/estimates/estimateListRows'
 import {
   defaultDraftFirstLine,
 } from '../../lib/estimates/estimateDraftLines'
@@ -13,7 +13,7 @@ import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { resolveEstimateMasterUserId as resolveMasterUserId } from '../../lib/estimateMasterUser'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
-import { computeLedgerTotals, ledgerRowPasses, type LedgerKindFilter, isEmptyEstimateDraft, splitFollowupRows } from '../../lib/estimatePipelineRefresh'
+import { computeLedgerTotals, ledgerRowPasses, type LedgerKindFilter, splitFollowupRows, splitUnsentDrafts } from '../../lib/estimatePipelineRefresh'
 import { estimateOpenState, groupEventsByEstimateId, type EstimateOpenState } from '../../lib/estimateOpenState'
 import { fetchAllRowsChunkedIn } from '../../lib/supabasePaging'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -103,7 +103,7 @@ export default function EstimatesListPage() {
         async () => {
           let q = supabase
             .from('estimates')
-            .select('*, customers(name, address, contact_info), jobs_ledger(hcp_number)')
+            .select(ESTIMATE_LIST_SELECT)
           if (customerFilter) {
             q = q.eq('customer_id', customerFilter)
           }
@@ -183,14 +183,10 @@ export default function EstimatesListPage() {
 
   // Pipeline refresh: empty-draft debris collapses behind one sweep button.
   const listConfirmDialog = useConfirmDialog()
-  const emptyDraftIds = useMemo(
-    () => followupBuckets.unsent.filter((r) => isEmptyEstimateDraft(r)).map((r) => r.id),
-    [followupBuckets.unsent],
-  )
-  const unsentVisibleRows = useMemo(
-    () => followupBuckets.unsent.filter((r) => !isEmptyEstimateDraft(r)),
-    [followupBuckets.unsent],
-  )
+  // A draft on a bid or a job is never debris: it shows, and the sweep leaves it.
+  const unsentSplit = useMemo(() => splitUnsentDrafts(followupBuckets.unsent), [followupBuckets.unsent])
+  const emptyDraftIds = useMemo(() => unsentSplit.debris.map((r) => r.id), [unsentSplit])
+  const unsentVisibleRows = unsentSplit.visible
   const [cleaningEmpties, setCleaningEmpties] = useState(false)
 
   const ledgerRows = useMemo(() => {
@@ -205,7 +201,7 @@ export default function EstimatesListPage() {
     if (cleaningEmpties || emptyDraftIds.length === 0) return
     const n = emptyDraftIds.length
     const ok = await listConfirmDialog({
-      message: `Delete ${n} empty draft${n === 1 ? '' : 's'}? These have no customer, title, or line items.`,
+      message: `Delete ${n} empty draft${n === 1 ? '' : 's'}? These have no customer, title or line items, and are on no bid or job.`,
       confirmLabel: `Delete ${n} draft${n === 1 ? '' : 's'}`,
       danger: true,
     })
@@ -213,7 +209,8 @@ export default function EstimatesListPage() {
     setCleaningEmpties(true)
     try {
       await withSupabaseRetry(
-        async () => await supabase.from('estimates').delete().in('id', emptyDraftIds).eq('status', 'draft'),
+        // The three `is null` hold the rule on the server too: a draft put on a bid since this list was read stays.
+        async () => await supabase.from('estimates').delete().in('id', emptyDraftIds).eq('status', 'draft').is('bid_id', null).is('job_ledger_id', null).is('contract_job_id', null),
         'clean up empty drafts',
       )
       showToast(`Deleted ${n} empty draft${n === 1 ? '' : 's'}`, 'success')
@@ -354,22 +351,9 @@ export default function EstimatesListPage() {
               type="button"
               onClick={() => setAcceptNotifySettingsOpen(true)}
               title="Who gets emailed when a customer accepts an estimate"
-              aria-label="Estimate accepted notification settings"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: 36,
-                width: 36,
-                border: '1px solid var(--border-strong)',
-                borderRadius: 4,
-                background: 'var(--surface)',
-                cursor: 'pointer',
-                color: 'var(--text-700)',
-                fontSize: '1rem',
-              }}
+              style={{ ...estSecondaryButton(false), display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}
             >
-              <span aria-hidden>⚙</span>
+              <span aria-hidden>⚙</span> Acceptance emails
             </button>
           ) : null}
           <button
@@ -435,7 +419,7 @@ export default function EstimatesListPage() {
             fontSize: '0.875rem',
           }}
         >
-          <span style={{ color: 'var(--text-blue-800)' }}>Filtered by customer</span>
+          <span style={{ color: 'var(--text-blue-800)' }}>{rows.find(r => r.customer_id === customerParamForEstimatesReload)?.customers?.name?.trim() || 'Filtered by customer'}</span>
           <button
             type="button"
             onClick={() =>

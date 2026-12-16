@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { GC_COMPANY } from '../../lib/gc/company'
-import { aYearFrom, portalInsurance, portalPapers, portalVetting, type PortalPaper } from '../../lib/gc/portal'
+import { aYearFrom, portalApplication, portalInsurance, portalPapers, portalVetting, type PortalApplicationPart, type PortalPaper } from '../../lib/gc/portal'
 import { pDate } from '../../lib/gc/portalI18n'
 import { portalCoiUpload, type PickedFile } from '../../lib/gc/tradePortalFile'
 import type { PaperworkLine } from '../../lib/gc/tradePortalPage'
@@ -16,7 +16,8 @@ import { TradePageSheets } from '../documentBuilder/TradePageSheets'
 
 /**
  * GC mode, the trade partner portal's P5b-1 (to-dos/gc-mode/mockups/portal-p5b.md): the company's own papers with us,
- * from the design spike's `GcPortalPaperwork.tsx` and `GcPortalPapers.tsx`. The vetting form of a company new to us, its
+ * from the design spike's `GcPortalPaperwork.tsx` and `GcPortalPapers.tsx`. Your application of a company new to us (its
+ * form and its certificate as three lines, punch list #499), its
  * master agreement and its W-9 opened to sign on `/contract/accept` (the page the office's email opens, so one paper
  * system: the W-9's tax number lives only in its signed PDF), and its insurance certificate, which it sends from here
  * (P5b-2: the file kind, then the kind `coi`) and which waits as received until the office marks it good (the owner's
@@ -44,6 +45,9 @@ export function GcTradePortalPaperwork({
   const press = usePortalPress()
   const coi = portalInsurance(partner, today, lang)
   const vet = portalVetting(partner, lang)
+  // A company new to us meets Your application (punch list #499, pick 499-M) until the office decides.
+  const applying = vet.state === 'send' || vet.state === 'checking'
+  const certInApplication = applying && partner.coiExpires === null
   const [opening, setOpening] = useState<'msa' | 'w9' | null>(null)
   const [problem, setProblem] = useState<{ paper: 'msa' | 'w9'; words: string } | null>(null)
   const openPaper = async (paper: 'msa' | 'w9') => {
@@ -63,20 +67,12 @@ export function GcTradePortalPaperwork({
   return (
     <PortalBlock title={t('paperTitle', { gc: GC })}>
       <div style={{ display: 'grid', gap: '0.5rem', fontSize: '0.9rem' }}>
-        {/* A company we did not know: its form, and where the office's check stands (question 3). */}
-        {vet.state !== 'known' && (
-          <>
-            <Line label={t('vetLine')}>
-              <Chip tone={vet.state === 'approved' ? 'green' : vet.state === 'declined' ? 'red' : 'grey'}>{vet.words}</Chip>
-              {press && vet.state === 'send' && open !== 'vet' && (
-                <Btn kind="primary" onClick={() => onOpen('vet')}>
-                  {t('vetFormBtn')}
-                </Btn>
-              )}
-            </Line>
-            {(vet.state === 'send' || vet.state === 'checking') && <div style={{ fontSize: '0.8rem', color: MUTED }}>{t('vetWhy', { gc: GC })}</div>}
-            {press && open === 'vet' && vet.state === 'send' && <VettingForm onDone={() => onOpen(null)} />}
-          </>
+        {/* A company we did not know: Your application while it is new to us, then where the office's check stands. */}
+        {applying && <Application partner={partner} today={today} open={open} onOpen={onOpen} checking={vet.state === 'checking' ? vet.words : null} />}
+        {vet.state !== 'known' && !applying && (
+          <Line label={t('vetLine')}>
+            <Chip tone={vet.state === 'approved' ? 'green' : 'red'}>{vet.words}</Chip>
+          </Line>
         )}
 
         <Line label={t('masterAgreement')}>
@@ -90,21 +86,24 @@ export function GcTradePortalPaperwork({
         </Line>
         {refusal('msa')}
 
-        <Line label={t('insuranceCert')}>
-          <Chip tone={coi.soon ? 'amber' : coi.done ? 'green' : 'red'}>{coi.words}</Chip>
-          {/* One it sent waits for the office's look (P5b-2m): it says so, and asks for nothing more. */}
-          {partner.coiReceived ? (
-            <Chip tone="grey">{t('coiChecking', { gc: GC, date: pDate(lang, partner.coiReceived.sentOn) })}</Chip>
-          ) : (
-            press &&
-            open !== 'coi' && (
-              <Btn kind={coi.done && !coi.soon ? 'quiet' : 'primary'} onClick={() => onOpen('coi')}>
-                {t(coi.done ? 'sendNewer' : 'sendCert')}
-              </Btn>
-            )
-          )}
-        </Line>
-        {press && open === 'coi' && !partner.coiReceived && <CoiForm today={today} onDone={() => onOpen(null)} />}
+        {/* While it applies with no certificate on file, the certificate is a line of Your application above. */}
+        {!certInApplication && (
+          <Line label={t('insuranceCert')}>
+            <Chip tone={coi.soon ? 'amber' : coi.done ? 'green' : 'red'}>{coi.words}</Chip>
+            {/* One it sent waits for the office's look (P5b-2m): it says so, and asks for nothing more. */}
+            {partner.coiReceived ? (
+              <Chip tone="grey">{t('coiChecking', { gc: GC, date: pDate(lang, partner.coiReceived.sentOn) })}</Chip>
+            ) : (
+              press &&
+              open !== 'coi' && (
+                <Btn kind={coi.done && !coi.soon ? 'quiet' : 'primary'} onClick={() => onOpen('coi')}>
+                  {t(coi.done ? 'sendNewer' : 'sendCert')}
+                </Btn>
+              )
+            )}
+          </Line>
+        )}
+        {!certInApplication && press && open === 'coi' && !partner.coiReceived && <CoiForm today={today} onDone={() => onOpen(null)} />}
         {/* What the certificate must show on each job (punch list #404): the job's insurance sheet, when one was sent. */}
         <TradePageSheets lang={lang} />
 
@@ -176,48 +175,192 @@ function CoiForm({ today, onDone }: { today: string; onDone: () => void }) {
   )
 }
 
-/** What a company new to us tells us about itself, as it writes it. Every line is needed (`gc_trade_vetting_form`). */
-function VettingForm({ onDone }: { onDone: () => void }) {
+/**
+ * Your application (punch list #499, pick 499-M): the portal's own form and its certificate upload as three lines, with
+ * how many are in. The company adds one at a time (`gc_trade_vetting_form` keeps the piece sent and leaves the rest;
+ * the certificate goes by `CoiForm`). From Needs you the first line still missing opens.
+ */
+function Application({
+  partner,
+  today,
+  open,
+  onOpen,
+  checking,
+}: {
+  partner: Partner
+  today: string
+  open: PaperworkLine | null
+  onOpen: (line: PaperworkLine | null) => void
+  /** The office's check, in words, once all three are in. Null: still the company's to add. */
+  checking: string | null
+}) {
+  const { lang, t } = usePortalLang()
+  const press = usePortalPress()
+  const app = portalApplication(partner)
+  const [piece, setPiece] = useState<'license' | 'references' | null>(null)
+  const certHere = partner.coiExpires === null
+  const formOpen = open === 'vet' ? (piece ?? (app.next === 'certificate' ? null : app.next)) : null
+  const certOpen = certHere && !partner.coiReceived && (open === 'coi' || (open === 'vet' && piece === null && app.next === 'certificate'))
+  const openPiece = (p: 'license' | 'references') => {
+    setPiece(p)
+    onOpen('vet')
+  }
+  const close = () => {
+    setPiece(null)
+    onOpen(null)
+  }
+  // One press leads: the first line still missing. The others stay plain, so the page asks for one thing at a time.
+  const pressKind = (part: PortalApplicationPart) => (app.next === part ? ('primary' as const) : undefined)
+  const small = { fontSize: '0.8rem', color: MUTED }
+  return (
+    <div style={{ border: `1px solid ${HAIR}`, borderRadius: 8, padding: '0.6rem', display: 'grid', gap: '0.5rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'baseline', flexWrap: 'wrap' }}>
+        <strong>{t('appTitle')}</strong>
+        <span style={small}>{t('appCount', { n: app.count })}</span>
+      </div>
+
+      <Line label={t('appLicense')}>
+        {app.license.in && <Chip tone="green">{t('appIn')}</Chip>}
+        {app.license.value && <span style={small}>{app.license.value}</span>}
+        {press && formOpen !== 'license' && (
+          <Btn kind={app.license.in ? 'quiet' : pressKind('license')} onClick={() => openPiece('license')}>
+            {t(app.license.in ? 'appChange' : 'appAddIt')}
+          </Btn>
+        )}
+      </Line>
+      {press && formOpen === 'license' && <LicenseForm onDone={close} />}
+
+      <Line label={t('insuranceCert')}>
+        {partner.coiReceived ? (
+          <Chip tone="grey">{t('coiChecking', { gc: GC, date: pDate(lang, partner.coiReceived.sentOn) })}</Chip>
+        ) : app.certificate.in ? (
+          <Chip tone="green">{t('appIn')}</Chip>
+        ) : (
+          press &&
+          !certOpen && (
+            <Btn
+              kind={pressKind('certificate')}
+              onClick={() => {
+                setPiece(null)
+                onOpen('coi')
+              }}
+            >
+              {t('appAddFile')}
+            </Btn>
+          )
+        )}
+      </Line>
+      {press && certOpen && <CoiForm today={today} onDone={close} />}
+
+      <Line label={t('appReferences')}>
+        {app.references.in && <Chip tone="green">{t('appIn')}</Chip>}
+        {press && formOpen !== 'references' && (
+          <Btn kind={app.references.in ? 'quiet' : pressKind('references')} onClick={() => openPiece('references')}>
+            {t(app.references.in ? 'appChangeThem' : 'appAddThem')}
+          </Btn>
+        )}
+      </Line>
+      {press && formOpen === 'references' && <ReferencesForm onDone={close} />}
+
+      <div style={small}>{checking ?? t('appWhy')}</div>
+      <div style={small}>{t('vetWhy', { gc: GC })}</div>
+    </div>
+  )
+}
+
+/** The license line of Your application: the license is needed, years in business and past jobs are not. */
+function LicenseForm({ onDone }: { onDone: () => void }) {
   const { t } = usePortalLang()
   const { busy, problem, run } = usePress()
   const [license, setLicense] = useState('')
-  const [insurance, setInsurance] = useState('')
   const [years, setYears] = useState('')
-  const [references, setReferences] = useState('')
   const [pastJobs, setPastJobs] = useState('')
   const yearsNumber = Number(years)
-  const ready = [license, insurance, references, pastJobs].every((x) => x.trim() !== '') && years.trim() !== '' && Number.isInteger(yearsNumber) && yearsNumber >= 0
+  const yearsGood = years.trim() === '' || (Number.isInteger(yearsNumber) && yearsNumber >= 0 && yearsNumber <= 200)
+  const ready = license.trim() !== '' && yearsGood
   const area = { ...input, width: '100%', boxSizing: 'border-box' as const, resize: 'vertical' as const, fontFamily: 'inherit' }
   const field = { ...input, width: '100%', boxSizing: 'border-box' as const }
+  const skip = <span style={{ fontSize: '0.8rem', color: MUTED }}>{t('appSkip')}</span>
   return (
     <PortalNote tone="paper">
       <label style={{ display: 'grid', gap: '0.2rem' }}>
         {t('vetLicense')}
         <input style={field} value={license} onChange={(e) => setLicense(e.target.value)} />
       </label>
-      <label style={{ display: 'grid', gap: '0.2rem' }}>
-        {t('vetInsurance')}
-        <input style={field} value={insurance} onChange={(e) => setInsurance(e.target.value)} />
-      </label>
-      <label style={{ display: 'grid', gap: '0.2rem' }}>
-        {t('vetYears')}
-        <input style={{ ...input, width: '6rem' }} type="number" min={0} step={1} inputMode="numeric" value={years} onChange={(e) => setYears(e.target.value)} />
-      </label>
-      <label style={{ display: 'grid', gap: '0.2rem' }}>
-        {t('vetReferences')}
-        <textarea style={area} rows={3} value={references} onChange={(e) => setReferences(e.target.value)} />
-      </label>
-      <label style={{ display: 'grid', gap: '0.2rem' }}>
-        {t('vetPastJobs')}
-        <textarea style={area} rows={3} value={pastJobs} onChange={(e) => setPastJobs(e.target.value)} />
-      </label>
+      <div style={{ display: 'grid', gap: '0.2rem' }}>
+        <label style={{ display: 'grid', gap: '0.2rem' }}>
+          {t('vetYears')}
+          <input style={{ ...input, width: '6rem' }} type="number" min={0} max={200} step={1} inputMode="numeric" value={years} onChange={(e) => setYears(e.target.value)} />
+        </label>
+        {skip}
+      </div>
+      <div style={{ display: 'grid', gap: '0.2rem' }}>
+        <label style={{ display: 'grid', gap: '0.2rem' }}>
+          {t('vetPastJobs')}
+          <textarea style={area} rows={3} value={pastJobs} onChange={(e) => setPastJobs(e.target.value)} />
+        </label>
+        {skip}
+      </div>
       {problem && <div style={{ color: 'var(--text-red-700)', fontSize: '0.85rem' }}>{problem}</div>}
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <Btn
           kind="primary"
           disabled={!ready || busy}
           onClick={() =>
-            void run('vetting_form', { license: license.trim(), insurance: insurance.trim(), years: yearsNumber, references: references.trim(), pastJobs: pastJobs.trim() }).then((ok) => {
+            void run('vetting_form', { license: license.trim(), years: years.trim() === '' ? null : yearsNumber, pastJobs: pastJobs.trim() }).then((ok) => {
+              if (ok) onDone()
+            })
+          }
+        >
+          {t('sendTo', { gc: GC })}
+        </Btn>
+        <Btn kind="quiet" onClick={onDone}>
+          {t('notNow')}
+        </Btn>
+      </div>
+    </PortalNote>
+  )
+}
+
+/** A phone has a number in it: seven digits or more, as `gc_trade_vetting_form` reads one. */
+const phoneGood = (phone: string): boolean => phone.replace(/\D/g, '').length >= 7
+
+/** The references line of Your application: two rows of a name and a phone, both needed. */
+function ReferencesForm({ onDone }: { onDone: () => void }) {
+  const { t } = usePortalLang()
+  const { busy, problem, run } = usePress()
+  const [rows, setRows] = useState([
+    { name: '', phone: '' },
+    { name: '', phone: '' },
+  ])
+  const set = (i: number, part: 'name' | 'phone', value: string) => setRows((was) => was.map((r, at) => (at === i ? { ...r, [part]: value } : r)))
+  const ready = rows.every((r) => r.name.trim() !== '' && phoneGood(r.phone))
+  const field = { ...input, width: '100%', boxSizing: 'border-box' as const }
+  return (
+    <PortalNote tone="paper">
+      <div style={{ fontSize: '0.85rem' }}>{t('appRefsWhy')}</div>
+      {rows.map((r, i) => (
+        <fieldset key={i} style={{ border: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.3rem' }}>
+          <legend style={{ padding: 0, fontWeight: 600, fontSize: '0.85rem' }}>{t(i === 0 ? 'appRefFirst' : 'appRefSecond')}</legend>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(9rem, 1fr))', gap: '0.4rem' }}>
+            <label style={{ display: 'grid', gap: '0.2rem' }}>
+              {t('appRefName')}
+              <input style={field} autoComplete="off" value={r.name} onChange={(e) => set(i, 'name', e.target.value)} />
+            </label>
+            <label style={{ display: 'grid', gap: '0.2rem' }}>
+              {t('appRefPhone')}
+              <input style={field} type="tel" inputMode="tel" autoComplete="off" value={r.phone} onChange={(e) => set(i, 'phone', e.target.value)} />
+            </label>
+          </div>
+        </fieldset>
+      ))}
+      {problem && <div style={{ color: 'var(--text-red-700)', fontSize: '0.85rem' }}>{problem}</div>}
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <Btn
+          kind="primary"
+          disabled={!ready || busy}
+          onClick={() =>
+            void run('vetting_form', { referenceRows: rows.map((r) => ({ name: r.name.trim(), phone: r.phone.trim() })) }).then((ok) => {
               if (ok) onDone()
             })
           }

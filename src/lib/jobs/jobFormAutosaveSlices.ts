@@ -326,17 +326,8 @@ export function identitySliceReadyToSave(fields: JobIdentityFormFields): boolean
 // Team diff + demote condition
 // ---------------------------------------------------------------------------
 
-export function diffTeamMemberIds(
-  currentIds: string[],
-  persistedIds: Iterable<string>,
-): { toAdd: string[]; toRemove: string[] } {
-  const persisted = new Set(persistedIds)
-  const current = new Set(currentIds)
-  return {
-    toAdd: [...current].filter((id) => !persisted.has(id)),
-    toRemove: [...persisted].filter((id) => !current.has(id)),
-  }
-}
+// The diff lives in ./jobTeam, which the dev seat's plan_job_team reads from the kernel copy.
+export { diffTeamMemberIds } from './jobTeam'
 
 /**
  * A paid job whose revenue now exceeds its payments (beyond a cent of float

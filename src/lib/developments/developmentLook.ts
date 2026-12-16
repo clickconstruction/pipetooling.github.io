@@ -15,6 +15,8 @@ import { headCounts, shadowBidIds, sharedAddressWords, sitePeople, withoutShadow
 import { buildPieceRows, type PieceRow } from './pieces'
 import { buildPlansView } from './plans'
 import type { DevelopmentDoor } from './readDoor'
+import { buildSiteChangeOrders, changeOrderHistoryLines, changeOrderTileWords, pieceChangeOrderTags, siteGcDeskLines, type PieceChangeOrderTag, type SiteChangeOrders } from './siteChangeOrders'
+import { gcDeskChangeOrderLines, type GcDeskChangeOrderLine } from '../changeOrders/gcDeskChangeOrders'
 import { buildSiteMoney, unbilledTileWords } from './siteMoney'
 import { buildWhatChanged, type ChangeAbout, type ChangeLine } from './whatChanged'
 
@@ -32,6 +34,14 @@ export type DevelopmentLook = {
   members: Members
   pieces: PieceRow[]
   shadowBidIds: Set<string>
+  /** The site's change orders as one list (punch list #491), with no press on a row: the window reads and never writes. */
+  changeOrders: SiteChangeOrders
+  /** The small change orders tag on a piece, by the piece's key. */
+  changeOrderTags: Map<string, PieceChangeOrderTag>
+  /** Why the change orders are not here, when their read failed. */
+  changeOrdersError: string | null
+  /** The GC desk's change orders on the site's jobs (PR 6), read only, with the job that leads each. Empty for a reader who is not on the GC office team. */
+  gcDeskChangeOrders: { lines: GcDeskChangeOrderLine[]; leads: ReadonlyMap<string, string> }
   /** History, newest first, a day's run of one act folded to a line as the page folds it. */
   lines: ChangeLine[]
   /** Why the tied mail is not among the lines, when its read failed. */
@@ -48,6 +58,10 @@ export type DevelopmentLookOptions = {
   shortDay: (iso: string) => string
   nowMs: number
   todayYmd: string
+  /** Whether this reader reads the site's money (`canSeeSiteCosts`): a change order's amount is drawn for them alone. Absent, no amount. */
+  seesSiteMoney?: boolean
+  /** Whether this reader is on the GC money team (`canSeeGcMoney`): a GC desk change order's price is drawn for them alone. */
+  seesGcMoney?: boolean
 }
 
 /**
@@ -68,6 +82,8 @@ export function buildDevelopmentLook(data: DevelopmentPageData, o: DevelopmentLo
     o.door === 'office'
       ? unbilledTileWords(buildSiteMoney({ members: counted, invoices: data.invoices, names: data.names, teamMembers: data.teamMembers, jobLabel: o.jobLabel, paySpeed: data.paySpeed, payCalendars: data.payCalendars, acceptedByInvoice: data.acceptedByInvoice, todayYmd: o.todayYmd }), counts.openOnBillsUsd, o.money)
       : null
+
+  const changeOrders = buildSiteChangeOrders({ members, rows: data.changeOrders ?? [], billing: data.changeOrderBilling ?? null, bidLabel: o.bidLabel, jobLabel: o.jobLabel, readOnly: true, now: new Date(o.nowMs) })
 
   const aboutJob = (id: string): ChangeAbout | null => {
     const j = members.jobs.find((x) => x.id === id)
@@ -90,6 +106,7 @@ export function buildDevelopmentLook(data: DevelopmentPageData, o: DevelopmentLo
     entryLines: data.historyEntries.map((e) => entryLine(e, { site: data.development.name, job: aboutJob, bid: aboutBid, customer: (id) => (data.customer && data.customer.id === id ? data.customer.name : null) })),
     // No door to Messages and no press on a mail's files: the window leaves by one press, to the page.
     mailLines: mailLines(data.tiedMail ?? [], { job: aboutJob, bid: aboutBid, contacts: data.mailContacts ?? [], names: data.names, threadHref: null }),
+    changeOrderLines: changeOrderHistoryLines(changeOrders, o.seesSiteMoney ? o.money : null),
     customerContacts: data.customerContacts,
     customerNames: new Map(data.customers.map((c) => [c.id, c.name])),
     names: data.names,
@@ -111,10 +128,18 @@ export function buildDevelopmentLook(data: DevelopmentPageData, o: DevelopmentLo
     address: sharedAddressWords(members),
     city: data.development.city,
     people,
-    tiles: buildCountTiles({ counts, unbilled, door: o.door, money: o.money }),
+    tiles: buildCountTiles({ counts, unbilled, door: o.door, money: o.money, changeOrders: changeOrderTileWords(changeOrders.counts) }),
     members,
     pieces,
     shadowBidIds: shadows,
+    changeOrders,
+    changeOrderTags: pieceChangeOrderTags(changeOrders, pieces),
+    changeOrdersError: data.changeOrdersError ?? null,
+    gcDeskChangeOrders: siteGcDeskLines({
+      members,
+      lines: gcDeskChangeOrderLines({ projects: data.gcDeskChangeOrders?.projects ?? [], rows: data.gcDeskChangeOrders?.rows ?? [], money: o.seesGcMoney === true, now: new Date(o.nowMs) }),
+      jobLabel: o.jobLabel,
+    }),
     lines: foldSameDayRuns(feed, calendarYmdInAppTzFromIso),
     mailError: data.tiedMailError ?? null,
     empty: members.bids.length + members.jobs.length === 0,

@@ -29,3 +29,5 @@ The client that hides the old doors ships in the same PR and deploys on the merg
 ## Test
 
 `npm run test:pg:working-hours` runs this migration twice more and plays `supabase/tests/working_hours/20_lock.sql`.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

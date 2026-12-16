@@ -22,8 +22,8 @@ export function lienScanIsPdf(file: Pick<LienScanFileLike, 'type' | 'name'>): bo
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
 }
 
-/** Why a file cannot be added, in sentences, or null when it can. `paper` is the one to scan alone: *notice*, *affidavit*. */
-export function lienScanProblem(file: LienScanFileLike, paper: 'notice' | 'affidavit'): string | null {
+/** Why a file cannot be added, in sentences, or null when it can. `paper` is the one to scan alone: *notice*, *affidavit*, *release*. */
+export function lienScanProblem(file: LienScanFileLike, paper: 'notice' | 'affidavit' | 'release'): string | null {
   if (!lienScanIsPdf(file) && !file.type.startsWith('image/')) return 'That file is not a scan or a photo. Add a PDF or a picture.'
   if (file.size <= 0) return 'That file is empty. Scan the papers again.'
   if (addFileTooBig(file.size)) return `That file is ${addFileSizeWords(file.size)}. The most a file can be is ${addFileSizeWords(ADD_FILE_MAX_BYTES)}. Scan this ${paper} alone, or at a lower quality.`
@@ -53,6 +53,19 @@ export function lienFiledScanName(jobNumber: string, ymd: string, file: Pick<Lie
   return `Lien affidavit, ${job}${LIEN_CLERK_SCAN_NOTE}${day}.${lienScanExtension(file)}`
 }
 
+/** The note a release's saved copy takes when it is the county's stamped release, scanned (finding 821, v2.9232). */
+export const LIEN_RELEASE_SCAN_NOTE = 'the county’s stamped release, scanned'
+
+/**
+ * A stamped release's name in the job's Drive folder, beside its lien's scan: *Lien release, Job 2291, the county’s
+ * stamped release, scanned, 2026-12-01.pdf*. The day is the day the county recorded it, or no day while that is not typed yet.
+ */
+export function lienReleaseScanName(jobNumber: string, ymd: string, file: Pick<LienScanFileLike, 'type' | 'name'>): string {
+  const job = jobNumber.trim() ? `Job ${jobNumber.trim()}, ` : ''
+  const day = ymd.trim() ? `, ${ymd.trim()}` : ''
+  return `Lien release, ${job}${LIEN_RELEASE_SCAN_NOTE}${day}.${lienScanExtension(file)}`
+}
+
 /** The press's words. Each sentence is one idea, as a first-timer reads it. */
 export const LIEN_FILED_SCAN_WORDS = {
   press: 'Upload the scanned PDF',
@@ -61,4 +74,12 @@ export const LIEN_FILED_SCAN_WORDS = {
   saved: 'Scan saved',
   title: 'Pick the scan of the stamped affidavit from this computer. It goes in the job’s Drive folder, under Sent by us.',
   failed: 'The file was not added. Nothing was saved.',
+} as const
+
+/** The same press on a release's line (finding 821, v2.9232): only the paper it names differs. */
+export const LIEN_RELEASE_SCAN_WORDS = {
+  ...LIEN_FILED_SCAN_WORDS,
+  title: 'Pick the scan of the stamped release from this computer. It goes in the job’s Drive folder, under Sent by us.',
+  kept: 'Scan saved as the release’s saved copy.',
+  linkFailed: 'The scan is in the job’s Drive folder, but its link was not saved on the release.',
 } as const

@@ -39,7 +39,7 @@ export function paperSignedNoticeDue(row: PaperSignedNoticeRow, byHand = false):
 /** Why nobody was told, or that someone was. */
 export type PaperSignedNoticeOutcome =
   | { told: true; to: string; push?: PaperSignedPushOutcome }
-  | { told: false; reason: 'not_due' | 'no_sender' | 'sender_gone' | 'no_address' | 'no_mail_key' | 'failed'; detail?: string; push?: PaperSignedPushOutcome }
+  | { told: false; reason: 'not_due' | 'no_sender' | 'sender_gone' | 'no_address' | 'no_mail_key' | 'not_picked' | 'failed'; detail?: string; push?: PaperSignedPushOutcome }
 
 /** What became of the push beside the email: it reached a device, it is held for their hours, they have no device, or it failed. */
 export type PaperSignedPushOutcome = 'sent' | 'held' | 'no_device' | 'failed'

@@ -172,7 +172,7 @@ function Tile({ label, sum, testId, stacked = false, box = tile }: { label: stri
 function OutPart({ name, sum, amber = false, phone, testId, title, onPress }: { name: string; sum: BillsSentSum; amber?: boolean; phone: boolean; testId: string; title: string; onPress: () => void }) {
   return (
     <button type="button" onClick={onPress} style={tilePart(phone, amber)} data-testid={testId} title={title}>
-      <span style={amber ? { ...tileSmall, color: 'var(--text-amber-800)' } : tileSmall}>{name}</span>
+      <span style={amber ? { ...tileSmall, color: 'var(--text-amber-800)' } : tileSmall}><span style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}>{name}</span> <span aria-hidden="true">›</span></span>
       <WorkedOutValue>{plural(sum.bills, 'bill')}</WorkedOutValue>
       {sum.bills > 0 ? (
         <>

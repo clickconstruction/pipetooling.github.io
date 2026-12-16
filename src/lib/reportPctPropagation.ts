@@ -13,6 +13,12 @@ export const REPORT_PCT_PROPAGATION_NOTE = 'from field report'
  * value — an unchanged write would still post a redundant "N% complete"
  * thread note. Downward corrections DO propagate (the report is the field's
  * newest statement, same rule as the My Schedule stepper).
+ *
+ * Blank is not 0 (v2.9735, finding 1110): a report on a job with no percent
+ * yet files 0 when nothing moved, by its lines or by an untouched slider, and
+ * that 0 says nothing new. So a 0 onto a job with no percent is skipped: the
+ * job stays blank and no "0% complete" note is posted. A 0 onto a job that
+ * holds a number is still a correction and goes through.
  */
 export function reportPctToPropagate(
   fieldValues: Record<string, unknown> | null | undefined,
@@ -20,6 +26,7 @@ export function reportPctToPropagate(
 ): number | null {
   const pct = reportCompletionPercent(fieldValues)
   if (pct == null) return null
-  if (currentPct != null && Number(currentPct) === pct) return null
+  if (currentPct == null) return pct === 0 ? null : pct
+  if (Number(currentPct) === pct) return null
   return pct
 }

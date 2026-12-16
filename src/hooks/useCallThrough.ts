@@ -12,6 +12,8 @@ import { loadDialSettings, NO_DIAL_SETTINGS, type DialSettings } from '../lib/qu
 import { useOptionalAuth } from './useAuth'
 
 export interface CallThroughState {
+  status: 'loading' | 'error' | 'ready'
+  retry: () => void
   seat: boolean
   phone: boolean
   kept: CallThrough | null
@@ -35,29 +37,37 @@ const getNoneKept = (): CallThrough | null => null
 export function useCallThrough(): CallThroughState {
   const auth = useOptionalAuth()
   const userId = auth?.user?.id ?? null
-  const [settings, setSettings] = useState<DialSettings>(NO_DIAL_SETTINGS)
+  const [generation, retryRead] = useState(0)
+  useEffect(() => {
+    const reload = () => retryRead((n) => n + 1)
+    window.addEventListener('click:dial-settings', reload)
+    return () => window.removeEventListener('click:dial-settings', reload)
+  }, [])
+  const [read, setRead] = useState<{ owner: string | null; generation: number; settings: DialSettings }>()
+  const settings = read?.owner === userId && read.generation === generation ? read.settings : undefined
   useEffect(() => {
     let live = true
-    loadDialSettings().then((s) => {
-      if (live) setSettings(s)
+    loadDialSettings(undefined, userId).then((s) => {
+      if (live) setRead({ owner: userId, generation, settings: s })
     })
     return () => {
       live = false
     }
-  }, [])
+  }, [userId, generation])
+  const status = !settings ? 'loading' : settings === NO_DIAL_SETTINGS ? 'error' : 'ready'
   const kept = useSyncExternalStore(subscribe, getKept, getNoneKept)
   const phone = useMemo(() => (typeof navigator === 'undefined' ? false : isPhoneDevice(navigator.userAgent, navigator.maxTouchPoints)), [])
-  const seat = useMemo(() => hasQuoSeat(userId, settings.seats), [userId, settings.seats])
+  const seat = useMemo(() => hasQuoSeat(userId, settings?.seats ?? []), [userId, settings])
   const fromFor = useCallback(
     (box: Mailbox) => {
-      if (!settings.boxes) return null
-      return boxSetting(box, settings.boxes).phone || boxSetting('team', settings.boxes).phone || null
+      if (!settings?.boxes) return null
+      return boxSetting(box, settings?.boxes).phone || null
     },
-    [settings.boxes],
+    [settings?.boxes],
   )
   const keep = useCallback((pick: CallThrough | null) => {
     keepCallThrough(pick)
     for (const l of listeners) l()
   }, [])
-  return { seat, phone, kept, fromFor, keep }
+  return { seat, phone, kept, fromFor, keep, status, retry: () => retryRead((n) => n + 1) }
 }

@@ -157,6 +157,7 @@ export const ON_DEMAND_WINDOWS: ReadonlyArray<string> = [
   'src/components/paintedMap/PaintedMapWindow.tsx',
   'src/components/paintedMap/PaintAMapStartSheet.tsx',
   'src/components/EditCustomerForm.tsx',
+  'src/components/jobs/JobContractAfterCreatePrompt.tsx',
 ]
 
 /**
@@ -174,6 +175,7 @@ export const ON_DEMAND_PAGES: ReadonlyArray<string> = [
   'src/pages/CustomerRating.tsx',
   'src/pages/JobContractSign.tsx',
   'src/pages/ContractAccept.tsx',
+  'src/pages/SigningCodePage.tsx',
   'src/pages/SubPortal.tsx',
   'src/pages/BidRoom.tsx',
   'src/pages/SubmittalRoom.tsx',
@@ -189,6 +191,7 @@ export const ON_DEMAND_PAGES: ReadonlyArray<string> = [
   'src/pages/BuilderLink.tsx',
   'src/pages/ReceiptLink.tsx',
   'src/pages/FileLinkPage.tsx',
+  'src/pages/PhotoSharePage.tsx',
 ]
 
 /**

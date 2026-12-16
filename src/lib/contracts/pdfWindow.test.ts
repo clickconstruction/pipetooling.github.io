@@ -49,6 +49,6 @@ describe('a tab held open for a PDF, from the press itself (finding 624)', () =>
   })
 
   it('its words are plain', () => {
-    for (const words of [PDF_WINDOW_WORDS.opened, PDF_WINDOW_WORDS.heldBack]) expect(plainWordsFailures(words), words).toEqual([])
+    for (const words of [PDF_WINDOW_WORDS.opened, PDF_WINDOW_WORDS.heldBack, PDF_WINDOW_WORDS.coming, PDF_WINDOW_WORDS.comingLead]) expect(plainWordsFailures(words), words).toEqual([])
   })
 })

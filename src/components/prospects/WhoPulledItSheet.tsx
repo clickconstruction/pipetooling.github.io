@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { contactParts, type CompanyFacts, type ParcelFacts } from '../../../supabase/functions/_shared/permitLookup'
 import { askingCountyWords, noParcelWords, parcelPointWords, permitSearchDoor } from '../../lib/research/permitCityDoors'
@@ -9,6 +10,7 @@ import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { GoogleSearchPress } from './GoogleSearchPress'
 import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
 import { reachWords, recordsReach } from '../../lib/research/permitReach'
+import { builderProfileHref } from '../../lib/research/permitsLink'
 
 /**
  * Research, Who pulled it (punch list #292, PR 4): the card behind a contact's name. The
@@ -149,6 +151,14 @@ export function WhoPulledItSheet({
             <div style={muted}>
               {row.permit_number} · {work.main} · {row.address ?? 'no address'}
             </div>
+            {/* The company's page, every city (punch list #465, step 2). This sheet is about one permit, so it closes on the way. */}
+            {row.builder_key && (
+              <div style={{ ...line, marginTop: 4 }}>
+                <Link to={builderProfileHref(row.builder_key)} onClick={onClose} style={linkStyle}>
+                  Everything they are working on
+                </Link>
+              </div>
+            )}
             {(asks.company || asks.person) && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                 <GoogleSearchPress ask={asks.company} words="Google the company" />

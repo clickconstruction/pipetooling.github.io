@@ -18,7 +18,9 @@
 # changed a box, an answer taken off, and a watch only devs read with its quiet log of boxes opened. A fifth, 60_press_answers.sql, plays an answer to a press: taken back
 # and closed to every sum, or marked and kept, each withdrawn with a reason and never deleted. A sixth, 70_box_due.sql (punch list #398), plays what
 # makes a box due a count in on_site_door_facts and on_site_job_summary: an added part's own count is the line's and not the box's, an empty box is
-# due nowhere, a Can't find with none left is still a line to count. The move and the combine through the same tables are held by scripts/pgtest-on-site-move.sh
+# due nowhere, a Can't find with none left is still a line to count. A seventh, 80_site_prices_office_alone.sql (punch list #461, v2.9127), plays who
+# reads the money of a site's materials: a primary who is a job's Account Man reads no site price, writes none and removes none, the office reads
+# them, and a dev or a controller alone sets and undoes the multiplier. The move and the combine through the same tables are held by scripts/pgtest-on-site-move.sh
 # and scripts/pgtest-combine-rows.sh, which run over these triggers too. PGTEST_KEEP=1 leaves the container up. Needs
 # docker; the SQL beds workflow runs it from scripts/sql-beds.txt on a ready PR that touches a migration. Never touches
 # prod.
@@ -37,6 +39,7 @@ PRESSES=(
   supabase/migrations/*_person_watches.sql
   supabase/migrations/*_on_site_press_answers.sql
   supabase/migrations/*_box_due_a_count.sql
+  supabase/migrations/*_on_site_ledger_value.sql
 )
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }

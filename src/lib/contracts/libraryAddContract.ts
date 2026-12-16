@@ -154,9 +154,10 @@ const FORMAT_WORDS: Record<ContractBodyFormat, string> = { plain: 'plain text', 
  * What the fold of facts holds, said on the fold's own line so nothing is hidden by folding it: who the paper is for,
  * its tags, the secrecy tick, a link to its file, a version date set by hand, and how its words are kept.
  */
-export function paperFactsSummary(f: { audience: 'staff' | 'customer' | 'sub'; tags: number; secrecy: boolean; format: ContractBodyFormat; hasLink: boolean; hasVersionDate: boolean }): string {
+export function paperFactsSummary(f: { audience: 'staff' | 'customer' | 'sub'; tags: number; secrecy: boolean; format: ContractBodyFormat; hasLink: boolean; hasVersionDate: boolean; template?: boolean }): string {
   const said = [AUDIENCE_WORDS[f.audience], f.tags === 0 ? 'no tags' : f.tags === 1 ? '1 tag' : `${f.tags} tags`]
   if (f.secrecy) said.push('a secrecy agreement')
+  if (f.template) said.push('on the template shelf')
   if (f.hasLink) said.push('a link to its file')
   if (f.hasVersionDate) said.push('a version date set by hand')
   said.push(`kept as ${FORMAT_WORDS[f.format]}`)

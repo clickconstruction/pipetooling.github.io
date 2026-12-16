@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { isMarkOutcome } from '../../lib/quickfill/markOutcome'
+import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import { thumbInLine } from '../../lib/phonePress'
 import { QUICKFILL_AFTERNOON_SECTIONS, QUICKFILL_PERSONAL_SECTIONS } from '../../lib/quickfill/round'
 import {
@@ -21,6 +22,7 @@ import {
 } from '../../lib/quickfill/roundClose'
 import { foldRetiredSectionId, QUICKFILL_SECTION_LABEL_BY_ID, QUICKFILL_SECTIONS } from '../../lib/quickfill/sections'
 import { quickfillStationHref } from '../../lib/quickfill/stationDeepLink'
+import OfflineRetryPanel from '../OfflineRetryPanel'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { DashboardCardHead, DashboardCardTitle } from './DashboardCardTitle'
 
@@ -51,6 +53,9 @@ const BAR: CSSProperties = { position: 'relative', height: 26, margin: '3px 0', 
 const ONE_LINE: CSSProperties = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
 const CHIP: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-muted)', borderRadius: 999, padding: '1px 0.55rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }
 const QUESTION_CHIP: CSSProperties = { ...CHIP, background: 'var(--bg-amber-tint)', borderColor: 'var(--border-amber)', color: 'var(--text-amber-800)' }
+// Finding 1037: the press stands a fingertip tall and draws nothing, and the chip inside it keeps its own height. The
+// thumb's size spread on the bordered chip itself drew every chip 44 tall, one line of chips over the next.
+const CHIP_PRESS: CSSProperties = { ...thumbInLine(24), flex: 'none', display: 'inline-flex', alignItems: 'center', padding: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer' }
 /** The press, by the card's tone: amber or red when a round was missed, blue when one is simply due, quiet when it only opens the page. */
 const PRESS_FILL: Record<'amber' | 'red' | 'blue', string> = { amber: '#b45309', red: '#dc2626', blue: '#2563eb' }
 
@@ -101,9 +106,11 @@ export function OfficeRoundWeekView({ week, onStart, onQuickfill, onStation }: O
   const press = roundWeekPress(week)
   const left = week.left
   const door = (l: RoundCloseLine, question: boolean) => (
-    <button key={`${question ? 'q' : 'o'}:${l.sectionId}`} type="button" onClick={() => onStation(l.sectionId)} data-round-door={question ? 'question' : 'open'} style={{ ...(question ? QUESTION_CHIP : CHIP), ...thumbInLine(24), fontFamily: 'inherit', cursor: 'pointer' }}>
-      <b style={{ color: question ? 'var(--text-amber-800)' : 'var(--text-strong)' }}>{l.label}</b>
-      {question ? '?' : l.count != null ? <WorkedOutValue>{l.count}</WorkedOutValue> : null}
+    <button key={`${question ? 'q' : 'o'}:${l.sectionId}`} type="button" onClick={() => onStation(l.sectionId)} data-round-door={question ? 'question' : 'open'} style={CHIP_PRESS}>
+      <span data-round-chip style={question ? QUESTION_CHIP : CHIP}>
+        <b style={{ color: question ? 'var(--text-amber-800)' : 'var(--text-strong)' }}>{l.label}</b>
+        {question ? '?' : l.count != null ? <WorkedOutValue>{l.count}</WorkedOutValue> : null}
+      </span>
     </button>
   )
   const pressFill = press === 'quickfill' ? null : PRESS_FILL[week.tone === 'red' ? 'red' : week.tone === 'amber' ? 'amber' : 'blue']
@@ -184,18 +191,33 @@ export function DashboardOfficeRoundCard({ enabled }: { enabled: boolean }) {
   const navigate = useNavigate()
   const [week, setWeek] = useState<OfficeRoundWeek | null>(null)
   const [start, setStart] = useState<RoundStart | null>(null)
+  // A read that fails is said as a failure (finding 1041): an empty week would draw every workday as missed.
+  const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
+  const [reading, setReading] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!enabled) return
     let cancelled = false
     void (async () => {
+      setReading(true)
       const since = new Date(Date.now() - DAYS_BACK * 86_400_000).toISOString()
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('quickfill_section_mark_events')
         .select('section_id, marked_at, outstanding_count, outcome, users!quickfill_section_mark_events_marked_by_fkey(name)')
         .gte('marked_at', since)
         .order('marked_at', { ascending: true })
         .limit(2000)
+        .then(
+          (r) => r,
+          (thrown: unknown) => ({ data: null, error: thrown }),
+        )
       if (cancelled) return
+      setReading(false)
+      if (error) {
+        setFailure(recoveryFailureFromError(error, "Couldn't read the office's round"))
+        return
+      }
+      setFailure(null)
       const events: RoundCloseEvent[] = (data ?? []).map((r) => ({
         // A retired station's events read under the station it folded into (v2.6098: Texts under Messages).
         section_id: foldRetiredSectionId(r.section_id),
@@ -210,7 +232,19 @@ export function DashboardOfficeRoundCard({ enabled }: { enabled: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [enabled])
-  if (!enabled || !week) return null
+  }, [enabled, attempt])
+  if (!enabled) return null
+  // The failure stands in for the week, never beside one.
+  if (failure) {
+    return (
+      <section aria-label="The office's round" data-testid="dashboard-office-round" data-round-read="failed" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1rem', boxSizing: 'border-box' }}>
+        <DashboardCardHead card={{ top: '0.85rem', side: '1.25rem', radius: 10 }} below="0.6rem" style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <DashboardCardTitle>The office's round</DashboardCardTitle>
+        </DashboardCardHead>
+        <OfflineRetryPanel failure={failure} onRetry={() => setAttempt((n) => n + 1)} surface="dashboard-office-round" idempotent busy={reading} />
+      </section>
+    )
+  }
+  if (!week) return null
   return <OfficeRoundWeekView week={week} onStart={() => navigate(start ? quickfillStationHref(start.sectionId) : '/quickfill')} onQuickfill={() => navigate('/quickfill')} onStation={(sectionId) => navigate(quickfillStationHref(sectionId))} />
 }

@@ -9,6 +9,11 @@
  * id: it makes each link (their portal at its page, or our link to the Drive file), keeps a copy of each file that goes
  * as the file under `out/` in `message-attachments`, and writes the `message_attachments` rows. `takeBack` undoes the
  * links and the copies when the email does not go; the line's rows go with the line.
+ *
+ * A job photo (punch list #501, step 6b, `_shared/messagesEmailJobPhoto.ts`) is read by its `job_photo_notes` row: the
+ * email must be tied to the photo's own Pipeline job, the job's site must not be kept secret, and the picture comes
+ * from the bucket `job-photo-notes`, or from Drive by the row's id once the sweep has filed it. Nothing of it is put
+ * into Drive.
  */
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { googleAccessToken, uploadBytes } from '../_shared/driveUpload.ts'
@@ -26,10 +31,20 @@ import {
   paperRef,
   portalHasPage,
   portalPageUrl,
-  type EmailFileAsk,
   type PortalPageKey,
   type SentLink,
 } from '../_shared/messagesEmailFiles.ts'
+import {
+  JOB_PHOTO_BUCKET,
+  JOB_PHOTO_NO_JOB,
+  JOB_PHOTO_ROW_COLUMNS,
+  jobPhotoBytes,
+  jobPhotoSiteRefusal,
+  jobPhotoTieJob,
+  jobPhotoWhere,
+  type EmailAsk,
+  type JobPhotoRow,
+} from '../_shared/messagesEmailJobPhoto.ts'
 
 const ATTACHMENTS_BUCKET = 'message-attachments'
 
@@ -45,7 +60,7 @@ const refusal = (error: string, words: string, status = 409): FileRefusal => ({ 
 
 /** A file, checked and read. */
 export interface ReadFile {
-  ask: EmailFileAsk
+  ask: EmailAsk
   name: string
   mime: string
   /** The bytes of a file that goes as the file or the picture. */
@@ -70,7 +85,7 @@ export interface FilesContext {
   folder: JobFolder | null
 }
 
-const carries = (a: EmailFileAsk) => a.way !== 'link'
+const carries = (a: EmailAsk) => a.way !== 'link'
 
 /** The bytes of a file in one of our buckets, or null when it is not there. */
 async function bucketBytes(admin: SupabaseClient, bucket: string, path: string): Promise<Uint8Array | null> {
@@ -79,14 +94,28 @@ async function bucketBytes(admin: SupabaseClient, bucket: string, path: string):
   return new Uint8Array(await data.arrayBuffer())
 }
 
+/** A filed job photo's bytes from Drive, by the id its row keeps. Null when Drive is not set up here or did not hand it over. */
+async function filedPhotoBytes(ctx: FilesContext, driveFileId: string): Promise<Uint8Array | 'tooBig' | null> {
+  try {
+    const saJson = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_JSON')
+    if (!saJson) return null
+    ctx.google ??= await googleAccessToken(saJson)
+    return await driveFileBytes(ctx.google, driveFileId, EMAIL_FILE_LIMIT_BYTES)
+  } catch (e) {
+    console.error('[messages-email] job photo from Drive', e instanceof Error ? e.message : String(e))
+    return null
+  }
+}
+
 /**
  * Every file checked, and the bytes read of each that goes as the file. A file from Drive or this computer needs the
  * job's Drive folder. A file of the job's Drive outside its folder, one too big, one not where its row says, or a paper
- * of another job refuses the send in words.
+ * of another job refuses the send in words. A job photo needs the email tied to its own Pipeline job, at a site that
+ * is not kept secret.
  */
 export async function readFiles(
   admin: SupabaseClient,
-  asks: readonly EmailFileAsk[],
+  asks: readonly EmailAsk[],
   job: JobRef | null,
 ): Promise<{ ok: true; files: ReadFile[]; ctx: FilesContext } | FileRefusal> {
   const ctx: FilesContext = { admin, job, google: null, folder: null }
@@ -100,6 +129,17 @@ export async function readFiles(
     ctx.google = await googleAccessToken(saJson)
     ctx.folder = await jobFolder(admin, ctx.google, job)
     if (!ctx.folder) return refusal('noFolder', 'That job has no Drive folder yet, so its files cannot go.')
+  }
+
+  // A job photo: the Pipeline job the email is tied to, and its site, before any photo's row is read. The secret
+  // check is this source's alone: the other sources do not check a site's secrecy.
+  let photoJobId: string | null = null
+  if (asks.some((a) => a.source === 'jobPhoto')) {
+    photoJobId = jobPhotoTieJob(job)
+    if (!photoJobId) return JOB_PHOTO_NO_JOB
+    const site = await admin.rpc('job_site_secret_core', { p_job_id: photoJobId })
+    const held = jobPhotoSiteRefusal({ data: site.data, failed: Boolean(site.error) })
+    if (held) return held
   }
 
   const files: ReadFile[] = []
@@ -162,6 +202,20 @@ export async function readFiles(
     } else if (a.source === 'portal') {
       // No file: their portal at its page (a W-9 or an MSA is a form there). The link is made once the line has its id.
       mime = ''
+    } else if (a.source === 'jobPhoto') {
+      // By its row, which must be this job's own and added. Read with the service role: the gates above let the caller in.
+      const { data } = await admin.from('job_photo_notes').select(JOB_PHOTO_ROW_COLUMNS).eq('id', a.ref).maybeSingle()
+      const where = jobPhotoWhere(data as JobPhotoRow | null, photoJobId!, a.name)
+      if (!where.ok) return where
+      // Its own bucket first. Once the sweep has filed it and let that copy go, the same photo is read from Drive by
+      // the row's id. Either way the name stays the plain one the ask carries, and nothing is put into Drive.
+      let read: Uint8Array | 'tooBig' | null = where.bucketPath ? await bucketBytes(admin, JOB_PHOTO_BUCKET, where.bucketPath) : null
+      if (!read && where.driveFileId) read = await filedPhotoBytes(ctx, where.driveFileId)
+      const picture = jobPhotoBytes(read, a.name)
+      if (!picture.ok) return picture
+      bytes = picture.bytes
+      mime = picture.mime
+      driveFileId = where.driveFileId
     } else {
       // From this computer: into the job's Team only first, so Documents holds what goes out.
       const read = a.base64 ? bytesOfBase64(a.base64) : null

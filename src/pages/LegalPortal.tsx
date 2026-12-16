@@ -613,11 +613,12 @@ function FirmActs({ matter, act, busy, notice, actFailure, todayYmd }: { matter:
         <label style={lab}>Detail<input value={stepNote} onChange={(e) => setStepNote(e.target.value)} placeholder="Court, cause no., amount, terms…" style={input} /></label>
         <button type="submit" disabled={busy} style={btn}>Record step</button>
       </form>
+      <p style={{ fontSize: portalSmall(13), color: MUTED, margin: 0 }}>Report a payment here. The office applies it to the job and records your contingency.</p>
       <form onSubmit={submit({ kind: 'payment_received', amount: Number(payAmount), note: payNote, occurredOn: payOn }, () => { setPayAmount(''); setPayNote('') })} className="legalPortalForm legalPortalForm--note">
         <label style={lab}>Payment received<input type="number" min={1} step="0.01" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} placeholder="Amount" required style={input} /></label>
         <label style={lab}>Received on<input type="date" value={payOn} max={todayYmd} onChange={(e) => setPayOn(e.target.value)} required style={input} /></label>
         <label style={lab}>Check no., from whom<input value={payNote} onChange={(e) => setPayNote(e.target.value)} style={input} /></label>
-        <button type="submit" disabled={busy} style={btn}>Record payment</button>
+        <button type="submit" disabled={busy} style={btn}>Report to office</button>
       </form>
       <form onSubmit={submit({ kind: 'question', note: question }, () => setQuestion(''))} className="legalPortalForm legalPortalForm--ask">
         <label style={lab}>Ask the office<input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. Do you have the signed change order for the HVAC add?" required style={input} /></label>
@@ -630,7 +631,7 @@ function FirmActs({ matter, act, busy, notice, actFailure, todayYmd }: { matter:
         <label style={lab}>Why<input value={readWhy} onChange={(e) => setReadWhy(e.target.value)} placeholder="What they dispute, and what proving it takes" style={input} /></label>
         <button type="submit" disabled={busy} style={btn}>Save the read</button>
       </form>
-      <p style={{ fontSize: portalSmall(11.5), color: FAINT, margin: 0 }}>The office applies a payment you report to the job and records your contingency. A step you record sets the matter's stage for you and the office.</p>
+      <p style={{ fontSize: portalSmall(11.5), color: FAINT, margin: 0 }}>A step you record sets the matter's stage for you and the office.</p>
     </div>
   )
 }

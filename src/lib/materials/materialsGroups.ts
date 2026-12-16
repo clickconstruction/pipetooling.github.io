@@ -31,6 +31,7 @@ const GROUP_OF: Record<MaterialsTab, MaterialsGroupKey> = {
   'job-accounts': 'purchase',
   'what-we-buy': 'purchase',
   'on-site': 'track',
+  deliveries: 'track',
 }
 
 /** The words on each tab, as the strip has always read them. */
@@ -44,6 +45,7 @@ export const MATERIALS_TAB_LABELS: Record<MaterialsTab, string> = {
   'job-accounts': 'Held for suppliers',
   'what-we-buy': 'What we buy',
   'on-site': 'On site',
+  deliveries: 'Deliveries',
 }
 
 export function materialsGroupOf(tab: MaterialsTab): MaterialsGroupKey {
@@ -76,8 +78,10 @@ export function materialsPressesFor(role: string | null | undefined): MaterialsP
 }
 
 /**
- * A group that holds exactly one tab (Track holds On site): on the phone's row of names a press on its name opens that
- * tab at once, and the group draws no tab row (v2.8282). Null for a group with several tabs, whose name opens its row.
+ * A group that holds exactly one tab (Track holds On site alone for a primary and a superintendent): on the phone's
+ * row of names a press on its name opens that tab at once, and the group draws no tab row (v2.8282). Null for a group
+ * with several tabs, whose name opens its row: the office's and an estimator's Track, which holds Deliveries too
+ * (punch list #502).
  */
 export function groupOnlyTab(group: Pick<MaterialsGroup, 'tabs'>): MaterialsTab | null {
   return group.tabs.length === 1 ? group.tabs[0]! : null

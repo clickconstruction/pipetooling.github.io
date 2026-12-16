@@ -22,6 +22,7 @@ import {
 import { fetchCustomerProfile, type CustomerProfileData } from '../lib/customers/fetchCustomerProfile'
 import { useAuth } from '../hooks/useAuth'
 import { canSeeWhatCustomersSee } from '../lib/settingsGroups'
+import { MarginReportPress } from '../components/gcMargin/MarginReportPress'
 import { isOfficeRole } from '../lib/doorRoles'
 import { canResearchPermits } from '../lib/research/permitResearch'
 import { CustomerPermitsDoor, CustomerPermitsTab } from '../components/customers/CustomerPermitsTab'
@@ -322,13 +323,14 @@ export default function CustomerDetail() {
     <div>
       <div style={{ marginBottom: '0.4rem' }}>
         <Link to="/customers" style={{ fontSize: '0.8rem', color: 'var(--text-link)', textDecoration: 'none' }}>
-          ← Customers
+          ← All customers
         </Link>
       </div>
 
       {/* identity header */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
         <h1 style={{ margin: 0, fontSize: '1.45rem', color: 'var(--text-strong)' }}>{(customer.name ?? '').trim() || '—'}</h1>
+        {myRole === 'estimator' && customerId && <Link to={'/estimator-jobs?customer=' + customerId}>My jobs</Link>}
         <MessagesButton customerId={customerId} customerName={customer.name} size={18} />
         {customer.customer_type === 'commercial' ? (
           <TypeChip label="Commercial" bg="var(--bg-blue-tint)" fg="var(--text-blue-800)" />
@@ -338,14 +340,14 @@ export default function CustomerDetail() {
         {customer.archived_at ? <TypeChip label="Archived" bg="var(--bg-muted)" fg="var(--text-muted)" /> : null}
         {customerId && inKindStandings.get(customerId) ? <InKindChip standing={inKindStandings.get(customerId)!} /> : null}
         {sinceLabel ? <span style={{ fontSize: '0.78rem', color: 'var(--text-faint)' }}>Customer since {sinceLabel}</span> : null}
-        <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8 }}>
+        <div style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}>
           {customerProfile ? (
             <button
               type="button"
               onClick={() => customerProfile.openCustomerProfile(customerId, { view: 'timeline' })}
-              title="Every job, bill, payment and crew day on one timeline"
+              title="See jobs, crew visits, bills and payments in date order"
               style={{
-                height: 30,
+                minHeight: 36,
                 padding: '0 0.8rem',
                 border: '1px solid var(--border-indigo-soft)',
                 borderRadius: 5,
@@ -356,9 +358,11 @@ export default function CustomerDetail() {
                 cursor: 'pointer',
               }}
             >
-              Timeline
+              Jobs & payments timeline
             </button>
           ) : null}
+          {/* What we made on this company's work, for the owner and a dev (punch list #485). Any company with a job of its own or a job that names it as the GC. */}
+          {data.jobs.length > 0 || data.gcJobCount > 0 ? <MarginReportPress companyId={customerId} role={myRole} /> : null}
           <button
             type="button"
             onClick={() =>
@@ -372,7 +376,7 @@ export default function CustomerDetail() {
               })
             }
             style={{
-              height: 30,
+              minHeight: 36,
               padding: '0 0.8rem',
               border: '1px solid var(--border-strong)',
               borderRadius: 5,
@@ -542,7 +546,7 @@ export default function CustomerDetail() {
               cap="Pays in"
               sub={
                 <>
-                  {daysToPay ? `median, last ${daysToPay.samples} payment${daysToPay.samples === 1 ? '' : 's'}` : (paysInInKindWords(false, stats) ?? 'no billed→paid history yet')}
+                  {daysToPay ? `median, last ${daysToPay.samples} payment${daysToPay.samples === 1 ? '' : 's'}` : (paysInInKindWords(false, stats) ?? 'No payment timing data yet')}
                   {customerId ? (
                     <span style={{ display: 'block' }}>
                       <PayCalendarLine payerId={customerId} payerName={(data.customer.name ?? '').trim() || 'this customer'} />
@@ -555,7 +559,7 @@ export default function CustomerDetail() {
             </MoneyCell>
             <MoneyCell
               cap="Estimates won"
-              sub={estimateOutcomes ? 'accepted of decided estimates' : 'no decided estimates yet'}
+              sub={estimateOutcomes ? 'Accepted out of all decisions' : 'No decisions yet'}
               last
             >
               {estimateOutcomes ? `${estimateOutcomes.accepted} / ${estimateOutcomes.decided}` : '—'}
@@ -622,7 +626,7 @@ export default function CustomerDetail() {
                 to={`/jobs?customer=${customerId}`}
                 style={{ marginLeft: 'auto', fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-link)', textDecoration: 'none' }}
               >
-                View all {data.jobs.length} in Pipeline →
+                View {data.jobs.length} {data.jobs.length === 1 ? 'job' : 'jobs'} in Pipeline →
               </Link>
             </div>
             {openJobs.length === 0 ? (
@@ -953,7 +957,7 @@ export default function CustomerDetail() {
               color: 'var(--text-strong)',
             }}
           >
-            All jobs — full history including paid
+            All jobs, including paid jobs
             <Link
               to={`/jobs?customer=${customerId}`}
               style={{ marginLeft: 'auto', fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-link)', textDecoration: 'none' }}

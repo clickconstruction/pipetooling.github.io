@@ -141,6 +141,158 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('a computer’s paper tabs say which paper is lit, and the press moves it (finding 833, v2.9242)', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
+    await waitFor(() => expect(document.querySelector('[data-lien-window-papers-row]')).toBeTruthy())
+    const row = document.querySelector<HTMLElement>('[data-lien-window-papers-row]')!
+    expect(row.getAttribute('role')).toBe('tablist')
+    const tabs = [...row.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    expect(tabs.length).toBeGreaterThanOrEqual(3)
+    expect(tabs.filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.textContent)).toEqual(['Demand letter'])
+    fireEvent.click(tabs[2]!)
+    expect([...row.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-selected'))).toEqual(tabs.map((_, i) => String(i === 2)))
+  })
+
+  it('Retainage is the third paper tab, and it opens the tab that reads the notice (punch list #486, v2.9276)', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
+    await waitFor(() => expect(document.querySelector('[data-lien-window-papers-row]')).toBeTruthy())
+    const row = document.querySelector<HTMLElement>('[data-lien-window-papers-row]')!
+    const tabs = [...row.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    expect(tabs.slice(0, 4).map((t) => t.textContent)).toEqual(['Demand letter', '§ 53.056 notice', 'Retainage', 'Lien affidavit'])
+    fireEvent.click(tabs[2]!)
+    // The job keeps no day our contract ended, so the tab says so. It is on every job.
+    expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('none')
+    expect(document.querySelector('[data-lien-retainage-standing]')?.textContent).toBe('No retainage is recorded on this job.')
+  })
+
+  it('reads the day our contract ended from its own read of the job, when the opener’s row is a save behind (finding 874)', async () => {
+    // Edit Job has just kept the day and the retainage. The row the Pipeline holds has neither yet.
+    vi.mocked(fetchJobWithDetailsById).mockResolvedValueOnce(job({ lien_contract_ended_on: '2099-01-05', lien_retainage_held: 1250 } as never))
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} initialTab="retainage" />)
+    await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('to_send'))
+    expect(document.querySelector('[data-lien-retainage-line="ended"]')?.textContent).toBe('Jan 5, 2099')
+    expect(document.querySelector('[data-lien-retainage-line="deadline"]')?.textContent).toBe('Feb 4, 2099')
+    expect(document.querySelector('[data-lien-retainage-line="held"]')?.textContent?.replace(/\s/g, '')).toBe('$1,250.00')
+  })
+
+  it('reads who the job contracted with from its own read of the job, when the opener’s row is a save behind (finding 892)', async () => {
+    const noGc = { gc_customer_id: null, gcCustomer: null, bill_to_party: 'customer' }
+    // A job with no GC over it owes no monthly notice, and the tab says so.
+    const first = renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(noGc)} initialTab="notice" />)
+    await waitFor(() => expect(document.body.textContent).toContain('No monthly notice required'))
+    first.unmount()
+    // Edit Job has just kept a GC. The row the Pipeline holds still names none, and the window's own read names one.
+    vi.mocked(fetchJobWithDetailsById).mockResolvedValueOnce(job())
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(noGc)} initialTab="notice" />)
+    await waitFor(() => expect(document.querySelector('[data-lien-window-paper-columns]')).not.toBeNull())
+    await waitFor(() => expect(document.body.textContent).not.toContain('No monthly notice required'))
+  })
+
+  describe('the Retainage tab’s doors land where their words say (finding 873)', () => {
+    // The database's answer for one job, by the read's name. Any other read answers as the stub does.
+    const answerStanding = async (rows: Array<{ job_id: string; on_desk: boolean; why_off: string | null }>) => {
+      // The client's own type for `rpc` is too deep for a spy's signature, so the stub is read through a plain shape.
+      const sb = (await import('../../lib/supabase')).supabase as unknown as { rpc: (name: string, args?: unknown) => unknown }
+      const asked: unknown[] = []
+      const plain = sb.rpc.bind(sb)
+      const spy = vi.spyOn(sb, 'rpc').mockImplementation((name: string, args?: unknown) => {
+        if (name !== 'lien_retainage_standing') return plain(name, args)
+        asked.push(args)
+        return Promise.resolve({ data: rows, error: null })
+      })
+      return { asked, restore: () => spy.mockRestore() }
+    }
+    const doors = () => [...document.querySelectorAll<HTMLElement>('[data-lien-retainage-door]')].map((d) => d.textContent)
+    const ENDED = { lien_contract_ended_on: '2099-01-05', lien_retainage_held: 1250 } as never
+
+    it('opened from the Pipeline, the desk door is drawn once the database says the desk lists the job, and it goes to the desk', async () => {
+      const { asked, restore } = await answerStanding([{ job_id: 'job-4102', on_desk: true, why_off: null }])
+      const onOpenLienDesk = vi.fn()
+      const onOpenEditJob = vi.fn()
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(ENDED)} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={onOpenEditJob} />)
+      await waitFor(() => expect(doors()).toEqual(['Open it on the Lien desk ›']))
+      // One job, read as far ahead as the desk reads its own list.
+      expect(asked).toEqual([{ p_job_id: 'job-4102', p_within_days: 180 }])
+      fireEvent.click(document.querySelector('[data-lien-retainage-door="desk"]')!)
+      expect(onOpenLienDesk).toHaveBeenCalledWith('job-4102', 'retainage')
+      expect(onOpenEditJob).not.toHaveBeenCalled()
+      restore()
+    })
+
+    it('a ZZ test job the desk leaves out for this viewer gets no desk door, though the database says the desk lists it (finding 1002)', async () => {
+      const { asked, restore } = await answerStanding([{ job_id: 'job-4102', on_desk: true, why_off: null }])
+      const onOpenLienDesk = vi.fn()
+      // An assistant never sees ZZ test jobs on the desk, so the desk would send them straight back to this window.
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ ...(ENDED as object), job_name: 'ZZ TEST walker retainage' })} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={vi.fn()} />)
+      // No desk door of the window is live on such a job (v2.9466), so the database is not even asked where it stands.
+      await settle()
+      await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')).not.toBeNull())
+      expect(asked).toHaveLength(0)
+      expect(document.querySelector('[data-lien-retainage-door="desk"]')).toBeNull()
+      expect(onOpenLienDesk).not.toHaveBeenCalled()
+      restore()
+    })
+
+    it('a job the desk does not list gets no desk door: with no retainage held the office sets it in Edit Job', async () => {
+      const { restore } = await answerStanding([{ job_id: 'job-4102', on_desk: false, why_off: 'no_retainage' }])
+      const onOpenLienDesk = vi.fn()
+      const onOpenEditJob = vi.fn()
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ lien_contract_ended_on: '2099-01-05', lien_retainage_held: 0 } as never)} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={onOpenEditJob} />)
+      await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('to_send'))
+      await settle()
+      expect(doors()).toEqual(['Set the retainage held ›'])
+      fireEvent.click(document.querySelector('[data-lien-retainage-door="held"]')!)
+      expect(onOpenEditJob).toHaveBeenCalledWith('job-4102', 'lien-contract')
+      expect(onOpenLienDesk).not.toHaveBeenCalled()
+      restore()
+    })
+
+    it('no answer from the database means no desk door, on a job that would have had one', async () => {
+      const { restore } = await answerStanding([])
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(ENDED)} initialTab="retainage" onOpenLienDesk={vi.fn()} onOpenEditJob={vi.fn()} />)
+      await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('to_send'))
+      await settle()
+      expect(doors()).toEqual([])
+      restore()
+    })
+
+    it('no day on a job with a GC: the day’s door opens Edit Job on our contract, never the desk', async () => {
+      const onOpenLienDesk = vi.fn()
+      const onOpenEditJob = vi.fn()
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={onOpenEditJob} />)
+      await waitFor(() => expect(doors()).toEqual(['Set the day our contract ended ›']))
+      fireEvent.click(document.querySelector('[data-lien-retainage-door="contract_end"]')!)
+      expect(onOpenEditJob).toHaveBeenCalledWith('job-4102', 'lien-contract')
+      expect(onOpenLienDesk).not.toHaveBeenCalled()
+    })
+
+    it('no GC over the job: the words say why, and the door opens Edit Job on the general contractor', async () => {
+      const onOpenEditJob = vi.fn()
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ gc_customer_id: null, gcCustomer: null, bill_to_party: 'customer' })} initialTab="retainage" onOpenLienDesk={vi.fn()} onOpenEditJob={onOpenEditJob} />)
+      await waitFor(() => expect(doors()).toEqual(['Add the general contractor ›']))
+      expect(document.querySelector('[data-lien-retainage-next]')?.textContent).toBe('A retainage notice goes to the owner and the general contractor. This job has no general contractor over it.')
+      fireEvent.click(document.querySelector('[data-lien-retainage-door="gc"]')!)
+      expect(onOpenEditJob).toHaveBeenCalledWith('job-4102', 'gc')
+    })
+
+    it('opened from the desk’s own row, the window knows the desk lists the job and does not ask', async () => {
+      const { asked, restore } = await answerStanding([])
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(ENDED)} initialTab="retainage" deskRetainagePile="awaiting" onOpenLienDesk={vi.fn()} onOpenEditJob={vi.fn()} />)
+      await waitFor(() => expect(doors()).toEqual(['Open it on the Lien desk ›']))
+      await settle()
+      expect(asked).toEqual([])
+      restore()
+    })
+  })
+
+  it('opened on the Retainage tab with the desk’s word, a job whose contract ended reads where its notice stands', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ lien_contract_ended_on: '2099-01-05' } as never)} initialTab="retainage" deskRetainagePile="awaiting" />)
+    await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')).toBeTruthy())
+    expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('to_send')
+    expect(document.querySelector('[data-lien-retainage-standing]')?.textContent).toBe('The retainage notice is drafted. It waits for approval.')
+    expect(document.querySelector('[data-lien-retainage-line="ended"]')?.textContent).toBe('Jan 5, 2099')
+  })
+
   it('§ Rules names this job with its notice and lien dates from its last work day (v2.4829)', async () => {
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ last_work_date: '2026-07-20' })} />)
     // Settle on the timeline the window's load paints, as the cases above do, before pressing the door.
@@ -171,7 +323,7 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
       expect(document.querySelector('[data-lien-window-timeline]')).toBeNull()
       expect(document.querySelector('[data-lien-window-fold-strip]')!.textContent).toMatch(/^Next /)
       const bar = document.querySelector('[data-lien-window-papers]')!
-      expect([...bar.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(['Demand letter', '§ 53.056 notice', 'Lien affidavit'])
+      expect([...bar.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(['Demand letter', '§ 53.056 notice', 'Retainage', 'Lien affidavit'])
       expect(bar.querySelector('[aria-selected="true"]')?.textContent).toBe('Demand letter')
       fireEvent.click(screen.getByRole('tab', { name: '§ 53.056 notice' }))
       expect(bar.querySelector('[aria-selected="true"]')?.textContent).toBe('§ 53.056 notice')
@@ -214,14 +366,104 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     }
   })
 
+  it('on a computer the header folds by its own press and never under a scroll, and folded it keeps the next step and its press (v2.9088, finding 803)', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
+    await waitFor(() => expect(document.querySelector('[data-lien-window-timeline]')).toBeTruthy())
+    const card = document.querySelector('[data-lien-window-card]') as HTMLElement
+    const head = card.querySelector('[data-lien-window-head]') as HTMLElement
+    const fold = card.querySelector('[data-lien-window-head-fold]') as HTMLButtonElement
+    // The title line, the fold's press and × are the header's first child: the fold hides every other child and leaves these.
+    const top = head.firstElementChild as HTMLElement
+    expect(top.hasAttribute('data-lien-window-head-top')).toBe(true)
+    expect(top.contains(fold)).toBe(true)
+    expect(top.querySelector('h2')!.textContent).toContain('Liens on job')
+    expect(top.querySelector('[aria-label="Close"]')).toBeTruthy()
+    // The press is a full-height target (v2.9117, finding 733): it was as tall as its words, 16 px. The margin gives the height back to the title line.
+    expect(fold.style.minHeight).toBe('28px')
+    expect(fold.style.padding).toBe('0px 8px')
+    expect(fold.style.margin).toBe('-6px 0px')
+    expect(fold.textContent).toContain('Hide the steps')
+    expect(head.getAttribute('data-folded')).toBeNull()
+    expect(fold.textContent).toContain('Hide the steps')
+    expect(fold.getAttribute('aria-expanded')).toBe('true')
+    expect(card.querySelector('[data-lien-window-next-line]')).toBeNull()
+    // The paper under the header: a long one in a laptop's window.
+    const paper = [...card.children].find((c) => c !== head && (c as HTMLElement).style.overflowY === 'auto') as HTMLElement
+    Object.defineProperty(paper, 'scrollHeight', { value: 4000, configurable: true })
+    Object.defineProperty(paper, 'clientHeight', { value: 300, configurable: true })
+    const scrollTo = (el: HTMLElement, top: number) => fireEvent.scroll(el, { target: { scrollTop: top } })
+    // Way 2 of finding 803: the steps' band and the papers' bar are drawn inside the paper's own scroll, so they slide away with it. The title line stays.
+    const band = card.querySelector('[data-lien-window-band]') as HTMLElement
+    expect(paper.contains(band)).toBe(true)
+    expect(head.contains(band)).toBe(false)
+    expect(band.contains(card.querySelector('[data-lien-window-timeline]'))).toBe(true)
+    expect(paper.firstElementChild!.hasAttribute('data-lien-window-head-slot')).toBe(true)
+    expect(paper.firstElementChild!.contains(band)).toBe(true)
+    // The slot draws no box of its own: a sticky bar cannot leave its parent's box, and a 343 px slot let the bar scroll away with the band (seen in a browser, 2026-12-02).
+    expect((paper.firstElementChild as HTMLElement).style.display).toBe('contents')
+    expect(band.style.flexShrink).toBe('0')
+    // The pane is a column: the band, the bar, then the paper's two columns in one row that takes the rest, so a short paper shows no gap between them.
+    expect(paper.style.flexDirection).toBe('column')
+    expect((paper.lastElementChild as HTMLElement).hasAttribute('data-lien-window-paper-columns')).toBe(true)
+    const stuck = card.querySelector('[data-lien-window-papers-stuck]') as HTMLElement
+    expect(paper.contains(stuck)).toBe(true)
+    expect(stuck.style.position).toBe('sticky')
+    expect(stuck.style.top).toBe('0px')
+    expect(stuck.style.flexShrink).toBe('0')
+    expect(stuck.textContent).toContain('Demand letter')
+    expect(band.style.display).toBe('')
+    // A scroll of the paper folds nothing (finding 803): the fold gave the paper the header's height and everything under the pointer leapt.
+    scrollTo(paper, 30)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    scrollTo(paper, 60)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    scrollTo(paper, 2400)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    expect(fold.textContent).toContain('Hide the steps')
+    // Its own press folds it.
+    fireEvent.click(fold)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    expect(fold.textContent).toContain('Show the steps')
+    // Folded by its press, the band is hidden where it stands and the papers' bar stays.
+    expect(band.style.display).toBe('none')
+    expect(paper.contains(stuck)).toBe(true)
+    expect(fold.getAttribute('aria-expanded')).toBe('false')
+    // Folded, the next step and its press sit under the title, inside the part that stays.
+    const line = card.querySelector('[data-lien-window-next-line]') as HTMLElement
+    expect(top.contains(line)).toBe(true)
+    expect((line.textContent ?? '').trim().length).toBeGreaterThan(0)
+    // The timeline is hidden, not unmounted: nothing of it is lost.
+    expect(card.querySelector('[data-lien-window-timeline]')).toBeTruthy()
+    // A box that scrolls inside the paper is not the paper: back at its own top it leaves the header folded.
+    const inner = document.createElement('div')
+    paper.appendChild(inner)
+    Object.defineProperty(inner, 'scrollHeight', { value: 900, configurable: true })
+    Object.defineProperty(inner, 'clientHeight', { value: 100, configurable: true })
+    scrollTo(inner, 0)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    paper.removeChild(inner)
+    // The paper's top does not bring it back either. The press does.
+    scrollTo(paper, 0)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    // The fold holds from one paper's tab to the next: the reader hid the steps, and a tab is not a reason to bring them back.
+    const tabs = [...card.querySelectorAll<HTMLButtonElement>('button')].filter((b) => /§ 53\.056 notice|Demand letter/.test(b.textContent ?? ''))
+    expect(tabs.length).toBeGreaterThan(1)
+    fireEvent.click(tabs[1]!)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    fireEvent.click(tabs[0]!)
+    expect(head.getAttribute('data-folded')).toBe('yes')
+    fireEvent.click(fold)
+    expect(head.getAttribute('data-folded')).toBeNull()
+    expect(card.querySelector('[data-lien-window-next-line]')).toBeNull()
+  })
+
   it('on a phone the window is the whole screen, and its header folds to the title line once the paper is scrolled and by its own press (punch list #352, PR 7)', async () => {
-    // A computer keeps its inset window and has no fold.
+    // A computer keeps its inset window, and opens with its header showing.
     const wide = renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
     await waitFor(() => expect(document.querySelector('[data-lien-window-card]')).toBeTruthy())
     const wideCard = document.querySelector('[data-lien-window-card]') as HTMLElement
     expect(wideCard.style.maxHeight).toBe('min(92vh, 100%)')
     expect(wideCard.style.borderRadius).toBe('8px')
-    expect(document.querySelector('[data-lien-window-head-fold]')).toBeNull()
     expect(document.querySelector('[data-lien-window-head]')!.getAttribute('data-folded')).toBeNull()
     wide.unmount()
 
@@ -306,6 +548,20 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect((within(win).getByLabelText('Why the last day is set by hand') as HTMLInputElement).value).toBe('The crew’s last trip')
   })
 
+  it('a day set by hand keeps its line in the window, with the press that takes it off and no window over it (finding 1009)', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ created_at: '2026-02-03T15:00:00Z', last_work_date: null, lien_last_work_on: '2026-08-11', lien_last_work_note: 'The crew’s last trip' })} />)
+    await waitFor(() => expect(document.querySelector('[data-lien-timeline-step="last_work"]')).toBeTruthy())
+    await settle()
+    // Reopened, with no press yet: the line stands, so *press the day* has a day to press.
+    const line = document.querySelector('[data-lien-window-last-work]') as HTMLElement
+    expect(line).toBeTruthy()
+    expect(within(line).getByTestId('lien-last-work').getAttribute('data-source')).toBe('hand')
+    expect(screen.queryByTestId('lien-last-work-confirm')).toBeNull()
+    // The strip's own press still opens the window that changes the day.
+    fireEvent.click(document.querySelector('[data-lien-timeline-last-work-door]') as HTMLButtonElement)
+    expect(await screen.findByTestId('lien-last-work-confirm')).toBeTruthy()
+  })
+
   it('names the next step above the papers, with its door, and links to Release of Lien (punch list #82)', async () => {
     const onOpenLienDesk = vi.fn()
     const onOpenRelease = vi.fn()
@@ -345,7 +601,13 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     }
     const first = renderWithProviders(<LienInstrumentsModal {...baseProps} job={fresh()} />)
     await settle()
-    expect((await verdict()).textContent).toMatch(/Draft the \w+ notice/)
+    // With no word from the desk and the month still running (finding 1011), the band says when the notice opens
+    // and draws no press to a list that does not hold the job yet.
+    const waiting = await verdict()
+    expect(waiting.textContent).toMatch(/Nothing due yet\./)
+    expect(waiting.textContent).toMatch(/The \w+ notice opens /)
+    expect(waiting.textContent).not.toMatch(/Draft the/)
+    expect(waiting.querySelector('[data-lien-window-next-step-button]')).toBeNull()
     first.unmount()
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={fresh()} deskNotice={{ state: 'printed', holdUntil: null }} />)
     await settle()
@@ -406,6 +668,13 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
       fireEvent.click(document.querySelector('[data-lien-window-next-step-button]') as HTMLElement)
       expect(onOpenLienDesk).toHaveBeenCalledWith(expect.any(String), 'affidavit')
       second.unmount()
+      // Finding 1035: a draft that stands reads in the window as it does on History and the desk.
+      const third = renderWithProviders(<LienInstrumentsModal {...baseProps} job={direct()} deskAffidavit={{ state: 'to_draft', missing: [], holdUntil: null, drafted: true }} />)
+      await settle()
+      const sendCard = await verdict(/Send the affidavit for approval/)
+      expect(sendCard.textContent).toContain('the affidavit to be sent for approval')
+      expect(sendCard.textContent).not.toMatch(/Draft the affidavit/)
+      third.unmount()
       renderWithProviders(<LienInstrumentsModal {...baseProps} job={direct()} deskAffidavit={{ state: 'needs_property', missing: ['homestead_answer'], holdUntil: null }} />)
       await settle()
       const held = await verdict(/Answer the homestead question, then file the affidavit/)
@@ -424,7 +693,9 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(debtor.textContent).toContain('RLC- Dunmere Mallin')
     expect(debtor.textContent).toContain('needs a mailing address')
     expect(debtor.textContent).toContain('The bill was addressed to the GC, so the demand goes there too.')
-    expect(screen.getAllByRole('button', { name: '§ 53.056 notice' }).length).toBe(2) // the tab and the door in the debtor block
+    // the tab and the door in the debtor block: the tab is a tab since v2.9242 (finding 833)
+    expect(screen.getAllByRole('tab', { name: '§ 53.056 notice' }).length).toBe(1)
+    expect(screen.getAllByRole('button', { name: '§ 53.056 notice' }).length).toBe(1)
     // The homeowner is not the debtor.
     expect(debtor.textContent).not.toContain('Rilvo')
 

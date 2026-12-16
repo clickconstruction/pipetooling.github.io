@@ -19,6 +19,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { useAuth } from '../hooks/useAuth'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useTopEdge } from '../hooks/useTopEdge'
+import { useLienWindowReturn } from '../hooks/useLienWindowReturn'
 import { buildJobsListCacheKey, useJobsListCache } from '../contexts/JobsListCacheContext'
 import { useJobFormModal } from '../contexts/JobFormModalContext'
 import { useEditCustomerModal } from '../contexts/EditCustomerModalContext'
@@ -48,15 +49,21 @@ import { effectiveJobLedgerNumber } from '../lib/ledgerDisplayPrefixes'
 import { scopeForStagesSection } from '../lib/jobs/stagesSectionPrefs'
 import { hasInAppHistory } from '../lib/inAppHistory'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
-import { LEGAL_DESK_PATH, PIPELINE_HREF } from '../lib/legal/legalDeskRoute'
+import { LEGAL_DESK_PATH, PIPELINE_HREF, legalDeskHref } from '../lib/legal/legalDeskRoute'
 import { LIEN_DESK_DEFAULT_KIND, lienDeskFromSearch, lienDeskHref, type LienCopiesReader, type LienDeskKind } from '../lib/lien/lienDeskRoute'
 import { lienWindowDeskDoorHref } from '../lib/lien/lienWindowDeskDoor'
 import LienDesk from '../components/jobs/LienDesk'
 import LienInstrumentsModal from '../components/jobs/LienInstrumentsModal'
+import { readLienPayoffFacts } from '../lib/jobs/lienPayoffIo'
+import { lienPayoffPlaces, type LienPayoffFacts } from '../lib/jobs/lienPayoff'
+import { lienFilingDayByJob } from '../lib/jobs/lienFiledDays'
+import { lienFlowOf } from '../lib/jobs/lienInPlace'
+import { lienDeskPageHeightCss } from '../lib/jobs/lienDeskPageHeight'
 import { lienMailProofWindowTab, type LienMailProofLanding } from '../lib/jobs/lienMailProofDoor'
 import LienOwnerRecordsModal from '../components/jobs/LienOwnerRecordsModal'
 import GcOnNoticeModal from '../components/jobs/GcOnNoticeModal'
 import type { JobWithDetails } from '../types/jobWithDetails'
+import type { LienRetainagePile } from '../lib/jobs/lienDeskRetainage'
 import type { LienDeskPile } from '../lib/jobs/lienDesk'
 import { lienDeskRowFromState, lienDeskStageFromState, lienDeskStateForView, lienDeskStateWithRow, lienDeskStateWithStage } from '../lib/jobs/lienPhoneJobScreen'
 
@@ -65,10 +72,7 @@ const DESK_USER_ROLES = ['assistant', 'controller', 'master_technician', 'subcon
 
 const BACK_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-700)', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none', marginRight: 8 }
 
-/** The room under the page's top edge, so the desk's lists and panes scroll inside the screen and the page itself never does. */
-const PAGE_BOTTOM_GAP_PX = 8
-
-type LienWindow = { job: JobWithDetails; initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'; noticeMonths?: string[] | null; openLastWork?: boolean; /** The copy to land on, from a stop window's card. */ land?: LienMailProofLanding | null }
+type LienWindow = { job: JobWithDetails; initialTab?: 'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'; /** Where the job's retainage notice stands on the desk, for the Retainage tab (punch list #486). */ retainagePile?: LienRetainagePile | null; noticeMonths?: string[] | null; openLastWork?: boolean; /** The copy to land on, from a stop window's card. */ land?: LienMailProofLanding | null; /** The filed lien a release's door was pressed on (finding 808): the Release of record tab opens on it. */ releaseLienId?: string | null }
 
 export default function LienDeskPage() {
   const { user, role, loading: authLoading, profileName } = useAuth()
@@ -100,6 +104,36 @@ export default function LienDeskPage() {
   // The desk's own rows: the full read, as the open window read them.
   const hideZz = useZzTestJobsHidden(role)
   const { data, loading, refetch } = useLienDeskData(allowed, todayYmd, { light: false, hideZzTestJobs: hideZz })
+  // Payoffs' facts, read once for the strip and the Board (v2.9141): every lien on record, so the Board's bins past the
+  // filing and Payoffs count the same liens by the same rule (`lienInPlace.ts`).
+  const [payoffFacts, setPayoffFacts] = useState<LienPayoffFacts | null>(null)
+  // The Board's bins past the filing open Payoffs (v2.9142): a count that opens the window each time it rises.
+  const [payoffsSignal, setPayoffsSignal] = useState(0)
+  const [readingPayoffs, setReadingPayoffs] = useState(false)
+  const payoffTurn = useRef(0)
+  const readPayoffs = useCallback(async (ymd: string) => {
+    const turn = ++payoffTurn.current
+    setReadingPayoffs(true)
+    try {
+      const facts = await readLienPayoffFacts(ymd)
+      if (turn === payoffTurn.current) setPayoffFacts(facts)
+      return facts
+    } catch (e) {
+      if (turn === payoffTurn.current) setPayoffFacts(null)
+      throw e
+    } finally {
+      if (turn === payoffTurn.current) setReadingPayoffs(false)
+    }
+  }, [])
+  // Show all on the line under Lien released (v2.9159): every released lien, or the last ninety days. Kept while the page is open.
+  const [releasedAll, setReleasedAll] = useState(false)
+  const liens = useMemo(() => {
+    if (!payoffFacts || !data) return null
+    // The last day a job's affidavit could have been filed, where the desk reads one: the suit day hangs on it.
+    // A filed lien's day fills in where the desk's own rows have none (finding 902).
+    const deadlineByJob = lienFilingDayByJob(data.affidavitRows ?? [], data.filedDays ?? [])
+    return lienFlowOf(lienPayoffPlaces(payoffFacts).flatMap((p) => p.rows), { todayYmd, filingDeadline: (jobId) => deadlineByJob.get(jobId), keepAll: releasedAll })
+  }, [payoffFacts, data, todayYmd, releasedAll])
   const deskJobs = useMemo(
     () => (data ? Object.values(data.jobsById).map((j) => ({ id: j.id, gc_customer_id: j.gc_customer_id, customer_address_id: j.customer_address_id })) : null),
     [data],
@@ -309,6 +343,9 @@ export default function LienDeskPage() {
     },
     [jobs, showToast],
   )
+  // Finding 873, call 1: a Retainage tab door closes the Lien window for Edit Job. Once Edit Job closes after a save,
+  // the window opens again on the Retainage tab. It carries no pile, so the window asks the database where the job stands now.
+  const lienWindowReturn = useLienWindowReturn<string>(Boolean(jobDetail?.isOpen || jobFormModal?.isOpen), (jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'retainage' })))
 
   // A phone's Payoffs strip (punch list #428): the desk's list-top slot, where the strip scrolls away with the list. Null while no list is up.
   const [payoffsHome, setPayoffsHome] = useState<HTMLElement | null>(null)
@@ -333,12 +370,16 @@ export default function LienDeskPage() {
     </button>
   )
 
+  // The root is the window less the main area's own foot pad (v2.9155, `lienDeskPageHeight.ts`): the desk's lists and
+  // panes scroll inside the screen and the document itself never does.
   return (
-    <div ref={rootRef} data-lien-desk-page-root style={{ height: `calc(100dvh - ${top}px - var(--app-bottom-chrome, 0px) - ${PAGE_BOTTOM_GAP_PX}px)`, minHeight: 360, display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)' }}>
+    <div ref={rootRef} data-lien-desk-page-root style={{ height: lienDeskPageHeightCss(top), minHeight: 360, display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr)' }}>
       {/* Payoffs (punch list #435): what waits on a release, and the door for a payer who just paid. Always drawn, so the desk keeps the second row.
           On a phone its strip is drawn at the top of the desk's list and scrolls away with it (punch list #428), so the row here is empty. */}
       <LienPayoffs
         todayYmd={todayYmd}
+        read={readPayoffs}
+        openSignal={payoffsSignal}
         refreshKey={data}
         isMobile={isMobile}
         role={role}
@@ -347,9 +388,13 @@ export default function LienDeskPage() {
         initiallyOpen={searchParams.get('payoffs') === '1'}
         onOpenBill={(jobId) => openEditJob(jobId, 'bill')}
         onChanged={refetch}
-        onOpenRelease={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record' }))}
+        onOpenRelease={(jobId, affidavitId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record', releaseLienId: affidavitId ?? null }))}
       />
       <LienDesk
+        liens={liens}
+        readingPayoffs={readingPayoffs}
+        onToggleReleasedAll={() => setReleasedAll((v) => !v)}
+        onOpenPayoffs={() => setPayoffsSignal((n) => n + 1)}
         layout={isMobile ? 'stacked' : 'columns'}
         onListTop={isMobile ? setPayoffsHome : undefined}
         onOpenNotice={onOpenNotice}
@@ -394,8 +439,12 @@ export default function LienDeskPage() {
         onOpenOwnerRecords={(jobId) => setOwnerRecords({ jobId: jobId ?? null })}
         onOpenJob={openJob}
         onOpenLegalDesk={() => navigate(LEGAL_DESK_PATH)}
+        onOpenLegalActions={() => navigate(legalDeskHref({ view: 'actions' }))}
         legalSignoff={legalSignoff}
         onOpenLienAffidavit={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'affidavit' }))}
+        onOpenLienRetainage={(jobId, pile) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'retainage', retainagePile: pile }))}
+        // A release row's door (finding 882): Release of record, on the row's own lien, as Payoffs' own door opens it.
+        onOpenLienRelease={(jobId, lienId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record', releaseLienId: lienId }))}
         // The releases on the run (punch list #435, piece 5): printed for the notary, notarized, recorded and sent, under Out the door.
         runReleases={
           <LienRunReleases
@@ -404,7 +453,7 @@ export default function LienDeskPage() {
             isMobile={isMobile}
             issuer={issuer}
             who={user?.id && isLienOffice(role) ? { id: user.id, name: profileName ?? '' } : null}
-            onOpenRelease={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record' }))}
+            onOpenRelease={(jobId, affidavitId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record', releaseLienId: affidavitId ?? null }))}
             onChanged={refetch}
           />
         }
@@ -427,7 +476,9 @@ export default function LienDeskPage() {
         job={lienWindow?.job ?? null}
         invoice={null}
         initialTab={lienWindow?.initialTab}
+        deskRetainagePile={lienWindow?.retainagePile ?? null}
         land={lienWindow?.land ?? null}
+        releaseLienId={lienWindow?.releaseLienId ?? null}
         noticeMonths={lienWindow?.noticeMonths ?? null}
         // v2.7077: the window's header names the step the desk's row names.
         deskNotice={lienWindowDeskNotice(lienWindow ? data?.queue.entries.find((e) => e.jobId === lienWindow.job.id) : null)}
@@ -450,6 +501,13 @@ export default function LienDeskPage() {
         onOpenLienDesk={(jobId, deskKind) => {
           setLienWindow(null)
           navigate(lienWindowDeskDoorHref(jobId, deskKind), { replace: true, state: location.state })
+        }}
+        // Finding 873: the Retainage tab's doors to Edit Job, on the row that holds the missing fact. The window closes first.
+        // Once Edit Job closes after a save, the window opens again on the Retainage tab (`useLienWindowReturn`).
+        onOpenEditJob={(jobId, focus) => {
+          lienWindowReturn.arm(jobId)
+          setLienWindow(null)
+          jobFormModal?.openEditJob(jobId, { onSaved: () => { lienWindowReturn.saved(); refetch() }, ...lienFocusEditJobOptions(focus) })
         }}
         onRecorded={() => {
           // v2.7208: the row behind the window reads its notice, its filing and its service off the lien clocks: read them again.

@@ -34,6 +34,32 @@ describe('signingLinkState', () => {
     expect(signingLinkState(null, out({ signer_last_viewed_at: '2026-11-30T20:14:00Z' }))).toEqual({ kind: 'opened', at: '2026-11-30T20:14:00Z' })
   })
 
+  // Finding 707: a paper whose blank has no value cannot be signed, whoever opened it.
+  it('a paper that is out and cannot be signed reads not ready, over waiting and over opened', () => {
+    const why = 'The code name has no value. Set Code name under Secrecy on this site.'
+    expect(signingLinkState(null, out(), why)).toEqual({ kind: 'notReady', why, openedAt: null })
+    expect(signingLinkState(null, out({ signer_last_viewed_at: '2026-11-30T20:14:00Z' }), why)).toEqual({ kind: 'notReady', why, openedAt: '2026-11-30T20:14:00Z' })
+    // An old stamp is not this link being opened, held or not.
+    expect(signingLinkState('2026-11-20T15:00:00Z', out({ signer_last_viewed_at: '2026-11-20T15:00:00Z' }), why)).toEqual({ kind: 'notReady', why, openedAt: null })
+    // No reason, or an empty one, is no hold.
+    expect(signingLinkState(null, out(), null)).toEqual({ kind: 'waiting' })
+    expect(signingLinkState(null, out(), '  ')).toEqual({ kind: 'waiting' })
+  })
+
+  it('a hold never stands over a paper that is signed or no longer out', () => {
+    expect(signingLinkState(null, out({ status: 'signed', signer_printed_name: 'Lena Park' }), 'The code name has no value.').kind).toBe('signed')
+    expect(signingLinkState(null, out({ status: 'unsent' }), 'The code name has no value.').kind).toBe('gone')
+    expect(signingLinkState(null, null, 'The code name has no value.').kind).toBe('gone')
+    expect(signingLinkSettled({ kind: 'notReady', why: 'x', openedAt: null })).toBe(false)
+  })
+
+  it('not ready says nobody can sign yet, or who opened the link and cannot, then why', () => {
+    const why = 'The code name has no value. Set Code name under Secrecy on this site.'
+    expect(signingLinkWords({ kind: 'notReady', why, openedAt: null }, 'Lena Park')).toEqual({ chip: 'Not ready to sign', tone: 'held', line: `Nobody can sign it yet. ${why}` })
+    expect(signingLinkWords({ kind: 'notReady', why, openedAt: '2026-11-30T20:14:00Z' }, 'Lena Park').line).toBe(`Lena Park opened the link and cannot sign yet. ${why}`)
+    expect(signingLinkWords({ kind: 'notReady', why, openedAt: '2026-11-30T20:14:00Z' }, ' ').line).toBe(`They opened the link and cannot sign yet. ${why}`)
+  })
+
   it('with no stamp from before, nothing reads as opened', () => {
     expect(signingLinkState(undefined, out({ signer_last_viewed_at: '2026-11-30T20:14:00Z' }))).toEqual({ kind: 'waiting' })
   })
@@ -95,7 +121,7 @@ describe('the window’s own words', () => {
     // Nov 30, 2:14 PM company time.
     const now = Date.parse('2026-11-30T20:14:00Z')
     expect(signingLinkLastDayLabel(now)).toBe('Dec 14')
-    expect(plainSentence(signingLinkFootWords(now, 'Show the signing link', 'Show the code again'))).toBe('The link works until Dec 14. Close this window and press Show the code again on the paper’s line to see it again. Show the signing link makes a new link and ends this one.')
+    expect(plainSentence(signingLinkFootWords(now, 'Show the signing link', 'Show the code again'))).toBe('The link works until Dec 14. Close this window and press Show the code again on the paper’s line in Agreements to see it again. Show the signing link makes a new link and ends this one.')
     expect(plainSentence(signingLinkFootWords(now, 'Show the signing link'))).toBe('The link works until Dec 14. Close this window and the code is gone. Press Show the signing link for a new one.')
   })
 

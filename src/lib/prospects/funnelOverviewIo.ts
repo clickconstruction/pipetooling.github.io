@@ -8,6 +8,8 @@ import { supabase } from '../supabase'
 import { fetchAllRows } from '../supabasePaging'
 import { databaseErrorFromResult, type SupabaseClientResult } from '../../utils/errorHandling'
 import { DEFAULT_VALUE_FLOOR, RESEARCH_CITIES } from '../research/permitResearch'
+import { TODAYS_SHEET, bandCounts, permitBand, type BandCounts, type FitSheet } from '../research/permitBand'
+import { loadSkimDecks } from '../research/permitSheetIo'
 import { weekRange } from './prospectWeekReport'
 import {
   foldDeckCounts,
@@ -73,6 +75,25 @@ export async function loadPermitCounts(): Promise<PermitCounts> {
     }
   }
   return sumPermitCounts(cities)
+}
+
+/**
+ * Jobs, step one, by band (punch list #464, step 1): the permits that wait on the skim, read a city at a time and
+ * each read against what we want as the skim's own deck reads it, so the three counts are the ones the skim's
+ * three presses say. Only the rows that wait travel. Null when no city could be read, or when one could not:
+ * a sum that leaves a city out would not add up to the count that waits.
+ */
+export async function loadPermitBandCounts(todayYmd: string, sheet: FitSheet = TODAYS_SHEET): Promise<BandCounts | null> {
+  const decks = await loadSkimDecks(todayYmd)
+  if (!decks) return null
+  const total: BandCounts = { want: 0, acceptable: 0, not_fit: 0 }
+  for (const { cards, ctx } of decks) {
+    const counts = bandCounts(cards.map((card) => permitBand(card, ctx, sheet)))
+    total.want += counts.want
+    total.acceptable += counts.acceptable
+    total.not_fit += counts.not_fit
+  }
+  return total
 }
 
 /** Jobs' deck and the whole Subs funnel: every lane's rows and calls, folded once. The bench's count is fail-soft. */

@@ -387,7 +387,7 @@ export default function BankingMercuryDragSortFocusModal({
                 fontSize: '0.9375rem',
               }}
             >
-              No unlabeled transactions in the current Drag Sort filters. Adjust search or toggles on the Banking page,
+              No unlabeled transactions in the current By category filters. Adjust search or toggles on the Banking page,
               then try again.
             </div>
           ) : (
@@ -446,7 +446,7 @@ export default function BankingMercuryDragSortFocusModal({
                   <EmptyState
                     compact
                     {...(needle === ''
-                      ? { main: 'No Accounting labels yet. Add Accounting Label on Drag Sort makes the first.' }
+                      ? { main: 'No Accounting labels yet. Add Accounting Label on By category makes the first.' }
                       : emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'labels', query: labelSearch }), { onPress: () => setLabelSearch('') }))}
                   />
                 ) : (

@@ -2,7 +2,7 @@
 name: "Fields a signer fills in: a paper's builder places them, and an outside signer's details land on the paper and are offered to our records"
 number: 452
 group: close
-status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as six PRs · on main the same morning: v2.8868 as #10261 at 07:37 UTC, and v2.8885, v2.8887, v2.8890, v2.8892 and v2.8895 together inside #10282 at 10:38 UTC · its one migration, 20261129061600, pushed by the database lane at 10:40 UTC and read back · not yet walked on the live site
+status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as six PRs · on main the same morning: v2.8868 as #10261 at 07:37 UTC, and v2.8885, v2.8887, v2.8890, v2.8892 and v2.8895 together inside #10282 at 10:38 UTC · its one migration, 20261129061600, pushed by the database lane at 10:40 UTC and read back · the other doors built 2026-12-07 as v2.9439 (a roster person's own form) and v2.9443 (a site's ask), and the match for someone on no list the same day as v2.9441 · the four steps at the head of *How to verify* walked on the live site 2026-12-06 in run 24, all a pass · v2.9439 and v2.9441 seen on the live site 2026-12-07 by the walker of run 26, both a pass, and the four faults those looks met mended and passed the same day (v2.9455, v2.9456, v2.9457, v2.9458) · v2.9443's look not made, since the only ZZ Test development's ask window lists real supply houses
 summary: >
   The owner likes how a document tool he uses lets the builder of a contract place its signature
   fields, and wants ours to work that way and go further: the builder also places fields the
@@ -13,8 +13,8 @@ summary: >
   is one field layer for both: the same kinds, the same settings and the same walk for the signer,
   set in the sentences of a worded paper and drawn at a spot on a PDF. What the signer writes lands
   on the signed copy and is offered to our records, never saved over them.
-next: One sitting on ZZ Test rows: the four steps at the head of *How to verify*. Then what is left under *Where it stands*.
-size: L, built; left: the other doors that send a paper (S) and a match by email or phone for someone on no list (S)
+next: The look of v2.9443, a site's ask. It waits on the person's answer to where it may be tried, since the only ZZ Test development's ask window lists real supply houses. Two picks of the mends wait on the person's word as well. All three are under *Run 26's looks*. Then what is left under *Where it stands*. The four steps at the head of *How to verify* passed on 2026-12-06, and the looks of v2.9439 and v2.9441 on 2026-12-07.
+size: L, built; left: the live walk
 blocker: None. An attorney's read of the paper's words comes before a real paper is sent, as for any paper.
 opinion: build — most of the engine exists in the Form Studio and the signing page, and the part the owner asked for, an outside signer's own details, is small on top of it
 ---
@@ -53,8 +53,8 @@ With all six on main the ask is whole: write an NDA in the Contract library, mak
 **Left to do.**
 
 1. **The live walk.** The four steps at the head of *How to verify*, on ZZ Test rows and a sink address.
-2. **The other doors that send a paper.** A person's row on People → Contracts and a site's **Ask every outside company on this site…** send a form with nothing filled in ahead for an outside party. The site's window is card #439's.
-3. **Someone on no list.** The card on the signed record sends them to **Add to a list**. A match by email, then by phone, was designed and is not built.
+2. ~~**The other doors that send a paper.**~~ **Built 2026-12-07.** A roster person's first send of a form shows **What they will be asked**, on People → Contracts and in **Send a paper** (v2.9439): the roster's own lines say so, and the rest can be filled in ahead. A site's **Ask every outside company on this site…** sends a form with what the company's record says filled in (v2.9443). Its window shows no list: nothing is typed there, and the fill is what the record knows.
+3. ~~**Someone on no list.**~~ **Built 2026-12-07 as v2.9441.** The card on the signed record looks for them on file by the email they wrote, then by the phone, names up to three matches, and ties the paper to one on a press. **Add to a list** stays beside it. Left unbuilt and said in the fragment: a company that only looks alike by name is not offered, and the details go to the record by the card's own **Add** press after the tie, not with it.
 4. **Not checked on prod, each to read in the first sitting:** that the controller's role may upload to the form templates bucket, and which of the office's roles each record's own policy lets write an address, a phone, an email and a title.
 5. **Not in this card:** our own signature (card #412), a second outside signer, a field inside a sentence, and a tax number, which stays on the W-9.
 
@@ -357,10 +357,49 @@ The recipes below were written before the build, for the design as drawn.
    list and change one value in place. Sign at a desk by pressing a blank out of order. Read the
    signed copy: the sentence reads whole with the answer in it.
 3. **The offer (after PR 10).** On that signed record, read **Their details and our records**: one
-   *new*, one *differs*, one *same*. Press **Add 1 new detail** and read the supply house's record.
+   *new*, one *differs*, one *same*. Press **Add 1 detail** and read the supply house's record.
    Press **Keep ours** on the one that differs and read that nothing changed.
 4. **Not on a list.** Send the same paper to a typed address the app does not know. Sign. The card
    offers **Add to a list**, and the new record has the address they typed.
 5. **A field with no place.** Delete the sentence that holds a field and press Save. The builder
    says the field has no place, and saves nothing.
 6. **Dark, and a phone.** The builder and the record in dark at 375 px. The signer's page stays light.
+
+## Run 24's walk (2026-12-06)
+
+The browser walker walked the four steps at the head of *How to verify* on the live build (client v2.9415), 21:17 to 21:40 UTC, on ZZ Test rows. All four pass.
+
+1. A form made from a paper's words, six fields each on its rule, published.
+2. **Send a paper**: *What they will be asked · 6*, the legal name changed in place, the send to an example.com address. The mail service refused the address and the window said the paper is made and its link works.
+3. The link at 375 wide: the words read as text with no sideways scroll, *We filled this in* on the legal name, the address as six lines, an email with no @ held **Sign and submit** with its reason, **Check your answers** read right, signed.
+4. The signed record as the dev and as the sample Assistant: *Their details and our records*, **Add 1 detail** pressed and read on Materials, then cleared again. As the sample Estimator: the answers, no card, no press.
+
+Finding 982 came out of the walk: deleting a form made its signed paper's record read *No document content was stored*, with the signed PDF and the answers still on the paper's row. Mended in v2.9417 (#10945): the record keeps its **Open signed PDF** press and says the answers are in the PDF, and the Delete form window counts the signed papers made from the form before the delete. 
+The mend passes on the live build, 22:41 to 22:45 UTC. The record of the paper whose form was deleted reads **Open signed PDF** and the new words, and the PDF that opens holds all five answers. The Delete form window read *1 signed paper was made from it* on one ZZ Test form and *2 signed papers were made from it* on another.
+The walker did not read whether this card's older numbered looks were all made in earlier runs, so this is not called the card's last look.
+
+## Run 24's questions, answered
+
+The owner answered on 2026-12-07: build the picks.
+
+1. **A deleted form's answers.** Left as it is: the record lists none and the PDF holds them.
+2. **A form with signed papers may be deleted.** Left as it is: the window counts the signed papers first.
+3. **The press reads *Add 1 detail*.** The live words stand, and the step in *How to verify* now says them.
+4. **No line names what was added.** Left as it is.
+5. **A bad email counts as filled until the press.** Left as it is: **Sign and submit** holds it with its reason.
+6. **The Delete form window named a library document thought deleted.** Read on 2026-12-07 and it is not a fault. The library entry of that name was made again at 21:57 UTC on 2026-12-06, when the uploaded document was sent, so the window named a document that was there.
+
+## Run 26's looks (2026-12-07)
+
+Made by the browser walker of run 26 on the live site, on ZZ Test rows. The mail service refuses an `example.com` address now, so each send made its paper and its link and no email.
+
+- **v2.9439, a roster person's own form: a pass.** The send window drew **What they will be asked**, **Fill it in** took a typed legal name, and the link opened with what was filled.
+- **v2.9441, the match for someone on no list: a pass.** The signed record's card named the ZZ Test rep, and nothing was tied until the press.
+- **v2.9443, a site's ask: not made.** On the only ZZ Test development the ask window lists real supply houses, two of them ticked with a rep's own address, and no ZZ Test company. One press there would email real reps a secrecy paper. Nothing was ticked and nothing was sent.
+- **Four faults the looks met, each mended and passed the same day.** A desk never said *We filled this in* on a plain line (finding 996, v2.9458). The phone line said the roster fills it when the roster holds no phone (finding 997, v2.9457). The Form Studio's Republish window opened on the wrong audience (finding 998, v2.9455). The line on Agreements kept *Not on a list* after the tie (finding 999, v2.9456).
+
+**Asked of the person, not answered yet.**
+
+1. Where may a site's ask be tried? The walker's pick: it makes a second ZZ Test development whose only company is the ZZ Test supply house, and three ZZ Test rows stay.
+2. A form signed at a desk now says *We filled this in* under each such line in **Check your answers** (v2.9458). Should the page itself mark the line too? The mend's pick: what is built stands.
+3. A roster line the roster cannot fill now reads *Nothing on the roster. They type it.* (v2.9457). May the office fill it before the send? The mend's pick: what is built stands.

@@ -4,6 +4,8 @@ import { useAuth } from './hooks/useAuth'
 import { useAppHealth } from './hooks/useAppHealth'
 import { AUTH_GATE_SLOW_AFTER_MS, AUTH_GATE_SLOW_WORDS, gateHoldsFor } from './lib/appHealth'
 import { supabase } from './lib/supabase'
+import { landSignInLink, signInLinkTokens } from './lib/signInLinkLanding'
+import { holdUnsavedWork } from './lib/unsavedWork'
 import Layout from './components/Layout'
 import { IndexLanding } from './components/IndexLanding'
 import { indexLandingPath } from './lib/devBridgeLanding'
@@ -17,6 +19,7 @@ import ResetPasswordConfirm from './pages/ResetPasswordConfirm'
 import AcceptInvite from './pages/AcceptInvite'
 const Customers = lazy(() => import('./pages/Customers'))
 const CustomerDetail = lazy(() => import('./pages/CustomerDetail'))
+const GcMarginReport = lazy(() => import('./pages/GcMarginReport'))
 const InKind = lazy(() => import('./pages/InKind'))
 const DevelopmentPage = lazy(() => import('./pages/DevelopmentPage'))
 const Projects = lazy(() => import('./pages/Projects'))
@@ -32,6 +35,7 @@ const DispatchMode = lazy(() => import('./pages/DispatchMode'))
 const JobModeTabs = lazy(() => import('./pages/JobModeTabs'))
 const Templates = lazy(() => import('./pages/Templates'))
 const People = lazy(() => import('./pages/People'))
+const EstimatorJobs = lazy(() => import('./pages/EstimatorJobs'))
 const Jobs = lazy(() => import('./pages/Jobs'))
 const JobsAccountsReceivable = lazy(() => import('./pages/JobsAccountsReceivable'))
 const LegalDeskPage = lazy(() => import('./pages/LegalDeskPage'))
@@ -42,6 +46,8 @@ const Banking = lazy(() => import('./pages/Banking'))
 const Materials = lazy(() => import('./pages/Materials'))
 const Quickfill = lazy(() => import('./pages/Quickfill'))
 const Bridge = lazy(() => import('./pages/Bridge'))
+const Scoreboard = lazy(() => import('./pages/Scoreboard'))
+const Console = lazy(() => import('./pages/Console'))
 const GcProjects = lazy(() => import('./pages/GcProjects'))
 const Messages = lazy(() => import('./pages/Messages'))
 const Training = lazy(() => import('./pages/Training'))
@@ -77,6 +83,7 @@ const PayLink = lazyWindow(() => import('./pages/PayLink'))
 const CustomerRating = lazyWindow(() => import('./pages/CustomerRating'))
 const JobContractSign = lazyWindow(() => import('./pages/JobContractSign'))
 const ContractAccept = lazyWindow(() => import('./pages/ContractAccept'))
+const SigningCodePage = lazyWindow(() => import('./pages/SigningCodePage'))
 const SubPortal = lazyWindow(() => import('./pages/SubPortal'))
 const BidRoom = lazyWindow(() => import('./pages/BidRoom'))
 const SubmittalRoom = lazyWindow(() => import('./pages/SubmittalRoom'))
@@ -92,6 +99,7 @@ const PaintedWay = lazyWindow(() => import('./pages/PaintedWay'))
 const BuilderLink = lazyWindow(() => import('./pages/BuilderLink'))
 const ReceiptLink = lazyWindow(() => import('./pages/ReceiptLink'))
 const FileLinkPage = lazyWindow(() => import('./pages/FileLinkPage'))
+const PhotoSharePage = lazyWindow(() => import('./pages/PhotoSharePage'))
 // Two signed-in pages inside the Layout, lazy as every other page there is (v2.8327). They were plain imports with no
 // reason on record, and held 148 kB of the entry's source.
 const PartnerStatement = lazy(() => import('./pages/PartnerStatement'))
@@ -124,6 +132,7 @@ import { BidPreviewModalProvider } from './contexts/BidPreviewModalContext'
 import { RouteChunkBoundary } from './components/RouteChunkBoundary'
 import { RoutePageBoundary } from './components/RoutePageBoundary'
 import { PublicPage } from './components/PublicPage'
+import { UnknownPath } from './components/UnknownPath'
 import { lazyWindow } from './lib/lazyWindow'
 import { DailyGoalsGateProvider } from './contexts/DailyGoalsGateContext'
 import { JobsListCacheProvider } from './contexts/JobsListCacheContext'
@@ -200,33 +209,27 @@ function AuthHandler() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    // Check if we have authentication tokens in the hash
-    if (location.hash) {
-      const hashParams = new URLSearchParams(location.hash.substring(1))
-      const accessToken = hashParams.get('access_token')
-      const refreshToken = hashParams.get('refresh_token')
-      const type = hashParams.get('type')
-
-      // Handle magiclink authentication (from login-as-user)
-      if (accessToken && refreshToken && type === 'magiclink') {
-        // Clear hash FIRST so back button cannot return to token URL
-        window.history.replaceState(null, '', window.location.pathname + window.location.search)
-        supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        }).then(({ error }) => {
-          if (error) {
-            console.error('Failed to set session from magic link:', error)
-            navigate('/sign-in', { replace: true })
-          } else {
-            // A reload, so the app starts over with the new session. Nothing is wiped first (v2.8990, punch
-            // list #455): the wipe cost the device every file of the app again, about 1,000 of them, on each
-            // sign-in by link. `UpdatePrompt` finds a newer build, as on any load.
-            window.location.reload()
-          }
-        })
+    // A sign-in link's two tokens in the hash: an emailed sign-in link, and View as (login-as-user).
+    const tokens = signInLinkTokens(location.hash)
+    if (!tokens) return
+    // The hold keeps the self-update from reloading the page while the tokens are in neither the
+    // address nor the device (`signInLinkLanding.ts`): that reload spent the link without a sign-in.
+    void landSignInLink({
+      hold: holdUnsavedWork,
+      // Clear hash FIRST so back button cannot return to token URL
+      clearAddress: () => window.history.replaceState(null, '', window.location.pathname + window.location.search),
+      store: () => supabase.auth.setSession({ access_token: tokens.accessToken, refresh_token: tokens.refreshToken }),
+    }).then(({ error }) => {
+      if (error) {
+        console.error('Failed to set session from magic link:', error)
+        navigate('/sign-in', { replace: true })
+      } else {
+        // A reload, so the app starts over with the new session. Nothing is wiped first (v2.8990, punch
+        // list #455): the wipe cost the device every file of the app again, about 1,000 of them, on each
+        // sign-in by link. `UpdatePrompt` finds a newer build, as on any load.
+        window.location.reload()
       }
-    }
+    })
   }, [location.hash, navigate])
 
   return null
@@ -288,6 +291,13 @@ function AppContent() {
         {/* Finding 612: a quote link with its key cut off (`/q` or `/q/`) was no page of the app, so it fell to the app's start. It draws the quote page, which says the link is incomplete. */}
         <Route path="/q" element={<PublicPage tone="plain"><SupplyHouseQuotePage /></PublicPage>} />
         <Route path="/contract/accept" element={<PublicPage tone="landing"><ContractAccept /></PublicPage>} />
+        {/* A signing code (punch list #458): whoever scans a Leader's code lands here, says who they are, and goes on to /contract/accept. */}
+        <Route path="/contract/code" element={<PublicPage tone="landing" compact><SigningCodePage /></PublicPage>} />
+        {/* Punch list #471, step 2: the short address a code is drawn with, prts.co/g/s/<token>. Every copy of the app kept
+            since 2026-09-29 hands /g/… to the network, so a phone holding an older copy opens this page on the first scan
+            (finding 762). The address stays in the bar. Cut off, it draws the same page, which says so. */}
+        <Route path="/g/s/:token" element={<PublicPage tone="landing" compact><SigningCodePage /></PublicPage>} />
+        <Route path="/g/s" element={<PublicPage tone="landing" compact><SigningCodePage /></PublicPage>} />
         <Route path="/contract/sign" element={<PublicPage tone="landing"><JobContractSign /></PublicPage>} />
         <Route path="/estimate/terms" element={<PublicPage tone="plain"><EstimatePublicTerms /></PublicPage>} />
         <Route path="/hazmat-notice" element={<PublicPage tone="plain"><HazmatNoticePublic /></PublicPage>} />
@@ -372,6 +382,14 @@ function AppContent() {
             </PublicPage>
           }
         />
+        <Route
+          path="/ph/:link"
+          element={
+            <PublicPage>
+              <PhotoSharePage />
+            </PublicPage>
+          }
+        />
         <Route path="/legal/confirm" element={<PublicPage><LegalConfirm /></PublicPage>} />
         {/* The staff preview is lazy and sits outside the Layout's Suspense, so it carries its own: Back onto it after a
             reload suspended in a popstate, which React treats as a press, and blanked the page. */}
@@ -387,6 +405,19 @@ function AppContent() {
         />
         {/* A kept file's lasting link (Messages cut 6): it signs in on its own, so it returns to the file after. */}
         <Route path="/files/:source/:id" element={<FileOpen />} />
+        {/* A GC's margin report (punch list #485): a paper of its own, outside the app's frame, so it prints alone. The page gates itself to the owner and a dev. */}
+        <Route
+          path="/customers/:id/margin-report"
+          element={
+            <ProtectedRoute>
+              <RoutePageBoundary>
+                <Suspense fallback={null}>
+                  <GcMarginReport />
+                </Suspense>
+              </RoutePageBoundary>
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/contract/book-preview"
           element={
@@ -472,6 +503,7 @@ function AppContent() {
           <Route path="projects/new" element={<ProjectNewGate />} />
           <Route path="projects/:id/edit" element={<ProjectEditGate />} />
           <Route path="workflows/:projectId" element={<Workflow />} />
+          <Route path="estimator-jobs" element={<EstimatorJobs />} />
           <Route path="jobs" element={<Jobs />} />
           <Route path="accounts-receivable" element={<JobsAccountsReceivable />} />
           {/* A route that keeps a boundary of its own around a lazy page uses RoutePageBoundary: a crash is caught there, and a
@@ -486,6 +518,10 @@ function AppContent() {
           <Route path="banking" element={<Banking />} />
           <Route path="quickfill" element={<RoutePageBoundary><Quickfill /></RoutePageBoundary>} />
           <Route path="bridge" element={<RoutePageBoundary><Bridge /></RoutePageBoundary>} />
+          {/* The Scoreboard (punch list #466): our permits beside every other plumber's. The owner and a dev, as the Bridge. */}
+          <Route path="scoreboard" element={<RoutePageBoundary><Scoreboard /></RoutePageBoundary>} />
+          {/* The Console (punch list #463, step 3): the chain from Prospects to Paid, a side for robots and a side for people. The owner and a dev, as the Bridge. */}
+          <Route path="console" element={<RoutePageBoundary><Console /></RoutePageBoundary>} />
           <Route path="gc" element={<RoutePageBoundary><GcProjects /></RoutePageBoundary>} />
           <Route path="messages" element={<RoutePageBoundary><Messages /></RoutePageBoundary>} />
           {/* A training course, read at the person's own pace (punch list #111): the lessons ride in this lazy chunk. */}
@@ -517,7 +553,9 @@ function AppContent() {
           <Route path="help" element={<Help />} />
           <Route path="help/:slug" element={<NavigateToHelpGuide />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* An address this copy of the app does not know (finding 762): it asks for a newer build and loads the same
+            address again once, before it falls to the app's start. An older kept copy sent a new page's link to sign-in. */}
+        <Route path="*" element={<UnknownPath />} />
       </Routes>
       </RouteChunkBoundary>
     </>

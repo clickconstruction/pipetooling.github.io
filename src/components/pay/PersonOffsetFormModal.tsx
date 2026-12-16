@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
-import type { PersonOffsetKind, PersonOffsetInitialDraft } from '../../lib/pay/personOffsetDraft'
+import { offsetKindForEdit, type PersonOffsetKind, type PersonOffsetInitialDraft } from '../../lib/pay/personOffsetDraft'
 
 /** The form's kinds and its opening draft. The types live in `src/lib/pay/personOffsetDraft.ts`, so the kernels that prefill the form can name them without reading this file (punch list #434). */
 export type { PersonOffsetKind, PersonOffsetInitialDraft }
@@ -55,13 +55,7 @@ export function PersonOffsetFormModal({
     if (!open) return
     if (editingOffset) {
       setPersonName(editingOffset.person_name)
-      setOffsetType(
-        editingOffset.type === 'damage'
-          ? 'damage'
-          : editingOffset.type === 'employee_credit'
-            ? 'employee_credit'
-            : 'backcharge',
-      )
+      setOffsetType(offsetKindForEdit(editingOffset.type))
       setAmount(editingOffset.amount?.toString() ?? '')
       setDescription(editingOffset.description ?? '')
       setOccurredDate(editingOffset.occurred_date)
@@ -204,8 +198,8 @@ export function PersonOffsetFormModal({
           >
             <option value="backcharge">Backcharge</option>
             <option value="damage">Damage</option>
-            <option value="employee_credit">Employee credit (overpayment / advance)</option>
-            <option value="advance">Advance (pay sent ahead of a report)</option>
+            <option value="employee_credit">Employee credit (money we owe them)</option>
+            <option value="advance">Advance (pay sent ahead, or past a report)</option>
           </select>
         </div>
         <div style={{ marginBottom: '1rem' }}>

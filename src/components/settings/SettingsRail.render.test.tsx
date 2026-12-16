@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Render smoke for the Settings rail (v2.4041): the doors row the page passes in sits between
- * the search box and the Recent chips, on the wide rail and on the phone's select, and the
+ * the search box and the Recent chips, on the wide rail and over the phone's section press, and the
  * zone tabs still render under it.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -42,11 +42,12 @@ describe('SettingsRail', () => {
     expect(screen.getByRole('link', { name: 'Punch list' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Your account' })).toBeTruthy()
   })
-  it('narrow: the same doors sit above the section select', () => {
+  it('narrow: the same doors sit above the section press, and no browser list is drawn', () => {
     matchMedia.mockReturnValue(false)
     const { container } = render(<SettingsRail {...railProps()} />)
-    const order = Array.from(container.querySelectorAll('[aria-label="Doors"], [aria-label="Settings section"]')).map((el) => el.getAttribute('aria-label'))
-    expect(order).toEqual(['Doors', 'Settings section'])
+    const order = Array.from(container.querySelectorAll('[aria-label="Doors"], [data-testid="settings-section-pick"]')).map((el) => el.getAttribute('aria-label') ?? el.getAttribute('data-testid'))
+    expect(order).toEqual(['Doors', 'settings-section-pick'])
+    expect(container.querySelector('select')).toBeNull()
     expect(screen.getByRole('link', { name: 'Punch list' })).toBeTruthy()
   })
 })

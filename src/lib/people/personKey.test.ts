@@ -6,8 +6,7 @@ import {
   personDeskParam,
   resolvePersonKey,
   type PersonKeyPersonRow,
-  type PersonKeyUserRow,
-} from './personKey'
+  type PersonKeyUserRow, payConfigNamesForViewer } from './personKey'
 
 const U = 'c0ffee00-0000-4000-8000-000000000001'
 const P = 'c0ffee00-0000-4000-8000-000000000002'
@@ -110,5 +109,27 @@ describe('describeLastSeen', () => {
     expect(describeLastSeen('2026-09-03T08:00:00Z', now)).toBe('signed in today')
     expect(describeLastSeen('2026-08-30T08:00:00Z', now)).toBe('signed in 4d ago')
     expect(describeLastSeen('2026-07-01T08:00:00Z', now)).toBe('signed in 2mo ago')
+  })
+})
+
+describe('the pay names a viewer may judge the pay gap by (finding 1029)', () => {
+  it('a viewer with pay access judges by the rows read, an empty list included', () => {
+    expect(payConfigNamesForViewer({ viewerCanAccessPay: true, rows: [{ person_name: 'Sam Sample' }], failed: false })).toEqual(['Sam Sample'])
+    expect(payConfigNamesForViewer({ viewerCanAccessPay: true, rows: [], failed: false })).toEqual([])
+  })
+
+  it('a viewer with no pay access judges nothing: the empty list they are handed is not a fact', () => {
+    expect(payConfigNamesForViewer({ viewerCanAccessPay: false, rows: [], failed: false })).toBeNull()
+    expect(payConfigNamesForViewer({ viewerCanAccessPay: false, rows: [{ person_name: 'Sam Sample' }], failed: false })).toBeNull()
+  })
+
+  it('a read that fails judges nothing, as before', () => {
+    expect(payConfigNamesForViewer({ viewerCanAccessPay: true, rows: null, failed: true })).toBeNull()
+  })
+
+  it('so the header draws no pay gap for that viewer, and still draws it for one who reads pay', () => {
+    const who = { user: { id: 'u1', name: 'Sam Sample', email: 'sam@example.com', role: 'estimator', archived_at: null } as never, person: { id: 'p1', name: 'Sam Sample', email: 'sam@example.com', kind: 'employee', archived_at: null, account_user_id: 'u1' } as never }
+    expect(resolvePersonKey({ ...who, payConfigNames: payConfigNamesForViewer({ viewerCanAccessPay: false, rows: [], failed: false }) }).gaps).not.toContain('no_pay_config')
+    expect(resolvePersonKey({ ...who, payConfigNames: payConfigNamesForViewer({ viewerCanAccessPay: true, rows: [], failed: false }) }).gaps).toContain('no_pay_config')
   })
 })

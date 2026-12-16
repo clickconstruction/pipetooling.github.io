@@ -47,6 +47,7 @@ const doc = (over: Partial<ContractBookTemplateDocument>): ContractBookTemplateD
 
 const open = (docs: ContractBookTemplateDocument[] = []) => renderWithProviders(<ContractBookModal open embedded onClose={() => {}} templates={PACKET} templateDocuments={docs} onSaved={() => {}} />)
 const tick = (which: 'add' | 'edit') => document.querySelector(`[data-secrecy-tick="${which}"] input[type="checkbox"]`) as HTMLInputElement | null
+const who = (which: 'add' | 'edit') => document.querySelector(`[data-secrecy-who="${which}"] select`) as HTMLSelectElement | null
 const field = (label: string) => screen.getByText(label).parentElement!.querySelector('input, select') as HTMLInputElement
 
 beforeEach(() => {
@@ -224,5 +225,78 @@ describe('the Secrecy agreement tick in the Contract library', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(calls.rpcs).toHaveLength(1))
     expect(calls.rpcs[0]!.args.p_tags).toEqual(['secrecy', 'rules'])
+  })
+
+  describe('who signs it, the choice beside the tick (punch list #457, call 11)', () => {
+    it('Add Contract offers the choice only once the tick is on, with nothing chosen, and a save writes its tag after the tick’s', async () => {
+      open()
+      fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+      expect(who('add')).toBeNull()
+      fireEvent.change(field('Document name'), { target: { value: 'ZZ Test site secrecy paper B' } })
+      fireEvent.change(field('Tags (comma-separated)'), { target: { value: 'NDA' } })
+      fireEvent.click(tick('add')!)
+      await settle()
+      const pick = who('add')!
+      expect(pick.value).toBe('')
+      expect(Array.from(pick.options).map((o) => o.textContent)).toEqual(['Not said yet', 'Everyone on the team, once', 'Our own people at a site', 'An outside company at a site'])
+      expect(screen.getByLabelText('Who signs it')).toBe(pick)
+      fireEvent.change(pick, { target: { value: 'everyone' } })
+      await settle()
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(calls.inserts).toHaveLength(1))
+      expect(calls.inserts[0]!.tags).toEqual(['secrecy', 'secrecy-everyone', 'NDA'])
+    })
+
+    it('a choice made and then the tick taken off saves neither tag', async () => {
+      open()
+      fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+      fireEvent.change(field('Document name'), { target: { value: 'ZZ Test site secrecy paper C' } })
+      fireEvent.click(tick('add')!)
+      await settle()
+      fireEvent.change(who('add')!, { target: { value: 'outside' } })
+      fireEvent.click(tick('add')!)
+      await settle()
+      expect(who('add')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(calls.inserts).toHaveLength(1))
+      expect(calls.inserts[0]!.tags).toEqual([])
+    })
+
+    it('a ticked paper’s row says who signs it, and draws neither tag as a bare word', () => {
+      open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy', 'secrecy-outside-company', 'NDA'] }), doc({ id: 'd2', document_name: 'ZZ Test site secrecy paper B', sequence_order: 2, tags: ['secrecy'] })])
+      const chips = document.querySelectorAll('[data-secrecy-who-chip]')
+      expect(chips).toHaveLength(1)
+      expect(chips[0]!.getAttribute('data-secrecy-who-chip')).toBe('outside')
+      expect(chips[0]!.textContent).toBe('An outside company signs it at a site')
+      expect(document.querySelectorAll('[data-secrecy-chip]')).toHaveLength(2)
+      expect(screen.queryByText('secrecy-outside-company')).toBeNull()
+      expect(screen.queryByText('secrecy')).toBeNull()
+      expect(screen.getByText('NDA')).toBeTruthy()
+    })
+
+    it('Edit opens on the paper’s own choice with the Tags box clear of it, and a new choice saves over the old one', async () => {
+      open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy', 'secrecy-everyone', 'NDA'] })])
+      fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
+      await settle()
+      expect(who('edit')!.value).toBe('everyone')
+      expect(field('Tags (comma-separated)').value).toBe('NDA')
+      fireEvent.change(who('edit')!, { target: { value: 'own' } })
+      await settle()
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(calls.rpcs).toHaveLength(1))
+      expect(calls.rpcs[0]!.args.p_tags).toEqual(['secrecy', 'secrecy-own-people', 'NDA'])
+    })
+
+    it('Edit on a ticked paper nobody chose for reads Not said yet, and a save that leaves it so writes the tags as they were', async () => {
+      open([doc({ id: 'd1', document_name: 'ZZ Test site secrecy paper A', tags: ['secrecy', 'NDA'] })])
+      fireEvent.click(screen.getByRole('button', { name: /^Edit / }))
+      await settle()
+      expect(who('edit')!.value).toBe('')
+      fireEvent.change(field('Document name'), { target: { value: 'ZZ Test site secrecy paper A2' } })
+      await settle()
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(calls.rpcs).toHaveLength(1))
+      expect(calls.rpcs[0]!.args.p_tags).toEqual(['secrecy', 'NDA'])
+    })
   })
 })

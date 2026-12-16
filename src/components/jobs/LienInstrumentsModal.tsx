@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type UIEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { buildPayPageAssets } from '../../lib/jobs/lienNoticePayPageAssets'
 import type { PayPageAssets } from '../../lib/jobs/lienNoticePayPage'
 import { ActionPhaseButton } from '../ActionPhaseButton'
@@ -44,6 +45,7 @@ import { lienRulesJobFrom } from '../../lib/jobs/lienRulesDates'
 import { PhysicalInvoicePreview } from './PhysicalInvoicePreview'
 import { JOB_CONTRACT_BUCKET } from '../../lib/jobs/jobContractFileWrite'
 import { noticeInvoiceDocs, unpaidBilledInvoices } from '../../lib/jobs/noticeInvoiceEnclosure'
+import { demandBillChipName } from '../../lib/jobs/demandBillChip'
 import { liveDemandLetters, type JobDemandLetterRow } from '../../lib/jobs/demandLetterTracking'
 import { parsePaymentPromisesRpc } from '../../lib/jobs/paymentPromises'
 import { computeJobLienClock, type JobLienFilingRow } from '../../lib/jobs/lienDeadlines'
@@ -59,16 +61,25 @@ import type { LienTimelineCourtesy } from '../../lib/jobs/lienTimeline'
 import LienTimelineStrip from './LienTimelineStrip'
 import { LienLastWorkDayLine } from './LienLastWorkDayLine'
 import { isLienOffice } from '../../lib/jobs/lienDesk'
-import { LIEN_WINDOW_TAB_LABEL, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
+import { isStagesOfficeRole } from '../../lib/jobs/stagesRoleGates'
+import { LIEN_WINDOW_DESK_HIDES_TEST_JOBS, LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES, LIEN_WINDOW_FILINGS_UNREAD, LIEN_WINDOW_TAB_LABEL, lienWindowNextPress, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
 import { lienApproverFor } from '../../lib/jobs/lienApprovalWait'
 import { LIEN_LAST_WORK_COLUMNS, lienLastWorkFactsOf, type LienLastWorkFacts } from '../../lib/jobs/lienLastWorkJobs'
+import { lienLastWorkDay } from '../../lib/jobs/lienLastWorkDay'
+import { lienLastWorkLineStands } from '../../lib/jobs/lienLastWorkDoor'
 import LienWindowFoldedSteps from './LienWindowFoldedSteps'
 import DemandRecordSendSheet from './DemandRecordSendSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
+import { isZzTestJob } from '../../lib/jobs/zzTestJobSweep'
+import { useZzTestJobsHidden } from '../../lib/jobs/zzTestJobSwitch'
+import { LIEN_RETAINAGE_TAB_LABEL, LIEN_RETAINAGE_TAB_LANDING, buildLienRetainageTab, retainageContractFacts, retainageDeskStanding, retainageGoesTo, type LienRetainageTabDoorKey } from '../../lib/jobs/lienRetainageTab'
+import { LIEN_DESK_STARTED_READ_DAYS } from '../../lib/jobs/lienDeskStarted'
+import type { LienRetainagePile } from '../../lib/jobs/lienDeskRetainage'
+import LienRetainageTab from './LienRetainageTab'
 import { useUnsavedWords } from '../../hooks/useUnsavedWords'
 import { LIEN_WINDOW_HELD_WORDS, lienWindowBackdropAction, lienWindowEscapeAction } from '../../lib/jobs/lienWindowEscape'
-import { lienWindowHeadFoldWords, lienWindowHeadFolded, lienWindowHeadStartsFolded, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
+import { lienWindowFoldPressBox, lienWindowHeadFolded, lienWindowHeadFoldWords, lienWindowBandInPaper, lienWindowHeadStartsFolded, lienWindowScrollFoldsHead, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
 import { useScrollEdgeFade } from '../../hooks/useScrollEdgeFade'
 import { useLienJobSuppliers } from '../../hooks/useLienJobSuppliers'
 import { LienJobSuppliersCard } from './LienJobSuppliers'
@@ -99,6 +110,10 @@ import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling
 import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
+import { useBankChecks } from '../../hooks/useBankChecks'
+import { pickReleaseTarget, releaseHasNoPayment, releaseNeedsBank, releaseTargets, releaseWaitsOnCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { jobReleaseStanding, releaseStopWords } from '../../lib/jobs/lienReleaseStanding'
+import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { MoneyText } from '../Money'
 
 type JobsLedgerInvoice = Database['public']['Tables']['jobs_ledger_invoices']['Row']
@@ -155,9 +170,12 @@ export default function LienInstrumentsModal({
   authEmail,
   onRecorded,
   initialTab,
+  deskRetainagePile,
   land: landOnOpen = null,
+  releaseLienId = null,
   noticeMonths,
-  onOpenLienDesk,
+  onOpenLienDesk: onOpenLienDeskFromHost,
+  onOpenEditJob,
   onOpenRelease,
   openLastWork = false,
   onLastWorkSaved,
@@ -176,13 +194,19 @@ export default function LienInstrumentsModal({
   /** Fired after a letter is recorded so openers can refresh badges/watches. */
   onRecorded?: () => void
   /** Land on this tab when the window opens (the forecast's Send notice… door opens on 'notice'). */
-  initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'
+  initialTab?: 'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'
+  /** Where the job's retainage notice stands on the Lien desk, when the opener knows (v2.9276): the Retainage tab says it. Absent, the tab says only that the notice is still to send. */
+  deskRetainagePile?: LienRetainagePile | null
   /** Open landed on one copy of one filing (`lienMailProofDoor.ts`): the press on a stop window's card on the Lien desk. The opener sets `initialTab` to the paper's tab. */
   land?: LienMailProofLanding | null
+  /** The filed lien a release's door was pressed on (finding 808): the Release of record tab opens on that lien. Absent, the tab picks. */
+  releaseLienId?: string | null
   /** The Lien desk's months for the § 53.056 notice (v2.3405) — recorded as months_covered instead of the last work month alone. */
   noticeMonths?: string[] | null
   /** The next step's door to the Lien desk on this job (punch list #82): notices and retainage are drafted, approved and sent there. Absent, the card has no desk button. */
   onOpenLienDesk?: (jobId: string, kind: 'notice' | 'retainage' | 'affidavit') => void
+  /** The Retainage tab's doors to Edit Job (finding 873): *Our contract on this job* or the general contractor's row, opened and ringed. The opener closes this window first. Absent, the tab has no such door. */
+  onOpenEditJob?: (jobId: string, focus: 'lien-contract' | 'gc') => void
   /** *Waivers on the bills* (punch list #82): the Release of Lien window for this job, opened over this one. */
   onOpenRelease?: (job: JobWithDetails) => void
   /** Open with the last day of work's line already editing (v2.4735): the By date grid's last-day label. */
@@ -201,8 +225,16 @@ export default function LienInstrumentsModal({
   deskLeader?: string | null
 }) {
   const { role: authRole, user: authUser } = useAuth()
+  // Finding 1003: the Lien desk lets in the office's roles alone and sends anyone else to the Dashboard. A window
+  // read by another role (a primary on their own job) keeps every desk door shut, whatever its host hands it.
+  // Finding 1002: the desk leaves a ZZ test job out for everyone but a dev who switched them on, and the database's
+  // answer does not know that switch. Such a job draws no desk door here, on the band or on a tab: the press closed
+  // the window and landed on a desk that does not hold the job.
+  const zzTestJobsHidden = useZzTestJobsHidden(authRole)
+  const deskHidesJob = zzTestJobsHidden && job != null && isZzTestJob(job)
+  const onOpenLienDesk = isStagesOfficeRole(authRole) && !deskHidesJob ? onOpenLienDeskFromHost : undefined
   const { showToast } = useToastContext()
-  const [activeTab, setActiveTab] = useState<'demand' | 'notice' | 'affidavit' | 'release_record'>('demand')
+  const [activeTab, setActiveTab] = useState<'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'>('demand')
   const [filings, setFilings] = useState<JobLienFilingRow[]>([])
   // A stop's paper (v2.4793): the timeline stop whose window is open; null when closed, and closed with the window.
   const [stopOpen, setStopOpen] = useState<number | null>(null)
@@ -211,6 +243,10 @@ export default function LienInstrumentsModal({
   }, [open])
   // The copy a stop window's card sent the reader to: from the desk as the window opens, or from this window's own stop window.
   const [land, setLand] = useState<(LienMailProofLanding & { at: number }) | null>(null)
+  // The release step's press (finding 804): the tab lands on its own work, so the press shows on a tab already picked.
+  const [landRelease, setLandRelease] = useState<{ at: number } | null>(null)
+  // The affidavit step's press (finding 820), the same way.
+  const [landAffidavit, setLandAffidavit] = useState<{ at: number } | null>(null)
   useEffect(() => {
     setLand(open && landOnOpen ? { ...landOnOpen, at: Date.now() } : null)
   }, [open, landOnOpen])
@@ -338,17 +374,20 @@ export default function LienInstrumentsModal({
       setFilings([])
       return
     }
+    // A read that fails keeps the records the window holds (finding 817, v2.9240). It used to draw none, so a lien
+    // with a saved release read as *No recorded lien on this job* and its release could be saved a second time.
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('job_lien_filings')
         .select('*')
         .eq('job_id', job.id)
         .order('created_at', { ascending: false })
+      if (error) throw error
       setFilings((data ?? []) as JobLienFilingRow[])
     } catch {
-      setFilings([])
+      showToast(LIEN_WINDOW_FILINGS_UNREAD, 'error')
     }
-  }, [job?.id])
+  }, [job?.id, showToast])
 
   // The job's property (v2.5832), read first and on its own from the job's row: the kind was the last of five
   // reads and came from the opener's copy of the row, so the window drew the residential dates until it landed.
@@ -463,13 +502,17 @@ export default function LienInstrumentsModal({
     void (async () => {
       try {
         // The full job: fixtures and materials feed the invoice document the statement reads.
+        // Finding 892: who the job contracted with is the fresh read's too. A GC added a moment ago in Edit Job is
+        // not on the opener's row yet, and its customer row and email were never asked for.
+        let read: Pick<JobWithDetails, 'customer_id' | 'gc_customer_id'> = job
         try {
           const full = await fetchJobWithDetailsById(job.id)
+          if (full) read = full
           if (!cancelled && full) setFullJob(full)
         } catch {
           // the board row is enough for a single-line statement
         }
-        const payerIds = [job.customer_id, job.gc_customer_id].filter((id): id is string => Boolean(id))
+        const payerIds = [read.customer_id, read.gc_customer_id].filter((id): id is string => Boolean(id))
         if (payerIds.length > 0) {
           const { data } = await supabase.from('customers').select('id, name, address, billing_email, contact_info').in('id', payerIds)
           if (!cancelled) {
@@ -478,7 +521,7 @@ export default function LienInstrumentsModal({
               next[r.id] = { name: (r.name ?? '').trim(), address: (r.address ?? '').trim(), email: customerBillingEmail(r) }
             }
             setPayerRows(next)
-            if (job.customer_id) setCustomerAddress(next[job.customer_id]?.address ?? '')
+            if (read.customer_id) setCustomerAddress(next[read.customer_id]?.address ?? '')
           }
         }
         // The job's signed agreement, when one exists as a PDF.
@@ -511,11 +554,11 @@ export default function LienInstrumentsModal({
             .maybeSingle()
           if (!cancelled) setJobOwnerRow((data as JobPropertyOwnerLike) ?? null)
         }
-        if (job.gc_customer_id) {
+        if (read.gc_customer_id) {
           const { data } = await supabase
             .from('customers')
             .select('contact_info')
-            .eq('id', job.gc_customer_id)
+            .eq('id', read.gc_customer_id)
             .maybeSingle()
           if (!cancelled) {
             const ci = (data?.contact_info ?? null) as { email?: unknown } | null
@@ -534,6 +577,10 @@ export default function LienInstrumentsModal({
   }, [open, job?.id, invoice?.id, loadHistory, loadFilings])
 
   const effJob = fullJob && job && fullJob.id === job.id ? fullJob : job
+  // Finding 892: the general contractor as this window read the job (finding 874's rule). Edit Job writes the GC
+  // straight to the job, so the opener's row can be a save behind. Read off that row the strip said no notice was
+  // owed, the affidavit's checks named no GC, and a filing recorded then was saved as an original contractor's.
+  const gcCustomerId = effJob?.gc_customer_id ?? null
   // v2.7253: a job an open in-kind deal pays is off the Lien desk (`lienInKind.ts`); its own window stays whole and says so.
   const inKindNote = lienInKindWindowNote(effJob)
   // v2.7521: so is a job a person took off the lien path (`lienJobPath.ts`); the window says so, with the reason, and stays whole.
@@ -549,6 +596,35 @@ export default function LienInstrumentsModal({
     const { data } = await supabase.from('jobs_ledger').select(LIEN_JOB_PATH_COLUMNS).eq('id', jobId).maybeSingle()
     if (data) setPathPatch({ jobId, row: data as LienJobPathRow })
   }, [job?.id])
+  // The day our contract ended and the retainage held, from the window's own read once it lands (finding 874): Edit
+  // Job writes both straight to the job, so the opener's row can be a save behind.
+  const contractFacts = useMemo(() => retainageContractFacts(fullJob && job && fullJob.id === job.id ? fullJob : null, job), [fullJob, job])
+  // Finding 873: whether the desk's Retainage list holds this job, asked of the database for this one job, so the tab
+  // draws its desk door only where the desk has a row to land on. The rule is the list's own (`lien_retainage_standing`
+  // asks `list_lien_retainage_windows`), read as far ahead as the desk reads. Opened from the desk's own row the window
+  // knows already. No answer, a failed read and a person outside the office all mean no desk door.
+  const retainageFromDeskRow = deskRetainagePile != null
+  const retainageDeskHidesJob = deskHidesJob
+  const standingJobId = open && job && !retainageFromDeskRow && Boolean(onOpenLienDesk) && isLienOffice(authRole) ? job.id : null
+  const [retainageStandingRow, setRetainageStandingRow] = useState<{ jobId: string; on_desk: boolean | null; why_off: string | null } | null>(null)
+  useEffect(() => {
+    setRetainageStandingRow(null)
+    if (!standingJobId) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('lien_retainage_standing', { p_job_id: standingJobId, p_within_days: LIEN_DESK_STARTED_READ_DAYS })
+        if (cancelled || error) return
+        const row = Array.isArray(data) ? data[0] : null
+        if (row) setRetainageStandingRow({ jobId: standingJobId, on_desk: row.on_desk ?? null, why_off: row.why_off ?? null })
+      } catch {
+        // no answer: the tab offers no desk door
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [standingJobId])
   const demandable = useMemo(() => (effJob ? demandableInvoices(effJob) : []), [effJob])
 
   // What Stripe rendered for each hosted bill: the number the customer saw, the day it was due and the lines as they saw them —
@@ -823,7 +899,7 @@ export default function LienInstrumentsModal({
   }, [fields, jobPaidAnything])
 
   const jobNumber = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—' : '—'
-  const isSub = Boolean(job?.gc_customer_id)
+  const isSub = Boolean(gcCustomerId)
   const lastWorkJob = useMemo(() => (job ? { ...job, ...(lastWorkPatch ?? {}) } : null), [job, lastWorkPatch])
   const canSetLastWork = isLienOffice(authRole)
   const reReadLastWork = useCallback(async () => {
@@ -841,7 +917,7 @@ export default function LienInstrumentsModal({
   )
   // The header's timeline (v2.3781): the job's work months (approved sessions) plus its filings, through the same kernel the desk draws — the creation month when there are no hours.
   // The months carry notice dates by the kind, so they wait for the job's own link too.
-  const forecastJobs = useMemo(() => (job && property ? [{ id: job.id, gc_customer_id: job.gc_customer_id ?? null, customer_address_id: property.link }] : null), [job, property])
+  const forecastJobs = useMemo(() => (job && property ? [{ id: job.id, gc_customer_id: gcCustomerId, customer_address_id: property.link }] : null), [job, property, gcCustomerId])
   // The filing tabs get the job with its own link as well: the notice by hand finds the jobs at the same property by it.
   // The tab's job row: the board's row with the property link, and the trade from the full job read (v2.6118) — a board row carries no
   // `serviceType`, and the tab's papers name the trade as the kind of work.
@@ -850,7 +926,9 @@ export default function LienInstrumentsModal({
     if (!job) return job
     const serviceType = job.serviceType ?? effJob?.serviceType ?? null
     const money = effJob && effJob !== job ? { status: effJob.status, revenue: effJob.revenue, payments_made: effJob.payments_made, invoices: effJob.invoices, payments: effJob.payments } : {}
-    return { ...job, ...money, serviceType, ...(property ? { customer_address_id: property.link } : {}) }
+    // The GC is the fresh read's too (finding 892), so the tabs' papers name the one added a moment ago.
+    const gc = effJob && effJob !== job ? { gc_customer_id: effJob.gc_customer_id, gcCustomer: effJob.gcCustomer } : {}
+    return { ...job, ...money, ...gc, serviceType, ...(property ? { customer_address_id: property.link } : {}) }
   }, [job, property, effJob])
   // What the job's sent bills still owe (v2.7530): the timeline and the supply houses' card read it, as the papers' claim does.
   // Until then they read the job's whole price less payments, so a job billed in stages showed the stages never billed as owed.
@@ -865,20 +943,29 @@ export default function LienInstrumentsModal({
   const suppliers = useLienJobSuppliers(supplierJobIds, open && job != null)
   const supplierJob = job ? suppliers.byJob.get(job.id) : undefined
   const papersBar = useScrollEdgeFade<HTMLDivElement>()
-  // A phone (punch list #352, PR 7): the header folds to its title line once the paper under it is scrolled, and comes back at the paper's top.
+  // The header folds to its title line. On a phone (punch list #352, PR 7) a scroll of the paper folds it and the paper's top brings it back.
+  // On a computer (v2.9088) its own press folds it, and since v2.9177 only that press: the fold on scroll made the paper leap (finding 803).
   const headRef = useRef<HTMLDivElement | null>(null)
   const [headFolded, setHeadFolded] = useState(false)
+  // The first child of the paper's pane, where a computer draws the steps' band and the papers' bar (Way 2 of finding 803).
+  const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null)
   // Folded because the screen is too small for the header, or by its own press: a scroll does not bring it back.
   const headHeld = useRef(false)
   // The reader pressed the fold on this paper: the window stops deciding for them.
   const headTouched = useRef(false)
+  // A computer's fold is its press's alone (finding 803, v2.9177), so it holds from one paper's tab to the next. A phone starts each paper unfolded.
+  const foldWasMobile = useRef(isMobile)
   useLayoutEffect(() => {
+    const crossed = foldWasMobile.current !== isMobile
+    foldWasMobile.current = isMobile
+    if (!lienWindowScrollFoldsHead(isMobile) && !crossed) return
     headHeld.current = false
     headTouched.current = false
     setHeadFolded(false)
   }, [activeTab, isMobile])
   // The header grows as the job's facts arrive, so the room is read after every draw until the reader presses the fold: a paper left under 140 px folds the header.
   useLayoutEffect(() => {
+    // A phone alone: a computer's timeline is hidden while folded and redraws at its own width as it returns, so its header is too tall for one draw.
     if (!isMobile || headFolded || headTouched.current) return
     const head = headRef.current
     const card = head?.parentElement
@@ -891,9 +978,17 @@ export default function LienInstrumentsModal({
     const t = ev.target
     const head = headRef.current
     if (!(t instanceof HTMLElement) || !head) return
+    // A computer's header never folds or returns under a scroll (finding 803): the fold moved everything under the pointer by the header's height.
+    if (!lienWindowScrollFoldsHead(isMobile)) return
     if (!lienWindowScrollIsPaper({ scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, insideHead: head.contains(t) })) return
     const titleLine = head.firstElementChild instanceof HTMLElement ? head.firstElementChild.offsetHeight : 0
     setHeadFolded((folded) => lienWindowHeadFolded({ folded, held: headHeld.current, scrollTop: t.scrollTop, scrollHeight: t.scrollHeight, clientHeight: t.clientHeight, foldable: folded ? 0 : Math.max(0, head.offsetHeight - titleLine) }))
+  }
+  // The fold's own press: folded or shown by hand, a scroll no longer decides.
+  const toggleHeadFold = () => {
+    headTouched.current = true
+    headHeld.current = !headFolded
+    setHeadFolded(!headFolded)
   }
   // The opener's word on the notice (v2.7077), read by value so a fresh object each render does not rebuild the path.
   const deskNoticeState = deskNotice?.state ?? ''
@@ -902,19 +997,39 @@ export default function LienInstrumentsModal({
   const deskAffidavitState = deskAffidavit?.state ?? ''
   const deskAffidavitMissing = (deskAffidavit?.missing ?? []).join('|')
   const deskAffidavitHoldUntil = deskAffidavit?.holdUntil ?? null
+  // Finding 1035: a draft that stands reaches the window's own timeline, so its step reads *Send the affidavit for approval* as History's does.
+  const deskAffidavitDrafted = deskAffidavit?.drafted === true
   // Who a paper sent for approval waits on (punch list #335, `lienApprovalWait.ts`), by value: the row's name, or *your* for the leader himself.
   const approver = lienApproverFor({ leaderName: deskLeader, masterUserId: job?.master_user_id, viewerUserId: authUser?.id, role: authRole })
   const approverName = approver.name ?? ''
   const approverYours = approver.yours === true
+  // A release that waits on a check (v2.9092): the head must not say to file it. The tab's own rule, read here for the head, with the bank's rows read only when the bills read paid by a recent check.
+  const releaseTargetNow = useMemo(() => {
+    const live = filings.filter((f) => !f.voided_at)
+    return pickReleaseTarget(releaseTargets(live.filter((f) => f.kind === 'affidavit'), live.filter((f) => f.kind === 'release_of_record')), null)
+  }, [filings])
+  const headPayments = linkedJob?.payments
+  const headOwesRelease = Boolean(open && releaseTargetNow && !releaseTargetNow.release)
+  const headAsksBank = useMemo(() => headOwesRelease && releaseNeedsBank(billedOpen, headPayments ?? [], todayYmdLocal()), [headOwesRelease, billedOpen, headPayments])
+  const headBank = useBankChecks(headAsksBank, todayYmdLocal(), (headPayments ?? []).map((p) => p.mercury_transaction_id))
+  const releaseWaitsYmd = useMemo(() => {
+    if (!headOwesRelease || !releaseTargetNow) return undefined
+    const waits = releaseWaitsOnCheck({ open: billedOpen, payments: headPayments ?? [], todayYmd: todayYmdLocal(), bank: headBank, funds: payoffNote(releaseTargetNow.affidavit.fields).funds })
+    return waits ? waits.ymd : undefined
+  }, [headOwesRelease, releaseTargetNow, billedOpen, headPayments, headBank])
+  // Nothing open and no payment on the job (#477, finding 810): said only once the job's payments are read.
+  const headNoPayment = headOwesRelease && headPayments != null && releaseHasNoPayment(billedOpen, headPayments)
   const timeline = useMemo(
     () =>
       job && property
         ? buildLienTimelineFromWindow({
+            releaseWaits: releaseWaitsYmd === undefined ? null : { ymd: releaseWaitsYmd },
+            releaseNoPayment: headNoPayment,
             workMonths: windowWorkMonths?.[job.id] ?? null,
             filings,
             servePrinted,
             // v2.4735: the day set by hand reaches the window's timeline too (it read the clock hours and the creation day only).
-            job: { id: job.id, created_at: job.created_at ?? null, last_work_date: lastWorkJob?.last_work_date ?? null, lien_contract_ended_on: (job as { lien_contract_ended_on?: string | null }).lien_contract_ended_on ?? null, lien_last_work_on: lastWorkJob?.lien_last_work_on ?? null, invoices: job.invoices ?? null },
+            job: { id: job.id, created_at: job.created_at ?? null, last_work_date: lastWorkJob?.last_work_date ?? null, lien_contract_ended_on: contractFacts.contractEndedOn, lien_last_work_on: lastWorkJob?.lien_last_work_on ?? null, invoices: job.invoices ?? null },
             isSub,
             propertyKind,
             openBalance: billedOpen,
@@ -922,19 +1037,19 @@ export default function LienInstrumentsModal({
             demandLetters: historyRows,
             courtesy: courtesyRows,
             deskNotice: deskNoticeState ? { state: deskNoticeState, holdUntil: deskHoldUntil } : null,
-            deskAffidavit: deskAffidavitState ? { state: deskAffidavitState, missing: (deskAffidavitMissing ? deskAffidavitMissing.split('|') : []) as LienAffidavitGateKey[], holdUntil: deskAffidavitHoldUntil } : null,
+            deskAffidavit: deskAffidavitState ? { state: deskAffidavitState, missing: (deskAffidavitMissing ? deskAffidavitMissing.split('|') : []) as LienAffidavitGateKey[], holdUntil: deskAffidavitHoldUntil, ...(deskAffidavitDrafted ? { drafted: true } : null) } : null,
             approver: { name: approverName, yours: approverYours },
           })
         : null,
-    [job, property, billedOpen, lastWorkJob, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, approverName, approverYours],
+    [job, property, billedOpen, lastWorkJob, contractFacts, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, deskAffidavitDrafted, approverName, approverYours, releaseWaitsYmd, headNoPayment],
   )
   // The period the affidavit tab swears (v2.6061): the tab gets the fresh last-day read (a day set by hand reaches the paper the moment it is
   // saved) and the window's months, and fills the paper by the desk's own recipe (v2.6809); a job with no sessions swears its creation month.
   const affidavitWorkMonths = job ? windowWorkMonths?.[job.id] ?? null : null
   // The GC's address on file (v2.6809), for the affidavit's original contractor line; the desk's draft always carried it.
-  const originalContractorAddress = isSub && job?.gc_customer_id ? payerRows[job.gc_customer_id]?.address ?? '' : ''
+  const originalContractorAddress = gcCustomerId ? payerRows[gcCustomerId]?.address ?? '' : ''
   // Punch list #305: the affidavit holds for a blank GC address only once the GC's row is read.
-  const originalContractorAddressRead = Boolean(isSub && job?.gc_customer_id && payerRows[job.gc_customer_id])
+  const originalContractorAddressRead = Boolean(gcCustomerId && payerRows[gcCustomerId])
 
   // A stop's paper (v2.4793): what the window shows for each stop, from the job's Lien window — a filing's own snapshot once it
   // went out, else the tab here that prints it; the notice and the retainage notice are drafted and sent on the Lien desk.
@@ -959,7 +1074,7 @@ export default function LienInstrumentsModal({
         : null
       return { ...none, pages: page ? [page] : [], record: { words, href: f.document_url || null, proof, proofDoor }, note: page ? 'The paper as it went out, from the record.' : null, ...extra }
     }
-    const tab = (t: 'notice' | 'affidavit' | 'release_record', label: string) => ({ label, onPress: () => { setStopOpen(null); setActiveTab(t) } })
+    const tab = (t: 'notice' | 'retainage' | 'affidavit' | 'release_record', label: string) => ({ label, onPress: () => { setStopOpen(null); setActiveTab(t) } })
     const kind = lienStopPaperKind(step)
     if (kind === 'notice') {
       const sent = step.monthKey ? live.find((f) => f.kind === 'notice_53_056' && (f.months_covered ?? []).includes(step.monthKey!)) : undefined
@@ -970,7 +1085,8 @@ export default function LienInstrumentsModal({
     if (kind === 'retainage') {
       const sent = live.find((f) => f.kind === 'retainage_53_057')
       if (sent) return asSent(sent, `Mailed ${when(sent.filed_at, sent.created_at)}`)
-      return { ...none, act: onOpenLienDesk ? { label: 'Open it on the Lien desk ›', onPress: () => { setStopOpen(null); onOpenLienDesk(job.id, 'retainage') } } : null, note: 'The § 53.057 retainage notice is drafted and sent on the Lien desk, under Retainage.' }
+      // The stop opens the Retainage tab (v2.9276, punch list #486), which reads the notice and keeps the door to the desk.
+      return { ...none, act: tab('retainage', 'Open the Retainage tab ›'), note: 'The § 53.057 retainage notice is drafted and sent on the Lien desk, under Retainage.' }
     }
     if (kind === 'affidavit' || kind === 'serve') {
       const filed = live.filter((f) => f.kind === 'affidavit' && f.filed_at).sort((a, b) => (b.filed_at ?? '').localeCompare(a.filed_at ?? ''))[0]
@@ -981,8 +1097,9 @@ export default function LienInstrumentsModal({
       return { ...none, act: tab('affidavit', 'Open the Affidavit tab ›'), note: kind === 'serve' ? 'Served as filed: the same affidavit, a copy in each envelope, within five days of filing.' : 'The Affidavit tab here draws the affidavit as it would file today, prints it for notarization and records the filing.' }
     }
     if (kind === 'release') {
-      const filed = live.find((f) => f.kind === 'release_of_record')
-      if (filed) return asSent(filed, `Released ${when(filed.filed_at, filed.created_at)}`)
+      // Saved is not released (finding 809): the stop says *Released* only on the county's day.
+      const standing = jobReleaseStanding(live)
+      if (standing.release) return asSent(standing.release, releaseStopWords(standing, formatYmdMonthDay))
       return { ...none, act: tab('release_record', 'Open the Release tab ›'), note: 'The release of record is made once the job is paid.' }
     }
     if (kind === 'demand') return { ...none, act: { label: 'Open the Demand letter tab ›', onPress: () => { setStopOpen(null); setActiveTab('demand') } }, note: 'The demand letter is sent from this window; its reply day is on the strip.' }
@@ -990,7 +1107,7 @@ export default function LienInstrumentsModal({
     return none
   }
   const originalContractorName = isSub
-    ? (job?.gcCustomer?.name ?? '').trim() || (job?.customer_name ?? '').trim()
+    ? (gcCustomerId ? payerRows[gcCustomerId]?.name ?? '' : '') || (effJob?.gcCustomer?.name ?? '').trim() || (job?.customer_name ?? '').trim()
     : (issuer?.companyName ?? '').trim() || 'Click Plumbing and Electrical'
   const hasFiledAffidavit = filings.some((f) => f.voided_at == null && f.kind === 'affidavit' && f.filed_at)
 
@@ -1246,8 +1363,20 @@ export default function LienInstrumentsModal({
   const serveStageNow = unservedLien ? lienServeStage(unservedLien, servePrinted) : null
   const nextStep = timeline ? lienWindowNextStep(timeline.next, timeline.waitingOn, serveStageNow) : null
   const nextDoor = nextStep?.button?.door ?? null
+  const nextPress = lienWindowNextPress(nextStep, Boolean(onOpenLienDesk))
+  // Finding 1038: a sentence in the press's place wraps inside the box. With `flexShrink: 0`, a press's own rule, it stayed on one
+  // line and ran off a phone's screen.
+  const NEXT_STEP_SENTENCE: CSSProperties = { flexShrink: 1, minWidth: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }
   const nextStepButton =
-    nextStep?.button && nextDoor && (nextDoor.to === 'tab' || onOpenLienDesk) ? (
+    nextPress === 'office' && !isStagesOfficeRole(authRole) ? (
+      <span data-lien-window-next-step-office style={NEXT_STEP_SENTENCE}>
+        {LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES}
+      </span>
+    ) : nextPress === 'office' && deskHidesJob ? (
+      <span data-lien-window-next-step-test-job style={NEXT_STEP_SENTENCE}>
+        {LIEN_WINDOW_DESK_HIDES_TEST_JOBS}
+      </span>
+    ) : nextStep?.button && nextDoor && nextPress === 'press' ? (
       <button
         type="button"
         data-lien-window-next-step-button
@@ -1256,6 +1385,10 @@ export default function LienInstrumentsModal({
             setActiveTab(nextDoor.tab)
             // The copies' step lands on the half its name says: the print press, or the form at the owner's number.
             if (timeline?.next.kind === 'serve' && job && unservedLien && serveStageNow) setLand({ jobId: job.id, filingId: unservedLien.id, paper: 'affidavit', recipient: 'owner', lack: serveStageNow === 'print' ? 'print' : 'number', at: Date.now() })
+            // The release's step lands on the tab's own work: the print and save presses, what holds them, or the county's stamp.
+            if (nextDoor.tab === 'release_record') setLandRelease({ at: Date.now() })
+            // The affidavit's step lands on the paper's own presses (v2.9230, finding 820); the copies' step has its own landing above.
+            if (nextDoor.tab === 'affidavit' && timeline?.next.kind !== 'serve') setLandAffidavit({ at: Date.now() })
           } else if (job) onOpenLienDesk?.(job.id, nextDoor.kind)
         }}
         style={{ flexShrink: 0, padding: '6px 14px', borderRadius: 7, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer', ...(isMobile ? { width: '100%', padding: '9px 14px' } : {}) }}
@@ -1263,9 +1396,40 @@ export default function LienInstrumentsModal({
         {nextStep.button.label} ›
       </button>
     ) : null
+  // The Retainage tab (v2.9276, punch list #486): the § 53.057 notice read from what this window holds. It writes nothing.
+  const retainageFiling = filings.find((f) => !f.voided_at && f.kind === 'retainage_53_057')
+  const retainageStop = timeline ? timeline.steps.findIndex((st) => st.kind === 'retainage') : -1
+  const retainageMailedYmd = retainageFiling ? (retainageFiling.filed_at ?? '').slice(0, 10) || calendarYmdInAppTzFromIso(retainageFiling.created_at ?? '') || '' : ''
+  const retainageTab = buildLienRetainageTab({
+    todayYmd: todayYmdLocal(),
+    contractEndedOn: contractFacts.contractEndedOn,
+    held: contractFacts.held,
+    // The GC as this window read the job, so one added a moment ago in Edit Job is named (finding 874's rule).
+    goesTo: retainageGoesTo(Boolean(effJob?.gc_customer_id), effJob?.gc_customer_id ? payerRows[effJob.gc_customer_id]?.name || (effJob.gcCustomer?.name ?? '') : ''),
+    pile: deskRetainagePile ?? null,
+    mailed: retainageFiling && retainageMailedYmd ? { ymd: retainageMailedYmd, copies: (lienStopProof(retainageFiling, { isSub })?.envelopes ?? []).map((e) => ({ who: e.who, line: e.line })), hasPage: retainageStop >= 0 && Boolean(filingSnapshotPage(retainageFiling, { issuer, jobNumber })) } : null,
+    // The job as this window read it, so a GC added a moment ago in Edit Job counts (finding 874's rule).
+    hasGc: Boolean(effJob?.gc_customer_id),
+    canOpenDesk: Boolean(onOpenLienDesk),
+    ...retainageDeskStanding(retainageFromDeskRow, job && retainageStandingRow?.jobId === job.id ? retainageStandingRow : null, retainageDeskHidesJob),
+    fromDeskRow: retainageFromDeskRow,
+    canEditJob: Boolean(onOpenEditJob) && isLienOffice(authRole),
+  })
+  const onRetainageDoor = (key: LienRetainageTabDoorKey) => {
+    if (!job) return
+    const landing = LIEN_RETAINAGE_TAB_LANDING[key]
+    // The mailed page is the one the path's retainage stop already draws.
+    if (landing === 'page') setStopOpen(Math.max(0, retainageStop))
+    // The desk's Retainage list, drawn only while it holds the job (finding 873).
+    else if (landing === 'desk') onOpenLienDesk?.(job.id, 'retainage')
+    // A fact the job is missing is set where it sits: Edit Job, on its row.
+    else onOpenEditJob?.(job.id, landing)
+  }
   const paperTabs = [
     ['demand', LIEN_WINDOW_TAB_LABEL.demand],
     ['notice', LIEN_WINDOW_TAB_LABEL.notice],
+    // Third, in the order the papers come due, and on every job so the tabs do not move (the owner's picks of 2026-12-03).
+    ['retainage', LIEN_RETAINAGE_TAB_LABEL],
     ['affidavit', LIEN_WINDOW_TAB_LABEL.affidavit],
     ...(hasFiledAffidavit ? ([['release_record', LIEN_WINDOW_TAB_LABEL.release_record]] as const) : []),
   ] as const
@@ -1273,103 +1437,18 @@ export default function LienInstrumentsModal({
   const recordSheetOpen = isMobile && recordOpen && activeTab === 'demand'
   // A foot button on a phone: half the row, its name on up to two lines.
   const phoneFootButton: CSSProperties = isMobile ? { padding: '0.35rem 0.5rem', fontSize: '0.8125rem', lineHeight: 1.25, minHeight: 44 } : {}
-  const rulesWhere = activeTab === 'demand' ? 'window_demand' : activeTab === 'notice' ? 'window_notice' : activeTab === 'affidavit' ? 'window_affidavit' : 'window_release'
+  // The rules guide has no row for § 53.057, so the Retainage tab's door lands on the notices' row.
+  const rulesWhere = activeTab === 'demand' ? 'window_demand' : activeTab === 'notice' || activeTab === 'retainage' ? 'window_notice' : activeTab === 'affidavit' ? 'window_affidavit' : 'window_release'
   // v2.4829: the § Rules window names this job with its two dates and lights its month — the clock's month, or the day set by hand (v2.4676).
   const rulesLastWork = (lastWorkJob?.lien_last_work_on ?? lastWorkJob?.last_work_date ?? '').slice(0, 7)
   const rulesJob = job && property ? lienRulesJobFrom({ label: `${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`, propertyKind, isSub, months: rulesLastWork ? [{ key: rulesLastWork }] : [], earliestDeadline: clock.noticeDeadline || null }, todayYmdLocal()) : null
 
-  return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="lien-instruments-title"
-      data-lien-window=""
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1100,
-        background: 'rgba(0,0,0,0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        // A phone's window is the whole screen (punch list #352, PR 7): the 1rem all round was 58 px of height and 32 of width.
-        padding: isMobile ? 'env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)' : 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))',
-      }}
-      onClick={onBackdropPress}
-    >
-      {/* Punch list #355 H (v2.7282): a field under 16 px makes an iPhone zoom the page on focus. */}
-      <style>{`@media (max-width: 640px) { [data-lien-window] input, [data-lien-window] select, [data-lien-window] textarea { font-size: 16px !important; } }`}</style>
-      <div
-        style={{
-          background: 'var(--surface)',
-          borderRadius: isMobile ? 0 : 8,
-          maxWidth: 920,
-          width: '100%',
-          maxHeight: isMobile ? '100%' : 'min(92vh, 100%)',
-          // A phone's record sheet is drawn over the card (v2.4414); index.css keeps the card at its full height while one is up.
-          position: 'relative',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
-        }}
-        onClick={(e) => e.stopPropagation()}
-        onClickCapture={heldOverWords ? dropHeldLine : undefined}
-        onInputCapture={heldOverWords ? dropHeldLine : undefined}
-        onScrollCapture={isMobile ? onPaperScroll : undefined}
-        {...unsavedWords.watch}
-        data-lien-window-card
-      >
-        {recordSheetOpen ? (
-          <DemandRecordSendSheet
-            headline={`Demand letter · ${demandMoney(fields.outstanding)}`}
-            lines={[`${(job.job_name ?? '').trim() || 'Job'} · ${jobNumber}`, ...(fields.deadlineDate ? [`Pay by ${demandDate(fields.deadlineDate)}`] : [])]}
-            methods={SENT_METHODS}
-            method={recordMethod}
-            onMethod={setRecordMethod}
-            tracking={recordTracking}
-            onTracking={setRecordTracking}
-            sentOn={recordSentOn}
-            onSentOn={setRecordSentOn}
-            note={`Deadline watch: if the covered lines are still unpaid after ${demandDate(fields.deadlineDate)}, a Needs You card hands you the next step.`}
-            busy={recordBusy}
-            onBack={() => setRecordOpen(false)}
-            onClose={onClose}
-            onRecord={() => void recordSend()}
-          />
-        ) : null}
-        {/* The title bar. On a phone (v2.4398) the title, § Rules and × share one line and the steps fold to a strip, so the paper below gets the window; a computer keeps the steps as a row and gains the ×. */}
-        <div ref={headRef} data-lien-window-head data-folded={isMobile && headFolded ? 'yes' : undefined} style={{ position: 'relative', padding: isMobile ? (headFolded ? '0.35rem 1rem 0.2rem' : '0.35rem 1rem 0.65rem') : '1rem 1.25rem', borderBottom: '1px solid var(--border)' }}>
-          {isMobile ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minHeight: 44 }}>
-              <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
-                Liens on job {jobNumber}
-              </h2>
-              <button
-                type="button"
-                data-lien-window-head-fold
-                aria-expanded={!headFolded}
-                aria-label={lienWindowHeadFoldWords(headFolded).label}
-                onClick={() => {
-                  headTouched.current = true
-                  headHeld.current = !headFolded
-                  setHeadFolded(!headFolded)
-                }}
-                style={{ flexShrink: 0, width: 44, height: 44, border: 'none', background: 'none', cursor: 'pointer', fontSize: '1rem', lineHeight: 1, color: 'var(--text-muted)' }}
-              >
-                <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
-              </button>
-              <LienRulesDoor where={rulesWhere} job={rulesJob} todayYmd={todayYmdLocal()} style={{ minHeight: 34, padding: '0 0.65rem' }} />
-              <button type="button" onClick={onClose} aria-label="Close" style={{ flexShrink: 0, width: 44, height: 44, marginRight: '-0.6rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
-            </div>
-          ) : (
-            <>
-              <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, paddingRight: '2rem' }}>
-                Liens on job {jobNumber}
-              </h2>
-              <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'absolute', right: '0.8rem', top: '0.7rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', color: 'var(--text-muted)', padding: 4 }}>×</button>
-            </>
-          )}
+  // Way 2 of finding 803 (v2.9177): on a computer the steps' band and the papers' bar are drawn inside the paper's own scroll,
+  // so the band slides away with the paper like the top of any page and the bar stays at the top. Nothing folds, so nothing leaps.
+  // Until the paper's pane is drawn (a read still out) there is no slot, and both stand where they always did.
+  const bandInPaper = lienWindowBandInPaper(isMobile) && headSlot != null
+  const headBand = (
+    <>
           <p style={{ margin: isMobile ? 0 : '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             {(job.job_name ?? '').trim() || 'Job'} · {jobNumber} · <MoneyText text={demandMoney(fields.outstanding)} /> open
             {propertyKind ? ` · ${propertyKind === 'residential' ? 'residential' : 'commercial'}` : ''}
@@ -1401,17 +1480,19 @@ export default function LienInstrumentsModal({
               Reading the job’s property record…
             </div>
           ) : null}
-          {lastWorkOpen && lastWorkJob && property ? (
+          {lastWorkJob && property && lienLastWorkLineStands({ opened: lastWorkOpen, canEdit: canSetLastWork, source: lienLastWorkDay(lastWorkJob).source }) ? (
             // The By paper line, with the window that shows what moves (v2.4717) open over it, the day to pick inside (punch list #399): nothing is written before its Set the day.
+            // A day set by hand keeps the line drawn with no window over it (finding 1009): the day is pressed here to take it off.
             <div data-lien-window-last-work style={{ marginTop: '0.5rem' }}>
               <LienLastWorkDayLine
+                key={lastWorkOpen ? 'opened' : 'standing'}
                 jobId={lastWorkJob.id}
                 job={lastWorkJob}
                 todayYmd={todayYmdLocal()}
                 canEdit={canSetLastWork}
                 userId={authUser?.id ?? null}
                 onSaved={() => void reReadLastWork()}
-                startEditing
+                startEditing={lastWorkOpen}
                 onCancel={() => setLastWorkOpen(false)}
                 jobLabel={`${jobNumber} · ${(lastWorkJob.job_name ?? '').trim()}`}
                 clockMonths={(windowWorkMonths?.[lastWorkJob.id]?.months ?? []).map((m) => m.key)}
@@ -1504,13 +1585,142 @@ export default function LienInstrumentsModal({
                 propertyKind={propertyKind}
                 todayYmd={todayYmdLocal()}
                 openBalance={billedOpen}
-                payerName={(job.gcCustomer?.name ?? '').trim() || (job.customer_name ?? '').trim()}
+                payerName={(effJob?.gcCustomer?.name ?? '').trim() || (job.customer_name ?? '').trim()}
                 jobLabel={`${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`}
                 isMobile={isMobile}
                 startFolded={isMobile}
               />
             </div>
           ) : null}
+    </>
+  )
+  const papersRow = (
+        // The lit paper is said, not only coloured (finding 833): the same tab roles the phone's bar carries.
+        <div role="tablist" aria-label="Paper" data-lien-window-papers-row style={{ padding: '0.7rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+          {paperTabs.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === value}
+              onClick={() => setActiveTab(value)}
+              style={{
+                padding: '0.4rem 0.75rem',
+                fontSize: '0.8125rem',
+                borderRadius: 6,
+                border: activeTab === value ? '2px solid #2563eb' : '1px solid var(--border-strong)',
+                background: activeTab === value ? 'var(--bg-blue-tint)' : 'var(--surface)',
+                cursor: 'pointer',
+                fontWeight: activeTab === value ? 600 : 400,
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          <LienRulesDoor where={rulesWhere} job={rulesJob} todayYmd={todayYmdLocal()} style={{ marginLeft: 'auto', padding: '0.35rem 0.75rem', fontSize: '0.8125rem' }} />
+        </div>
+  )
+  return (
+    <div
+      ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lien-instruments-title"
+      data-lien-window=""
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1100,
+        background: 'rgba(0,0,0,0.45)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        // A phone's window is the whole screen (punch list #352, PR 7): the 1rem all round was 58 px of height and 32 of width.
+        padding: isMobile ? 'env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)' : 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))',
+      }}
+      onClick={onBackdropPress}
+    >
+      {/* Punch list #355 H (v2.7282): a field under 16 px makes an iPhone zoom the page on focus. */}
+      <style>{`@media (max-width: 640px) { [data-lien-window] input, [data-lien-window] select, [data-lien-window] textarea { font-size: 16px !important; } }`}</style>
+      <div
+        style={{
+          background: 'var(--surface)',
+          borderRadius: isMobile ? 0 : 8,
+          maxWidth: 920,
+          width: '100%',
+          maxHeight: isMobile ? '100%' : 'min(92vh, 100%)',
+          // A phone's record sheet is drawn over the card (v2.4414); index.css keeps the card at its full height while one is up.
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+        onClickCapture={heldOverWords ? dropHeldLine : undefined}
+        onInputCapture={heldOverWords ? dropHeldLine : undefined}
+        onScrollCapture={onPaperScroll}
+        {...unsavedWords.watch}
+        data-lien-window-card
+      >
+        {recordSheetOpen ? (
+          <DemandRecordSendSheet
+            headline={`Demand letter · ${demandMoney(fields.outstanding)}`}
+            lines={[`${(job.job_name ?? '').trim() || 'Job'} · ${jobNumber}`, ...(fields.deadlineDate ? [`Pay by ${demandDate(fields.deadlineDate)}`] : [])]}
+            methods={SENT_METHODS}
+            method={recordMethod}
+            onMethod={setRecordMethod}
+            tracking={recordTracking}
+            onTracking={setRecordTracking}
+            sentOn={recordSentOn}
+            onSentOn={setRecordSentOn}
+            note={`Deadline watch: if the covered lines are still unpaid after ${demandDate(fields.deadlineDate)}, a Needs You card hands you the next step.`}
+            busy={recordBusy}
+            onBack={() => setRecordOpen(false)}
+            onClose={onClose}
+            onRecord={() => void recordSend()}
+          />
+        ) : null}
+        {/* The title bar. On a phone (v2.4398) the title, § Rules and × share one line and the steps fold to a strip, so the paper below gets the window; a computer keeps the steps as a row and gains the ×. */}
+        <div ref={headRef} data-lien-window-head data-folded={headFolded ? 'yes' : undefined} style={{ position: 'relative', padding: isMobile ? (headFolded ? '0.35rem 1rem 0.2rem' : '0.35rem 1rem 0.65rem') : headFolded ? '0.6rem 1.25rem' : '1rem 1.25rem', borderBottom: '1px solid var(--border)' }}>
+          {isMobile ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minHeight: 44 }}>
+              <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
+                Liens on job {jobNumber}
+              </h2>
+              <button
+                type="button"
+                data-lien-window-head-fold
+                aria-expanded={!headFolded}
+                aria-label={lienWindowHeadFoldWords(headFolded).label}
+                onClick={toggleHeadFold}
+                style={{ flexShrink: 0, width: 44, height: 44, border: 'none', background: 'none', cursor: 'pointer', fontSize: '1rem', lineHeight: 1, color: 'var(--text-muted)' }}
+              >
+                <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
+              </button>
+              <LienRulesDoor where={rulesWhere} job={rulesJob} todayYmd={todayYmdLocal()} style={{ minHeight: 34, padding: '0 0.65rem' }} />
+              <button type="button" onClick={onClose} aria-label="Close" style={{ flexShrink: 0, width: 44, height: 44, marginRight: '-0.6rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
+            </div>
+          ) : (
+            // A computer (v2.9088): the title line carries the fold's press, and folded it keeps the next step with its press under it. All of it is the header's first child, which the fold leaves showing.
+            <div data-lien-window-head-top>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', paddingRight: '2rem' }}>
+                <h2 id="lien-instruments-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, flex: 1, minWidth: 0 }}>
+                  Liens on job {jobNumber}
+                </h2>
+                <button type="button" data-lien-window-head-fold aria-expanded={!headFolded} aria-label={lienWindowHeadFoldWords(headFolded).label} onClick={toggleHeadFold} style={{ flexShrink: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', ...lienWindowFoldPressBox() }}>
+                  {lienWindowHeadFoldWords(headFolded).short} <span aria-hidden="true">{lienWindowHeadFoldWords(headFolded).mark}</span>
+                </button>
+              </div>
+              <button type="button" onClick={onClose} aria-label="Close" style={{ position: 'absolute', right: '0.8rem', top: headFolded ? '0.3rem' : '0.7rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', color: 'var(--text-muted)', padding: 4 }}>×</button>
+              {headFolded && nextStep ? (
+                <div data-lien-window-next-line data-tone={nextStep.tone} style={{ marginTop: '0.4rem', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ flex: '1 1 16rem', minWidth: 0, fontSize: '0.875rem', fontWeight: 700, color: nextStep.tone === 'red' ? 'var(--text-red-700)' : nextStep.tone === 'amber' ? 'var(--text-amber-800)' : nextStep.tone === 'green' ? 'var(--text-green-700)' : undefined }}>{nextStep.words}</span>
+                  {nextStepButton}
+                </div>
+              ) : null}
+            </div>
+          )}
+          {bandInPaper ? null : headBand}
         </div>
 
         {isMobile ? (
@@ -1531,33 +1741,28 @@ export default function LienInstrumentsModal({
               ))}
             </div>
           </div>
-        ) : (
-        <div style={{ padding: '0.7rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-          {paperTabs.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setActiveTab(value)}
-              style={{
-                padding: '0.4rem 0.75rem',
-                fontSize: '0.8125rem',
-                borderRadius: 6,
-                border: activeTab === value ? '2px solid #2563eb' : '1px solid var(--border-strong)',
-                background: activeTab === value ? 'var(--bg-blue-tint)' : 'var(--surface)',
-                cursor: 'pointer',
-                fontWeight: activeTab === value ? 600 : 400,
-              }}
-            >
-              {label}
-            </button>
-          ))}
-          <LienRulesDoor where={rulesWhere} job={rulesJob} todayYmd={todayYmdLocal()} style={{ marginLeft: 'auto', padding: '0.35rem 0.75rem', fontSize: '0.8125rem' }} />
-        </div>
+        ) : bandInPaper ? null : (
+          papersRow
         )}
+        {bandInPaper && headSlot
+          ? createPortal(
+              <>
+                <div data-lien-window-band style={{ display: headFolded ? 'none' : undefined, flexShrink: 0, padding: '0.25rem 1.25rem 1rem', borderBottom: '1px solid var(--border)' }}>
+                  {headBand}
+                </div>
+                <div data-lien-window-papers-stuck style={{ position: 'sticky', top: 0, zIndex: 3, flexShrink: 0, background: 'var(--surface)' }}>
+                  {papersRow}
+                </div>
+              </>,
+              headSlot,
+            )
+          : null}
 
         {activeTab === 'demand' ? (
           <>
-        <div style={{ display: 'flex', flexWrap: 'wrap', overflowY: 'auto', flex: 1 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', flex: 1 }}>
+          <div ref={setHeadSlot} data-lien-window-head-slot style={{ display: 'contents' }} />
+          <div data-lien-window-paper-columns style={{ display: 'flex', flexWrap: 'wrap', flex: '1 0 auto' }}>
           <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
             {liveHistory.length > 0 && (
               <div style={{ marginBottom: '0.9rem', padding: '0.5rem 0.6rem', borderRadius: 8, background: 'var(--bg-amber-tint)', border: '1px solid var(--border-strong)' }}>
@@ -1600,7 +1805,7 @@ export default function LienInstrumentsModal({
                     const on = selectedInvoiceIds.has(i.id)
                     const party = partyOf(i)
                     const samePayer = selectedInvoices.length === 0 || party === debtorParty
-                    const num = stripeByInvoice[i.id]?.invoiceNumber ? `#${(stripeByInvoice[i.id]?.invoiceNumber ?? '').replace(/^#/, '')}` : `#${i.sequence_order}`
+                    const num = demandBillChipName(stripeByInvoice[i.id]?.invoiceNumber, i.sequence_order)
                     return (
                       <button
                         key={i.id}
@@ -1753,7 +1958,7 @@ export default function LienInstrumentsModal({
                   <input type="checkbox" checked={includeDeliveryRecord} onChange={(e) => setIncludeDeliveryRecord(e.target.checked)} />
                 </label>
               </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Print and Download PDF produce one file: the letter, then every exhibit, each page stamped.</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Review draft. Download PDF includes the letter, then every exhibit, each page stamped.</div>
             </div>
             <label style={{ display: 'block', marginBottom: '0.65rem', fontSize: '0.875rem' }}>
               <span style={{ display: 'block', fontWeight: 500, marginBottom: '0.2rem' }}>
@@ -1890,6 +2095,7 @@ export default function LienInstrumentsModal({
               )
             })}
           </div>
+          </div>
         </div>
 
         {emailOpen ? (
@@ -1999,12 +2205,23 @@ export default function LienInstrumentsModal({
           <div data-lien-window-form-reading style={{ padding: '1rem 1.25rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             Reading the affidavit’s draft…
           </div>
+        ) : activeTab === 'retainage' ? (
+          <LienRetainageTab tab={retainageTab} isMobile={isMobile} onDoor={onRetainageDoor} />
         ) : (
           <LienFilingTabs
             affidavitForm={affidavitFormRead.form}
             affidavitFormUnread={affidavitFormRead.failed}
             noticeMonths={noticeMonths ?? null}
             land={land}
+            landRelease={landRelease}
+            landAffidavit={landAffidavit}
+            releaseLienId={releaseLienId}
+            // The window that refuses an affidavit's void leads here (finding 816): the release's paper, landed on the county's stamp. The tab has picked the lien.
+            onGoToRelease={() => {
+              setActiveTab('release_record')
+              setLandRelease({ at: Date.now() })
+            }}
+            headSlotRef={setHeadSlot}
             // The copies went to the printer here: this window's card reads the next stage at once, and the opener reads again once the print is filed.
             onServePrinted={(id) => {
               setServePrinted((cur) => [...cur, id])

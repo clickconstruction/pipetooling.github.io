@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import LienBoard, { LIEN_BOARD_QUIET_HEAD, lienBoardArrowPaths } from './LienBoard'
 import { buildLienBoard, lienBoardForLeader, lienBoardLeaderBinPress, lienBoardPick, type LienBoardInput } from '../../lib/jobs/lienBoard'
+import type { LienFlow, LienFlowLien } from '../../lib/jobs/lienInPlace'
 import { lienBoardChipCard } from '../../lib/jobs/lienBoardChipCard'
 import { LIEN_BOARD_USUAL_STACK, lienBoardAffidavitPrint, lienBoardMailNumbersPress, lienBoardNoticePrint, lienBoardSendDoor, lienBoardSignDoor } from '../../lib/jobs/lienBoardPrints'
 import { lienFieldsHash } from '../../lib/jobs/lienNoticeSignature'
@@ -53,6 +54,145 @@ function board(over: Partial<LienBoardInput> = {}) {
     ...over,
   })
 }
+
+describe('LienBoard — the flow past the filing (v2.9141, `lienInPlace.ts`)', () => {
+  // Every job and day here is made up.
+  const lien = (jobId: string, bin: LienFlowLien['bin'], over: Partial<LienFlowLien> = {}): LienFlowLien => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, bin, suitYmd: null, daysLeft: null, tone: 'quiet', note: '', open: 0, ...over })
+  const liens: LienFlow = {
+    inPlace: [lien('21', 'in_place', { suitYmd: '2026-12-03', daysLeft: 18, tone: 'red', note: '18 days' }), lien('22', 'in_place', { suitYmd: '2027-01-12', daysLeft: 58, tone: 'amber', note: '58 days' }), lien('23', 'in_place')],
+    paid: [lien('31', 'paid', { note: 'release owed' })],
+    released: [lien('41', 'released', { note: 'copy to mail' })],
+    lapsed: [lien('51', 'lapsed', { suitYmd: '2026-11-01', daysLeft: -14 })],
+    releasedOlder: 0,
+    inPlaceFoot: 'Next suit day Dec 3 · counsel is due on 2',
+    releasedFoot: 'The last 90 days',
+    toRelease: 1,
+    copiesToMail: 1,
+  }
+  const binEl = (key: string) => document.querySelector(`[data-lien-board-bin="${key}"]`) as HTMLElement
+
+  it('draws Lien in place, Paid awaiting release and Lien released in the affidavit column, each chip with the one thing to know after its number', () => {
+    render(<LienBoard board={board({ liens })} isMobile={false} columnsOnly />)
+    const column = [...document.querySelectorAll('[data-lien-board-bin^="affidavit:"]')].map((el) => el.getAttribute('data-lien-board-bin'))
+    expect(column.indexOf('affidavit:served')).toBeGreaterThan(column.indexOf('affidavit:filed'))
+    expect(column.indexOf('affidavit:paid')).toBe(column.indexOf('affidavit:served') + 1)
+    expect(column.indexOf('affidavit:released')).toBe(column.indexOf('affidavit:paid') + 1)
+    const inPlace = binEl('affidavit:served')
+    expect(inPlace.textContent).toContain('Lien in place')
+    const chips = [...inPlace.querySelectorAll('[data-lien-board-chip]')] as HTMLElement[]
+    expect(chips.map((c) => c.textContent)).toEqual(['P21· 18 days', 'P22· 58 days', 'P23'])
+    // Red inside thirty days, amber inside ninety, grey before: the chip's own colours.
+    expect(chips.map((c) => c.getAttribute('data-urgency'))).toEqual(['day', 'week', 'later'])
+    expect(inPlace.querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('Next suit day Dec 3 · counsel is due on 2')
+    expect(binEl('affidavit:paid').textContent).toContain('Paid awaiting release')
+    expect(binEl('affidavit:paid').querySelector('[data-lien-board-chip]')!.textContent).toBe('P31· release owed')
+    expect(binEl('affidavit:released').querySelector('[data-lien-board-chip]')!.textContent).toBe('P41· copy to mail')
+    expect(binEl('affidavit:released').querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('The last 90 days')
+    // No released lien is older than the ninety days, so the line has no door.
+    expect(document.querySelector('[data-lien-board-bin-foot-door]')).toBeNull()
+  })
+
+  it('the line under Lien released ends with Show all › while older releases are left off, and an empty bin stays open for it (v2.9159)', () => {
+    const onFootDoor = vi.fn()
+    const older: LienFlow = { ...liens, released: [], copiesToMail: 0, releasedOlder: 2, releasedFoot: 'The last 90 days · 2 older on Payoffs', releasedDoor: 'Show all ›' }
+    const view = render(<LienBoard board={board({ liens: older })} isMobile={false} columnsOnly onFootDoor={onFootDoor} />)
+    const released = binEl('affidavit:released')
+    // The bin holds no chip and has no press, and it is not folded: its line and the door are in reach.
+    expect(released.getAttribute('data-folded')).toBeNull()
+    expect(released.querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('The last 90 days · 2 older on Payoffs · Show all ›')
+    const door = released.querySelector('[data-lien-board-bin-foot-door="affidavit:released"]') as HTMLButtonElement
+    expect(door.textContent).toBe('Show all ›')
+    fireEvent.click(door)
+    expect(onFootDoor).toHaveBeenCalledWith('affidavit:released')
+    view.unmount()
+    // A Board handed no door draws the line alone, and the empty bin folds as before.
+    render(<LienBoard board={board({ liens: older })} isMobile={false} columnsOnly />)
+    expect(document.querySelector('[data-lien-board-bin-foot-door]')).toBeNull()
+    expect(binEl('affidavit:released').getAttribute('data-folded')).toBe('yes')
+  })
+
+  it('a lapsed lien stands at a closed end of its own, dashed and grey', () => {
+    render(<LienBoard board={board({ liens })} isMobile={false} columnsOnly />)
+    const lapsed = binEl('affidavit:lapsed')
+    expect(lapsed.getAttribute('data-closed')).toBe('yes')
+    expect(lapsed.textContent).toContain('Suit day passed · lien lapsed')
+    const chip = lapsed.querySelector('[data-lien-board-chip]') as HTMLElement
+    expect(chip.textContent).toBe('P51')
+    expect(chip.getAttribute('data-closed')).toBe('yes')
+  })
+
+  it('a wide Board draws them in a third column, Liens on record, with the lapsed end at its foot; a narrower one keeps two (v2.9244, punch list #483)', () => {
+    // jsdom measures nothing, so the grid's width is given: 1,200 px holds three columns.
+    const wide = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 1200, bottom: 0, x: 0, y: 0, width: 1200, height: 0, toJSON: () => ({}) } as DOMRect)
+    try {
+      const view = render(<LienBoard board={board({ liens })} isMobile={false} />)
+      const section = screen.getByRole('region', { name: 'The Board' })
+      expect(section.getAttribute('data-lien-board-columns')).toBe('3')
+      expect((section.querySelector('[data-lien-board-grid]') as HTMLElement).style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))')
+      expect([...section.querySelectorAll('[data-lien-board-column]')].map((el) => el.getAttribute('data-lien-board-column'))).toEqual(['notice', 'affidavit', 'record'])
+      expect(within(section).getByRole('heading', { name: 'Liens on record' })).toBeTruthy()
+      const stages = (column: string, part: 'flow' | 'closed') => [...section.querySelectorAll(`[data-lien-board-${part}="${column}"] [data-lien-board-bin]`)].map((el) => el.getAttribute('data-lien-board-bin'))
+      expect(stages('record', 'flow')).toEqual(['affidavit:served', 'affidavit:paid', 'affidavit:released'])
+      expect(stages('record', 'closed')).toEqual(['affidavit:lapsed'])
+      // The filing ends the affidavit column, and no bin is drawn twice.
+      expect(stages('affidavit', 'flow').slice(-1)).toEqual(['affidavit:filed'])
+      expect(section.querySelectorAll('[data-lien-board-bin="affidavit:served"]')).toHaveLength(1)
+      // A bin keeps its name, its chips and its line.
+      expect(binEl('affidavit:served').querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('Next suit day Dec 3 · counsel is due on 2')
+      expect(binEl('affidavit:paid').querySelector('[data-lien-board-chip]')!.textContent).toBe('P31· release owed')
+      // 12 px between two bins of a flow, in every column.
+      for (const flow of section.querySelectorAll<HTMLElement>('[data-lien-board-flow]')) expect(flow.style.gap).toBe('12px')
+      view.unmount()
+      // Under 1,100 px the Board keeps its two columns, the three bins under the filing.
+      wide.mockReturnValue({ left: 0, top: 0, right: 1000, bottom: 0, x: 0, y: 0, width: 1000, height: 0, toJSON: () => ({}) } as DOMRect)
+      render(<LienBoard board={board({ liens })} isMobile={false} />)
+      const narrow = screen.getByRole('region', { name: 'The Board' })
+      expect(narrow.getAttribute('data-lien-board-columns')).toBe('2')
+      expect(narrow.querySelector('[data-lien-board-column="record"]')).toBeNull()
+      expect((narrow.querySelector('[data-lien-board-column="affidavit"]') as HTMLElement).contains(binEl('affidavit:served'))).toBe(true)
+    } finally {
+      wide.mockRestore()
+    }
+  })
+
+  it('a pressed bin of the third column still narrows the list by its own key', () => {
+    const wide = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 1200, bottom: 0, x: 0, y: 0, width: 1200, height: 0, toJSON: () => ({}) } as DOMRect)
+    try {
+      const onPick = vi.fn()
+      render(<LienBoard board={board({ liens })} isMobile={false} onPick={onPick} />)
+      fireEvent.click(document.querySelector('[data-lien-board-column="record"] [data-lien-board-bin-head="affidavit:paid"]') as HTMLElement)
+      expect(onPick).toHaveBeenCalledWith('affidavit:paid')
+    } finally {
+      wide.mockRestore()
+    }
+  })
+
+  it('the lapsed end’s line says how many were answered, with a door the desk can open or leave out (v2.9201)', () => {
+    const onFootDoor = vi.fn()
+    const answered = { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered', lapsedDoor: 'Show ›' }
+    const view = render(<LienBoard board={board({ liens: answered })} isMobile={false} columnsOnly onFootDoor={onFootDoor} />)
+    // The closed end holds no chip and is still drawn open, so the door can be reached.
+    const end = binEl('affidavit:lapsed')
+    expect(end.querySelector('[data-lien-board-chip]')).toBeNull()
+    expect(end.getAttribute('data-folded')).toBeNull()
+    expect(end.querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('1 answered · Show ›')
+    fireEvent.click(end.querySelector('[data-lien-board-bin-foot-door="affidavit:lapsed"]') as HTMLButtonElement)
+    expect(onFootDoor).toHaveBeenCalledWith('affidavit:lapsed')
+    view.unmount()
+    // A caller that cannot open this bin's door draws no door: the empty end folds to its one quiet line.
+    render(<LienBoard board={board({ liens: answered })} isMobile={false} columnsOnly onFootDoor={onFootDoor} footDoorKeys={['affidavit:released']} />)
+    expect(binEl('affidavit:lapsed').getAttribute('data-folded')).toBe('yes')
+    expect(document.querySelector('[data-lien-board-bin-foot-door="affidavit:lapsed"]')).toBeNull()
+  })
+
+  it('until the liens are read none of the three is drawn', () => {
+    render(<LienBoard board={board()} isMobile={false} columnsOnly />)
+    expect(binEl('affidavit:paid')).toBeNull()
+    expect(binEl('affidavit:released')).toBeNull()
+    expect(binEl('affidavit:lapsed')).toBeNull()
+    expect(binEl('affidavit:served')).toBeTruthy()
+  })
+})
 
 describe('LienBoard — the closed end at the foot of each column', () => {
   const closedBoard = () =>
@@ -276,7 +416,7 @@ describe('LienBoard', () => {
     expect((document.querySelector('[data-lien-board-grid]') as HTMLElement).style.display).toBe('grid')
     cleanup()
     render(<LienBoard board={board({ notices: [], affidavits: [] })} isMobile={false} />)
-    expect(document.querySelector('[data-lien-board-empty-board]')!.textContent).toContain('Nothing is on the desk.')
+    expect(document.querySelector('[data-lien-board-empty-board]')!.textContent).toContain('Nothing in these bins.')
   })
   it('the arrows run from each bin’s bottom middle to the next bin’s top, and the crossing one from Sent’s right edge along the gutter into Waiting on its notice, gone when stacked', () => {
     const b = board()
@@ -286,7 +426,7 @@ describe('LienBoard', () => {
       'affidavit:needs_property': box(300, 0), 'affidavit:needs_notice': box(300, 100), 'affidavit:to_send': box(300, 200), 'affidavit:awaiting': box(300, 300), 'affidavit:ready': box(300, 400), 'affidavit:filed': box(300, 500), 'affidavit:served': box(300, 600),
     }
     const lines = lienBoardArrowPaths(b.arrows, boxes, false)
-    // Six down the notices (v2.7448, and Approved · to sign since v2.7712), six down the affidavits (v2.7457, and Served since v2.7497), one across.
+    // Six down the notices (v2.7448, and Approved · to sign since v2.7712), six down the affidavits (v2.7457, and Served since v2.7497, named Lien in place since v2.9141), one across.
     expect(lines).toHaveLength(13)
     expect(lines.some((l) => l.key === 'affidavit:filed>affidavit:served')).toBe(true)
     expect(lines[0]).toEqual({ key: 'notice:needs_owner>notice:to_send', kind: 'down', d: 'M 100 60 L 100 99' })
@@ -300,6 +440,12 @@ describe('LienBoard', () => {
     // With the columns measured the vertical run sits in the gutter between them, clear of a bin beside the notices.
     const withColumns = { ...boxes, 'col:notice': { left: 0, top: 0, width: 240, height: 600 }, 'col:affidavit': { left: 300, top: 0, width: 240, height: 600 } }
     expect(lienBoardArrowPaths(b.arrows, withColumns, false)[12]!.d).toBe('M 200 630 H 270 V 130 L 299 130')
+    // Three columns (v2.9244): Lien in place stands at the top of the column to the right, so the arrow from the filing crosses along the second gutter.
+    const third = { ...withColumns, 'affidavit:served': box(600, 0), 'col:record': { left: 600, top: 0, width: 240, height: 600 } }
+    const crossed = lienBoardArrowPaths(b.arrows, third, false)
+    expect(crossed).toHaveLength(13)
+    expect(crossed.find((l) => l.key === 'affidavit:filed>affidavit:served')).toEqual({ key: 'affidavit:filed>affidavit:served', kind: 'cross', d: 'M 500 530 H 570 V 30 L 599 30' })
+    expect(crossed.find((l) => l.key === 'notice:sent>affidavit:needs_notice')!.d).toBe('M 200 630 H 270 V 130 L 299 130')
     // A bin not drawn (Missed while empty) has no box and so no arrow; nothing throws.
     expect(lienBoardArrowPaths([{ from: 'notice:missed', to: 'affidavit:missed', kind: 'down' }], boxes, false)).toEqual([])
   })

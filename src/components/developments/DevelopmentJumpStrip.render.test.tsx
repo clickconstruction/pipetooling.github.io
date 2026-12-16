@@ -65,6 +65,16 @@ describe('DevelopmentJumpStrip', () => {
     expect(rule).not.toContain('min-width: 0')
   })
 
+  it('a site with a change order draws Change orders after Jobs & bids, with how many need a person (punch list #491)', () => {
+    renderWithProviders(<DevelopmentJumpStrip looks={{ ...looks, changeOrders: { n: 7, count: '7', need: '3 need you' } }} />)
+    expect(screen.getByTestId('development-phone-strip').getAttribute('aria-label')).toBe('Seven looks at the site')
+    const cells = screen.getAllByTestId('development-jump')
+    expect(cells.map((c) => c.querySelector('.developmentPhoneLookName')?.textContent)).toEqual(['History', 'Jobs & bids', 'Change orders', 'Money', 'Plans', 'Questions', 'Photos'])
+    expect(cells[2]!.querySelector('.developmentPhoneLookFigure')?.textContent).toBe('3')
+    expect(cells[2]!.getAttribute('aria-label')).toBe('Look 3, Change orders, 7, 3 need you')
+    expect(cells[2]!.getAttribute('data-need')).toBe('1')
+  })
+
   it('on a phone eight looks are one row that slides, each look named whole and findable by its key', () => {
     renderWithProviders(<DevelopmentJumpStrip looks={{ ...looks, trips: { n: 2, count: 'none yet', need: '2 look like trips' }, schedule: { n: 16, count: '16 stages', need: null } }} />)
     const nav = screen.getByTestId('development-phone-strip')
@@ -127,5 +137,42 @@ describe('DevelopmentJumpStrip', () => {
     expect(screen.getByTestId('review-cap').textContent).toBe('Six looks')
     expect(screen.getByRole('navigation', { name: 'Six looks at the site' })).toBeTruthy()
     expect(screen.getAllByTestId('development-jump')).toHaveLength(6)
+  })
+
+  describe('between a phone’s width and a desk’s (finding 968, second half, v2.9409)', () => {
+    const rect = (left: number, right: number) => ({ left, right, width: right - left, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({}) }) as DOMRect
+    const wasRect = HTMLElement.prototype.getBoundingClientRect
+    const wasWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')
+    /** A strip `width` wide whose looks are each 80 wide, with a name that ends at `nameEnd` inside its look. */
+    function measures(width: number, nameEnd: number) {
+      HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+        if (this.classList.contains('stagesStageSeg')) return rect(0, 80)
+        if (this.classList.contains('stagesStageSegName')) return rect(30, nameEnd)
+        if (this.classList.contains('reviewOrd')) return rect(6, 24)
+        return rect(0, width)
+      }
+      Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => width })
+    }
+    afterEach(() => {
+      HTMLElement.prototype.getBoundingClientRect = wasRect
+      if (wasWidth) Object.defineProperty(Element.prototype, 'clientWidth', wasWidth)
+    })
+
+    it('a desk row whose names fit stays the desk row', () => {
+      screenState.phone = false
+      measures(1200, 74)
+      renderWithProviders(<DevelopmentJumpStrip looks={looks} />)
+      expect(screen.getByTestId('review-cap')).toBeTruthy()
+      expect(screen.queryByTestId('development-phone-strip')).toBeNull()
+    })
+
+    it('a desk row whose names run past their looks, a turned phone’s 750, draws the sliding row instead', () => {
+      screenState.phone = false
+      measures(750, 96)
+      renderWithProviders(<DevelopmentJumpStrip looks={looks} />)
+      expect(screen.getByTestId('development-phone-strip')).toBeTruthy()
+      expect(screen.queryByTestId('review-cap')).toBeNull()
+      expect(screen.getAllByTestId('development-jump')).toHaveLength(6)
+    })
   })
 })

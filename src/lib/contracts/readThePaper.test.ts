@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { QuickSendPlan } from '../contractsQuickSend'
-import { READ_THE_PAPER, readThePaperSource, readThePaperViews } from './readThePaper'
+import { READ_THE_PAPER, readThePaperSource, readThePaperViews, ruledBlanksNote } from './readThePaper'
 
 const book = (words: string | null, format = 'markdown') => ({ kind: 'book' as const, appliedTemplateDocumentId: 'paper-1', signingBodyHtml: words, signingBodyFormat: format, canonicalDocumentUrl: null })
 
@@ -63,5 +63,17 @@ describe('what Read the paper offers', () => {
 
   it('nothing when there is nothing to read', () => {
     expect(readThePaperViews({ source: null, today: { body: 'Today’s words.', format: 'plain' } })).toEqual([])
+  })
+})
+
+describe('the note under a paper that holds blanks nobody fills (v2.9281)', () => {
+  it('says nothing for a paper with none', () => {
+    expect(ruledBlanksNote([])).toBeNull()
+  })
+  it('names the one blank', () => {
+    expect(ruledBlanksNote(['address'])).toBe('The signer reads a line to write on where the paper says address. Nothing fills it.')
+  })
+  it('counts and names several', () => {
+    expect(ruledBlanksNote(['Company legal name', 'Vendor legal name', 'code name', 'address'])).toBe('The signer reads a line to write on for each of these 4 blanks: Company legal name, Vendor legal name, code name and address. Nothing fills them.')
   })
 })

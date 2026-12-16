@@ -11,6 +11,7 @@ import { useToastContext } from '../contexts/ToastContext'
 import { useUpdateFocusOpenerBridge } from '../contexts/UpdateFocusOpenerBridgeContext'
 import { resolveBridgeFocusTarget } from '../lib/clock/bridgeFocusOpener'
 import { CLOCK_IN_ACCENT_ORANGE, CLOCK_IN_ACCENT_TEXT, CLOCK_IN_ACCENT_UNDER_WORDS } from '../lib/clock/clockColors'
+import { clockTodayTotalSeconds } from '../lib/clock/clockTodayTotal'
 import {
   formatUnifiedResult,
   formatUnifiedJobSchedulePrimaryLine,
@@ -37,8 +38,14 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 import { clockOutJob, clockOutPickOf } from '../lib/clock/clockOutJob'
 import { bidDayPressLabel } from '../lib/clock/bidDay'
 import { saveMyBidDay } from '../lib/clock/bidDayIo'
+import { bidDayNotKeptReason } from '../lib/clock/bidDayNotKept'
 import { useClockOutBidDay } from '../hooks/useClockOutBidDay'
+import { useClockBreak } from '../hooks/useClockBreak'
+import { useClockBreakDoor } from '../contexts/ClockBreakDoorContext'
+import { NO_CLOCK_BREAK } from '../lib/clock/clockBreakDoor'
+import { BreakPress, OnBreakRow } from './clock/ClockBreakPresses'
 import ClockOutBidDay from './clock/ClockOutBidDay'
+import { DoneForTheDayBidDay } from './clock/DoneForTheDayBidDay'
 import {
   fetchDispatchScheduledJobsForAssigneeDay,
   type DispatchScheduledJobForAssign,
@@ -89,6 +96,7 @@ import {
   pressIdOfSession,
 } from '../lib/offline/pendingSession'
 import { ClockPressLine } from './clock/ClockPressLine'
+import { clockAsReadOf } from '../lib/offline/clockPressLine'
 import {
   CLOCK_IN_NO_PICKS_HEADLINE,
   clockInNoPicksGuidanceParts,
@@ -124,6 +132,9 @@ type TodaySession = {
   origin?: string
   job_ledger_id: string | null
   bid_id: string | null
+  /** Set on a session the office rejected or took back: the running time leaves it out (finding 1025). */
+  rejected_at?: string | null
+  revoked_at?: string | null
 }
 
 /** What a clock press is about, for the outbox's list (punch list #163 PR 2): the job's number and name, or the bid's. */
@@ -181,12 +192,7 @@ const clockInSelectedAssociationChipStyle: CSSProperties = {
 }
 
 function computeTotalSecondsToday(sessions: TodaySession[]): number {
-  const now = Date.now()
-  return sessions.reduce((sum, s) => {
-    const inMs = new Date(s.clocked_in_at).getTime()
-    const outMs = s.clocked_out_at ? new Date(s.clocked_out_at).getTime() : now
-    return sum + Math.floor((outMs - inMs) / 1000)
-  }, 0)
+  return clockTodayTotalSeconds(sessions, Date.now())
 }
 
 type ClockOutLeaveReportJobPick = {
@@ -247,6 +253,7 @@ export default function ClockInOutButton({
   const { showToast } = useToastContext()
   const { notifyFirstClockInOfDay } = useDailyGoalsGate()
   const { registerUpdateFocusOpener, registerUpdateFocusApplyDirect, registerClockOutOpener, notifySessionChanged } = useUpdateFocusOpenerBridge()
+  const { register: registerClockBreakDoor, publish: publishClockBreak } = useClockBreakDoor()
   const [openSession, setOpenSession] = useState<OpenSession | null>(null)
   const [todaySessions, setTodaySessions] = useState<TodaySession[]>([])
   const [totalSecondsToday, setTotalSecondsToday] = useState(0)
@@ -504,7 +511,7 @@ export default function ClockInOutButton({
             async () =>
               supabase
                 .from('clock_sessions')
-                .select('id, clocked_in_at, clocked_out_at, notes, job_ledger_id, bid_id, origin')
+                .select('id, clocked_in_at, clocked_out_at, notes, job_ledger_id, bid_id, origin, rejected_at, revoked_at')
                 .eq('user_id', userId)
                 .eq('work_date', today),
             'clock_sessions today for user'
@@ -1097,6 +1104,72 @@ export default function ClockInOutButton({
 
   useBodyScrollLock(updateFocusModalOpen || clockOutReviewOpen || tallyPreClockOutOpen)
 
+  // A break in one press (punch list #473): Break is a clock out with no window, and Back to work a clock in on the
+  // same job or bid with the same plan. The rule is `lib/clock/clockBreak.ts`. `useClockBreak` sends the two presses.
+  const clockPressBusy = actionLoading || updateFocusLoading || clockOutSaving || clockOutTallyGateLoading
+  const clockBreak = useClockBreak({
+    userId,
+    session: openSession,
+    salaried: salaryUiActive,
+    about: lastSelectedJobBid && lastSelectedJobBid.id === (lastSelectedJobBid.source === 'job' ? openSession?.job_ledger_id : openSession?.bid_id) ? associationWords(lastSelectedJobBid) : '',
+    busy: clockPressBusy,
+    turnedAside: turnedAsideForPapers,
+    onSending: setActionLoading,
+    onBreakSent: async ({ session, outcome, pressedAtMs }) => {
+      setOpenSession(null)
+      if (outcome.kind === 'queued') {
+        const outAt = new Date(pressedAtMs).toISOString()
+        setTodaySessions((prev) => prev.map((s) => (s.id === session.id ? { ...s, clocked_out_at: outAt } : s)))
+        return
+      }
+      scheduleClockOutLocationPatch(supabase, session.id)
+      await fetchSessions()
+    },
+    // A second clock in of a day is never the day's first, so the daily goals gate is not asked.
+    onBackSent: async ({ outcome }) => {
+      if (outcome.kind === 'queued') {
+        const pending = pendingOpenSession(outcome.press as Parameters<typeof pendingOpenSession>[0])
+        setOpenSession(pending)
+        setTodaySessions((prev) => (prev.some((s) => s.id === pending.id) ? prev : [...prev, pending]))
+        return
+      }
+      const backId = outcome.kind === 'landed' ? (outcome.result as { session_id?: string } | null)?.session_id : null
+      if (backId) scheduleClockInLocationPatch(supabase, backId)
+      await fetchSessions()
+    },
+  })
+
+  // The break's door (punch list #473, step 3): on Job Mode this bar is out of sight, so the card draws Break and
+  // the break in hand and asks here. The presses are handed over once and read the latest hook through the ref.
+  const clockBreakRef = useRef(clockBreak)
+  clockBreakRef.current = clockBreak
+
+  // Done for the day (punch list #473, step 4): the break ends first, at once. Then the person's own day is read,
+  // and where the day holds a bid the clock out's list is offered, to keep with one press (no bid, no window: finding 866).
+  const [doneListAsked, setDoneListAsked] = useState(false)
+  const ownClock = authUser?.id != null && authUser.id === userId
+  const doneForTheDay = useCallback(() => {
+    clockBreakRef.current.endBreak()
+    if (ownClock) setDoneListAsked(true)
+  }, [ownClock])
+  const doneForTheDayRef = useRef(doneForTheDay)
+  doneForTheDayRef.current = doneForTheDay
+  const closeDoneList = useCallback(() => setDoneListAsked(false), [])
+  useEffect(() => {
+    registerClockBreakDoor({
+      takeBreak: (about) => void clockBreakRef.current.takeBreak(about),
+      backToWork: () => void clockBreakRef.current.backToWork(),
+      endBreak: () => doneForTheDayRef.current(),
+    })
+    return () => {
+      registerClockBreakDoor(null)
+      publishClockBreak(NO_CLOCK_BREAK)
+    }
+  }, [registerClockBreakDoor, publishClockBreak])
+  useEffect(() => {
+    publishClockBreak({ offered: clockBreak.offered, inHand: clockBreak.inHand, sending: clockBreak.sending })
+  }, [publishClockBreak, clockBreak.offered, clockBreak.inHand, clockBreak.sending])
+
   function handleOpenClockInModal() {
     if (!userId || !userName?.trim() || openSession) return
     setClockInModalOpen(true)
@@ -1266,8 +1339,10 @@ export default function ClockInOutButton({
     setClockOutReviewFailure(null)
     setError(null)
     try {
-      // With a list, the note the office reads is the list, one line a bid, then what the person typed.
-      const notesTrim = clockOutListAnswers ? bidDay.noteWith(clockOutReviewNotes) : clockOutReviewNotes.trim()
+      // The note is what the person typed and nothing else. The list is kept as rows, and the office reads those as
+      // labels beside the hours (punch list #469). An empty box leaves the session the note it has, which is the
+      // plan typed at clock in: the server keeps a note it is given no words to put in its place.
+      const notesTrim = clockOutReviewNotes.trim()
       const bidDayToKeep = bidDay.show && bidDay.workDate ? { workDate: bidDay.workDate, entries: bidDay.entries() } : null
       // The job the press carries (punch list #228): the pick when the person picked a job or bid or pressed Clear, else
       // the session's own, which the clock knows with no signal. The window's read of that job may never have landed, and
@@ -1294,9 +1369,14 @@ export default function ClockInOutButton({
         localStorage.setItem(`clock_in_last_job_bid_${userId}`, JSON.stringify(selectedAssociation))
         setLastSelectedJobBid(selectedAssociation)
       }
-      // The list the person left, kept beside the session. Best effort: the note already carries its lines, so a
-      // save that fails costs the next clock out of the day its memory of a tick, and never the clock out.
-      if (bidDayToKeep && bidDayToKeep.entries.length > 0) void saveMyBidDay(bidDayToKeep.workDate, bidDayToKeep.entries).catch(() => {})
+      // The list the person left, kept beside the session. It never stands between a person and their clock out,
+      // so it is kept after the press lands. The note no longer carries its lines (punch list #469), so a save
+      // that fails is said: the hours are kept, and the list can be kept again from the next clock out of the day.
+      if (bidDayToKeep && bidDayToKeep.entries.length > 0) {
+        void saveMyBidDay(bidDayToKeep.workDate, bidDayToKeep.entries).catch((e: unknown) => {
+          showToast(`You are clocked out. Your list of bids was not kept: ${bidDayNotKeptReason(e)}`, 'warning')
+        })
+      }
       setClockOutReviewOpen(false)
       setOpenSession(null)
       if (outcome.kind === 'queued') {
@@ -1996,9 +2076,12 @@ export default function ClockInOutButton({
   // the time, Focus, Clock out — instead of two 48 px buttons that wrap to two rows at 375 px.
   const oneLineRow = (
     <div data-clock-one-line style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', minWidth: 0 }}>
-      <span style={{ flex: 1, minWidth: 0, fontSize: '0.9375rem', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        <strong>Clocked in</strong> <span style={{ color: 'var(--text-muted)' }}>· {formatElapsed(totalSecondsToday)}</span>
+      {/* With Break in the row (punch list #473) the time goes under the words, so a 375 px phone still shows it whole. */}
+      <span style={{ flex: 1, minWidth: 0, fontSize: '0.9375rem', lineHeight: clockBreak.offered ? 1.25 : undefined, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <strong>Clocked in</strong>{' '}
+        <span style={{ color: 'var(--text-muted)', display: clockBreak.offered ? 'block' : undefined }}>{clockBreak.offered ? '' : '· '}{formatElapsed(totalSecondsToday)}</span>
       </span>
+      {clockBreak.offered ? <BreakPress compact disabled={clockPressBusy} busy={clockBreak.sending === 'break'} onPress={() => void clockBreak.takeBreak()} /> : null}
       <button
         type="button"
         onClick={handleOpenUpdateFocusModal}
@@ -2052,6 +2135,7 @@ export default function ClockInOutButton({
         {clockOutTallyGateLoading ? 'Checking…' : `${formatElapsed(totalSecondsToday)} Clock Out`}
       </button>
       )}
+      {clockBreak.offered ? <BreakPress compact={false} disabled={clockPressBusy} busy={clockBreak.sending === 'break'} onPress={() => void clockBreak.takeBreak()} /> : null}
       <button
         type="button"
         onClick={handleOpenUpdateFocusModal}
@@ -2082,6 +2166,18 @@ export default function ClockInOutButton({
     </>
   ) : salaryUiActive ? (
     myTimePreviewButton
+  ) : clockBreak.inHand ? (
+    <OnBreakRow
+      brk={clockBreak.inHand}
+      nowMs={clockBreak.nowMs}
+      compact={oneLine}
+      disabled={actionLoading}
+      busy={clockBreak.sending === 'back'}
+      onBack={() => void clockBreak.backToWork()}
+      onClockIn={handleOpenClockInModal}
+      onDone={doneForTheDay}
+      trailing={<>{quickAddDoor}{myTimePreviewButton}</>}
+    />
   ) : (
     <div style={{ display: 'flex', alignItems: 'stretch', gap: '0.5rem', width: '100%' }}>
       <button
@@ -2112,6 +2208,10 @@ export default function ClockInOutButton({
     </div>
   )
 
+  // The clock as its last read drew it, for the line beside it (#473, call W5). With no read landed the line keeps
+  // what the queue knows: a press sent before the signal was lost still reads sent.
+  const clockAsRead = loading ? ('reading' as const) : loadFailed || readFailure ? null : clockAsReadOf(openSession?.id ?? null, todaySessions)
+
   return (
     <>
     {topRowContent ? (
@@ -2120,7 +2220,7 @@ export default function ClockInOutButton({
     </div>
     ) : null}
       {/* The line beside the clock flips with the strip (punch list #163 PR 2): waiting, sent, or could not be sent. */}
-      <ClockPressLine style={{ margin: embedded ? '0.25rem 0 0' : '-0.5rem 0 0.75rem' }} />
+      <ClockPressLine style={{ margin: embedded ? '0.25rem 0 0' : '-0.5rem 0 0.75rem' }} clock={clockAsRead} />
       {/* The clock's own read with no signal (v2.6198): its read words, never the write sentence, and it reads again by itself. */}
       <OfflineRetryPanel
         failure={readFailure}
@@ -2494,6 +2594,7 @@ export default function ClockInOutButton({
           void refreshTallyPreClockOutUnlinked()
         }}
       />
+      {ownClock ? <DoneForTheDayBidDay userId={userId} role={role} prefixMap={prefixMap} asked={doneListAsked} onClose={closeDoneList} /> : null}
       {clockOutReviewOpen && (
         <div
           role="dialog"
@@ -2524,7 +2625,9 @@ export default function ClockInOutButton({
                 list={bidDay.list}
                 board={bidDay.board}
                 disabled={clockOutSaving}
+                noteBelow
                 onToggle={bidDay.toggle}
+                onSay={bidDay.say}
                 onAddFromBoard={(bidId) => {
                   const pick = workingBoardBidPicks.find((b) => b.id === bidId)
                   if (pick) bidDay.add(pick)

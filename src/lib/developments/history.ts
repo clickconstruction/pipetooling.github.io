@@ -351,7 +351,7 @@ export const HISTORY_CHIPS: ReadonlyArray<{ key: HistoryChip; label: string; tit
   { key: 'wrote', label: 'What people wrote', title: 'Notes on jobs, bids, the site and the customer' },
   { key: 'happened', label: 'What happened', title: 'Emails, calls, texts, visits and letters, kept at their time, the mail tied to a job or a bid, and a trip leaving and coming back' },
   { key: 'plans', label: 'Plans', title: 'Every plan set filed, newest first: the history of plans' },
-  { key: 'stages', label: 'Stages', title: 'Sends, outcomes, stage moves, new jobs and bids' },
+  { key: 'stages', label: 'Stages', title: 'Sends, outcomes, stage moves, change orders, new jobs and bids' },
   { key: 'money', label: 'Money', title: 'Bills and payments' },
   { key: 'questions', label: 'Questions', title: 'Questions asked and answered' },
   { key: 'photos', label: 'Photos', title: 'The crews’ photos, one line per job, person and hour' },
@@ -368,7 +368,7 @@ export function lineMatchesChip(line: ChangeLine, chip: HistoryChip): boolean {
     case 'plans':
       return line.kind === 'plans'
     case 'stages':
-      return line.kind === 'stage' || line.kind === 'new_job' || line.kind === 'new_bid' || line.kind === 'won' || line.kind === 'lost' || line.kind === 'sent' || line.kind === 'contact'
+      return line.kind === 'stage' || line.kind === 'new_job' || line.kind === 'new_bid' || line.kind === 'won' || line.kind === 'lost' || line.kind === 'sent' || line.kind === 'contact' || line.kind === 'change_order'
     case 'money':
       return line.kind === 'billed' || line.kind === 'paid'
     case 'questions':

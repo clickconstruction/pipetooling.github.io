@@ -2,7 +2,7 @@
 name: "Sign off a QR code: a Leader shows a code, the person across from them signs on their own phone, and the Leader sees it land"
 number: 458
 group: ready
-status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · none of the three has been pressed on the live site by a person yet
+status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · step 4 built, v2.9071, with no screen of its own · step 5 built, v2.9073 · step 6 built, v2.9078 and v2.9082 · none of steps 1 to 3 has been pressed on the live site by a person yet · walked on ZZ Test rows on the live site 2026-12-07 by the walker of run 26, each a pass: **Show the signing link** and its window, the code a person shows on a job (v2.9071, v2.9073, v2.9078) and the printed code (v2.9112, v2.9126, v2.9136) · three faults the printed code's walk met mended the same day and their looks passed (findings 1014, 1015 and 1016: v2.9472, v2.9473, v2.9474)
 summary: >
   A Leader standing with a sub or a vendor wants one press that puts a QR code on the screen. The other
   person scans it, says who they are, reads the paper and signs on their own phone. The Leader sees
@@ -13,12 +13,12 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: Steps 4 to 6 of *The plan*, the code anyone at the table can use, then step 7. The looks on the live site of steps 1 to 3, on ZZ Test rows.
+next: The press that emails a signed copy wants an inbox the owner names, and the printed code wants a real camera. One call on a full printed code's page waits on the person, under *Run 26's looks*. The walker's looks passed on 2026-12-07. The faults of a first scan are card #471.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
-size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: steps 4 to 7 (M · M · M · S)
-blocker: None for step 4. Steps 4 and 7 each owe a push or a deploy on prod.
+size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: the looks alone (S)
+blocker: Nothing on prod. person-paper-pdf is deployed at version 11 and signing-code at version 5, moved on 2026-12-02 by cards #457 and #471. The look of the signed-copy press needs an inbox the owner names.
 opinion: build — the person said to build all of D; the signing page, the proof, the copy and the lists all exist
-ver: v2.9051 · 9054 · 9064
+ver: v2.9051 · 9054 · 9064 · 9071 · 9073 · 9078 · 9082 · 9112 · 9126 · 9136
 ---
 
 # Sign off a QR code (#458)
@@ -220,6 +220,61 @@ Each is the person's. The pick after it is this thread's.
 8. **Who may show a code, and where?** *Pick: the four roles that send a paper today, a Leader among
    them. On the job's Documents tab, on the development's page and on Agreements.*
 
+**Asked again in run 15 (2026-11-30), with twelve more the build needs.** Calls 2 to 8 went to the person as one
+sheet with these, each with the pick the build followed until they answered.
+
+**Answered 2026-11-30 (UTC), by the person in run 15's managing session.** Five in their own words, and yes to
+every other pick, call 21 among them.
+
+- **Call 3:** "A code should work while the window is open, but I think it would be a good idea to also have the
+  ability to make a longer code that could be printed where we set a specific expiration date and on the print it
+  shows the expiration date." So a code has two kinds, and *never a printed standing code* is overturned.
+- **Call 9:** "if we make a code with an expiration date, we should also specify the limit of how many papers a
+  code may make." The 25 stands for a window's code.
+- **Call 10:** "in theory, any paper including forms and papers with blanks can also go off a code. We want codes
+  to cover any kind of agreement and maybe we need to improve our agreements tab to handle PDFs where we have
+  specified where the entry fields are to accommodate this other type." Forms and links go off a code since step
+  4. A paper with a blank goes once the signer's page fills blanks. PDFs with placed entry fields are their own
+  piece.
+- **Call 12:** "There may be situations where two people need to sign 2 papers on the same device, one after the
+  other, and we should accommodate that". So a person on a code is their name with their email or mobile.
+- **Call 15:** "it's fine so long as we as the office can easily find that paperwork later and send it off to that
+  person".
+- **Every other call:** "For the other picks, I I recommend your suggestions, yes will work." And later, of every
+  sheet, call 21 among them: "Yes, every pick on all the sheets".
+
+9. **How many papers may one code make?** *Pick: 25.*
+10. **Which papers go off a code?** *Pick: a library paper of words only. A form, a job's paper built from
+    settings and a paper the send holds for a blank are refused.*
+11. **When is a typed company filed under one on file?** *Pick: only when the cleaned names are equal and one
+    company has that name. The page never hints, and the person is not added to that company's people.*
+12. **The same person scans the same code twice.** *Pick: they get the paper they started, on a fresh link. Same
+    means the same email or mobile on that code.*
+13. **A walk-up's paper after its code ends.** *Pick: it keeps its own 14-day link.*
+14. **What does the first public page name?** *Pick: our company, the Leader's name and the paper's name.*
+15. **A signer who gives a mobile and no email gets no copy by email.** *Pick: allow it, and say so on the page.*
+16. **Is the Leader told when a paper is started, before a signature?** *Pick: on the code's screen only.*
+17. **Which paper does a code open on?** *Pick: the secrecy paper the site asks, else the Leader's last, else the
+    only one ticked Secrecy agreement, else Which paper? once.*
+18. **Where does the witness show?** *Pick: on the paper's row, its line and The proof. Not on the signed PDF.*
+19. **Sign on this phone.** *Pick: the same page on the Leader's phone, kept as signed in person.*
+20. **The job's card and the Needs you line.** *Pick: the press shows on every job with an address, a job in a
+    development too. One Needs you line for a Leader who walked off.*
+21. **May the Leader who showed a code take back an unsigned paper off it?** The owner's answer of 2026-11-24
+    holds **Take back** to a dev and the controller. *Pick: keep that rule, and tell a Leader who can.*
+
+**Asked in run 16 (2026-12-01), nine more for the printed code of calls 3 and 9.** **Answered the same day by the person in run 16's managing session:** "Yes, every pick on every sheet".
+
+22. **Where is the press for a printed code?** *Pick: a section **Printed signing codes** under **Signing code** on a job's Documents tab and on a development's page, and a press beside **Show a signing code** on Agreements. The same four roles.*
+23. **When does a printed code end?** *Pick: its maker picks a day and the code works through the end of that day, company time. It starts 30 days out and may be up to 90.*
+24. **How many papers may a printed code make?** *Pick: its maker sets it, from 1 to 500, starting on 25.*
+25. **What does the sheet show?** *Pick: one Letter page with our company, the paper's name, the code, the day it works through and the maker's name as who to ask. No site, no job, no limit.*
+26. **May a sheet be drawn again later?** *Pick: no. The token is kept nowhere, so the sheet prints only while its window is open, and a lost sheet is ended and made again.*
+27. **Which printed codes are listed?** *Pick: every one that still works, anyone's, with its paper, its site, its day, papers made of its limit and its maker. A site's section holds that site's codes, Agreements all of them.*
+28. **Who may end a printed code?** *Pick: any of the four roles. Ending deletes nothing, and everyone who typed in keeps their own link.*
+29. **Is the maker told of every signature off a printed code?** *Pick: yes, by push and email as for any code, until step 7's picks.*
+30. **May one site have two printed codes?** *Pick: yes, and the window says how many it already has.*
+
 ## The plan
 
 Seven PRs, smallest first. Each is alone and leaves the app whole.
@@ -229,10 +284,11 @@ Seven PRs, smallest first. Each is alone and leaves the app whole.
 | 1 | **The link as a code.** On a waiting line of Agreements the press reads **Show the signing link**. Its window shows the link, **Copy the link** and the link as a code (`qrcode.react`, the props of `payQr.ts` made general). The window reads the one row every few seconds while it shows and says *Waiting*, *Opened* or *Signed by …*. The same code shows in the send window's amber block. A kernel for the three states with its tests, a render smoke, the two help guides, a release note. | S | Nothing. Client only. |
 | 2 | **Whoever made a link is kept and told.** Two columns on `person_contract_documents` for who made the link and when. `send-contract-for-signature` writes them in link mode. The signed notice falls back to them when no email was kept, and the same person gets a push (`sendPushHonouringHours`, a new kind). | S | A migration to push. Deploys of `send-contract-for-signature` and `accept-contract`. A types PR. |
 | 3 | **A code for one named person from the send window** (A1, A2). **Show a code to scan** beside **Send email**, with the email box allowed empty. To check first: whether the typed-party road (`preparePartyPaper`) can keep a signer with no address. | M | Nothing if that road allows it, else one function deploy. |
-| 4 | **The signing code's ground.** A table for a code: its hashed token, the library paper, the site's columns, who showed it, how they are told, when it ends and its cap. A column on the paper for the code it came off, and two for the witness. Functions to make a code, to open one from the public page and to end one. The public open makes the party's paper and mints its ordinary signing link. A pure kernel with tests holds the rules: who may make one, when one has ended, the match of a typed company, one paper per person per code. | M | A migration with the four fence calls. Three functions to deploy, each with its docs section. A types PR. |
-| 5 | **The public page.** A new signed-out route for the scan: who is asking, the three boxes, English and Spanish, *This code has ended*. It hands on to today's `/contract/accept`. | M | Nothing past step 4. Merge after step 4 is pushed and deployed. |
-| 6 | **The Leader's side.** **Show a signing code** on the job's Documents tab, on the development's page and on Agreements. The code window of D1 and D3 with its list, **Take it back**, **I saw these N sign**, **Sign on this phone** and **End the code**. The ask card shows on every job with an address. A help guide, the glossary and the access doc. | M | Nothing past step 4. |
+| 4 | **The signing code's ground.** *(built, v2.9071)* A table for a code: its hashed token, the library paper, the site's columns, who showed it, how they are told, when it ends and its cap. A column on the paper for the code it came off, and two for the witness. Functions to make a code, to open one from the public page and to end one. The public open makes the party's paper and mints its ordinary signing link. A pure kernel with tests holds the rules: who may make one, when one has ended, the match of a typed company, one paper per person per code. | M | A migration with the four fence calls. Three functions to deploy, each with its docs section. A types PR. |
+| 5 | **The public page.** *(built, v2.9073)* A new signed-out route for the scan: who is asking, the three boxes, English and Spanish, *This code has ended*. It hands on to today's `/contract/accept`. | M | Nothing past step 4. Merge after step 4 is pushed and deployed. |
+| 6 | **The Leader's side.** *(built, v2.9078 and v2.9082)* **Show a signing code** on the job's Documents tab, on the development's page and on Agreements. The code window of D1 and D3 with its list, **Take it back**, **I saw these N sign**, **Sign on this phone** and **End the code**. The ask card shows on every job with an address. A help guide, the glossary and the access doc. | M | Nothing past step 4. |
 | 7 | **The picks and the reminder.** How a Leader is told, kept for each person. The text pick, grey until texts are on. The Needs you line. | S | One function deploy. A setting or a small migration, to be sized when it is built. |
+| 8 | **The printed code.** *(built, v2.9112, v2.9126 and v2.9136)* A press that makes a code with a last day and a limit on papers, a sheet that shows the code, the paper's name and the day, and a list of the printed codes that still work, each with **End**. Added by the owner's answers to calls 3 and 9. | M | Nothing for the press, the sheet and the list. One deploy of `signing-code` for call 28. |
 
 Later, each its own card when asked for: a code that redraws every minute, a code for the crew on a job's
 own required papers (the roster already has **Copy 3 signing links**), a form off a code.
@@ -298,4 +354,54 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 
 **Looked at, and not.** Steps 1 and 3 were looked at on a harness: the real window bundled over a stubbed read, at 375 px and a desk's width, light and dark. Nothing was pressed on the live site by a person. Step 2's push and email need a ZZ Test paper signed off a link. The walks are under *How to verify*.
 
-Steps 4 to 7 are not built.
+- **Step 4, v2.9071.** The ground under the code anyone at the table can use, with no screen of its own. A table for a code, five columns on a paper, and two functions: `signing-code` makes, ends and witnesses a code for the four roles that send a paper, and `signing-code-open` is the public one a scan reads and posts to. It was built as two functions where the plan said three: making and ending share one, since both are the same caller's. A walk-up's paper is an ordinary party's paper that is already out, with whoever showed the code kept as its link's maker, so step 2's notice reaches them with no change to the signing road. Its migration was pushed and both functions were deployed on 2026-11-30, 21:50 UTC, and the code passed its first run on the live site at 23:00 UTC, from a job.
+
+**Built in run 15 on the picks of calls 2 to 20, then changed to the person's answers before anything was pushed.** Their answers to calls 3, 9, 10 and 12 are in step 4's table and kernel: a code has a kind, `window` or `print`; a printed code carries the end and the limit its maker sets; a form and a link go off a code; and a person on a code is their name with their email or mobile.
+
+- **Step 5, v2.9073.** The page a scan opens, `/contract/code`, with no login. It says who is showing the code and which paper they ask for, takes a full name, a company that may stay empty and an email or a mobile number, and hands on to today's signing page. English or Spanish. A code that does not work reads *This code has ended* and names nothing. Opened on our own phone it says whose phone it is and the signature is kept as in person. Client only.
+
+- **Step 6, first half, v2.9078.** **Show a signing code** on a job's Documents tab, and the **Signing code** window: the code with no pick before it, **Paper**, **Site** and **Tell me** as values on their own lines, the list that fills in by itself, **I saw these N sign**, **Sign on this phone** and **End the code**. The site is the job's own address, in a development or not. **Take it back** follows the owner's rule of 2026-11-24 and shows for a dev and the controller alone, which is call 21. Client only.
+
+- **Step 6, second half, v2.9082.** The same press on a development's page, where the papers name the development, and beside **Send a paper** on Agreements, where it asks **Which site is the code for?** first. Client only.
+
+- **Finding 698, v2.9096.** A signed paper keeps its link, so the link opened again reads **Thank you** where it read *This link no longer works*. A signature sent twice lands on **Thank you** too. One function, `accept-contract`, deployed on 2026-12-01 at 02:43 UTC; the signing road was walked on it at once and passed.
+
+- **Step 7a, v2.9116.** **Tell me** on the Signing code window is a value changed in place: *Here and by push* at the start, or by push and by email, by email alone, or here only. The pick is kept on the code's own row, a new code opens on the pick of the code that person showed last, and a push that finds no device is replaced by the email. A text is drawn grey and is not sent. A link made by hand with no code is still told both ways. No migration. Deployed on 2026-12-01: `signing-code` version 2 at 06:00 UTC and `accept-contract` version 79 at 06:00 UTC.
+
+**Answered 2026-12-01 (UTC), by the person in run 16's managing session:** "Yes, every pick on every sheet". The picks of step 7 that this settles: a person's pick is kept on the code's own row and the next code opens on it; the push can be turned off; the text pick is grey and step 7 sends no text; a link made by hand with no code keeps the push and the email; the email goes in the push's place when no device takes it; a pick changed while the code shows holds for every signature after it; and the Needs you line is one line a code, only when something happened after the code ended, leaving three days after.
+
+- **Step 7b, v2.9123.** A **Signing code** line under Needs you for whoever showed a code and walked off. It says who signed after the code ended, stays three days and opens Agreements. Needs you holds one line a kind, so several codes are added up into one line. Client only.
+
+**Answered 2026-12-01 (UTC), call N1, by the person in run 16's managing session:** "Needs you: one line per kind as built". So one line for all of a person's codes stands, where the pick above said one line a code.
+
+**Answered 2026-12-02 (UTC), by the person in run 18's managing session,** three small calls carried since run 16:
+
+- **Finding 761, what the number beside the Needs you line counts.** With one person signed after the code closed and one more started, the number read 1 while the line counted two people. The pick put to them was *people, so it matches the line's words*. Their answer: "1 your pick". Not built yet.
+- **Whether printing a code sheet files a sent copy.** Their answer: "3 no but if someone fills one out it then counts". So **Print the sheet** files nothing. The desk's reading of the second half: a paper someone signs off the printed code is on record as a signed paper, as today. Whether it must also show under Sent copies is not checked.
+- **The look of Email the signed copy… (F15) and the thank-you's copy line (F722).** The pick was to leave both looks at the refused send. They chose the other way, an inbox of their own, "so we can test end to end". The address is theirs to type in the walking thread, and it is written in no note and no card.
+
+- **Call 15, v2.9129.** **Email the signed copy…** on a signed agreement's record, for the four roles that send a paper. It opens **Email it to** on the address the paper kept, shows **Mobile they gave** when a walk-up gave one, and says when a copy last went. **Email the copy** sends the signature's own email and PDF to that address and changes nothing else on the paper. The press is on the record a signed line opens, so every list that opens one has it. One function, `person-paper-pdf`, deployed on 2026-12-01 at 07:19 UTC as version 10. The signing road was walked on it at once and passed. The mail service refuses an `example.com` address, so a send that lands needs an inbox the person names.
+
+- **Step 8, first half, v2.9112.** **Printed signing codes** on a job's Documents tab and on a development's page. **Make a code to print** opens the **Code to print** window: the paper, the site, the last day and the limit as values on their own lines, **Make the code**, then the sheet and **Print the sheet**. The section lists the printed codes that still work for the site, each with **End** for whoever made it. Client only. Left: the press on Agreements with every site's codes, and **End** for any of the four roles, which owes a deploy of `signing-code`.
+- **Step 8, second part, v2.9126.** **Printed signing codes** stands at the foot of Documents → Agreements too, for the four roles: every site's printed codes that still work, each line naming its site and each of the maker's own with **End**, and **Make a code to print**, which asks which site first. Client only. Left: **End** for any of the four roles (call 28), which owes a few lines in `signing-code` and one deploy.
+- **Step 8, last part, v2.9136.** **End** is on every line of **Printed signing codes**: any of the four roles ends any printed code (call 28), and the confirm names the maker of someone else's. `signing-code`'s `end` ends the caller's own code first, then a code to print for a caller who may send a paper. A window's code stays its maker's alone. `signing-code` was deployed on 2026-12-01 at 07:48 UTC as version 3, and a short walk on it passed.
+
+## Run 24's look at step 3 (2026-12-06)
+
+**Show a code to scan** from the Send window (v2.9064) passed on the live build at v2.9413, walked by `walking-2` on a ZZ Test paper for a typed ZZ Test signer, with nothing emailed. The window drew the code, *Waiting* and **Copy the link**. The link opened signed out at 375 turned the window to *Opened* inside seven seconds. **Take back**'s confirm named the paper and the signer, the line went, and the link then read *This link no longer works.* Nothing was signed. One row stands that no press deletes: the contact the window made for the typed signer, a ZZ Test name, listed in the walker's note.
+
+## Run 26's looks (2026-12-07)
+
+Made by the browser walker of run 26 on the live site, on a ZZ Test job, a ZZ Test supply house's rep and a ZZ Test form, under View as the sample controller where a role was needed.
+
+- **Show the signing link: a pass.** The press asks before it makes a new link. The window draws the code and *Waiting*. Within seconds of the link being opened, signed out at 375 wide, the window read *Opened* with the rep's name and the line read *viewed, not signed*. **Take back** asked first, and the link stopped working.
+- **The code a person shows on a job (v2.9071, v2.9073, v2.9078): a pass on every line walked.**
+- **The printed code (v2.9112, v2.9126, v2.9136): a pass.** A walk-up took a paper off a printed code, and the list, the take-back and **End** each read right.
+- **Three faults that walk met, each mended and passed the same day.** **Code to print** named a paper a code cannot carry where no paper was picked (finding 1014, v2.9472). *Printed signing codes* did not read again by itself (finding 1015, v2.9473; a real tab switch was not seen, since a headless browser never hides a tab). A full code's page told a stranger to ask *the person who showed it*, where a printed sheet has nobody showing it (finding 1016, v2.9474, which names the maker).
+- **Asked of the person, not answered yet.** Should a full printed code's page say *full* when it opens, keeping the name box for someone already mid-paper? The mend's pick is yes. It costs a change to the function that opens a code, and one deploy.
+- **Still not seen by anyone:** the press that emails a signed copy, and a scan by a real camera.
+
+## Run 27: a full code's page says full as it opens
+
+A person who scanned a full code typed a name before the page said the code was full. The person's answer on 2026-12-07: the pick stands. Built as v2.9493: the first page's read carries `full`, and the page says so as it opens. The name box stays, with one line for someone mid-paper: *Type your name the same way to get back to your paper.* An ended code names nobody, as before. `signing-code-open` was deployed after its merge (#11039, version 5 on prod, 2026-12-08 UTC). It owes one look: a ZZ Test code at its limit, opened fresh, and opened again by a name that already started a paper.
+

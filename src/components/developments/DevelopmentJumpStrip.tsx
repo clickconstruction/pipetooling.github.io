@@ -9,9 +9,10 @@
  * *1 waiting*), so the tail's fact sits on its subject. Pinned while the page scrolls, a press jumps
  * to the look; the Pipeline's bar classes still size it, overridden by `.developmentReviewStrip`.
  */
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { lookFigure } from '../../lib/developments/lookFigure'
+import { looksSlideAt, looksSpill, markLooksTight, type LooksTight } from '../../lib/developments/looksStripFit'
 import { useJumpStrip } from '../gc/useJumpStrip'
 import { ScrollableTabStrip } from '../ScrollableTabStrip'
 
@@ -20,12 +21,14 @@ export type DevelopmentJumpKey = 'changed' | 'pieces' | 'money' | 'plans' | 'que
 /**
  * The looks a site may add after the six. Trips (punch list #379) is drawn only on a site that has a trip or is far
  * from the shop. Schedule (punch list #382) is drawn only on a site with a stage line the reader is on the desk of.
+ * Change orders (punch list #491) is drawn only on a site with a change order, and sits after Jobs & bids, where its card is.
  */
-export type DevelopmentStripKey = DevelopmentJumpKey | 'trips' | 'schedule'
+export type DevelopmentStripKey = DevelopmentJumpKey | 'changeOrders' | 'trips' | 'schedule'
 
 export const DEVELOPMENT_JUMP_ANCHOR: Record<DevelopmentStripKey, string> = {
   changed: 'development-what-changed',
   pieces: 'development-pieces',
+  changeOrders: 'development-change-orders',
   money: 'development-money',
   plans: 'development-plans',
   questions: 'development-questions',
@@ -35,9 +38,9 @@ export const DEVELOPMENT_JUMP_ANCHOR: Record<DevelopmentStripKey, string> = {
 }
 
 const SIX: DevelopmentJumpKey[] = ['changed', 'pieces', 'money', 'plans', 'questions', 'photos']
-const LABEL: Record<DevelopmentStripKey, string> = { changed: 'History', pieces: 'Jobs & bids', money: 'Money', plans: 'Plans', questions: 'Questions', photos: 'Photos', trips: 'Trips', schedule: 'Schedule' }
+const LABEL: Record<DevelopmentStripKey, string> = { changed: 'History', pieces: 'Jobs & bids', changeOrders: 'Change orders', money: 'Money', plans: 'Plans', questions: 'Questions', photos: 'Photos', trips: 'Trips', schedule: 'Schedule' }
 /** How the tell names each look. */
-const TELL_NAME: Record<DevelopmentStripKey, string> = { changed: 'the history', pieces: 'the jobs and bids', money: 'the money', plans: 'the plans', questions: 'the questions', photos: 'the photos', trips: 'the trips', schedule: 'the schedule' }
+const TELL_NAME: Record<DevelopmentStripKey, string> = { changed: 'the history', pieces: 'the jobs and bids', changeOrders: 'the change orders', money: 'the money', plans: 'the plans', questions: 'the questions', photos: 'the photos', trips: 'the trips', schedule: 'the schedule' }
 
 export const DEVELOPMENT_PHONE_QUERY = '(max-width: 760px)'
 
@@ -63,16 +66,49 @@ const reviewTell = (order: readonly DevelopmentStripKey[]): string => `${looksNa
  */
 export type DevelopmentLook = { n: number; count: string; need: string | null }
 
-export function DevelopmentJumpStrip({ looks }: { looks: Record<DevelopmentJumpKey, DevelopmentLook> & { trips?: DevelopmentLook; schedule?: DevelopmentLook } }) {
+export function DevelopmentJumpStrip({ looks }: { looks: Record<DevelopmentJumpKey, DevelopmentLook> & { changeOrders?: DevelopmentLook; trips?: DevelopmentLook; schedule?: DevelopmentLook } }) {
   const phone = useMatchMedia(DEVELOPMENT_PHONE_QUERY)
-  // The six, then Trips and Schedule after them on a site that has each look.
+  // The six, with Change orders after Jobs & bids on a site that has one, then Trips and Schedule on a site that has each look.
+  const hasChangeOrders = !!looks.changeOrders
   const hasTrips = !!looks.trips
   const hasSchedule = !!looks.schedule
-  const ORDER = useMemo<DevelopmentStripKey[]>(() => [...SIX, ...(hasTrips ? (['trips'] as const) : []), ...(hasSchedule ? (['schedule'] as const) : [])], [hasTrips, hasSchedule])
+  const ORDER = useMemo<DevelopmentStripKey[]>(
+    () => [...SIX.flatMap((k): DevelopmentStripKey[] => (k === 'pieces' && hasChangeOrders ? [k, 'changeOrders'] : [k])), ...(hasTrips ? (['trips'] as const) : []), ...(hasSchedule ? (['schedule'] as const) : [])],
+    [hasChangeOrders, hasTrips, hasSchedule],
+  )
   const LOOKS_NAME = looksName(ORDER.length)
-  const lookOf = (key: DevelopmentStripKey): DevelopmentLook => (key === 'trips' || key === 'schedule' ? (looks[key] ?? { n: 0, count: '', need: null }) : looks[key])
+  const lookOf = (key: DevelopmentStripKey): DevelopmentLook => (key === 'changeOrders' || key === 'trips' || key === 'schedule' ? (looks[key] ?? { n: 0, count: '', need: null }) : looks[key])
   const { active, jumpTo } = useJumpStrip(true, ORDER, (k) => DEVELOPMENT_JUMP_ANCHOR[k as DevelopmentStripKey])
   const barRef = useRef<HTMLDivElement>(null)
+  // Between a phone's width and a desk's (finding 968's second half, v2.9409): a turned phone is past the phone
+  // query, and the desk row's names, which never give way, ran over the next look's ring. The desk row is measured,
+  // and when a look spills the strip draws the phone's sliding row until it is wider than the width that spilled.
+  const [barWidth, setBarWidth] = useState<number | null>(null)
+  const [tight, setTight] = useState<LooksTight>({ looks: 0, width: 0 })
+  const slides = phone || looksSlideAt(tight, ORDER.length, barWidth)
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    if (!bar) return
+    const read = () => {
+      const width = bar.clientWidth
+      setBarWidth(width)
+      const segs = Array.from(bar.querySelectorAll<HTMLElement>('.stagesStageSeg'))
+      const spill = looksSpill(
+        segs.map((seg) => {
+          const at = seg.getBoundingClientRect()
+          const ring = seg.querySelector('.reviewOrd')?.getBoundingClientRect()
+          const name = seg.querySelector('.stagesStageSegName')?.getBoundingClientRect()
+          return { left: at.left, right: at.right, contentLeft: ring?.left ?? at.left, contentRight: name?.right ?? at.right }
+        }),
+      )
+      if (spill && width > 0) setTight((was) => markLooksTight(was, segs.length, width))
+    }
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const seen = new ResizeObserver(read)
+    seen.observe(bar)
+    return () => seen.disconnect()
+  }, [slides, ORDER.length])
   useEffect(() => {
     const bar = barRef.current
     if (!bar) return
@@ -83,7 +119,7 @@ export function DevelopmentJumpStrip({ looks }: { looks: Record<DevelopmentJumpK
       window.removeEventListener('resize', set)
       document.documentElement.style.removeProperty('--development-jump-offset')
     }
-  }, [phone])
+  }, [slides])
 
   // The phone (the Gray Fox spike, 2026-11-02): one row with a cell for each look, the look's name over
   // one figure, the look you are in underlined, no cap and no ordinals. The desk's chips wrapped into
@@ -93,7 +129,7 @@ export function DevelopmentJumpStrip({ looks }: { looks: Record<DevelopmentJumpK
   // Since v2.8293 a cell never gives up its name. Six looks fit a phone. Trips and Schedule made eight, and at
   // 393 px every name was cut: *Histo…*, *Pla…*, *Questio…*. The row now slides: the look you are in is kept
   // whole in view with the start of the next beside it, and an arrow marks an edge with more past it.
-  if (phone) {
+  if (slides) {
     return (
       <nav ref={barRef as React.RefObject<HTMLDivElement>} aria-label={`${LOOKS_NAME} at the site`} className="developmentPhoneStrip" data-development-jump-strip data-testid="development-phone-strip">
         <ScrollableTabStrip activeKey={active ?? undefined} activePeek={PHONE_LOOK_PEEK_PX} edgeMarks fill gap="0" align="start" fadeColor="var(--surface)">

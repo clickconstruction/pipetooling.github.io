@@ -64,6 +64,13 @@ describe('shouldDiscardFreshEstimateDraftOnLeave — the first-commit gate', () 
     expect(shouldDiscardFreshEstimateDraftOnLeave({ fresh: true, everSaved: false, form: co })).toBe(false)
   })
 
+  it('a bid on the row changes nothing here: an untouched draft started from a bid’s tab still goes on leave', () => {
+    const form = { ...freshEstimateForm({ docKind: 'change_order', lines: [] }), bid_id: 'bid-1' }
+    expect(shouldDiscardFreshEstimateDraftOnLeave({ fresh: true, everSaved: false, form })).toBe(true)
+    // Put it on a bid marks the draft saved on the page, and a saved draft stays.
+    expect(shouldDiscardFreshEstimateDraftOnLeave({ fresh: true, everSaved: true, form })).toBe(false)
+  })
+
   it('a row that is no longer a draft (sent while open) is never discarded', () => {
     const form = freshEstimateForm({ status: 'sent' })
     expect(shouldDiscardFreshEstimateDraftOnLeave({ fresh: true, everSaved: false, form })).toBe(false)

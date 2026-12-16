@@ -1,6 +1,6 @@
 import { bidNumberMatchesQuery } from '../../lib/ledgerDisplayPrefixes'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
@@ -11,7 +11,28 @@ import type { User } from '@supabase/supabase-js'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { bidDisplayName, formatDateYYMMDD } from '../../lib/bids/bidFormatting'
 import { buildChangeOrderHtml, buildChangeOrderText, type ChangeOrderFormData } from '../../lib/bidDocuments/changeOrder'
-import { buildBridgedChangeOrderDraft, describeCostImpactReadout, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
+import { bridgedChangeOrderRow, buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLinesReadout, formNetChangeCents, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
+import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, toBePricedCostLines, toBePricedItemWords } from '../../lib/bidDocuments/changeOrderLines'
+import { summarizeChangeOrderContract } from '../../lib/bidDocuments/changeOrderContract'
+import { loadBidChangeOrders } from '../../lib/bidDocuments/changeOrderContractIo'
+import { contractChangeOrders, type ChangeOrderPress, type ContractChangeOrderLine, type ContractChangeOrderRow } from '../../lib/changeOrders/contractChangeOrders'
+import { changeOrderGoogleDocCopyUrl, savedChangeOrderDoc } from '../../lib/changeOrders/changeOrderGoogleDoc'
+import { formFromSavedChangeOrder } from '../../lib/changeOrders/changeOrderWriteAgain'
+import { jobDoorWords, type ContractStripJob } from '../../lib/changeOrders/changeOrderContractStrip'
+import { putOnJobConfirmWords, putOnJobDoneWords, putOnJobPayload, putOnJobPlan } from '../../lib/changeOrders/changeOrderOnJob'
+import { loadBidJobs, putChangeOrderOnJob } from '../../lib/changeOrders/changeOrderOnJobIo'
+import { withToldWords } from '../../lib/jobChanges/tellJob'
+import { billItLineIds, type ChangeOrderBilling } from '../../lib/changeOrders/changeOrderBilling'
+import { changeOrderIdsOnJob, loadChangeOrderBilling } from '../../lib/changeOrders/changeOrderBillingIo'
+import { useOpenJobOnBill } from '../../hooks/useOpenJobOnBill'
+import { postSendEstimate } from '../../lib/estimates/sendEstimateIo'
+import { ContractChangeOrdersCard } from '../changeOrders/ContractChangeOrdersCard'
+import { changeOrderPressStyle } from '../changeOrders/changeOrderLooks'
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
+import { formatLongDate, sanitizeScheduleDaysTyping, scheduleDaysTyped, scheduleDaysWords, scheduleSectionText } from '../../lib/bidDocuments/changeOrderSchedule'
+import { blankChangeOrderForm, clearChangeOrderFormDraft, isUntouchedChangeOrderForm, readChangeOrderFormDraft, writeChangeOrderFormDraft } from '../../lib/bidDocuments/changeOrderFormDraft'
+import { BidChangeOrderCostLines } from './BidChangeOrderCostLines'
+import { BidChangeOrderContractSummary } from './BidChangeOrderContractSummary'
 import { recordNavClick } from '../../lib/navClickTelemetry'
 import { addressLines } from '../../lib/bidDocuments/htmlDoc'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
@@ -23,8 +44,9 @@ import { BidWorkflowTabTitleWithPreview } from './BidWorkflowTabTitleWithPreview
 import { BidPickerStandardList } from './BidPickerStandardList'
 import { bidPickerEmptyWords } from '../../lib/bids/bidPickerEmptyWords'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
-import { localCalendarDayKey } from '../../utils/dateUtils'
+import { formatCompactNoteDateTime, localCalendarDayKey, todayYmdInAppTz } from '../../utils/dateUtils'
 import { MoneyText } from '../Money'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 type BidChangeOrderTabProps = {
   bids: BidWithBuilder[]
@@ -46,8 +68,14 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
   /** Bids → Estimates bridge (CO train v2.1835): create a signable CO draft from this form. */
   const [sendingForSignature, setSendingForSignature] = useState(false)
   const navigate = useNavigate()
+  const openJobOnBill = useOpenJobOnBill()
   const { role } = useAuth()
   const { showToast } = useToastContext()
+  const confirmDialog = useConfirmDialog()
+  /** Whether the form is open on a bid that already has change orders. Unset, it is open only on a bid with none. */
+  const [formOpenByBid, setFormOpenByBid] = useState<Record<string, boolean>>({})
+  /** The row of the list whose press is running. */
+  const [rowBusyKey, setRowBusyKey] = useState<string | null>(null)
 
   /**
    * Confirm sheet for the bridge (decision 17, 2026-09-05; J16-2): "Send for
@@ -60,7 +88,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
 
   const openBridgeSheet = (bid: BidWithBuilder, form: ChangeOrderFormData) => {
     if (!authUser?.id || sendingForSignature) return
-    const parsed = parseCostImpact(form.impactOnCost)
+    // Priced lines are the cost: their sum is the net, and the sheet shows it instead of asking.
+    const parsed = pricedCostLines(form.costLines ?? []).length > 0 ? costLinesNetCents(form.costLines ?? []) : parseCostImpact(form.impactOnCost)
     setBridgeSheet({ bid, form, netChange: parsed === null ? '' : (parsed / 100).toFixed(2) })
   }
 
@@ -74,36 +103,42 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         showToast('Could not determine the account owner for this change order.', 'error')
         return
       }
-      const draft = buildBridgedChangeOrderDraft({ form, netChangeCents })
+      const prior = priorChangeOrders?.bidId === bid.id ? priorChangeOrders : null
+      const draft = buildBridgedChangeOrderDraft({
+        form,
+        netChangeCents,
+        // An unread list of earlier change orders gives no summary: a wrong revised price is worse than none.
+        contract: prior && prior.failure === null ? summarizeChangeOrderContract({ bid, prior: prior.rows, thisCents: netChangeCents }) : null,
+        projectName: bid.project_name,
+      })
       const { data, error } = await supabase
         .from('estimates')
-        .insert({
-          master_user_id: masterUserId,
-          created_by: authUser.id,
-          doc_kind: 'change_order',
-          bid_id: bid.id,
-          customer_id: bid.customers?.id ?? null,
-          title: (bid.project_name ?? '').trim() ? `Change order — ${(bid.project_name ?? '').trim()}` : 'Change order',
-          for_address: (bid.address ?? '').trim() || null,
-          line_items_snapshot: draft.line_items_snapshot,
-          terms_snapshot: '',
-          total_cents: draft.total_cents,
-          internal_notes: draft.internal_notes,
-          change_order_fields: draft.change_order_fields,
-        })
+        // The row is the bridge kernel's, which the dev seat's apply_change_order inserts too (v2.9502).
+        .insert(bridgedChangeOrderRow({ bid: { id: bid.id, address: bid.address, customer_id: bid.customers?.id ?? null }, masterUserId, createdBy: authUser.id, draft }))
         .select('estimate_number')
         .single()
       if (error) throw error
       const num = (data as { estimate_number: number } | null)?.estimate_number
       setBridgeSheet(null)
+      // The typed form now lives in the draft: drop the copy kept on this device, so coming back
+      // to the tab starts a fresh change order and not a second copy of this one.
+      clearChangeOrderFormDraft(authUser.id, bid.id)
+      setChangeOrderFormByBid((prev) => {
+        const next = { ...prev }
+        delete next[bid.id]
+        return next
+      })
+      setFormSavedAt((prev) => ({ ...prev, [bid.id]: '' }))
       recordNavClick(authUser.id, role, 'change_order_bridged', num != null ? `/estimates/${num}` : '/estimates')
       showToast(
         netChangeCents === 0
-          ? 'Change order draft created at $0 — add cost lines if the price changes, then send for signature.'
-          : `Change order draft created — net change ${formatSignedDollars(netChangeCents)}. Review the line, then send for signature.`,
+          ? 'Change order draft created at $0. It is in the list on this bid. Press Finish and send to add cost lines and send it.'
+          : `Change order draft created, net change ${formatSignedDollars(netChangeCents)}. It is in the list on this bid. Press Finish and send to review the line and send it.`,
         'success',
       )
-      if (num != null) navigate(`/estimates/${num}`)
+      // The draft shows as a row of the list on this bid (punch list #491): read the list again and fold the form.
+      setFormOpenByBid((prev) => ({ ...prev, [bid.id]: false }))
+      setPriorReadTick((t) => t + 1)
     } catch (e) {
       showToast(formatErrorMessage(e, 'Could not create the change order draft'), 'error')
     } finally {
@@ -112,6 +147,52 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
   }
   const [changeOrderFormByBid, setChangeOrderFormByBid] = useState<Record<string, ChangeOrderFormData>>({})
   const [changeOrderCopySuccess, setChangeOrderCopySuccess] = useState(false)
+  /** When each bid's form was last kept on this device in this visit; '' when the device refused the write. */
+  const [formSavedAt, setFormSavedAt] = useState<Record<string, string>>({})
+  /** The form a press on Clear the form just emptied, held so one more press puts it back. */
+  const [clearedForm, setClearedForm] = useState<{ bidId: string; form: ChangeOrderFormData } | null>(null)
+
+  /**
+   * The change orders already written on the selected bid, read once a bid is picked: the contract
+   * summary adds the signed ones up, and their count gives this change order its number.
+   */
+  const [priorChangeOrders, setPriorChangeOrders] = useState<{ bidId: string; rows: ContractChangeOrderRow[]; billing: Record<string, ChangeOrderBilling> | null; failure: string | null } | null>(null)
+  const [priorReadTick, setPriorReadTick] = useState(0)
+  const selectedBidId = selectedBid?.id ?? null
+  useEffect(() => {
+    if (!selectedBidId) return
+    let live = true
+    loadBidChangeOrders(selectedBidId)
+      .then(async (rows) => {
+        // Where each one that is on a job stands with its bill (PR 8). A second fact: it answers null, never throws.
+        const billing = await loadChangeOrderBilling(changeOrderIdsOnJob(rows))
+        if (live) setPriorChangeOrders({ bidId: selectedBidId, rows, billing, failure: null })
+      })
+      .catch((e: unknown) => {
+        if (live) setPriorChangeOrders({ bidId: selectedBidId, rows: [], billing: null, failure: formatErrorMessage(e, 'The read did not finish.') })
+      })
+    return () => {
+      live = false
+    }
+  }, [selectedBidId, priorReadTick])
+
+  /** The jobs made from the selected bid (punch list #491, PR 3): with exactly one, **Put on job** needs no search. */
+  const [bidJobs, setBidJobs] = useState<{ bidId: string; jobs: ContractStripJob[] } | null>(null)
+  useEffect(() => {
+    if (!selectedBidId) return
+    let live = true
+    // A door, not the list: a read that fails leaves Put on job opening the change order's page, as before.
+    loadBidJobs(selectedBidId)
+      .then((jobs) => {
+        if (live) setBidJobs({ bidId: selectedBidId, jobs })
+      })
+      .catch(() => {
+        if (live) setBidJobs({ bidId: selectedBidId, jobs: [] })
+      })
+    return () => {
+      live = false
+    }
+  }, [selectedBidId, priorReadTick])
 
   return (
     <div>
@@ -150,64 +231,182 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
           d.setDate(d.getDate() + 7)
           return localCalendarDayKey(d)
         })()
-        const getChangeOrderForm = (): ChangeOrderFormData => {
-          const existing = changeOrderFormByBid[bid.id]
-          if (existing) return existing
-          const contactName = (authUser?.user_metadata as { full_name?: string } | undefined)?.full_name ?? authUser?.email ?? ''
-          return {
-            bidSubmittedDate: '',
-            submittedTo: '',
-            companyName: '',
-            contactPerson: contactName,
-            phoneEmail: '',
-            responseRequestDate: defaultResponseDate,
-            detailedDescriptionOfChange: '',
-            reasonForChange: '',
-            impactOnCost: '',
-            impactOnSchedule: '',
-            checklistDetailedDesc: false,
-            checklistExactWork: false,
-            checklistReferences: false,
-            checklistSupportingDetails: false,
-            checklistReasonForChange: false,
-            checklistCostBreakdown: false,
-            checklistNetChange: false,
-            checklistUpdatedTotal: false,
-            checklistScheduleDuration: false,
-            checklistRevisedDate: false,
-            checklistScheduleJustification: false,
-          }
+        const contactName = (authUser?.user_metadata as { full_name?: string } | undefined)?.full_name ?? authUser?.email ?? ''
+        const blank = blankChangeOrderForm({ contactPerson: contactName, responseRequestDate: defaultResponseDate })
+        const existing = changeOrderFormByBid[bid.id]
+        // Until something is typed in this visit, the form is whatever this device kept for the bid.
+        const stored = !existing && authUser?.id ? readChangeOrderFormDraft(authUser.id, bid.id, blank) : null
+        const form = existing ?? stored?.form ?? blank
+        const keepOnDevice = (next: ChangeOrderFormData) => {
+          if (!authUser?.id) return
+          const savedAt = new Date().toISOString()
+          const held = writeChangeOrderFormDraft(authUser.id, bid.id, next, savedAt)
+          setFormSavedAt((prev) => ({ ...prev, [bid.id]: held ? savedAt : '' }))
         }
-        const form = getChangeOrderForm()
         const updateChangeOrderForm = (updates: Partial<ChangeOrderFormData>) => {
           setChangeOrderFormByBid((prev) => {
             const current = prev[bid.id] ?? form
             return { ...prev, [bid.id]: { ...current, ...updates } }
           })
+          keepOnDevice({ ...form, ...updates })
+          if (clearedForm) setClearedForm(null)
         }
+        const clearForm = () => {
+          setClearedForm({ bidId: bid.id, form })
+          setChangeOrderFormByBid((prev) => ({ ...prev, [bid.id]: blank }))
+          if (authUser?.id) clearChangeOrderFormDraft(authUser.id, bid.id)
+          setFormSavedAt((prev) => ({ ...prev, [bid.id]: '' }))
+        }
+        const putClearedFormBack = () => {
+          if (!clearedForm || clearedForm.bidId !== bid.id) return
+          setChangeOrderFormByBid((prev) => ({ ...prev, [bid.id]: clearedForm.form }))
+          keepOnDevice(clearedForm.form)
+          setClearedForm(null)
+        }
+        const formUntouched = isUntouchedChangeOrderForm(form)
+        const formSavedAtIso = formSavedAt[bid.id] ?? stored?.savedAt ?? ''
         const bidSubmittedDateFromBid = bid.bid_date_sent ? (bid.bid_date_sent as string).slice(0, 10) : ''
         const submittedToFromBid = (bid as { submitted_to?: string | null }).submitted_to ?? ''
         const formWithBidData = { ...form, bidSubmittedDate: bidSubmittedDateFromBid, companyName: 'Click Plumbing and Electrical', submittedTo: submittedToFromBid }
-        const combinedHtml = buildChangeOrderHtml(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData)
-        const combinedText = buildChangeOrderText(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData)
+        const prior = priorChangeOrders?.bidId === bid.id ? priorChangeOrders : null
+        const priorRead = prior !== null && prior.failure === null
+        const contractSummary = summarizeChangeOrderContract({ bid, prior: prior?.rows ?? [], thisCents: formNetChangeCents(form) })
+        // The document prints the summary only once the earlier change orders are read.
+        const docInfo = { contract: priorRead ? contractSummary : null, number: priorRead ? contractSummary.number : null, dateIssued: todayYmdInAppTz() }
+        const combinedHtml = buildChangeOrderHtml(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData, docInfo)
+        const combinedText = buildChangeOrderText(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData, docInfo)
         const copyToClipboard = () => {
           void copyRichHtmlToClipboard(combinedHtml, combinedText).then(() => {
             setChangeOrderCopySuccess(true)
             setTimeout(() => setChangeOrderCopySuccess(false), 2000)
           })
         }
-        const serviceTypeName = bid.service_type?.name ?? 'Plumbing'
-        const now = new Date()
-        const yy = String(now.getFullYear()).slice(-2)
-        const mm = String(now.getMonth() + 1).padStart(2, '0')
-        const dd = String(now.getDate()).padStart(2, '0')
-        const datePart = `${yy}${mm}${dd}`
-        const sanitizedProjectName = (projectNameVal ?? '').replace(/[^a-zA-Z0-9]+/g, ' ').trim() || 'Project'
-        const templateCopyTarget = `ClickChangeOrder ${datePart} ${sanitizedProjectName}`
-        let googleDocsTemplateId = '1Xs76a1fAZfj4GGyIQ-wH_x98rtjnfoB7RVt7cMBmPP8'
-        if (serviceTypeName === 'Electrical') googleDocsTemplateId = '1WO7egdTaavsl3YABBc7cR9va-IwmF9PTdIubxDw7ips'
-        else if (serviceTypeName === 'HVAC') googleDocsTemplateId = '1Xs76a1fAZfj4GGyIQ-wH_x98rtjnfoB7RVt7cMBmPP8'
-        const googleDocsCopyUrl = `https://docs.google.com/document/d/${googleDocsTemplateId}/copy?title=` + encodeURIComponent(templateCopyTarget)
+        const googleDocsCopyUrl = changeOrderGoogleDocCopyUrl({ serviceTypeName: bid.service_type?.name, projectName: projectNameVal })
+
+        // ---- The list of this bid's change orders (punch list #491) ----
+        const savedRows = priorRead ? prior.rows : []
+        const hasSaved = savedRows.length > 0
+        // The form is open on a bid with no change order, as it always was. On a bid with one it waits behind + New change order.
+        const formOpen = formOpenByBid[bid.id] ?? !hasSaved
+        const openForm = () => setFormOpenByBid((prev) => ({ ...prev, [bid.id]: true }))
+        // The one job made from this bid, when there is exactly one: a signed change order goes on it in one press.
+        const jobPlan = bidJobs?.bidId === bid.id ? putOnJobPlan(bidJobs.jobs) : null
+        const oneJob = jobPlan?.kind === 'one' ? jobPlan.job : null
+        const oneJobWords = oneJob ? jobDoorWords(oneJob, tabLedgerPrefixMap) : null
+        const list = contractChangeOrders({
+          bid,
+          rows: savedRows,
+          jobWords: oneJobWords,
+          billing: priorRead ? prior.billing : null,
+          // A form typed and not saved shows as a row of its own while the form is folded.
+          device: !formOpen && !formUntouched ? { description: form.detailedDescriptionOfChange, netCents: formNetChangeCents(form), savedAt: formSavedAtIso } : null,
+        })
+        const openChangeOrder = (line: ContractChangeOrderLine) => {
+          if (line.row) navigate(`/estimates/${line.row.estimate_number}`)
+          else openForm()
+        }
+        const remind = async (line: ContractChangeOrderLine) => {
+          if (!line.row || rowBusyKey) return
+          const to = line.row.customer_email?.trim() || 'the customer'
+          const yes = await confirmDialog({
+            title: `Remind ${to}?`,
+            message: `This emails change order ${line.number} to ${to} again. They get the same letter and the same link to sign.`,
+            confirmLabel: 'Send the reminder',
+          })
+          if (!yes) return
+          setRowBusyKey(line.key)
+          try {
+            const post = await postSendEstimate({ estimateId: line.row.id, mode: 'remail' })
+            if (post.kind === 'no-session') {
+              showToast('The reminder did not go: you are not signed in.', 'error')
+            } else if (post.kind !== 'reply' || !post.httpOk || !post.json.ok) {
+              showToast(`The reminder did not go. ${post.kind === 'reply' ? post.json.error || '' : ''}`.trim(), 'error')
+            } else if (post.json.emailed) {
+              showToast(`Reminder sent to ${post.json.sent_to?.trim() || to}, same link.`, 'success')
+            } else {
+              showToast(`The reminder did not go. ${post.json.warning || post.json.email_error || ''}`.trim(), 'error')
+            }
+          } catch (e) {
+            showToast(formatErrorMessage(e, 'The reminder did not go'), 'error')
+          } finally {
+            setRowBusyKey(null)
+          }
+        }
+        const writeAgain = async (line: ContractChangeOrderLine) => {
+          if (!line.row) return
+          if (!formUntouched) {
+            const yes = await confirmDialog({
+              title: 'Replace what is typed in the form?',
+              message: `The form holds a change order you started. Writing change order ${line.number} again puts its words in the form instead.`,
+              confirmLabel: 'Replace the form',
+              danger: true,
+            })
+            if (!yes) return
+          }
+          const next = formFromSavedChangeOrder(line.row, blank)
+          setChangeOrderFormByBid((prev) => ({ ...prev, [bid.id]: next }))
+          keepOnDevice(next)
+          if (clearedForm) setClearedForm(null)
+          openForm()
+          showToast(`The words of change order ${line.number} are in the form. Price it again, then create the draft.`, 'success')
+        }
+        const putOnJob = async (line: ContractChangeOrderLine) => {
+          if (!line.row || !oneJob || !oneJobWords || rowBusyKey) return
+          const estimate = { id: line.row.id, line_items_snapshot: line.row.line_items_snapshot, total_cents: line.row.total_cents }
+          const payload = putOnJobPayload(estimate)
+          const yes = await confirmDialog(putOnJobConfirmWords({ number: line.number, jobWords: oneJobWords, lineCount: payload.fixtures.length, netCents: payload.netCents }))
+          if (!yes) return
+          setRowBusyKey(line.key)
+          try {
+            const told = await putChangeOrderOnJob({ estimate, jobId: oneJob.id })
+            showToast(withToldWords(putOnJobDoneWords(line.number, oneJobWords), told), 'success')
+            // The list is read again, so the row moves to Done.
+            setPriorReadTick((t) => t + 1)
+          } catch (e) {
+            showToast(formatErrorMessage(e, 'The change order did not go on the job'), 'error')
+          } finally {
+            setRowBusyKey(null)
+          }
+        }
+        const pressRow = (line: ContractChangeOrderLine, press: ChangeOrderPress) => {
+          switch (press.kind) {
+            case 'keep_writing':
+              openForm()
+              return
+            case 'finish_and_send':
+              if (line.row) navigate(`/estimates/${line.row.estimate_number}`)
+              return
+            case 'put_on_job':
+              if (!line.row) return
+              // With one job on the bid the press puts it there. With none or several, the change order's page
+              // opens its Create job window on this mark, where a job is made or found.
+              if (oneJob) void putOnJob(line)
+              else navigate(`/estimates/${line.row.estimate_number}?createJob=1`)
+              return
+            case 'bill_it':
+            case 'open_bill':
+              // The job opens on its Bill tab. Bill it ticks the change order's lines that are on no bill yet.
+              if (line.row?.job_ledger_id) openJobOnBill(line.row.job_ledger_id, billItLineIds(line.billing), () => setPriorReadTick((t) => t + 1))
+              return
+            case 'remind':
+              void remind(line)
+              return
+            case 'write_again':
+              void writeAgain(line)
+              return
+          }
+        }
+        const copySavedDoc = (line: ContractChangeOrderLine) => {
+          if (!line.row) return
+          const here = line.row.id
+          // The saved copy prints the form's three sections. The summary waits for the earlier change orders, as the form's does.
+          const contractOf = priorRead && prior ? { bid, others: prior.rows.filter((r) => r.id !== here) } : null
+          const doc = savedChangeOrderDoc({ row: line.row, number: line.number, customerName, customerAddress, projectLabel: projectNameVal, projectAddress: projectAddressVal, companyName: 'Click Plumbing and Electrical', dateIssued: todayYmdInAppTz(), contract: contractOf })
+          void copyRichHtmlToClipboard(doc.html, doc.text).then(() => {
+            showToast(`Change order ${line.number} is copied. Paste it into the Google Doc that opens.`, 'success')
+            openInExternalBrowser(googleDocsCopyUrl)
+          })
+        }
         return (
           <div
             style={{
@@ -251,6 +450,68 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 ) : null}
               </div>
             </div>
+            {prior === null ? (
+              <div role="status" data-testid="co-list-reading" style={{ marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>Reading the change orders on this bid…</div>
+            ) : null}
+            {hasSaved ? (
+              <ContractChangeOrdersCard
+                title="Change orders on this bid"
+                list={list}
+                onRetryBilling={prior?.billing === null ? () => {
+                  setPriorChangeOrders(null)
+                  setPriorReadTick((t) => t + 1)
+                } : undefined}
+                onPress={pressRow}
+                onOpen={openChangeOrder}
+                onCopyDoc={copySavedDoc}
+                busyKey={rowBusyKey}
+                head={
+                  formOpen ? null : (
+                    <button type="button" onClick={openForm} style={changeOrderPressStyle('quiet', narrowViewport640)}>
+                      + New change order
+                    </button>
+                  )
+                }
+              />
+            ) : null}
+            {prior !== null && formOpen ? (
+              <>
+            {hasSaved ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                <h3 style={{ margin: 0, fontSize: '1rem' }}>New change order</h3>
+                <button type="button" onClick={() => setFormOpenByBid((prev) => ({ ...prev, [bid.id]: false }))} style={{ ...changeOrderPressStyle('quiet', narrowViewport640), marginLeft: 'auto' }}>
+                  Close the form
+                </button>
+              </div>
+            ) : null}
+            {(() => {
+              // The form is kept on this device as it is typed. Say so where it can be seen, with
+              // the press that empties it and, right after that press, the one that puts it back.
+              const press = { padding: '0.3rem 0.75rem', background: 'var(--bg-muted)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8125rem' } as const
+              const row = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontSize: '0.8125rem', color: 'var(--text-muted)' } as const
+              if (clearedForm?.bidId === bid.id && formUntouched) {
+                return (
+                  <div role="status" data-testid="co-form-kept" style={row}>
+                    <span>The form is cleared.</span>
+                    <button type="button" onClick={putClearedFormBack} style={press}>Put it back</button>
+                  </div>
+                )
+              }
+              if (formUntouched) return null
+              return (
+                <div role="status" data-testid="co-form-kept" style={row}>
+                  {formSavedAtIso ? (
+                    <span>
+                      {existing ? 'Kept on this device as you type, last at' : 'Picked up what you typed on this device, last at'}{' '}
+                      <WorkedOutValue>{formatCompactNoteDateTime(formSavedAtIso)}</WorkedOutValue>
+                    </span>
+                  ) : (
+                    <span style={{ color: 'var(--text-amber-800)' }}>This device is not keeping the form. Copy the document before you leave the page.</span>
+                  )}
+                  <button type="button" onClick={clearForm} style={press}>Clear the form</button>
+                </div>
+              )
+            })()}
             <div style={{ marginBottom: '1rem' }}>
               <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Customer</div>
               <div>{customerName}</div>
@@ -288,8 +549,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 <input type="date" value={form.responseRequestDate} onChange={(e) => updateChangeOrderForm({ responseRequestDate: e.target.value })} style={{ flex: 1, maxWidth: 180, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box' }} />
               </div>
               <div>
-                <label style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Detailed Description of the Change</label>
-                <textarea value={form.detailedDescriptionOfChange} onChange={(e) => updateChangeOrderForm({ detailedDescriptionOfChange: e.target.value })} rows={6} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
+                <label htmlFor={`co-description-${bid.id}`} style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Detailed Description of the Change</label>
+                <textarea id={`co-description-${bid.id}`} value={form.detailedDescriptionOfChange} onChange={(e) => updateChangeOrderForm({ detailedDescriptionOfChange: e.target.value })} rows={6} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
                 <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-600)' }}>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistDetailedDesc ?? false} onChange={(e) => updateChangeOrderForm({ checklistDetailedDesc: e.target.checked })} style={{ marginTop: 2 }} /><span>A clear, specific explanation of what is being added, deleted, or modified</span></label>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistExactWork ?? false} onChange={(e) => updateChangeOrderForm({ checklistExactWork: e.target.checked })} style={{ marginTop: 2 }} /><span>The exact work involved (e.g., &quot;Replace standard drywall with fire-rated drywall in corridor walls&quot;)</span></label>
@@ -298,19 +559,21 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 </div>
               </div>
               <div>
-                <label style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Reason for the Change</label>
-                <textarea value={form.reasonForChange} onChange={(e) => updateChangeOrderForm({ reasonForChange: e.target.value })} rows={3} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
+                <label htmlFor={`co-reason-${bid.id}`} style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Reason for the Change</label>
+                <textarea id={`co-reason-${bid.id}`} value={form.reasonForChange} onChange={(e) => updateChangeOrderForm({ reasonForChange: e.target.value })} rows={3} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
                 <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-600)' }}>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistReasonForChange ?? false} onChange={(e) => updateChangeOrderForm({ checklistReasonForChange: e.target.checked })} style={{ marginTop: 2 }} /><span>Why the change is needed (e.g., unforeseen site conditions, owner-requested upgrade, design error correction, code compliance update, material substitution, or weather delay impact)</span></label>
                 </div>
               </div>
               <div>
                 <label style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Impact on Cost (Contract Sum Adjustment)</label>
-                <textarea value={form.impactOnCost} onChange={(e) => updateChangeOrderForm({ impactOnCost: e.target.value })} rows={4} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
+                <BidChangeOrderCostLines lines={form.costLines ?? []} onChange={(costLines) => updateChangeOrderForm({ costLines })} />
+                <textarea aria-label="Notes on cost" placeholder="Notes on cost, or the whole breakdown as text" value={form.impactOnCost} onChange={(e) => updateChangeOrderForm({ impactOnCost: e.target.value })} rows={4} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
                 {(() => {
                   // v2.2911 (J16-F2): say what the typed text becomes — the number that
                   // rides to Estimates as the draft's total, not a line buried in a note.
-                  const readout = describeCostImpactReadout(form.impactOnCost)
+                  // Priced lines speak first (their sum is the net); the typed text is read only without them.
+                  const readout = describeCostLinesReadout(form.costLines ?? []) ?? describeCostImpactReadout(form.impactOnCost)
                   if (!readout) return null
                   return (
                     <div
@@ -324,6 +587,16 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                     </div>
                   )
                 })()}
+                <BidChangeOrderContractSummary
+                  summary={contractSummary}
+                  loading={prior === null}
+                  failure={prior?.failure ?? null}
+                  onRetry={() => {
+                    setPriorChangeOrders(null)
+                    setPriorReadTick((t) => t + 1)
+                  }}
+                  onEditBid={() => onEditBid(bid)}
+                />
                 <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-600)' }}>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistCostBreakdown ?? false} onChange={(e) => updateChangeOrderForm({ checklistCostBreakdown: e.target.checked })} style={{ marginTop: 2 }} /><span>Breakdown of costs (labor, materials, equipment, subcontractors, overhead, profit, taxes, insurance, bonds, etc.)</span></label>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistNetChange ?? false} onChange={(e) => updateChangeOrderForm({ checklistNetChange: e.target.checked })} style={{ marginTop: 2 }} /><span>Net change amount (increase, decrease, or no change)</span></label>
@@ -332,7 +605,43 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
               </div>
               <div>
                 <label style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Impact on Schedule (Contract Time Adjustment)</label>
-                <textarea value={form.impactOnSchedule} onChange={(e) => updateChangeOrderForm({ impactOnSchedule: e.target.value })} rows={4} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
+                {(() => {
+                  // The two facts the checklist below asks for, typed once and drawn as values;
+                  // they print as their own lines above the narrative.
+                  const days = scheduleDaysTyped(form.scheduleDays)
+                  const revised = formatLongDate(form.revisedCompletionDate)
+                  const field = { padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit' } as const
+                  return (
+                    <div data-testid="co-schedule-facts" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                        <label htmlFor={`co-days-${bid.id}`} style={{ fontSize: '0.875rem', minWidth: '11rem' }}>Days added or removed</label>
+                        <input
+                          id={`co-days-${bid.id}`}
+                          type="text"
+                          inputMode="numeric"
+                          value={form.scheduleDays ?? ''}
+                          onChange={(e) => updateChangeOrderForm({ scheduleDays: sanitizeScheduleDaysTyping(e.target.value) })}
+                          placeholder="14 or -3"
+                          title="Whole days. A minus takes days off, and 0 says the time does not change."
+                          style={{ ...field, width: '6.5rem', textAlign: 'right' }}
+                        />
+                        {days !== null ? <WorkedOutValue>{scheduleDaysWords(days)}</WorkedOutValue> : null}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                        <label htmlFor={`co-revised-date-${bid.id}`} style={{ fontSize: '0.875rem', minWidth: '11rem' }}>Revised completion date</label>
+                        <input
+                          id={`co-revised-date-${bid.id}`}
+                          type="date"
+                          value={form.revisedCompletionDate ?? ''}
+                          onChange={(e) => updateChangeOrderForm({ revisedCompletionDate: e.target.value })}
+                          style={{ ...field, maxWidth: 180 }}
+                        />
+                        {revised !== null ? <WorkedOutValue>{revised}</WorkedOutValue> : null}
+                      </div>
+                    </div>
+                  )
+                })()}
+                <textarea aria-label="Notes on schedule" placeholder="Why the time changes" value={form.impactOnSchedule} onChange={(e) => updateChangeOrderForm({ impactOnSchedule: e.target.value })} rows={4} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
                 <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-600)' }}>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistScheduleDuration ?? false} onChange={(e) => updateChangeOrderForm({ checklistScheduleDuration: e.target.checked })} style={{ marginTop: 2 }} /><span>Number of additional (or reduced) days</span></label>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistRevisedDate ?? false} onChange={(e) => updateChangeOrderForm({ checklistRevisedDate: e.target.checked })} style={{ marginTop: 2 }} /><span>Revised substantial completion date or milestones</span></label>
@@ -343,22 +652,22 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             <div style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Combined document (copy to send)</label>
               {/* eslint-disable-next-line react/no-danger -- app-generated document HTML; user-entered fields are escaped by the tested changeOrder builder */}
-              <div key={`combined-preview-co-${bid.id}-${bid.bid_date_sent ?? ''}-${(bid as { submitted_to?: string | null }).submitted_to ?? ''}-${form.contactPerson}-${form.phoneEmail}-${form.responseRequestDate}-${form.detailedDescriptionOfChange}-${form.reasonForChange}-${form.impactOnCost}-${form.impactOnSchedule}`} style={{ width: '100%', minHeight: 360, padding: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontFamily: 'inherit', fontSize: '0.875rem', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: combinedHtml }} />
+              <div key={`combined-preview-co-${bid.id}-${bid.bid_date_sent ?? ''}-${(bid as { submitted_to?: string | null }).submitted_to ?? ''}-${form.contactPerson}-${form.phoneEmail}-${form.responseRequestDate}-${form.detailedDescriptionOfChange}-${form.reasonForChange}-${form.impactOnCost}-${JSON.stringify(form.costLines ?? [])}-${form.impactOnSchedule}-${form.scheduleDays ?? ''}-${form.revisedCompletionDate ?? ''}-${priorRead ? prior.rows.length : 'unread'}`} style={{ width: '100%', minHeight: 360, padding: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontFamily: 'inherit', fontSize: '0.875rem', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: combinedHtml }} />
               {/* v2.2911 (J16-F1): each action says whether it leaves a record — two make paper, one makes a change order. */}
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '13rem' }}>
                   <button type="button" onClick={copyToClipboard} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{changeOrderCopySuccess ? 'Copied!' : 'Copy to clipboard'}</button>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Paper copy only — nothing is saved here.</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Paper copy only. It leaves no record in the app.</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '13rem' }}>
                   <button type="button" onClick={() => { copyToClipboard(); openInExternalBrowser(googleDocsCopyUrl) }} style={{ padding: '0.5rem 1rem', background: 'var(--bg-muted)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer', fontSize: 'inherit' }}>Open in Google Docs</button>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Paper copy in Docs — nothing is saved here.</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Paper copy in Docs. It leaves no record in the app.</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '15rem' }}>
                   <button
                     type="button"
                     disabled={sendingForSignature}
-                    title="Review what will be created, enter the net change, then a signable change order draft opens in Estimates"
+                    title="Review what will be created and enter the net change. The draft then shows in the list on this bid"
                     onClick={() => openBridgeSheet(bid, form)}
                     style={{ padding: '0.5rem 1rem', background: '#15803d', color: 'white', border: 'none', borderRadius: 4, cursor: sendingForSignature ? 'wait' : 'pointer' }}
                   >
@@ -368,17 +677,25 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 </div>
               </div>
             </div>
+              </>
+            ) : null}
           </div>
         )
       })()}
       {bridgeSheet ? (() => {
-        const cents = signedMoneyToCents(bridgeSheet.netChange)
+        // Priced lines on the form fix the net: it is their sum, shown and not typed.
+        const itemized = pricedCostLines(bridgeSheet.form.costLines ?? [])
+        const openItems = toBePricedCostLines(bridgeSheet.form.costLines ?? [])
+        const cents = itemized.length > 0 ? costLinesNetCents(bridgeSheet.form.costLines ?? []) : signedMoneyToCents(bridgeSheet.netChange)
         const rowsShown: Array<[string, string]> = [
           ['Description of change', bridgeSheet.form.detailedDescriptionOfChange.trim() || '—'],
           ['Reason for change', bridgeSheet.form.reasonForChange.trim() || '—'],
-          ['Impact on schedule', bridgeSheet.form.impactOnSchedule.trim() || '—'],
+          ['Impact on schedule', scheduleSectionText(bridgeSheet.form) || '—'],
           ['Response requested by', bridgeSheet.form.responseRequestDate.trim() || '—'],
-          ['Impact on cost (as typed)', bridgeSheet.form.impactOnCost.trim() || '—'],
+          ...(itemized.length > 0
+            ? ([['Cost lines', itemized.map((l, i) => `${l.item || 'Line ' + (i + 1)}: ${formatCostLineQuantity(l.quantity)} × ${formatSignedDollars(l.unitPriceCents)} = ${formatSignedDollars(l.amountCents)}`).join('\n')]] as Array<[string, string]>)
+            : []),
+          [itemized.length > 0 ? 'Notes on cost' : 'Impact on cost (as typed)', bridgeSheet.form.impactOnCost.trim() || '—'],
         ]
         const close = () => {
           if (!sendingForSignature) setBridgeSheet(null)
@@ -397,7 +714,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             >
               <h3 id="co-bridge-sheet-title" style={{ margin: '0 0 0.35rem', fontSize: '1.0625rem' }}>Create a change order draft in Estimates?</h3>
               <p style={{ margin: '0 0 0.85rem', fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
-                Nothing is saved until you confirm. The draft opens in Estimates prefilled from this form and linked to {bidDisplayName(bridgeSheet.bid)}; you can still edit every line there before sending it for signature.
+                Nothing is saved until you confirm. The draft is kept in Estimates, prefilled from this form and linked to {bidDisplayName(bridgeSheet.bid)}. It shows in the list on this bid, where Finish and send opens it. You can still edit every line there before sending it for signature.
               </p>
               <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: '0.75rem', rowGap: '0.4rem', fontSize: '0.8125rem' }}>
                 {rowsShown.map(([k, v]) => (
@@ -407,26 +724,47 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                   </div>
                 ))}
               </dl>
-              <label style={{ display: 'block', marginTop: '1rem', fontSize: '0.8125rem' }}>
-                <span style={{ fontWeight: 600 }}>Net change to contract ($)</span>
-                <span style={{ marginLeft: '0.35rem', color: 'var(--text-muted)' }}>increase positive, credit negative; blank = $0 (schedule-only)</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  autoFocus
-                  value={bridgeSheet.netChange}
-                  onChange={(e) => setBridgeSheet((prev) => (prev ? { ...prev, netChange: sanitizeSignedMoneyTyping(e.target.value) } : prev))}
-                  placeholder="e.g. 2450.00 or -390"
-                  style={{ display: 'block', width: '100%', marginTop: '0.35rem', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.9375rem', boxSizing: 'border-box', background: 'var(--surface)', color: 'var(--text-strong)' }}
-                />
-              </label>
+              {itemized.length > 0 ? (
+                <p data-testid="co-sheet-net" style={{ margin: '1rem 0 0', fontSize: '0.8125rem' }}>
+                  <span style={{ fontWeight: 600 }}>Net change to contract</span>{' '}
+                  <strong style={{ fontVariantNumeric: 'tabular-nums', fontSize: '0.9375rem' }}><MoneyText text={formatSignedDollars(cents ?? 0)} /></strong>{' '}
+                  <span style={{ color: 'var(--text-muted)' }}>the sum of the cost lines above</span>
+                </p>
+              ) : (
+                <label style={{ display: 'block', marginTop: '1rem', fontSize: '0.8125rem' }}>
+                  <span style={{ fontWeight: 600 }}>Net change to contract ($)</span>
+                  <span style={{ marginLeft: '0.35rem', color: 'var(--text-muted)' }}>increase positive, credit negative; blank = $0 (schedule-only)</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoFocus
+                    value={bridgeSheet.netChange}
+                    onChange={(e) => setBridgeSheet((prev) => (prev ? { ...prev, netChange: sanitizeSignedMoneyTyping(e.target.value) } : prev))}
+                    placeholder="e.g. 2450.00 or -390"
+                    style={{ display: 'block', width: '100%', marginTop: '0.35rem', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.9375rem', boxSizing: 'border-box', background: 'var(--surface)', color: 'var(--text-strong)' }}
+                  />
+                </label>
+              )}
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                {cents === null
+                {itemized.length > 0
+                  ? <MoneyText text={`The draft is created with ${itemized.length === 1 ? '1 cost line' : itemized.length + ' cost lines'} that ${itemized.length === 1 ? 'comes' : 'come'} to ${formatSignedDollars(cents ?? 0)}.`} />
+                  : cents === null
                   ? 'Enter a number, or leave it blank for a $0 draft.'
                   : cents === 0
                     ? 'The draft is created at $0 with no cost lines — add them in Estimates if the price changes.'
                     : <MoneyText text={`The draft is created with one line for ${formatSignedDollars(cents)}; the typed breakdown rides along as its description.`} />}
               </p>
+              {openItems.length > 0 ? (
+                <div role="alert" data-testid="co-sheet-to-be-priced" style={{ marginTop: '0.85rem', padding: '0.6rem 0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-amber-800)', lineHeight: 1.45 }}>
+                  <div style={{ fontWeight: 600 }}>{openItems.length === 1 ? '1 item is still to be priced' : `${openItems.length} items are still to be priced`}</div>
+                  <ul style={{ margin: '0.25rem 0 0.35rem', paddingLeft: '1.1rem' }}>
+                    {openItems.map((l) => (
+                      <li key={l.id}>{toBePricedItemWords(l)}</li>
+                    ))}
+                  </ul>
+                  <div>The customer signs for the amount above only. These ride in the description of change under Not yet priced, so price them here first if you can.</div>
+                </div>
+              ) : null}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.1rem' }}>
                 <button
                   type="button"

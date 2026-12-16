@@ -197,7 +197,8 @@ function NumberRow({
       data-slug={item.slug}
       data-number={hasNumber(item) ? item.number : ''}
       className="punch-n-row"
-      style={{ borderTop: first ? 0 : '1px solid var(--border)' }}
+      // Room over a row that its own address lands on (finding 898), so the page's top bar does not cover it.
+      style={{ borderTop: first ? 0 : '1px solid var(--border)', scrollMarginTop: '4rem' }}
     >
       <div className="punch-n-tick">{renderTick?.(item)}</div>
       <div className="punch-n-num">

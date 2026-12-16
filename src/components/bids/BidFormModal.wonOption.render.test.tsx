@@ -42,7 +42,7 @@ const values: BidEditFormValues = {
   driveLink: '', plansLink: '', countToolingPlansLink: '', bidSubmissionLink: '', itbLinks: [], projectName: 'Edgerton Abbott Halloran Brandt', projectId: '', developmentId: '', bidNumber: '503', address: '',
   gcContactName: '', gcContactPhone: '', gcContactEmail: '', projectContactExpanded: true, estimatorId: '', accountManagerId: '', formServiceTypeId: 'st-1', bidDueDate: '', bidDueTime: '',
   estimatedJobStartDate: '', designDrawingPlanDate: '', schedule: { start: '', end: '', noEnd: false }, submittedTo: '', outcome: 'won', lossReason: '', lossCategory: null, bidValue: '922196.69', agreedValue: '', acceptedAlternateTags: [],
-  declinedAlternateTags: [], profit: '', distanceFromOffice: '', robotOptOut: false, lastContact: '', notes: '', gcCustomerId: '', gcCustomerSearch: '',
+  declinedAlternateTags: [], profit: '', distanceFromOffice: '', robotOptOut: false, robotWay: 'blind', lastContact: '', notes: '', gcCustomerId: '', gcCustomerSearch: '',
 }
 const setterNames: Array<keyof BidEditFormSetters> = [
   'setDriveLink', 'setPlansLink', 'setCountToolingPlansLink', 'setBidSubmissionLink', 'setItbLinks', 'setProjectName', 'setProjectId', 'setBidNumber', 'setAddress', 'setGcContactName',

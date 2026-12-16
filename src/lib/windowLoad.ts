@@ -42,7 +42,9 @@ export const WINDOW_LOST_TYPED_LINE_MS = 14000
  * The one line a window leaves when it gives up. `what` is the window as its host names it, with its
  * article: "The job", "The bid". It names the next press, since the line has none of its own.
  */
-export function windowLostWords(what: string): string {
+export function windowLostWords(what: string, instead?: string): string {
+  // A window that opens by itself has no press to name: `instead` says where the same thing is done by hand.
+  if (instead) return `${what} could not open. ${instead}`
   return `${what} could not open. Check your signal, then press it again.`
 }
 
@@ -59,7 +61,8 @@ export function windowLostTypedWords(what: string): string {
  * Which line a window that gave up says. The typed line only when the browser says the network is there:
  * offline, the signal is the first thing to mend, and no reload would come anyway.
  */
-export function windowLostLine(what: string, offline: boolean, typedText: boolean): { words: string; ms: number } {
+export function windowLostLine(what: string, offline: boolean, typedText: boolean, instead?: string): { words: string; ms: number } {
+  if (instead) return { words: windowLostWords(what, instead), ms: WINDOW_LOST_LINE_MS }
   if (!offline && typedText) return { words: windowLostTypedWords(what), ms: WINDOW_LOST_TYPED_LINE_MS }
   return { words: windowLostWords(what), ms: WINDOW_LOST_LINE_MS }
 }
@@ -75,4 +78,8 @@ export const WINDOW_NAMES = {
   personDesk: 'The desk',
   map: 'The map',
   development: 'The development',
+  contractQuestion: 'The contract question',
 } as const
+
+/** The contract question opens by itself after a job is saved (v2.9303): its line names the hand's way to the same answer. */
+export const CONTRACT_QUESTION_INSTEAD = 'Answer it on the job’s contract strip.'

@@ -14,6 +14,7 @@ import {
 } from '../../lib/payStubPayments'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
+import { offsetLessLineDescription } from '../../lib/pay/personOffsetDraft'
 import { Money } from '../Money'
 
 type StubPick = {
@@ -31,13 +32,6 @@ type PendingOffsetRow = {
   amount: number
   description: string | null
   occurred_date: string
-}
-
-function offsetSnapshotDescription(type: string, description: string | null): string {
-  const label =
-    type === 'backcharge' ? 'Backcharge' : type === 'damage' ? 'Damage' : type === 'employee_credit' ? 'Employee credit' : 'Offset'
-  const d = description?.trim()
-  return d ? `${label}: ${d}` : label
 }
 
 function ledgerPeriodLabel(periodStartYmd: string, periodEndYmd: string): string {
@@ -192,7 +186,7 @@ export function PayStubLessModal({
       return
     }
     setAttachingOffsetId(row.id)
-    const description = offsetSnapshotDescription(row.type, row.description)
+    const description = offsetLessLineDescription(row.type, row.description)
     try {
       const { data: insData, error: insErr } = await supabase
         .from('pay_stub_deductions')
@@ -442,7 +436,7 @@ export function PayStubLessModal({
             <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.8125rem' }}>
               {pendingOffsets.map((o) => {
                 const typeLabel =
-                  o.type === 'backcharge' ? 'Backcharge' : o.type === 'damage' ? 'Damage' : o.type === 'employee_credit' ? 'Employee credit' : o.type
+                  o.type === 'backcharge' ? 'Backcharge' : o.type === 'damage' ? 'Damage' : o.type === 'employee_credit' ? 'Employee credit' : o.type === 'advance' ? 'Advance' : o.type
                 const creditBlocked = o.type === 'employee_credit'
                 return (
                 <li key={o.id} style={{ marginBottom: '0.45rem' }}>

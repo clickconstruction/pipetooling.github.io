@@ -109,4 +109,19 @@ describe('BoxCode, signed in', () => {
     expect(title.getAttribute('data-kind')).toBe('error')
     expect(screen.getByTestId('box-code-detail').textContent).toContain('permission denied for table job_containers')
   })
+
+  it('eight characters that no code holds read That is not a box code with the rule, and nothing is asked (finding 899)', async () => {
+    mount('ZZNOCODE')
+    expect((await screen.findByTestId('box-code-title')).textContent).toBe('That is not a box code')
+    expect(screen.getByTestId('box-code-detail').textContent).toBe('A code uses only the numbers 0 to 9 and the letters A to F. Open On site and find the box by its stencil.')
+    expect(screen.getByRole('link', { name: 'Open On site' }).getAttribute('href')).toBe('/tally?tab=on-site')
+    expect(resolveBoxCode).not.toHaveBeenCalled()
+  })
+
+  it('too few characters keep the short line, and nothing is asked', async () => {
+    mount('9b1c')
+    expect((await screen.findByTestId('box-code-title')).textContent).toBe('That is not a box code')
+    expect(screen.getByTestId('box-code-detail').textContent).toBe('Open On site and find the box by its stencil.')
+    expect(resolveBoxCode).not.toHaveBeenCalled()
+  })
 })

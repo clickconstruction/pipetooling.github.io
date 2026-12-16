@@ -41,6 +41,37 @@ export type LienWindowNextStep = {
   button: { label: string; door: LienWindowNextDoor } | null
 }
 
+/**
+ * Where the release step's press lands on the Release of record tab (finding 804). Until v2.9175 the press only picked
+ * the tab, so on a tab already picked it did nothing a person could see. It now lands on the part of the tab the step's
+ * work is on: the county's stamp once a release is saved, the line that says what holds it while money or a check
+ * holds the release, and the print and save presses otherwise.
+ */
+export type LienReleaseTabSpot = 'stamp' | 'money' | 'actions'
+
+export function lienReleaseTabSpot(i: { saved: boolean; held: boolean }): LienReleaseTabSpot {
+  if (i.saved) return 'stamp'
+  return i.held ? 'money' : 'actions'
+}
+
+export const LIEN_RELEASE_TAB_SPOT_SELECTOR: Record<LienReleaseTabSpot, string> = {
+  stamp: '[data-lien-release-stamp]',
+  money: '[data-lien-release-money]',
+  actions: '[data-lien-release-actions]',
+}
+
+/**
+ * Where **Go to the affidavit ›** lands on the Lien affidavit tab (v2.9230, finding 820): the paper's own presses. On a
+ * tab already picked the press only picked the tab again, the dead press finding 804 mended for the release.
+ */
+export const LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR = '[data-lien-paper-actions]'
+
+/**
+ * Where the same press lands while the paper is held by its checks (finding 891): the first check that is not met.
+ * A held paper draws none of its presses, so the press had nowhere to land and said nothing.
+ */
+export const LIEN_AFFIDAVIT_TAB_HELD_SELECTOR = '[data-lien-affidavit-check="unmet"]'
+
 export function lienNextStepDaysWords(daysLeft: number | null): string {
   if (daysLeft == null) return ''
   if (daysLeft < 0) return `${-daysLeft} ${daysLeft === -1 ? 'day' : 'days'} late`
@@ -48,7 +79,7 @@ export function lienNextStepDaysWords(daysLeft: number | null): string {
   return `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
 }
 
-const WHO: Record<string, string> = { ours: '', gc: 'the GC', owner: 'the owner', county: 'the county', counsel: 'counsel' }
+const WHO: Record<string, string> = { ours: '', gc: 'the GC', owner: 'the owner', county: 'the county', counsel: 'counsel', bank: 'the bank' }
 
 export function lienWindowNextStep(next: LienTimelineNext, waitingOn: LienTimelineWaitingOn | null, /** Where a filed lien's copies stand (`lienServeStage.ts`); absent reads as still to print. */ serveStage?: LienServeStage | null): LienWindowNextStep {
   let button: LienWindowNextStep['button'] = null
@@ -89,3 +120,22 @@ export function lienWindowNextStep(next: LienTimelineNext, waitingOn: LienTimeli
     button,
   }
 }
+
+/**
+ * What the band draws beside the step (finding 1003). A step worked on the Lien desk has its press for the roles the
+ * desk lets in. Anyone else who reads the window, a primary on their own job say, was handed the same press, and it
+ * closed the window and landed them on the Dashboard with no word. They are told who does the step instead.
+ */
+export const LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES = 'The office does this step on the Lien desk.'
+/** The same step on a ZZ test job the desk leaves out (finding 1002): the office reads why the band has no press. */
+export const LIEN_WINDOW_DESK_HIDES_TEST_JOBS = 'This step is worked on the Lien desk. The desk leaves test jobs out.'
+
+export function lienWindowNextPress(step: Pick<LienWindowNextStep, 'button'> | null, mayOpenDesk: boolean): 'press' | 'office' | 'none' {
+  const door = step?.button?.door
+  if (!door) return 'none'
+  if (door.to === 'tab') return 'press'
+  return mayOpenDesk ? 'press' : 'office'
+}
+
+/** A reload of the window's lien records that failed (finding 817, v2.9240): the window keeps what it holds and says so. */
+export const LIEN_WINDOW_FILINGS_UNREAD = 'The job’s lien records could not be read again. Close this window and open it again before you save.'

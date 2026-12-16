@@ -88,7 +88,7 @@ A bid may be sent to more than one GC with no GC marked won yet. Then Open the j
 
 ## The submittals question
 
-After the contract and job-accounts questions may come a third one, about submittals. A submittal is the product paperwork the GC approves before anything is ordered. The question reads ***Submittals for 964 · Penmoor?***. It comes only when the bid has picked lines or a fixture schedule and no submittal yet. A bid priced only from the takeoff, with no fixture schedule, gets no question. Build its Rev 1 on the Submittals tab with **Choose from the takeoff**. See [build a submittal package](/help/build-a-submittal-package).
+After the contract and job-accounts questions may come a third one, about submittals. A submittal is the product paperwork the GC approves before anything is ordered. The question reads ***Submittals for JP964 · Penmoor?***. It comes only when the bid has picked lines or a fixture schedule and no submittal yet. A bid priced only from the takeoff, with no fixture schedule, gets no question. Build its Rev 1 on the Submittals tab with **Choose from the takeoff**. See [build a submittal package](/help/build-a-submittal-package).
 
 Rev 1, the first version, is built from what Pricing already knows on the bid. Pricing knows the fixture schedule and the products from the supply houses you picked. Pricing also holds the reasons and lead times you gave at the pick. A lead time is how long a product takes to arrive. Each answer does something different:
 

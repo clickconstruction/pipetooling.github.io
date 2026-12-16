@@ -104,10 +104,10 @@ export default function BuilderLink({ open = openBuilderLink }: Props) {
         ) : null}
         {view.kind === 'sheet' ? (
           <>
-            <SheetPaperRead sheet={view.sheet} stamp={`Revision ${view.revision}${view.job ? ` · ${view.job}` : ''}`} />
             <button type="button" className="builder-link-chrome" style={PRESS} onClick={() => window.print()}>
               Print this sheet
             </button>
+            <SheetPaperRead sheet={view.sheet} stamp={`Revision ${view.revision}${view.job ? ` · ${view.job}` : ''}`} />
             <p className="builder-link-chrome" style={FINE}>
               This page shows what the certificate of insurance must show on this job. It is the published sheet.
             </p>

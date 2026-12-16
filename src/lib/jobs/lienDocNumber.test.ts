@@ -67,6 +67,8 @@ describe('lienDocCheck', () => {
 describe('the card’s words', () => {
   it('says the county and the day filed, leaving out what is not known', () => {
     expect(lienDocFiledWords({ county: 'Alder', filedYmd: '2026-11-16' })).toBe('Alder County · filed Nov 16')
+    // Finding 877: a county typed with the word says it once.
+    expect(lienDocFiledWords({ county: 'Alder County', filedYmd: '2026-11-16' })).toBe('Alder County · filed Nov 16')
     expect(lienDocFiledWords({ county: '', filedYmd: '2026-11-16' })).toBe('filed Nov 16')
     expect(lienDocFiledWords({})).toBe('')
   })

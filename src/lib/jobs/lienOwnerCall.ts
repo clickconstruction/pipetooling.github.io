@@ -121,13 +121,18 @@ export function reservationHoldEndsOn(originalContractCompletedOn: string | null
   return retainageDeadlineFor(originalContractCompletedOn)
 }
 
-/** "owner called Sep 17 · still owes the GC ($14,000) · 10% held" — one wording. */
-export function ownerCallWords(call: OwnerCall, formatDay: (ymd: string) => string, formatMoney: (n: number) => string): string {
+// Keep the original summary and the affidavit's separate answers on the same wording.
+export function ownerCallParts(call: OwnerCall, formatDay: (ymd: string) => string, formatMoney: (n: number) => string) {
   const owes = call.owesGc === 'yes' ? `still owes the GC${call.owesAmount != null ? ` (${formatMoney(call.owesAmount)})` : ''}` : call.owesGc === 'no' ? 'owes the GC nothing' : 'owes: unknown'
   const against = call.reserved === 'released' ? releasedAgainstHold(call.releasedOn, call.originalContractCompletedOn) : null
   const reserved = call.reserved === 'released' && call.releasedOn ? `10% released ${formatDay(call.releasedOn)}${against ? (against.inside ? ' · inside the hold' : ' · after the hold') : ''}` : (OWNER_RESERVED_OPTIONS.find((o) => o.key === call.reserved)?.words ?? '')
   const tails = [call.wantsToPayUs ? 'wants to pay us → counsel' : '', call.gcSilentToThem ? 'GC silent to them' : '', call.callbackWanted ? 'wants a call back' : ''].filter(Boolean)
-  return [`owner called ${formatDay(calendarYmdInAppTzFromIso(call.at))}`, owes, reserved, ...tails].join(' · ')
+  return { day: formatDay(calendarYmdInAppTzFromIso(call.at)), owes, reserved, tails }
+}
+
+export function ownerCallWords(call: OwnerCall, formatDay: (ymd: string) => string, formatMoney: (n: number) => string): string {
+  const { day, owes, reserved, tails } = ownerCallParts(call, formatDay, formatMoney)
+  return [`owner called ${day}`, owes, reserved, ...tails].join(' · ')
 }
 
 /** The latest owner call on a job, from its notice items (the first packet carries it; a later call overwrites). */

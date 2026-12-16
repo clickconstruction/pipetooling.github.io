@@ -31,6 +31,9 @@ export type CombinedRunNotice = RunNotice & {
 
 /** Two notices combine when they go to the same owner at the same address from the same original contractor. */
 export function combineKey(n: RunNotice): string {
+  // A notice-specific destination must never be lost to the lead form.
+  if (n.recipients.some((r) => r.source === 'notice')) return ''
+  if (n.ownerUnconfirmed) return ''
   const owner = n.recipients.find((r) => r.key === 'owner')
   const gc = n.fields.originalContractorName.trim().toLowerCase()
   const addr = propertyKey(owner?.address ?? '') || ''
@@ -91,6 +94,8 @@ export function combineNoticesByProperty(notices: ReadonlyArray<RunNotice>, opts
       fields: { ...lead.fields, claimAmount: money(amount) },
       // A paper for several jobs is held when any job's stored paper has parted from its bills (v2.7517), not the lead's alone.
       parted: partedOf(sorted),
+      dispatchWarning: sorted.map((n) => n.dispatchWarning).filter(Boolean).join(' ') || undefined,
+      dispatchBlock: sorted.find((n) => n.dispatchBlock)?.dispatchBlock,
       extras: { ...lead.extras, refItems: [`Jobs #${jobNumber.replace(/ \+ /g, ', #')}`, ...(lead.extras.refItems ?? []).filter((r) => !/^Job #/.test(r))] },
       parts,
     })

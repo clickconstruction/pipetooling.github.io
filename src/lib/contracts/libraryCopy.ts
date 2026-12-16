@@ -21,6 +21,7 @@ import { tagsWithoutCopyOf } from './copyOfTag'
 import { tagsWithoutKept } from './keptPaper'
 import { paperNameKey } from './libraryPressName'
 import { isSecrecyPaper, tagsWithoutSecrecy } from './secrecyTag'
+import { tagsWithoutTemplate } from './templateShelf'
 
 export const MAKE_A_COPY_PRESS = 'Make a copy'
 /** On a version's row of the paper's own page: the same copy, started on that version's words. */
@@ -105,7 +106,8 @@ export function copyDraft(row: LibraryCopySource, namesInPacket: ReadonlyArray<s
     format: row.book_body_format,
     audience: audienceOf(row.audience),
     // The tag that says where the first paper was itself copied from stays behind: a copy names the paper it was made from.
-    tags: tagsWithoutCopyOf(tagsWithoutSecrecy(withoutKept)),
+    // The template tick stays behind too: a paper started from a template is a paper in use.
+    tags: tagsWithoutTemplate(tagsWithoutCopyOf(tagsWithoutSecrecy(withoutKept))),
     secrecy: false,
     canonicalUrl: (row.canonical_document_url ?? '').trim(),
     versionDate: '',

@@ -226,7 +226,7 @@ export function TakeoffCostRailView({
               ) : null}
             </span>
             <div style={kv}>
-              <span>Materials on this bid</span>
+              <span>Materials on this bid <small>before tax and labor</small></span>
               <span style={{ fontSize: '1.25rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}><Money amount={coverage.materialsTotal} /></span>
             </div>
             {coverage.orderRounding.extraCost > 0 ? (

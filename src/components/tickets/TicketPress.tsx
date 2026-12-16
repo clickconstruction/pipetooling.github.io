@@ -4,7 +4,7 @@ import { TicketSheet } from './TicketSheet'
 import { useLedgerDisplayPrefixes } from '../../contexts/LedgerDisplayPrefixContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useTakenDown } from '../../hooks/useTakenDown'
-import { useTicketCapture, type TicketCaptureIo } from '../../hooks/useTicketCapture'
+import { useTicketCapture, type TicketCaptureIo, type TicketSaveOutcome } from '../../hooks/useTicketCapture'
 import { ticketSavedWords } from '../../lib/tickets/ticketRowWords'
 import { EMPTY_TICKET_SHEET_FACTS, type TicketSheetFacts } from '../../lib/tickets/ticketSheetIo'
 import type { TicketJobFacts } from '../../lib/tickets/ticketJobs'
@@ -25,6 +25,7 @@ export function TicketPress({
   captureIo,
   variant = 'press',
   jobId = null,
+  onTicket,
 }: {
   userId: string
   byName: string
@@ -34,6 +35,8 @@ export function TicketPress({
   variant?: 'press' | 'line'
   /** The job the door sits on (the Job Mode card's): offered first and picked, before the clock's guess. */
   jobId?: string | null
+  /** Told of each ticket as it is saved, sent or kept on the phone: a delivery's arrival puts the ticket with itself (punch list #502). */
+  onTicket?: (outcome: TicketSaveOutcome) => void
 }) {
   const { prefixMap } = useLedgerDisplayPrefixes()
   const { showToast } = useToastContext()
@@ -143,6 +146,7 @@ export function TicketPress({
             const line = ticketSavedWords(outcome, words)
             setSaved(line)
             showToast(line, outcome.kind === 'kept' ? 'info' : 'success')
+            onTicket?.(outcome)
           }}
           onClose={capture.discard}
         />

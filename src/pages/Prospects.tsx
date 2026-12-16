@@ -57,6 +57,7 @@ import { ProspectBenchModal } from '../components/prospects/ProspectBenchModal'
 import { ProspectsResearchTab } from '../components/prospects/ProspectsResearchTab'
 import { StateRollTabForUser } from '../components/prospects/StateRollTab'
 import { canResearchPermits } from '../lib/research/permitResearch'
+import { leadProfileHref } from '../lib/research/permitsLink'
 import { ProspectCallbackModal } from '../components/prospects/ProspectCallbackModal'
 import { ProspectsActivityTab } from '../components/prospects/ProspectsActivityTab'
 import { ProspectsConvertTab } from '../components/prospects/ProspectsConvertTab'
@@ -1448,8 +1449,8 @@ export default function Prospects() {
         )}
         {kind !== 'sub' && canAccessFollowUp && (
           // Who (punch list #450): the two calling lanes of Jobs on one deck. Jobs to GC was a pill of its own.
-          <span role="group" aria-label="Who" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: '0.75rem', marginBottom: '0.35rem' }}>
-            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Who</span>
+          <span role="group" aria-label="Work type" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: '0.75rem', marginBottom: '0.35rem' }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Work type</span>
             <span style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
               {(['customer', 'gc_lead'] as const).map((k) => (
                 <button
@@ -1505,6 +1506,7 @@ export default function Prospects() {
           followUpProspects={followUpProspects}
           currentProspect={currentProspect}
           currentProspectIndex={currentProspectIndex}
+          workingOnHref={canResearch && currentProspect ? leadProfileHref(currentProspect) : null}
           calledProspectIds={calledProspectIds}
           callingOrderMode={callingOrderMode}
           showCallingOrder={showCallingOrder}

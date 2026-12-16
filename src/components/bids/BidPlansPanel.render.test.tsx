@@ -69,6 +69,12 @@ describe('BidPlansPanel', () => {
     expect(screen.getByTestId('plans-index').textContent).toContain('First floor plumbing')
     expect(localStorage.getItem('pipetooling_plans_panel_seen')).toBe('1')
   })
+  it('the board opens the suggested plumbing floor and leaves the sheet index available', async () => {
+    renderWithProviders(<BidPlansPanel bid={bid} shellBidId={null} canWrite={false} open preferFloorPlan onClose={() => {}} />)
+    await waitFor(() => expect(screen.getByTestId('plans-viewer').textContent).toContain('P-201'))
+    expect(screen.getByTestId('plans-index').textContent).toContain('First floor plumbing')
+    expect(screen.getByText('Open main set').getAttribute('href')).toBe(bid.plans_link)
+  })
   it('Open sheet opens the viewer and asks plan-fetch for the set; a refusal says so with the Drive link', async () => {
     renderWithProviders(<BidPlansPanel bid={bid} shellBidId="s1" canWrite open onClose={() => {}} />)
     await settle()

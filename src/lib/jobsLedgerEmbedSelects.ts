@@ -97,6 +97,8 @@ export const JOBS_LEDGER_FIXTURES_EMBED = [
   'progress_report_id',
   'sequence_order',
   'shared_with_gc',
+  // The change order a line came from (punch list #491): what is on a bill is read from it.
+  'source_estimate_id',
   'stage_kind',
   // The trip a line came from (punch list #391): the Job window draws the line's door back to its trip from it.
   'trip_id',

@@ -23,6 +23,8 @@ type Props = {
   onGaveUp: () => void
   /** The open's own key. A change clears a caught failure, so the next open asks afresh. */
   resetKey?: string | number | null
+  /** For a window that opens by itself: where the same thing is done by hand, said in place of *press it again*. */
+  instead?: string
 }
 
 type CatchProps = Props & { say: (words: string, ms: number) => void }
@@ -43,7 +45,7 @@ class WindowLoadCatch extends Component<CatchProps, State> {
     if (windowLoadView(error, chunkRecoveryReloadStarted()) !== 'gave-up') return
     console.error('WindowLoadBoundary caught:', error, errorInfo)
     // Typed words hold the reload that would load the window, so the line says what frees it.
-    const line = windowLostLine(this.props.what, browserSaysOffline(), pageHoldsTypedText())
+    const line = windowLostLine(this.props.what, browserSaysOffline(), pageHoldsTypedText(), this.props.instead)
     this.props.say(line.words, line.ms)
     this.props.onGaveUp()
   }
@@ -62,12 +64,12 @@ class WindowLoadCatch extends Component<CatchProps, State> {
   }
 }
 
-export function WindowLoadBoundary({ children, what, onGaveUp, resetKey }: Props) {
+export function WindowLoadBoundary({ children, what, onGaveUp, resetKey, instead }: Props) {
   // Null in a render smoke with no provider: the window still closes, with no line.
   const toasts = useOptionalToastContext()
   const say = useCallback((words: string, ms: number) => toasts?.showToast(words, 'warning', ms), [toasts])
   return (
-    <WindowLoadCatch what={what} onGaveUp={onGaveUp} resetKey={resetKey} say={say}>
+    <WindowLoadCatch what={what} onGaveUp={onGaveUp} resetKey={resetKey} instead={instead} say={say}>
       {children}
     </WindowLoadCatch>
   )

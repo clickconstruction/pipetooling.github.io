@@ -3,7 +3,8 @@
  * half are in `src/lib/valuesInPlace.ts`. A screen draws every value with one of these pieces:
  *
  *   - `ChangeableValue`: underlined and tinted. A press turns it into its own field right there, with Keep and
- *     Cancel. Enter keeps, Escape cancels. It takes a save function and does not care what the save writes.
+ *     Cancel. Enter keeps, Escape cancels. A number's field opens with the number selected. It takes a save
+ *     function and does not care what the save writes.
  *   - `WorkedOutValue`: plain bold, no press. The app works it out.
  *   - `ValueSentence`: a sentence a kernel marked with `val`, its values drawn apart from its words.
  *   - `ValueLines` and `ValueLine`: one fact a line, the label on the left and the values in a column.
@@ -66,8 +67,8 @@ export interface ChangeableValueProps {
    * a promise: the field waits on it, and a failure is shown under the field with what was typed still in it.
    */
   onKeep: (value: string, extra: { reason: string }) => void | Promise<void>
-  /** A `choice` field's options. */
-  choices?: ReadonlyArray<{ value: string; label: string }>
+  /** A `choice` field's options. One marked `disabled` is drawn grey and cannot be picked: its label says why. */
+  choices?: ReadonlyArray<{ value: string; label: string; disabled?: boolean }>
   /** The lowest and highest value kept: a day or a number. */
   min?: string
   max?: string
@@ -146,6 +147,15 @@ export function ChangeableValue(props: ChangeableValueProps) {
     refocus.current = false
     pressRef.current?.focus()
   }, [open])
+
+  // A number is typed over whole, so its field opens with the value selected and the first key replaces it
+  // (punch list #481, finding 763). A text is more often mended by a letter than typed over, and a date box
+  // selects its own parts, so both open as the browser opens them.
+  useEffect(() => {
+    if (!open || type !== 'number') return
+    const el = inputRef.current
+    if (el instanceof HTMLInputElement) el.select()
+  }, [open, type])
 
   const close = useCallback(() => {
     refocus.current = true
@@ -307,7 +317,7 @@ export function ChangeableValue(props: ChangeableValueProps) {
         >
           {draft === '' ? <option value="">Pick one</option> : null}
           {(choices ?? []).map((c) => (
-            <option key={c.value} value={c.value}>
+            <option key={c.value} value={c.value} disabled={c.disabled === true}>
               {c.label}
             </option>
           ))}

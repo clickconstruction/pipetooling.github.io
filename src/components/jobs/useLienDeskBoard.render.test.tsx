@@ -70,6 +70,7 @@ describe('useLienDeskBoard', () => {
     expect(result.current.reminderPlan).toBeNull()
     expect(result.current.reminderWords).toBeNull()
     expect(result.current.nextUpWaitingOn).toBeNull()
+    expect(result.current.nextUpSendTo).toBeNull()
   })
 
   it('the run tile opens the run for the office and for nobody else', () => {

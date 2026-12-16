@@ -7,7 +7,9 @@
  */
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { formatErrorMessage } from '../../utils/errorHandling'
-import { READ_THE_PAPER, type PaperWordsToRead, type ReadThePaperView } from '../../lib/contracts/readThePaper'
+import { READ_THE_PAPER, ruledBlanksNote, type PaperWordsToRead, type ReadThePaperView } from '../../lib/contracts/readThePaper'
+import { renderContractBodyToSafeHtml } from '../../lib/renderContractBodyToSafeHtml'
+import { ruledBlankNamesInHtml } from '../../../supabase/functions/_shared/paperRuledBlanks'
 import { readPaperWords } from '../../lib/contracts/personPaperSendIo'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 
@@ -55,6 +57,8 @@ export function SendWindowReadThePaper({ views, pressFloor }: { views: ReadThePa
   if (!view) return null
   const mine = view.source.kind === 'copy' && copy?.docId === view.source.docId ? copy : null
   const words = view.source.kind === 'held' ? view.source.words : mine?.state === 'read' ? mine.words : null
+  // The paper is drawn as the signer reads it, a line for each blank nobody fills, so the names are said under it.
+  const ruledNote = open && words ? ruledBlanksNote(ruledBlankNamesInHtml(renderContractBodyToSafeHtml(words.body, words.format))) : null
 
   return (
     <div data-testid="contract-send-read-the-paper" style={{ marginTop: '0.75rem' }}>
@@ -92,9 +96,16 @@ export function SendWindowReadThePaper({ views, pressFloor }: { views: ReadThePa
             </div>
           ) : words && words.body.trim() ? (
             // Paper is light in either theme, as the signer's page draws it.
-            <div data-testid="contract-send-paper-words" data-theme="light" style={{ maxHeight: 'min(46vh, 380px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 6, padding: '0.75rem 0.85rem', background: 'var(--surface)', color: 'var(--text-base)' }}>
-              <ContractBodyDisplay format={words.format} bodyHtml={words.body} />
-            </div>
+            <>
+              <div data-testid="contract-send-paper-words" data-theme="light" style={{ maxHeight: 'min(46vh, 380px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 6, padding: '0.75rem 0.85rem', background: 'var(--surface)', color: 'var(--text-base)' }}>
+                <ContractBodyDisplay format={words.format} bodyHtml={words.body} ruleBlanks />
+              </div>
+              {ruledNote ? (
+                <p data-testid="contract-send-ruled-blanks" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', margin: '0.4rem 0 0' }}>
+                  {ruledNote}
+                </p>
+              ) : null}
+            </>
           ) : (
             <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', margin: 0 }}>{READ_THE_PAPER.noWords}</p>
           )}

@@ -157,6 +157,17 @@ describe('workbenchEffectiveTotals — the bar', () => {
     expect(t.previewCount).toBe(2)
   })
 
+  it('the rows with no cost are counted apart, with what they are worth on screen (finding 1068)', () => {
+    // The floor drains carry no cost. Unpriced they are worth nothing, and a price typed on them is theirs alone.
+    const saved = totals(state())
+    expect(saved.noCost.map((r) => r.countRow.id)).toEqual(['cr-fd'])
+    expect(saved.noCostRevenue).toBe(0)
+    const typed = workbenchEffectiveTotals(workbenchEffectiveRows([WC, LAV, { ...FD, unitPrice: 120, priced: true }], state()), TOTAL_COST)
+    expect(typed.noCost.map((r) => r.countRow.id)).toEqual(['cr-fd'])
+    expect(typed.noCostRevenue).toBe(360)
+    expect(typed.costed.length + typed.noCost.length).toBe(3)
+  })
+
   it('a costed row with no price is counted as unpriced, with its cost', () => {
     const rows = [WC, { ...LAV, priced: false, unitPrice: 0 }, FD]
     const t = workbenchEffectiveTotals(workbenchEffectiveRows(rows, state()), TOTAL_COST)

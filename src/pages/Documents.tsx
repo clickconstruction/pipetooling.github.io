@@ -25,7 +25,11 @@ import { openInExternalBrowser } from '../lib/openInExternalBrowser'
 import { type DocumentsPageTab, documentsTabGroupsFor, parseDocumentsPageTabFromSearch, shownDocumentsPageTab } from '../lib/documentsPageTab'
 import { canReadSentCopies } from '../lib/sent/sentCopies'
 import { DocumentsAgreementsTab } from '../components/documents/DocumentsAgreementsTab'
-import { canSeeAgreements } from '../lib/documents/agreementsLedger'
+import { AGREEMENTS_KIND_PARAM, AGREEMENTS_STATE_PARAM, canSeeAgreements } from '../lib/documents/agreementsLedger'
+import { SITE_LINK_PARAM, siteLinkRefusedHere } from '../lib/documents/siteLinkAddress'
+import { SITE_LINK_WORDS } from '../lib/documents/siteLink'
+import { SiteLinkNotice } from '../components/documents/SiteLinkNotice'
+import { siteLinkPressStyle } from '../components/documents/siteLinkPressStyle'
 import { canUseDocumentBuilder } from '../lib/documentBuilder/access'
 import { BUILDER_PARAM } from '../lib/documentBuilder/builders'
 import { DocumentsSentLedger } from '../components/documents/DocumentsSentLedger'
@@ -357,7 +361,7 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
         async () =>
           await supabase
             .from('estimates')
-            .select('*, customers(name, address, contact_info), jobs_ledger(id, hcp_number, job_name, job_address)')
+            .select('*, customers(name, address, contact_info), jobs_ledger!estimates_job_ledger_id_fkey(id, hcp_number, job_name, job_address)')
             .in('status', ['draft', 'sent', 'declined', 'customer_accepted'])
             .order('updated_at', { ascending: false })
             .limit(DOCUMENTS_LEDGER_CAP),
@@ -476,20 +480,20 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
                         {r.status === 'customer_accepted' ? (
                           <button
                             type="button"
-                            aria-label="View accepted estimate document"
-                            style={docsIconButtonStyle}
+                            aria-label="Acceptance record"
+                            style={{ ...docsIconButtonStyle, minHeight: 32, color: 'var(--text-link)', gap: '0.3rem', fontSize: '0.8125rem' }}
                             onClick={() => setAcceptanceRecordEstimateId(r.id)}
                           >
-                            <LedgerDocIconFilled />
+                            <LedgerDocIconFilled /> Acceptance record
                           </button>
                         ) : r.status === 'sent' ? (
                           <button
                             type="button"
-                            aria-label="View sent estimate document"
-                            style={docsIconButtonStyle}
+                            aria-label="Sent copy"
+                            style={{ ...docsIconButtonStyle, minHeight: 32, color: 'var(--text-link)', gap: '0.3rem', fontSize: '0.8125rem' }}
                             onClick={() => setSentPreviewEstimateId(r.id)}
                           >
-                            <LedgerDocIconOutline />
+                            <LedgerDocIconOutline /> Sent copy
                           </button>
                         ) : null}
                         {r.status === 'draft' ? (
@@ -1808,7 +1812,7 @@ const DocumentsBuilderTab = lazy(() => import('../components/documents/Documents
 export default function Documents() {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { role: documentsAuthRole } = useAuth()
+  const { role: documentsAuthRole, loading: documentsAuthLoading } = useAuth()
   /** Agreements (punch list #376) is the office's, and since punch list #403 an estimator's to read: each table's own row security decides the lines. Hide the tab for other roles. */
   const agreementsTabVisible = canSeeAgreements(documentsAuthRole)
   /** The Document builder (punch list #404) is a dev's for now: hide the tab for every other role. */
@@ -1816,6 +1820,10 @@ export default function Documents() {
   // On a phone each of the page's tabs stands a thumb's 44 px (finding 463: Agreements was 126 by 42 at 375 px).
   const phoneTabs = useNarrowViewport640()
   const documentsTab = shownDocumentsPageTab(parseDocumentsPageTabFromSearch(location.search), { agreements: agreementsTabVisible, builder: builderTabVisible })
+  // On the Agreements tab Find by address… stands in the tab's own header (v2.9296): an icon on its bar at a desk,
+  // a line under its More on a phone. Both open the page's own picker.
+  const findInAgreements = documentsTab === 'agreements' && agreementsTabVisible
+  const [findByAddressKey, setFindByAddressKey] = useState(0)
   /** Company docs are office-only (matches company_documents RLS) — hide the tab for other roles. */
   const companyTabVisible =
     documentsAuthRole === 'dev' ||
@@ -1838,9 +1846,33 @@ export default function Documents() {
     const nextParams = new URLSearchParams(searchParams)
     nextParams.set('tab', next)
     nextParams.delete('ledger')
+    // A link's pick of chips belongs to the Agreements tab it opened (finding 886).
+    nextParams.delete(AGREEMENTS_KIND_PARAM)
+    nextParams.delete(AGREEMENTS_STATE_PARAM)
+    // So does a site's link (punch list #439): the id leaves the address with the tab.
+    nextParams.delete(SITE_LINK_PARAM)
     // A builder left open belongs to the Document builder tab alone.
     nextParams.delete(BUILDER_PARAM)
     setSearchParams(nextParams, { replace: true })
+  }
+
+  // A site's link opened by a login without the Agreements tab (punch list #439): one page of words in place of the
+  // tabs, the same for every id. Before this such a login was shown Estimates with no word.
+  if (!documentsAuthLoading && siteLinkRefusedHere(location.search, agreementsTabVisible)) {
+    return (
+      <div style={{ padding: '0.35rem 1.25rem 1rem', maxWidth: 1200, margin: '0 auto', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+        <h1 style={documentsPageVisuallyHiddenH1Style}>Documents</h1>
+        <SiteLinkNotice
+          words={SITE_LINK_WORDS.notYours}
+          testId="site-link-not-yours"
+          press={
+            <Link to="/dashboard" style={siteLinkPressStyle('grey')}>
+              {SITE_LINK_WORDS.notYours.press}
+            </Link>
+          }
+        />
+      </div>
+    )
   }
 
   return (
@@ -1862,7 +1894,8 @@ export default function Documents() {
         phone={phoneTabs}
         onPick={setDocumentsTab}
       />
-      <FindByAddressPress onPick={(site) => setAddressSite(site?.kind === 'address' ? site : null)} />
+      {/* On the Agreements tab this press stands in the tab's own header, which opens the same picker. */}
+      <FindByAddressPress hidden={findInAgreements} openKey={findByAddressKey} onPick={(site) => setAddressSite(site?.kind === 'address' ? site : null)} />
 
       {addressSite ? <DocumentsAddressGather site={addressSite} onClear={() => setAddressSite(null)} /> : (<>
       {documentsTab === 'company' && companyTabVisible ? (
@@ -1884,7 +1917,7 @@ export default function Documents() {
       {documentsTab === 'jobs' ? <DocumentsJobsLedger /> : null}
       {documentsTab === 'supply-invoices' ? <DocumentsSupplyHouseInvoicesLedger /> : null}
       {documentsTab === 'sent' && sentTabVisible ? <DocumentsSentLedger /> : null}
-      {documentsTab === 'agreements' && agreementsTabVisible ? <DocumentsAgreementsTab /> : null}
+      {documentsTab === 'agreements' && agreementsTabVisible ? <DocumentsAgreementsTab onFindByAddress={() => setFindByAddressKey((n) => n + 1)} /> : null}
       {documentsTab === 'where-files-go' && whereFilesGoVisible ? <DocumentsWhereFilesGo /> : null}
       {documentsTab === 'photos' ? <DocumentsPhotosTab /> : null}
       {documentsTab === 'painted-maps' ? <DocumentsPaintedMapsTab /> : null}

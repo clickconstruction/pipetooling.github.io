@@ -5,6 +5,7 @@ import { feedPasses, feedsToPull, heldPassStarts, issuedReadingRecord, passDayCo
 import { todayYmdInAppTz } from '../_shared/appTimeZone.ts'
 import { builderKeyOf } from '../_shared/permitLookup.ts'
 import { fillPoints, idBatches, idOfAny, parcelIdsToAsk, withoutPointColumns, type ParcelPoint, type ParcelPointSource } from '../_shared/permitParcelPoints.ts'
+import { SCOREBOARD_ISSUER_KEY, SCOREBOARD_OUR_NAMES_KEY, ourKeysFromSettings, scoreboardMonthRow, scoreboardMonthSince } from '../_shared/scoreboardMonth.ts'
 
 /**
  * Research (punch list #292, v2.6782): pull a city's permits into `permits`. Each city's feeds
@@ -44,6 +45,13 @@ import { fillPoints, idBatches, idOfAny, parcelIdsToAsk, withoutPointColumns, ty
  * upsert writes the point on every read, so a point filled anywhere else is wiped the next night.
  * A layer that does not answer never stops the pull: its rows land without their point columns,
  * so a point filled earlier stands, and the feed's `points` in the answer says why.
+ *
+ * The Scoreboard's row of the month (punch list #466 step 4, v2.9434): after the feeds are read and the
+ * keys are set, a run that is no dry run and no read back counts our place among the plumbers of every
+ * city, by every plumbing permit over twelve months, and writes it on `scoreboard_months` under the month
+ * the day is in (`_shared/scoreboardMonth.ts`, over `scoreboard_permits`, the page's own read). The row is
+ * written over each morning, so a finished month keeps its last morning's count. A count that fails, or
+ * that counts no permit at all, writes nothing and never fails the pull: `scoreboard` in the answer says why.
  */
 
 const corsHeaders = {
@@ -312,6 +320,35 @@ serve(async (req) => {
     console.log(JSON.stringify({ fn: 'permit-pull', builder_keys: keys }))
   }
 
+  // The Scoreboard's row of the month (punch list #466, step 4): our place by every plumbing permit over twelve
+  // months, all cities, whatever city this run pulled. Counted from the page's own read, after the keys above are
+  // set, since the read tells a building's applicant from a plumber by them.
+  const scoreboard = { kept: false, month: null as string | null, place: null as number | null, plumbers: 0, total: 0, error: null as string | null }
+  if (!dryRun && !history) {
+    try {
+      const { data: settings, error: settingsError } = await admin.from('app_settings').select('key, value_text').in('key', [SCOREBOARD_OUR_NAMES_KEY, SCOREBOARD_ISSUER_KEY])
+      if (settingsError) throw new Error(settingsError.message)
+      const byKey = new Map(((settings ?? []) as Array<{ key: string; value_text: string | null }>).map((r) => [r.key, r.value_text]))
+      const ourKeys = ourKeysFromSettings(byKey.get(SCOREBOARD_OUR_NAMES_KEY), byKey.get(SCOREBOARD_ISSUER_KEY))
+      const { data: doc, error: readError } = await admin.rpc('scoreboard_permits', { p_cities: [...PERMIT_CITY_NAMES], p_since: scoreboardMonthSince(today) })
+      if (readError) throw new Error(readError.message)
+      const row = scoreboardMonthRow(doc, ourKeys, today)
+      scoreboard.month = row.month
+      scoreboard.place = row.place
+      scoreboard.plumbers = row.plumbers
+      scoreboard.total = row.total
+      // A count of nothing is a read that went wrong, not a morning with no plumbers: the row held stands.
+      if (row.total === 0) throw new Error('no plumbing permit was counted, so the row was left as it was')
+      const { error: writeError } = await admin.from('scoreboard_months').upsert({ ...row, written_at: new Date().toISOString() }, { onConflict: 'month' })
+      if (writeError) throw new Error(writeError.message)
+      scoreboard.kept = true
+    } catch (e) {
+      // Before the migration is pushed there is no table to write; the pull itself stands.
+      scoreboard.error = e instanceof Error ? e.message : String(e)
+    }
+    console.log(JSON.stringify({ fn: 'permit-pull', scoreboard }))
+  }
+
   const failed = outcomes.filter((o) => o.error)
-  return jsonResponse({ ok: failed.length === 0, dryRun, history, city: askedCity, feeds: outcomes, builderKeys: keys, ms: Date.now() - started })
+  return jsonResponse({ ok: failed.length === 0, dryRun, history, city: askedCity, feeds: outcomes, builderKeys: keys, scoreboard, ms: Date.now() - started })
 })

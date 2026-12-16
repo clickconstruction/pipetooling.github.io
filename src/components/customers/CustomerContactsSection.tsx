@@ -4,7 +4,7 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { removeContactConfirm } from '../../lib/customers/removeContactConfirm'
 import { formatErrorMessage } from '../../utils/errorHandling'
-import { telHrefFor } from '../../lib/phoneContact'
+import { CallButton } from '../messages/CallButton'
 
 /**
  * Contacts on Edit customer (customer properties train, PR 3 — v2.3009):
@@ -177,9 +177,7 @@ export default function CustomerContactsSection({ customerId }: { customerId: st
               </button>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', gap: '0.6rem', flexWrap: 'wrap', minWidth: 0 }}>
                 {c.phone ? (
-                  <a href={telHrefFor(c.phone)} style={{ color: 'inherit', textDecoration: 'none' }}>
-                    {c.phone}
-                  </a>
+                  <CallButton site="customer-profile" number={c.phone} verb={c.phone} style={{ color: 'var(--text-link)', textDecoration: 'none', background:'transparent',border:'none',cursor:'pointer' }} />
                 ) : null}
                 {c.email ? (
                   <a href={`mailto:${c.email}`} style={{ color: 'inherit', textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis' }}>

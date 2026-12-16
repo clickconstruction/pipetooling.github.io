@@ -183,12 +183,16 @@ export function JobFormHeaderRow({
       )}
       {importButton.visible ? (
         <div
+          data-job-form-import-slot
           style={{
             flex: 1,
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
-            minWidth: 0,
+            // Finding 1039: the slot is never narrower than its press. With `minWidth: 0` it shrank under the press at a
+            // phone's width, and the press spilled over the help icon on its left and *Link to:* on its right. Now the
+            // row's own wrap takes the links to the next line.
+            minWidth: 'max-content',
           }}
         >
           {/* Greyed, not gone (v2.2909, J1-F4): the door stays where the eye left it,

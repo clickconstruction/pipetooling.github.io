@@ -14,6 +14,10 @@ import type { GcProject, GcState } from '../../lib/gc/types'
 import { shortDate, weekdayDate } from '../../lib/gc/words'
 import { Btn, input } from './gcUi'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import type { LikelyFinish } from '../../lib/gc/schedule/likelyFinish'
+import type { BarCaller } from '../../lib/gc/schedule/callList'
+import { telHref } from '../../lib/gc/followUpSheet'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 
 /**
  * GC mode, the real build, the Board's B2b-vii: the strip under a project's title that says how its stage is going,
@@ -48,6 +52,9 @@ export function GcStageHealth({
   onSetStartDate,
   moneyShown,
   foot,
+  likely,
+  caller,
+  onCall,
 }: {
   state: GcState
   project: GcProject
@@ -60,8 +67,14 @@ export function GcStageHealth({
   moneyShown: boolean
   /** The page's own line for the verdict band's foot: Bill day's, the money team's. */
   foot?: ReactNode
+  /** The job's likely finish (punch list #505), read by the page so the Schedule window says the same range. Unset: not read. */
+  likely?: LikelyFinish | null
+  /** The company the lead names, as the call list reaches it. Unset: our own crew, or nobody to call. */
+  caller?: BarCaller | null
+  /** The call list's own Call was pressed: the page opens Follow up on that company, to log what they said. */
+  onCall?: (partnerId: string) => void
 }) {
-  const health = useMemo(() => stageHealth(state, project), [state, project])
+  const health = useMemo(() => stageHealth(state, project, { likely: likely ?? null }), [state, project, likely])
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(900)
   // The calendar's key stays behind its Key link: a first-month aid. The trades' is the page's (PR 3).
@@ -103,6 +116,10 @@ export function GcStageHealth({
               </span>
             ))}
         </div>
+
+        {/* A likely finish (punch list #505): the range beside the drawn day it argues with, then the one call that would
+            bring it back. The office's alone: this strip is on no portal. */}
+        {likely && <LikelyFinishLines likely={likely} caller={caller ?? null} {...(onCall ? { onCall } : {})} />}
 
         {/* A few numbers, up with the verdict they explain */}
         {numbers.length > 0 && (
@@ -171,6 +188,44 @@ export function GcStageHealth({
         <Calendar calendar={health.calendar} width={width} stage={project.stage} showKey={calKey} />
       </GcBand>
 
+    </div>
+  )
+}
+
+/**
+ * A likely finish on the project's card (punch list #505, PR 3): one sentence under the verdict, the drawn day and
+ * the range against the contract's day, then what would bring it back with the call list's own **Call**. Our own
+ * crew is named with no Call. The three facts behind the range are the Schedule window's.
+ */
+function LikelyFinishLines({ likely, caller, onCall }: { likely: LikelyFinish; caller: BarCaller | null; onCall?: (partnerId: string) => void }) {
+  const lead = likely.kind === 'range' ? likely.lead : null
+  return (
+    <div data-gc-likely-finish={likely.kind} style={{ display: 'grid', gap: '0.35rem', fontSize: '0.88rem', minWidth: 0 }}>
+      <span>
+        <ValueSentence text={likely.words.drawn} /> <ValueSentence text={likely.words.likely} />
+      </span>
+      {lead && (
+        <div data-gc-likely-lead style={{ display: 'flex', gap: '0.4rem 0.75rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: '0.4rem' }}>
+          <span style={{ display: 'grid', gap: '0.1rem', flex: '1 1 18rem', minWidth: 0 }}>
+            <span style={{ fontWeight: 600 }}>
+              <ValueSentence text={lead.words.head} />
+            </span>
+            <span style={{ color: 'var(--text-muted)' }}>
+              <ValueSentence text={lead.words.why} />
+            </span>
+          </span>
+          {caller && (
+            <a
+              href={telHref(caller.phone)}
+              title={`Call ${caller.name}, ${caller.phone}`}
+              onClick={() => onCall?.(caller.partner.id)}
+              style={{ padding: '0.3rem 0.8rem', borderRadius: 6, background: '#2563eb', color: 'white', fontWeight: 600, fontSize: '0.85rem', textDecoration: 'none', whiteSpace: 'nowrap' }}
+            >
+              Call {caller.first}
+            </a>
+          )}
+        </div>
+      )}
     </div>
   )
 }

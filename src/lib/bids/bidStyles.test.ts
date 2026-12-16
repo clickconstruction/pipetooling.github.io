@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { pageTabStyle } from '../pageTabStyle'
 import { CLOCK_IN_ACCENT_TEXT, CLOCK_IN_ACCENT_UNDER_WORDS } from '../clock/clockColors'
-import { BID_DETAIL_CLOSE_FLOAT_WIDTH, HIGHLIGHTED_TABS, SAFETY_ORANGE_TEXT, SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE, bidDetailCloseFloatMobileStyle, bidsTabStyle, tabStyle } from './bidStyles'
+import { BID_DETAIL_CARD_HEAD_PHONE_PAD_RIGHT, BID_DETAIL_CARD_PHONE_PAD_X, BID_DETAIL_CLOSE_FLOAT_WIDTH, HIGHLIGHTED_TABS, SAFETY_ORANGE_TEXT, SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE, bidDetailCardHeadStyle, bidDetailCardStyle, bidDetailCloseFloatMobileStyle, bidsTabStyle, tabStyle } from './bidStyles'
 
 const SRC = resolve(__dirname, '../..')
 const BIDS_COMPONENTS = resolve(SRC, 'components/bids')
@@ -133,12 +133,53 @@ describe('the open bid’s × on a phone (v2.4451)', () => {
     ])
     for (const { file, src } of HOSTS) {
       const at = src.indexOf('style={bidDetailCloseFloatMobileStyle}')
+      // v2.9613: a card on `bidDetailCardStyle` is slim on a phone, so its first block keeps the × clear
+      // instead of the card's padding; the describe below holds that pair to the ×'s width.
+      if (src.slice(Math.max(0, at - 1500), at).includes('style={bidDetailCardStyle(')) {
+        expect(src, `${file}: the card's first block`).toContain('style={bidDetailCardHeadStyle(')
+        continue
+      }
       // The card's own style object is the nearest padding above its × (the × has none inline).
       const paddings = [...src.slice(Math.max(0, at - 1500), at).matchAll(/padding: '([^']+)'/g)]
       const card = paddings[paddings.length - 1]?.[1]
       expect(card, `${file}: the card's padding`).toBeDefined()
       expect(remOf(rightOf(card!)), `${file}: the card's right padding (${card})`).toBeGreaterThanOrEqual(remOf(BID_DETAIL_CLOSE_FLOAT_WIDTH))
     }
+  })
+})
+
+describe('the open bid’s card on a phone (v2.9613)', () => {
+  it('at a desk is the card every bid tab draws', () => {
+    expect(bidDetailCardStyle(false)).toEqual({ border: '1px solid var(--border)', borderRadius: 8, padding: '1.5rem 2rem', background: 'var(--surface)', marginBottom: '1.5rem' })
+    expect(bidDetailCardHeadStyle(false)).toBeUndefined()
+  })
+
+  it('on a phone runs to the screen’s edges: the page’s two gutters taken back, a hairline above and below, none at the sides', () => {
+    const s = bidDetailCardStyle(true) as Record<string, unknown>
+    expect(s.marginInline).toBe('calc(-1 * (var(--app-main-pad) + var(--page-wrap-pad)))')
+    expect('border' in s).toBe(false)
+    expect('borderLeft' in s || 'borderRight' in s).toBe(false)
+    expect(s.borderTop).toBe('1px solid var(--border)')
+    expect(s.borderBottom).toBe('1px solid var(--border)')
+    expect(s.borderRadius).toBe(0)
+    expect(s.padding).toBe(`0.75rem ${BID_DETAIL_CARD_PHONE_PAD_X}`)
+    expect(s.background).toBe('var(--surface)')
+    // The × is placed against the card.
+    expect(s.position).toBe('relative')
+    // Slimmer than the desk's 2rem, or the card has gained nothing.
+    expect(remOf(BID_DETAIL_CARD_PHONE_PAD_X)).toBeLessThan(1)
+  })
+
+  it('its first block gives up what the slim padding no longer covers of the ×', () => {
+    expect(bidDetailCardHeadStyle(true)).toEqual({ paddingRight: BID_DETAIL_CARD_HEAD_PHONE_PAD_RIGHT })
+    expect(remOf(BID_DETAIL_CARD_PHONE_PAD_X) + remOf(BID_DETAIL_CARD_HEAD_PHONE_PAD_RIGHT)).toBeGreaterThanOrEqual(remOf(BID_DETAIL_CLOSE_FLOAT_WIDTH))
+  })
+
+  it('the Labor tab is the first on it, and hands its width down to the hours', () => {
+    const labor = bidComponentSources.find((f) => f.file === 'BidsLaborTab.tsx')!.src
+    expect(labor).toContain('<div style={bidDetailCardStyle(narrowViewport640)}>')
+    expect(labor).toContain('<div style={bidDetailCardHeadStyle(narrowViewport640)}>')
+    expect(labor).toContain('narrow={narrowViewport640}')
   })
 })
 

@@ -2,8 +2,9 @@
  * The bids of the day (punch list #445, to-dos/clock-out-bids-of-the-day). At clock out the sheet lists the bids a
  * person worked on, read from what the app already keeps and never typed: their changes in the bid history ledger
  * and the beats a bid in front sends while the person is at work on it. This file turns the day's read
- * (`get_my_bid_day`) into that list, the strip above it, the sizes on its rows, the note the office reads and the
- * rows the press keeps. Pure.
+ * (`get_my_bid_day`) into that list, the strip above it, the sizes on its rows and the rows the press keeps, each
+ * with where in the day the bid was seen. The session's note is what the person typed and nothing else: the office
+ * reads the kept rows as labels beside the hours (punch list #469, `bidDayLabels.ts`). Pure.
  *
  * What a row claims: "worked on" is a bid the person changed. "Opened, nothing changed" is a bid that was in front
  * for a minute or more with no change of the person's. A size is rough and rounded, never a figure to bill by.
@@ -15,7 +16,8 @@ import { SKY_UNDER_WORDS } from '../skyUnderWords'
 export type BidDayChange = { bid_id: string; at: string; own: number; app: number; tables: string[] }
 /** One five-minute bucket of beats for one bid on one Bids tab. */
 export type BidDayBeat = { bid_id: string; tab: string; at: string; seconds: number }
-export type BidDayKept = { bid_id: string; state: 'kept' | 'off'; source: 'app' | 'person'; saved_at?: string }
+/** `said_seconds` is about how long a bid added by hand took, as the person said (punch list #475). Missing on a row kept before it. */
+export type BidDayKept = { bid_id: string; state: 'kept' | 'off'; source: 'app' | 'person'; saved_at?: string; said_seconds?: number | null }
 export type BidDaySession = { in: string; out: string | null }
 export type BidDayBidName = { id: string; bid_number: string | null; project_name: string | null; service_type_id: string | null }
 
@@ -56,6 +58,8 @@ export type BidDayEvidence = {
   tabs: string[]
   /** Stretches of the day it filled, in ms, for the strip. */
   runs: Array<[number, number]>
+  /** Each five minutes it was seen in, oldest first: the stretch's start in ms and the rough seconds seen in it. */
+  pieces: Array<[number, number]>
   firstAt: number
   lastAt: number
 }
@@ -110,6 +114,8 @@ const TAB_LABEL: Record<string, string> = {
   'bid-board': 'Bid Board',
   'edit-bid': 'Edit bid',
   versions: 'Versions',
+  // Not a tab of Bids: time in the takeoff tool, which its own server reports (punch list #475, `takeoff-beat`).
+  counttooling: 'CountTooling',
 }
 
 /** 'cover-letter' -> 'Cover Letter'. A key this file does not know is spelled out from its own letters. */
@@ -231,7 +237,8 @@ export function readBidDay(payload: BidDayPayload | null | undefined): BidDayRea
     const tabs = [...a.tabSeconds.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([tab]) => tab)
     const firstAt = sorted[0] ?? a.first
     const lastAt = (sorted[sorted.length - 1] ?? a.first) + BUCKET_MS
-    bids.push({ bidId, kind, seconds, changes: a.ownCount, tabs, runs, firstAt, lastAt })
+    const pieces = sorted.map((bucket): [number, number] => [bucket, buckets.get(bucket) ?? 0])
+    bids.push({ bidId, kind, seconds, changes: a.ownCount, tabs, runs, pieces, firstAt, lastAt })
   }
   bids.sort((x, y) => x.firstAt - y.firstAt || x.bidId.localeCompare(y.bidId))
 
@@ -268,6 +275,31 @@ export function bidDayMarksFromKept(kept: readonly BidDayKept[] | null | undefin
   return marks
 }
 
+/**
+ * About how long? (punch list #475): what the list asks of a bid the person added by hand, which the app never saw.
+ * Four presses, in seconds, and the one a new row starts on. The time is theirs to say and is never called seen.
+ */
+export const BID_DAY_SAID_ASK = 'About how long?'
+export const BID_DAY_SAID_CHOICES = [900, 1800, 3600, 7200] as const
+export const BID_DAY_SAID_START = 900
+
+/** '15 min', '30 min', '1 hour', '2 hours'. A length that is none of the four reads in minutes or hours. */
+export function bidDaySaidLabel(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60))
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.round((minutes / 60) * 10) / 10
+  return hours === 1 ? '1 hour' : `${hours} hours`
+}
+
+/** The said times the day already holds, from an earlier clock out of the same day. */
+export function bidDaySaidFromKept(kept: readonly BidDayKept[] | null | undefined): Map<string, number> {
+  const said = new Map<string, number>()
+  for (const k of kept ?? []) {
+    if (k.bid_id && k.source === 'person' && typeof k.said_seconds === 'number' && k.said_seconds > 0) said.set(k.bid_id, k.said_seconds)
+  }
+  return said
+}
+
 export type BidDayRow = {
   bidId: string
   name: string
@@ -286,6 +318,18 @@ export type BidDayRow = {
   source: 'app' | 'person'
   /** The bid's colour, or null for a bid with no block on the strip. */
   color: string | null
+  /**
+   * Where in the day it was seen, as the list is kept (punch list #469): the start of each five minutes in seconds
+   * since 1970 and the seconds seen in it. Empty for a bid the app never saw.
+   */
+  seen: Array<[number, number]>
+  /** About how long the person says a bid they added took, in seconds. Null on a bid the app saw. */
+  said: number | null
+  /**
+   * On an opened bid alone: the person took it off the list (finding 1018). It reads with the opened bids, and the
+   * press still keeps its *off*, so a mark kept earlier in the day does not come back. Absent on a bid left alone.
+   */
+  takenOff?: true
 }
 
 export type BidDaySegment = { bidId: string; leftPct: number; widthPct: number; color: string; filled: boolean; name: string }
@@ -311,9 +355,16 @@ export type BidDayNames = {
 
 /**
  * The list the sheet draws. `marks` holds what the person said (a tick taken off, an opened bid ticked on), and
- * `added` the bids they added that the app never saw, in the order they added them.
+ * `added` the bids they added that the app never saw, in the order they added them. `said` holds about how long
+ * each of those took, and a bid with none starts on the first press.
  */
-export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, added: readonly string[], names: BidDayNames): BidDayList {
+export function buildBidDayList(
+  read: BidDayRead | null,
+  marks: BidDayMarks,
+  added: readonly string[],
+  names: BidDayNames,
+  said: ReadonlyMap<string, number> = new Map(),
+): BidDayList {
   const evidence = read?.bids ?? []
   const colorOf = new Map<string, string>()
   evidence.forEach((e, i) => colorOf.set(e.bidId, BID_DAY_COLORS[i % BID_DAY_COLORS.length] ?? BID_DAY_COLORS[0]))
@@ -329,6 +380,8 @@ export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, add
     tabs: e.tabs.slice(0, 12),
     source: 'app',
     color: colorOf.get(e.bidId) ?? null,
+    seen: e.pieces.filter(([, seconds]) => seconds >= 0.5).map(([at, seconds]): [number, number] => [Math.round(at / 1000), Math.min(BUCKET_SECONDS, Math.round(seconds))]),
+    said: null,
   })
 
   const worked: BidDayRow[] = []
@@ -339,7 +392,7 @@ export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, add
     const mark = marks.get(e.bidId)
     if (e.kind === 'worked') worked.push(rowOf(e, mark !== 'off'))
     else if (mark === 'kept') worked.push(rowOf(e, true))
-    else opened.push(rowOf(e, false))
+    else opened.push(mark === 'off' ? { ...rowOf(e, false), takenOff: true } : rowOf(e, false))
   }
   // A bid kept on an earlier clock out of the day that today's read no longer names, and the bids added now.
   const byHand = [...[...marks.keys()].filter((id) => !seen.has(id)), ...added.filter((id) => !seen.has(id) && !marks.has(id))]
@@ -358,6 +411,8 @@ export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, add
       tabs: [],
       source: 'person',
       color: null,
+      seen: [],
+      said: said.get(bidId) ?? BID_DAY_SAID_START,
     })
   }
 
@@ -390,36 +445,91 @@ export function bidDayRowLine(row: Pick<BidDayRow, 'size' | 'where'>): string {
   return row.where ? `${row.size} · ${row.where}` : row.size
 }
 
-/**
- * The note the clock session carries, one line a kept bid, then anything the person typed. It is what the office
- * reads beside the hours, in the place the typed note has always been.
- */
-export function bidDayNote(list: Pick<BidDayList, 'worked'>, extra: string): string {
-  const lines = list.worked
-    .filter((r) => r.kept)
-    .map((r) => {
-      const name = r.jobLabel ? `${r.name} (${r.jobLabel})` : r.name
-      const line = r.source === 'person' ? '' : bidDayRowLine(r).replace(' · ', ', ')
-      return line ? `${name}: ${line}` : name
-    })
-  const typed = extra.trim()
-  if (typed) lines.push(typed)
-  return lines.join('\n')
+/** One row of `save_my_bid_day`'s list. */
+export type BidDayEntry = {
+  bid_id: string
+  state: 'kept' | 'off'
+  source: 'app' | 'person'
+  seen_seconds: number | null
+  tabs: string[]
+  changes: number
+  /** Where in the day the bid was seen: pairs of a five-minute start in seconds since 1970 and the seconds seen in it. */
+  seen: Array<[number, number]>
+  /** About how long a bid added by hand took, in whole seconds. Null on a bid the app saw. */
+  said_seconds: number | null
 }
 
-/** One row of `save_my_bid_day`'s list. */
-export type BidDayEntry = { bid_id: string; state: 'kept' | 'off'; source: 'app' | 'person'; seen_seconds: number | null; tabs: string[]; changes: number }
-
-/** The rows the press keeps: every bid on the upper shelf, kept or taken off. An opened bid left alone is not kept. */
-export function bidDayEntries(list: Pick<BidDayList, 'worked'>): BidDayEntry[] {
-  return list.worked.map((r) => ({
+/**
+ * The rows the press keeps: every bid on the upper shelf, kept or taken off, and every opened bid the person took
+ * off (finding 1018). An opened bid falls back among the opened ones when it is taken off, so its *off* was never
+ * sent, and a *kept* saved earlier in the day stood: the bid came back on the list at the next load. An opened bid
+ * left alone is still not kept.
+ */
+export function bidDayEntries(list: Pick<BidDayList, 'worked'> & Partial<Pick<BidDayList, 'opened'>>): BidDayEntry[] {
+  return [...list.worked, ...(list.opened ?? []).filter((r) => r.takenOff)].map((r) => ({
     bid_id: r.bidId,
     state: r.kept ? 'kept' : 'off',
     source: r.source,
     seen_seconds: r.seconds == null ? null : Math.round(r.seconds),
     tabs: r.tabs,
     changes: r.changes,
+    seen: r.seen,
+    said_seconds: r.source === 'person' && r.said != null ? Math.round(r.said) : null,
   }))
+}
+
+/**
+ * Who is offered the day's bids on My time (punch list #469): the roles that work on bids, the same ones the guide
+ * for the clock-out list is written for. Anyone's clock-out sheet still shows the list when their day holds a bid.
+ */
+const BID_DAY_ROLES: ReadonlySet<string> = new Set(['estimator', 'assistant', 'controller', 'primary', 'superintendent', 'master_technician', 'dev'])
+export function worksOnBids(role: string | null | undefined): boolean {
+  return role != null && BID_DAY_ROLES.has(role)
+}
+
+export const BID_DAY_EMPTY_LEAD = 'The app saw no bid today.'
+
+/**
+ * What an empty list says under its lead. The clock out's sheet has a note to type under the list, and its words
+ * are as they were. Elsewhere the words name the next press, and only a press that is there. My time and the windows that keep a list have none, so they never say *below* of
+ * a note (seen on My time in a look of punch list #469).
+ */
+export function bidDayEmptyWords(input: { opened: number; board: number; noteBelow: boolean }): string {
+  // The clock out's own words, as they were: its sheet has the note, and its own way to add a bid.
+  if (input.noteBelow) return input.opened > 0 ? 'Tick a bid below to add it, or say what you did.' : 'Add the bids you worked on, or say what you did below.'
+  if (input.opened > 0) return 'Tick a bid below to add it.'
+  if (input.board > 0) return 'Add the bids you worked on from your board below.'
+  return 'A bid you change on the Bids page today shows here.'
+}
+
+/**
+ * Whether the press that keeps the list has anything to keep (finding 1023): a bid on the list, kept or not, or an
+ * opened bid the person took off. Before, the press read the upper shelf alone, so taking off every opened bid that
+ * had been kept left it dead and the take-off could not be kept. An opened bid nobody said anything of is not a list.
+ */
+export function bidDayHasListToKeep(list: Pick<BidDayList, 'worked' | 'opened'>): boolean {
+  return list.worked.length > 0 || list.opened.some((r) => r.takenOff === true)
+}
+
+/** The keep press's words: 'Keep my list · 2 bids', and 'Keep my list · no bids' when the list it keeps holds none. */
+export function bidDayKeepLabel(verb: string, list: Pick<BidDayList, 'worked' | 'opened' | 'keptCount'>): string {
+  if (list.keptCount > 0 || !bidDayHasListToKeep(list)) return bidDayPressLabel(verb, list.keptCount)
+  return `${verb} · no bids`
+}
+
+/**
+ * How many bids a keep leaves on the list: the entries sent that are not taken off (finding 1027). `save_my_bid_day`
+ * answers every row it wrote, and a bid taken off is a row too, so *Keep my list · no bids* over two take-offs
+ * answered 2 and the toast said *2 bids*. The toast counts what the press said it would keep.
+ */
+export function bidDayKeptCount(entries: ReadonlyArray<Pick<BidDayEntry, 'state'>>): number {
+  return entries.filter((e) => e.state !== 'off').length
+}
+
+/** What the toast says once the list is kept: its count, or that no bid is on it. */
+export function bidDayKeptWords(kept: number): string {
+  if (!(kept > 0)) return 'Your list for today is kept: no bid is on it.'
+  return kept === 1 ? 'Your list for today is kept: 1 bid.' : `Your list for today is kept: ${kept} bids.`
 }
 
 /** The press says what it keeps: 'Complete clock out · 4 bids'. With no bid it is the verb alone. */

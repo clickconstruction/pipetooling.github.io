@@ -36,6 +36,7 @@ export default function SettingsSearchBar({
   const inputRef = useRef<HTMLInputElement | null>(null)
   const tabLabelById = useMemo(() => new Map(groups.map((g) => [g.id, g.label])), [groups])
   const visibleTabIds = useMemo(() => groups.map((g) => g.id), [groups])
+  const includesGuides = visibleTabIds.includes('settings-guides')
   const index = useMemo(() => settingsSearchIndexFor(role), [role])
   const hits = useMemo(() => searchSettings(query, visibleTabIds, index), [query, visibleTabIds, index])
   const open = focused && query.trim() !== ''
@@ -92,8 +93,8 @@ export default function SettingsSearchBar({
               setActiveIndex(0)
             }
           }}
-          placeholder="Search settings…"
-          aria-label="Search settings"
+          placeholder={includesGuides ? 'Search settings and help…' : 'Search settings…'}
+          aria-label={includesGuides ? 'Search settings and help' : 'Search settings'}
           role="combobox"
           aria-expanded={open}
           aria-controls="settings-search-results"

@@ -10,7 +10,7 @@ The Pricing workbench's strip already shows it: (revenue − our cost) ÷ revenu
    - `priced_margin_pct numeric`: 0–100, two decimals.
    - `priced_revenue_usd`: every row's saved price × count, alternates included.
    - `priced_cost_usd`: the workbench's total cost. That is materials + labor h × rate + driving + travel + direct costs, with no estimator time and no bid labor.
-   - `priced_uncosted_usd`: revenue on priced rows with no cost. The margin counts it as profit.
+   - `priced_uncosted_usd`: revenue on priced rows with no takeoff cost. No materials are in their cost, so the margin reads high.
    - `priced_rate_set boolean`: false means labor is $0 in the cost.
    - `priced_bid_version_id uuid` → `bid_versions`, `ON DELETE SET NULL`.
    - `priced_at timestamptz`.

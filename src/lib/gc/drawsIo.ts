@@ -48,6 +48,18 @@ export async function loadGcDraws(packageIds: string[]): Promise<DrawTables> {
   return { sows, sowLines, draws, drawLines, reports, backCharges, tradeSends }
 }
 
+/**
+ * Only the change orders sent to these trades (Tell the trades, punch list #494, PR 5b): their statements of work and
+ * the sends, in the shape `withTradeChanges` reads. The rest of the trades' money is not read.
+ */
+export async function loadGcTradeSends(packageIds: string[]): Promise<DrawTables> {
+  if (packageIds.length === 0) return NO_DRAWS
+  const sows = await inChunks(packageIds, (c) => supabase.from('gc_sows').select('id, package_id').in('package_id', c), 'load the statements of work')
+  if (sows.length === 0) return NO_DRAWS
+  const tradeSends = await inChunks(sows.map((s) => s.id), (c) => supabase.from('gc_change_order_trade_sends').select('*').in('sow_id', c), 'load the changes sent to the trades')
+  return { ...NO_DRAWS, sows, tradeSends }
+}
+
 /** A pay application that came by email or on paper. Returns the draw's id. */
 export async function drawCameIn(d: DrawCameIn): Promise<string> {
   return taken(await supabase.rpc('gc_draw_came_in', { p_package_id: d.packageId, p: drawCameInPayload(d) }), 'record the pay application')

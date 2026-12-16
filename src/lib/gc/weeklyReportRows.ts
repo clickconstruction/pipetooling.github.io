@@ -7,7 +7,7 @@
  * to-dos/gc-mode/mockups/building-u7.md on branch spike/gc-mode.
  */
 import type { Database } from '../../types/database'
-import { gcCustomerEmailRefusal, type CustomerEmailAnswer } from './customerEmail'
+import { gcCustomerEmailRefusalWords, type CustomerEmailAnswer } from './customerEmail'
 import type { GcState, WeeklyReportSent } from './types'
 
 type WeeklyReportTableRow = Database['public']['Tables']['gc_weekly_reports']['Row']
@@ -105,5 +105,5 @@ export function weeklyReportRetryRow(rows: WeeklyReportRow[], s: WeeklyReportSen
 
 /** A refusal in the report window's words: a report that went already says so as a report. */
 export function weeklyReportRefusal(answer: Extract<CustomerEmailAnswer, { ok: false }>): string {
-  return answer.key === 'alreadySent' ? 'This report went already. Press Send again to send a new one.' : gcCustomerEmailRefusal(answer.key)
+  return answer.key === 'alreadySent' ? 'This report went already. Press Send again to send a new one.' : gcCustomerEmailRefusalWords(answer)
 }

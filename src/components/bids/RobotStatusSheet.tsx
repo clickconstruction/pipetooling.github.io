@@ -1,13 +1,46 @@
-import { useEffect, useState } from 'react'
+import { AstraSurfaceContext } from './AstraSurface'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { Bid } from '../../types/bids'
 import { robotRowState, robotStatusTimeline, type RobotRowInput } from '../../lib/bids/robotRowState'
 import type { RobotProgress } from '../../lib/bids/robotProgress'
 import type { RobotStage } from '../../lib/bids/robotStage'
+import { ROBOT_LINE_PART_FILL, ROBOT_LINE_PART_WORDS, ROBOT_LINE_STEPS, ROBOT_LINE_STEP_WORDS, type RobotLinePart } from '../../lib/bids/robotLine'
 import { RobotStageStrip } from './RobotStageStrip'
 import { useRobotRunSignals } from '../../hooks/useRobotProgress'
 import { heartbeatDetailWords, heartbeatWords } from '../../../supabase/functions/_shared/twinHeartbeat'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
-import { RobotRing } from './RobotRing'
+import { ROBOT_ICON_PATH } from './RobotGlyph'
+import type { RobotSteps } from '../../lib/bids/robotSteps'
+import { CHECK_OPEN_LABEL, checkMinutes } from '../../lib/bids/robotFixturesCheck'
+import { ROBOT_WAY_CHANGE_LABEL, ROBOT_WAY_HEADING, ROBOT_WAY_WORDS, type RobotWay, type RobotWayColumn } from '../../lib/bids/robotWay'
+import { RobotWayChoice } from './RobotWayChoice'
+import { AstraBidPanel } from './AstraBidPanel'
+import { useAstraBid } from '../../hooks/useAstraBid'
+
+function AstraStages({ parts }: { parts: RobotLinePart[] }) {
+  return (
+    <ol aria-label="Astra progress" style={{
+      display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+      gap: 4, listStyle: 'none', margin: '0.85rem 0', padding: 0,
+    }}>
+      {ROBOT_LINE_STEPS.map((step, i) => {
+        const part = parts[i] ?? 'todo'
+        const label = step === 'number' ? 'Total' : ROBOT_LINE_STEP_WORDS[step]
+        const detail = ROBOT_LINE_PART_WORDS[part]
+        const current = part === 'waiting' || part === 'question' || part === 'now'
+        return (
+          <li key={step} title={detail} aria-label={label + ' · ' + detail}
+            aria-current={current ? 'step' : undefined}
+            style={{ textAlign: 'center', color: current ? 'var(--text)' : 'var(--text-muted)',
+              fontWeight: current ? 700 : 500, fontSize: '0.76rem', overflowWrap: 'anywhere' }}>
+            <span aria-hidden style={{ display: 'block', height: 5, borderRadius: 4, marginBottom: 4, background: ROBOT_LINE_PART_FILL[part] }} />
+            {label}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 type RobotStatusSheetProps = {
   /** The human bid and everything the kernel needs; null = closed. */
@@ -31,6 +64,16 @@ type RobotStatusSheetProps = {
   /** Robot fixtures (punch list #221, PR 3b): the bid's standing with the robots; the door to the fixtures opens once sealed. */
   stage?: RobotStage | null
   onOpenFixtures?: (bid: Bid) => void
+  /** Punch list #468, step 3: the bid's six steps with the robot under each, drawn at the top of the sheet. */
+  robotSteps?: RobotSteps | null
+  /** The step that waits on her: the bid on Counts, where the check is. */
+  onOpenCheck?: (bid: Bid) => void
+  /**
+   * Punch list #468, step 2: the choice of three, where Leave this one to me is, for a bid this person may set
+   * Beside me. Null or absent, the sheet reads as it did. Leave this one to me goes through `onLeaveToMe`.
+   */
+  way?: { choices: readonly RobotWay[]; current: RobotWay } | null
+  onPickWay?: (bid: Bid, way: RobotWayColumn) => void
 }
 
 /** Remembered per browser: the first visit shows What the robot touches open; later visits fold it. */
@@ -52,17 +95,31 @@ function fmtWhen(iso: string | null): string | null {
  * timeline. Blind-safe — the sealed number is never read here. Once the bid
  * is sent and scored, the comparison door opens from the same sheet.
  * v2.5732: with a progress row the second step opens into the seven-step bar
- * (the same steps the ring on the icon fills), the last word and the Mac it
+ * (the run's own seven steps, as the robot reports them), the last word and the Mac it
  * came from, the first-visit fold about what the robot touches, Read the run
  * and Leave this one to me.
  */
 export function RobotStatusSheet(props: RobotStatusSheetProps) {
+  const surface = useContext(AstraSurfaceContext)
   if (!props.input) return null
-  return <RobotStatusSheetBody {...props} input={props.input} />
+  return <RobotStatusSheetBody key={props.input.bid.id + (surface?.identity ?? '') + (surface?.row?.(props.input.bid.id)?.mine ?? '') + (props.way?.current ?? '')} {...props} input={props.input} />
 }
 
-function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
+function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, robotSteps = null, onOpenCheck, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const previous = document.activeElement
+    closeButton.current?.focus({ preventScroll: true })
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
   const { bid } = input
+  const surface = useContext(AstraSurfaceContext)
+  const row = surface?.row?.(bid.id)
+  const line = surface?.line(bid.id)
+  const canAsk = row?.mine !== false && (row?.mine || /^ZZ Test /i.test(bid.project_name ?? '') || (way?.current === 'beside' && input.serviceTypeName?.toLowerCase() === 'plumbing')) && (!bid.bid_date_sent || !!row?.automatic)
+  const astra = useAstraBid(canAsk ? bid.id : null, surface?.refresh)
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
   const label = `b${bid.bid_number ?? '?'} · ${bid.project_name ?? 'bid'}`
@@ -98,6 +155,10 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
     }
   }, [])
   const [runOpen, setRunOpen] = useState(runOpenAtStart)
+  // The choice of three takes the place of Leave this one to me, on the same terms: a live run, the bid not sent.
+  const canLeave = live && !!onLeaveToMe && !optedOut && !bid.bid_date_sent
+  const wayShown = canLeave && !!way && !!onPickWay
+  const [wayOpen, setWayOpen] = useState(false)
   const { signals, loading } = useRobotRunSignals(runOpen ? bid.id : null)
 
   return (
@@ -115,15 +176,45 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
         style={{ background: 'var(--surface)', borderRadius: 8, maxWidth: 560, width: '100%', padding: '1.1rem 1.25rem', boxShadow: '0 10px 40px rgba(0,0,0,0.15)', maxHeight: 'min(85vh, 100%)', overflowY: 'auto' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.9rem' }}>
-          <RobotRing state={state} progress={showProgress ? progress : null} size={34} />
+          <span aria-hidden="true" data-testid="robot-status-mark" style={{ display: 'inline-flex', flex: '0 0 auto', color: 'var(--text-muted)' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width={26} height={26} fill="none" stroke="currentColor" strokeWidth={34}>
+              <path d={ROBOT_ICON_PATH} />
+            </svg>
+          </span>
           <div style={{ minWidth: 0 }}>
             <h2 id="robot-status-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Robot on {label}</h2>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{subtitle}</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{row && !row.mine ? 'Astra · Status only' : astra.view ? (stage?.assisted ? 'Astra · Assisted' : 'Astra · For your review only') : subtitle}</div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
+          <button ref={closeButton} type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
         </div>
 
-        {stage && !stage.void ? <RobotStageStrip stage={stage} variant="full" /> : null}
+        {line?.bar && row && (row.mine ? row.state === astra.view?.state : true) && <AstraStages parts={line.bar} />}
+        {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.detail ?? line?.line}</p></section>
+          : astra.view ? <>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
+              {astra.view.state === 'review' && !astra.view.closed && astra.view.result?.kind === 'draft' && onOpenCheck && (
+                <button type="button" style={btn(true)} onClick={() => onOpenCheck(bid)}>Review in Counts</button>
+              )}
+              {line?.timeHint && row?.state === astra.view.state && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{line.timeHint} · {line.line}</span>
+              )}
+            </div>
+            <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra} comparisonValue={bid.bid_value}
+              queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
+          </> : row ? <section role="status">
+            <p>{astra.problem || 'Checking this request with Astra…'}</p>
+            <button type="button" onClick={() => { void astra.read(); surface?.refresh?.() }}>Refresh</button>
+          </section> : <>
+        {wayShown && way?.current==='blind' && way.choices.includes('beside') && state.kind==='queued' && input.serviceTypeName?.toLowerCase()==='plumbing' &&
+          <button type="button" style={btn(true)} onClick={()=>onPickWay?.(bid,'beside')}>Choose Beside me to request a count</button>}
+        {robotSteps && stage && !stage.void ? (
+          <RobotStageStrip
+            steps={robotSteps}
+            assisted={stage.assisted}
+            variant="full"
+            // The sheet's own buttons below open the check and the fixtures, so the line under the boxes shows no second press.
+          />
+        ) : null}
 
         <ol style={{ listStyle: 'none', margin: '0 0 1rem', padding: '0 0 0 0.6rem', borderLeft: '2px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
           {steps.map((s, i) => {
@@ -187,7 +278,15 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
         ) : null}
 
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '0.75rem', alignItems: 'center' }}>
-          {stage?.fixturesOpen && onOpenFixtures && !bid.bid_date_sent ? (
+          {robotSteps?.waiting && onOpenCheck && stage ? (
+            <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button type="button" onClick={() => onOpenCheck(bid)} data-testid="robot-status-check" style={{ ...btn(true), background: '#2563eb', color: '#fff', borderColor: '#2563eb' }} title="On the Counts tab, where you check the robot's fixtures a row at a time">
+                {CHECK_OPEN_LABEL}
+              </button>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>About {checkMinutes(stage.fixturesFound)} {checkMinutes(stage.fixturesFound) === 1 ? 'minute' : 'minutes'}</span>
+            </span>
+          ) : null}
+          {!robotSteps?.waiting && stage?.fixturesOpen && onOpenFixtures && !bid.bid_date_sent ? (
             <button type="button" onClick={() => onOpenFixtures(bid)} data-testid="robot-status-fixtures" style={{ ...btn(true), background: '#2563eb', color: '#fff', borderColor: '#2563eb' }} title="The fixtures the robot found on this bid's plans, on the Counts tab">
               {stage.fixturesTaken > 0 ? `${stage.fixturesTaken} of ${stage.fixturesFound} fixtures on your count · Review` : `Fixtures ready · ${stage.fixturesFound} · Review them`}
             </button>
@@ -206,7 +305,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           {input.openQuestions > 0 ? (
             <button type="button" onClick={onOpenQuestions} style={btn(false)}>Its questions ({input.openQuestions})</button>
           ) : null}
-          {live && onLeaveToMe && !optedOut && !bid.bid_date_sent ? (
+          {canLeave && !wayShown && onLeaveToMe ? (
             <button type="button" onClick={() => onLeaveToMe(bid)} style={btn(false)} title="Takes the bid off the robots. The robot stops within five minutes and sets its copy aside.">
               Leave this one to me
             </button>
@@ -222,10 +321,37 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
             </button>
           ) : null}
           <button type="button" onClick={onClose} style={{ ...btn(false), marginLeft: 'auto' }}>Close</button>
-          {live && onLeaveToMe && !optedOut && !bid.bid_date_sent ? (
+        </div>
+        </>}
+        {!astra.view?.visibility && !astra.view?.closed && (!row || row.mine) && !['queued', 'running', 'waiting', 'review'].includes(astra.view?.state ?? row?.state ?? '') && <div style={{ marginTop: '0.75rem' }}>
+          {canLeave && !wayShown ? (
             <p style={{ width: '100%', margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Leave this one to me takes the bid off the robots. The robot stops within five minutes.</p>
           ) : null}
-        </div>
+          {wayShown && way ? (
+            <div data-testid="robot-status-way" style={{ width: '100%', display: 'grid', gap: '0.45rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'baseline', fontSize: '0.82rem' }}>
+                <span style={{ color: 'var(--text-muted)' }}>{ROBOT_WAY_HEADING}</span>
+                <b style={{ color: 'var(--text-strong)' }}>{ROBOT_WAY_WORDS[way.current].name}</b>
+                <button type="button" onClick={() => setWayOpen((o) => !o)} aria-expanded={wayOpen} style={{ fontFamily: 'inherit', fontSize: '0.8rem', background: 'none', border: 'none', padding: 0, color: 'var(--text-link)', cursor: 'pointer' }}>
+                  {wayOpen ? 'Close' : ROBOT_WAY_CHANGE_LABEL}
+                </button>
+              </div>
+              {wayOpen ? (
+                <RobotWayChoice
+                  heading={false}
+                  choices={way.choices}
+                  current={way.current}
+                  onPick={(next) => {
+                    if (next === 'left') onLeaveToMe?.(bid)
+                    else onPickWay?.(bid, next)
+                  }}
+                />
+              ) : (
+                <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ROBOT_WAY_WORDS[way.current].means}</p>
+              )}
+            </div>
+          ) : null}
+        </div>}
       </div>
     </div>
   )
@@ -233,10 +359,10 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
 
 /** The seven steps as a bar: the done ones green, the lit one blue (amber when quiet), the rest gray; the last word under it. */
 function ProgressBar({ progress }: { progress: RobotProgress }) {
-  const tone = progress.tone === 'amber' ? '#d97706' : progress.tone === 'green' ? '#16a34a' : '#2563eb'
+  const tone = progress.tone === 'amber' ? 'var(--text-amber-700)' : progress.tone === 'green' ? 'var(--text-green-700)' : 'var(--text-blue-700)'
   return (
     <div data-testid="robot-progress-bar" style={{ marginTop: '0.45rem' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 3.375rem), 1fr))', gap: '0.6rem 4px', overflowWrap: 'anywhere' }}>
         {progress.steps.map((s) => (
           <div
             key={s.key}
@@ -244,7 +370,7 @@ function ProgressBar({ progress }: { progress: RobotProgress }) {
             data-state={s.state}
             style={{ fontSize: '0.64rem', lineHeight: 1.2, textAlign: 'center', color: s.state === 'now' ? tone : s.state === 'done' ? 'var(--text-700)' : 'var(--text-muted)', fontWeight: s.state === 'now' ? 700 : 400 }}
           >
-            <div style={{ height: 6, borderRadius: 3, marginBottom: 4, background: s.state === 'done' ? '#16a34a' : s.state === 'now' ? tone : 'var(--border)', boxShadow: s.state === 'now' ? `0 0 0 2px ${tone}38` : undefined }} />
+            <div style={{ height: 6, borderRadius: 3, marginBottom: 4, background: s.state === 'done' ? 'var(--text-green-700)' : s.state === 'now' ? tone : 'var(--border)', boxShadow: s.state === 'now' ? `0 0 0 2px color-mix(in srgb, ${tone} 22%, transparent)` : undefined }} />
             {s.label}
             {s.detail ? <><br />{s.detail}</> : null}
           </div>

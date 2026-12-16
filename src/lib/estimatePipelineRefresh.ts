@@ -26,6 +26,10 @@ export type EstimatePipelineRowLike = {
   for_address?: string | null
   internal_notes?: string | null
   customers?: { contact_info?: unknown } | null
+  /** What the row is on. A change order names its job by `contract_job_id` before it is put there. */
+  bid_id?: string | null
+  job_ledger_id?: string | null
+  contract_job_id?: string | null
 }
 
 const STUB_LABEL = 'custom service visit'
@@ -76,6 +80,28 @@ export function isEmptyEstimateDraft(row: EstimatePipelineRowLike): boolean {
   if ((row.for_address ?? '').trim() !== '') return false
   if ((row.internal_notes ?? '').trim() !== '') return false
   return true
+}
+
+/** On a bid or on a job: the row is part of a contract's count, whatever it holds. */
+export function estimateIsOnBidOrJob(row: EstimatePipelineRowLike): boolean {
+  return Boolean(row.bid_id || row.job_ledger_id || row.contract_job_id)
+}
+
+/**
+ * Debris the list hides and its sweep deletes: an empty draft that is on nothing. An empty change
+ * order on a bid is that bid's next number, so it shows in the list and no sweep takes it.
+ * `isEmptyEstimateDraft` alone still decides the delete on leave, where the form is all there is.
+ */
+export function isEmptyEstimateDraftDebris(row: EstimatePipelineRowLike): boolean {
+  return isEmptyEstimateDraft(row) && !estimateIsOnBidOrJob(row)
+}
+
+/** The unsent lane in two: the debris behind the sweep's count, and the rows the lane draws. */
+export function splitUnsentDrafts<T extends EstimatePipelineRowLike>(rows: readonly T[]): { debris: T[]; visible: T[] } {
+  const debris: T[] = []
+  const visible: T[] = []
+  for (const r of rows) (isEmptyEstimateDraftDebris(r) ? debris : visible).push(r)
+  return { debris, visible }
 }
 
 function customerEmailFromRow(row: EstimatePipelineRowLike): boolean {

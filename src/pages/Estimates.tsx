@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { defaultEstimateTitle, shouldReplaceTitleOnCustomerChange } from '../lib/estimates/estimateTitle'
 import { pickBidRoomForChangeOrder } from '../lib/estimates/changeOrderRoomPick'
+import { estimateNumberWords } from '../lib/estimateNumberWords'
 import { estDangerOutlineButton, estInputBase, estInputBlock, estSecondaryButton, estSendButton, estSmallSecondaryButton } from '../components/estimates/estimatesPageStyles'
 import { EstimateChangeOrderChip, EstimateLegacyChangeOrderTitleChip } from '../components/estimates/EstimateKindChips'
 import { estimateStatusLabel as statusLabel } from '../lib/estimates/estimateListRows'
@@ -59,13 +60,14 @@ import CreateJobFromEstimateModal, {
 import { CustomerSnapshotModal } from '../components/customers/CustomerSnapshotModal'
 import { AcceptHeaderBrandPicker } from '../components/estimates/AcceptHeaderBrandPicker'
 import EstimateCustomerAttachmentCard from '../components/estimates/EstimateCustomerAttachmentCard'
-import { postSendEstimate, sendEstimateAnswerFrom } from '../lib/estimates/sendEstimateIo'
+import { postSendEstimate, sendEstimateAnswerFrom, sendEstimateToast } from '../lib/estimates/sendEstimateIo'
 import { estimateRecipientEmail, estimateSendPlan } from '../lib/estimates/estimateSendPlan'
 import { useEstimateSentActions } from '../hooks/useEstimateSentActions'
 import { useEstimateDetailData } from '../hooks/useEstimateDetailData'
 import EstimatesListPage from '../components/estimates/EstimatesListPage'
 import EstimateDraftCustomerSection from '../components/estimates/EstimateDraftCustomerSection'
 import EstimateChangeOrderFieldsBlock from '../components/estimates/EstimateChangeOrderFields'
+import { EstimateChangeOrderContract } from '../components/estimates/EstimateChangeOrderContract'
 import EstimateDraftLineItems from '../components/estimates/EstimateDraftLineItems'
 import EstimateSentHeader from '../components/estimates/EstimateSentHeader'
 import { ESTIMATES_PAGE_CLASS, estimatesFocusVisibleCss, estimatesPageShellCss } from '../components/estimates/estimatesPageCss'
@@ -222,6 +224,9 @@ function EstimateDraftCustomerGate({ active, onBlockedInteraction, children }: E
     </div>
   )
 }
+
+/** The link's box under Supporting document: the strip's *Add the final copy's link* brings the person to it. */
+const FINAL_COPY_URL_BOX_ID = 'estimate-supporting-document-url'
 
 function EstimateDetail({ routeSegment }: { routeSegment: string }) {
   const { user, role, profileName } = useAuth()
@@ -935,8 +940,29 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
       showToast(a.why, 'error')
       return null
     }
-    showToast(a.emailed ? 'Email sent.' : `Link ready. ${a.warning || ''}`, 'success')
+    const toast = sendEstimateToast(a)
+    showToast(toast.words, toast.kind)
     return { acceptUrl: a.acceptUrl, emailed: a.emailed }
+  }
+
+  /** The customer a change order's Google Doc copy names: the one picked on a draft, the one it was sent to after. */
+  const changeOrderCustomer = (() => {
+    const id = isDraft ? customerId : (row?.customer_id ?? null)
+    return id ? customers.find((c) => c.id === id) : undefined
+  })()
+
+  /** The strip's *Add the final copy's link*: the box under Supporting document, named Final copy when it has no name. */
+  function goToFinalCopyBox() {
+    // The box is under the veil until the draft has a customer, so the press asks for the customer first.
+    if (draftNeedsCustomer) {
+      requestCustomerFirst()
+      return
+    }
+    if (!customerAttachmentLabel.trim()) setCustomerAttachmentLabel('Final copy')
+    const box = document.getElementById(FINAL_COPY_URL_BOX_ID)
+    if (!box) return
+    box.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    box.focus({ preventScroll: true })
   }
 
   function openCreateJobModal() {
@@ -1163,7 +1189,7 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
                   lineHeight: 1.25,
                 }}
               >
-                # {row.estimate_number}
+                {estimateNumberWords(row.estimate_number)}
                 {isChangeOrderDocKind(row.doc_kind) ? (
                   <>
                     {' '}
@@ -1179,7 +1205,7 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
           ) : (
             <h1 style={{ margin: 0 }}>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 600 }}>
-                # {row.estimate_number}
+                {estimateNumberWords(row.estimate_number)}
               </span>{' '}
               {isChangeOrderDocKind(row.doc_kind) ? (
                 <>
@@ -1196,11 +1222,33 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
         </div>
         <span style={{ fontWeight: 600, color: 'var(--text-amber-800)' }}>{statusLabel(row.status)}</span>
       </div>
+      </EstimateDraftCustomerGate>
 
       {!isDraft && row.status !== 'customer_accepted' ? (
         <EstimateSentHeader row={row} customers={customers} acceptanceDocHeaderBrand={acceptanceDocHeaderBrand} todayYmd={todayYmd} isCO={isCO} coFields={coFields} rowOfferedOptions={rowOfferedOptions} staffResolvedExperience={staffResolvedExperience} />
       ) : null}
 
+      {isCO ? (
+        <EstimateChangeOrderContract
+          row={row}
+          doc={isDraft ? { change_order_fields: coFields, line_items_snapshot: lines } : row}
+          title={title}
+          customerName={changeOrderCustomer?.name ?? ''}
+          customerAddress={changeOrderCustomer?.address ?? ''}
+          forAddress={isDraft ? forAddress : (row.for_address ?? '')}
+          finalCopyUrl={isDraft ? customerAttachmentUrl : (row.customer_attachment_url ?? '')}
+          onAddFinalCopy={isDraft ? goToFinalCopyBox : undefined}
+          onChanged={() => {
+            // Putting it on a bid or a job is a person's act on the row, so it counts as a save: leaving keeps the draft.
+            committedDraftRowIdRef.current = row.id
+            void load({ refresh: true })
+          }}
+          onOpenCreateJob={openCreateJobModal}
+        />
+      ) : null}
+
+      {/* The strip above sits outside the veil: a draft with no customer still knows its contract (walker finding 1055). */}
+      <EstimateDraftCustomerGate active={draftNeedsCustomer} onBlockedInteraction={requestCustomerFirst}>
       {isDraft && (
         <>
           {customerViewOn && staffResolvedExperience ? (
@@ -1575,6 +1623,8 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
             checkStatus={attachmentCheckStatus}
             checkMessage={attachmentCheckMessage}
             onCheck={() => void checkCustomerAttachmentUrl()}
+            changeOrder={isCO}
+            urlInputId={FINAL_COPY_URL_BOX_ID}
           />
           <EstimateDeliverySection
             flash={railFlashStep === 'delivery'}
@@ -1633,13 +1683,29 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
                 Publish to bid room
               </button>
             ) : null}
-            <button type="button" onClick={() => void deleteDraft()} style={estDangerOutlineButton()}>
-              Delete draft
-            </button>
+            {/* With no customer picked this press stands under the veil's close, where it can be pressed (walker finding 1065). */}
+            {!draftNeedsCustomer ? (
+              <button type="button" onClick={() => void deleteDraft()} style={estDangerOutlineButton()}>
+                Delete draft
+              </button>
+            ) : null}
+            {isCO && row.bid_id ? (
+              <p style={{ flexBasis: '100%', margin: 0, textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                In the bid room, the GC signs alongside the proposal. Publishing sends no separate email link.
+              </p>
+            ) : null}
           </div>
         </>
       )}
       </EstimateDraftCustomerGate>
+      {/* A draft with no customer can still be deleted from its own page: the veil above takes every press on what it covers. */}
+      {draftNeedsCustomer ? (
+        <div data-testid="estimate-delete-draft-outside-veil" style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem' }}>
+          <button type="button" onClick={() => void deleteDraft()} style={estDangerOutlineButton()}>
+            Delete draft
+          </button>
+        </div>
+      ) : null}
 
       {!isDraft && (
         <EstimateSentView

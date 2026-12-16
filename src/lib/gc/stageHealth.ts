@@ -15,6 +15,8 @@ import { quotesWantedOn } from './planQuestions'
 import { stageProgress } from './progress'
 import { projectPeople } from './projectPeople'
 import { daysBetween } from './schedule/network'
+import type { LikelyFinish } from './schedule/likelyFinish'
+import { likelyWatchWords } from './schedule/likelyFinishReads'
 import { milestoneRows, openInspectionFailures, scheduleSummary } from './schedule/schedule'
 import { startChecklist } from './start'
 import type { GcProject, GcState, TradePackage } from './types'
@@ -154,12 +156,18 @@ export function tradeHasNumber(state: GcState, pkg: TradePackage): boolean {
   return !(!pkg.sow && carriedFrom?.bid && quoteRanOut(carriedFrom.bid, state.today))
 }
 
+/** What the strip read beside the board's state. */
+export interface StageHealthMore {
+  /** The job's likely finish (punch list #505). A range past the contract's day turns On track to Watch. */
+  likely?: LikelyFinish | null
+}
+
 /** How the stage is going. Null for a bid we lost or a closed job: nothing is going. */
-export function stageHealth(state: GcState, project: GcProject): StageHealth | null {
+export function stageHealth(state: GcState, project: GcProject, more: StageHealthMore = {}): StageHealth | null {
   if (project.lostOn || project.closedOn) return null
   if (project.stage === 'pursuing') return biddingHealth(state, project)
   if (project.stage === 'buyout') return buyoutHealth(state, project)
-  return buildingHealth(state, project)
+  return buildingHealth(state, project, more)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -360,7 +368,7 @@ function buyoutHealth(state: GcState, project: GcProject): StageHealth {
 // Building: work against time, money against work
 // ---------------------------------------------------------------------------------------------
 
-function buildingHealth(state: GcState, project: GcProject): StageHealth {
+function buildingHealth(state: GcState, project: GcProject, more: StageHealthMore): StageHealth {
   const today = state.today
   const progress = stageProgress(state, project)
   const sum = scheduleSummary(project, today)
@@ -430,12 +438,15 @@ function buildingHealth(state: GcState, project: GcProject): StageHealth {
       daysBehind > 0 ? `${daysBehind} ${daysBehind === 1 ? 'day' : 'days'} behind the plan.` : 'On the plan.',
       ...late.slice(0, 1).map((r) => `${r.milestone.label} ${r.milestone.metOn ? 'finished' : 'is'} ${r.daysLate} ${r.daysLate === 1 ? 'day' : 'days'} late.`),
       failures.length > 0 && late.length === 0 ? `The ${failures[0]?.label.toLowerCase()} failed.` : null,
-      endOn ? `The finish holds at ${shortDate(endOn)}.` : null,
+      endOn ? `The contract's finish holds at ${shortDate(endOn)}.` : null,
     ].filter(Boolean)
     why = parts.join(' ')
   } else {
-    verdict = 'on track'
-    why = `On the plan: ${donePct}% done${endOn ? `, finish ${shortDate(endOn)}` : ''}.`
+    // On the plan as drawn. A likely finish past the contract's day reads Watch (punch list #505, the owner's pick of
+    // 2026-12-08): the chip says the job's record, not only today's bars. Behind stays Behind, above.
+    const likelyWatch = likelyWatchWords(more.likely)
+    verdict = likelyWatch ? 'watch' : 'on track'
+    why = likelyWatch ? `On the plan: ${donePct}% done. ${likelyWatch}` : `On the plan: ${donePct}% done.${endOn ? ` The contract says finish by ${shortDate(endOn)}.` : ''}`
   }
 
   // The next step: a draw past its pay-by day is checked by the ring; here, what we can do today first.
@@ -474,7 +485,7 @@ function buildingHealth(state: GcState, project: GcProject): StageHealth {
     ...(price > 0 ? [{ label: 'Paid us', pct: pct(paid), value: `${pct(paid)}% of the price`, kind: 'paid' as const, money: true }] : []),
   ]
   const numbers: HealthNumber[] = [
-    ...(endOn ? [{ label: 'Finish', value: shortDate(endOn), note: `${daysUntil(endOn, today)} days left${finish && finish.addedDays > 0 ? `, ${finish.addedDays} added by change orders` : ''}`, tone: (daysBehind > HEALTH_SLIP_DAYS ? 'bad' : 'good') as 'bad' | 'good' }] : []),
+    ...(endOn ? [{ label: 'Contract finish', value: shortDate(endOn), note: `${daysUntil(endOn, today)} days left${finish && finish.addedDays > 0 ? `, ${finish.addedDays} added by change orders` : ''}`, tone: (daysBehind > HEALTH_SLIP_DAYS ? 'bad' : 'good') as 'bad' | 'good' }] : []),
     ...(notBilled >= 1000 ? [{ label: 'Not billed yet', value: `about ${money(Math.round(notBilled / 1000) * 1000)}`, note: 'work in place past our last bill', tone: 'warn' as const, money: true }] : []),
     ...(billed > 0 ? [{ label: 'Billed, not paid', value: money(billed - paid), note: held > 0 ? `retainage held ${money(held)}` : 'nothing held', money: true }] : []),
     { label: 'Waiting on us', value: String(onUsItems), note: onUsItems === 0 ? 'nothing' : [draws.length > 0 ? `${draws.length} ${draws.length === 1 ? 'draw' : 'draws'}` : null, submittalOnUs.length > 0 ? `${submittalOnUs.length} ${submittalOnUs.length === 1 ? 'submittal' : 'submittals'}` : null, punchToCheck > 0 ? 'a punch check' : null, lookAheadWaiting > 0 ? 'look-ahead marks' : null, noLog.length > 0 ? 'a daily log' : null].filter(Boolean).join(', '), ...(onUsItems > 0 ? { tone: 'bad' as const } : {}) },

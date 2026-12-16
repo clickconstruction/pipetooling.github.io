@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { supabase } from '../../lib/supabase'
 import { useOptionalPersonDesk } from '../../contexts/PersonDeskContext'
 import type { PersonKind } from '../../hooks/usePeopleRoster'
@@ -14,6 +15,9 @@ import {
   listArchivedPeople,
   inviteHire,
   createHireLogin,
+  HIRE_LINK_WORDS,
+  INVITE_LINK_MISSING,
+  hireDeadReason,
   saveSalaryTemplate,
   upsertPayConfigRow,
   type HireInput,
@@ -31,6 +35,19 @@ type StepState = { state: 'pending' | 'running' | 'done' | 'failed'; message?: s
  * which paperwork — run as an ordered list of writes with a result per step and Retry on the one
  * that failed. Nothing is written until Hire is pressed; the plan's problems block it before that.
  */
+/** The window width under which the form's paired boxes stack. */
+const HIRE_FORM_NARROW = '(max-width: 480px)'
+/** A label over its box. The one column is held to the cell, so a box never runs under its neighbour (finding 994). */
+const FIELD_LABEL: CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.2rem' }
+/** A box fills its cell and no more: a text box's own width is wider than half a phone. */
+const FIELD_BOX: CSSProperties = { fontSize: '0.875rem', padding: '0.3rem 0.5rem', width: '100%', minWidth: 0, boxSizing: 'border-box' }
+/** The dead press's reason: beside the presses while 14rem fits there, else on a line of its own above them (finding 993). */
+const DEAD_REASON: CSSProperties = { flex: '1 1 14rem', minWidth: 0, marginRight: 'auto' }
+/** On a phone the reason takes the whole line, whatever the name's length: a short reason shared its line with Cancel (finding 1001). */
+const DEAD_REASON_PHONE: CSSProperties = { ...DEAD_REASON, flex: '1 1 100%' }
+/** Cancel and the press move as one, so a wrap never parts them (finding 1001). They wrap inside only when a name is too long for one line. */
+const FOOT_PRESSES: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center', marginLeft: 'auto', maxWidth: '100%' }
+
 export function HirePersonModal({
   authUserId,
   isDev,
@@ -75,6 +92,9 @@ export function HirePersonModal({
   const [results, setResults] = useState<Partial<Record<HireStepId, StepState>>>({})
   const [context, setContext] = useState<{ userId: string | null; personId: string | null; wrote: boolean }>({ userId: null, personId: null, wrote: false })
   const [collision, setCollision] = useState<string | null>(null)
+  // Finding 988 (v2.9424): the link of a login made with no email, held for this window alone and never stored.
+  const [inviteLink, setInviteLink] = useState<string | null>(null)
+  const [linkNote, setLinkNote] = useState<string | null>(null)
   // Bring back (punch list #256 PR 4, v2.6525): the archived people the name and the email are checked against as
   // they are typed. A match stops the form and offers their desk's Bring back window; "This is someone else" lets it
   // go on, and the Hire press then still refuses an exact archived name, since pay is keyed by name.
@@ -137,7 +157,13 @@ export function HirePersonModal({
                 startInTraining: input.startInTraining,
                 startDate: input.startDate,
                 redirectTo: new URL('accept-invite', window.location.href).href,
+                linkOnly: input.signInBy === 'link',
               })
+        if (input.signInBy === 'link') {
+          const link = 'inviteLink' in r && typeof r.inviteLink === 'string' ? r.inviteLink : null
+          setInviteLink(link)
+          setLinkNote(link ? null : INVITE_LINK_MISSING)
+        }
         let personId = r.personId
         // A function deployed before v2.3701 answers without the roster row: make it here, linked.
         if (!personId) personId = await createRosterRow(supabase, { masterUserId: authUserId, kind: input.kind, name, email: input.email, accountUserId: r.userId, startDate: input.startDate })
@@ -228,7 +254,22 @@ export function HirePersonModal({
     onClose()
   }
 
+  async function copyInviteLink() {
+    if (!inviteLink) return
+    try {
+      await navigator.clipboard.writeText(inviteLink)
+      setLinkNote(HIRE_LINK_WORDS.copied)
+    } catch {
+      setLinkNote(HIRE_LINK_WORDS.copyFailed)
+    }
+  }
+
   const nameField = input.name.trim()
+  // Why Hire is dead, said beside it; while a run is under way the press says *Hiring…* and needs no reason.
+  // A phone (finding 994): two boxes side by side left the name 140 px, so each takes a row of its own there.
+  const narrow = useMatchMedia(HIRE_FORM_NARROW)
+  const pairRow: CSSProperties = { display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 180px', gap: '0.5rem' }
+  const deadReason = running ? null : hireDeadReason({ name: nameField, problems: plan.problems, archivedMatch: archivedMatch != null })
   const kindOptions: PersonKind[] = KINDS
 
   return (
@@ -245,14 +286,14 @@ export function HirePersonModal({
         <div style={{ overflow: 'auto', flex: 1, padding: '0.75rem 1rem', display: 'grid', gap: '0.6rem', fontSize: '0.8125rem' }}>
           {!started ? (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 180px', gap: '0.5rem' }}>
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+              <div data-hire-pair style={pairRow}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Name</span>
-                  <input type="text" value={input.name} onChange={(e) => set('name', e.target.value)} placeholder="First name, as they will be called" style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Name" />
+                  <input type="text" value={input.name} onChange={(e) => set('name', e.target.value)} placeholder="First name, as they will be called" style={FIELD_BOX} aria-label="Name" />
                 </label>
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Kind</span>
-                  <select value={input.kind} onChange={(e) => set('kind', e.target.value as PersonKind)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Kind">
+                  <select value={input.kind} onChange={(e) => set('kind', e.target.value as PersonKind)} style={FIELD_BOX} aria-label="Kind">
                     {kindOptions.map((k) => (
                       <option key={k} value={k}>
                         {KIND_LABELS[k]}
@@ -261,14 +302,14 @@ export function HirePersonModal({
                   </select>
                 </label>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 180px', gap: '0.5rem' }}>
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+              <div data-hire-pair style={pairRow}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Email {isDev ? '' : '(optional — a dev sends the invite later)'}</span>
-                  <input type="email" value={input.email} onChange={(e) => set('email', e.target.value)} placeholder="them@example.com" style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Email" />
+                  <input type="email" value={input.email} onChange={(e) => set('email', e.target.value)} placeholder="them@example.com" style={FIELD_BOX} aria-label="Email" />
                 </label>
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Starts</span>
-                  <input type="date" value={input.startDate} onChange={(e) => set('startDate', e.target.value)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Start date" />
+                  <input type="date" value={input.startDate} onChange={(e) => set('startDate', e.target.value)} style={FIELD_BOX} aria-label="Start date" />
                 </label>
               </div>
               {archivedMatch && archivedWords ? (
@@ -306,25 +347,29 @@ export function HirePersonModal({
                   <legend style={{ padding: 0, color: 'var(--text-muted)' }}>How they sign in</legend>
                   <span style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <input type="radio" name="hire-sign-in" checked={input.signInBy !== 'password'} onChange={() => set('signInBy', 'email')} /> Email them a link
+                      <input type="radio" name="hire-sign-in" checked={input.signInBy !== 'password' && input.signInBy !== 'link'} onChange={() => set('signInBy', 'email')} /> Email them a link
                     </label>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       <input type="radio" name="hire-sign-in" checked={input.signInBy === 'password'} onChange={() => set('signInBy', 'password')} /> Set a password now
                     </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <input type="radio" name="hire-sign-in" checked={input.signInBy === 'link'} onChange={() => set('signInBy', 'link')} /> {HIRE_LINK_WORDS.choice}
+                    </label>
                   </span>
                   {input.signInBy === 'password' ? (
                     <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.5rem' }}>
-                      <label style={{ display: 'grid', gap: '0.2rem' }}>
+                      <label style={FIELD_LABEL}>
                         <span style={{ color: 'var(--text-muted)' }}>Password</span>
-                        <input type="password" autoComplete="new-password" value={input.password ?? ''} onChange={(e) => set('password', e.target.value)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Password" />
+                        <input type="password" autoComplete="new-password" value={input.password ?? ''} onChange={(e) => set('password', e.target.value)} style={FIELD_BOX} aria-label="Password" />
                       </label>
-                      <label style={{ display: 'grid', gap: '0.2rem' }}>
+                      <label style={FIELD_LABEL}>
                         <span style={{ color: 'var(--text-muted)' }}>Type it again</span>
-                        <input type="password" autoComplete="new-password" value={input.passwordAgain ?? ''} onChange={(e) => set('passwordAgain', e.target.value)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Type the password again" />
+                        <input type="password" autoComplete="new-password" value={input.passwordAgain ?? ''} onChange={(e) => set('passwordAgain', e.target.value)} style={FIELD_BOX} aria-label="Type the password again" />
                       </label>
                       <span style={{ gridColumn: '1 / -1', color: 'var(--text-muted)', fontSize: '0.75rem' }}>No email goes out. Give them the password in person or by phone.</span>
                     </span>
                   ) : null}
+                  {input.signInBy === 'link' ? <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{HIRE_LINK_WORDS.hint}</span> : null}
                 </fieldset>
               ) : null}
 
@@ -366,9 +411,9 @@ export function HirePersonModal({
               ) : null}
 
               {canAccessContracts && templates.length > 0 ? (
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Paperwork packet (optional)</span>
-                  <select value={input.packetTemplateId ?? ''} onChange={(e) => set('packetTemplateId', e.target.value || null)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Paperwork packet">
+                  <select value={input.packetTemplateId ?? ''} onChange={(e) => set('packetTemplateId', e.target.value || null)} style={FIELD_BOX} aria-label="Paperwork packet">
                     <option value="">None yet</option>
                     {templates.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -428,11 +473,28 @@ export function HirePersonModal({
                 </div>
               )
             })}
+            {inviteLink ? (
+              <div style={{ display: 'grid', gap: '0.3rem', padding: '0.5rem 0' }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-700)' }}>{HIRE_LINK_WORDS.title}</div>
+                <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.5rem', alignItems: 'center' }}>
+                  <input type="text" readOnly value={inviteLink} aria-label={HIRE_LINK_WORDS.title} onFocus={(e) => e.currentTarget.select()} style={{ fontSize: '0.8125rem', padding: '0.3rem 0.5rem', fontFamily: 'inherit' }} />
+                  <button type="button" style={BTN} onClick={() => void copyInviteLink()}>
+                    {HIRE_LINK_WORDS.copy}
+                  </button>
+                </span>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{HIRE_LINK_WORDS.after(input.name)}</span>
+              </div>
+            ) : null}
+            {linkNote ? (
+              <span role="status" style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
+                {linkNote}
+              </span>
+            ) : null}
             <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Each step is its own write; one that fails stops the run and can be retried without redoing the others. Vehicle, housing and the office rate live on their desk.</span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center', padding: '0.7rem 1rem', background: 'var(--bg-subtle)', borderTop: '1px solid var(--border)' }}>
+        <div data-hire-foot style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center', padding: '0.7rem 1rem', background: 'var(--bg-subtle)', borderTop: '1px solid var(--border)' }}>
           {allDone ? (
             <>
               <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginRight: 'auto' }}>
@@ -449,14 +511,23 @@ export function HirePersonModal({
             </>
           ) : (
             <>
-              <button type="button" style={BTN_QUIET} onClick={onClose} disabled={running}>
-                {started ? 'Close' : 'Cancel'}
-              </button>
-              {!started ? (
-                <button type="button" style={deskBtn(BTN_BLUE, running || plan.problems.length > 0 || !nameField || archivedMatch != null)} disabled={running || plan.problems.length > 0 || !nameField || archivedMatch != null} title={archivedMatch ? 'Bring them back, or say this is someone else.' : undefined} onClick={() => void run(null)}>
-                  {running ? 'Hiring…' : `Hire ${nameField || ''}`.trim()}
-                </button>
+              {/* A dead Hire says why, here beside it: the list of problems is up in the form, out of sight once the body scrolls. */}
+              {/* On a phone the reason takes a line of its own above the presses (findings 993 and 1001): it asks for the whole line there, and the two presses wrap as one. */}
+              {!started && deadReason ? (
+                <span id="hire-dead-reason" data-hire-dead-reason style={{ ...(narrow ? DEAD_REASON_PHONE : DEAD_REASON), fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>
+                  {deadReason}
+                </span>
               ) : null}
+              <div data-hire-presses style={FOOT_PRESSES}>
+                <button type="button" style={BTN_QUIET} onClick={onClose} disabled={running}>
+                  {started ? 'Close' : 'Cancel'}
+                </button>
+                {!started ? (
+                  <button type="button" style={deskBtn(BTN_BLUE, running || deadReason != null)} disabled={running || deadReason != null} title={deadReason ?? undefined} aria-describedby={deadReason ? 'hire-dead-reason' : undefined} onClick={() => void run(null)}>
+                    {running ? 'Hiring…' : `Hire ${nameField || ''}`.trim()}
+                  </button>
+                ) : null}
+              </div>
             </>
           )}
         </div>

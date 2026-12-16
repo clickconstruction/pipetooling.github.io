@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { ClockSessionRow } from '../../types/clockSessions'
 import { CollapsibleSection } from '../CollapsibleSection'
 import { ClockSessionsTable } from './ClockSessionsTable'
+import type { SessionBidDay } from '../../hooks/useSessionsBidDay'
 import type { EmptyStateWords } from '../EmptyState'
 
 type ClockSessionsSectionProps = {
@@ -22,6 +23,12 @@ type ClockSessionsSectionProps = {
   empty: EmptyStateWords
   enableDurationColumnSort?: boolean
   onDurationClick?: (session: ClockSessionRow) => void
+  /** The bids of a session's day as labels, where the page reads them (punch list #469). */
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
+  /** Every session the gaps of a day are measured in (punch list #473): handed straight to the table. */
+  gapsAmong?: readonly ClockSessionRow[]
+  /** Where the clock in was pressed against the job (punch list #504): handed straight to the table. */
+  renderPressPlace?: (session: ClockSessionRow) => ReactNode
 }
 
 export function ClockSessionsSection({
@@ -38,6 +45,9 @@ export function ClockSessionsSection({
   empty,
   enableDurationColumnSort = false,
   onDurationClick,
+  bidDayOf,
+  gapsAmong,
+  renderPressPlace,
 }: ClockSessionsSectionProps) {
   const [internalOpen, setInternalOpen] = useState(!collapsedByDefault)
   const isControlled = controlledOpen !== undefined && controlledOnToggle !== undefined
@@ -63,6 +73,9 @@ export function ClockSessionsSection({
         empty={empty}
         enableDurationColumnSort={enableDurationColumnSort}
         onDurationClick={onDurationClick}
+        bidDayOf={bidDayOf}
+        gapsAmong={gapsAmong}
+        renderPressPlace={renderPressPlace}
       />
     </CollapsibleSection>
   )

@@ -19,7 +19,7 @@ There are three more ways in:
 
 - Click the GC's name under a job on the Pipeline. The GC's timeline opens with every job they are the GC on.
 - Type a customer's name in the Pipeline search. A chip like {{chip:blue|Ridgeway Builders · timeline ›}} appears above the board. Press it.
-- On a customer's own page, press {{button:outline-blue|Timeline}} beside {{button:outline|✎ Edit customer}}.
+- On a customer's own page, press {{button:outline-blue|Jobs & payments timeline}} beside {{button:outline|✎ Edit customer}}.
 
 Press {{button:outline-blue|Copy link}} in the timeline to copy a link to it. The link opens the Pipeline with this timeline on top.
 

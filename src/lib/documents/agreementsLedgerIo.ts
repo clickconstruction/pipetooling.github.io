@@ -7,8 +7,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
-import { formatErrorMessage } from '../../utils/errorHandling'
-import { AGREEMENTS_PAGE, paperIdsToAskOfEmail, withEmailDidNotGo, AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT, AGREEMENTS_SITE_KEYS_MAX, agreementFindWords, agreementsViewLacksPrint, agreementsSiteAsked, agreementsSiteOrFilter, kindsOfPick, statesOfPick, type AgreementRow, type AgreementState, type AgreementsQuery, type AgreementsReader, type KindPick } from './agreementsLedger'
+import { DatabaseError, errorKindOf, formatErrorMessage } from '../../utils/errorHandling'
+import { AGREEMENTS_PAGE, paperIdsToAskOfEmail, withEmailDidNotGo, withLinkMadeByHand, AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT, AGREEMENTS_SITE_KEYS_MAX, agreementFindWords, agreementsViewLacksPrint, agreementsSiteAsked, agreementsSiteOrFilter, kindsOfPick, statesOfPick, type AgreementRow, type AgreementState, type AgreementsQuery, type AgreementsReader, type KindPick } from './agreementsLedger'
 
 const db = supabase as unknown as SupabaseClient
 
@@ -71,11 +71,15 @@ export async function readAgreements(query: AgreementsQuery): Promise<Agreements
     viewAnswersPrint = false
     ;({ data, error } = await read(AGREEMENTS_SELECT_BEFORE_PRINT))
   }
-  if (error) throw new Error(formatErrorMessage(error, 'The agreements did not read.'))
+  // The words for the reader, and the failure's own kind kept beside them (finding 978): a bare Error lost the kind, so
+  // a lost signal drew a save's words with no Retry on the list's panel.
+  if (error) throw new DatabaseError(formatErrorMessage(error, 'The agreements did not read.'), undefined, error, { kind: errorKindOf(error) })
   const rows = (data ?? []) as unknown as AgreementRow[]
   // The papers on this page whose email did not go (finding 513): their lines say so in place of *Sent*.
-  const failed = await readPapersWhoseEmailDidNotGo(paperIdsToAskOfEmail(rows))
-  return { rows: withEmailDidNotGo(rows, failed), more: rows.length >= limit }
+  // Two marks the view does not carry, read in one ask for the page's waiting papers: the email did not go (finding
+  // 513), and the working link was made by hand with nothing emailed (finding 692).
+  const marks = await readPaperSendMarks(paperIdsToAskOfEmail(rows))
+  return { rows: withLinkMadeByHand(withEmailDidNotGo(rows, marks.emailDidNotGo), marks.linkMadeByHand), more: rows.length >= limit }
 }
 
 /**
@@ -89,24 +93,41 @@ export function forgetPapersEmailFailed(): void {
   papersAnswerEmailFailed = true
 }
 
+/** What the papers' own table says of how each waiting paper went out. */
+export type PaperSendMarks = { emailDidNotGo: Set<string>; linkMadeByHand: Set<string> }
+
+const NO_MARKS = (): PaperSendMarks => ({ emailDidNotGo: new Set(), linkMadeByHand: new Set() })
+
 /**
- * The papers among `paperIds` whose *Please sign* email did not go. The view does not carry the mark, so it is read
- * from the papers' own table, under that table's row security, for the page's waiting papers alone. A read that
- * fails answers none: the list never fails for it, and its lines then read as they did before the mark.
+ * The marks of the papers among `paperIds`: whose *Please sign* email did not go, and whose working link was made by
+ * hand with nothing emailed (finding 692; the row keeps `link_made_at` then, and a later email clears it). The view
+ * carries neither, so they are read from the papers' own table, under that table's row security, in one ask, for the
+ * page's waiting papers alone. A read that fails answers none: the list never fails for it, and its lines then read
+ * as they did before the marks.
  */
-export async function readPapersWhoseEmailDidNotGo(paperIds: ReadonlyArray<string>): Promise<Set<string>> {
-  if (paperIds.length === 0 || !papersAnswerEmailFailed) return new Set()
+export async function readPaperSendMarks(paperIds: ReadonlyArray<string>): Promise<PaperSendMarks> {
+  if (paperIds.length === 0 || !papersAnswerEmailFailed) return NO_MARKS()
   try {
-    const { data, error } = await db.from('person_contract_documents').select('id').in('id', [...paperIds]).eq('status', 'sent').not('email_failed_at', 'is', null)
+    const { data, error } = await db.from('person_contract_documents').select('id, email_failed_at, link_made_at').in('id', [...paperIds]).eq('status', 'sent').or('email_failed_at.not.is.null,link_made_at.not.is.null')
     if (error) {
       // No such column: the database is behind the migration. Any other refusal is tried again on the next read.
       if ((error as { code?: string }).code === '42703') papersAnswerEmailFailed = false
-      return new Set()
+      return NO_MARKS()
     }
-    return new Set(((data ?? []) as Array<{ id: string }>).map((r) => r.id))
+    const marks = NO_MARKS()
+    for (const r of (data ?? []) as Array<{ id: string; email_failed_at?: string | null; link_made_at?: string | null }>) {
+      if (r.email_failed_at) marks.emailDidNotGo.add(r.id)
+      if (r.link_made_at) marks.linkMadeByHand.add(r.id)
+    }
+    return marks
   } catch {
-    return new Set()
+    return NO_MARKS()
   }
+}
+
+/** The papers among `paperIds` whose *Please sign* email did not go: one of the two marks above. */
+export async function readPapersWhoseEmailDidNotGo(paperIds: ReadonlyArray<string>): Promise<Set<string>> {
+  return (await readPaperSendMarks(paperIds)).emailDidNotGo
 }
 
 /** How many agreements wait on a signature under a kind chip, for the chip's count; null when it cannot be read. */
@@ -114,20 +135,62 @@ export async function countAgreementsWaiting(kind: KindPick, reader?: Agreements
   return countAgreementsInState('waiting', kind, reader)
 }
 
+/**
+ * The same count for a page that must say when it could not be read (finding 886, the Console's line): it throws with
+ * the database's own reason, so a lost signal offers Retry there and a refusal does not.
+ */
+export async function countAgreementsWaitingOrThrow(kind: KindPick, reader?: AgreementsReader): Promise<number> {
+  return countAgreementsInStateOrThrow('waiting', kind, reader)
+}
+
 /** How many papers were made and never sent under a kind chip, for the **Not sent** chip; null when it cannot be read. */
 export async function countAgreementsNotSent(kind: KindPick, reader?: AgreementsReader): Promise<number | null> {
   return countAgreementsInState('not_sent', kind, reader)
 }
 
+/** How long the papers waiting under a kind chip have waited: the day the oldest went out, and how many went out at `quietAtIso` or before. */
+export type AgreementsWaitingAge = { oldestDay: string | null; quiet: number | null }
+
+/**
+ * The age of what **Waiting on a signature** counts under a kind chip (finding 886): the Console's line reads the chip's
+ * own count, and this says how old the oldest is. A waiting line's moment is the moment it was sent. Either half that
+ * cannot be read answers null, and the count stands without it.
+ */
+export async function readAgreementsWaitingAge(kind: KindPick, quietAtIso: string, reader?: AgreementsReader): Promise<AgreementsWaitingAge> {
+  const kinds = kindsOfPick(kind, reader)
+  const out: AgreementsWaitingAge = { oldestDay: null, quiet: null }
+  try {
+    let oldest = db.from(AGREEMENTS_VIEW).select('at_day').eq('state', 'waiting')
+    if (kinds) oldest = oldest.in('kind', kinds)
+    const { data, error } = await oldest.order('at', { ascending: true }).limit(1)
+    if (!error) out.oldestDay = ((data ?? []) as Array<{ at_day?: string | null }>)[0]?.at_day ?? null
+  } catch {
+    // The count stands without the day.
+  }
+  try {
+    let quiet = db.from(AGREEMENTS_VIEW).select('id', { count: 'exact', head: true }).eq('state', 'waiting').lte('at', quietAtIso)
+    if (kinds) quiet = quiet.in('kind', kinds)
+    const { count, error } = await quiet
+    if (!error) out.quiet = count ?? 0
+  } catch {
+    // The count stands without it.
+  }
+  return out
+}
+
 async function countAgreementsInState(state: AgreementState, kind: KindPick, reader?: AgreementsReader): Promise<number | null> {
   try {
-    let q = db.from(AGREEMENTS_VIEW).select('id', { count: 'exact', head: true }).eq('state', state)
-    const kinds = kindsOfPick(kind, reader)
-    if (kinds) q = q.in('kind', kinds)
-    const { count, error } = await q
-    if (error) return null
-    return count ?? 0
+    return await countAgreementsInStateOrThrow(state, kind, reader)
   } catch {
     return null
   }
+}
+
+async function countAgreementsInStateOrThrow(state: AgreementState, kind: KindPick, reader?: AgreementsReader): Promise<number> {
+  let q = db.from(AGREEMENTS_VIEW).select('id', { count: 'exact', head: true }).eq('state', state)
+  const kinds = kindsOfPick(kind, reader)
+  if (kinds) q = q.in('kind', kinds)
+  const { count, error } = await q
+  if (error) throw error
+  return count ?? 0
 }

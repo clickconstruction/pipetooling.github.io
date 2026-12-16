@@ -16,6 +16,7 @@ const MY_REQUESTS_SELECT =
 const MY_REQUESTS_LIMIT = 60
 
 const cardStyle: CSSProperties = {
+  scrollMarginTop: 'calc(var(--app-top-chrome, 0px) + 8px)',
   background: 'var(--surface)',
   border: '1px solid var(--border)',
   borderRadius: 12,
@@ -118,7 +119,7 @@ export default function JobModeMyRequests({ userId }: { userId: string }) {
   const split = useMemo(() => splitMyDispatchRequests(rows), [rows])
 
   return (
-    <section aria-label={MY_DISPATCH_REQUESTS_COPY.heading} style={cardStyle}>
+    <section id="inbox-requests" tabIndex={-1} aria-label={MY_DISPATCH_REQUESTS_COPY.heading} style={cardStyle}>
       <h2 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-strong)' }}>{MY_DISPATCH_REQUESTS_COPY.heading}</h2>
       {!loaded ? (
         <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Loading…</div>

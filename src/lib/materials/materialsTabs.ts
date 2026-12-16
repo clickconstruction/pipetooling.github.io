@@ -24,6 +24,7 @@ export const MATERIALS_TABS = [
   'job-accounts',
   'what-we-buy',
   'on-site',
+  'deliveries',
 ] as const
 
 export type MaterialsTab = (typeof MATERIALS_TABS)[number]
@@ -49,6 +50,13 @@ const BUYER_TABS: readonly MaterialsTab[] = ['assemblies-po', 'purchase-orders']
  */
 const ON_SITE_TABS: readonly MaterialsTab[] = ['on-site']
 
+/**
+ * Deliveries (punch list #502): every job's loads by the day each is due. The office's, and an estimator's, who
+ * keeps the order log it reads. A primary and a superintendent do not get it. The rows under it are gated by their
+ * own tables' policies: a GC project's schedule waits and a bid's procurement log.
+ */
+const DELIVERIES_TABS: readonly MaterialsTab[] = ['deliveries']
+
 /** The office: dev, master and the assistant-like roles. They get every tab and the desk on On site. */
 export function isMaterialsOfficeRole(role: string | null | undefined): boolean {
   return role === 'dev' || role === 'master_technician' || isAssistantLike(role)
@@ -71,8 +79,8 @@ export function canAccessMaterials(role: string | null | undefined): boolean {
 /**
  * Tabs the role may open, in the page's canonical order. Office roles (dev,
  * master, assistant-like) get everything; estimators get the books, the PO
- * lanes, the Supply houses directory, What we buy and On site; primaries and
- * superintendents get the books and On site.
+ * lanes, the Supply houses directory, What we buy, On site and Deliveries;
+ * primaries and superintendents get the books and On site.
  */
 export function materialsTabsFor(role: string | null | undefined): readonly MaterialsTab[] {
   if (!role) return []
@@ -82,7 +90,7 @@ export function materialsTabsFor(role: string | null | undefined): readonly Mate
   if (role === 'estimator') {
     // The estimator door (PR 2): the Supply houses tab renders the Directory pane alone. What we buy (punch list #298,
     // call 7) draws the bills' lines for them with no job to filter by, since a bill's job stays the office's.
-    return inStripOrder([...READER_TABS, ...BUYER_TABS, 'supply-houses', 'what-we-buy', ...ON_SITE_TABS])
+    return inStripOrder([...READER_TABS, ...BUYER_TABS, 'supply-houses', 'what-we-buy', ...ON_SITE_TABS, ...DELIVERIES_TABS])
   }
   if (role === 'primary' || role === 'superintendent') {
     return inStripOrder([...READER_TABS, ...ON_SITE_TABS])

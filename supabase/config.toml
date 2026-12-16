@@ -670,6 +670,11 @@ verify_jwt = false
 [functions.notify-bid-mark]
 verify_jwt = false
 
+# Push to a job's people after a press of ours changes the job (punch list #494): Bearer + getUser, the caller's role
+# must make that kind of change, and the function reads the record itself.
+[functions.notify-job-change]
+verify_jwt = false
+
 # Push for a teammate tagged in a job note, and for the asker when the answer lands (punch list #363): Bearer + getUser,
 # caller must have written the note or be the tagged person who pressed No reply needed.
 [functions.notify-note-tag]
@@ -735,6 +740,11 @@ verify_jwt = false
 # CT↔PT user bridge proxy (v2.2435): JWT validated in-function (dev-only), forwards to
 # CountTooling's manage-user with the bridge secret.
 [functions.ct-bridge]
+verify_jwt = false
+
+# The takeoff tool's beat (punch list #475): CountTooling's own server calls it, never a browser. No JWT: the function
+# checks X-Bridge-Secret against CT_MANAGE_USER_SECRET, then counts the time through a service-only database function.
+[functions.takeoff-beat]
 verify_jwt = false
 
 # TT↔PT bridge proxy (v2.3082): devs only, JWT validated in-function; forwards to TakeoffTooling's manage-user.
@@ -806,6 +816,9 @@ verify_jwt = false
 # previews are fetched unauthenticated; unguessable sha256-hashed tokens gate
 # access, and the card exposes only job #/name/address/status.
 [functions.job-share]
+verify_jwt = false
+
+[functions.photo-share]
 verify_jwt = false
 
 [edge_runtime]
@@ -970,6 +983,9 @@ verify_jwt = false
 verify_jwt = false
 # Research (punch list #292, v2.6782): the nightly permit pull from a city's open-data feed; cron POST with X-Cron-Secret, or a signed-in researcher's JWT (the function checks user_can_research_permits() itself).
 [functions.permit-pull]
+verify_jwt = false
+# Permits, the research note (punch list #464, step 4, v2.9442): each morning after the pull, a note for every permit in the first two bands, from what the database already holds; cron POST with X-Cron-Secret, or a signed-in researcher's JWT (the function checks user_can_research_permits() itself).
+[functions.permit-research]
 verify_jwt = false
 # State roll (punch list #411, v2.8164): the weekly read of one of the plumbing board's free licensee files; cron POST with X-Cron-Secret, or a signed-in JWT of someone who holds the Hiring switch (the function checks user_can_read_license_roll() itself).
 [functions.license-roll-pull]
@@ -1182,4 +1198,18 @@ verify_jwt = false
 # The customer's one-tap rating (v2.5876): /rate?t= reads and saves by the ask's public_token alone,
 # like get-job-contract — no session.
 [functions.job-rating]
+verify_jwt = false
+
+# A signing code (punch list #458): signing-code is the office's own (make, end, witness) and checks the caller's JWT
+# itself, as the other senders do. signing-code-open is the public page's: the code's token is the only key.
+[functions.signing-code]
+verify_jwt = false
+
+[functions.signing-code-open]
+verify_jwt = false
+# The site's public door (punch list #499): a visitor's ask, no sign-in and no code. Its guard is the hidden box, the shape, and the limit `site_ask_land` counts.
+[functions.site-ask]
+verify_jwt = false
+# The site's second public door (punch list #499, PR 2): a vendor applies, no sign-in and no code. Its guard is the hidden box, the shape, and the limit `site_vendor_land` counts.
+[functions.site-vendor]
 verify_jwt = false

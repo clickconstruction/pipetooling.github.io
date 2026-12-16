@@ -104,6 +104,7 @@ export function derivePricingWorkbench(input: DerivePricingWorkbenchInput) {
     cost: r.cost,
     margin: r.margin,
     materialsFromTakeoff: r.materialsFromTakeoff,
+    fromQuote: r.materialsFromQuote,
   })
   // The bid's cost carries the tax on its material (punch list #128 PR 1), as every row's cost already did —
   // until now the overhead line absorbed it (the map's tax fallback duality).

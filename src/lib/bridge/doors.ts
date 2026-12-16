@@ -12,6 +12,9 @@
  * - Soft numbers: the one list of what makes the reading unsure.
  */
 
+import { BRIDGE_PATH } from '../devBridgeLanding'
+import type { StageId } from './stageFlow'
+
 export type DoorId = 'flow' | 'money' | 'people' | 'soft'
 
 export const DOOR_PARAM = 'door'
@@ -47,4 +50,31 @@ export function searchAfterDoor(search: string, pressed: DoorId, open: DoorId | 
 /** The doors to draw: Soft numbers only when something is soft, with its count as the name. */
 export function doorsToDraw(softCount: number): Door[] {
   return BRIDGE_DOORS.flatMap((d) => (d.id !== 'soft' ? [d] : softCount > 0 ? [{ ...d, name: `${softCount} soft ${softCount === 1 ? 'number' : 'numbers'}` }] : []))
+}
+
+// ---------- a desk's address (punch list #463, step 3) ----------
+
+/**
+ * A step's desk is the window its card's Break it down opens. It rides in the address too
+ * (`?desk=build`), so a press somewhere else can open the desk and not only the page.
+ */
+export const DESK_PARAM = 'desk'
+
+const DESKS: ReadonlySet<string> = new Set<StageId>(['market', 'sales', 'build', 'bill', 'collect'])
+
+/** The desk the address names; null for none and for a word that is no step. */
+export function deskFromSearch(value: string | null | undefined): StageId | null {
+  return value && DESKS.has(value) ? (value as StageId) : null
+}
+
+/** The Bridge with one step's desk open over it. */
+export function bridgeDeskHref(id: StageId): string {
+  return `${BRIDGE_PATH}?${DESK_PARAM}=${id}`
+}
+
+/** The address once a desk is shut: the same, without the desk. */
+export function searchWithoutDesk(search: string): string {
+  const p = new URLSearchParams(search)
+  p.delete(DESK_PARAM)
+  return p.toString()
 }

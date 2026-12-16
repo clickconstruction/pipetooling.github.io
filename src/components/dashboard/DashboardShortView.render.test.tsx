@@ -81,6 +81,14 @@ describe('ShortDashboardBody', () => {
     expect(order).toEqual(['greeting', 'write someone up', 'a line that waits', 'a line that waits', 'a line that waits', 'his day', 'everything else'])
   })
 
+  it('draws his numbers under the lines that wait and above his day (punch list #506)', () => {
+    const { container } = draw({ numbers: <section data-testid="his-numbers">My numbers</section>, schedule: <div data-testid="his-day">8:00 Alder Creek Lofts</div> })
+    const order = [...container.querySelectorAll('[data-short-row], [data-testid="his-numbers"], [data-testid="his-day"], [data-short-door]')].map((el) =>
+      el.hasAttribute('data-short-row') ? 'a line that waits' : el.hasAttribute('data-short-door') ? 'everything else' : el.getAttribute('data-testid') === 'his-numbers' ? 'his numbers' : 'his day',
+    )
+    expect(order).toEqual(['a line that waits', 'a line that waits', 'a line that waits', 'his numbers', 'his day', 'everything else'])
+  })
+
   it('a superintendent’s door names what is behind it for him (punch list #384)', () => {
     const { container } = draw({ firstName: 'Sam', role: 'superintendent', waiting: [], office: 0 })
     expect(container.querySelector('[data-short-door-note]')?.textContent).toBe('Clock In, your hours, your crew and the full Dashboard.')

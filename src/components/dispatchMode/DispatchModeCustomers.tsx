@@ -210,7 +210,7 @@ export default function DispatchModeCustomers({
         type="search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search customers…"
+        placeholder="Search by name or address"
         aria-label="Search customers by name or address"
         style={{
           padding: '0.5rem 0.65rem',

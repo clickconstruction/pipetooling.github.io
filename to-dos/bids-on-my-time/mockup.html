@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hours and My time: the bids of a day as labels, not as a description (mock-up)</title>
+<style>
+/* The bids an estimator worked on, drawn as labels beside the hours. Every person, bid, time and count is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:1120px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2{margin:36px 0 4px;font-size:18px}
+h3{margin:0 0 4px;font-size:15px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.sm{font-size:12.5px}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wh{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px}
+.wrap{overflow-x:auto}
+.btn{border:1px solid #d1d5db;border-radius:7px;background:#fff;color:#1d4ed8;font-weight:600;font-size:12.5px;padding:3px 10px;font-family:inherit;cursor:pointer}
+.who{font-weight:600;margin:0 0 6px}
+/* today's row */
+.old{display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden;font-size:13px;border-top:1px solid #eef0f2;padding:7px 0}
+.old .tick{width:16px;height:16px;border-radius:3px;background:#15803d;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.old .job{color:#1d4ed8}
+.old .run{color:#374151;overflow:hidden;text-overflow:clip}
+/* the pick */
+.ses{border-top:1px solid #eef0f2;padding:9px 0}
+.ses .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.ses .l1 .tick{width:16px;height:16px;border-radius:3px;background:#15803d;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.ses .l1 b{font-size:14px}
+.ses .job{color:#1d4ed8}
+.sum{font-size:13px;margin:5px 0 0 24px}
+.sum b{font-weight:700}
+.strip{position:relative;height:14px;border-radius:4px;background:#e5e7eb;margin:7px 0 0 24px;overflow:hidden}
+.strip i{position:absolute;top:0;bottom:0;border-radius:2px}
+.hrs{display:flex;justify-content:space-between;font-size:10.5px;color:#6b7280;margin:2px 0 0 24px}
+.labs{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0 0 24px}
+.lab{display:inline-flex;align-items:center;gap:6px;border:1px solid #d1d5db;background:#fff;border-radius:7px;padding:2px 9px 2px 3px;font:inherit;font-size:12.5px;cursor:pointer}
+.lab .sw{width:6px;height:18px;border-radius:3px;flex:none}
+.lab b{font-weight:700}
+.lab .did{color:#5b6472}
+.lab.on{outline:2px solid #2563eb;outline-offset:1px}
+.lab.op{border-style:dashed}
+.det{margin:8px 0 0 24px;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;background:#fafafa;font-size:13px}
+.typed{margin:6px 0 0 24px;font-size:13px;color:#374151}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+.kinds .wh b{display:block}
+.card{max-width:520px}
+.card .row{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid #eef0f2;font-size:13px}
+.card .row:first-of-type{border-top:0}
+.card .row .sw{width:6px;height:14px;border-radius:3px;flex:none;align-self:center}
+.card .row span.r{margin-left:auto;color:#5b6472;white-space:nowrap}
+@media (max-width:640px){.sum,.strip,.hrs,.labs,.det,.typed{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1>Hours and My time: the bids of a day as labels, not as a description</h1>
+<p class="mu">Punch list #469. Every person, bid, time and count on this page is made up.</p>
+
+<h2>1 · Today, on People → Hours</h2>
+<p>An estimator's day is one session on the office job. At clock out the app writes the bids of the day into the session's note, a line a bid. The Hours row draws the note on one line, so the lines run together and off the edge.</p>
+<div class="wh">
+  <p class="who">Dana</p>
+  <div class="old"><span class="tick">✓</span><span>10:26 AM – 5:55 PM · 7h 29m</span><span class="job">JP000 · Office</span><span class="run">BP905 · Ridgeway Medical Office: 1 minute, Followup BP880 · Calder Warehouse: 1 minute, Followup BP891 · Northgate School Wing: 1 minute, Followup BP884 · Juniper Bank Branch: 1 minute, Followup BP883 · Sable Creek Restaurant: 1 minute, Followup BP872 · Orrin Tenant Finish</span></div>
+</div>
+<p class="sm mu">Three things go wrong in that line. <b>Followup</b> is the tab the bid before it was open on, and reads as if it named the bid after it. <b>1 minute</b> is the least the app says, so it stands on a bid that was open for seconds. And the bids past the edge cannot be read at all.</p>
+
+<h2>2 · The pick: the same row, with the bids as labels</h2>
+<div class="note"><b>Press a label</b> to see what was done on that bid. <b>Press <i>All 9 bids</i></b> to open the rest. The session stays on the office job, so nothing about pay changes.</div>
+<div class="wh">
+  <p class="who">Dana</p>
+  <div class="ses">
+    <div class="l1"><span class="tick">✓</span><b>10:26 AM – 5:55 PM</b><span>7h 29m</span><span class="job">JP000 · Office</span></div>
+    <div class="sum"><b>9 bids.</b> <b>2</b> changed, <b>7</b> opened. Seen in Bids for <b>1 hour 20 minutes</b> of 7h 29m.</div>
+    <div class="strip" id="strip"></div>
+    <div class="hrs"><span>10:26</span><span>12:00</span><span>2:00</span><span>4:00</span><span>5:55</span></div>
+    <div class="labs" id="labs"></div>
+    <div id="det"></div>
+    <div class="typed"><span class="mu">She wrote:</span> Waiting on the supply house for the Ridgeway quote.</div>
+  </div>
+</div>
+<p class="sm mu">Grey on the bar is time the app did not see a bid in front. Counting in CountTooling and looking over the Bid Board are not seen yet, so most of a day can be grey and still be bid work.</p>
+
+<h2>3 · What a label says</h2>
+<div class="kinds">
+  <div class="wh"><b>Changed</b><span class="sm">A solid label. The bid's number and name, what was done in the app's own words, and a size once it is five minutes or more.</span></div>
+  <div class="wh"><b>Opened, nothing changed</b><span class="sm">A dashed label. The bid and the tab it was open on. No size under five minutes, since <i>1 minute</i> may be a few seconds.</span></div>
+  <div class="wh"><b>Added by the person</b><span class="sm">A label marked <i>added</i>. The app saw nothing. She put it on the list at clock out.</span></div>
+  <div class="wh"><b>A bid that became a job</b><span class="sm">The bid's label with the job's number beside it, as the clock-out list has it today.</span></div>
+</div>
+
+<h2>4 · On My time, for the person</h2>
+<p>The same day on the Dashboard's My time card. A salaried estimator has no clock out, so this is the only place her day's bids show. She can take one off or add one here, as on the clock-out list.</p>
+<div class="wh card">
+  <div style="display:flex;gap:8px;align-items:baseline"><h3 style="margin:0">My time · today</h3><span class="sm mu" style="margin-left:auto">7h 29m</span></div>
+  <div class="strip" id="strip2" style="margin-left:0"></div>
+  <div style="margin-top:8px" id="mine"></div>
+  <div style="margin-top:8px"><span class="btn">Add a bid</span></div>
+</div>
+
+</div></div>
+
+<script>
+(function () {
+  // The day, made up. start and len are minutes after 10:26 AM, the session being 449 minutes long.
+  var DAY = 449
+  var BIDS = [
+    { n: 'BP905', name: 'Ridgeway Medical Office', c: '#2563eb', did: 'priced', det: 'Pricing: 42 rows priced. Counts: 3 rows changed.', mins: 55, kind: 'ch', at: [[12, 40], [210, 15]] },
+    { n: 'BP897', name: 'Halden Office', c: '#0f766e', did: 'counted', det: 'Counts: 118 rows added.', mins: 15, kind: 'ch', at: [[95, 15]] },
+    { n: 'BP880', name: 'Calder Warehouse', c: '#6d28d9', did: 'follow-up', det: 'Opened on Followup. Nothing changed.', mins: 2, kind: 'op', at: [[300, 3]] },
+    { n: 'BP891', name: 'Northgate School Wing', c: '#b45309', did: 'follow-up', det: 'Opened on Followup. Nothing changed.', mins: 1, kind: 'op', at: [[306, 2]] },
+    { n: 'BP884', name: 'Juniper Bank Branch', c: '#be123c', did: 'follow-up', det: 'Opened on Followup. Nothing changed.', mins: 1, kind: 'op', at: [[311, 2]] },
+    { n: 'BP883', name: 'Sable Creek Restaurant', c: '#0369a1', did: 'follow-up', det: 'Opened on Followup. Nothing changed.', mins: 1, kind: 'op', at: [[316, 2]] },
+    { n: 'BP872', name: 'Orrin Tenant Finish', c: '#4d7c0f', did: 'follow-up', det: 'Opened on Followup. Nothing changed.', mins: 2, kind: 'op', at: [[321, 3]] },
+    { n: 'BP866', name: 'Bexley Clinic', c: '#a21caf', did: 'cover letter', det: 'Opened on Cover letter. Nothing changed.', mins: 2, kind: 'op', at: [[380, 3]] },
+    { n: 'BP859', name: 'Tarrow Retail Shell', c: '#2563eb', did: 'follow-up', det: 'Opened on Followup. Nothing changed.', mins: 1, kind: 'op', at: [[326, 2]] }
+  ]
+  var open = null, all = false
+  function strip(id) {
+    document.getElementById(id).innerHTML = BIDS.map(function (b) { return b.at.map(function (a) { return '<i title="' + b.n + '" style="left:' + (100 * a[0] / DAY).toFixed(2) + '%;width:' + Math.max(0.6, 100 * a[1] / DAY).toFixed(2) + '%;background:' + b.c + '"></i>' }).join('') }).join('')
+  }
+  function size(m) { return m >= 5 ? (m >= 50 ? '1 hour' : m + ' minutes') : '' }
+  function draw() {
+    var shown = all ? BIDS : BIDS.slice(0, 3)
+    document.getElementById('labs').innerHTML = shown.map(function (b, i) {
+      var s = size(b.mins)
+      return '<button type="button" class="lab' + (b.kind === 'op' ? ' op' : '') + (open === i ? ' on' : '') + '" data-i="' + i + '"><span class="sw" style="background:' + b.c + '"></span><b>' + b.n + '</b> ' + b.name + ' <span class="did">· ' + b.did + (s ? ' · ' + s : '') + '</span></button>'
+    }).join('') + '<button type="button" class="btn" id="more">' + (all ? 'Fewer' : 'All 9 bids') + '</button>'
+    document.getElementById('det').innerHTML = open == null ? '' : '<div class="det"><b>' + BIDS[open].n + ' · ' + BIDS[open].name + '</b><br>' + BIDS[open].det + ' <span class="btn" style="margin-left:6px">Open the bid ›</span></div>'
+    Array.prototype.forEach.call(document.querySelectorAll('#labs [data-i]'), function (b) { b.addEventListener('click', function () { var i = Number(b.getAttribute('data-i')); open = open === i ? null : i; draw() }) })
+    document.getElementById('more').addEventListener('click', function () { all = !all; if (!all && open != null && open > 2) open = null; draw() })
+  }
+  strip('strip'); strip('strip2'); draw()
+  document.getElementById('mine').innerHTML = BIDS.slice(0, 4).map(function (b) { var s = size(b.mins); return '<div class="row"><span class="sw" style="background:' + b.c + '"></span><b>' + b.n + '</b> ' + b.name + '<span class="r">' + b.did + (s ? ' · ' + s : '') + '</span></div>' }).join('') + '<div class="row"><span class="mu">5 more, each opened and not changed</span><span class="r"><u>Show</u></span></div>'
+})()
+</script>
+</body>
+</html>

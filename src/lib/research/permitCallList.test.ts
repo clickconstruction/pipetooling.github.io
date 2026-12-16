@@ -43,6 +43,8 @@ const plain = (sentence: string | null): string | null => (sentence == null ? nu
 /** The values a sentence marks, in order. */
 const values = (sentence: string | null) => sentenceParts(sentence ?? '').filter((p) => typeof p !== 'string')
 import { foldLookups, type LookupCheckRow, type LookupRow } from './builderLookups'
+import { foldBuilderRows, namesBook } from './builderNames'
+import { headKeys, standingOfKeys } from './permitCallList'
 
 /** Every company, person, address and number here is made up. */
 const TODAY = '2026-11-19'
@@ -622,5 +624,52 @@ describe('what was looked up', () => {
     expect(lookupCandidates(list([]), 25).map((r) => r.key)).toEqual(['ridgewaybuilders', 'haldenassociates', 'copperlinegroup'])
     expect(lookupCandidates(list([]), 2).map((r) => r.key)).toEqual(['ridgewaybuilders', 'haldenassociates'])
     expect(lookupCandidates(list([kind('ridgewaybuilders', 'builder')]), 2).map((r) => r.key)).toEqual(['haldenassociates', 'copperlinegroup'])
+  })
+})
+
+describe('a company a person folded names into (punch list #465, step 6)', () => {
+  // Two spellings of one company. Neither has three jobs in the year alone.
+  const raw = [builder('pellamconstruction', 'Pellam Construction', { permits: 2 }), builder('pellambuilders', 'Pellam Builders LLC', { permits: 1 }), builder('ridgewaybuilders', 'Ridgeway Builders', { permits: 4 })]
+  const book = namesBook([{ id: 'n1', builder_key: 'pellamconstruction', other_key: 'pellambuilders', answer: 'same', name: 'Pellam Construction', other_name: 'Pellam Builders LLC', answered_by: 'u1', answered_at: '2026-11-18T15:00:00Z' }])
+  const builders = foldBuilderRows(raw, book)
+  const permits = [...issued('pellamconstruction', '2026-11-01', 2), ...issued('pellambuilders', '2026-10-01', 2), ...issued('ridgewaybuilders', '2026-11-01', 4)]
+  const rows = [row({ id: 'open-b', builder_key: 'pellambuilders', contact: 'Pellam Builders LLC' })]
+  const input = { builders, permits, rows, standings: NONE, recordsStartYmd: RECORDS, todayYmd: TODAY }
+
+  it('maps each folded name to the name the company goes by, and nothing on a list of names alone', () => {
+    expect([...headKeys(builders)]).toEqual([['pellambuilders', 'pellamconstruction']])
+    expect(headKeys(raw).size).toBe(0)
+  })
+
+  it('offers the company once, with the jobs and the open jobs of every one of its names', () => {
+    // Unfolded, neither spelling reaches three jobs, so neither is offered.
+    expect(callRows({ ...input, builders: raw }).map((r) => r.key)).toEqual(['ridgewaybuilders'])
+    const list = callRows(input)
+    const pellam = list.find((r) => r.key === 'pellamconstruction')
+    expect(pellam).toMatchObject({ name: 'Pellam Construction', permits: 4, last90: 4, keys: ['pellamconstruction', 'pellambuilders'] })
+    expect(pellam?.openJobs.map((j) => j.id)).toEqual(['open-b'])
+    expect(list.map((r) => r.key)).not.toContain('pellambuilders')
+    // A name alone carries no keys.
+    expect(list.find((r) => r.key === 'ridgewaybuilders')).not.toHaveProperty('keys')
+  })
+
+  it('holds the company off on an answer given under any of its names, and the newest stands', () => {
+    const onFolded = foldCallAnswers([answer({ builder_key: 'pellambuilders' })], TODAY)
+    expect(callRows({ ...input, standings: onFolded }).map((r) => r.key)).toEqual(['ridgewaybuilders'])
+    const both = foldCallAnswers([answer({ id: 'a1', builder_key: 'pellambuilders', answered_at: '2026-11-10T15:00:00Z' }), answer({ id: 'a2', builder_key: 'pellamconstruction', answer: 'pursue', answered_at: '2026-11-12T15:00:00Z' })], TODAY)
+    expect(standingOfKeys(both, ['pellamconstruction', 'pellambuilders'])?.row.id).toBe('a2')
+    expect(standingOfKeys(both, ['ridgewaybuilders'])).toBeNull()
+  })
+
+  it('pursues on a permit of any of its names', () => {
+    const held = [row({ id: 'older', builder_key: 'pellamconstruction', stage: 'issued', filed_on: '2026-09-01' }), row({ id: 'newer', builder_key: 'pellambuilders', stage: 'issued', filed_on: '2026-10-01' })]
+    expect(pursuePermit({ key: 'pellamconstruction', keys: ['pellamconstruction', 'pellambuilders'], openJobs: [] }, held)?.id).toBe('newer')
+    expect(pursuePermit({ key: 'pellamconstruction', openJobs: [] }, held)?.id).toBe('older')
+  })
+
+  it('reads what was looked up under a folded name when the company’s own name has none', () => {
+    const looked: LookupRow = { id: 'l1', builder_key: 'pellambuilders', fact: 'kind', value: 'builder', source_url: null, looked_up_at: '2026-11-17T15:00:00Z' } as never
+    const list = callRows({ ...input, lookups: foldLookups([looked], []) })
+    expect(list.find((r) => r.key === 'pellamconstruction')?.lookup).not.toBeNull()
   })
 })

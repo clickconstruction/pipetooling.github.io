@@ -4,10 +4,12 @@
  * subject draws the door as its body; one with its own words draws it under the line; their email and a text draw
  * none; a press closes the thread and lands on the estimate's page.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../../lib/contacts/kernel'
+import { sha256Hex } from '../../lib/estimates/acceptLinkTie'
+import { loadTextDoors } from '../../lib/messages/estimateDoorIo'
 import type { ThreadMessage } from '../../lib/messages/thread'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { useEstimateDoorThreadSlots } from './useEstimateDoorThreadSlots'
@@ -81,5 +83,53 @@ describe('useEstimateDoorThreadSlots', { timeout: 15_000 }, () => {
     expect(io).toHaveBeenCalledWith('c-evan')
     fireEvent.click(screen.getByTestId('estimate-door'))
     expect(await screen.findByTestId('estimate-page')).toBeTruthy()
+  })
+  it('a text on the short link draws the door through the real read, and one whose link ran out draws none (v2.9733, #512)', async () => {
+    const hash = (await sha256Hex('fj4nt3ud5n')) as string
+    expect(hash).toMatch(/^[0-9a-f]{64}$/)
+    // The reads the door makes, answered by table: the thread's texts, no emailed-link estimate, one share link.
+    const clientFor = (expiresAt: string) => ({
+      from(table: string) {
+        const rows: Record<string, unknown[]> = {
+          messages: [{ id: 'm1', body: 'Open it to approve the option you want: https://my.clickplumbing.com/e/fj4nt3ud5n' }],
+          estimates: [],
+          estimate_share_links: [{ token_hash: hash, expires_at: expiresAt, estimates: { estimate_number: 212, doc_kind: 'estimate' } }],
+        }
+        const chain: Record<string, unknown> = {}
+        for (const m of ['select', 'eq', 'or', 'in', 'order', 'limit']) chain[m] = () => chain
+        chain.then = (ok: (r: unknown) => unknown, no: (e: unknown) => unknown) => Promise.resolve({ data: rows[table] ?? [], error: null }).then(ok, no)
+        return chain
+      },
+    })
+    const now = Date.parse('2026-12-13T18:00:00Z')
+    const mountShort = (expiresAt: string) => {
+      const read = vi.fn((contactId: string) => loadTextDoors(contactId, clientFor(expiresAt), now))
+      function ShortHarness() {
+        const slots = useEstimateDoorThreadSlots(read)
+        const m = message({ channel: 'text', subject: null, body: 'Open it to approve the option you want: https://my.clickplumbing.com/e/fj4nt3ud5n' })
+        return <div data-testid="under">{slots.underLine?.(m, CONTACT) ?? null}</div>
+      }
+      render(
+        <MemoryRouter initialEntries={['/messages?thread=c-evan']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <ShortHarness />
+          <Routes>
+            <Route path="/estimates/:n" element={<div data-testid="estimate-page">the estimate page</div>} />
+            <Route path="*" element={null} />
+          </Routes>
+        </MemoryRouter>,
+      )
+      return read
+    }
+    const live = mountShort('2026-12-20T06:00:00Z')
+    expect((await screen.findByTestId('estimate-door')).textContent).toBe('📄 Open estimate #212')
+    fireEvent.click(screen.getByTestId('estimate-door'))
+    expect((await screen.findByTestId('estimate-page')).textContent).toBe('the estimate page')
+    expect(live).toHaveBeenCalledWith('c-evan')
+    cleanup()
+    const ranOut = mountShort('2026-12-13T17:00:00Z')
+    await waitFor(() => expect(ranOut.mock.results[0]?.type).toBe('return'))
+    await ranOut.mock.results[0]!.value
+    await act(async () => {})
+    expect(screen.queryByTestId('estimate-door')).toBeNull()
   })
 })

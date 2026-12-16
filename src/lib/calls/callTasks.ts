@@ -1,7 +1,7 @@
 /**
  * Calls (v2.5596, punch list #115 PR 5; the plan `to-dos/tell-the-customer/README.md`). A call to make is a task in
  * Follow up → We owe them: who, about what, the day, and what to say. It comes from the receipt's **Add to my calls**
- * or the thread's quiet line, and ends when Quo logs a completed call to that person, when the office presses **I
+ * or the thread's quiet line, and ends when the office presses **I
  * called** with a note, or **Skip**. Pure: the rows as the lane draws them, their order, the day words, and the words
  * on the presses. The reads and the writes are `callTasksIo.ts`; the rows render in `followUp/FollowUpSections.tsx`.
  */
@@ -111,5 +111,5 @@ export const CALL_WORDS = {
   whatToSay: 'What to say',
   quietAsk: (first: string | null) => `Call ${first ?? 'them'} to talk it through?`,
   noteAsk: 'A note for the team, or leave it and the app writes one.',
-  lane: 'A call to make sits here with its day and the words to say. Quo closes it when the call lands in the thread.',
+  lane: 'A call to make sits here with its day and the words to say. Press I called on the task you finished.',
 } as const

@@ -1,3 +1,4 @@
+import { BILLS_SENT_PATH, canOpenBillsSent } from '../lib/billing/billsSent'
 import { useCallback, useEffect, useMemo } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { hasInAppHistory } from '../lib/inAppHistory'
@@ -97,13 +98,14 @@ export default function JobsAccountsReceivable() {
           {canGoBack ? '← Back' : 'Back to Jobs'}
         </button>
         <h1 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>Accounts Receivable</h1>
-        <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: '0.75rem', fontSize: '0.875rem' }}>
+        <span style={{ marginLeft: 'auto', display: 'inline-flex', flexWrap: 'wrap', gap: '0.75rem', fontSize: '0.875rem' }}>
           {canGoBack ? (
             <Link to="/jobs?tab=stages" style={{ color: 'var(--text-link)' }}>
               Jobs
             </Link>
           ) : null}
           {/* v2.6836: work paid with something other than money has its own list (punch list #301). */}
+           {canOpenBillsSent(authRole) ? <Link to={BILLS_SENT_PATH} style={{ color: 'var(--text-link)' }}>Bills sent</Link> : null}
           <Link to="/in-kind" style={{ color: 'var(--text-link)' }}>
             In kind
           </Link>

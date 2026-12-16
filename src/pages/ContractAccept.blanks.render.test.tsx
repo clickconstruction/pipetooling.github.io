@@ -123,10 +123,45 @@ describe('the sign page and a paper that shows a blank', () => {
   })
 
   it('offers a paper with no blank as it always did, braces round any other word among them', async () => {
-    loaded = { ...PLAIN, signing_body_html: '<p>Placeholder words with {party} and [brackets].</p>' }
+    // `[sic]` is the paper's own words. A name in square brackets is a blank nobody fills since v2.9281, drawn below.
+    loaded = { ...PLAIN, signing_body_html: '<p>Placeholder words with {party} and brackets [sic].</p>' }
     open()
-    expect(await screen.findByText(/Placeholder words with \{party\} and \[brackets\]\./)).toBeTruthy()
+    expect(await screen.findByText(/Placeholder words with \{party\} and brackets \[sic\]\./)).toBeTruthy()
     expect(screen.queryByTestId('paper-shows-blank')).toBeNull()
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0)
+  })
+})
+
+/** v2.9281: a name in square brackets is a blank nobody fills. The signer reads a line to write on, never the bracket. */
+describe('the sign page and a blank nobody filled', () => {
+  const LINE = '__________________'
+  /** A paragraph by all its words: the line is a piece of its own inside it. */
+  const para = (words: string) => (_: string, el: Element | null) => (el?.tagName === 'P' || el?.getAttribute('style')?.includes('pre-wrap') === true) && el.textContent === words
+
+  it('draws each as a ruled line with the words before it kept, and the paper still signs', async () => {
+    loaded = { ...PLAIN, signing_body_html: '<p>Company: [Company legal name]</p><p>Project [code name] at [address].</p>' }
+    open()
+    expect(await screen.findByText(para(`Company: ${LINE}`))).toBeTruthy()
+    expect(screen.getByText(para(`Project ${LINE} at ${LINE}.`))).toBeTruthy()
+    expect(document.querySelectorAll('[data-ruled-blank]')).toHaveLength(3)
+    expect(document.body.textContent).not.toContain('[Company legal name]')
+    expect(document.body.textContent).not.toContain('[code name]')
+    expect(screen.queryByTestId('paper-shows-blank')).toBeNull()
+    sign('Lena Park')
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0]).toMatchObject({ token: 'tok-9', printedName: 'Lena Park' })
+  })
+
+  it('leaves a bracket that is the paper’s own words as written', async () => {
+    loaded = { ...PLAIN, signing_body_html: '<p>Section 4. [Reserved]</p><p>[Signature page follows]</p>' }
+    open()
+    expect(await screen.findByText('Section 4. [Reserved]')).toBeTruthy()
+    expect(screen.getByText('[Signature page follows]')).toBeTruthy()
+  })
+
+  it('a plain paper reads the same way', async () => {
+    loaded = { ...PLAIN, signing_body_format: 'plain', signing_body_html: 'Vendor: [Vendor legal name]' }
+    open()
+    expect(await screen.findByText(para(`Vendor: ${LINE}`))).toBeTruthy()
   })
 })

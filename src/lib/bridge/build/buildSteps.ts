@@ -102,7 +102,10 @@ export function buildBuildSteps(desk: BuildDesk): BuildSteps {
     { key: 'price', title: `Hours on a job with no price · ${jobs(price.length)}`, shown: BUILD_STEP_SHOWN.price, rows: price.map(priceRow) },
     { key: 'crew', title: `Sold, and nobody on it · ${jobs(crew.length)}, ${stageUsd(totals.stalledUsd)}`, shown: BUILD_STEP_SHOWN.crew, rows: crew.map(crewRow) },
   ]
-  const nothingWaiting = percent.length + price.length + crew.length > 0 ? '' : desk.rows.length === 0 ? 'Nothing waiting on Build. There is no open job to read.' : 'Nothing waiting on Build. Every job with hours moved its percent.'
+  const nothingWaiting = percent.length + price.length + crew.length > 0 ? ''
+    : waiting.length > 0 ? 'No jobs need action this week.'
+    : desk.rows.length === 0 ? 'Nothing waiting on Build. There is no open job to read.'
+    : 'Nothing waiting on Build. Every job with hours moved its percent.'
 
   const movedWords = moved.length > 0 ? `${jobs(moved.length)} moved ${stageUsd(totals.movedUsd)} in the last ${days} days. The hours and the percent agree.` : `Nothing moved in the last ${days} days. A job shows here when its percent goes up.`
 

@@ -12,6 +12,8 @@
 import { supabase } from '../supabase'
 import { checkSupabaseError, type SupabaseResultError, formatErrorMessage } from '../../utils/errorHandling'
 import { spanishHeld } from '../../../supabase/functions/_shared/gcTradeEmail'
+import { GC_PAPER_ROAD } from '../contracts/blankSendHold'
+import { blankHoldForCopy } from '../contracts/personPaperSendIo'
 import { sendGcSow } from './gcIo'
 import { paperEmail, paperSendKey } from './paperEmail'
 import type { PaperStep } from './paperSend'
@@ -92,6 +94,10 @@ export async function sendCompanyPaper(args: {
   let documentId: string | null = null
   if (step.paper === 'msa' || step.paper === 'w9') {
     documentId = taken(await supabase.rpc('gc_company_paper', { p_company_id: partner.id, p_book_entry_id: entries[step.paper]! }), 'make their copy of the paper')
+    // A paper whose blank has no value is not sent, and no send goes on record (finding 707): the signer's page
+    // would turn the signer away. This road names no signer and no site, so the hold's doors say so.
+    const blankHold = documentId ? await blankHoldForCopy(documentId, GC_PAPER_ROAD) : null
+    if (blankHold) return { ok: false, recorded: false, why: blankHold }
   }
   let sowId: string | null = null
   if (step.paper === 'sow' && step.mode === 'first' && step.packageId) sowId = await sendGcSow(step.packageId, state.today)

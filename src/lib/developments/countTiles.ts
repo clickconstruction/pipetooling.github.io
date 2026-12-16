@@ -18,11 +18,14 @@ export function buildCountTiles(args: {
   unbilled: { cap: string; value: string; sub: string } | null
   door: DevelopmentDoor
   money: (n: number) => string
+  /** The change orders' tile (`changeOrderTileWords`), or null on a site where none needs a person or waits. */
+  changeOrders?: { cap: string; value: string; sub: string; tone?: 'amber' } | null
 }): CountTile[] {
   const { counts, unbilled, money } = args
   const keys = countKeysFor(args.door)
   const tiles: CountTile[] = [
     { key: 'waiting', cap: 'Waiting', tone: counts.waiting.count ? 'amber' : undefined, value: counts.waiting.count ? `${counts.waiting.count} ${pluralNoun('question', counts.waiting.count)}` : 'Nothing', sub: counts.waiting.count ? `oldest ${counts.waiting.oldestAgeDays ?? 0} ${counts.waiting.oldestAgeDays === 1 ? 'day' : 'days'}` : 'on the office' },
+    ...(args.changeOrders ? [{ key: 'changeOrders' as const, ...args.changeOrders }] : []),
     { key: 'bids', cap: 'Bids', value: counts.bids.total, sub: `${counts.bids.sent} sent · ${counts.bids.undecided} undecided${counts.bids.archived ? ` · ${counts.bids.archived} archived` : ''}` },
     { key: 'jobs', cap: 'Jobs', value: counts.jobs.total, sub: `${counts.jobs.open} open · ${counts.jobs.working} working` },
     { key: 'bidUndecided', cap: 'Bid, undecided', value: money(counts.bidUndecidedUsd), sub: counts.bids.undecided ? `${counts.bids.undecided} ${pluralNoun('bid', counts.bids.undecided)}` : counts.bids.archived ? 'none in play' : 'every bid is decided' },

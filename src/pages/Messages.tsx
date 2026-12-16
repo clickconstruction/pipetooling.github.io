@@ -20,7 +20,7 @@
  * on screen are that kept read; the bar then mutes its counts (`kept`), and the queues never fold over a kept read.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { FollowUpPanel } from '../components/followUp/FollowUpPanel'
 import { GcMessages } from '../components/gc/GcMessages'
 import { WaitingOnThem } from '../components/messages/WaitingOnThem'
@@ -33,6 +33,8 @@ import { useMessagesHost } from '../components/gc/messages/useMessagesHost'
 import { MessagesRereadContext } from '../components/gc/messages/useMessagesReread'
 import { useThreadWindow } from '../components/gc/messages/useThreadWindow'
 import { useToastContext } from '../contexts/ToastContext'
+import { CompanyCalls, FindCaller } from '../components/messages/CompanyCalls'
+import { PhoneAttention } from '../components/messages/PhoneAttention'
 import { useAuth } from '../hooks/useAuth'
 import { canOpenMessages, isOwnerOrDev } from '../lib/gc/access'
 import { SwitchOnCard } from '../components/messages/SwitchOnCard'
@@ -48,11 +50,14 @@ import { LANE_LIST, LONG_NAME_FIT, ONE_COLUMN, SEARCH_HIT_ROW_FIT, SEARCH_HIT_WH
 import { QUEUES_FOLD_WORDS, queuesFolded } from '../lib/messages/queuesFold'
 import { queryOf, searchLines, searchListShows, SEARCH_MIN, SEARCH_WORDS, withQuery, searchBoxFloor } from '../lib/messages/searchLines'
 import { useMatchMedia } from '../hooks/useMatchMedia'
-import { peopleForPill, pillOf, pillOnFollowUp, queueForPill, withPill, type KindPill } from '../lib/messages/kindPills'
+import { KIND_PILLS, peopleForPill, pillOf, pillOnFollowUp, queueForPill, withPill, type KindPill } from '../lib/messages/kindPills'
 import { keepLens, lensCounts, queueForShow, readLens, SHOW_WORDS, type ShowLens } from '../lib/messages/showLens'
 import { waitsFromQueue } from '../lib/messages/weekStrip'
 import type { WentOutFilter } from '../lib/messages/wentOut'
 import { MyMailTab } from '../components/messages/myMail/MyMailTab'
+import JobThreadsTab from '../components/messages/jobThreads/JobThreadsTab'
+import { useJobThreadsCount } from '../hooks/useJobThreadsCount'
+import { jobThreadsSortOf, withJobThreadsSort } from '../lib/messages/jobThreads'
 import { loadMyMailSetting } from '../lib/myMail/myMailIo'
 import { contactOfLine, jobsOfAddress } from '../lib/myMail/picker'
 import { tabOf, viewOf, withTab, withView, type MessagesTab } from '../lib/myMail/tab'
@@ -69,6 +74,8 @@ export default function Messages() {
   const [params, setParams] = useSearchParams()
   const pill = pillOf(params)
   const thread = useThreadWindow()
+  const [callRevision, updateCalls] = useState(0)
+  const callsChanged = () => { updateCalls(n => n + 1); void host.reread() }
   // A hard load (a typed link, the reply push, a new tab) waits for the role before it decides (`pageGate`).
   const gate = pageGate({ loading: authLoading, user, role }, canOpenMessages)
   const canOpen = gate === 'open'
@@ -89,6 +96,10 @@ export default function Messages() {
   }, [canOpen, user?.id])
   const tab = tabOf(params)
   const myMailOpen = canOpen && tab === 'myMail'
+  // Job threads (punch list #498, PR 3): every job's notes by job, in place of every Follow up section. Its sort lives
+  // in `?view=`, and the count its name wears is read once a load, then told by the open tab.
+  const jobThreadsOpen = canOpen && tab === 'jobs'
+  const [jobsCount, setJobsCount] = useJobThreadsCount({ enabled: canOpen, userId: user?.id, userName: profileName })
   const pickTab = useCallback((next: MessagesTab) => setParams((prev) => withTab(prev, next), { replace: true }), [setParams])
   // Everyone we have talked with (v2.5700): the people list under the queues, opened on a press, since its view reads
   // every contact and message there is. The queues never wait on that read.
@@ -99,7 +110,7 @@ export default function Messages() {
   const q = queryOf(params)
   const setQ = useCallback((words: string) => setParams((prev) => withQuery(prev, words), { replace: true }), [setParams])
   // On My email the words are the tab's own, a Gmail search: Follow up's search stays shut.
-  const searching = !myMailOpen && q.trim().length >= SEARCH_MIN
+  const searching = !myMailOpen && !jobThreadsOpen && q.trim().length >= SEARCH_MIN
   // On a phone, three empty lists fold to one line until something waits or the office opens them (v2.5708).
   const phone = useMatchMedia('(max-width: 760px)')
   const [queueCount, setQueueCount] = useState<number | null>(null)
@@ -226,6 +237,8 @@ export default function Messages() {
   }, [heard])
   const listView = useMemo(() => (host.view ? { ...host.view, contacts: peopleForPill(host.view.contacts, pill) } : null), [host.view, pill])
   const found = useMemo(() => (searching && host.view ? searchLines(host.view.messages, host.view.contacts, q, pill, host.nowIso) : null), [searching, host.view, host.nowIso, q, pill])
+  const searchGroup = pill === 'all' ? null : KIND_PILLS.find((p) => p.key === pill)?.label
+  const searchPrompt = searchGroup ? `Search messages in ${searchGroup}` : SEARCH_WORDS.label
 
   if (gate === 'wait') return <div data-messages-loading style={{ padding: '1rem', color: 'var(--text-muted)' }}>Loading…</div>
   if (gate === 'away') return <Navigate to="/dashboard" replace />
@@ -248,11 +261,18 @@ export default function Messages() {
         strip={!searching && onFollowUp ? { counts: jumpCounts, onJump: jump } : undefined}
         phone={phone}
         legend={{ open: legendOpen, onToggle: setLegendOpen }}
-        tabs={{ tab, onTab: pickTab, myMailOn: myMailOn === true || myMailOpen }}
+        tabs={{ tab, onTab: pickTab, myMailOn: myMailOn === true || myMailOpen, jobsCount }}
         kept={keptAt != null}
       />
-      {legendOpen && !searching && <LaneLegend onClose={() => setLegendOpen(false)} />}
-      {myMailOpen ? (
+      {user && !jobThreadsOpen && !myMailOpen && <div className="phoneReview phoneFields" key={user.id}>
+        <FindCaller openThread={id=>thread.openThread(id)} />
+        {isOwnerOrDev(role) && <CompanyCalls userId={user.id} role={role} openThread={(id, at) => thread.openThread(id, at)} />}
+      </div>}
+      {legendOpen && !searching && !jobThreadsOpen && <LaneLegend onClose={() => setLegendOpen(false)} />}
+      {jobThreadsOpen && role === 'estimator' && <Link to="/estimator-jobs">Find jobs I estimate or manage</Link>}
+      {jobThreadsOpen && user?.id ? (
+        <JobThreadsTab userId={user.id} userName={profileName} sort={jobThreadsSortOf(params)} onSort={(s) => setParams((prev) => withJobThreadsSort(prev, s), { replace: true })} onCount={setJobsCount} />
+      ) : myMailOpen ? (
         <MyMailTab
           view={viewOf(params)}
           onView={(v) => setParams((prev) => withView(prev, v), { replace: true })}
@@ -275,7 +295,7 @@ export default function Messages() {
           )}
           {searchOpen && (
             <div style={{ display: 'grid', gap: '0.35rem' }}>
-              <input ref={searchRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={SEARCH_WORDS.label} placeholder={SEARCH_WORDS.placeholder} data-testid="search-lines" style={{ ...searchBox, ...searchBoxFloor(phone) }} />
+              <input ref={searchRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={searchPrompt} placeholder={searchGroup ? searchPrompt : SEARCH_WORDS.placeholder} data-testid="search-lines" style={{ ...searchBox, ...searchBoxFloor(phone) }} />
               {q.trim().length > 0 && !searching && <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{SEARCH_WORDS.short}</span>}
             </div>
           )}
@@ -285,7 +305,7 @@ export default function Messages() {
           {searching && (
             <section aria-label="Lines that match" data-testid="search-hits">
               <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'baseline', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
-                <h3 style={{ margin: 0, fontSize: '1rem' }}>{SEARCH_WORDS.title(found?.total ?? 0)}</h3>
+                <h3 style={{ margin: 0, fontSize: '1rem' }}>{searchGroup ? `${searchGroup} · ` : ''}{SEARCH_WORDS.title(found?.total ?? 0)}</h3>
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{SEARCH_WORDS.note}</span>
               </div>
               {/* Punch list #348: the list names its one column, so a hit's long link cannot set the width of every row. */}
@@ -325,6 +345,7 @@ export default function Messages() {
             </section>
           )}
 
+          {!searching && onFollowUp && user && pill === 'all' && <PhoneAttention key={user.id} week={weekOpen} changed={callsChanged} />}
           {!searching && onFollowUp && weekOpen && (
             <WeekStrip
               pill={pill}
@@ -359,7 +380,7 @@ export default function Messages() {
           {searching ? null : onFollowUp ? (
             // The panel stays mounted under the fold, so its count keeps the fold honest.
             <div id="queues" style={foldQueues ? { display: 'none' } : undefined} data-testid="queues">
-              <FollowUpPanel
+              <FollowUpPanel key={callRevision}
                 me={me}
                 team={followUpTeam}
                 onOpenThread={thread.openThread}
@@ -422,6 +443,7 @@ export default function Messages() {
         <MessagesRereadContext.Provider value={host.reread}>
           <ThreadWindow
             contactId={thread.contactId}
+            onCallsChanged={callsChanged}
             at={thread.at}
             onClose={thread.closeThread}
             view={host.view}

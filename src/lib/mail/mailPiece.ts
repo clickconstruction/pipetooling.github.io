@@ -52,13 +52,12 @@ export function parseMailClientMsgId(s: string): { kind: string; pieceId: string
  */
 export function mailStatusFromProvider(input: { sent: boolean; tracking: string | null; deliveryStatus: string | null; mailedEvent?: boolean; deliveredEvent?: boolean; returnedEvent?: boolean }): MailPieceStatus {
   if (!input.sent) return 'prepared'
-  if (input.deliveredEvent) return 'delivered'
-  if (input.returnedEvent) return 'returned'
   const s = (input.deliveryStatus ?? '').trim().toLowerCase()
+  // USPS can report delivery at the return address. Keep the raw scan, never credit the destination.
+  if (input.returnedEvent || /sender|return(ed|ing)?\b|undeliverable|refused|unclaimed/.test(s)) return 'returned'
+  if (/attempt|notice left|no authorized recipient|available for pickup|held at|reminder|not delivered|could not be delivered/.test(s)) return 'notice_left'
+  if (input.deliveredEvent || (/\bdelivered\b/.test(s) && !/\bnot\b|\bun/.test(s))) return 'delivered'
   if (!s) return input.mailedEvent || input.tracking ? 'mailed' : 'sent'
-  if (/\bdelivered\b/.test(s) && !/\bnot\b|\bun/.test(s)) return 'delivered'
-  if (/return(ed)? to sender|returned|undeliverable|refused/.test(s)) return 'returned'
-  if (/notice left|no authorized recipient|available for pickup|held at|unclaimed|reminder/.test(s)) return 'notice_left'
   if (/in transit|arrived|departed|processed|accepted|out for delivery|origin|destination|facility|post office/.test(s)) return 'in_transit'
   if (/pre-shipment|label created|shipping label/.test(s)) return 'mailed'
   return 'unknown'

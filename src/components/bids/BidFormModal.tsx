@@ -23,6 +23,7 @@ import { itbLinkLabel } from '../../lib/itbLinks'
 import { BidCountSourcesField } from './BidCountSourcesField'
 import { computeBidDistanceToOffice } from '../../lib/bidDistanceToOffice'
 import { RobotReadinessLine } from './RobotReadinessLine'
+import { robotWayChoiceShown, robotWayChoices, settledRobotWay, startingRobotWay, type RobotWay } from '../../lib/bids/robotWay'
 import { BidPlansFolderSteps } from './BidPlansFolderSteps'
 import { BidPlanSetsField } from './BidPlanSetsField'
 import { BidPriceRequestsTable } from './BidPriceRequestsTable'
@@ -92,6 +93,8 @@ export type BidFormModalProps = {
   saveBid: (e: FormEvent<HTMLFormElement>) => void
   /** Owns all editable bid-form data fields (values + setters). */
   form: BidEditForm
+  /** Punch list #468, step 2: this person may set this bid Beside me, so the form draws the choice of three. Absent, the tick stays. */
+  besideOffered?: boolean
   /** Projects for the linked-project picker (id/name/number; empty until the lazy fetch lands). */
   projects: Array<{ id: string; name: string | null; project_number: string | null }>
   estimatorUsers: EstimatorUser[]
@@ -389,6 +392,7 @@ export function BidFormModal(props: BidFormModalProps) {
     gcCustomerId,
     gcCustomerSearch,
     robotOptOut,
+    robotWay,
   } = form.values
   const {
     setDriveLink,
@@ -428,7 +432,23 @@ export function BidFormModal(props: BidFormModalProps) {
     setGcCustomerId,
     setGcCustomerSearch,
     setRobotOptOut,
+    setRobotWay,
   } = form.setters
+  // Punch list #468, step 2: the choice of three, where this person may set this bid Beside me or the bid is one
+  // already. Everywhere else the tick stays and the form reads as it did.
+  const besideOffered = props.besideOffered === true
+  const robotWayHad = robotWay || startingRobotWay(besideOffered)
+  const robotWayNow: RobotWay = robotOptOut ? 'left' : robotWay === 'beside' && !besideOffered && editingBid ? 'beside' : settledRobotWay(robotWayHad, besideOffered)
+  const robotWayChoice = robotWayChoiceShown(besideOffered, editingBid ? { robot_way: robotWay } : null)
+    ? {
+        choices: robotWayChoices(besideOffered, robotWayNow, robotWayHad),
+        current: robotWayNow,
+        onPick: (way: RobotWay) => {
+          setRobotOptOut(way === 'left')
+          if (way !== 'left') setRobotWay(way)
+        },
+      }
+    : null
   const bidFormCanSubmit = form.canSubmit
   const bidFormMissingFields = form.missingFields
   const canEditTerms = myRole === 'dev' || myRole === 'master_technician' || isAssistantLike(myRole)
@@ -861,6 +881,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   serviceTypeName={selectedServiceType?.name ?? ''}
                   robotOptOut={robotOptOut}
                   onRobotOptOutChange={setRobotOptOut}
+                  way={robotWayChoice}
                   distanceBusy={distanceAutoStatus?.kind === 'busy'}
                 />
               </div>

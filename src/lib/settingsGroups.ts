@@ -53,6 +53,28 @@ export function canSeeShipPace(r: UserRole | null): boolean {
 
 export const SETTINGS_ZONE_ORDER: readonly SettingsZone[] = ['you', 'company', 'system', 'help']
 
+/** One zone of the rail as it is drawn: its heading and the sections under it. */
+export type SettingsRailZone = { zone: SettingsZone; label: string; groups: SettingsGroupDef[] }
+
+/**
+ * The rail's list in the order it is drawn: each zone that holds a section, with its sections as the role's list
+ * has them. A zone the role sees nothing of is left out, so no heading stands over an empty list. The desk's rail
+ * and the phone's sheet both draw this.
+ */
+export function settingsRailZones(groups: readonly SettingsGroupDef[]): SettingsRailZone[] {
+  return SETTINGS_ZONE_ORDER.map((zone) => ({ zone, label: SETTINGS_ZONE_LABELS[zone], groups: groups.filter((g) => g.zone === zone) })).filter((z) => z.groups.length > 0)
+}
+
+/**
+ * The words of the narrow layout's section press and the sheet it opens (the owner, 2026-12-02: the browser's own
+ * list "looks" wrong). The press reads *Section* over the open section's name, as the list it stands in for did.
+ */
+export const SETTINGS_SECTION_WORDS = {
+  label: 'Section',
+  /** The sheet's name for a screen reader. */
+  sheet: 'Choose a settings section',
+} as const
+
 export function getZonedSettingsGroups(myRole: UserRole | null): SettingsGroupDef[] {
   if (myRole == null) return []
   const r = myRole
