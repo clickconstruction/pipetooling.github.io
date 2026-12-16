@@ -921,6 +921,129 @@ describe('SubmittalProcurementPanel', () => {
   })
 })
 
+describe('Procure Set on eligibility', () => {
+  const lines: ProcurementItemSource[] = [
+    { tag: 'A', product: 'Blue elbow', itemId: 'item-a', partKey: 'part-a', partOrder: 1, supplyHouse: null, leadTimeDays: null, decision: null, shared: false },
+    { tag: 'B', product: 'Red cap', itemId: 'item-b', supplyHouse: null, leadTimeDays: null, decision: null, shared: false },
+  ]
+  const tick = (name: string) => screen.getByLabelText('Pick ' + name) as HTMLInputElement
+  const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label + ', for every ticked line'), { target: { value } })
+  const set = () => screen.getByTestId('procurement-bulk-set') as HTMLButtonElement
+  async function open(...picks: string[]) {
+    localStorage.setItem('submittals_procure_lens', 'by_tag')
+    state.records = [{ id: 'hand', bid_id: 'b1', tag: null, label: 'Loose sleeve', sort_order: 2, po_ref: '' }]
+    writes.length = 0
+    const changed = vi.fn()
+    renderWithProviders(<SubmittalProcurementPanel bidId="b1" bidLabel="Demo" companyName="Example" items={lines} reviewerNames={[]} currentUser={{ id: 'u', name: 'Viewer' }} houses={[{ id: 'h1', name: 'North' }]} onLinesChanged={changed} />)
+    await screen.findByLabelText('Pick Loose sleeve')
+    for (const name of picks) fireEvent.click(tick(name))
+    return changed
+  }
+
+  it('counts a part and a whole item for house and lead time', async () => {
+    const changed = await open('A Blue elbow', 'B')
+    expect(set().disabled).toBe(true)
+    change('House', 'h1')
+    change('Lead time', '3 wk')
+    expect(set().textContent).toBe('Set on 2 lines')
+    fireEvent.click(set())
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    expect(writes.filter(w => (w.payload as { supply_house_id?: string }).supply_house_id === 'h1').map(w => w.table).sort()).toEqual(['bid_submittal_item_parts', 'bid_submittal_items'])
+    expect(screen.queryByTestId('procurement-bulk')).toBeNull()
+  })
+
+  it('explains a hand-entered line and leaves it ticked when the eligible item saves', async () => {
+    const changed = await open('B', 'Loose sleeve')
+    change('Lead time', '3 wk')
+    expect(set().textContent).toMatch(/Set on 1 line · 1 held/)
+    const held = screen.getByTestId('procurement-facts-held')
+    expect(held.textContent).toContain('Loose sleeve')
+    expect(held.textContent).toMatch(/No submittal row/i)
+    expect(held.textContent).toMatch(/pick a submittal part/i)
+    expect(screen.getByTestId('procurement-bulk-ordered').textContent).toContain('2 ordered')
+    fireEvent.click(set())
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    expect(writes).toEqual([{ table: 'bid_submittal_items', op: 'update', payload: { lead_time_days: 21 } }])
+    expect(tick('Loose sleeve').checked).toBe(true)
+    expect(tick('B').checked).toBe(false)
+    expect(screen.getByTestId('procurement-bulk-delivered').textContent).toContain('1 delivered')
+  })
+
+  it('disables Set on for a hand-entered line alone even after a value is picked', async () => {
+    const changed = await open('Loose sleeve')
+    change('House', 'h1')
+    expect(set().disabled).toBe(true)
+    expect(set().textContent).toMatch(/Set on 0 lines · 1 held/)
+    fireEvent.click(set())
+    expect(writes).toEqual([])
+    expect(changed).not.toHaveBeenCalled()
+    expect(tick('Loose sleeve').checked).toBe(true)
+  })
+
+  it('holds a whole item for Stage even with a lead time, then enables it when Stage is cleared', async () => {
+    const changed = await open('A Blue elbow', 'B', 'Loose sleeve')
+    change('Stage', 'rough_in')
+    expect(set().textContent).toMatch(/Set on 1 line · 2 held/)
+    change('Lead time', '3 wk')
+    expect(set().textContent).toMatch(/Set on 1 line · 2 held/)
+    const held = screen.getByTestId('procurement-facts-held')
+    expect(held.textContent).toContain('Red cap')
+    expect(held.textContent).toMatch(/stage needs a part/i)
+    expect(held.textContent).toMatch(/choose .?keep.? for Stage/i)
+    fireEvent.click(set())
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    expect(writes.filter(w => w.table === 'bid_submittal_item_parts').map(w => w.payload)).toEqual([expect.objectContaining({ stage: 'rough_in', lead_time_days: 21 })])
+    expect(writes.filter(w => w.table === 'bid_submittal_items' && (w.payload as { lead_time_days?: number }).lead_time_days === 21)).toEqual([])
+    expect(tick('A Blue elbow').checked).toBe(false)
+    expect(tick('B').checked).toBe(true)
+    expect(tick('Loose sleeve').checked).toBe(true)
+    change('Stage', 'rough_in')
+    expect(set().disabled).toBe(true)
+    change('House', 'h1')
+    change('Stage', '')
+    expect(set().textContent).toMatch(/Set on 1 line · 1 held/)
+    expect(set().disabled).toBe(false)
+  })
+
+  it('keeps the rejected item, excluded line and typed facts ready for another attempt', async () => {
+    const changed = await open('B', 'Loose sleeve')
+    change('Lead time', '3 wk')
+    beforeUpdate = () => { throw new Error('Check the lead time') }
+    try {
+      fireEvent.click(set())
+      await screen.findByText('Check the lead time')
+      expect(changed).not.toHaveBeenCalled()
+      expect(tick('B').checked).toBe(true)
+      expect(tick('Loose sleeve').checked).toBe(true)
+      expect((screen.getByLabelText('Lead time, for every ticked line') as HTMLInputElement).value).toBe('3 wk')
+    } finally {
+      beforeUpdate = undefined
+    }
+    fireEvent.click(set())
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    expect(tick('Loose sleeve').checked).toBe(true)
+    expect(tick('B').checked).toBe(false)
+  })
+
+  it('retains the original failed order and its PO when Set on saves a lead time', async () => {
+    const changed = await open('B')
+    change('PO', 'Order 7')
+    rejected.add('B')
+    try {
+      fireEvent.click(screen.getByTestId('procurement-bulk-ordered'))
+      await screen.findByTestId('procurement-retry')
+    } finally {
+      rejected.delete('B')
+    }
+    change('Lead time', '3 wk')
+    fireEvent.click(set())
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    fireEvent.click(within(screen.getByTestId('procurement-retry')).getByRole('button', { name: 'Retry 1 line' }))
+    await waitFor(() => expect(screen.queryByTestId('procurement-retry')).toBeNull())
+    expect(state.records.filter(r => r.tag === 'B')).toEqual([expect.objectContaining({ po_ref: 'Order 7', ordered_on: expect.any(String) })])
+  })
+})
+
 describe('Procure bulk marks (#502)', () => {
   const lines: ProcurementItemSource[] = ['A', 'B', 'C', 'D'].map(tag => ({
     tag, product: 'Part ' + tag, supplyHouse: tag === 'D' ? 'South' : 'North', leadTimeDays: 4,
@@ -1355,5 +1478,76 @@ describe('Procure bulk marks (#502)', () => {
     await screen.findByText(/no longer available/)
     expect(writes).toHaveLength(1)
     expect(state.records).toEqual([])
+  })
+
+  it.each([true, false])('retry recovery after a lost reply respects focus (stayed on Retry: %s)', async stay => {
+    await mount()
+    pick('A', 'B', 'C')
+    rejected.add('B')
+    lost = 'response'
+    fireEvent.click(screen.getByTestId('procurement-bulk-ordered'))
+    const button = await screen.findByRole('button', { name: 'Retry 2 lines' })
+    const lenses = within(screen.getByTestId('procurement-lens'))
+    const target = lenses.getByRole('button', { pressed: true })
+    const other = lenses.getByRole('button', { name: 'By house' })
+    rejected.clear()
+    button.focus()
+    expect(document.activeElement).toBe(button)
+    // A keyboard activation dispatches a click without pointer detail.
+    fireEvent.click(button, { detail: 0 })
+    fireEvent.click(button, { detail: 0 })
+    if (!stay) other.focus()
+    await waitFor(() => expect(screen.queryByTestId('procurement-retry')).toBeNull())
+    expect(document.activeElement).toBe(stay ? target : other)
+    expect(writes.map(w => (w.payload as { tag: string }).tag)).toEqual(['A', 'B', 'C', 'B'])
+  })
+
+  it('retry recovery refreshes the parent lines and hand rows without saving or dropping the original order', async () => {
+    const onLinesChanged = vi.fn()
+    const draw = (items: ProcurementItemSource[]) => <SubmittalProcurementPanel bidId="b1" bidLabel="Demo" companyName="Example" items={items} reviewerNames={[]} currentUser={{ id: 'u', name: 'Viewer' }} onLinesChanged={onLinesChanged} />
+    const view = renderWithProviders(draw(lines))
+    await screen.findByLabelText('Pick A')
+    pick('A', 'B')
+    rejected.add('B')
+    const date = 'Ordered on, for every ticked line'
+    const po = 'PO, for every ticked line'
+    const order = 'Purchase order for ticked lines'
+    fireEvent.change(screen.getByLabelText(date), { target: { value: '11/3/2026' } })
+    fireEvent.change(screen.getByLabelText(po), { target: { value: 'Supplier 17' } })
+    fireEvent.change(await screen.findByLabelText(order), { target: { value: 'po1' } })
+    fireEvent.click(screen.getByTestId('procurement-bulk-ordered'))
+    const notice = await screen.findByTestId('procurement-retry')
+    expect(notice.textContent).toContain('1 of 2 saved.')
+    view.rerender(draw(lines.filter(line => line.tag !== 'B')))
+    const refresh = within(notice).getByRole('button', { name: 'Refresh the log' }) as HTMLButtonElement
+    // The parent starts an async read, but returns immediately. An unsuccessful read can yield no items.
+    onLinesChanged.mockImplementationOnce(() => { view.rerender(draw([])) })
+    await waitFor(() => expect(refresh.disabled).toBe(false))
+    fireEvent.click(refresh)
+    await waitFor(() => expect(refresh.disabled).toBe(false))
+    expect(onLinesChanged).toHaveBeenCalledTimes(1)
+    expect(notice.textContent).toContain('1 of 2 saved.')
+    expect(screen.queryByLabelText('Pick A')).toBeNull()
+    expect(writes).toHaveLength(2)
+
+    let finish!: () => void
+    const delayed = new Promise<void>(resolve => { finish = resolve })
+    onLinesChanged.mockImplementationOnce(() => { void delayed.then(() => view.rerender(draw(lines))) })
+    state.records.push({ id: 'hand', bid_id: 'b1', tag: null, label: 'Spare row', sort_order: 10 })
+    rejected.clear()
+    fireEvent.click(refresh)
+    await screen.findByLabelText('Pick Spare row')
+    expect(onLinesChanged).toHaveBeenCalledTimes(2)
+    expect((within(notice).getByRole('button', { name: /^Retry/ }) as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => { finish() })
+    expect((await screen.findByLabelText('Pick B') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText('Pick A') as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText(date) as HTMLInputElement).value).toBe('11/3/2026')
+    expect((screen.getByLabelText(po) as HTMLInputElement).value).toBe('Supplier 17')
+    expect((screen.getByLabelText(order) as HTMLSelectElement).value).toBe('po1')
+    expect(writes).toHaveLength(2)
+    await retry()
+    expect(writes.map(w => (w.payload as { tag: string }).tag)).toEqual(['A', 'B', 'B'])
+    expect(writes[2]!.payload).toMatchObject({ ordered_on: '2026-11-03', po_ref: 'Supplier 17', purchase_order_id: 'po1' })
   })
 })

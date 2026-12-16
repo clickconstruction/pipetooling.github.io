@@ -282,6 +282,8 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   }, [])
   const narrow = narrowScreen || (rootWidth != null && rootWidth < TABLE_MIN_WIDTH)
   const retryNotice = useRef<HTMLDivElement | null>(null)
+  const retryButton = useRef<HTMLButtonElement | null>(null)
+  const activeLens = useRef<HTMLButtonElement | null>(null)
   const markingNow = useRef(false)
   const [markBusy, setMarkBusy] = useState(false)
   const [retry, setRetry] = useState<{ failed: HeldMark[]; total: number; patch: ProcurementMark; group: boolean; originalPicks: Record<string, string> } | null>(null)
@@ -599,6 +601,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
 
   function runMarks(chosen: ProcurementRow[], patch: ProcurementMark, group: boolean, previous?: NonNullable<typeof retry>) {
     if (markingNow.current || busy || saving || !loaded || !chosen.length) return
+    // Disabling the focused Retry button can move focus to body before the
+    // write finishes. Leave anyone who moved to another control there.
+    const trigger = previous && retryButton.current === document.activeElement ? retryButton.current : null
     const originalPicks = previous?.originalPicks ?? picks
     const total = previous?.total ?? chosen.length
     // Keep the original failed rows that were absent from this attempt. A
@@ -627,6 +632,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           setRetry({ failed, total, patch, group, originalPicks })
           return
         }
+        if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) activeLens.current?.focus()
         setRetry(null)
         if (group) {
           setMarking(null)
@@ -648,6 +654,21 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       }
     }
     writeQueue.current = writeQueue.current.then(run)
+  }
+
+  // Ask the parent for the current revision and parts, and read the log's
+  // hand-entered rows here. Only rows actually back in the log can retry.
+  async function refreshRetry() {
+    if (saving || markBusy || busy || !loaded) return
+    setSaving(true)
+    try {
+      await onLinesChanged?.()
+      await reloadRecords()
+    } catch (error) {
+      showToast(formatErrorMessage(error, 'Could not refresh the log. Try again.'), 'error')
+    } finally {
+      setSaving(false)
+    }
   }
 
   /** Mark every ticked line ordered on one day with one PO — one order to one house, many parts (2026-10-01). */
@@ -704,10 +725,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     return days
   }
 
-  /** Set the house, lead time and stage on every ticked line that has a row behind it (2026-10-02). */
+  /** Set only complete changes. Keep excluded ticks and any pending order or delivery retry. */
   async function setTickedFacts() {
-    setRetry(null)
-    const chosen = rows.filter((r) => ticked.has(r.key) && r.itemId)
+    if (disabled || !loaded || !factRows.length) return
     const patch: { supply_house_id?: string | null; lead_time_days?: number | null; stage?: string | null } = {}
     if (bulkHouse) patch.supply_house_id = bulkHouse
     if (bulkLead.trim()) {
@@ -716,8 +736,12 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       patch.lead_time_days = days
     }
     if (bulkStage) patch.stage = bulkStage
-    if (!(await saveFacts(chosen, patch))) return
-    setTicked(new Set())
+    if (!(await saveFacts(factRows, patch))) return
+    setTicked(cur => {
+      const next = new Set(cur)
+      for (const row of factRows) next.delete(row.key)
+      return next
+    })
     setBulkHouse('')
     setBulkLead('')
     setBulkStage('')
@@ -869,7 +893,13 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   // Membership comes from the whole log, never from a filter or folded group.
   // Retry the original row snapshots so changed orders still require review.
   const liveKeys = useMemo(() => new Set(rows.map(row => row.key)), [rows])
-  const tickCount = [...ticked].filter(key => liveKeys.has(key)).length
+  const tickedRows = rows.filter(row => ticked.has(row.key))
+  const tickCount = tickedRows.length
+  // The item writer accepts House and Lead time. Only a part can also
+  // accept Stage. Never report a partial update as all three fields saved.
+  const factRows = tickedRows.filter(row => row.itemId && (!bulkStage || row.partKey))
+  const heldFacts = tickedRows.filter(row => !row.itemId || (bulkStage && !row.partKey))
+  const factWords = batchWords({ verb: 'Set on', noun: 'line', ready: factRows.length, held: heldFacts.length })
   const retryRows = retry?.failed.filter(f => liveKeys.has(f.row.key)).map(f => f.row) ?? []
   const retryWords = batchWords({ verb: 'Retry', noun: 'line', ready: retryRows.length, held: (retry?.failed.length ?? 0) - retryRows.length })
   // A failed group can be the only source of ticks. In that case a second, empty order form
@@ -1360,7 +1390,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <div role="group" aria-label="Show the log" style={{ display: 'inline-flex', border: '1px solid var(--border-strong)', borderRadius: 6, overflow: 'hidden' }} data-testid="procurement-lens">
           {(Object.keys(LENS_WORDS) as ProcurementLens[]).map((k, i) => (
-            <button key={k} type="button" aria-pressed={lens === k} onClick={() => setLens(k)} style={{ padding: '0.3rem 0.8rem', minHeight: 34, border: 'none', borderLeft: i > 0 ? '1px solid var(--border-strong)' : 'none', font: 'inherit', fontSize: '0.8rem', fontWeight: lens === k ? 700 : 500, cursor: 'pointer', background: lens === k ? '#2563eb' : 'var(--surface)', color: lens === k ? 'white' : 'var(--text-base)' }}>
+            <button key={k} ref={lens === k ? activeLens : undefined} type="button" aria-pressed={lens === k} onClick={() => setLens(k)} style={{ padding: '0.3rem 0.8rem', minHeight: 34, border: 'none', borderLeft: i > 0 ? '1px solid var(--border-strong)' : 'none', font: 'inherit', fontSize: '0.8rem', fontWeight: lens === k ? 700 : 500, cursor: 'pointer', background: lens === k ? '#2563eb' : 'var(--surface)', color: lens === k ? 'white' : 'var(--text-base)' }}>
               {LENS_WORDS[k]}
             </button>
           ))}
@@ -1380,9 +1410,10 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           <ul style={{ marginBlock: '0.4rem' }}>
             {retry.failed.map(f => <li key={f.row.key}><strong>{f.name}</strong> · {liveKeys.has(f.row.key) ? f.reason : 'This line left the log. Refresh the log and check the line before retrying.'}</li>)}
           </ul>
-          <button type="button" style={{ ...btnPrimary, minHeight: narrow ? 44 : undefined }} disabled={disabled || !loaded || retryWords.dead} onClick={() => runMarks(retryRows, retry.patch, retry.group, retry)}>
+          <button ref={retryButton} type="button" style={{ ...btnPrimary, minHeight: narrow ? 44 : undefined }} disabled={disabled || !loaded || retryWords.dead} onClick={() => runMarks(retryRows, retry.patch, retry.group, retry)}>
             {retryWords.button}
           </button>{' '}
+          <button type="button" disabled={disabled || !loaded} style={{ ...link, minHeight: narrow ? 44 : undefined, paddingInline: 8 }} data-testid="procurement-retry-refresh" onClick={() => void refreshRetry()}>Refresh the log</button>
           <button type="button" disabled={disabled} style={{ ...link, minHeight: narrow ? 44 : undefined, paddingInline: 8 }} onClick={() => setRetry(null)}>Dismiss</button>
         </div>
       ) : null}
@@ -1409,7 +1440,20 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
                 {(['rough_in', 'top_out', 'trim_set'] as const).map((st) => <option key={st} value={st}>{PROCUREMENT_STAGE_LABELS[st]}</option>)}
               </select>
             </label>
-            <button type="button" disabled={disabled || (!bulkHouse && !bulkLead.trim() && !bulkStage)} onClick={() => void setTickedFacts()} style={btnPrimary} data-testid="procurement-bulk-set">Set on {tickCount} line{tickCount === 1 ? '' : 's'}</button>
+            <button type="button" disabled={disabled || !loaded || factWords.dead || (!bulkHouse && !bulkLead.trim() && !bulkStage)} onClick={() => void setTickedFacts()} style={btnPrimary} data-testid="procurement-bulk-set">
+              {factWords.dead ? `Set on 0 lines · ${heldFacts.length} held` : factWords.button}
+            </button>
+            {heldFacts.length > 0 && (
+              <span role="status" data-testid="procurement-facts-held" style={{ flexBasis: '100%', color: 'var(--text-amber-800)', overflowWrap: 'anywhere' }}>
+                <strong>Held for Set on</strong>
+                {heldFacts.map(row => (
+                  <span key={row.key} style={{ display: 'block' }}>
+                    <b>{[row.tag, row.product].filter(Boolean).join(' · ') || 'Unnamed item'}</b> ·{' '}
+                    {!row.itemId ? 'No submittal row. Pick a submittal part for Set on.' : 'Stage needs a part. Choose “keep” for Stage to set only House or Lead time.'}
+                  </span>
+                ))}
+              </span>
+            )}
           </span>
           <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
             Ordered
