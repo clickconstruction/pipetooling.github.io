@@ -2,7 +2,7 @@
 name: "People → Subs shows what makes up what we owe each sub, by job and sheet, and a sheet with several names is counted once"
 number: 346
 group: close
-status: looked at 2026-11-13 on the live app and read on prod through the dev seat, nothing written; the counting rule is fixed in its own PR (#7974, client only); the rest is drawn, the page as it is beside the recommended design and one alternative, at desktop and phone width · built 2026-11-15 and 2026-11-16 as the sub labor train, on Taunya's walk of the design spike and her rule that a sheet naming one teammate and no sub is owed to that teammate · left: her press of the clean-up on prod
+status: looked at 2026-11-13 on the live app and read on prod through the dev seat, nothing written; the counting rule is fixed in its own PR (#7974, client only); the rest is drawn, the page as it is beside the recommended design and one alternative, at desktop and phone width · built 2026-11-15 and 2026-11-16 as the sub labor train, on Taunya's walk of the design spike and her rule that a sheet naming one teammate and no sub is owed to that teammate · left: her press of the clean-up on prod · 2026-12-16: the clean-up has its yes, and the press is left
 summary: >
   The owner asked to dig into what makes up what we owe each sub on People → Subs, as he can on
   Jobs → Subs → Pay, and passed on the office's report that the app encourages double counting
@@ -12,15 +12,17 @@ summary: >
   two pages disagreed on one sub by $2,150, fixed in PR #7974. The card adds the row that opens
   into jobs, sheets and lines with a total that adds up, the same from a job, a band that says
   where a shared sheet's money is counted, and the Pay view's acts opened in place.
-next: Taunya's press of *Take the teammates off…* on People → Subs for the old sheets that name a sub and teammates (8 on 2026-11-15), once the owner has heard that it moves the teammates' even shares in People → Review and the Team Summary onto the subs; then close the card
+next: Taunya presses *Take the teammates off…* on People → Subs for the old sheets that name a sub and teammates (8 on 2026-11-15). Then close the card.
 size: M as a train of seven (S · S · S · S · S · M · M)
-blocker: none for the code; the clean-up press waits on the owner hearing what it moves
+blocker: Taunya's press. What it moves was told and agreed on 2026-12-16.
 ver: v2.7383 · v2.7388 · v2.7389 · v2.7394 · v2.7402 · v2.7403 · v2.7428
 opinion: your call — the code is done; the one press left changes what People → Review books to teammates, so the owner hears it first
 mockup: to-dos/people-subs-what-we-owe/mockup.html
 ---
 
 # People → Subs shows what makes up what we owe each sub (#346)
+
+**Answered · 2026-12-16.** The clean-up goes ahead, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day, which said that the teammates' share of the credit in Review moves to the subs. The press is Taunya's.
 
 **Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 4: the two teammates stay on the Subs roster with their chip, left out of the Active count. Call 5: the scoreboard keeps splitting a sheet by its names, and counts one person once when a sheet writes them twice. The clean-up press and call 6, whether a crew sheet is extra pay, are not picked: both are the owner's alone. Each pick can still be changed.
 
