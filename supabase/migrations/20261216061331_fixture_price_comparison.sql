@@ -52,11 +52,11 @@ begin
  if pid is null then
    if exists(select from public.material_parts where service_type_id=b.service_type_id and (lower(name)=lower(partname) or link=o.url or (lower(manufacturer)=lower(o.maker) and position(lower(o.model) in lower(name))>0))) then raise exception 'Review this item in Parts before changing its source.';end if;
    insert into public.material_parts(name,manufacturer,link,notes,service_type_id)
-     values(partname,o.maker,o.url,'Web listing • '||o.seller||' • '||o.checked::date,b.service_type_id) returning id into pid;
+     values(partname,o.maker,o.url,'Web listing • '||o.seller||' • '||(o.checked at time zone 'America/Chicago')::date,b.service_type_id) returning id into pid;
  end if;
  select * into price from public.material_part_prices where part_id=pid and supply_house_id=hid for update;
  if not found then
-   paper:=public.price_row_file(jsonb_build_object('supply_house_id',hid,'bid_id',b.id,'part_id',pid,'pricing_unit','each','unit_price',o.cents/100.0,'dated_on',o.checked::date,'came_by','website','mfr_number',o.model,'description',o.seller||' • '||o.url,'matched_how','person'));
+   paper:=public.price_row_file(jsonb_build_object('supply_house_id',hid,'bid_id',b.id,'part_id',pid,'pricing_unit','each','unit_price',o.cents/100.0,'dated_on',(o.checked at time zone 'America/Chicago')::date,'came_by','website','mfr_number',o.model,'description',o.seller||' • '||o.url,'matched_how','person'));
    if paper->>'filed' is distinct from 'true' then raise exception 'Review the existing Parts price.'; end if;
    select * into strict price from public.material_part_prices where part_id=pid and supply_house_id=hid;
  end if;

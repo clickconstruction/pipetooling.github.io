@@ -6,6 +6,7 @@ import { useOptionalAuth } from '../../hooks/useAuth'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { BidCountRow } from '../../types/bids'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
+import { readEdgeFunctionErrorBody } from '../../lib/readEdgeFunctionErrorBody'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { normalizeTag } from '../../lib/submittals/parseFixtureSchedule'
 import { usePlanPages } from '../../hooks/usePlanPages'
@@ -214,7 +215,10 @@ function Comparison({ bid, version, counts, close, onSaved }: Props & { close: (
               ' Earlier listings keep their dates.',
       )
     } catch (e) {
-      say(formatErrorMessage(e, 'Search failed. Check the stored prices before using them.'))
+      say(
+        (await readEdgeFunctionErrorBody(e)) ??
+          formatErrorMessage(e, 'Search failed. Check the stored prices before using them.'),
+      )
     } finally {
       working(false)
     }

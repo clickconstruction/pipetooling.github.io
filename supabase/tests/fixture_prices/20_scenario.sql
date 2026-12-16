@@ -13,8 +13,9 @@ INSERT INTO public.users(id,email,name,role,read_only,is_digital_twin)
  FROM unnest(ARRAY['estimator','dev','assistant','master_technician','controller','subcontractor','helpers','primary','superintendent']) WITH ORDINALITY a(r,n)
  CROSS JOIN LATERAL (SELECT n::int i) u ON CONFLICT(id) DO UPDATE SET role=excluded.role, read_only=false,is_digital_twin=false;
 INSERT INTO service_types(id,name) SELECT k(16),'Plumbing' WHERE NOT EXISTS (SELECT FROM service_types WHERE name='Plumbing');
+-- The office created this bid and assigned it: the estimator (1) is not its creator (2).
 INSERT INTO bids(id,created_by,estimator_id,service_type_id,project_name,materials_model)
- SELECT k(10),k(1),k(1),(SELECT id FROM service_types WHERE name='Plumbing' LIMIT 1),'ZZ Test Maple Dental','rough';
+ SELECT k(10),k(2),k(1),(SELECT id FROM service_types WHERE name='Plumbing' LIMIT 1),'ZZ Test Maple Dental','rough';
 INSERT INTO bids_count_rows(id,bid_id,fixture,count,sequence_order,plan_tag) VALUES
  (k(21),k(10),'Lavatory',4,1,'LAV-1'),(k(22),k(10),'Water closet',3,2,'WC-1'),(k(23),k(10),'Floor drain',2,3,'FD-1');
 INSERT INTO bids_plan_pages(bid_id,page,sheet_no,title,text,has_text,source)
@@ -25,9 +26,16 @@ set search_path=public,offer_demo;
 insert into public.fixture_price_offers(id,bid_id,product_id,product_stamp,maker,model,seller,url,checked,evidence,cents,available)
 select k(60+i),s.bid_id,s.id,s.updated_at,s.manufacturer,s.model,'Trial store','https://example.invalid/test/'||i,
  case when i=2 then now()-interval '8 days' else now() end,'Exact SKU',19175,i<>3 from public.bid_specified_products s cross join generate_series(1,3)i where s.bid_id=k(10);
+-- Checked yesterday at 03:00 UTC, which is still the evening before in Central.
+insert into public.bid_specified_products(id,bid_id,tag,fixture,manufacturer,model,source,confirmed_at,confirmed_by)
+values (k(50),k(10),'FD-1','Floor drain','Zurn','Z415-5B','typed',now(),k(1));
+insert into public.fixture_price_offers(id,bid_id,product_id,product_stamp,maker,model,seller,url,checked,evidence,cents,available)
+select k(70),s.bid_id,s.id,s.updated_at,s.manufacturer,s.model,'Trial store','https://example.invalid/evening/1',
+ (date_trunc('day',now() at time zone 'utc')-interval '21 hours') at time zone 'utc','Exact SKU',4200,true
+ from public.bid_specified_products s where s.id=k(50);
 set local role authenticated;
 do $$
-declare a jsonb; b jsonb; rejected int:=0; i int;
+declare a jsonb; b jsonb; rejected int:=0; i int; priced date;
 begin
  for i in 1..9 loop
  perform set_config('request.jwt.claim.sub',offer_demo.k(i)::text,true);
@@ -54,10 +62,13 @@ begin
  assert b->>'line' is not null and b->>'part'=a->>'part' and (b->>'total_cents')::numeric=57525;
  assert b=public.choose_fixture_price(k(61),k(22),null,3,false,true);
  assert (select count(*) from bids_takeoff_rough_part_lines where part_id=(a->>'part')::uuid)=1;
+ a:=public.choose_fixture_price(k(70),null,null,null,true,true);
+ select effective_date into strict priced from public.material_part_prices where id=(a->>'price')::uuid;
+ assert priced=(now() at time zone 'utc')::date-2,'an evening check is dated the Central day, not the UTC one';
  update public.bid_specified_products set model='3010001' where bid_id=k(10);
  begin perform public.choose_fixture_price(k(61),k(22),null,3,false,true); exception when others then rejected:=rejected+1;end;
  assert rejected=15;
- raise notice 'PASS application RPC, 9 identities, 7 refusal cases, Parts only, combined save, duplicate and count extension';
+ raise notice 'PASS application RPC, 9 identities, 7 refusal cases, Parts only, combined save, duplicate, count extension and the Central date';
 end $$;
 
 

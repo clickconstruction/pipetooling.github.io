@@ -7,6 +7,8 @@ where: /bids
 ---
 In the Takeoffs pilot, open **Fixture prices** on an assigned working bid. Choose **Review fixture schedule**. Check the candidate text from the plan or paste the schedule. Match the tags, verify every model and save the specified products.
 
+The **Fixture prices** button shows only while the pilot is switched on.
+
 Select a product and choose **Check 2 online stores**. Only the model goes to the stores. You can also choose **Compare another store** to record an advertised price and a public product link. Use one item in US dollars. Leave out shipping, tax, account links and bulk prices.
 
 Open the seller link. Check the finish, unit, stock, model suffix and price. Check the count row too. A faucet can belong under a lavatory. One item goes on each counted fixture. A four-fixture row gets four items.

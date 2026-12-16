@@ -5,10 +5,11 @@
 #   bash scripts/pgtest-fixture-prices.sh
 #
 # The same bed as scripts/pgtest-price-sheets.sh: every file in supabase/migrations applied in order, then this one a
-# second time, which must change nothing. The scenario rolls back: only the assigned estimator reads the offers and
-# chooses one; a wrong count, version or fixture and a stale, sold out or unchecked offer are refused; a price goes to
-# Parts alone or to Parts and the bid in one step, and a retry adds nothing; a changed model, and a locked, alternate
-# or reassigned version, are refused. It stops on its first failed assertion and ends with "fixture_prices PASSED".
+# second time, which must change nothing. The scenario rolls back: only the assigned estimator, who did not create the
+# bid, reads the offers and chooses one; a price is dated the Central day it was checked; a wrong count, version or
+# fixture and a stale, sold out or unchecked offer are refused; a price goes to Parts alone or to Parts and the bid in
+# one step, and a retry adds nothing; a changed model, and a locked, alternate or reassigned version, are refused. It
+# stops on its first failed assertion and ends with "fixture_prices PASSED".
 # PGTEST_KEEP=1 leaves the container up. Needs docker. Never touches prod.
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, afterEach, it, expect, vi } from 'vitest'
+import { FunctionsHttpError } from '@supabase/functions-js'
 import type { BidCountRow } from '../../types/bids'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { FixturePrices } from './FixturePrices'
@@ -113,4 +114,15 @@ it('keeps an estimator listing in research until chosen', async () => {
     body: { product: 'p', version: null, listing: { url: 'https://example.invalid/offer', cents: 7688 } },
   })
   expect(rpc).not.toHaveBeenCalled()
+})
+it('says why a search was refused', async () => {
+  invoke.mockResolvedValue({
+    data: null,
+    error: new FunctionsHttpError(Response.json({ error: 'Choose an editable version.' }, { status: 403 })),
+  })
+  mount()
+  fireEvent.click(screen.getByText('Fixture prices'))
+  await screen.findByText('Store 0')
+  fireEvent.click(screen.getByText('Check 2 online stores'))
+  await screen.findByText('Choose an editable version.')
 })
