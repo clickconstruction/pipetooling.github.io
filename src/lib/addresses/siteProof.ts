@@ -3,6 +3,10 @@
  * shown who signed, so the packet names each outside company that signed a paper for the site, with who signed and
  * the day, then each company that was asked and has not signed. Our own people are counted, never named.
  *
+ * A paper whose email did not go, and whose link nobody has opened, is left out of the packet (finding 645, the
+ * owner's pick of 2026-11-30): nobody was asked, and the packet is a file a client reads. The office is told on the
+ * screen alone which papers were left out, why, and where to send each again (`proofLeftOutWords`).
+ *
  * It reads the rows **Papers for this site** already reads (`sitePapers.ts`): nothing new is asked of the database
  * for the companies. The count of our own people is the site's secrecy (piece 4), read when the packet opens.
  *
@@ -15,7 +19,7 @@
  */
 import { pluralNoun } from '../batchWords'
 import { escapeHtml } from '../bidDocuments/escapeHtml'
-import { replacedPaperIds, type PartyPaperRow } from '../contracts/partyPapers'
+import { paperEmailDidNotGo, replacedPaperIds, type PartyPaperRow } from '../contracts/partyPapers'
 import { shortDay } from '../jobs/jobPapers'
 import { plainSentence, val } from '../valuesInPlace'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
@@ -34,8 +38,11 @@ export type ProofLine = {
   day: string
 }
 
-/** The packet's list: the signed, the oldest first as a client reads a record, then the asked, the longest wait first. */
-export type SiteProof = { signed: ProofLine[]; asked: ProofLine[] }
+/**
+ * The packet's list: the signed, the oldest first as a client reads a record, then the asked, the longest wait first.
+ * `leftOut` is never on the packet: the papers whose email did not go, for the office's own line on the screen.
+ */
+export type SiteProof = { signed: ProofLine[]; asked: ProofLine[]; leftOut?: ProofLine[] }
 
 const signerWords = (row: PartyPaperRow): string => {
   const name = (row.signer_printed_name ?? '').trim() || (row.signer_name ?? '').trim()
@@ -45,13 +52,15 @@ const signerWords = (row: PartyPaperRow): string => {
 
 /**
  * The packet's list for a site. A paper a newer one replaced is left out, and so is one that was made and never
- * sent: nobody was asked. A paper filed as received counts as signed.
+ * sent: nobody was asked. A paper whose email did not go is left out the same way and kept under `leftOut`, with the
+ * day it was made, until an email goes or its signer opens the link. A paper filed as received counts as signed.
  */
 export function siteProof(rows: ReadonlyArray<PartyPaperRow>, scope: SiteScope, subNames: ReadonlySet<string> = new Set()): SiteProof {
   const replaced = replacedPaperIds(rows)
   const seen = new Set<string>()
   const signed: Array<ProofLine & { at: string }> = []
   const asked: Array<ProofLine & { at: string }> = []
+  const leftOut: Array<ProofLine & { at: string }> = []
   for (const row of rows) {
     if (!row.id || seen.has(row.id) || replaced.has(row.id)) continue
     // A roster sub's own paper for the site is an outside company's (punch list #439). A teammate's never is.
@@ -68,18 +77,44 @@ export function siteProof(rows: ReadonlyArray<PartyPaperRow>, scope: SiteScope, 
       signed.push({ ...base, day: shortDay(ymd || null), at: ymd })
     } else if (row.status === 'sent') {
       const ymd = row.sent_at ? calendarYmdInAppTzFromIso(row.sent_at) : ''
-      asked.push({ ...base, day: shortDay(ymd || null), at: ymd })
+      // Its email did not go and nobody has opened its link: nobody was asked, so the client's list does not say so.
+      ;(paperEmailDidNotGo(row) ? leftOut : asked).push({ ...base, day: shortDay(ymd || null), at: ymd })
     }
   }
   const byDay = (a: { at: string; company: string; id: string }, b: { at: string; company: string; id: string }) =>
     a.at.localeCompare(b.at) || a.company.localeCompare(b.company) || a.id.localeCompare(b.id)
   const strip = ({ at: _at, ...line }: ProofLine & { at: string }): ProofLine => line
-  return { signed: signed.sort(byDay).map(strip), asked: asked.sort(byDay).map(strip) }
+  return { signed: signed.sort(byDay).map(strip), asked: asked.sort(byDay).map(strip), leftOut: leftOut.sort(byDay).map(strip) }
 }
 
-/** The block is drawn once a company has signed or been asked. A site nobody was asked for has nothing to prove yet. */
+/**
+ * The block is drawn once a company has signed or been asked, or a paper was left out, so the office reads why. A
+ * site nobody was asked for has nothing to prove yet.
+ */
 export function proofDraws(proof: SiteProof): boolean {
-  return proof.signed.length + proof.asked.length > 0
+  return proof.signed.length + proof.asked.length + (proof.leftOut?.length ?? 0) > 0
+}
+
+/** *A*, *A and B*, *A, B and C*. */
+const nameList = (names: ReadonlyArray<string>): string => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
+/**
+ * The office's own line about the papers left out of the packet, or null when none was. It names each company once,
+ * says why, and names the door. It is drawn on the screen alone: never on the page that prints, never in the PDF.
+ */
+export function proofLeftOutWords(proof: SiteProof): string | null {
+  const names: string[] = []
+  const seen = new Set<string>()
+  for (const l of proof.leftOut ?? []) {
+    const key = l.company.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    names.push(l.company)
+  }
+  if (names.length === 0) return null
+  const one = (proof.leftOut ?? []).length === 1
+  // The names are followed by a comma, so a company that ends in a full stop, *Co.*, never reads as two.
+  return `Not in the packet: ${nameList(names)}, whose ${one ? 'email' : 'emails'} did not go. Nobody was asked. Press Send again on ${one ? 'its line' : 'each line'} in Documents, Signatures, Agreements.`
 }
 
 /** The companies on a list, each once: two papers of one company are one company bound. */
