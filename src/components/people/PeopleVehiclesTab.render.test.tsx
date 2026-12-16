@@ -131,7 +131,8 @@ describe('PeopleVehiclesTab selected vehicle actions', () => {
       expect(dialog.style.maxHeight).toBeTruthy()
     }
     const first = dialog.querySelector<HTMLElement>('button, select')!
-    const last = within(dialog).getAllByRole('button').at(-1)!
+    const buttons = within(dialog).getAllByRole('button')
+    const last = buttons[buttons.length - 1]!
     fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
     expect(document.activeElement).toBe(last)
     fireEvent.keyDown(last, { key: 'Tab' })
