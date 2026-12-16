@@ -67,11 +67,15 @@ vi.mock('../../lib/supabase', async () => {
   return { supabase: stub }
 })
 
+let offPageViewer: { user: { id: string } | null; role: UserRole | null; archivedCaller: boolean } | undefined
 vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
-  return useAuthModuleMock()
+  const mock = useAuthModuleMock()
+  return { ...mock, useAuth: () => ({ ...mock.useAuth(), ...offPageViewer }) }
 })
 
+import { AppToastProvider } from '../../contexts/AppToastProvider'
+import { useToastContext } from '../../contexts/ToastContext'
 import { DashboardRecentReportsSection } from './DashboardRecentReportsSection'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { UserRole } from '../../hooks/useAuth'
@@ -469,14 +473,20 @@ describe('Recent Reports only counts a confirmed list and opened marks (#426)', 
       }
       return { data: null, error: null }
     }
-    const counts = mount()
-    const count = () => counts[counts.length - 1]?.fresh
+    const counts: Array<number | undefined> = []
+    const card = (role: UserRole = 'assistant', viewer = 'me') => (
+      <DashboardRecentReportsSection authUserId={viewer} role={role} onCounts={(c) => counts.push(c?.fresh)} />
+    )
+    const { rerender } = renderWithProviders(card())
+    const count = () => counts[counts.length - 1]
     const refresh = async () => {
       await act(async () => { reads.refresh!() })
       expect(screen.queryByText('Loading recent reports…')).toBeNull()
     }
     return {
       calls, saved, count, refresh, readCount: () => readCount,
+      leave: () => rerender(<div>Another page</div>),
+      show: (role?: UserRole, viewer?: string) => rerender(card(role, viewer)),
       finish: async () => { await act(async () => { release() }) },
       restore: () => {
         release()
@@ -525,6 +535,90 @@ describe('Recent Reports only counts a confirmed list and opened marks (#426)', 
       })
     }
   }
+
+  for (const transition of ['role', 'route'] as const) {
+    for (const opened of [false, true]) {
+      it(`applies Undo to the current count after a ${transition} change from ${opened ? 'opened' : 'new'}`, async () => {
+        const state = delayedMarks(opened ? [report.id] : [])
+        try {
+          if (opened) {
+            fireEvent.click(screen.getByText('Recent Reports'))
+            await press('Opened, 1 report')
+          }
+          await press(`Mark ${opened ? 'unread' : 'opened'}, ${report.job_display_name}`)
+          await state.finish()
+          if (transition === 'route') state.leave()
+          state.show(transition === 'route' ? 'assistant' : 'controller')
+          await waitFor(() => expect(state.count()).toBe(opened ? 1 : 0))
+          await press('Undo')
+          expect(state.count()).toBe(opened ? 0 : 1)
+          expect(!!screen.queryByLabelText('1 new report')).toBe(!opened)
+          expect(state.saved.has(report.id)).toBe(opened)
+          await state.refresh()
+          expect(state.count()).toBe(opened ? 0 : 1)
+        } finally {
+          state.restore()
+        }
+      })
+    }
+  }
+
+  for (const failure of [undefined, 'undo'] as const) {
+    it(`returns during an off-page Undo and reconciles its ${failure ? 'failure' : 'success'}`, async () => {
+      const state = delayedMarks([], failure)
+      try {
+        await press(`Mark opened, ${report.job_display_name}`)
+        state.leave()
+        await press('Undo')
+        state.show()
+        await screen.findByLabelText('1 new report')
+        expect(state.calls).toEqual(['+r1'])
+        await state.finish()
+        expect(state.calls).toEqual(['+r1', '-r1'])
+        expect(state.count()).toBe(failure ? 0 : 1)
+        expect(state.saved.has(report.id)).toBe(!!failure)
+        expect(state.readCount()).toBe(failure ? 3 : 2)
+      } finally {
+        state.restore()
+      }
+    })
+  }
+
+  it('queues a returning card’s Undo behind an open save from the previous role', async () => {
+    const state = delayedMarks([])
+    try {
+      await press(`Mark opened, ${report.job_display_name}`)
+      state.show('controller')
+      await waitFor(() => expect(state.count()).toBe(0))
+      await press('Undo')
+      expect(state.count()).toBe(1)
+      expect(state.calls).toEqual(['+r1'])
+      await state.finish()
+      expect(state.calls).toEqual(['+r1', '-r1'])
+      await state.refresh()
+      expect(state.count()).toBe(1)
+    } finally {
+      state.restore()
+    }
+  })
+
+  it.each(['different viewer', 'hidden role'])('ignores a stale Undo after a %s', async (transition) => {
+    const state = delayedMarks([])
+    try {
+      await press(`Mark opened, ${report.job_display_name}`)
+      await state.finish()
+      if (transition === 'hidden role') {
+        state.show('helpers')
+        expect(screen.queryByText('Recent Reports')).toBeNull()
+      } else state.show('assistant', 'someone-else')
+      await press('Undo')
+      expect(state.calls).toEqual(['+r1'])
+      state.show()
+      await waitFor(() => expect(state.count()).toBe(0))
+    } finally {
+      state.restore()
+    }
+  })
 
   const other = { ...report, id: 'r2', job_display_name: 'Second report' }
   it('saves the independent part of an overlapping batch without waiting for the earlier deletion', async () => {
@@ -611,4 +705,74 @@ describe('Recent Reports only counts a confirmed list and opened marks (#426)', 
       }
     })
   }
+})
+
+describe('Recent Reports notices persist only for their viewer while away from the Dashboard', () => {
+  function AnotherPage() {
+    const { showActionToast } = useToastContext()
+    return <button onClick={() => showActionToast('Other notice', { label: 'Other action', onClick: () => {} })}>Other page</button>
+  }
+
+  const here = { user: { id: 'me' }, role: 'assistant' as const, archivedCaller: false }
+  const host = (dashboard: boolean) => (
+    <AppToastProvider>
+      {dashboard ? <DashboardRecentReportsSection authUserId="me" role="assistant" /> : <AnotherPage />}
+    </AppToastProvider>
+  )
+
+  it.each([
+    ['changed account', { ...here, user: { id: 'other' } }],
+    ['signed out', { ...here, user: null, role: null }],
+    ['hidden role', { ...here, role: 'helpers' as const }],
+    ['Away page', { ...here, archivedCaller: true }],
+  ] as const)('dismisses Undo after %s and ignores a failure even after returning', async (_, next) => {
+    let finish!: (reply: unknown) => void
+    const pending = new Promise((resolve) => { finish = resolve })
+    reads.write = () => pending
+    offPageViewer = here
+    try {
+      const { rerender } = renderWithProviders(host(true))
+      fireEvent.click(await screen.findByRole('button', { name: 'Mark opened, Mike Holmby' }))
+      rerender(host(false))
+      fireEvent.click(screen.getByText('Other page'))
+      expect(screen.getByText('Marked opened: Mike Holmby.')).toBeTruthy()
+      offPageViewer = next
+      rerender(host(false))
+      expect(screen.queryByText(/Mike Holmby/)).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+      offPageViewer = here
+      rerender(host(false))
+      await act(async () => { finish({ data: null, error: { code: '23505', message: 'Rejected fixture' } }) })
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Other action' })).toBeTruthy()
+    } finally {
+      offPageViewer = undefined
+      reads.write = undefined
+    }
+  })
+
+  it('keeps an eligible role change actionable, then hides its save error on sign-out', async () => {
+    offPageViewer = here
+    const calls: boolean[] = []
+    reads.write = async (opened) => {
+      calls.push(opened)
+      return { data: null, error: opened ? null : { code: '23505', message: 'Rejected fixture' } }
+    }
+    try {
+      const { rerender } = renderWithProviders(host(true))
+      fireEvent.click(await screen.findByRole('button', { name: 'Mark opened, Mike Holmby' }))
+      offPageViewer = { ...here, role: 'controller' }
+      rerender(host(false))
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      await screen.findByRole('alert')
+      expect(calls).toEqual([true, false])
+      offPageViewer = { ...here, user: null, role: null }
+      rerender(host(false))
+      expect(screen.queryByRole('alert')).toBeNull()
+    } finally {
+      offPageViewer = undefined
+      reads.write = undefined
+    }
+  })
 })

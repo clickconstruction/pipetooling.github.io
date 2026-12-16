@@ -121,6 +121,27 @@ type ReportsProps = {
   }) => Promise<void>
 }
 
+// The toast outlives a route change. Its provider keeps showActionToast stable, so
+// a returning card can rejoin this viewer's saves without sharing any report list.
+type ReportMarkSession = {
+  viewer: string
+  marks: Map<string, { opened: boolean; pending: boolean }>
+  card?: {
+    undo: (ids: string[], opened: boolean, inPlace: string[]) => void
+    reload: () => void
+  }
+}
+const reportMarks = new WeakMap<ReturnType<typeof useToastContext>['showActionToast'], ReportMarkSession>()
+
+const withIds = (prev: Set<string>, ids: string[], on: boolean) => {
+  const next = new Set(prev)
+  for (const id of ids) {
+    if (on) next.add(id)
+    else next.delete(id)
+  }
+  return next
+}
+
 export function DashboardRecentReportsSection(props: ReportsProps) {
   // A different viewer must never inherit the previous viewer's reports, marks or counts.
   return <RecentReportsForViewer key={`${props.authUserId}:${props.role}`} {...props} />
@@ -128,7 +149,7 @@ export function DashboardRecentReportsSection(props: ReportsProps) {
 
 function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatchRequest, onCounts }: ReportsProps) {
   const jobDetailModal = useJobDetailModal()
-  const { showToast, showActionToast } = useToastContext()
+  const { showReportError, showReportActionToast, showActionToast } = useToastContext()
   /** On a device held in the hand a report is marked opened with a swipe; at a desk, with a word press (punch list #426). */
   const swipes = useMemo(() => handHeld(), [])
   /** The sign that a row swipes (v2.8604): the list's first report shows its strip by itself, and Opened's first report the way back. */
@@ -178,19 +199,26 @@ function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatc
   const loadRecentReportsRef = useRef<() => void>(() => {})
   // A mark may be in flight when a refresh starts, or Undo may arrive while
   // the list is pending. Keep the last local choice per report for that read.
-  const localMarks = useRef(new Map<string, { opened: boolean; pending: boolean }>())
+  const sessionRef = useRef<ReportMarkSession | null>(null)
 
   useEffect(() => {
-    if (!authUserId) return
-    const showRecent = isDashboardRecentReportsRole(role)
-    if (!showRecent) return
+    if (!authUserId || !isDashboardRecentReportsRole(role)) {
+      reportMarks.delete(showActionToast)
+      return
+    }
+    const previous = reportMarks.get(showActionToast)
+    const session: ReportMarkSession = previous?.viewer === authUserId
+      ? previous
+      : { viewer: authUserId, marks: new Map() }
+    reportMarks.set(showActionToast, session)
+    sessionRef.current = session
     // Retry, realtime and a failed mark may overlap. Only the newest read can publish.
     let generation = 0
     const load = async () => {
       const request = ++generation
       // A new read supersedes completed writes. Pending writes still overlap it.
-      for (const [id, mark] of localMarks.current) {
-        if (!mark.pending) localMarks.current.delete(id)
+      for (const [id, mark] of session.marks) {
+        if (!mark.pending) session.marks.delete(id)
       }
       setLoadState('loading')
       try {
@@ -251,7 +279,7 @@ function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatc
           /* ignore legacy migration failures */
         }
         if (request !== generation) return
-        for (const [id, mark] of localMarks.current) {
+        for (const [id, mark] of session.marks) {
           if (mark.opened) readIds.add(id)
           else readIds.delete(id)
         }
@@ -268,13 +296,22 @@ function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatc
         if (request === generation) setLoadState('reportsFailed')
       }
     }
+    const mountedCard = {
+      reload: load,
+      undo: (ids: string[], opened: boolean, inPlace: string[]) => {
+        setReadReportIds((prev) => withIds(prev, ids, opened))
+        setSessionOpenedIds((prev) => withIds(prev, inPlace, true))
+      },
+    }
+    session.card = mountedCard
     loadRecentReportsRef.current = load
     void load()
     return () => {
       generation++
+      if (session.card === mountedCard) delete session.card
       loadRecentReportsRef.current = () => {}
     }
-  }, [authUserId, role])
+  }, [authUserId, role, showActionToast])
 
   const dashboardReportsEnabled = isDashboardRecentReportsRole(role)
   const dashboardReportsFilters = useMemo(
@@ -291,21 +328,17 @@ function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatc
     { debounceMs: 500 },
   )
 
-  /** A mark that did not save: say why, and read the marks again so the card shows what the database holds. */
-  const markFailed = (e: unknown) => {
-    showToast(formatErrorMessage(e, 'Could not save the mark'), 'error')
-    loadRecentReportsRef.current?.()
-  }
   // Queue only the IDs already being saved. The in-flight request owns them
   // through its retries. Other reports can still be saved as one batch now.
   const writeMarks = (ids: string[], opened: boolean) => {
-    if (!authUserId) return
+    const session = sessionRef.current
+    if (!authUserId || !session || reportMarks.get(showActionToast) !== session) return
     const batch: string[] = []
     for (const id of ids) {
-      const mark = localMarks.current.get(id)
+      const mark = session.marks.get(id)
       if (mark?.pending) mark.opened = opened
       else {
-        localMarks.current.set(id, { opened, pending: true })
+        session.marks.set(id, { opened, pending: true })
         batch.push(id)
       }
     }
@@ -314,7 +347,7 @@ function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatc
     const finish = () => {
       const changed: string[] = []
       for (const id of batch) {
-        const mark = localMarks.current.get(id)
+        const mark = session.marks.get(id)
         if (!mark) continue
         mark.pending = false
         // Multiple reversals may already agree with the completed request.
@@ -330,18 +363,21 @@ function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatc
     ).then(finish, (error) => {
       // Preserve any queued Undo while the failure refresh checks saved marks.
       finish()
-      markFailed(error)
+      if (reportMarks.get(showActionToast) !== session) return
+      showReportError(formatErrorMessage(error, 'Could not save the mark'))
+      session.card?.reload()
     })
   }
   const saveMarks = (ids: string[]) => writeMarks(ids, true)
   const dropMarks = (ids: string[]) => writeMarks(ids, false)
-  const withIds = (prev: Set<string>, ids: string[], on: boolean) => {
-    const next = new Set(prev)
-    for (const id of ids) {
-      if (on) next.add(id)
-      else next.delete(id)
-    }
-    return next
+
+  // The original component may be gone. Keep saving while away, but never
+  // replay a stale toast after another viewer or an ineligible role took over.
+  const undoMarks = (ids: string[], opened: boolean, inPlace: string[] = []) => {
+    const session = sessionRef.current
+    if (!session || reportMarks.get(showActionToast) !== session) return
+    session.card?.undo(ids, opened, inPlace)
+    writeMarks(ids, opened)
   }
 
   /** A press on a report opens it in place. That marks it opened, and it stays in the list, dimmed, for this session. */
@@ -368,15 +404,11 @@ function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatc
     setSessionOpenedIds((prev) => withIds(prev, ids, false))
     setExpandedReportId((prev) => (prev && ids.includes(prev) ? null : prev))
     saveMarks(wereNew)
-    showActionToast(
+    showReportActionToast(
       markedOpenedWords(reports.map((r) => r.job_display_name)),
       {
         label: 'Undo',
-        onClick: () => {
-          setReadReportIds((prev) => withIds(prev, wereNew, false))
-          setSessionOpenedIds((prev) => withIds(prev, wereInPlace, true))
-          dropMarks(wereNew)
-        },
+        onClick: () => undoMarks(wereNew, false, wereInPlace),
       },
       // One toast a report: one marked opened and then unread inside the ten seconds keeps the newer line and its Undo.
       { durationMs: 10000, key: reports.length === 1 ? `report:${ids[0]}` : undefined },
@@ -397,14 +429,11 @@ function RecentReportsForViewer({ authUserId, role, submitLinkJobPicturesDispatc
    */
   const bringBack = (r: RecentReportRow) => {
     markUnread(r.id)
-    showActionToast(
+    showReportActionToast(
       markedUnreadWords(r.job_display_name),
       {
         label: 'Undo',
-        onClick: () => {
-          setReadReportIds((prev) => withIds(prev, [r.id], true))
-          saveMarks([r.id])
-        },
+        onClick: () => undoMarks([r.id], true),
       },
       { durationMs: 10000, key: `report:${r.id}` },
     )
