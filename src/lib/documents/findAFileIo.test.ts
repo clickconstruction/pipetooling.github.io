@@ -53,6 +53,35 @@ describe('searchJobFiles', () => {
     expect(read.hits.map((h) => h.id)).toEqual(['in-drive'])
   })
 
+  it('distinguishes a failed Drive search after zero index hits from a completed empty search', async () => {
+    calls.index.mockResolvedValue(indexAnswer([]))
+    calls.drive.mockResolvedValueOnce({ data: null, error: { message: 'Drive timed out.' } })
+      .mockResolvedValueOnce({ data: { hits: [], more: false, noRoot: false }, error: null })
+    await expect(searchJobFiles('scan')).resolves.toMatchObject({ hits: [], driveIncomplete: true })
+    expect(await searchJobFiles('scan')).toEqual({ hits: [], source: 'drive', more: false, noRoot: false })
+  })
+
+  it('does not mistake a missing Drive payload for an empty list', async () => {
+    calls.index.mockResolvedValue(indexAnswer([]))
+    calls.drive.mockResolvedValue({ data: null, error: null })
+    await expect(searchJobFiles('scan')).resolves.toMatchObject({ driveIncomplete: true })
+  })
+
+  it('keeps early hits through a rejected Drive request and flags only the final result', async () => {
+    calls.index.mockResolvedValue(indexAnswer([indexRow('local')]))
+    calls.drive.mockRejectedValue(new Error('Drive offline'))
+    const first = vi.fn()
+    const result = await searchJobFiles('scan', first)
+    expect(first.mock.calls[0]![0]).not.toHaveProperty('driveIncomplete')
+    expect(result).toMatchObject({ hits: [{ id: 'local' }], driveIncomplete: true })
+  })
+
+  it('falls back to Drive when the index request rejects', async () => {
+    calls.index.mockRejectedValue(new Error('Index offline'))
+    calls.drive.mockResolvedValue({ data: { hits: [driveHit('scan')] }, error: null })
+    await expect(searchJobFiles('scan')).resolves.toMatchObject({ hits: [{ id: 'scan' }], source: 'drive' })
+  })
+
   it('Drive refusing costs the floor alone while the index answered; with nothing from either, the refusal is the answer', async () => {
     calls.index.mockResolvedValue(indexAnswer([indexRow('in-index')]))
     calls.drive.mockResolvedValue({ data: { error: 'Office only.' }, error: null })

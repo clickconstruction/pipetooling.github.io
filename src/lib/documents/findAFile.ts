@@ -47,7 +47,16 @@ export type FoundFile = {
 /** Who answered (punch list #240, PR 1): our own index first, Drive's own search as the floor when the index has nothing. */
 export type FindSource = 'index' | 'drive'
 
-export type FindAFileRead = { hits: FoundFile[]; more: boolean; noRoot: boolean; source: FindSource; /** The index answered by meaning as well as by the words (PR 4). */ meaning?: boolean }
+export type FindAFileRead = {
+  hits: FoundFile[]
+  more: boolean
+  noRoot: boolean
+  source: FindSource
+  /** The index answered by meaning as well as by the words (PR 4). */
+  meaning?: boolean
+  /** Drive failed after the index answered. Even an empty index is only a partial result. */
+  driveIncomplete?: boolean
+}
 
 /**
  * Drive's search fills in behind the index, as the hint promises: the index's hits first, then Drive's hits the index
@@ -280,6 +289,8 @@ export const FIND_WORDS = {
   openInDrive: 'Open in Drive',
   openJob: 'Open the job',
   openContract: 'Open the contract',
+  incomplete: 'Search incomplete. Drive could not finish searching the job folders.',
+  retry: 'Retry',
   tryAgain: 'Try again',
   failed: 'The search did not run.',
   noRoot: 'The jobs root is not set yet. Set it on Where files go and the search has a place to look.',

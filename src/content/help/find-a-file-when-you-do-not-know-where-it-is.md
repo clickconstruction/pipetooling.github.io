@@ -44,6 +44,10 @@ Drive's own search runs behind our index every time. The index's hits show first
 
 To put a job's files in the index, open the job window and press **Documents**. Under **In the folders**, press **Index this job's files**. The press reads the files in rounds and says how many are left. A file it could not read is listed with the reason. New files are read on their own every ten minutes after that. A file moved in from another folder is read too, whatever date it carries.
 
+## When Drive cannot finish
+
+**Search incomplete** means Drive could not finish the search. You can still open files from our index. Press **Retry** to search again with the same words.
+
 ## When nothing comes back
 
 The list says *Nothing in the job folders says* your words. Try fewer words, or a different one. A photo straight from a phone has no words for Drive to read. A file put in a folder a moment ago may take Drive a minute to read.

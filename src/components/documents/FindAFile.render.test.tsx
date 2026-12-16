@@ -4,16 +4,18 @@
  * under their job with Open in Drive and Open the job, nothing found says so, a refusal shows its reason with Try again,
  * one letter searches nothing, and no jobs root says where to set it. Made-up names only.
  */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FindAFileRead, FoundFile } from '../../lib/documents/findAFile'
 import type { FindAFileIo } from '../../lib/documents/findAFileIo'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { FindAFile } from './FindAFile'
 
+const invoke = vi.hoisted(() => vi.fn())
+
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
-  return { supabase: makeSupabaseStub() }
+  return { supabase: { ...makeSupabaseStub(), functions: { invoke } } }
 })
 
 const hit = (over: Partial<FoundFile>): FoundFile => ({
@@ -48,6 +50,26 @@ function type(words: string) {
 afterEach(() => cleanup())
 
 describe('FindAFile', () => {
+  it('returns keyboard focus to the query when Retry disappears and leaves the next focus choice alone', async () => {
+    let finish!: (read: FindAFileRead) => void
+    const search = vi.fn<FindAFileIo['search']>()
+      .mockResolvedValueOnce({ source: 'index', hits: [], driveIncomplete: true, more: false, noRoot: false })
+      .mockImplementationOnce(() => new Promise<FindAFileRead>((resolve) => { finish = resolve }))
+    renderWithProviders(<><FindAFile io={{ search }} debounceMs={0} /><button type="button">Next action</button></>)
+    const input = screen.getByRole('searchbox', { name: 'Find a file by its words' })
+    type('  permit  ')
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    retry.focus()
+    expect(document.activeElement).toBe(retry)
+    fireEvent.click(retry, { detail: 0 })
+    expect(document.activeElement, document.activeElement?.tagName).toBe(input)
+    expect(search.mock.calls.map(([query]) => query)).toEqual(['permit', 'permit'])
+    const next = screen.getByRole('button', { name: 'Next action' })
+    next.focus()
+    await act(async () => finish({ source: 'drive', hits: [hit({})], more: false, noRoot: false }))
+    expect(document.activeElement).toBe(next)
+  })
+
   it('searches once the typing pauses and lists the hits under their job with Open in Drive and Open the job', async () => {
     const io = fakeIo()
     renderWithProviders(<FindAFile io={io} debounceMs={0} />)
@@ -131,6 +153,60 @@ describe('FindAFile', () => {
     expect(screen.getByText('Searching…')).toBeTruthy()
     answers['rock clause']!.finish({ hits: [hit({ id: 'new', name: 'New answer.pdf' })], more: false, noRoot: false, source: 'drive' })
     await screen.findByRole('link', { name: 'New answer.pdf' })
+  })
+
+  it('shows an incomplete search instead of an empty result and retries the same words to find a scan', async () => {
+    const drive = vi.fn()
+      .mockResolvedValueOnce({ data: { error: 'Drive timed out.' }, error: null })
+      .mockResolvedValueOnce({ data: { hits: [{ id: 'seeded', name: 'Seeded scan.pdf' }], more: false, noRoot: false }, error: null })
+    invoke.mockImplementation((_name: string, { body }: { body: { action: string; words: string } }) =>
+      body.action === 'search_index' ? Promise.resolve({ data: { rows: [] }, error: null }) : drive(body.words))
+    renderWithProviders(<FindAFile debounceMs={0} />)
+    type('  permit scan  ')
+    await screen.findByText(/Search incomplete/)
+    expect(screen.queryByText(/Nothing in the job folders/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await screen.findByRole('link', { name: 'Seeded scan.pdf' })
+    expect(drive.mock.calls).toEqual([['permit scan'], ['permit scan']])
+    expect(screen.queryByText(/Search incomplete/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
+  it('leaves local hits usable when Drive fails and removes Retry as soon as the query changes', async () => {
+    renderWithProviders(<FindAFile io={fakeIo({ source: 'index', driveIncomplete: true })} debounceMs={0} />)
+    type('permit')
+    await screen.findByRole('button', { name: 'Retry' })
+    expect(screen.getByRole('link', { name: 'Loose scan.pdf' })).toBeTruthy()
+    type('different')
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(screen.queryByText('Loose scan.pdf')).toBeNull()
+  })
+
+  it('ignores both old callbacks even before the new debounce fires', async () => {
+    vi.useFakeTimers()
+    try {
+      let first!: (read: FindAFileRead) => void
+      let finish!: (read: FindAFileRead) => void
+      const search = vi.fn((_words: string, onFirst?: (read: FindAFileRead) => void) => new Promise<FindAFileRead>(resolve => {
+        first = onFirst!
+        finish = resolve
+      }))
+      renderWithProviders(<FindAFile io={{ search }} debounceMs={300} />)
+      type('permit')
+      act(() => { vi.advanceTimersByTime(300) })
+      type('permit scan')
+      const old = { hits: [hit({ name: 'Old scan.pdf' })], source: 'index' as const, more: false, noRoot: false }
+      act(() => first(old))
+      expect(screen.queryByText('Old scan.pdf')).toBeNull()
+      await act(async () => finish({ ...old, driveIncomplete: true }))
+      expect(screen.queryByText('Old scan.pdf')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+      expect(search).toHaveBeenCalledTimes(1)
+      act(() => { vi.advanceTimersByTime(300) })
+      expect(search).toHaveBeenLastCalledWith('permit scan', expect.any(Function))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('tags a hit the index found by meaning and draws the chunk’s opening as its line (PR 4)', async () => {
