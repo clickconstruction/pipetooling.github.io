@@ -2777,6 +2777,12 @@ The audit behind it, with a gate / role / confirm recommendation per door for th
 
 ## Workflow Concepts
 
+### Bid alongside Astra
+
+The per-bid choice that opens the assigned estimator’s existing Astra review in Counts.
+A five second peek shows only the unverified robot estimate and keeps the rest of a hidden bid private.
+Either use counts as help on that bid.
+
 ### Automatic Astra pickup
 
 A dev switch on the Bid Board.

@@ -29,7 +29,9 @@ export function BidsRobotOverlays({
   openEditBid,
   serviceTypes,
   openRobotFixtures,
+  onReloadBids,
 }: {
+  onReloadBids?: () => void
   robot: BidRobotLayer
   authUser: User | null
   selectBidsTab: (tab: BidsTabKey) => void
@@ -104,6 +106,7 @@ export function BidsRobotOverlays({
         stage={robotStatusBid ? (() => { const row = robotProgressRowFor(robotStatusBid.id); return row ? buildRobotStage(row, robotStatusBid, Date.now()) : null })() : null}
         onOpenFixtures={openRobotFixtures ? (bid) => { setRobotStatusBid(null); openRobotFixtures(bid as BidWithBuilder) } : undefined}
         robotSteps={robotStatusBid ? robotStepsFor(robotStatusBid, statusFacts[robotStatusBid.id]) : null}
+        onReloadBids={onReloadBids}
         onOpenCheck={(bid) => { setRobotStatusBid(null); selectBidAndSyncUrl(bid as BidWithBuilder, 'counts') }}
       />
 

@@ -2183,7 +2183,7 @@ export default function Bids() {
         />
       )}
 
-      <BidsRobotOverlays serviceTypes={serviceTypes} robot={robot} authUser={authUser} selectBidsTab={selectBidsTab} selectBidAndSyncUrl={selectBidAndSyncUrl} openEditBid={openEditBid} openRobotFixtures={(bid) => { selectBidAndSyncUrl(bid, 'counts'); setRobotFixturesRequest((n) => n + 1) }} />
+      <BidsRobotOverlays onReloadBids={() => { void loadBids() }} serviceTypes={serviceTypes} robot={robot} authUser={authUser} selectBidsTab={selectBidsTab} selectBidAndSyncUrl={selectBidAndSyncUrl} openEditBid={openEditBid} openRobotFixtures={(bid) => { selectBidAndSyncUrl(bid, 'counts'); setRobotFixturesRequest((n) => n + 1) }} />
 
       {/* Builder Review Tab */}
       {isFollowupLens(activeTab) && (

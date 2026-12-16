@@ -23,6 +23,112 @@ SELECT set_config('request.jwt.claim.sub',k(4)::text,true);
 SET LOCAL ROLE authenticated;
 INSERT INTO public.twin_credentials(id,twin_user_id,astra_only,token_hash,created_by)
  VALUES(k(5),k(3),true,'astra:'||repeat('a',64),k(4));
+-- Simulate a completed hidden automatic pickup without invoking a worker.
+SAVEPOINT alongside;
+RESET ROLE;
+UPDATE bids SET estimator_id=NULL,robot_way='blind',astra_end_only=true,
+  distance_from_office=12,bid_value=10101 WHERE id=k(10);
+INSERT INTO bids(id,created_by,estimator_id,service_type_id,project_name,materials_model,plans_link,twin_source_bid_id)
+ SELECT k(70),k(3),k(3),service_type_id,'ZZ Shadow Synthetic','rough',plans_link,id FROM bids WHERE id=k(10);
+INSERT INTO twin_shadow_runs(shadow_bid_id,reference_bid_id,twin_user_id,assisted_at,status,locked_total,locked_at)
+ VALUES(k(70),k(10),k(3),now(),'locked',23456.78,now());
+INSERT INTO astra_runs(bid_id,shadow_id,credential_id,revision,automatic,event_id,state,updated_at,result,count_log)
+ VALUES(k(10),k(70),k(5),astra_pickup_revision(k(10)),true,k(71),'review',now(),
+ '{"kind":"draft","lines":[],"estimate":{"miles":12,"total":23456.78,"basis":"Private"}}','[{"choice":"keep"}]');
+CREATE FUNCTION astra_test.try_action(a text, e uuid DEFAULT NULL) RETURNS jsonb
+ LANGUAGE sql SECURITY INVOKER SET search_path = '' AS $$
+ SELECT public.astra_alongside(astra_test.k(10),auth.uid(),now(),e,a)
+$$;
+GRANT EXECUTE ON FUNCTION astra_test.try_action(text,uuid) TO authenticated;
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+ ASSERT NOT has_function_privilege('anon','public.astra_alongside(uuid,uuid,timestamptz,uuid,text)','EXECUTE');
+ ASSERT astra_fleet()::text !~ '(23456|Private)';
+ ASSERT astra_bid(k(10)) IS NULL;
+ ASSERT try_action('options')='{"state":"available","claim":true,"flash":true,"beside":false}'::jsonb;
+ ASSERT try_action('flash')='{"state":"changed"}'::jsonb;
+ ASSERT astra_alongside(k(10),k(4),now()-interval '1 second',NULL,'claim_join')->>'state'='changed';
+ ASSERT astra_alongside(k(10),k(1),now(),NULL,'claim_join') IS NULL;
+ PERFORM set_config('request.jwt.claim.sub',k(2)::text,true);
+ ASSERT try_action('claim_join') IS NULL;
+ ASSERT try_action('claim_flash') IS NULL;
+ PERFORM set_config('request.jwt.claim.sub',k(4)::text,true);
+END $$;
+SAVEPOINT unassigned;
+DO $$
+BEGIN
+ ASSERT try_action('claim_join')->>'state'='joined';
+ ASSERT astra_bid(k(10))#>>'{result,estimate,basis}'='Private';
+ ASSERT try_action('claim_join')='{"state":"changed"}'::jsonb;
+END $$;
+ROLLBACK TO unassigned;
+DO $$
+BEGIN
+ ASSERT try_action('claim_flash')='{"state":"shown","total":23456.78}'::jsonb;
+ ASSERT astra_bid(k(10))->'result' IS NULL AND astra_bid(k(10))->>'visibility'='end';
+ ASSERT try_action('resume',k(71))->>'state'='changed';
+ ASSERT try_action('flash',k(72))->>'state'='changed';
+ ASSERT try_action('flash',k(71))='{"state":"shown","total":23456.78}'::jsonb;
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+ ASSERT EXISTS (SELECT FROM bids WHERE id=k(10) AND estimator_id=k(4) AND astra_end_only AND robot_way='blind');
+ ASSERT EXISTS (SELECT FROM astra_runs WHERE bid_id=k(10) AND owner_id=k(4));
+END $$;
+UPDATE bids SET estimator_id=k(1) WHERE id=k(10);
+UPDATE astra_runs SET owner_id=k(1) WHERE bid_id=k(10);
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+ ASSERT try_action('claim_join') IS NULL AND try_action('claim_flash') IS NULL;
+ ASSERT try_action('flash',k(71)) IS NULL AND try_action('join',k(71)) IS NULL;
+ PERFORM set_config('request.jwt.claim.sub',k(1)::text,true);
+ ASSERT try_action('flash',k(71))->>'total'='23456.78';
+END $$;
+RESET ROLE;
+SAVEPOINT access;
+INSERT INTO app_settings(key,value_text) VALUES('robots_beside_v1',jsonb_build_object('off',jsonb_build_array(k(1)))::text)
+ ON CONFLICT(key) DO UPDATE SET value_text=excluded.value_text;
+DO $$ BEGIN
+ ASSERT try_action('flash',k(71))->>'state'='training' AND try_action('join',k(71))->>'state'='training';
+END $$;
+ROLLBACK TO access;
+SELECT set_config('request.jwt.claim.sub',k(4)::text,true);
+UPDATE users SET read_only=true WHERE id=k(1);
+SELECT set_config('request.jwt.claim.sub',k(1)::text,true);
+DO $$ BEGIN ASSERT try_action('flash',k(71)) IS NULL; END $$;
+ROLLBACK TO access;
+UPDATE bids SET distance_from_office=99 WHERE id=k(10);
+DO $$ BEGIN ASSERT try_action('flash',k(71))->>'state'='changed'; END $$;
+ROLLBACK TO access;
+UPDATE twin_shadow_runs SET assisted_at=NULL WHERE shadow_bid_id=k(70);
+DO $$ BEGIN ASSERT try_action('flash',k(71))->>'state'='changed'; END $$;
+ROLLBACK TO access;
+UPDATE twin_shadow_runs SET status='open',locked_total=NULL,locked_at=NULL WHERE shadow_bid_id=k(70);
+UPDATE astra_runs SET result=result-'estimate' WHERE bid_id=k(10);
+DO $$ BEGIN
+ ASSERT try_action('options',k(71))->>'flash'='false' AND try_action('flash',k(71))->>'state'='changed';
+END $$;
+ROLLBACK TO access;
+SET LOCAL ROLE authenticated;
+DO $$ BEGIN
+ ASSERT try_action('join',k(71))->>'state'='joined';
+ ASSERT try_action('resume',k(71))->>'state'='joined';
+ ASSERT try_action('options',k(71))->>'flash'='true';
+ ASSERT try_action('flash',k(71))='{"state":"shown","total":23456.78}'::jsonb;
+ ASSERT astra_bid(k(10))#>>'{result,estimate,basis}'='Private';
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+ ASSERT (SELECT count(*)=1 AND bool_and(state='review' AND event_id=k(71) AND count_log='[{"choice":"keep"}]'::jsonb)
+   FROM astra_runs WHERE bid_id=k(10));
+ ASSERT EXISTS(SELECT FROM bids WHERE id=k(10) AND robot_way='beside' AND bid_value=10101 AND bid_date_sent IS NULL);
+ ASSERT EXISTS(SELECT FROM twin_shadow_runs WHERE shadow_bid_id=k(70) AND assisted_at IS NOT NULL AND status='locked');
+END $$;
+ROLLBACK TO alongside;
+
 SAVEPOINT automatic;
 DO $$
 DECLARE v uuid:=(astra_fleet()#>>'{pickup,version}')::uuid;

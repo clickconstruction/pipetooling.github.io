@@ -438,6 +438,19 @@ The Astra window labels the five steps and highlights the current one.
 A live Astra run takes the place of its generic shadow pill unless a separate fixture pull needs attention.
 The ten workflow steps still expand in place.
 
+### Bid alongside Astra (v2.9775)
+
+Open the five bars on an active bid.
+The status sheet checks access before offering to join.
+The primary action saves Beside me on that bid and opens its human Counts review.
+Resume keeps the same event.
+An open question keeps the unsent reply.
+A timed look shows only the unverified locked total and leaves the visibility choice intact.
+It clears on hide, close, blur, navigation, a new bid or robot, and after five seconds.
+An assigned reviewer can separately open the full comparison.
+The sheet retains a typed comparison while folded.
+See the [permission checks](migrations/20261215065044_astra_alongside.md).
+
 ### Astra status and timing (v2.9754)
 
 The five bars track plans, counts, takeoff, pricing and the final number.

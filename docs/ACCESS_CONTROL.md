@@ -2005,6 +2005,16 @@ A tech reads only their own row;
   The mirror `plan_part_mirror_job_links(part)` and its three triggers are `SECURITY DEFINER`, since an estimator may switch a part's set without the right to update job rows;
   they write only the current set's link onto `jobs_ledger.job_plans_link` of the jobs naming the part.
 
+### Astra alongside review (v2.9775)
+
+Only the assigned, active human writer on an open assisted Astra run can join or preview its locked total.
+The sole self-assignment exception is a dev confirming an unassigned automatic pickup from the existing fleet.
+Both the bid and run must still be unassigned.
+A status viewer cannot claim someone else’s bid.
+Independent practice cannot use either action.
+The preview preserves visibility and requires an existing assisted score marker.
+The [RPC checks](migrations/20261215065044_astra_alongside.md) apply to direct calls too.
+
 ### Astra review in Counts (v2.9746)
 
 Only the assigned active human with write access and an eligible open Astra draft can compare or choose a quantity.

@@ -7,6 +7,7 @@ import type { RobotLine } from '../../lib/bids/robotLine'
 export interface AstraSurface {
   fleet?: import('../../lib/bids/astraFleet').AstraFleet
   identity?: string
+  viewer?: { id: string; ops: boolean }
   refresh?: () => void
   row?: (id: string) => import('../../lib/bids/astraFleet').AstraRow | undefined
   line: (id: string) => RobotLine | null
