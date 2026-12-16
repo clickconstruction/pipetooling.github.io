@@ -5,6 +5,8 @@
  * who opens the page, what it reads on opening, that a desk's own read waits for its desk, and what the page draws
  * with nothing in the books. It must pass with no edit before and after the move.
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
@@ -168,5 +170,33 @@ describe('The Bridge, the page', () => {
     expect(calls.from).toEqual([])
     expect(calls.rpc).toEqual([])
     expect(desk.sales).toBe(0)
+  })
+})
+
+/**
+ * The smoke suite opens the Bridge on the live site at a phone's width and waits for the page's own words, but it runs
+ * after a deploy and never gates a PR. A phone's tab dropped *The* (v2.9256) and its line kept waiting for *The Bridge*,
+ * so every run was red from 2026-12-03 until the line was mended. This test gates: change what the page draws there and it
+ * names the line to change.
+ */
+describe('e2e/viewport-smoke.spec.ts waits for what the Bridge draws on a phone', () => {
+  const spec = readFileSync(resolve(__dirname, '../../e2e/viewport-smoke.spec.ts'), 'utf8')
+  const line = spec.match(/\{ path: '\/bridge', within: '([^']+)', marker: \/(.+?)\/,/)
+  const realMatchMedia = window.matchMedia
+
+  afterEach(() => {
+    window.matchMedia = realMatchMedia
+  })
+
+  it('finds the line’s words in the place it looks, once the page has read its books', async () => {
+    expect(line, 'the spec’s /bridge line was not read').not.toBeNull()
+    const [, within = '', marker = ''] = line ?? []
+    window.matchMedia = ((query: string) => ({ ...realMatchMedia(query), matches: /max-width: (640|768)px/.test(query) })) as typeof window.matchMedia
+    open()
+    // First paint is a phone's, and the books have not landed: the line must not be met yet.
+    expect(screen.getByTestId('bridge-sister-tab-bridge').textContent).toBe('Bridge')
+    expect(document.querySelector(within)).toBeNull()
+    await quiet()
+    expect(document.querySelector(within)?.textContent ?? '').toMatch(new RegExp(marker))
   })
 })
