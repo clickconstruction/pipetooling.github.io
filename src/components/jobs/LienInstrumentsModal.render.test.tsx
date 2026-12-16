@@ -205,6 +205,186 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     const doors = () => [...document.querySelectorAll<HTMLElement>('[data-lien-retainage-door]')].map((d) => d.textContent)
     const ENDED = { lien_contract_ended_on: '2099-01-05', lien_retainage_held: 1250 } as never
 
+    const mailed = (jobId: string, projectDescription: string) => ({
+      id: 'ret-' + jobId, job_id: jobId, kind: 'retainage_53_057', filed_at: '2026-12-02', created_at: '2026-12-02T19:00:00Z',
+      voided_at: null, by_hand: true, amount: 1250, months_covered: [], sends: [],
+      fields: { noticeDate: '2026-12-02', projectDescription, claimantName: 'ZZ Test Elm',
+        laborMaterialsType: 'Plumbing', originalContractorName: 'ZZ Test Brook', contractedWithIfDifferent: '',
+        claimAmount: '1250.00', contactPerson: 'Test Office', claimantAddress: '12 Example St' },
+    })
+    const stubFilings = async (read: (jobId: string) => Promise<unknown>) => {
+      const sb = (await import('../../lib/supabase')).supabase as unknown as { from: (table: string) => unknown }
+      const from = sb.from.bind(sb)
+      return vi.spyOn(sb, 'from').mockImplementation(table => table === 'job_lien_filings'
+        ? { select: () => ({ eq: (_key: string, id: string) => ({ order: () => read(id) }) }) }
+        : from(table))
+    }
+
+    it.each([true, false])('opens only the recorded retainage page, closes and reopens one viewer (phone %s)', async phone => {
+      const before = window.matchMedia
+      const spy = await stubFilings(async id => ({ data: [mailed(id, 'ZZ Test Pine Annex')], error: null }))
+      if (phone) window.matchMedia = ((query: string) => ({ matches: query.includes('max-width: 640px'), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
+      try {
+        const onClose = vi.fn()
+        renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ lien_contract_ended_on: '2026-11-13', lien_retainage_held: 1250 })} initialTab="retainage" onClose={onClose} />)
+        const door = await screen.findByRole('button', { name: /See the page as it was mailed/ })
+        expect(screen.queryByTestId('lien-stop-paper')).toBeNull()
+        for (const close of ['button', 'escape']) {
+          door.focus()
+          fireEvent.click(door)
+          const viewer = screen.getByTestId('lien-stop-paper')
+          expect(document.activeElement === within(viewer).getByRole('button', { name: 'Close' })).toBe(true)
+          expect(within(viewer).getByTestId('lien-stop-paper-page').textContent).toContain('ZZ Test Pine Annex')
+          if (close === 'button') fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
+          else fireEvent.keyDown(window, { key: 'Escape' })
+          expect(screen.queryByTestId('lien-stop-paper')).toBeNull()
+          expect.soft(document.activeElement === door, 'restore focus after ' + close).toBe(true)
+          expect(onClose).not.toHaveBeenCalled()
+        }
+      } finally {
+        spy.mockRestore()
+        window.matchMedia = before
+      }
+    })
+
+    // Keep one modal mounted, as on the Lien desk. Resolve the requests in the order chosen by each test.
+    const pendingFilings = async () => {
+      const reads: Array<{ id: string; resolve: (result: unknown) => void }> = []
+      const spy = await stubFilings(id => new Promise(resolve => reads.push({ id, resolve })))
+      const modal = (id: string | null, refresh = false) => (
+        <LienInstrumentsModal {...baseProps} invoice={refresh ? INV : null} open={!!id} initialTab="retainage"
+          job={id ? job({ id, hcp_number: id.slice(4), lien_contract_ended_on: '2026-11-13', lien_retainage_held: 1250 }) : null} />
+      )
+      const { rerender } = renderWithProviders(modal('job-4102'))
+      const answer = async (index: number, name: string | null, jobId?: string) => {
+        const read = reads[index]!
+        read.resolve(name ? { data: [mailed(jobId ?? read.id, name)], error: null } : { data: null, error: new Error('Read failed') })
+        await settle()
+      }
+      const change = async (id: string | null, refresh = false) => {
+        rerender(modal(id, refresh))
+        await settle()
+      }
+      const expectClosed = (failed = false) => {
+        expect(document.querySelector('[data-lien-window-timeline]')).toBeNull()
+        expect(document.body.textContent).not.toContain('The retainage notice is still to send.')
+        expect(screen.getByText(failed ? /Close the Lien window and reopen it/ : /Reading this job’s lien records/)).toBeTruthy()
+        expect(document.querySelector('[data-lien-retainage-tab]')).toBeNull()
+        expect(document.querySelector('[data-lien-retainage-door="page"]')).toBeNull()
+        expect(screen.queryByTestId('lien-stop-paper')).toBeNull()
+      }
+      const show = (name: string) => {
+        fireEvent.click(screen.getByRole('button', { name: /See the page as it was mailed/ }))
+        expect(screen.getByTestId('lien-stop-paper-page').textContent).toContain(name)
+      }
+      return { answer, change, expectClosed, show, restore: () => spy.mockRestore() }
+    }
+
+    it('drops an open page on a direct job change and fails closed until a matching retry succeeds', async () => {
+      const t = await pendingFilings()
+      try {
+        await t.answer(0, 'First copy')
+        t.show('First copy')
+        await t.change('job-8204')
+        t.expectClosed()
+        await t.answer(1, null)
+        t.expectClosed(true)
+        await t.change(null)
+        await t.change('job-8204')
+        await t.answer(2, 'Wrong job', 'job-4102')
+        t.expectClosed(true)
+        await t.change('job-8204', true)
+        await t.answer(3, 'Second copy')
+        t.show('Second copy')
+      } finally { t.restore() }
+    })
+
+    it.each(['current bill', 'earlier bill with monthly notice'])('the header waits for the same retainage record as the tab (%s)', async scenario => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-15T18:00:00Z'))
+      const earlier = scenario.startsWith('earlier')
+      const day = earlier ? '2026-11-18' : '2026-12-01'
+      const bill = { ...INV, billed_at: day + 'T12:00:00Z', sent_to_customer_at: day + 'T13:00:00Z' }
+      const record = mailed(INV.job_id, 'Confirmed copy')
+      const monthly = earlier ? [{ ...record, id: 'monthly', kind: 'notice_53_056', months_covered: ['2026-11'] }] : []
+      let answer: (result: unknown) => void
+      const spy = await stubFilings(() => new Promise(resolve => { answer = resolve }))
+      try {
+        const props = { ...baseProps, job: job({ invoices: [bill], lien_contract_ended_on: '2026-11-20', lien_retainage_held: 1250 }), initialTab: 'retainage' as const }
+        const modal = (invoice: typeof INV | null) => <LienInstrumentsModal {...props} invoice={invoice} />
+        const { rerender } = renderWithProviders(modal(null))
+        const header = () => document.querySelector('[data-lien-window-timeline]')?.textContent ?? ''
+        const send = 'Send the § 53.057 retainage notice'
+        await settle()
+        expect(header()).not.toContain(send)
+        answer!({ data: null, error: new Error('Read failed') })
+        await settle()
+        expect(header()).not.toContain(send)
+        fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+        rerender(modal(bill))
+        await settle()
+        answer!({ data: [...monthly, { ...record, voided_at: '2026-12-05T18:00:00Z' }], error: null })
+        await settle()
+        expect(header()).toContain(send)
+        rerender(modal(null))
+        await settle()
+        answer!({ data: [...monthly, record], error: null })
+        await settle()
+        expect(document.querySelector('[data-lien-retainage-tab="mailed"]')).toBeTruthy()
+        expect(header()).toContain('§ 53.057')
+        expect(header()).not.toContain(send)
+        rerender(modal(bill))
+        await settle()
+        answer!({ data: null, error: new Error('Refresh failed') })
+        await settle()
+        expect(document.querySelector('[data-lien-retainage-tab="mailed"]')).toBeTruthy()
+        expect(header()).not.toContain(send)
+      } finally {
+        spy.mockRestore()
+        vi.useRealTimers()
+      }
+    })
+
+    it.each(['empty', 'voided'])('shows the ordinary unsent status after a confirmed %s result', async kind => {
+      const spy = await stubFilings(async id => ({
+        data: kind === 'empty' ? [] : [{ ...mailed(id, 'Void copy'), voided_at: '2026-12-03T19:00:00Z' }], error: null,
+      }))
+      try {
+        renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(ENDED)} initialTab="retainage" />)
+        expect(await screen.findByText('The retainage notice is still to send.')).toBeTruthy()
+        expect(document.querySelector('[data-lien-retainage-door="page"]')).toBeNull()
+      } finally { spy.mockRestore() }
+    })
+
+    it('ignores delayed copies and warnings after A → B → A, even when the job ID matches again', async () => {
+      const t = await pendingFilings()
+      try {
+        await t.change(null)
+        await t.change('job-8204')
+        await t.change('job-4102')
+        t.expectClosed()
+        await t.answer(2, 'Current copy')
+        t.show('Current copy')
+        await t.answer(1, null)
+        await t.answer(0, 'Outdated copy')
+        expect(screen.getByTestId('lien-stop-paper-page').textContent).toContain('Current copy')
+        expect(screen.queryByText(/lien records could not be read again/)).toBeNull()
+      } finally { t.restore() }
+    })
+
+    it('keeps the latest same-job records on failure and ignores superseded refreshes', async () => {
+      const t = await pendingFilings()
+      try {
+        await t.change('job-4102', true)
+        await t.answer(1, 'Confirmed copy')
+        await t.answer(0, 'Outdated copy')
+        await t.change('job-4102')
+        await t.answer(2, null)
+        expect(screen.getByText(/lien records could not be read again/)).toBeTruthy()
+        t.show('Confirmed copy')
+      } finally { t.restore() }
+    })
+
     it('opened from the Pipeline, the desk door is drawn once the database says the desk lists the job, and it goes to the desk', async () => {
       const { asked, restore } = await answerStanding([{ job_id: 'job-4102', on_desk: true, why_off: null }])
       const onOpenLienDesk = vi.fn()

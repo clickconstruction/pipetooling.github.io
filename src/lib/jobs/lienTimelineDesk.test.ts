@@ -13,6 +13,21 @@ const filing = (over: Partial<JobLienFilingRow>): JobLienFilingRow =>
 const month = (key: string, due: string, daysLeft: number): JobWorkMonths['months'][number] => ({ key, label: key, weeks: [], people: ['M'], hours: 20, pendingHours: 0, dayCount: 3, hoursShare: 50, notice: { due, daysLeft, state: daysLeft < 0 ? 'closed' : 'open' } as never })
 
 describe('buildLienTimelineFromWindow (v2.3781)', () => {
+  it('only the window opts into the confirmed retainage date, and the deadline stays the same', () => {
+    const src = {
+      workMonths: null, job: { id: 'j1', created_at: '2026-09-01T12:00:00Z', last_work_date: null, lien_contract_ended_on: '2026-09-10' },
+      filings: [filing({ kind: 'retainage_53_057', filed_at: '2026-09-18' })],
+      isSub: true, propertyKind: 'non_residential', openBalance: 1500, todayYmd: TODAY,
+    }
+    const original = buildLienTimelineFromWindow(src)
+    expect(buildLienTimelineFromWindow({ ...src, retainageMailedYmd: '' })).toEqual(original)
+    const due = original.steps.find(s => s.kind === 'retainage')!
+    expect(due.state).toBe('due')
+    const mailed = buildLienTimelineFromWindow({ ...src, retainageMailedYmd: '2026-09-18' })
+    expect(mailed.steps.find(s => s.kind === 'retainage')).toMatchObject({ state: 'done', words: 'sent', date: due.date })
+    expect(mailed.next.kind).not.toBe('retainage')
+  })
+
   it('reads the months from the forecast’s sessions and the sent ones from the notice filings; a closed month says only that the window closed', () => {
     const wm: JobWorkMonths = { jobId: 'j1', role: 'sub', propertyKind: 'non_residential', months: [month('2026-06', '2026-09-15', -8), month('2026-07', '2026-10-15', 22)], totalHours: 40, sessionCount: 6, pendingSessions: 0, lastMonthKey: '2026-07', affidavitDue: '2026-11-16' }
     const t = buildLienTimelineFromWindow({ workMonths: wm, filings: [filing({ months_covered: ['2026-07'] })], job: { id: 'j1', created_at: '2026-05-02T00:00:00Z', last_work_date: '2026-07-20' }, isSub: true, propertyKind: 'non_residential', openBalance: 5_000, todayYmd: TODAY })

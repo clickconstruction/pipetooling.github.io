@@ -235,12 +235,24 @@ export default function LienInstrumentsModal({
   const onOpenLienDesk = isStagesOfficeRole(authRole) && !deskHidesJob ? onOpenLienDeskFromHost : undefined
   const { showToast } = useToastContext()
   const [activeTab, setActiveTab] = useState<'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'>('demand')
-  const [filings, setFilings] = useState<JobLienFilingRow[]>([])
-  // A stop's paper (v2.4793): the timeline stop whose window is open; null when closed, and closed with the window.
-  const [stopOpen, setStopOpen] = useState<number | null>(null)
-  useEffect(() => {
-    if (!open) setStopOpen(null)
-  }, [open])
+  // A fresh visit even for A → B → A. Match during render so neither a page nor its button can paint under another job.
+  const filingJobId = open ? job?.id : undefined
+  const visit = useMemo(() => ({ jobId: filingJobId }), [filingJobId])
+  const [filingRead, setFilingRead] = useState<{ visit: typeof visit; rows: JobLienFilingRow[] | null } | null>(null)
+  // No answer yet, a failed first read, and a confirmed empty list mean different things on Retainage.
+  const currentRead = filingRead?.visit === visit ? filingRead : null
+  const filings = useMemo(() => currentRead?.rows ?? [], [currentRead])
+  const [stop, setStop] = useState<{ visit: typeof visit; index: number; fromRetainage: boolean } | null>(null)
+  const stopOpen = stop?.visit === visit ? stop.index : null
+  // Keep the opener while walking adjacent stops, but never across visits.
+  const setStopOpen = (index: number | null, fromRetainage = stop?.visit === visit && stop.fromRetainage) =>
+    setStop(index == null ? null : { visit, index, fromRetainage })
+  // Invalidate in-flight reads at commit, including on close or unmount. An old callback cannot start a newer read.
+  const latestRead = useRef<{ visit: typeof visit } | null>(null)
+  useLayoutEffect(() => {
+    latestRead.current = { visit }
+    return () => { latestRead.current = null }
+  }, [visit])
   // The copy a stop window's card sent the reader to: from the desk as the window opens, or from this window's own stop window.
   const [land, setLand] = useState<(LienMailProofLanding & { at: number }) | null>(null)
   // The release step's press (finding 804): the tab lands on its own work, so the press shows on a tab already picked.
@@ -370,24 +382,27 @@ export default function LienInstrumentsModal({
   }, [job?.id])
 
   const loadFilings = useCallback(async () => {
-    if (!job?.id) {
-      setFilings([])
-      return
-    }
-    // A read that fails keeps the records the window holds (finding 817, v2.9240). It used to draw none, so a lien
-    // with a saved release read as *No recorded lien on this job* and its release could be saved a second time.
+    const { jobId } = visit
+    if (!jobId || latestRead.current?.visit !== visit) return
+    const request = { visit }
+    latestRead.current = request
+    // A failed refresh keeps this visit's confirmed records (finding 817), so a release cannot be saved twice.
     try {
       const { data, error } = await supabase
         .from('job_lien_filings')
         .select('*')
-        .eq('job_id', job.id)
+        .eq('job_id', jobId)
         .order('created_at', { ascending: false })
+      if (latestRead.current !== request) return
       if (error) throw error
-      setFilings((data ?? []) as JobLienFilingRow[])
+      if (!data || data.some(row => row.job_id !== jobId)) throw new Error(LIEN_WINDOW_FILINGS_UNREAD)
+      setFilingRead({ visit, rows: data })
     } catch {
+      if (latestRead.current !== request) return
+      setFilingRead(previous => previous?.visit === visit ? previous : { visit, rows: null })
       showToast(LIEN_WINDOW_FILINGS_UNREAD, 'error')
     }
-  }, [job?.id, showToast])
+  }, [visit, showToast])
 
   // The job's property (v2.5832), read first and on its own from the job's row: the kind was the last of five
   // reads and came from the opener's copy of the row, so the window drew the residential dates until it landed.
@@ -1019,14 +1034,19 @@ export default function LienInstrumentsModal({
   }, [headOwesRelease, releaseTargetNow, billedOpen, headPayments, headBank])
   // Nothing open and no payment on the job (#477, finding 810): said only once the job's payments are read.
   const headNoPayment = headOwesRelease && headPayments != null && releaseHasNoPayment(billedOpen, headPayments)
+  // A dated retainage step can lead the header. Wait for the tab's first verified read before naming a next step.
+  const retainageFiling = filings.find((f) => !f.voided_at && f.kind === 'retainage_53_057')
+  const retainageMailedYmd = retainageFiling ? (retainageFiling.filed_at ?? '').slice(0, 10) || calendarYmdInAppTzFromIso(retainageFiling.created_at ?? '') || '' : ''
+  const awaitingRetainage = Boolean(contractFacts.contractEndedOn && !currentRead?.rows)
   const timeline = useMemo(
     () =>
-      job && property
+      job && property && !awaitingRetainage
         ? buildLienTimelineFromWindow({
             releaseWaits: releaseWaitsYmd === undefined ? null : { ymd: releaseWaitsYmd },
             releaseNoPayment: headNoPayment,
             workMonths: windowWorkMonths?.[job.id] ?? null,
             filings,
+            retainageMailedYmd,
             servePrinted,
             // v2.4735: the day set by hand reaches the window's timeline too (it read the clock hours and the creation day only).
             job: { id: job.id, created_at: job.created_at ?? null, last_work_date: lastWorkJob?.last_work_date ?? null, lien_contract_ended_on: contractFacts.contractEndedOn, lien_last_work_on: lastWorkJob?.lien_last_work_on ?? null, invoices: job.invoices ?? null },
@@ -1041,7 +1061,7 @@ export default function LienInstrumentsModal({
             approver: { name: approverName, yours: approverYours },
           })
         : null,
-    [job, property, billedOpen, lastWorkJob, contractFacts, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, deskAffidavitDrafted, approverName, approverYours, releaseWaitsYmd, headNoPayment],
+    [job, property, billedOpen, lastWorkJob, contractFacts, windowWorkMonths, filings, awaitingRetainage, retainageMailedYmd, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, deskAffidavitDrafted, approverName, approverYours, releaseWaitsYmd, headNoPayment],
   )
   // The period the affidavit tab swears (v2.6061): the tab gets the fresh last-day read (a day set by hand reaches the paper the moment it is
   // saved) and the window's months, and fills the paper by the desk's own recipe (v2.6809); a job with no sessions swears its creation month.
@@ -1397,9 +1417,7 @@ export default function LienInstrumentsModal({
       </button>
     ) : null
   // The Retainage tab (v2.9276, punch list #486): the § 53.057 notice read from what this window holds. It writes nothing.
-  const retainageFiling = filings.find((f) => !f.voided_at && f.kind === 'retainage_53_057')
   const retainageStop = timeline ? timeline.steps.findIndex((st) => st.kind === 'retainage') : -1
-  const retainageMailedYmd = retainageFiling ? (retainageFiling.filed_at ?? '').slice(0, 10) || calendarYmdInAppTzFromIso(retainageFiling.created_at ?? '') || '' : ''
   const retainageTab = buildLienRetainageTab({
     todayYmd: todayYmdLocal(),
     contractEndedOn: contractFacts.contractEndedOn,
@@ -1419,7 +1437,7 @@ export default function LienInstrumentsModal({
     if (!job) return
     const landing = LIEN_RETAINAGE_TAB_LANDING[key]
     // The mailed page is the one the path's retainage stop already draws.
-    if (landing === 'page') setStopOpen(Math.max(0, retainageStop))
+    if (landing === 'page') setStopOpen(Math.max(0, retainageStop), true)
     // The desk's Retainage list, drawn only while it holds the job (finding 873).
     else if (landing === 'desk') onOpenLienDesk?.(job.id, 'retainage')
     // A fact the job is missing is set where it sits: Edit Job, on its row.
@@ -1447,6 +1465,13 @@ export default function LienInstrumentsModal({
   // so the band slides away with the paper like the top of any page and the bar stays at the top. Nothing folds, so nothing leaps.
   // Until the paper's pane is drawn (a read still out) there is no slot, and both stand where they always did.
   const bandInPaper = lienWindowBandInPaper(isMobile) && headSlot != null
+  const closeStopViewer = () => {
+    setStopOpen(null)
+    if (stop?.visit === visit && stop.fromRetainage) {
+      overlayRef.current?.querySelector<HTMLButtonElement>('[data-lien-retainage-door="page"]')?.focus({ preventScroll: true })
+    }
+  }
+  const stopViewer = timeline && stopOpen != null ? <LienStopPaperWindow steps={timeline.steps} index={stopOpen} onIndex={setStopOpen} onClose={closeStopViewer} jobLabel={`${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`} paperFor={stopPaperFor} timeline={timeline} /> : null
   const headBand = (
     <>
           <p style={{ margin: isMobile ? 0 : '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
@@ -1471,7 +1496,7 @@ export default function LienInstrumentsModal({
             ) : (
               <div data-lien-window-timeline style={{ marginTop: '0.6rem', border: '1px solid var(--border)', borderRadius: 9, padding: '0.55rem 0.8rem 0.5rem', background: 'var(--surface)' }}>
                 <LienTimelineStrip timeline={timeline} nextDoor={nextStepButton} onChangeLastWork={canSetLastWork && !lastWorkOpen ? () => setLastWorkOpen(true) : undefined} onOpenStep={(s) => setStopOpen(Math.max(0, timeline.steps.findIndex((x) => x.key === s.key)))} />
-                {stopOpen != null ? <LienStopPaperWindow steps={timeline.steps} index={stopOpen} onIndex={setStopOpen} onClose={() => setStopOpen(null)} jobLabel={`${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`} paperFor={stopPaperFor} timeline={timeline} /> : null}
+                {stopViewer}
               </div>
             )
           ) : !property ? (
@@ -1662,6 +1687,8 @@ export default function LienInstrumentsModal({
         {...unsavedWords.watch}
         data-lien-window-card
       >
+        {/* Keep the mailed retainage page outside the phone header, which hides its contents when folded. */}
+        {isMobile ? stopViewer : null}
         {recordSheetOpen ? (
           <DemandRecordSendSheet
             headline={`Demand letter · ${demandMoney(fields.outstanding)}`}
@@ -2204,6 +2231,10 @@ export default function LienInstrumentsModal({
         ) : !affidavitFormRead ? (
           <div data-lien-window-form-reading style={{ padding: '1rem 1.25rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             Reading the affidavit’s draft…
+          </div>
+        ) : activeTab === 'retainage' && !currentRead?.rows ? (
+          <div role="status" style={{ padding: '1rem 1.25rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+            {currentRead ? 'Could not read this job’s lien records. Close the Lien window and reopen it to try again.' : 'Reading this job’s lien records…'}
           </div>
         ) : activeTab === 'retainage' ? (
           <LienRetainageTab tab={retainageTab} isMobile={isMobile} onDoor={onRetainageDoor} />
