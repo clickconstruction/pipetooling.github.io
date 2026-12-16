@@ -24,6 +24,8 @@ export type Sheet = {
   books: { name: string; rates: Rate[] }[]
 }
 export type Target = {
+  builder?: string | null
+  due?: string | null
   id: number
   name: string
   number: string
@@ -47,6 +49,7 @@ export function sampleTarget(b: Bid): Target {
     id: b.id,
     name: b.name,
     number: 'B-' + b.id,
+    builder: b.builder,
     sheets: [
       {
         label: 'Sample · Base bid',
@@ -71,56 +74,6 @@ export function sampleTarget(b: Bid): Target {
   }
 }
 
-export function newRate(): Rate {
-  return { price: null, fixed: false, source: '' }
-}
-export function addLine(s: Sheet, t: Tool) {
-  if (t === 'Takeoffs') {
-    s.parts.push({ name: '', qty: 1, price: null, countIndex: null })
-    return
-  }
-  s.counts.push({
-    name: '',
-    qty: 1,
-    unit: 'ea',
-    tag: '',
-    page: '',
-    group: '',
-    kind: '',
-  })
-  for (const book of s.books) book.rates.push(newRate())
-}
-export function removeLine(s: Sheet, t: Tool, i: number) {
-  if (t === 'Takeoffs') {
-    s.parts.splice(i, 1)
-    return
-  }
-  if (t === 'Pricing') return
-  s.counts.splice(i, 1)
-  for (const b of s.books) b.rates.splice(i, 1)
-  s.parts = s.parts.filter((p) => p.countIndex !== i)
-  for (const p of s.parts)
-    if (p.countIndex !== null && p.countIndex > i) p.countIndex--
-}
-export function updateRate(
-  s: Sheet,
-  book: number,
-  i: number,
-  patch: Partial<Rate>,
-) {
-  if (!s.books.length)
-    s.books.push({ name: 'Local prices', rates: s.counts.map(newRate) })
-  const item = s.books[book]!.rates[i]!
-  Object.assign(item, patch, { source: 'Local edit' })
-}
-export function needed(s: Sheet, p: Part) {
-  // Same positive count multiplier as bidTakeoffHelpers. Unassigned rows use one.
-  const qty = p.countIndex === null ? 1 : (s.counts[p.countIndex]?.qty ?? 1)
-  return (qty > 0 ? qty : 1) * p.qty
-}
-export function extended(qty: number, r: Rate) {
-  return r.price === null ? null : r.price * (r.fixed ? 1 : qty)
-}
 export function initialVersion(t: Target, tool: Tool) {
   const has = (s: Sheet) =>
     tool === 'Counts'

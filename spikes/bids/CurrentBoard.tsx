@@ -76,6 +76,8 @@ function Display({ data }: { data: Snapshot }) {
         number: numberText(b),
         name: b.name,
         sheets: b.sheets,
+        builder: b.builder,
+        due: b.due,
       },
       tool,
     )

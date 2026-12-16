@@ -1,23 +1,17 @@
 /// <reference types="vite/client" />
 import { useEffect, useState, useMemo } from 'react'
 import type { Bid } from './board'
-import packed from './.cache/workspace.txt?raw'
+import { workspaceHtml } from './workspaceHtml'
 
 // Preserve the page, filters and tab while switching modes. Rebuild its read-only
 // fixture only when an invitation changes, never on an Astra timer tick.
-let template: Promise<string> | undefined
-function unpack() {
-  const bytes = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0))
-  return new Response(
-    new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')),
-  ).text()
-}
 export function Human({ bids }: { bids: Bid[] }) {
   const [source, setSource] = useState('')
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    template ??= unpack()
-    template.then(setSource).catch(() => setFailed(true))
+    workspaceHtml()
+      .then(setSource)
+      .catch(() => setFailed(true))
   }, [])
   const rows = JSON.stringify(
     bids.map(({ id, name, builder, due }) => ({ id, name, builder, due })),

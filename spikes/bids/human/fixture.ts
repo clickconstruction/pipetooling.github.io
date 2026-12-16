@@ -1,4 +1,19 @@
 import type { Bid } from '../board'
+// The parent attaches only an isolated, in-memory client for the selected copy.
+// The normal Human preview keeps its existing read-only client.
+export const workspace = (
+  window.frameElement as
+    | (Element & {
+        bidPreview?: {
+          path: string
+          from: (table: string) => Record<string, unknown>
+          rpc: (name: string, args?: Record<string, unknown>) => unknown
+          route: (path: string) => void
+          back: () => void
+        }
+      })
+    | null
+)?.bidPreview
 const estimator = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Alex Morgan',
@@ -15,7 +30,7 @@ const identity = {
   role: estimator.role,
   profileName: estimator.name,
   loading: false,
-  readOnly: true,
+  readOnly: !workspace,
   archivedCaller: false,
   sessionExpiresAt: null,
   signOut: async () => {},
@@ -67,7 +82,10 @@ const tables: Record<string, Row[]> = {
   bids,
   bids_gc_builders: bids.map((b) => b.bids_gc_builders),
 }
-const refusal = { message: 'This preview is read-only. No changes were saved.' }
+const refusal = {
+  message:
+    'This action needs a connected service. Nothing was sent or saved to production.',
+}
 const decline = async () => ({ data: null, error: refusal })
 function query(table: string) {
   let rows = tables[table] ?? []
@@ -135,8 +153,8 @@ function query(table: string) {
   return builder
 }
 export const supabase = {
-  from: query,
-  rpc: () => query(''),
+  from: workspace?.from ?? query,
+  rpc: workspace?.rpc ?? (() => query('')),
   functions: { invoke: decline },
   auth: {
     getSession: async () => ({ data: { session: null }, error: null }),

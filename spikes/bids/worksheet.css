@@ -82,361 +82,78 @@ dialog.worksheet[open] {
   padding: 0;
   font-size: 14px;
 }
-.worksheet :is(.wsTop, .wsTabs, .wsOptions, .wsFooter, .wsConfirm) {
+.worksheet .wsTop,
+.worksheet .wsConfirm {
   display: flex;
   align-items: center;
-  gap: 12px;
   flex-wrap: wrap;
-  padding: 13px clamp(12px, 2.2vw, 40px);
+  gap: 12px;
+  padding: 10px 18px;
   border-bottom: 1px solid var(--rule);
 }
-.wsTop,
-.wsTabs,
-.wsFooter {
-  background: var(--surface);
-}
-.wsTop .wsTitle {
-  min-width: 0;
+.wsTitle {
   flex: 1;
+  min-width: 0;
+}
+.wsTitle h2,
+.wsTitle small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wsTitle h2 {
-  font-size: 18px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 16px;
 }
-.wsTitle span,
-.wsOptions > span,
 .wsSave,
-.wsFooter > span {
-  font-size: 12px;
-  color: var(--quiet);
-}
-.wsTitle span {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.wsSave {
+.wsLoading {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.worksheet .wsTabs {
-  padding-block: 0;
-  gap: 8px 18px;
-}
-.wsTabs [role='group'] {
-  display: flex;
-  align-items: stretch;
-}
-.wsTabs button {
-  border: 0;
-  border-bottom: 3px solid transparent;
   color: var(--quiet);
-  border-radius: 0;
-  padding: 16px;
-}
-.wsTabs button[aria-pressed='true'] {
-  border-color: var(--blue);
-  color: var(--blue);
-  background: var(--wash);
-}
-.wsTabs label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
   font-size: 12px;
-  color: var(--quiet);
-  min-width: 0;
 }
-.wsTabs label:first-of-type {
-  margin-left: auto;
+.wsLoading {
+  padding: 14px;
+  justify-content: center;
 }
-.worksheet select {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px;
-  min-width: 0;
-  max-width: min(290px, 25vw);
-  color: var(--ink);
-  background: var(--surface);
-  font: inherit;
-}
-.wsOptions .wsSearch {
-  display: flex;
-  align-items: center;
-  position: relative;
-  flex: 1;
-  max-width: 360px;
-}
-.wsSearch svg {
-  position: absolute;
-  left: 10px;
-  color: var(--quiet);
-}
-.wsSearch input {
-  padding-left: 34px;
-  font-size: 13px;
-}
-.wsOptions > span {
-  margin-right: auto;
-}
-.worksheet .wsConfirm {
-  background: var(--bg-amber-tint);
+.wsConfirm {
   color: var(--amber);
-  font-size: 13px;
+  background: var(--bg-amber-tint);
 }
-.wsConfirm span {
-  margin-right: auto;
-}
-.wsScroll {
-  overflow: auto;
-  min-height: 0;
-  flex: 1;
-  overscroll-behavior: contain;
-  scroll-padding: 52px 0 14px;
-  padding-inline: clamp(12px, 2.2vw, 40px);
-  padding-bottom: 16px;
-}
-.wsTable {
-  width: 100%;
-  min-width: 860px;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
-  background: var(--surface);
-  font-size: 13px;
-  border: 1px solid var(--rule);
-  border-top: 0;
-  border-radius: 9px;
-}
-.wsTable th,
-.wsTable td {
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: middle;
-  text-align: left;
-}
-.wsTable th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding-block: 12px;
-  background: var(--bg-muted);
-  color: var(--quiet);
-  font-size: 12px;
-  font-weight: 600;
-  border-top: 1px solid var(--border);
-}
-.wsTable th:first-child {
-  width: 30%;
-}
-.wsTable:not(.Pricing) th:last-child {
-  width: 59px;
-}
-.wsTable.Takeoffs th:nth-child(3) {
-  width: 26%;
-}
-.wsTable.Pricing th:nth-child(4) {
-  width: 19%;
-}
-.wsTable :is(input, select) {
-  font-size: 13px;
-  padding: 8px;
-  width: 100%;
-  max-width: 100%;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  min-width: 0;
-}
-.wsTable input[type='number'] {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.wsTable tr:hover td,
-.wsTable tr:focus-within td {
-  background: var(--wash);
-}
-.wsTable :is(input, select):focus {
-  outline: 2px solid var(--blue);
-  outline-offset: -1px;
-}
-.wsTable td small {
+.worksheet iframe {
   display: block;
-  margin-top: 3px;
-}
-.wsTable .wsRemove {
-  padding: 6px 9px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   border: 0;
-  background: transparent;
-  color: var(--quiet);
-}
-.wsTable .wsRemove:hover {
-  background: var(--bg-red-tint);
-  color: var(--text-red-800);
-}
-.worksheet .wsFooter {
-  margin: 0;
-  border-top: 1px solid var(--rule);
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
-}
-.wsFooter > span {
-  margin-right: auto;
-}
-.wsFooter strong {
-  font-size: 13px;
-}
-.wsEmpty {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  background: var(--surface);
-  border-radius: 12px;
-  padding: 55px 10px;
-}
-.wsEmpty > svg {
-  width: 32px;
-  height: 32px;
-  color: var(--blue);
-}
-@media (max-width: 950px) {
-  .wsTabs button {
-    padding: 12px 8px;
-  }
-  .wsTabs label {
-    gap: 4px;
-  }
-  .worksheet .wsTabs {
-    gap: 6px;
-  }
-  .wsOptions button {
-    font-size: 12px;
-    padding: 7px;
-  }
-  .worksheet .wsFooter {
-    gap: 6px;
-  }
-  .wsFooter > span {
-    flex: 1 1 220px;
-  }
 }
 @media (max-width: 690px) {
   .launchable button.step {
     padding: 5px 0;
     min-height: 44px;
   }
-  .worksheet :is(.wsTop, .wsOptions, .wsFooter, .wsConfirm) {
-    padding: 9px;
+  .worksheet .wsTop,
+  .worksheet .wsConfirm {
+    padding: 8px 10px;
     gap: 6px;
+    font-size: 12px;
   }
-  .wsTop .wsSave,
-  .wsTop .backBoard,
-  .wsOptions > span,
-  .wsFooter > button,
-  .wsOptions > button svg {
+  .wsBack {
     display: none;
   }
-  .wsTop .wsTitle h2 {
-    font-size: 16px;
-  }
-  .worksheet .wsTabs {
-    padding: 0 9px 8px;
-  }
-  .wsTabs [role='group'] {
-    width: 100%;
-  }
-  .wsTabs button {
-    flex: 1;
+  .worksheet .wsTop button {
+    padding: 6px 9px;
     font-size: 12px;
-    padding: 10px 2px;
-    gap: 5px;
   }
-  .wsTabs label {
-    flex: 1;
-    font-size: 0;
-    gap: 0;
-  }
-  .wsTabs select {
-    max-width: 100%;
-    width: 100%;
-    font-size: 14px;
-    padding: 7px;
-  }
-  .wsOptions .wsSearch {
-    min-width: 90px;
-    max-width: none;
-  }
-  .wsSearch input,
-  .wsTable :is(input, select) {
-    font-size: 16px;
-  }
-  .wsOptions button {
-    font-size: 11px;
-  }
-  .wsScroll {
-    padding-inline: 8px;
-  }
-  .wsTable {
-    min-width: 790px;
-  }
-  .wsTable :is(th, td):first-child {
-    width: 174px;
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    background: var(--surface);
-    box-shadow: 1px 0 var(--rule);
-  }
-  .wsTable th:first-child {
-    z-index: 3;
-    background: var(--bg-muted);
-  }
-  .wsTable :is(td, th) {
-    padding-inline: 6px;
-  }
-  .wsTable :is(input, select) {
-    padding: 7px 3px;
-  }
-  .worksheet .wsFooter > span,
-  .worksheet .wsFooter strong {
-    font-size: 11px;
-  }
-  .wsFooter > span {
+  .wsSave {
+    order: 4;
     flex-basis: 100%;
+    font-size: 11px;
   }
 }
 @media (max-width: 370px) {
-  .jumpTools svg,
-  .wsTabs button svg {
+  .jumpTools svg {
     display: none;
-  }
-  .wsOptions .wsSearch {
-    flex-basis: 100%;
-  }
-  .wsTable :is(th, td):first-child {
-    width: 135px;
-  }
-}
-@media (max-height: 500px) {
-  .worksheet :is(.wsTop, .wsTabs, .wsOptions, .wsFooter) {
-    padding-block: 4px;
-  }
-  .wsTabs button {
-    padding-block: 5px;
-  }
-  .worksheet .wsFooter > span {
-    display: none;
-  }
-  .wsTop .wsTitle span {
-    display: none;
-  }
-  .worksheet .wsTabs label {
-    flex: 1;
-  }
-  .wsTabs [role='group'] {
-    width: auto;
   }
 }
