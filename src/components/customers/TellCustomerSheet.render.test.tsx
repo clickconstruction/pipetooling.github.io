@@ -8,6 +8,7 @@
  */
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { sendEstimateAnswerFrom } from '../../lib/estimates/sendEstimateIo'
 import type { QuickReply } from '../../lib/quickReplies/kernel'
 import type { TellBlock } from '../../lib/tellCustomer/tellCustomer'
 import type { TellCustomerIo } from '../../lib/tellCustomer/tellCustomerIo'
@@ -389,6 +390,24 @@ describe('TellCustomerSheet on an estimate (v2.5594)', { timeout: 15_000 }, () =
     expect(bandEl.textContent).toBe('The email did not go.This customer has no email on record.')
     expect((screen.getByTestId('tell-body') as HTMLTextAreaElement).value).toBe('Dana, your estimate is here: {link}')
     expect(screen.getByTestId('tell-primary').textContent).toBe('Try again')
+  })
+
+  it('points the office to the email administrator on a rejected sending key and stops before texting', async () => {
+    const io = fakeIo()
+    mountEstimate(io, estimate(async () => sendEstimateAnswerFrom(false, {
+      code: 'email_refused',
+      email_error: 'API key is invalid',
+      error: 'The mail service said: API key is invalid. Check the address and send again.',
+    })))
+    await screen.findByTestId('tell-body')
+    fireEvent.click(screen.getByTestId('tell-primary'))
+    const problem = await screen.findByTestId('tell-send-problem')
+    expect(problem.textContent).toContain('still a draft')
+    expect(problem.textContent).toContain('administrator')
+    expect(problem.textContent).not.toMatch(/check the address|API key/i)
+    expect(io.shareEstimateLink).not.toHaveBeenCalled()
+    expect(io.send).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('tell-receipt')).toBeNull()
   })
 
   it('an estimate that already went flips the press to Send the link again, which resends and texts the fresh link (v2.5681)', async () => {

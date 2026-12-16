@@ -12,7 +12,7 @@
  * - the letter again passes no timeout and throws when the reply is a no.
  */
 import { canResendEstimateLink, estimateLinkResendBlockMessage } from '../../../supabase/functions/_shared/estimateLinkResend'
-import { mailRefusalReason } from '../../../supabase/functions/_shared/estimateEmailRefused'
+import { ESTIMATE_EMAIL_REFUSED_CODE, mailRefusalReason } from '../../../supabase/functions/_shared/estimateEmailRefused'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { supabase } from '../supabase'
 import type { TellSendEmailAnswer } from '../tellCustomer/tellCustomer'
@@ -118,6 +118,15 @@ export async function postSendEstimate(request: SendEstimateRequest, door: SendE
  */
 export function sendEstimateAnswerFrom(httpOk: boolean, json: SendEstimateReply): TellSendEmailAnswer {
   if (!httpOk || !json.ok) {
+    // Only email_refused confirms that the function put the estimate back in Draft.
+    // Its generic address advice is misleading when the service rejected our sending key.
+    if (json.code === ESTIMATE_EMAIL_REFUSED_CODE && /^(?:api key is invalid|invalid api key|resend 401)\b/i.test(mailRefusalReason(json.email_error))) {
+      return {
+        ok: false,
+        kind: 'refused',
+        why: 'The estimate is still a draft. No email or text went out. Ask your administrator to reconnect ClickTooling to the mail service before you try again.',
+      }
+    }
     if (json.code === 'already_sent') {
       const sentAtMs = json.sent_at ? Date.parse(json.sent_at) : NaN
       return { ok: false, kind: 'already-went', why: json.error || 'This estimate already went to the customer.', sentAtMs: Number.isNaN(sentAtMs) ? null : sentAtMs }

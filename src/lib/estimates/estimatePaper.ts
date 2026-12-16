@@ -182,12 +182,16 @@ export function estimatePaperModel(input: EstimatePaperInput): EstimatePaperMode
   let totalNote: string | null = null
   if (options.length >= 2 && !accepted) {
     const view = estimateOfferedOptionsView(options, formatPaperMoney, { accepted: true })
-    linesHeading = view.heading
+    linesHeading = row.status === 'draft' ? 'Options' : view.heading
     blocks = view.blocks.map((b) => ({ heading: b.heading, tags: b.chips, pitch: b.pitch, lines: paperLines(b.lines), total: b.money }))
     const rec = options.find((o) => o.recommended)
-    totalNote = rec
-      ? `The recommended option, "${rec.name.trim() || 'Option'}". The customer chooses on the acceptance page.`
-      : 'The customer chooses on the acceptance page.'
+    if (row.status === 'draft') {
+      totalNote = rec ? `Total shown for the recommended option, "${rec.name.trim() || 'Option'}".` : null
+    } else {
+      totalNote = rec
+        ? `The recommended option, "${rec.name.trim() || 'Option'}". The customer chooses on the acceptance page.`
+        : 'The customer chooses on the acceptance page.'
+    }
   } else if (options.length >= 2 && accepted) {
     const keys = acceptedEstimateOptionKeys(row)
     const picked = options.filter((o) => keys.includes(o.key))

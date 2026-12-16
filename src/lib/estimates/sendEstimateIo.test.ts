@@ -151,6 +151,17 @@ describe('sendEstimateAnswerFrom', () => {
 })
 
 describe('a first send the mail service refused (finding 1078)', () => {
+  it.each(['API key is invalid', 'Invalid API key.', 'Resend 401'])('explains a mail setup problem for %s', (reason) => {
+    expect(sendEstimateAnswerFrom(false, { code: 'email_refused', email_error: reason })).toMatchObject({
+      ok: false, kind: 'refused', why: expect.stringContaining('administrator'),
+    })
+  })
+
+  it('does not call a live link a draft when a resend fails', () => {
+    const reply = { ok: true, emailed: false, accept_url: 'https://x.test/link', email_error: 'API key is invalid' }
+    expect(sendEstimateAnswerFrom(true, reply)).toMatchObject({ ok: true, emailed: false, acceptUrl: reply.accept_url })
+  })
+
   it('is a no with the function’s own words, never an ok', () => {
     const words = 'The email to pat@example.com did not go, so the estimate is still a draft. The mail service said: Invalid to field. Check the address and send again.'
     expect(sendEstimateAnswerFrom(false, { error: words, code: 'email_refused', email_error: 'Invalid `to` field.' })).toEqual({ ok: false, kind: 'refused', why: words })

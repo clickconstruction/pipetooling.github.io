@@ -100,21 +100,25 @@ Each lists: the file and its anchor (as of `e21d65161b`), what it **owns**, what
 
 - **State (15):** `emailOverrideRevealed`, `createCustomerOpen`, `createJobModalOpen`, `customerPreviewTab`, `tellEstimate`, `catalogModalOpen`, `catalogIconHovered`, `lineItemRecentIds`, `draftTitleEditing`, `customerNotesExpanded`, `detailCustomerSnapshotId`, `customerSearchHighlight`, `railFlashStep`, `customerViewOn`, `whatWentRevision`.
 - **Effects (9):** `?createJob=1` 312–319; the two resets on a customer change 351, 379; the page's half of the reset on a new estimate 356–359; the `#estimate-job` / `#extend-good-through` scroll 361–377; the title editor's focus 383; the recents 388; the catalog icon 396; the gate's highlight 461.
-- **Memos that stay because several pieces read them:** `customerAttachmentPreview` 470, `syncedEstimateOptions` 485, `railData` 538, `previewEmailTo` 594, `customerAcceptUrl` 611, `acceptancePreviewForLine` 619, `rowOfferedOptions` 631, `acceptanceDocHeaderBrand` 635, `staffResolvedExperience` 702, `buildEstimatePdf` / `estimatePdfFiling` 730–753, `customerEmailPreview` 756, `cxTemplateDefaults` 795.
+- **Memos that stay because several pieces read them:** `customerAttachmentPreview` 470, `syncedEstimateOptions` 485, `railData` 538, `previewEmailTo` 594, `customerAcceptUrl` 611, `acceptancePreviewForLine` 619, `rowOfferedOptions` 631, `acceptanceDocHeaderBrand` 635, `staffResolvedExperience` 702, `estimatePdfFiling`, `customerEmailPreview` 756, `cxTemplateDefaults` 795.
 - **Handlers:** the customer's (`openDraftCustomerForEdit` 400, `requestCustomerFirst` 440, `handleSelectCustomer` 800, `handleCustomerSearchChange` 814); the option moves 493–520, which apply `lib/estimates/estimateOptionsEditor.ts`; the rail's; the send flow's; `publishCoToBidRoom` 952–992 (`pickBidRoomForChangeOrder`, save, RPC `publish_co_to_bid_room`); `deleteDraft` 994; `updateLine` 1010; `applyFromCatalogEntry` 1028.
 - **The loading return** 1081–1089 draws only the keyed `tellSheet` and *Loading…*: it unmounts everything else. Only `load()` reaches it: the first open, the sent side's four presses, the read after Publish to bid room and after Create job.
+
+### Downloading an estimate draft
+
+With a customer selected, **Download PDF** beside Draft uses the current editor values, including changes awaiting autosave. `estimateOptionsDraftPersistFields` keeps the recommended total while incorporating edits to every option. An unfinished date stops the download. The existing file action records the PDF as a download without calling the send function or changing the estimate status. Sent and accepted estimates keep using their stored copy.
 
 ### The send flow — `sendToCustomer` 830–889
 
 - Checks (a held date, a customer, the customer re-read when missing from the cache), then asks `estimateSendPlan` (`lib/estimates/estimateSendPlan.ts`): refuse with its reason; a normal estimate above $0 sent by an office role opens **Tell the customer** (`setTellEstimate`); every other send gets one confirm that names the recipient.
 - `sendEstimateEmailAnswer(email, 'send' | 'resend')` 897–929 saves first (skipping its reload), calls `postSendEstimate` with a 20-second timeout, reads the reply with `sendEstimateAnswerFrom`, stores the link, copies it when no email went, then `load({ refresh: true })` outside the send's verdict.
-- The text leg (`quo-send`, the share link) lives inside `TellCustomerSheet`.
+- The text leg (`quo-send`, the share link) lives inside `TellCustomerSheet` and stops on a refused draft. For `email_refused` with an invalid sending key, `sendEstimateAnswerFrom` directs staff to the administrator. An active link with `emailed: false` keeps its separate receipt.
 
 ### The sent side — `useEstimateSentActions` + `EstimateSentView`
 
 - **The hook** takes `{ row, user, role, load, loadEstimateCustomerEvents, setLastAcceptUrl, bumpWhatWent, showToast }` and owns `recordingDecline`, `extendingGoodThrough`, `resending`, `resentInfo`, `unlinkingJob`, `unlinkJobConfirmOpen` and the three verdicts. Its presses: `recordStaffDecline` (RPC `record_estimate_decline`), `extendGoodThrough` (RPC `extend_estimate_good_through`, then `postSendEstimate` in `remail` when ticked), `resendCustomerLink` (`postSendEstimate` in `resend`), and the unlink (UPDATE `job_ledger_id = null`, `.eq('status','customer_accepted')`). Every press returns early unless the row is sent or accepted.
 - **The view** draws What went, the locked notify list, the paper or its total, the customer line, the acceptance record and the Job section on an accepted row, the link's presses on a sent row, the note on a declined row, and the Unlink job window. `EstimateSentHeader` draws the top of a sent, declined or superseded row.
-- **Stays in the page:** `customerAcceptUrl` with its copy and open (the customer experience section mounts the same buttons), the PDF pair (three mounts), `openCreateJobModal` and `createJobModalOpen` (the `?createJob=1` effect opens it), `detailCustomerSnapshotId`.
+- **Stays in the page:** `customerAcceptUrl` with its copy and open (the customer experience section mounts the same buttons), the PDF builder and filing details (draft header, sent view and customer experience), `openCreateJobModal` and `createJobModalOpen` (the `?createJob=1` effect opens it), `detailCustomerSnapshotId`.
 - **This is where features land.** A new one should arrive as a component the view mounts and, if it has a press, a handler in the hook.
 
 ### The draft's pieces

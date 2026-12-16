@@ -35,6 +35,7 @@ import { estimatePaperModel } from '../lib/estimates/estimatePaper'
 import { estimatePaperPdfBlob, loadEstimateBrandLogo } from '../lib/estimates/estimatePaperPdf'
 import { estimateTermsPageHref } from '../lib/estimateTermsPageHref'
 import { EXTEND_GOOD_THROUGH_HASH } from '../lib/estimates/estimateGoodThroughChip'
+import EstimateDownloadPdfButton from '../components/estimates/EstimateDownloadPdfButton'
 import EstimateDraftStepRail from '../components/estimates/EstimateDraftStepRail'
 import { useToastContext } from '../contexts/ToastContext'
 import { useEditCustomerModal } from '../contexts/EditCustomerModalContext'
@@ -120,6 +121,7 @@ import {
 } from '../lib/estimateLineItemNormalize'
 import {
   estimateOptionTotalCents,
+  estimateOptionsDraftPersistFields,
   normalizeEstimateOptionsFromJson,
   toggleEstimateOptionSelection,
   type EstimateOption,
@@ -731,11 +733,30 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
    * drawn on the press; a download is a send, so the button files the copy under the customer, the
    * job and the bid with the estimate as its source.
    */
-  const estimatePdfCustomerName = row?.customer_id ? customers.find((c) => c.id === row.customer_id)?.name?.trim() || null : null
-  const buildEstimatePdf = useCallback(async () => {
+  const pdfCustomerId = isDraft ? customerId : row?.customer_id ?? null
+  const estimatePdfCustomerName = customers.find((c) => c.id === pdfCustomerId)?.name?.trim() || null
+  async function buildEstimatePdf() {
     if (!row) throw new Error('No estimate to draw')
+    if (isDraft && unfinishedDateStopsSending()) return null
+    // Use the current editor even during autosave. The recommended option supplies the total,
+    // while the option being edited contributes its latest lines.
+    const draft = isDraft ? estimateOptionsDraftPersistFields(estimateOptions, viewedOptionKey, lines) : null
     const model = estimatePaperModel({
-      row,
+      row: draft ? {
+        estimate_number: row.estimate_number,
+        doc_kind: row.doc_kind,
+        status: 'draft',
+        sent_at: null,
+        customer_email: null,
+        change_order_fields: null,
+        title,
+        accept_header_brand: acceptHeaderBrand,
+        valid_until: validUntil.trim() || null,
+        terms_snapshot: terms,
+        line_items_snapshot: draft.line_items_snapshot ?? lines,
+        options_snapshot: draft.options_snapshot,
+        total_cents: draft.total_cents ?? totalCents,
+      } : row,
       customerName: estimatePdfCustomerName,
       forLine: acceptancePreviewForLine,
       experience: staffResolvedExperience,
@@ -743,18 +764,18 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
     })
     const logo = await loadEstimateBrandLogo(model.brand ? acceptHeaderBrandImageSrc(model.brand) : null)
     return { blob: await estimatePaperPdfBlob(model, logo), fileName: model.fileName }
-  }, [row, estimatePdfCustomerName, acceptancePreviewForLine, staffResolvedExperience])
+  }
   const estimatePdfFiling = useMemo(
     () => ({
       kind: 'estimate_pdf',
       title: `${isCO ? 'Change order' : 'Estimate'} ${row?.estimate_number ?? ''}${estimatePdfCustomerName ? ` · ${estimatePdfCustomerName}` : ''}`,
       recipientName: estimatePdfCustomerName,
-      customerId: row?.customer_id ?? null,
+      customerId: pdfCustomerId,
       jobIds: [row?.job_ledger_id ?? null],
       bidId: row?.bid_id ?? null,
       source: { table: 'estimates', id: row?.id ?? null },
     }),
-    [row, isCO, estimatePdfCustomerName],
+    [row, isCO, estimatePdfCustomerName, pdfCustomerId],
   )
 
   /** The exact email the customer gets — same builder as send-estimate-to-customer (v2.2747). */
@@ -1220,7 +1241,17 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
             </h1>
           )}
         </div>
-        <span style={{ fontWeight: 600, color: 'var(--text-amber-800)' }}>{statusLabel(row.status)}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <span style={{ fontWeight: 600, color: 'var(--text-amber-800)' }}>{statusLabel(row.status)}</span>
+          {isDraft && !isCO && selectedCustomer ? (
+            <EstimateDownloadPdfButton
+              build={buildEstimatePdf}
+              filing={estimatePdfFiling}
+              disabled={sending}
+              style={estSecondaryButton(sending)}
+            />
+          ) : null}
+        </div>
       </div>
       </EstimateDraftCustomerGate>
 

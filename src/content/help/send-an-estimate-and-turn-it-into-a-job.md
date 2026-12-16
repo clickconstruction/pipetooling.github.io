@@ -20,6 +20,12 @@ On **Estimates**, press {{button:blue|New estimate}}. A draft opens right away s
 
 The **numbered guide** beside the document lists what the customer's copy needs. On a phone it is a row of pills. The customer's copy needs a customer, lines and terms. The guide also lists what stays **Behind the scenes**: who gets notified, the project link and internal notes. Each step shows a green check or an amber dot with the reason it still wants attention. The send button under the guide says what is left, like *"2 steps left: cost lines · delivery"*. Want to offer a choice, like Repair versus Replace, or Good / Better / Best? See [offer options on an estimate](?g=offer-options-on-an-estimate). Flip **Editing / Customer view** to read exactly what the customer will read.
 
+## Download a draft to email yourself
+
+Choose a customer, check **Expires on** and review the prices. Press {{button:outline|Download PDF}} beside {{chip:gray|Draft}} above the estimate. The file includes the edits on screen, even while autosave is catching up. Attach it to your own email.
+
+The estimate stays in Draft. ClickTooling records the download and sends no email or text. The PDF leaves out internal notes and has no approval link. Use **Send to customer** when you need online approval.
+
 ## 2. Send it
 
 {{button:amber|Send to customer}} opens the **Tell the customer** sheet. Nothing is sent until you press.
@@ -32,7 +38,7 @@ Press **Preview** beside the email or the text to see it as Dana will. The sheet
 
 Press **Email only** to skip the text this time. Press **Skip** to send nothing.
 
-Sometimes the mail service refuses the address. No email leaves then. The estimate stays a {{chip:gray|Draft}}, and the sheet says why. Check the address and send again.
+If the mail service refuses a draft, the estimate stays a {{chip:gray|Draft}}. Neither the email nor the text goes out. If the sheet says the address is invalid, check it before sending again. If it asks you to contact an administrator, leave the address alone. Wait until the administrator confirms email works again, then check the date and send once.
 
 :::example The text as it goes
 Dana, this is Rosa with Click Plumbing. Your estimate for Whitfield water heater is ready, $1,850.00. Open it to approve the option you want: my.clickplumbing.com/e/k7mnp2qrst

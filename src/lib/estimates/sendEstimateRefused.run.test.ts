@@ -9,7 +9,7 @@ import { fakeClient, makeFakeDb, type FakeDb } from '../../test/edgeFakeDb'
 import { KIT, KIT_ROW, OTHER, SESSIONS, USERS } from '../walk/kitDoorFixtures'
 
 type Handler = (req: Request) => Promise<Response>
-const box: { handler: Handler | null; db: FakeDb; bearer: string | null; mail: Array<{ to: unknown }>; refuse: boolean } = { handler: null, db: makeFakeDb(), bearer: null, mail: [], refuse: true }
+const box: { handler: Handler | null; db: FakeDb; bearer: string | null; mail: Array<{ to: unknown }>; refusal: 'address' | 'key' | null } = { handler: null, db: makeFakeDb(), bearer: null, mail: [], refusal: 'address' }
 
 vi.mock('https://deno.land/std@0.168.0/http/server.ts', () => ({ serve: (h: Handler) => void (box.handler = h) }))
 vi.mock('https://esm.sh/@supabase/supabase-js@2', () => ({
@@ -57,7 +57,8 @@ beforeAll(async () => {
   globalThis.fetch = (async (url: unknown, init?: { body?: string }) => {
     if (!String(url).startsWith('https://api.resend.com/')) throw new Error(`unexpected fetch ${String(url)}`)
     box.mail.push({ to: (JSON.parse(init?.body ?? '{}') as { to?: unknown }).to })
-    return box.refuse ? new Response(JSON.stringify({ message: RAW }), { status: 422 }) : new Response(JSON.stringify({ id: 'mail-1' }), { status: 200 })
+    if (box.refusal === 'key') return new Response(JSON.stringify({ message: 'API key is invalid' }), { status: 403 })
+    return box.refusal === 'address' ? new Response(JSON.stringify({ message: RAW }), { status: 422 }) : new Response(JSON.stringify({ id: 'mail-1' }), { status: 200 })
   }) as unknown as typeof fetch
   await import(/* @vite-ignore */ FUNCTION_FILE)
 })
@@ -67,7 +68,7 @@ afterAll(() => {
 beforeEach(() => {
   box.db = makeFakeDb()
   box.mail = []
-  box.refuse = true
+  box.refusal = 'address'
   box.db.tables.users = USERS.map((u) => ({ ...u }))
   box.db.tables.app_settings = [{ ...KIT_ROW }]
   box.db.tables.estimates = [row()]
@@ -106,8 +107,19 @@ describe('send-estimate-to-customer when the mail service refuses the address (f
     expect(box.db.writes.some((w) => w.table === 'dispatch_requests')).toBe(false)
   })
 
+  it('a rejected sending key leaves the updated draft in place with no approval link', async () => {
+    box.db.tables.estimates = [row({ valid_until: '2099-10-15' })]
+    box.refusal = 'key'
+    const res = await send({ customer_email: 'zz-test@example.com' })
+    expect(res.status).toBe(422)
+    expect(res.body).toMatchObject({ code: 'email_refused', email_error: 'API key is invalid' })
+    expect(res.body.accept_url).toBeUndefined()
+    expect(box.db.tables.estimates![0]).toMatchObject({ status: 'draft', valid_until: '2099-10-15', sent_at: null, public_token_hash: null })
+    expect(box.db.tables.dispatch_requests![0]!.status).toBe('open')
+  })
+
   it('a send the mail service takes stands as before: the row is sent and the request is closed', async () => {
-    box.refuse = false
+    box.refusal = null
     const res = await send({ customer_email: 'zz-test@example.com' })
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ ok: true, emailed: true, sent_to: 'zz-test@example.com' })
