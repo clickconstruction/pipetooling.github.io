@@ -116,6 +116,7 @@ describe('LabelsPrintModal', () => {
       held.part = false
       refresh()
       expect(button().textContent).toMatch(/1 label.*1 held/)
+      expect(screen.getByTestId('labels-held').querySelector('strong')?.textContent).toBe('1 held. Check these labels before trying again.')
       fireEvent.click(button())
       before()
       expect(codes()).toEqual(['1A2B-3C4D'])
@@ -152,6 +153,8 @@ describe('LabelsPrintModal', () => {
 
     it('lists every hold, disables the press and gives a shortcut only a warning when nothing fits', () => {
       const { print, mark } = paper(true, true)
+      expect(screen.getByTestId('labels-held').querySelector('strong')?.textContent).toBe('No labels ready. Shorten the text noted below and try again. 2 held.')
+      expect(button().textContent).toMatch(/0 labels.*2 held/)
       expect(screen.queryByTestId('labels-mark-said')).toBeNull()
       const reasons = screen.getAllByTestId('labels-held-item').map(i => i.textContent)
       expect(reasons).toHaveLength(2)

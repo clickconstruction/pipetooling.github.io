@@ -646,7 +646,11 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
           {!tape && paperNote && <div role="status" data-testid="labels-paper-note" style={{ fontSize: '0.85rem' }}>{paperNote}</div>}
           {held.length > 0 && (
             <div role="alert" data-testid="labels-held" style={{ color: 'var(--text-red-700)', fontSize: '0.85rem', overflowWrap: 'anywhere', maxHeight: 'min(22vh, 10rem)', overflowY: 'auto', minWidth: 0 }}>
-              <strong>{paperWords.dead ? 'No labels ready. ' : ''}{held.length} held. Check these labels before trying again.</strong>
+              <strong>
+                {paperWords.dead
+                  ? <>No labels ready. Shorten the text noted below and try again. {held.length} held.</>
+                  : <>{held.length} held. Check these labels before trying again.</>}
+              </strong>
               {held.map(h => <div key={h.id} data-testid="labels-held-item" style={{ marginTop: '0.35rem' }}>{h.reason}</div>)}
             </div>
           )}
