@@ -2,7 +2,7 @@
 name: "Box names: a letter and a number, with what is inside on its own line"
 number: 351
 group: ready
-status: asked 2026-11-13 · the owner's seven calls taken 2026-11-14 · PR 1 (the name) v2.7276 · PR 2 (what is in it) v2.7348, 2026-11-15 · 2026-12-13 owner review — The owner reports that the ten-box site trial went well
+status: asked 2026-11-13 · the owner's seven calls taken 2026-11-14 · PR 1 (the name) v2.7276 · PR 2 (what is in it) v2.7348, 2026-11-15 · 2026-12-13 owner review — The owner reports that the ten-box site trial went well · read-only preview in codex/box-name-preview
 mockup: to-dos/box-names-and-what-is-inside/mockup.html
 summary: >
   A box's name is one free field of 24 characters, and nothing says what is in a box, so people type the
@@ -10,7 +10,7 @@ summary: >
   number from 1 to 999, and the app offers the next free one on the site, so nobody types it. What is in it
   is a line of its own, written by the app from the box's parts until a person says it better. Words typed
   into the name are moved to that line, not refused. Old names keep working, and one window tidies them.
-next: Review any crew corrections before PR 3, Tidy the names. Follow with PR 4 for the loose pile label. Preview name changes before applying any.
+next: Review the office preview and any crew corrections. Applying name changes and changing loose pile labels remain separate work.
 size: M as a train of four (M · M · S · S); PRs 1 and 2 are built and close the loop
 blocker: The ten-box trial is complete.
 opinion: build — No specific label corrections were supplied. The trial prerequisite for Tidy and then the label work is met.

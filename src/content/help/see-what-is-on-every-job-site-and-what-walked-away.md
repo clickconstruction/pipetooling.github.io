@@ -197,6 +197,16 @@ Beside a place's name above its boxes, press **＋ Paint the way here**. The pai
 
 On the **Where is it?** tab, press **Send someone to it** to make a task for the box. The New task window opens with the words, the box's pin as the task's place and the painted way. Pick the person and send it.
 
+### Preview shorter box names
+
+Open the job and choose **List** under **On site**. Press {{button:outline|Preview tidy box names}}. The office can compare the old names with suggestions for the whole site. Nothing is saved or printed.
+
+For example, *R76 TOILETS* suggests *R76* with *Toilets* on the next line. A description someone wrote stays in place. **Needs review** explains a conflict. The check includes retired boxes and reserved stickers on other jobs at the site.
+
+If two active boxes share a standard name, both show **Needs review**. Check the job beside each box. *G24* and *G24B* are different names.
+
+Suggestions stay hidden if the app cannot check the whole site. After a minute, press **Read site again** to see fresh suggestions.
+
 ## On a phone
 
 The Materials page fits a phone. Press **Track** and On site opens at once. Two icons sit beside **Track**. The first is **Scan a label**. The second is **Print**.
