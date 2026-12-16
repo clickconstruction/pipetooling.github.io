@@ -21,7 +21,7 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth, type UserRole } from '../../hooks/useAuth'
 import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { makesOwnCard } from '../../lib/brandKit/access'
-import { supabaseCardIo, type CardIo, type CardLoad, type CardPhoto } from '../../lib/brandKit/cardIo'
+import { supabaseCardIo, type CardIo, type CardLoad } from '../../lib/brandKit/cardIo'
 import { CARD_NAME_MAX, cardWordsFor } from '../../lib/brandKit/cardWords'
 import { stagePlacement } from '../../lib/brandKit/cropMath'
 import { drawKit, printPage, sheetOfTen, type KitDrawOptions } from '../../lib/brandKit/draw'
@@ -29,6 +29,7 @@ import { DEFAULT_CARD_LOOKS, THEMES, lookLayouts, resolveLook, type CardLooksSet
 import { cardHold, kitFileSlug, kitPersonFromUser, readCrop, type KitCrop } from '../../lib/brandKit/person'
 import { PHOTO_REMOVED, PHOTO_REMOVED_FILE_LEFT, photoRemoveConfirm, photoRemoveDrawn, removePersonPhoto } from '../../lib/brandKit/photoRemove'
 import { browserKitRenderer, type KitRenderer } from '../../lib/brandKit/render'
+import { savedPhotoError, savedPhotoReader, type SavedPhoto } from '../../lib/brandKit/savedPhoto'
 import { DEFAULT_CARD_SIZES, SIZES, cardBackFor, resolveSize, type CardSizesSetting, type KitSizeId } from '../../lib/brandKit/sizes'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { saveBlobAs } from '../../lib/storageSave'
@@ -53,14 +54,7 @@ function pressStyle(on: boolean, primary: boolean): CSSProperties {
   return primary ? { ...quiet, border: 'none', background: '#2563eb', color: 'white' } : quiet
 }
 
-export function YourCardCard({
-  role,
-  userId: userIdProp,
-  teammate = null,
-  io: ioProp,
-  renderer: rendererProp,
-  sheetZIndex,
-}: {
+type CardProps = {
   role: UserRole | null | undefined
   /** Whose card. Absent: the signed-in person's own. */
   userId?: string
@@ -70,11 +64,19 @@ export function YourCardCard({
   renderer?: KitRenderer
   /** Where the photo sheet stacks, when the card sits in a window of its own. */
   sheetZIndex?: number
-}) {
+}
+
+export function YourCardCard(props: CardProps) {
+  const { user } = useAuth()
+  const userId = props.userId ?? user?.id
+  // Keep the same access rule. A different person gets a fresh draft, sheet and photo reader.
+  if (!userId || (!props.teammate && !makesOwnCard(props.role))) return null
+  return <PersonCard key={userId} {...props} userId={userId} />
+}
+
+function PersonCard({ userId, teammate = null, io: ioProp, renderer: rendererProp, sheetZIndex }: CardProps & { userId: string }) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
-  const { user } = useAuth()
-  const userId = userIdProp ?? user?.id ?? null
   const W = useMemo(() => cardWordsFor(teammate), [teammate])
   const io = useMemo(() => ioProp ?? supabaseCardIo(), [ioProp])
   const renderer = useMemo(() => rendererProp ?? browserKitRenderer(), [rendererProp])
@@ -84,9 +86,19 @@ export function YourCardCard({
   // undefined while reading, null when the read failed
   const [loaded, setLoaded] = useState<CardLoad | null | undefined>(undefined)
   const [kit, setKit] = useState<Required<Pick<KitDrawOptions, 'assets' | 'measure'>> | null>(null)
-  const [photo, setPhoto] = useState<CardPhoto | null>(null)
-  /** The row names a photo and its picture has not come yet. */
-  const [photoReading, setPhotoReading] = useState(false)
+  const [savedPhoto, setSavedPhoto] = useState<SavedPhoto>({ state: 'absent' })
+  const [retrying, setRetrying] = useState(false)
+  const retryButton = useRef<HTMLButtonElement>(null)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const photos = useMemo(() => savedPhotoReader(io, (result) => {
+    // Advance keyboard focus before Retry disappears. A tap should not open the phone keyboard.
+    if (result.state === 'ready' && retryButton.current?.matches(':focus-visible')) nameInput.current?.focus()
+    if (result.state !== 'reading') setRetrying(false)
+    setSavedPhoto(result)
+  }), [io])
+  const photo = savedPhoto.state === 'ready' ? savedPhoto.photo : null
+  const photoBlocked = savedPhoto.state === 'reading' || savedPhoto.state === 'failed'
+  const photoError = useMemo(() => savedPhoto.state === 'failed' ? savedPhotoError(savedPhoto.error) : '', [savedPhoto])
   const [crop, setCrop] = useState<KitCrop | null>(null)
   const [draft, setDraft] = useState({ cardName: '', title: '' })
   // which looks the owner offers, and this person's pick among them
@@ -106,11 +118,7 @@ export function YourCardCard({
     return () => void (live.current = false)
   }, [])
 
-  // A subcontractor is not on the company's card. The office decides who else's card it opens.
-  const hidden = !userId || (!teammate && !makesOwnCard(role))
-
   useEffect(() => {
-    if (hidden || !userId) return
     let on = true
     setLoaded(undefined)
     setProblem(null)
@@ -126,18 +134,7 @@ export function YourCardCard({
         setSizePick(row.size)
         setCrop(row.crop)
         setDraft({ cardName: row.facts.card_name ?? '', title: row.facts.title ?? '' })
-        if (row.photoPath) {
-          // The drawings wait for the picture: drawn at once they read "No photo yet" for the moment it took.
-          setPhotoReading(true)
-          const pic = await io.photo(row.photoPath).catch(() => null)
-          if (on) {
-            setPhoto(pic)
-            setPhotoReading(false)
-          }
-        } else {
-          setPhoto(null)
-          setPhotoReading(false)
-        }
+        void photos.read(row.photoPath)
       } catch (e) {
         if (!on) return
         setLoaded(null)
@@ -146,8 +143,9 @@ export function YourCardCard({
     })()
     return () => {
       on = false
+      photos.cancel()
     }
-  }, [hidden, userId, io, renderer, W.notRead])
+  }, [userId, io, photos, renderer, W.notRead])
 
   const person = useMemo(() => {
     if (!loaded) return null
@@ -161,28 +159,26 @@ export function YourCardCard({
   const back = cardBackFor(lookId, sizeId)
 
   const drawings = useMemo(() => {
-    if (!person || !kit || photoReading) return null
+    if (!person || !kit || photoBlocked) return null
     const opts = { assets: kit.assets, measure: kit.measure }
     return {
       footer: drawKit(look.footer, person, { ...opts, width: '100%', id: `${clipId}f` }),
       front: drawKit(look.front, null, { ...opts, width: '100%' }),
       back: drawKit(back, person, { ...opts, width: '100%', id: `${clipId}b` }),
     }
-  }, [person, kit, clipId, look, back, photoReading])
+  }, [person, kit, clipId, look, back, photoBlocked])
 
   /** The footer in each look the owner offers, drawn with this person's own facts, for the picker. */
   const offered = useMemo(() => {
-    if (!person || !kit || !loaded?.lookOn || setting.approved.length < 2) return null
+    if (!person || !kit || photoBlocked || !loaded?.lookOn || setting.approved.length < 2) return null
     return setting.approved.map((id) => ({ id, name: THEMES[id].name, svg: drawKit(lookLayouts(id).footer, person, { assets: kit.assets, measure: kit.measure, width: '100%', id: `${clipId}k${id.replace(/[^a-z]/g, '')}` }) }))
-  }, [person, kit, loaded?.lookOn, setting, clipId])
+  }, [person, kit, loaded?.lookOn, setting, clipId, photoBlocked])
 
   /** The card's back in each size the owner offers, in this person's look and with their own facts, for the picker. */
   const offeredSizes = useMemo(() => {
-    if (!person || !kit || !loaded?.sizeOn || sizes.approved.length < 2) return null
+    if (!person || !kit || photoBlocked || !loaded?.sizeOn || sizes.approved.length < 2) return null
     return sizes.approved.map((id) => ({ id, name: SIZES[id].name, svg: drawKit(cardBackFor(lookId, id), person, { assets: kit.assets, measure: kit.measure, width: '100%', id: `${clipId}z${id}` }) }))
-  }, [person, kit, loaded?.sizeOn, sizes, lookId, clipId])
-
-  if (hidden) return null
+  }, [person, kit, loaded?.sizeOn, sizes, lookId, clipId, photoBlocked])
 
   const hold = person ? cardHold(person) : null
   const holdWords = hold === 'has no photo' ? W.holdNoPhoto : hold === 'has no email' ? W.holdNoEmail : hold === 'has no name' ? W.holdNoName : null
@@ -198,7 +194,7 @@ export function YourCardCard({
     try {
       await io.saveFacts(userId, { card_name: draft.cardName, title: draft.title })
       if (!live.current) return
-      setLoaded({ ...loaded, facts: { ...loaded.facts, card_name: draft.cardName.trim() || null, title: draft.title.trim() || null } })
+      setLoaded((row) => row && { ...row, facts: { ...row.facts, card_name: draft.cardName.trim() || null, title: draft.title.trim() || null } })
       showToast(W.saved, 'success')
     } catch (e) {
       if (live.current) setProblem(formatErrorMessage(e, W.notSaved))
@@ -241,10 +237,10 @@ export function YourCardCard({
     if (!userId || !loaded) return
     if (blob) {
       const path = await io.savePhoto(userId, blob, next, loaded.photoPath)
-      const pic = await io.photo(path)
       if (!live.current) return
-      setLoaded({ ...loaded, photoPath: path })
-      setPhoto(pic)
+      // The save succeeded even if the new file cannot be read. Retry must use its new path.
+      setLoaded((row) => row && { ...row, photoPath: path })
+      void photos.read(path)
     } else {
       await io.saveCrop(userId, next)
       if (!live.current) return
@@ -262,17 +258,18 @@ export function YourCardCard({
   const removePhoto = async () => {
     if (!userId || !loaded || !removeDrawn || removing) return
     if (!(await confirmDialog({ ...photoRemoveConfirm(loaded.facts.card_name || loaded.facts.name || ''), danger: true }))) return
+    if (!live.current) return
     setRemoving(true)
     try {
       const { fileGone } = await removePersonPhoto(io, userId)
       if (!live.current) return
-      setLoaded({ ...loaded, photoPath: null })
-      setPhoto(null)
+      setLoaded((row) => row && { ...row, photoPath: null })
+      void photos.read(null)
       // the crop an account with no photo reads with, so Add a photo opens its sheet as on a new account
       setCrop(readCrop(null))
       showToast(fileGone ? PHOTO_REMOVED : PHOTO_REMOVED_FILE_LEFT, fileGone ? 'success' : 'warning')
     } catch (e) {
-      showToast(formatErrorMessage(e, 'The photo was not removed.'), 'error')
+      if (live.current) showToast(formatErrorMessage(e, 'The photo was not removed.'), 'error')
     } finally {
       if (live.current) setRemoving(false)
     }
@@ -291,8 +288,9 @@ export function YourCardCard({
   }
 
   const make = async (what: Exclude<Making, null>) => {
+    if (!canMake) return
     const d = forFile()
-    if (!d || !canMake) return
+    if (!d) return
     setMaking(what)
     setProblem(null)
     try {
@@ -369,11 +367,35 @@ export function YourCardCard({
               </div>
             </div>
 
+            {savedPhoto.state === 'reading' && !retrying ? <p role="status" style={{ ...muted, marginBottom: '0.7rem' }}>{W.readingPhoto}</p> : null}
+            {(savedPhoto.state === 'failed' || retrying) && loaded.photoPath ? (
+              <div style={{ marginBottom: '0.7rem' }}>
+                {savedPhoto.state === 'failed' ? (
+                  <p role="alert" style={{ ...muted, color: 'var(--text-red-700)', overflowWrap: 'anywhere' }}>
+                    {W.savedPhotoFailed} {photoError}
+                  </p>
+                ) : null}
+                <button
+                  ref={retryButton}
+                  type="button"
+                  style={{ ...quiet, minHeight: 44 }}
+                  disabled={removing}
+                  aria-disabled={retrying || removing}
+                  onClick={() => {
+                    if (retrying) return
+                    setRetrying(true)
+                    void photos.read(loaded.photoPath)
+                  }}
+                >
+                  {retrying ? <span role="status">{W.readingPhoto}</span> : W.retryPhoto}
+                </button>
+              </div>
+            ) : null}
             <div style={{ marginBottom: '0.7rem' }}>
               <label htmlFor={`${clipId}-name`} style={label}>
                 {W.nameLabel}
               </label>
-              <input id={`${clipId}-name`} value={draft.cardName} placeholder={loaded.facts.name ?? ''} onChange={(e) => setDraft((d) => ({ ...d, cardName: e.target.value }))} style={box} />
+              <input ref={nameInput} id={`${clipId}-name`} value={draft.cardName} placeholder={loaded.facts.name ?? ''} onChange={(e) => setDraft((d) => ({ ...d, cardName: e.target.value }))} style={box} />
               <p style={muted}>{W.nameHint}</p>
             </div>
             <div style={{ marginBottom: '0.7rem' }}>
@@ -484,9 +506,7 @@ export function YourCardCard({
                 </div>
                 <p style={{ ...muted, marginTop: '0.4rem' }}>{W.printFoot}</p>
               </>
-            ) : (
-              <p style={muted}>{W.loading}</p>
-            )}
+            ) : null}
           </div>
         </div>
       ) : null}
