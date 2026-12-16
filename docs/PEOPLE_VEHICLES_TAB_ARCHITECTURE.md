@@ -8,7 +8,7 @@ covers:
   - src/components/people/PeopleVehiclesTab.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-11-07
+last_updated: 2026-12-15
 ---
 
 > **Line numbers are as of `a05cef4c4`** (the `mapped_at` commit) and move with every edit, so search for the symbol named beside each range. Regenerate the fact sheet with `npm run map -- src/components/people/PeopleVehiclesTab.tsx`.
@@ -77,7 +77,7 @@ Test inventory: `PeopleVehiclesTab.render.test.tsx` has **one** `it` (177 lines)
 
 ### C. Vehicle panel shell + quick odometer + ledger
 
-- **Render (1400–1938):** `← All vehicles` 1402–1408; header 1410–1495 with the name/trim/VIN, a holder chip IIFE 1419–1436, an oil chip 1437–1446, an insurance chip 1447–1456, and an action row 1458–1494 (Hand off/Assign → H, Log service / Report problem / Update value → F, Edit / Delete → G). Then the quick odometer card 1497–1555 (`quickOdoRef`, Enter saves), D's Insurance card 1557–1656, F's Open problems 1658–1717, E's Maintenance 1719–1845, and the **Ledger** 1847–1936: `LEDGER_FILTERS` pills 1851–1868; rows 1877–1934 with an inline kind→chip tone/label chain 1893–1916, a value column 1920–1922, and × delete unless the kind is `return`/`problem_resolved`/`insurance_off` 1923.
+- **Render (1400–1938):** `← All vehicles` 1402–1408; header 1410–1495 with the name/trim/VIN, a holder chip IIFE 1419–1436, an oil chip 1437–1446, an insurance chip 1447–1456, and an action row 1458–1494 (Hand off/Assign → H, Log service / Report problem / Update value → F, Edit / Delete → G). On phones, `useIsMobile()` applies `PHONE_PRESS_FLOOR_PX` to both dimensions of the vehicle Edit and Log service buttons and centers the wrapping row vertically so its neighbors keep their height. Then the quick odometer card 1497–1555 (`quickOdoRef`, Enter saves), D's Insurance card 1557–1656, F's Open problems 1658–1717, E's Maintenance 1719–1845, and the **Ledger** 1847–1936: `LEDGER_FILTERS` pills 1851–1868; rows 1877–1934 with an inline kind→chip tone/label chain 1893–1916, a value column 1920–1922, and × delete unless the kind is `return`/`problem_resolved`/`insurance_off` 1923.
 - **Owned state:** `selectedVehicleId` 152 (**the selection pointer**), `panelReadings` 153, `panelValues` 154, `ledgerFilter` 155, `quickOdoValue`/`quickOdoDate`/`savingReading` 156–158, `quickOdoRef` 159, `panelCheckins` 186, `panelProblems` 234 (also read by F), `panelServiceEvents` 244.
 - **Effect 518–533 `[selectedVehicleId]`:** on select it resets the filter and quick entry, calls `loadPanel` (no cancel) and focuses after 50 ms; on deselect it clears the five panel arrays.
 - **Loader `loadPanel` 481–510:** 4 unbounded per-vehicle reads (odometer, values, service, problems). `vehicle_checkins` is wrapped in try/catch and **fails soft** (492–503). It then resolves names for reading authors, reporters and check-in authors. Callers: the effect plus 7 handlers (8 call sites; `deleteLedgerRow` has two).
