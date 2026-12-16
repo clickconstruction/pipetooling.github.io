@@ -5,7 +5,7 @@
  * lesson once and open Next lesson, a wrong pick offers Try again and counts a try; a course that is off is said
  * so to a helper and previewed by a dev; with every lesson done the final check draws, grades and records a pass.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../contexts/ToastContext'
@@ -231,8 +231,10 @@ describe('Training page', () => {
     fireEvent.click(document.querySelector('[data-lesson-row="02-second"]')!)
     expectUnsaved()
     const retry = screen.getByRole('button', { name: 'Retry save' })
-    fireEvent.click(retry)
-    fireEvent.click(retry)
+    act(() => {
+      retry.click()
+      retry.click()
+    })
     expectUnsaved()
     expect(io.passLesson.mock.calls).toEqual([['fixture-course', '02-second', 2], ['fixture-course', '02-second', 2]])
     finish()

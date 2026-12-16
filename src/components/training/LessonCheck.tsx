@@ -8,7 +8,7 @@
  * onto the border on a phone), and every answer row and press is 44 px tall on a touch screen (`trainingOption`,
  * `trainingPress` in index.css).
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { shuffleOptions, type CourseLesson, type CourseQuestion } from '../../lib/training/courseContent'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { BTN, inlineBold } from './trainingUi'
@@ -27,6 +27,7 @@ export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson:
   // Keep a completed check through rail navigation until its write succeeds. A new
   // visit to a recorded lesson still starts a fresh practice round.
   const [checks, setChecks] = useState<Record<string, Check>>({})
+  const inFlight = useRef(new Set<string>())
   const previous = checks[lesson.key]
   const resume = previous && (previous.seed === seed || previous.saving || previous.error)
   const check: Check = resume ? previous : {
@@ -51,12 +52,17 @@ export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson:
       : saving ? 'All four right. Saving lesson…' : 'All four right.'
 
   async function save(answered: Check) {
+    // Two clicks can arrive before the saving state renders. Other lessons remain independent.
+    if (inFlight.current.has(lesson.key)) return
+    inFlight.current.add(lesson.key)
     update({ ...answered, saving: true, error: null })
     try {
       await onPassed(answered.tries)
       update({ ...answered, seed, saving: false, error: null })
     } catch (e) {
       update({ ...answered, saving: false, error: formatErrorMessage(e, 'Could not record the lesson') })
+    } finally {
+      inFlight.current.delete(lesson.key)
     }
   }
 
