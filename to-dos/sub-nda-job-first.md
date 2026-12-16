@@ -20,6 +20,8 @@ opinion: build steps 1 and 2 first — they fix the confusion with a reorder of 
 
 # Sub NDA, job first (#456)
 
+**Answered · 2026-12-16.** PRs #10459 and #10463, steps 4 and 7a, were closed as overtaken by card #457 and their branches kept, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day.
+
 The mock-up page is `sub-nda-job-first-mockup.html`, beside this card. Every name on it is made up, and no clause wording goes in the repo.
 
 **Read before building steps 3 to 7:** [card #457](secrecy-three-papers.md) asks the owner whether they are still wanted, now that the company's secrecy papers are three fixed papers with blanks. Asked 2026-11-30 and not answered.

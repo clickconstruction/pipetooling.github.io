@@ -2,21 +2,23 @@
 name: "A device's install is forgiving, kept across a sign-in, and small after a deploy"
 number: 455
 group: waiting
-status: steps 1 and 2 built 2026-11-30 on the owner's go (step 1 in PR 10407, step 2 in v2.8995) · step 3 waits on card #434's hold of `vite.config.ts` · step 4 is not to be built, on the owner's answer · 2026-12-13 owner review — Engineering owns the remaining measurement
+status: steps 1 and 2 built 2026-11-30 on the owner's go (step 1 in PR 10407, step 2 in v2.8995) · step 3 waits on card #434's hold of `vite.config.ts` · step 4 is not to be built, on the owner's answer · 2026-12-13 owner review — Engineering owns the remaining measurement · 2026-12-16: the old-browser cutoff accepted, once nobody on the crew has a phone that old
 summary: >
   Every device downloads the whole app in the background: 1,018 files, about 16 MB over the air. One bad
   answer ends that install with no worker. Every merge renames 742 of the files, so each deploy costs a
   device 13 MB again. A sign-in by link throws everything away. A password sign-in empties the cache and
   leaves the device with nothing offline until the next deploy. Four steps, smallest first, mend these.
-next: Coordinate with #434 and review the held experiment in PR #10430 before repeating it. Measure changed files and bytes after a small update and recheck sign-in offline.
+next: Find out whether anybody on the crew has an iPhone under iOS 16.4 or a browser as old. If nobody has, coordinate with #434, bring PR #10430 level with main, and measure the changed files and bytes and the offline sign-in again.
 ask: dev · look · How many files and bytes change after a small deploy, and do previously cached pages still open offline after sign-in?
 size: M as a train of four (S · M · M · S); step 4 is built only on one answer
-blocker: Coordinate changes to vite.config.ts with #434. No new owner decision is needed.
+blocker: The check of the crew's phones, then the `vite.config.ts` work with #434.
 opinion: later — Keep full offline coverage and reuse downloaded files across sign-in.
 mockup: not required — the work changes no screen
 ---
 
 # A device's install is forgiving, kept across a sign-in, and small after a deploy (#455)
+
+**Answered · 2026-12-16.** PR #10430 may ship once it is known that nobody on the crew has a phone too old for it, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day. A browser with no import maps would read a line telling its owner to update, in place of the app.
 
 **Owner review · 2026-12-13.** Engineering owns the remaining measurement. Keep full offline coverage and reuse downloaded files across sign-in.
 

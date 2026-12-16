@@ -2,7 +2,7 @@
 name: "Check-ins: the office looks in on every teammate every day, and a leader can turn that up on one person"
 number: 476
 group: gated
-status: asked 2026-12-02 by the owner, with an email a leader sent the office · what the app has today read in the code the same day · widened the same day to a standing daily round · the mock-up drawn to six picks and shown before any build · nothing built · calls 7 and 8 answered the same day, each at its pick · calls 1 to 6 stay open until the owner has seen it
+status: asked 2026-12-02 by the owner, with an email a leader sent the office · what the app has today read in the code the same day · widened the same day to a standing daily round · the mock-up drawn to six picks and shown before any build · nothing built · calls 7 and 8 answered the same day, each at its pick · calls 1 to 6 stay open until the owner has seen it · 2026-12-16: calls 1 to 6 accepted at their picks, subject to a look at the mock-up
 summary: >
   A leader who is away wrote to three office people. He wants each of them to call the one field
   lead carrying the field, two or three times a day, and to answer that they got it. The owner
@@ -12,14 +12,16 @@ summary: >
   who is working, once. The app shares the round out, so a teammate hears from one person. A
   teammate can answer first with one press. A leader can turn the round up on one person for a
   stretch of days, which is the email. The mock-up is drawn to the session's six picks.
-next: The owner looks at the mock-up and makes the calls. Nothing is built before that.
-ask: owner · decide · The mock-up is drawn to the six picks. Is this what we build, and which pick would you change?
+next: The person looks at the mock-up. If nothing on it changes a pick, the build starts at step 1.
+ask: owner · look · Look at the mock-up. Does anything on it change one of the six picks?
 size: L as a train of six (M · S · S · S · M · S), not started
-blocker: The owner sees the mock-up first, in their own words, and calls 1 to 6 are open until then.
+blocker: The look at the mock-up. Calls 1 to 6 are accepted at their picks on that condition.
 opinion: build, after the owner has seen the mock-up — the round is the thing to build first, and the leader's heavier ask is then a setting on it
 ---
 
 # Check-ins: a leader's standing ask to look in on a teammate (#476)
+
+**Answered · 2026-12-16.** Calls 1 to 6 are accepted at their picks, after a look at the mock-up, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day. The look has not been made yet.
 
 The mock-up is beside this file: `mockup.html`. Every name on it is made up. The same page, published private for the owner to look at before any build — https://claude.ai/artifact/SAM3bVrZBCUD2Jff16w9Gg
 

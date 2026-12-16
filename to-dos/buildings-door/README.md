@@ -1,20 +1,21 @@
 ---
 name: "Building's door: the daily log first"
 number: 495
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · the gate it opens was kept on purpose and the call is the owner's · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · the gate it opens was kept on purpose and the call is the owner's · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · 2026-12-16: call 1 answered, the daily log opens first and alone
 summary: >
   The daily log, the Friday report, the RFIs and the punch list of a job we build are open to a dev alone while
   they are built. The field notes on the site describe them as how the company works. This card opens Building's
   door a window at a time, the daily log first, to the job's superintendent and the office. Only the owner can
   say Building is built enough to open.
-next: The owner's word on whether Building is built enough to open. Nothing is built before it.
-ask: owner · decide · Is Building built enough to open the daily log to a job's superintendent and the office?
+next: Build the daily log's door, the first PR of the train. The other windows wait for one real week of logs.
 size: S as a train of two (S · S)
-blocker: stop: the owner's call that Building is ready · the gate was kept on purpose (card 188, row 117), and no session opens it on a guess
+blocker: None for the daily log. The other windows wait for one real week of logs.
 ---
 
 # Building's door: the daily log first
+
+**Answered · 2026-12-16.** Call 1 is answered: Building opens for the daily log only, to the people the table names, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day. The rest follows after one real week of logs.
 
 Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
 
