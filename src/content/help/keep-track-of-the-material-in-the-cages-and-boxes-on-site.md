@@ -35,7 +35,7 @@ When nothing on this job matches, the screen offers **Look on every job**.
 
 ## Put away a delivery
 
-A delivery the office lands waits in **Unsorted**. Tap it, then tap {{button:outline-blue|Put in…}} on each line and pick the cage or box it goes in. The parts move and Unsorted empties.
+A delivery waits in **Unsorted**. The shared entry for a received order says **Delivery** to keep the order name private. Tap it, then tap {{button:outline-blue|Put in…}} on each line and pick the cage or box it goes in. The parts move and Unsorted empties.
 
 ## Use a part, move it or say you can't find it
 
