@@ -105,6 +105,8 @@ The note says when the update is pending. If you took it in and the update stopp
 
 Check the job first. If the parts already came in from the bill, leave them alone. Otherwise press **Retry inventory**. The app keeps the same arrival. [See how it matches an order](/help/say-a-delivery-came#when-the-parts-land-in-unsorted).
 
+If you use the keyboard, focus stays on the button as the app checks the receipt. If the button goes away, focus moves to the result unless you moved elsewhere.
+
 ## Call the rep
 
 :::steps

@@ -177,6 +177,62 @@ describe('delivery recovery without order access', () => {
     expect(db.rpc.mock.calls).toEqual([['delivery_land_order', { p_arrival_id: 'saved' }]])
   })
 
+  it('keeps keyboard focus through an uncertain retry, then focuses the receipt completed elsewhere', async () => {
+    const rows = mockLoads()
+    let finish!: () => void
+    const wait = new Promise<void>(resolve => { finish = resolve })
+    db.rpc.mockImplementationOnce(async () => { await wait; return ok(null) })
+    const retry = await openRecovery()
+    retry.focus()
+    fireEvent.click(retry, { detail: 0 })
+    fireEvent.click(retry, { detail: 0 })
+    expect(document.activeElement).toBe(retry)
+    expect(retry.getAttribute('aria-disabled')).toBe('true')
+    await act(async () => { finish() })
+    await screen.findByText(/could not confirm the inventory update/)
+    expect(screen.getByRole('button', { name: 'Retry inventory' })).toBe(retry)
+    expect(document.activeElement).toBe(retry)
+    expect(retry.getAttribute('aria-disabled')).not.toBe('true')
+
+    // Another device finished this receipt. The next press must only check it.
+    rows.delivery_arrivals = [posted]
+    db.receipt.mockResolvedValue(ok(posted))
+    fireEvent.click(retry, { detail: 0 })
+    const status = await screen.findByTestId('arrival-landed')
+    expect(document.activeElement).toBe(status)
+    expect(status.textContent).toContain('2 lines landed in Unsorted.')
+    expect(screen.queryByRole('button', { name: 'Retry inventory' })).toBeNull()
+    expect(db.receipt).toHaveBeenCalledTimes(3)
+    expect(db.rpc.mock.calls).toEqual([['delivery_land_order', { p_arrival_id: 'saved' }]])
+    expect(document.body.textContent).not.toContain(privateName)
+  })
+
+  it('focuses the refusal when the focused retry is no longer available', async () => {
+    db.receipt.mockResolvedValue(ok(null))
+    const retry = await openRecovery()
+    retry.focus()
+    fireEvent.click(retry)
+    const error = await screen.findByText(/No open inventory update/)
+    expect(document.activeElement).toBe(error)
+    expect(db.rpc).not.toHaveBeenCalled()
+  })
+
+  it('leaves focus on another control when the receipt check finishes late', async () => {
+    let finish!: () => void
+    const wait = new Promise<void>(resolve => { finish = resolve })
+    db.receipt.mockImplementationOnce(async () => { await wait; return ok(posted) })
+    renderWithProviders(<><MaterialsDeliveriesTab /><button type="button">Next section</button></>)
+    const retry = await screen.findByRole('button', { name: 'Retry inventory' })
+    retry.focus()
+    fireEvent.click(retry)
+    const other = screen.getByRole('button', { name: 'Next section' })
+    other.focus()
+    await act(async () => { finish() })
+    await screen.findByTestId('arrival-landed')
+    expect(document.activeElement).toBe(other)
+    expect(db.rpc).not.toHaveBeenCalled()
+  })
+
   it('keeps the retry available when neither reply confirms the post', async () => {
     db.rpc.mockResolvedValue(ok(null))
     fireEvent.click(await openRecovery())

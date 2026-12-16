@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { shortDate } from '../../lib/gc/words'
 import { arrivalHour } from '../../lib/materials/deliveriesByDay'
 import type { DeliveryArrivalIo, PendingInventory } from '../../lib/materials/deliveryArrivalIo'
@@ -20,31 +20,42 @@ type InventoryProps = {
 
 /** Reopened rows never start a write by themselves. Only the button calls the inventory RPC, never the arrival RPC. */
 export function DeliveryInventory({ io, arrivalId, jobId, first, onLanded, onSettled }: InventoryProps) {
-  const [result, setResult] = useState<Result | null>(first ? null : { message: 'Arrival saved. Inventory update pending.', retry: true })
+  const [result, setResult] = useState<(Result & { busy?: boolean }) | null>(first ? null : { message: 'Arrival saved. Inventory update pending.', retry: true })
   const running = useRef(false)
+  const focusResult = useRef(false)
+  const outcome = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (result?.busy) return
+    running.current = false
+    // Follow a removed retry only if the person was still on it when the answer arrived.
+    if (focusResult.current && document.activeElement === document.body) outcome.current?.focus()
+    focusResult.current = false
+  }, [result])
   useEffect(() => {
     if (first) void first.then(setResult)
   }, [first])
 
-  async function retryInventory() {
+  async function retryInventory(button: HTMLButtonElement) {
     if (running.current) return
     running.current = true
-    setResult(null)
+    setResult({ message: 'Checking the saved delivery…', retry: true, busy: true })
     const next = await postInventory(io, arrivalId, jobId, onLanded, true)
     if (first) refresh()
     onSettled?.()
+    focusResult.current = !next.retry && document.activeElement === button
     setResult(next.message ? next : { message: 'No parts added. The office can check the bill.', retry: false })
-    running.current = false
   }
 
   if (!result) return <div role="status" style={note}>Updating inventory…</div>
-  if (result.blocked) return <p role="alert" style={alert} data-testid="arrival-land-error">{result.message}</p>
-  if (!result.retry) return result.message ? <div style={note} role="status" data-testid="arrival-landed">{result.message}</div> : null
+  if (result.blocked) return <div ref={outcome} tabIndex={-1} role="alert" style={alert} data-testid="arrival-land-error">{result.message}</div>
+  if (!result.retry) return result.message ? <div ref={outcome} tabIndex={-1} style={note} role="status" data-testid="arrival-landed">{result.message}</div> : null
   return (
     <div style={note}>
-      <p role="alert" style={alert} data-testid="arrival-land-error">{result.message}</p>
+      {result.busy ? <p role="status" style={{ margin: 0 }}>{result.message}</p> : <p role="alert" style={alert} data-testid="arrival-land-error">{result.message}</p>}
       <span>Check with the office first if these parts may already be on the job from a bill.</span>
-      <button type="button" style={retry} onClick={() => void retryInventory()}>Retry inventory</button>
+      <button type="button" style={retry} aria-disabled={result.busy} onClick={e => void retryInventory(e.currentTarget)}>
+        {result.busy ? 'Updating inventory…' : 'Retry inventory'}
+      </button>
     </div>
   )
 }
