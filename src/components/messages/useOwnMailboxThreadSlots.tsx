@@ -7,7 +7,7 @@
  * `messages/ownMailboxAnswer.ts` decides when the strip shows and the words; `ownMailboxAnswerIo.ts` calls. Drawn for
  * the office team alone, and only while a thread is open under the page's providers.
  */
-import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { useOptionalAuth } from '../../hooks/useAuth'
 import type { Contact } from '../../lib/contacts/kernel'
 import { isOptedOut } from '../../lib/contacts/kernel'
@@ -50,6 +50,28 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
   const [status, setStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState<string | null>(null)
+
+  const pickerFocus = useRef<{ button: HTMLButtonElement; item: HTMLLIElement; waiting: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const target = pickerFocus.current
+    if (!target) return
+    const { button, item } = target
+    if (picking) {
+      // Start on Close, without opening the phone keyboard.
+      item.closest('[data-own-mailbox]')?.querySelector<HTMLButtonElement>('[data-job-picker] button')?.focus()
+      return
+    }
+
+    // Closing the picker drops focus on the body. While saving, keep it on this
+    // message, and return to Save it on refusal only if the user stayed here.
+    const active = document.activeElement
+    const restore = active === item || (!target.waiting && (active === document.body || active === button))
+    if (!busy || !restore || !item.isConnected) pickerFocus.current = null
+    if (!restore || !item.isConnected) return
+    target.waiting = busy
+    if (button.isConnected && !button.disabled) button.focus()
+    else item.focus()
+  }, [picking, busy])
 
   const owed = snap.open?.contactId === contact.id ? snap.open.owed : null
   const court = useMemo(
@@ -132,11 +154,13 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
     }
   }
 
-  const tag = (threadId: string) => {
+  const tag = (threadId: string, button: HTMLButtonElement) => {
     const job = tagJobFor(open.jobFilter, contact.defaultJobId)
     if (job) void tagOnto(threadId, `${job.kind}:${job.id}`)
     else {
       setStatus(null)
+      const item = button.closest('li')
+      if (item) pickerFocus.current = { button, item, waiting: false }
       setPicking(threadId)
     }
   }
@@ -177,12 +201,12 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
       {mode === 'found' && offers.length > 0 && (
         <ul data-own-mailbox-sent style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {offers.map((o) => (
-            <li key={o.row.gmailId} style={mailRow}>
+            <li key={o.row.gmailId} style={mailRow} tabIndex={-1} aria-label={o.row.subject || o.row.who.name || o.row.who.address}>
               <span style={muted}>{dayWords(o.row.at)}</span>
               <span style={{ fontWeight: 600 }}>{o.row.subject}</span>
               <span style={muted}>to {o.row.who.name || o.row.who.address}</span>
               {o.offer === 'tag' ? (
-                <button type="button" style={door} disabled={busy} onClick={() => tag(o.row.threadId)}>
+                <button type="button" style={door} disabled={busy} onClick={(e) => tag(o.row.threadId, e.currentTarget)}>
                   {OWN_MAILBOX_WORDS.tag}
                 </button>
               ) : (

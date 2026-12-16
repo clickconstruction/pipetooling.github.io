@@ -8,7 +8,7 @@
  * through the RPC and reads again. The people are made up; nothing here is a real row.
  */
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../../lib/contacts/kernel'
 import { owedStore } from '../../lib/followUp/owedStore'
@@ -113,14 +113,15 @@ function mount(io: OwnMailboxAnswerIo, lines: readonly ThreadMessage[], over: Pa
     searchJobs: async () => [],
     ...over,
   }
-  renderWithProviders(
+  const view = (thread: OpenThread) => (
     <MessagesRereadContext.Provider value={reread}>
-      <OpenThreadContext.Provider value={open}>
+      <OpenThreadContext.Provider value={thread}>
         <Harness io={io} contact={RUSTY} />
       </OpenThreadContext.Provider>
-    </MessagesRereadContext.Provider>,
+    </MessagesRereadContext.Provider>
   )
-  return { reread, above: screen.getByTestId('above') }
+  const { rerender } = renderWithProviders(view(open))
+  return { reread, above: screen.getByTestId('above'), updateLines: (next: readonly ThreadMessage[]) => rerender(view({ ...open, lines: next })) }
 }
 
 describe('useOwnMailboxThreadSlots: the strip above the box (punch list #207, v2.6745)', () => {
@@ -411,5 +412,99 @@ describe('saving Sent mail through the mailbox adapter', () => {
     expect(invoke).toHaveBeenCalledTimes(4)
     expect(invoke.mock.calls[2]).toEqual(invoke.mock.calls[3])
     expect(invoke).toHaveBeenLastCalledWith('gmail-mine', { body: { action: 'tag', threadId: 't-2', job: { kind: 'bid', id: 'b-other' } } })
+  })
+
+  async function secondMessagePicker() {
+    const rows = [sentRow(), sentRow({ gmailId: 'g-2', threadId: 't-2', subject: 'Another reply' })]
+    const invoke = vi.fn().mockResolvedValueOnce(sent(rows))
+    const { reread, updateLines } = mount(supabaseOwnMailboxAnswerIo({ functions: { invoke } }), THEIRS_LAST, { jobFilter: null })
+    renderWithProviders(<button>Outside the thread</button>)
+    const outside = screen.getByRole('button', { name: 'Outside the thread' })
+    fireEvent.click(screen.getByRole('button', { name: 'Find my sent mail' }))
+    const items = await screen.findAllByRole('listitem')
+    const second = items[1]!
+    const save = within(second).getByRole('button', { name: 'Save it' })
+    const open = () => {
+      save.focus()
+      fireEvent.click(save)
+      return within(screen.getByRole('dialog'))
+    }
+    const choose = () => {
+      const job = open().getByRole('button', { name: /B512/ })
+      job.focus()
+      fireEvent.click(job)
+    }
+    return { invoke, reread, updateLines, outside, first: items[0]!, second, save, open, choose }
+  }
+
+  it.each(['Escape', 'Close'])('returns from the picker with %s to the same Save it, then focuses the confirmed row', async (cancel) => {
+    const { invoke, reread, second, save, open, choose } = await secondMessagePicker()
+    invoke.mockResolvedValueOnce({ data: confirmed, error: null })
+    const close = open().getByRole('button', { name: 'Close' })
+    expect.soft(document.activeElement).toBe(close)
+    close.focus()
+    if (cancel === 'Escape') fireEvent.keyDown(close, { key: 'Escape' })
+    else fireEvent.click(close)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect.soft(document.activeElement).toBe(save)
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(reread).not.toHaveBeenCalled()
+
+    choose()
+    await within(second).findByText('already on the thread')
+    expect(save.isConnected).toBe(false)
+    expect(document.activeElement).toBe(second)
+    expect(invoke).toHaveBeenCalledTimes(2)
+    expect(invoke).toHaveBeenLastCalledWith('gmail-mine', { body: { action: 'tag', threadId: 't-2', job: { kind: 'bid', id: 'b-oak' } } })
+    expect(reread).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not pull focus back when Escape comes from outside the picker', async () => {
+    const { invoke, reread, outside, open } = await secondMessagePicker()
+    open()
+    outside.focus()
+    fireEvent.keyDown(outside, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(outside)
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(reread).not.toHaveBeenCalled()
+  })
+
+  it('returns to the same enabled Save it after a refusal and a failed retry', async () => {
+    const { invoke, reread, save, choose } = await secondMessagePicker()
+    invoke.mockResolvedValueOnce({ data: refusal(stock.notFound, 'notFound'), error: null }).mockRejectedValueOnce(new Error('Interrupted'))
+    for (const words of [stock.notFound, checkFirst]) {
+      choose()
+      await screen.findByText(words)
+      expect(save.hasAttribute('disabled')).toBe(false)
+      expect.soft(document.activeElement).toBe(save)
+    }
+    expect(invoke).toHaveBeenCalledTimes(3)
+    expect(invoke.mock.calls[2]).toEqual(invoke.mock.calls[1])
+    expect(reread).not.toHaveBeenCalled()
+  })
+
+  it.each(['outside', 'another message', 'hidden strip'])('leaves focus where the user moved it during a save (%s)', async (target) => {
+    const { invoke, reread, updateLines, outside, first, second, save, choose } = await secondMessagePicker()
+    let finish!: (result: unknown) => void
+    invoke.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    choose()
+    expect.soft(document.activeElement).toBe(second)
+    expect(save.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(save)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(invoke).toHaveBeenCalledTimes(2)
+    const destination = target === 'another message' ? first : outside
+    destination.focus()
+    expect(document.activeElement).toBe(destination)
+    const refused = target === 'another message'
+    await act(async () => { finish({ data: refused ? refusal('Unconfirmed') : confirmed, error: null }) })
+    if (target === 'hidden strip') {
+      updateLines(OURS_LAST)
+      expect(second.isConnected).toBe(false)
+    }
+    expect(document.activeElement).toBe(destination)
+    expect(invoke).toHaveBeenCalledTimes(2)
+    expect(reread).toHaveBeenCalledTimes(refused ? 0 : 1)
   })
 })
