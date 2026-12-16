@@ -17,6 +17,7 @@ import {
 } from './entryLoadGuard'
 import { HARD_RELOAD_RESTORE_KEY, WIPE_DEADLINE_MS } from './hardReload'
 import { RELOAD_MARK } from './lens/reloadPlace'
+import { NO_IMPORT_MAP_WORDS, NO_IMPORT_MAP_WORDS_KEY } from './stableChunkNames'
 
 const index = readFileSync(join(process.cwd(), 'index.html'), 'utf8')
 const from = index.indexOf(ENTRY_LOAD_GUARD_START)
@@ -185,6 +186,22 @@ describe('the script in index.html', () => {
 
   it('the script in the body that puts the page back is still there for it', () => {
     expect(index.indexOf(`var k = '${HARD_RELOAD_RESTORE_KEY}'`)).toBeGreaterThan(to)
+  })
+})
+
+describe('a browser with no import maps (punch list #455)', () => {
+  it('reads why at once, with no reload, no press and nothing wiped', async () => {
+    const p = page()
+    p.win[NO_IMPORT_MAP_WORDS_KEY] = NO_IMPORT_MAP_WORDS
+    p.fail('SCRIPT', ENTRY)
+    await settle()
+    expect(p.words()).toBe(NO_IMPORT_MAP_WORDS)
+    expect(p.press()).toBeNull()
+    expect(p.timers).toEqual([])
+    expect(p.location.went).toBeNull()
+    expect(p.tries()).toBeNull()
+    expect(p.unregistered).toEqual([])
+    expect(p.deleted).toEqual([])
   })
 })
 
