@@ -1,4 +1,4 @@
-# 20261216061331_fixture_price_comparison.sql (v2.9756)
+# 20261216075202_fixture_price_comparison.sql (v2.9756)
 
 Create a separate offer history per bid and specified product.
 Only the search service can insert.
