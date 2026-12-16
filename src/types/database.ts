@@ -14477,6 +14477,77 @@ export type Database = {
         }
         Relationships: []
       }
+      fixture_price_offers: {
+        Row: {
+          available: boolean | null
+          bid_id: string
+          cents: number
+          checked: string
+          evidence: string
+          id: string
+          maker: string
+          model: string
+          product_id: string
+          product_stamp: string
+          seller: string
+          url: string
+          version_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          available?: boolean | null
+          bid_id: string
+          cents: number
+          checked: string
+          evidence: string
+          id?: string
+          maker: string
+          model: string
+          product_id: string
+          product_stamp: string
+          seller: string
+          url: string
+          version_id?: string | null
+        }
+        Update: {
+          available?: boolean | null
+          bid_id?: string
+          cents?: number
+          checked?: string
+          evidence?: string
+          id?: string
+          maker?: string
+          model?: string
+          product_id?: string
+          product_stamp?: string
+          seller?: string
+          url?: string
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixture_price_offers_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fixture_price_offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "bid_specified_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fixture_price_offers_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "bid_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fixture_types: {
         Row: {
           category: string | null
@@ -51713,6 +51784,17 @@ export type Database = {
       checklist_item_created_by_auth_user: {
         Args: { p_item_id: string }
         Returns: boolean
+      }
+      choose_fixture_price: {
+        Args: {
+          p_book_only: boolean
+          p_checked: boolean
+          p_count: number
+          p_offer: string
+          p_row: string
+          p_version: string
+        }
+        Returns: Json
       }
       claim_dev_attempt: {
         Args: { p_code_ok: boolean; p_user_id: string }
