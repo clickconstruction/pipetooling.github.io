@@ -5,7 +5,9 @@ roles: dev, master_technician, assistant, controller
 keywords: vehicles, fleet, machines, machine, excavator, skid steer, drill, equipment, template, gauges, label, rental, odometer, hand off, possession, assign truck, mileage, replacement value, VIN, insurance, insurance plan, policy, coverage, motor pool, parked, active, inactive, maintenance, tasks, battery, repair checklist, check-in, check-ins, dash lights, questions, cadence
 ---
 
-People → Vehicles is the fleet board, one card per vehicle. Each card shows who holds it, its latest odometer reading and its insurance plan. Tap a vehicle name to open its details. On a phone, use the larger {{button:outline|Edit}} and {{button:outline|Log service}} buttons at the top. Tap {{button:outline|Cancel}} to leave either form without saving.
+People → Vehicles is the fleet board, one card per vehicle. Each card shows who holds it, its latest odometer reading and its insurance plan. Tap a vehicle name to open its details. On a phone, use the larger {{button:outline|Edit}} and {{button:outline|Log service}} buttons at the top.
+
+Use Tab to move between fields in either form. Scroll down in **Log service** if the buttons are out of view. Tap {{button:outline|Cancel}} to leave either form without saving.
 
 The odometer is the mileage counter on the dash. The card also says whether that reading is getting old. The board groups into **Active** and **Inactive**. Active means someone is using the vehicle. Inactive means it is parked in the motor pool, or waiting for a holder. Above the board, one quiet line states the facts. It counts the vehicles and the ones parked in the motor pool. It also gives the weekly insurance + registration cost. **Insurance plans ›** sits right beside it. Under it, a **Needs attention** card lists what is asking for work. Each row is a count and a plain label. The labels are need a reading, not on insurance, unassigned, oil due soon or overdue, open problems, and maintenance tasks. Red rows come before amber. The card disappears when the fleet is caught up.
 

@@ -149,6 +149,34 @@ function formatYmdShort(ymd: string): string {
   })
 }
 
+// Focus the panel without opening a phone keyboard. Only this dialog handles its Tab boundaries.
+function useVehicleDialogFocus(open: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const panel = ref.current
+    if (!open || !panel) return
+    const opener = document.activeElement
+    panel.focus()
+    const onTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || event.defaultPrevented || !(event.target instanceof Element)) return
+      if (event.target.closest('[role="dialog"]') !== panel) return
+      const controls = panel.querySelectorAll<HTMLElement>('button:enabled, input:enabled, select:enabled')
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      if (event.shiftKey ? event.target === first || event.target === panel : event.target === last) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first)?.focus()
+      }
+    }
+    panel.addEventListener('keydown', onTab)
+    return () => {
+      panel.removeEventListener('keydown', onTab)
+      if (document.activeElement === document.body && opener instanceof HTMLElement) opener.focus()
+    }
+  }, [open])
+  return ref
+}
+
 export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
   const isMobile = useIsMobile()
   const { user: authUser } = useAuth()
@@ -254,6 +282,8 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
   const [lastOilByVehicle, setLastOilByVehicle] = useState<Record<string, FleetServiceEvent>>({})
   const [panelServiceEvents, setPanelServiceEvents] = useState<FleetServiceEvent[]>([])
   const [serviceFormOpen, setServiceFormOpen] = useState(false)
+  const vehicleDialog = useVehicleDialogFocus(vehicleFormOpen)
+  const serviceDialog = useVehicleDialogFocus(serviceFormOpen && !!selectedVehicleId)
   const [serviceType, setServiceType] = useState('oil_change')
   const [serviceDate, setServiceDate] = useState(todayYmd)
   const [serviceOdometer, setServiceOdometer] = useState('')
@@ -532,7 +562,10 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
       setQuickOdoValue('')
       setQuickOdoDate(todayYmd())
       loadPanel(selectedVehicleId)
-      setTimeout(() => quickOdoRef.current?.focus(), 50)
+      const timer = setTimeout(() => {
+        if (!vehicleDialog.current && !serviceDialog.current) quickOdoRef.current?.focus()
+      }, 50)
+      return () => clearTimeout(timer)
     } else {
       setPanelReadings([])
       setPanelValues([])
@@ -2103,7 +2136,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
           {/* Compact layout (v2.1671): short fields share rows and the dialog
               caps at 90vh with its own scroll, so small viewports can always
               reach Save/Cancel (the old stacked form clipped both). */}
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.25rem 1.5rem', borderRadius: 8, width: 'min(440px, 94vw)', maxHeight: 'min(90vh, 100%)', overflowY: 'auto' }}>
+          <div ref={vehicleDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={editingVehicle ? 'Edit vehicle' : 'Add vehicle'} style={{ background: 'var(--surface)', padding: '1.25rem 1.5rem', borderRadius: 8, width: 'min(440px, 94vw)', maxHeight: 'min(90vh, 100%)', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.75rem' }}>
               <h3 style={{ margin: 0 }}>{editingVehicle ? 'Edit vehicle' : 'Add vehicle'}</h3>
               <button
@@ -2269,7 +2302,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {serviceFormOpen && selectedVehicleId && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
+          <div ref={serviceDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Log service" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380, maxHeight: 'min(90dvh, 100%)', overflowY: 'auto' }}>
             <h3 style={{ marginTop: 0 }}>Log service</h3>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Service type</label>

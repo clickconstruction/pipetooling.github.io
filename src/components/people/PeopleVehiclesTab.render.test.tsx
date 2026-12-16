@@ -119,6 +119,29 @@ describe('PeopleVehiclesTab selected vehicle actions', () => {
     }
   })
 
+  it.each(['Edit', 'Log service'])('keeps keyboard focus in %s until Cancel and returns to the opener', async (action) => {
+    const { log, edit } = await openVehicle(375)
+    const opener = action === 'Edit' ? edit : log
+    opener.focus()
+    fireEvent.click(opener)
+    const dialog = screen.getByRole('dialog')
+    expect(document.activeElement).toBe(dialog)
+    if (action === 'Log service') {
+      expect(dialog.style.overflowY).toBe('auto')
+      expect(dialog.style.maxHeight).toBeTruthy()
+    }
+    const first = dialog.querySelector<HTMLElement>('button, select')!
+    const last = within(dialog).getAllByRole('button').at(-1)!
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+    fireEvent.keyDown(last, { key: 'Tab' })
+    expect(document.activeElement).toBe(first)
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(document.activeElement).toBe(opener)
+  })
+
   it('opens the vehicle and service forms and discards both drafts without writing', async () => {
     const { log, edit } = await openVehicle(375)
     recordWrite.mockClear()
