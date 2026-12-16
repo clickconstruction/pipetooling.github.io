@@ -448,6 +448,24 @@ describe('the desk’s path reads the notices on record (punch list #415)', () =
   const stops = (t: ReturnType<typeof buildLienTimelineFromDesk>) => t.steps.filter((s) => s.kind === 'notice').map((s) => `${s.label} · ${s.state} · ${s.words}`)
   const affidavitStop = (t: ReturnType<typeof buildLienTimelineFromDesk>) => t.steps.find((s) => s.kind === 'affidavit')!
 
+  it('identifies a missing parcel on a sent notice, then asks for review without clearing the affidavit gate', () => {
+    const held: LienAffidavitEntry = { ...affidavit, pile: 'needs_property', gates: [{ key: 'owner', ok: false, label: 'Owner' }] }
+    const path = (parcel: string, name = 'Example Owner') => buildLienTimelineFromDesk('j1', {
+      ...src, affidavit: held, filings: [byHand],
+      job: { lien_last_work_on: '2026-09-10', ownerReview: {
+        ready: false, complete: Boolean(parcel.trim() && name), stale_paper: false, confirmed_at: null, changed_at: null,
+        snapshot: { property: 'a', site: '1 Main', job: '1 Main', county: 'County', parcel, source: null, legal: 'Lot 3',
+          override: false, mode: null, name, company: null, mailing: 'Box 1', link_revision: null, property_revision: null },
+      } },
+    })
+    const missing = path(' ')
+    expect(missing.next.words).toContain('Add the parcel ID')
+    expect(missing.next.act).toEqual({ kind: 'gate:owner', label: 'Add the parcel ID ›' })
+    expect(affidavitStop(missing).words).toContain('parcel ID missing')
+    expect(path('0012-A').next.act).toEqual({ kind: 'gate:owner', label: 'Review the owner and parcel ›' })
+    expect(path('', '').next.words).toContain('Find the owner')
+  })
+
   it('a notice recorded by hand with no desk paper keeps its month once the reader has dropped it', () => {
     // The reader returns a noticed month only until its notice day is a week past, and no paper on the desk reads sent.
     const t = buildLienTimelineFromDesk('j1', { ...src, filings: [byHand] })

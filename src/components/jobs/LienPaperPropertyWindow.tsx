@@ -106,12 +106,16 @@ export default function LienPaperPropertyWindow({ job, address: givenAddress, lo
   // The pressed blank's field, focused once the panel is drawn, with its line scrolled into view and lit for a moment (`landOn.ts`).
   useEffect(() => {
     if (loading) return
-    const label = FOCUS_LABEL[focus]
+    const named = ownerOnJob || address?.owner_name?.trim() || address?.owner_company?.trim()
+    const label = focus === 'owner' && address && named
+      ? !ownerOnJob && !address.owner_mailing_address?.trim() ? FOCUS_LABEL.owner_address
+        : !address.parcel_id?.trim() ? 'Parcel ID' : FOCUS_LABEL.owner
+      : FOCUS_LABEL[focus]
     const el = label ? bodyRef.current?.querySelector<HTMLElement>(`[aria-label="${label}"]`) : null
     if (!el) return
     el.focus({ preventScroll: true })
     return landOn(el.parentElement ?? el)
-  }, [focus, loading])
+  }, [focus, loading, address, ownerOnJob])
 
   const save = async (): Promise<CustomerAddressRow | null> => {
     if (!dirty) return null

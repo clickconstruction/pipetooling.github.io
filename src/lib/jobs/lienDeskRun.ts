@@ -1,3 +1,4 @@
+import { trackingKey, trackedMethod, TRACKING_CONFLICT } from './lienSendTracking'
 import { lienRunStreetBeside } from './lienRunStreet'
 import { buildLienNoticeBlocks, FILING_PRINT_TIGHT_LEADING, FILING_SIGNATURE_FONT_LINK, filingDocHtml, filingHtmlHasTypedSignature, filingLetterheadFromIssuer, type FilingDocBlock, type FilingDocExtras, type LienNoticeFields, type LienNoticeInstrument } from '../jobsDocuments/lienFilingDocuments'
 import { filingDocumentPayload } from './lienFilingDocumentLink'
@@ -376,9 +377,10 @@ export const RUN_OWNER_UNCONFIRMED_PROBLEM = OWNER_REVIEW_HOLD
 export const RUN_UNSIGNED_PROBLEM = 'Unsigned: the leader signs it from his phone, types his code or draws it here with Leader here, sign ▸, or signed the paper with a pen — record that with He signed the paper ▸.'
 
 export function duplicateRecipientTracking(recipients: readonly Pick<RunRecipient, 'tracking' | 'method' | 'key'>[]): boolean {
+  // The checklist also checks hand-delivery references (verified closeout, #11401).
   const seen = new Map<string, string>()
   for (const r of recipients) {
-    const number = r.tracking?.replace(/[^a-z0-9]/gi, '').toUpperCase()
+    const number = trackingKey(r.tracking)
     if (!number || r.method === 'email') continue
     if (seen.has(number) && seen.get(number) !== r.key) return true
     seen.set(number, r.key)
@@ -386,9 +388,30 @@ export function duplicateRecipientTracking(recipients: readonly Pick<RunRecipien
   return false
 }
 
+export function envelopeDestination(r: Pick<RunRecipient, 'name' | 'address'>) {
+  return [r.name, r.address].map(x => x.trim().replace(/\s+/g, ' ').toLowerCase()).join(' · ')
+}
+
+/** Flag every affected row before a batch starts, including two owners at different addresses. */
+export function conflictingRunItems(notices: readonly Pick<RunNotice, 'itemId' | 'recipients'>[]) {
+  const seen = new Map<string, string>()
+  const conflicts = new Set<string>()
+  for (const n of notices) for (const r of n.recipients) {
+    const number = trackingKey(r.tracking)
+    if (!number || !trackedMethod(r.method)) continue
+    const envelope = JSON.stringify([r.key, r.method, envelopeDestination(r), r.pieceId])
+    if (seen.has(number) && seen.get(number) !== envelope) conflicts.add(number)
+    seen.set(number, envelope)
+  }
+  const held = new Set<string>()
+  for (const n of notices) if (n.recipients.some(r => trackedMethod(r.method) && conflicts.has(trackingKey(r.tracking)))) held.add(n.itemId)
+  return held
+}
+
 export function runNoticeProblems(n: RunNotice): string[] {
   const out: string[] = []
   if (n.dispatchBlock) out.push(n.dispatchBlock)
+  if (duplicateRecipientTracking(n.recipients)) out.push(TRACKING_CONFLICT)
   // v2.7517: the stored paper and the bills have parted, so the signed pages would state a claim the rest of the packet
   // contradicts. First, since it is the one hold that is about what the paper says. A notice already printed is not held
   // for it: the paper is out of the printer as it was, and the row keeps the door that takes it back.

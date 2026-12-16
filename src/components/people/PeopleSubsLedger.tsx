@@ -20,7 +20,7 @@ export function PeopleSubsLedger({ balanceDueByPersonId, sub, onSubChange }: { b
   const [error, setError] = useState<string | null>(null)
   const [by, setBy] = useState<LedgerGrouping>('sub')
   const { profileName } = useAuth()
-  const { laborJobs, laborJobsLoading, laborJobsLoadedOnce, laborJobNamesByJobId, laborJobAssigneesByJobId, loadLaborJobs, setSubPaymentChecked } = useSubLaborLedger({ authUserId: user?.id, authUserName: profileName, setError })
+  const { ledgerReadError, laborJobs, laborJobsLoading, laborJobsLoadedOnce, laborJobNamesByJobId, laborJobAssigneesByJobId, loadLaborJobs, setSubPaymentChecked } = useSubLaborLedger({ authUserId: user?.id, authUserName: profileName, setError })
 
   useEffect(() => {
     if (user?.id) void loadLaborJobs()
@@ -32,6 +32,8 @@ export function PeopleSubsLedger({ balanceDueByPersonId, sub, onSubChange }: { b
     <div data-people-subs-ledger>
       <SubPaymentsLedger
         error={error}
+        readError={ledgerReadError}
+        onRetry={loadLaborJobs}
         laborJobs={laborJobs}
         laborJobsLoading={laborJobsLoading || !laborJobsLoadedOnce}
         laborJobNamesByJobId={laborJobNamesByJobId}

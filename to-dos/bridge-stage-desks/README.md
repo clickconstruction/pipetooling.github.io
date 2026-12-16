@@ -14,7 +14,7 @@ summary: >
   Every figure traces to columns that exist today; no desk needs a migration. The folder
   carries the four approved prototypes, the eight concept wireframes and the three review
   files.
-next: Taunya's look at a waiting job on the Build desk and at its Waits row in the job window, once one is marked on a real job. Write B is answered no on 2026-11-29, under § The two writes, drawn.
+next: A walk on a ZZ Test job: mark it waiting on the Build desk, read its row there, its chip and its Waits row in the job window, then lift the wait. No wait has been seen on the live site, so this card did not close with the others on 2026-12-16.
 size: M per desk — a kernel, a loader widening and the desk component each; the four desks are built, and write A whole: its ground, its screens and the job window's fact row (v2.8709, v2.8723, v2.8726); left: nothing to build, write B being answered no
 blocker: Write B is answered no on 2026-11-29, as the card recommended, so nothing is left to build. Taunya's look at a waiting job is left. The thresholds are settled as his numbers.
 ask: owner · look · Look at a waiting job on the Build desk and at its Waits row in the job window.

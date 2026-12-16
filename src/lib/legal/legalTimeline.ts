@@ -131,7 +131,7 @@ export function planMetaOf(meta: unknown, viaPortal = false): LegalPlanMeta {
 }
 
 /** `deadlineKey` is optional: absent or null means the step serves no deadline (v2.5842). */
-export type LegalPlanDraft = { on: string; body: string; notes: string; deadlineKey?: string | null }
+export type LegalPlanDraft = { setup?: import('./legalActions').ActionSetup; on: string; body: string; notes: string; deadlineKey?: string | null }
 
 /** Why a planned step cannot be saved as typed; null when it can. The RPC holds the same caps. */
 export function planDraftProblem(draft: LegalPlanDraft): string | null {
@@ -328,6 +328,7 @@ export type LegalTimelineSaid = { key: string; ymd: string; kind: string; text: 
 export type LegalTimelineDid = { ymd: string | null; kind: string; text: string; jobLabel: string | null }
 
 export type LegalTimelineItem = {
+  setup?: import('./legalActions').ActionSetup
   key: string
   /** The lane (v2.5851). */
   lane: LegalTimelineLane
@@ -481,6 +482,8 @@ export function buildLegalTimeline(input: LegalTimelineInput): LegalTimeline {
       const serves: LegalTimelineServes | null = served ? { key: served.key, what: served.what, ymd: served.ymd, late: e.occurred_on > served.ymd } : null
       items.push({
         key: `entry:${e.id}`, lane: 'planned', ymd, kind: 'plan', entryKind: 'plan', entryId: e.id, documentId: null,
+        ...(reader === 'office' && (e.action_owner_id || e.action_kind || e.reminder_days)
+          ? { setup: { ownerId: e.action_owner_id ?? '', dateKind: e.action_kind ?? '' as const, days: e.reminder_days ?? 7 } } : {}),
         what: e.body, kindWords: '', notes: meta.notes, amount: null,
         byName: meta.source === 'mcp' && reader === 'office' ? `${byName} · dev MCP` : byName, source: meta.source, viaPortal: e.via_portal,
         state, stateWords: words, plannedYmd: e.occurred_on, doneYmd: meta.doneAt,

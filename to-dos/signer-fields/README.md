@@ -2,7 +2,7 @@
 name: "Fields a signer fills in: a paper's builder places them, and an outside signer's details land on the paper and are offered to our records"
 number: 452
 group: close
-status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as six PRs · on main the same morning: v2.8868 as #10261 at 07:37 UTC, and v2.8885, v2.8887, v2.8890, v2.8892 and v2.8895 together inside #10282 at 10:38 UTC · its one migration, 20261129061600, pushed by the database lane at 10:40 UTC and read back · the other doors built 2026-12-07 as v2.9439 (a roster person's own form) and v2.9443 (a site's ask), and the match for someone on no list the same day as v2.9441 · the four steps at the head of *How to verify* walked on the live site 2026-12-06 in run 24, all a pass · v2.9439 and v2.9441 seen on the live site 2026-12-07 by the walker of run 26, both a pass, and the four faults those looks met mended and passed the same day (v2.9455, v2.9456, v2.9457, v2.9458) · v2.9443's look not made, since the only ZZ Test development's ask window lists real supply houses
+status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as six PRs · on main the same morning: v2.8868 as #10261 at 07:37 UTC, and v2.8885, v2.8887, v2.8890, v2.8892 and v2.8895 together inside #10282 at 10:38 UTC · its one migration, 20261129061600, pushed by the database lane at 10:40 UTC and read back · the other doors built 2026-12-07 as v2.9439 (a roster person's own form) and v2.9443 (a site's ask), and the match for someone on no list the same day as v2.9441 · the four steps at the head of *How to verify* walked on the live site 2026-12-06 in run 24, all a pass · v2.9439 and v2.9441 seen on the live site 2026-12-07 by the walker of run 26, both a pass, and the four faults those looks met mended and passed the same day (v2.9455, v2.9456, v2.9457, v2.9458) · v2.9443's look not made, since the only ZZ Test development's ask window lists real supply houses · 2026-12-16: the three calls of run 26 answered, each at its pick
 summary: >
   The owner likes how a document tool he uses lets the builder of a contract place its signature
   fields, and wants ours to work that way and go further: the builder also places fields the
@@ -13,13 +13,15 @@ summary: >
   is one field layer for both: the same kinds, the same settings and the same walk for the signer,
   set in the sentences of a worded paper and drawn at a spot on a PDF. What the signer writes lands
   on the signed copy and is offered to our records, never saved over them.
-next: The look of v2.9443, a site's ask. It waits on the person's answer to where it may be tried, since the only ZZ Test development's ask window lists real supply houses. Two picks of the mends wait on the person's word as well. All three are under *Run 26's looks*. Then what is left under *Where it stands*. The four steps at the head of *How to verify* passed on 2026-12-06, and the looks of v2.9439 and v2.9441 on 2026-12-07.
+next: Make a second ZZ Test development whose only company is the ZZ Test supply house, and look at v2.9443, a site's ask, there. Then what is left under *Where it stands*.
 size: L, built; left: the live walk
 blocker: None. An attorney's read of the paper's words comes before a real paper is sent, as for any paper.
 opinion: build — most of the engine exists in the Form Studio and the signing page, and the part the owner asked for, an outside signer's own details, is small on top of it
 ---
 
 # Fields a signer fills in (#452)
+
+**Answered · 2026-12-16.** The three calls under *Run 26's looks* stand at their picks, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day: a second ZZ Test development is made for the look, and both screens stay as built.
 
 The mock-up is [mockup.html](mockup.html), beside this card. It works: the builder's kinds, spots and
 settings, and the signer's walk on a phone and at a desk, all run from the page. The same page is

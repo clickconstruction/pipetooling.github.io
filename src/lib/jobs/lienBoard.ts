@@ -188,6 +188,7 @@ export type LienBoard = {
 }
 
 export type LienBoardInput = {
+  through?: string
   notices: ReadonlyArray<LienDeskEntry>
   affidavits: ReadonlyArray<LienAffidavitEntry>
   retainage: ReadonlyArray<LienRetainageEntry>
@@ -724,8 +725,8 @@ export function lienBoardRiskPhrase(dayWords: string | null, n: number): string 
   return `will not make ${dayWords ?? (n === 1 ? 'its day' : 'their day')} as ${n === 1 ? 'it stands' : 'they stand'}`
 }
 
-function open(c: LienBoardChip): boolean {
-  return c.stage !== 'sent' && c.stage !== 'filed' && c.stage !== 'served' && c.stage !== 'missed'
+export function lienBoardOpenPaper(c: LienBoardChip): boolean {
+  return !c.publicMark && !['sent', 'filed', 'served', 'missed', 'paid', 'released', 'lapsed'].includes(c.stage)
 }
 
 /**
@@ -733,7 +734,7 @@ function open(c: LienBoardChip): boolean {
  * *N are past their day* counts these, and a press on that line narrows the list to them (`lienBoardDayLine.ts`).
  */
 export function lienBoardChipLate(c: LienBoardChip): boolean {
-  return open(c) && !c.publicMark && c.daysLeft != null && c.daysLeft < 0
+  return lienBoardOpenPaper(c) && c.daysLeft != null && c.daysLeft < 0
 }
 
 /** *are past their day*: the day tile's line after its count when no paper is at risk, and the head over the same papers in the list. */
@@ -782,19 +783,21 @@ export function lienBoardLeaderUserId(papers: ReadonlyArray<{ jobId: string }>, 
   return top
 }
 
+const oneOrMany = (n: number, word: string) => String(n) + ' ' + word + (n === 1 ? '' : 's')
+
 function tiles(input: LienBoardInput, notices: ReadonlyArray<LienBoardChip>, affidavits: ReadonlyArray<LienBoardChip>): { tiles: LienBoardTile[]; dayWords: string | null; atRisk: number } {
   // A chip on a property that reads as public and is unanswered (v2.7443) has no day to make: no paper can be made there.
-  const liveChips = [...notices, ...affidavits].filter(open).filter((c) => !c.publicMark)
+  const liveChips = [...notices, ...affidavits].filter(lienBoardOpenPaper)
   const dated = liveChips.filter((c) => c.dueYmd && c.daysLeft != null && c.daysLeft >= 0).map((c) => c.dueYmd as string).sort()
-  const day = dated[0] ?? null
+  const day = input.through ?? dated[0] ?? null
   const dayWords = day ? lienBoardDayWords(input.todayYmd, day) : null
   const byDay = day ? liveChips.filter((c) => c.dueYmd && c.dueYmd <= day) : []
   const toFile = byDay.filter((c) => c.kind === 'affidavit').length
   const toSend = byDay.filter((c) => c.kind === 'notice').length
   const atRisk = liveChips.filter((c) => c.atRisk).length
   const late = liveChips.filter(lienBoardChipLate).length
-  const dayLabel = [toFile > 0 ? `${toFile} to file` : '', toSend > 0 ? `${toSend} to send` : ''].filter(Boolean).join(' · ')
-  const dayLine = atRisk > 0 && dayWords ? `${atRisk} ${lienBoardRiskPhrase(dayWords, atRisk)}.` : late > 0 ? `${late} ${lienBoardLatePhrase(late)}.` : null
+  const dayLabel = input.through ? [toFile ? oneOrMany(toFile, 'affidavit') : '', toSend ? oneOrMany(toSend, 'notice') : ''].filter(Boolean).join(' · ') : [toFile > 0 ? `${toFile} to file` : '', toSend > 0 ? `${toSend} to send` : ''].filter(Boolean).join(' · ')
+  const dayLine = atRisk > 0 && dayWords ? `${atRisk} ${lienBoardRiskPhrase(input.through ? null : dayWords, atRisk)}.` : late > 0 ? `${late} ${lienBoardLatePhrase(late)}.` : null
   const waits = lienBoardLeaderWaits(notices, affidavits)
   const leader = input.leaderName?.trim() || 'the leader'
   const printed = notices.filter((c) => c.pile === 'printed').length
@@ -832,8 +835,8 @@ function tiles(input: LienBoardInput, notices: ReadonlyArray<LienBoardChip>, aff
         key: 'in_mail',
         figure: String(printed + ready),
         // The tile counts the two bins under it and opens their window, so it reads as the press does (v2.7448): *to print and mail*.
-        label: LIEN_RUN_TILE_LABEL,
-        line: printed + ready === 0 ? 'Nothing waits to print or mail.' : [ready > 0 ? `${ready} to print` : '', printed > 0 ? `${printed} to mail` : ''].filter(Boolean).join(' · '),
+        label: input.through ? 'notice checks' : LIEN_RUN_TILE_LABEL,
+        line: input.through ? [ready ? String(ready) + ' approved' : '', printed ? String(printed) + ' printed · verify mailing proof' : ''].filter(Boolean).join(' · ') || 'Nothing in these stages.' : printed + ready === 0 ? 'Nothing waits to print or mail.' : [ready > 0 ? `${ready} to print` : '', printed > 0 ? `${printed} to mail` : ''].filter(Boolean).join(' · '),
         tone: printed + ready > 0 ? 'amber' : 'quiet',
         destination: printed + ready > 0 ? { kind: 'run' } : null,
       },
@@ -884,7 +887,11 @@ function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: Readon
 }
 
 export function buildLienBoard(input: LienBoardInput): LienBoard {
-  const { notices, affidavits, pairs } = buildChips(input)
+  const all = buildChips(input)
+  const inPeriod = (c: LienBoardChip) => !input.through || !c.dueYmd || c.dueYmd <= input.through
+  const notices = all.notices.filter(inPeriod)
+  const affidavits = all.affidavits.filter(inPeriod)
+  const pairs = all.pairs.filter((p) => notices.some((c) => c.pairKey === p.key) && affidavits.some((c) => c.pairKey === p.key))
   const noticeBins = binsFor('notice', LIEN_BOARD_NOTICE_STAGES, notices)
   // Once every lien on record is read, the bins past the filing are Payoffs' liens. A paper the desk marked filed that
   // Payoffs does not list keeps its chip, so nothing leaves the Board unseen.
@@ -895,6 +902,13 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
   const affidavitBins = binsFor('affidavit', LIEN_BOARD_AFFIDAVIT_STAGES, drawn)
     .filter((b) => liens || !LIEN_FLOW_ONLY_STAGES.has(b.stage as LienBoardAffidavitStage))
     .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot, ...(liens.inPlaceDoor ? { footDoor: liens.inPlaceDoor } : {}) } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : liens && b.stage === 'lapsed' && liens.lapsedFoot ? { ...b, foot: liens.lapsedFoot, ...(liens.lapsedDoor ? { footDoor: liens.lapsedDoor } : {}) } : b))
+  if (input.through) {
+    for (const bin of noticeBins) {
+      if (bin.stage === 'in_mail') bin.label = 'Printed · check proof'
+      if (bin.stage === 'to_print') bin.label = 'Signed · check packet'
+    }
+    for (const bin of affidavitBins) if (bin.stage === 'ready') bin.label = 'Approved · check filing'
+  }
   const t = tiles(input, notices, affidavits)
   return {
     notices: noticeBins,
@@ -902,7 +916,7 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
     arrows: lienBoardArrows(Boolean(liens)),
     tiles: t.tiles,
     pairs,
-    retainageLine: lienBoardRetainageLine(input.retainage, input.retainageUnrecorded ?? 0),
+    retainageLine: lienBoardRetainageLine(input.retainage.filter((r) => !input.through || !r.deadline || r.deadline <= input.through), input.retainageUnrecorded ?? 0),
     dayWords: t.dayWords,
     atRisk: t.atRisk,
     empty: notices.length === 0 && affidavits.length === 0,
@@ -1004,7 +1018,7 @@ export function lienBoardSignSplit(board: Pick<LienBoard, 'notices'>, leads: (jo
  */
 export function lienBoardRiskPapers(board: Pick<LienBoard, 'notices' | 'affidavits'>): ReadonlyMap<string, number> {
   const out = new Map<string, number>()
-  for (const b of [...board.notices, ...board.affidavits]) for (const c of b.chips) if (c.atRisk && open(c)) out.set(`${c.kind}:${c.jobId}`, c.stepsLeft)
+  for (const b of [...board.notices, ...board.affidavits]) for (const c of b.chips) if (c.atRisk && lienBoardOpenPaper(c)) out.set(`${c.kind}:${c.jobId}`, c.stepsLeft)
   return out
 }
 
@@ -1077,7 +1091,7 @@ export function lienBoardPick(board: Pick<LienBoard, 'notices' | 'affidavits'>, 
 
 /** The day tile's red line as a pick (v2.7371): the papers that will not make their day as they stand, with no bin lit. */
 export function lienBoardRiskPick(board: Pick<LienBoard, 'notices' | 'affidavits' | 'dayWords'>): LienBoardPick {
-  const chips = [...board.notices, ...board.affidavits].flatMap((b) => b.chips).filter((c) => c.atRisk && open(c))
+  const chips = [...board.notices, ...board.affidavits].flatMap((b) => b.chips).filter((c) => c.atRisk && lienBoardOpenPaper(c))
   const phrase = lienBoardRiskPhrase(board.dayWords, chips.length)
   return {
     bins: [],

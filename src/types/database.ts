@@ -14477,6 +14477,77 @@ export type Database = {
         }
         Relationships: []
       }
+      fixture_price_offers: {
+        Row: {
+          available: boolean | null
+          bid_id: string
+          cents: number
+          checked: string
+          evidence: string
+          id: string
+          maker: string
+          model: string
+          product_id: string
+          product_stamp: string
+          seller: string
+          url: string
+          version_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          available?: boolean | null
+          bid_id: string
+          cents: number
+          checked: string
+          evidence: string
+          id?: string
+          maker: string
+          model: string
+          product_id: string
+          product_stamp: string
+          seller: string
+          url: string
+          version_id?: string | null
+        }
+        Update: {
+          available?: boolean | null
+          bid_id?: string
+          cents?: number
+          checked?: string
+          evidence?: string
+          id?: string
+          maker?: string
+          model?: string
+          product_id?: string
+          product_stamp?: string
+          seller?: string
+          url?: string
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixture_price_offers_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fixture_price_offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "bid_specified_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fixture_price_offers_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "bid_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fixture_types: {
         Row: {
           category: string | null
@@ -28929,6 +29000,8 @@ export type Database = {
         Row: {
           acknowledged_at: string | null
           acknowledged_by: string | null
+          action_kind: string | null
+          action_owner_id: string | null
           amount: number | null
           body: string
           created_at: string
@@ -28938,6 +29011,7 @@ export type Database = {
           matter_id: string
           meta: NonNullable<Json>
           occurred_on: string
+          reminder_days: number | null
           via_portal: boolean
           void_reason: string
           voided_at: string | null
@@ -28948,6 +29022,8 @@ export type Database = {
         Insert: {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
+          action_kind?: string | null
+          action_owner_id?: string | null
           amount?: number | null
           body?: string
           created_at?: string
@@ -28957,6 +29033,7 @@ export type Database = {
           matter_id: string
           meta?: NonNullable<Json>
           occurred_on?: string
+          reminder_days?: number | null
           via_portal?: boolean
           void_reason?: string
           voided_at?: string | null
@@ -28966,6 +29043,8 @@ export type Database = {
         Update: {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
+          action_kind?: string | null
+          action_owner_id?: string | null
           amount?: number | null
           body?: string
           created_at?: string
@@ -28975,6 +29054,7 @@ export type Database = {
           matter_id?: string
           meta?: NonNullable<Json>
           occurred_on?: string
+          reminder_days?: number | null
           via_portal?: boolean
           void_reason?: string
           voided_at?: string | null
@@ -28985,6 +29065,13 @@ export type Database = {
           {
             foreignKeyName: "legal_matter_entries_acknowledged_by_fkey"
             columns: ["acknowledged_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_matter_entries_action_owner_id_fkey"
+            columns: ["action_owner_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -30323,6 +30410,49 @@ export type Database = {
           review?: NonNullable<Json>
         }
         Relationships: []
+      }
+      lien_paper_events: {
+        Row: {
+          actor: string | null
+          detail: NonNullable<Json>
+          id: string
+          job_id: string
+          kind: string
+          recorded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          detail: NonNullable<Json>
+          id?: string
+          job_id: string
+          kind: string
+          recorded_at?: string
+        }
+        Update: {
+          actor?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          job_id?: string
+          kind?: string
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lien_paper_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "lien_paper_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lien_print_stands: {
         Row: {
@@ -51655,6 +51785,17 @@ export type Database = {
         Args: { p_item_id: string }
         Returns: boolean
       }
+      choose_fixture_price: {
+        Args: {
+          p_book_only: boolean
+          p_checked: boolean
+          p_count: number
+          p_offer: string
+          p_row: string
+          p_version: string
+        }
+        Returns: Json
+      }
       claim_dev_attempt: {
         Args: { p_code_ok: boolean; p_user_id: string }
         Returns: Json
@@ -52637,6 +52778,17 @@ export type Database = {
           note_count: number
           request_id: string
         }[]
+      }
+      estimator_jobs: {
+        Args: {
+          p_bid?: string
+          p_customer?: string
+          p_development?: string
+          p_history?: boolean
+          p_offset?: number
+          p_query?: string
+        }
+        Returns: Json
       }
       estimator_reads_paper: { Args: { p_paper_id: string }; Returns: boolean }
       evidence_is_counsel_only: {
@@ -54397,6 +54549,10 @@ export type Database = {
       }
       job_closed_to_me: { Args: { p_job_id: string }; Returns: boolean }
       job_closeout_facts: { Args: { j: string }; Returns: Json }
+      job_handoff: {
+        Args: { p_action?: string; p_data?: Json; p_job: string }
+        Returns: Json
+      }
       job_is_zz_test: { Args: { p_job_id: string }; Returns: boolean }
       job_lead_contact: {
         Args: { p_job_id: string }
@@ -54653,6 +54809,31 @@ export type Database = {
         }[]
       }
       legal_acknowledge_entry: { Args: { p_entry_id: string }; Returns: Json }
+      legal_action_eligible: {
+        Args: {
+          person: boolean
+          u: Omit<
+            Database["public"]["Tables"]["users"]["Row"],
+            Database["public"]["Tables"]["users"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      legal_action_feed: { Args: { p_summary?: boolean }; Returns: Json }
+      legal_action_save: {
+        Args: {
+          p_body: string
+          p_days: number
+          p_deadline_key?: string
+          p_entry_id: string
+          p_kind: string
+          p_matter_id: string
+          p_notes: string
+          p_on: string
+          p_owner_id: string
+        }
+        Returns: Json
+      }
       legal_add_entry: {
         Args: {
           p_amount?: number
@@ -55133,10 +55314,26 @@ export type Database = {
         Args: { p_job_id: string }
         Returns: boolean
       }
+      lien_number_collision: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["job_lien_filings"]["Row"],
+            Database["public"]["Tables"]["job_lien_filings"]["ComputedFields"]
+          >
+          s: Json
+        }
+        Returns: boolean
+      }
+      lien_number_key: { Args: { s: Json }; Returns: string }
       lien_owner_norm: { Args: { parts: string[] }; Returns: string[] }
       lien_owner_review: { Args: { p_job_id: string }; Returns: Json }
       lien_owner_reviews_for_jobs: { Args: { p_jobs: string[] }; Returns: Json }
       lien_packet_sources: { Args: { p_job: string }; Returns: Json }
+      lien_paper_check: {
+        Args: { p_job: string; p_paper: Json }
+        Returns: Json
+      }
+      lien_paper_facts: { Args: { jid: string }; Returns: Json }
       lien_retainage_deadline: { Args: { p_ended_on: string }; Returns: string }
       lien_retainage_standing: {
         Args: { p_job_id: string; p_within_days?: number }
@@ -55148,6 +55345,13 @@ export type Database = {
       }
       lien_run_review: { Args: { p_jobs: string[] }; Returns: Json }
       lien_sign_code_status: { Args: { p_user_id: string }; Returns: Json }
+      lien_tracking_conflicts: {
+        Args: { p_job: string }
+        Returns: {
+          filing_id: string
+          recipient: string
+        }[]
+      }
       lien_void_memory_since: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -57638,6 +57842,16 @@ export type Database = {
           p_payment_type?: string
         }
         Returns: Json
+      }
+      record_lien_paper_review: {
+        Args: {
+          p_job: string
+          p_paper: Json
+          p_reason: string
+          p_scope: string
+          p_token: string
+        }
+        Returns: undefined
       }
       record_ncns_and_reject_sessions_for_day: {
         Args: {

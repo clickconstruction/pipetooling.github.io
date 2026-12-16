@@ -26,6 +26,12 @@ The run flags duplicate tracking across recipients.
 > The regions under them say where each thing lives now.
 
 ## What this surface is
+
+A recorded affidavit wins over stale drafts in buildLienAffidavitQueue, and affidavitDeadlineWords uses the clerk and service dates.
+LienPaperReview compares the actual paper with lien_paper_check before approval and fresh output, while the filing and service recorders stay independent.
+The reviewer checks actual scans, resolves the scope and explains differences, with a new review after a material change.
+The lien_paper_events history keeps the comparison and per-filing changes to envelope evidence.
+
 ReviewIssue opens the same history by job ID from desktop next actions, the phone job screen and all three paper panes (v2.9766).
 A grouped run requires a job selection.
 
@@ -184,6 +190,14 @@ A grouped run requires a job selection.
 > A caller that only holds the link in its form answers nothing, because no record names the file yet: the run's checklist (`receiptFor`) and the Lien window's § 53.056 sends.
 
 > A receipt link that is not a Drive file's (`driveFileIdOfUrl`) is only forgotten, and the clerk's stamped page is left alone.
+
+> **To do through a selected day (v2.9825).**
+> The Board and Get it right share the open paper test in `lienBoard.ts`.
+> The desk passes the same cutoff to the Board, checklist, action rows and `LienDailyPanel`.
+> `lienDaily.ts` keeps proof separate from eligibility.
+> `useLienDailyReviews` checks affidavit forms.
+> `useLienPacketDownload` compares a fresh plan and final item versions before saving the stack without calling the print or filing paths.
+> `LienTodoSearch` searches permitted jobs and saved copies independently of that period.
 
 > **v2.7456 (To do follows the Board, punch list #362 step 4, the owner's pick of 2026-11-16):** [`lienNextUpByBin.ts`](../src/lib/jobs/lienNextUpByBin.ts) `groupLienNextUpByBin` puts the rows `groupLienNextUp` orders into one group a bin (`lienBoardRowBin` in `lienBoard.ts`: the bin's key, name and place), the notices' column first, each head with its papers and what they owe.
 > Since v2.9430 (punch list #479) `totalOf` there counted a job's open amount once within one total, by the job's id, in the list by bin, which the desk no longer drew and v2.9437 took out.

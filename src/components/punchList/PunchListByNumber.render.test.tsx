@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { PunchListByNumber } from './PunchListByNumber'
+import { cardMatchesSearch } from '../../lib/todos/punchListSearch'
 import { flipOrder, type NumberOrder } from '../../lib/todos/punchListByNumber'
 import type { BoardItem } from '../../lib/todos/todoBoard'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
@@ -63,6 +64,54 @@ const rowAt = (at: number): HTMLElement => {
 }
 
 describe('PunchListByNumber', () => {
+  const matches = [...items, row({ slug: 'partial', number: 460, group: 'close', name: 'A partial match' })]
+  const search = (query: string, hideExact = false) => (
+    <PunchListByNumber
+      items={matches}
+      query={query}
+      visible={(item) => cardMatchesSearch(item, query) && !(hideExact && item.number === 46)}
+      order="newest"
+      onFlip={() => {}}
+      onClearFilters={() => {}}
+      renderCard={() => null}
+    />
+  )
+
+  it.each(['#46', '46'])('jumps to the exact row for %s on every press and keeps partial matches', (query) => {
+    renderWithProviders(search(query))
+    expect(numbers()).toEqual(['460', '46'])
+    const jump = screen.getByRole('link', { name: 'Jump to #46' })
+    expect(jump.getAttribute('href')).toBe('#n46')
+    const target = rowAt(1)
+    const scroll = vi.fn()
+    target.scrollIntoView = scroll
+    for (let press = 1; press <= 2; press++) {
+      jump.focus()
+      fireEvent.click(jump)
+      expect(document.activeElement).toBe(target)
+      expect(scroll).toHaveBeenCalledTimes(press)
+    }
+    expect(numbers()).toEqual(['460', '46'])
+    expect(screen.getByTestId('punch-number-shown').textContent).toBe('2 of 6 cards')
+  })
+
+  it('keeps the group and page filters in charge of the jump', () => {
+    const { rerender } = renderWithProviders(search('#46'))
+    fireEvent.click(screen.getByRole('button', { name: /Close out 1/ }))
+    expect(numbers()).toEqual(['460'])
+    expect(screen.queryByRole('link', { name: /Jump to/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Every group/ }))
+    expect(screen.getByRole('link', { name: 'Jump to #46' })).toBeTruthy()
+    rerender(search('#46', true))
+    expect(numbers()).toEqual(['460'])
+    expect(screen.queryByRole('link', { name: /Jump to/ })).toBeNull()
+  })
+
+  it.each(['', '#4', '#46 queue', '46.0'])('skips the jump for an incomplete or mixed search "%s"', (query) => {
+    renderWithProviders(search(query))
+    expect(screen.queryByRole('link', { name: /Jump to/ })).toBeNull()
+  })
+
   it('lists every card the highest number first, and one press flips it', () => {
     renderWithProviders(<Harness />)
     expect(numbers()).toEqual(['343', '299', '76', '46', '5'])

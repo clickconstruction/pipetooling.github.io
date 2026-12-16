@@ -742,6 +742,10 @@ verify_jwt = false
 [functions.ct-bridge]
 verify_jwt = false
 
+# Check the caller's JWT and assigned schedule in the handler before sending a model number.
+[functions.fixture-price-search]
+verify_jwt = false
+
 # The takeoff tool's beat (punch list #475): CountTooling's own server calls it, never a browser. No JWT: the function
 # checks X-Bridge-Secret against CT_MANAGE_USER_SECRET, then counts the time through a service-only database function.
 [functions.takeoff-beat]

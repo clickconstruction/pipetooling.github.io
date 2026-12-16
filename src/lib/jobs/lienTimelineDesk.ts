@@ -1,3 +1,5 @@
+import { ownerGatePrompt } from './lienOwnerPrompt'
+import type { OwnerReview } from './lienOwnerReview'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import type { LienDeskEntry, LienDeskItemRow, LienDeskMonth, LienNoticeMonthRow } from './lienDesk'
 import { lienServeStage, type LienServePrinted } from './lienServeStage'
@@ -50,7 +52,7 @@ export interface LienTimelineDeskSource {
    * job nobody clocked on is dated from. With them the last month is the months' line's (`lienLastWorkDay`), whatever a
    * past paper named. `invoices` must be the job's read bills: undefined means the caller did not read them.
    */
-  job?: { created_at?: string | null; lien_last_work_on?: string | null; invoices?: ReadonlyArray<LienBill> | null } | null
+  job?: { ownerReview?: OwnerReview | null; created_at?: string | null; lien_last_work_on?: string | null; invoices?: ReadonlyArray<LienBill> | null } | null
   openBalance: number
   todayYmd: string
   /** The job's demand letters (v2.3877), when the caller loaded them; the strip draws none otherwise. */
@@ -281,6 +283,7 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
   const releaseStanding = jobReleaseStanding(live)
   const affidavitFiling = releaseStanding.lien
 
+  const ownerPrompt = ownerGatePrompt(src.job?.ownerReview)
   const affidavit: LienTimelineInput['affidavit'] =
     src.affidavit || affidavitFiling
       ? {
@@ -292,7 +295,7 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
           // Where a filed lien's copies stand, so the band's press reads its stage's name (`lienServeStage.ts`).
           serveStage: affidavitFiling && !affidavitFiling.served_at ? lienServeStage(affidavitFiling, src.servePrinted) : null,
           serveDue: affidavitFiling?.serve_due ?? null,
-          missingGates: (src.affidavit?.gates ?? []).filter((g) => !g.ok).map((g) => GATE_SHORT[g.key] ?? g.key),
+          missingGates: (src.affidavit?.gates ?? []).filter((g) => !g.ok).map((g) => g.key === 'owner' && ownerPrompt ? ownerPrompt.gap : GATE_SHORT[g.key] ?? g.key),
           // Where the paper stands on the desk (v2.7187, punch list #335, row 2), so the desk's own timeline names the step too.
           state: affidavitFiling ? '' : affidavitStateOf(src.affidavit),
           drafted: !affidavitFiling && affidavitStateOf(src.affidavit) === 'to_draft' && lienAffidavitDraftStands(src.affidavit),
@@ -313,6 +316,7 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
     lastMonthByHand,
     laterHoursDay: lastMonthByHand && fromLedger > lastMonth ? (src.lastWorkDate ?? '').slice(0, 10) : '',
     months,
+    ownerPrompt,
     noticeState: noticeStateOf(src.entry),
     holdUntil: src.entry?.item?.hold_until ?? null,
     retainage: src.retainage ?? null,

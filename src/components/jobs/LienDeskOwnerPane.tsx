@@ -1,6 +1,6 @@
+import { ownerGatePrompt } from '../../lib/jobs/lienOwnerPrompt'
 import { ownerReviewHold, OWNER_PAPER_HOLD } from '../../lib/jobs/lienOwnerReview'
-import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
-import { reviewLienOwner } from '../../lib/jobs/lienOwnerReviewIo'
+import { useLienOwnerReview } from '../../hooks/useLienOwnerReview'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useToastContext } from '../../contexts/ToastContext'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
@@ -66,7 +66,8 @@ function ownerText(l: PropertyLookupOutcome): string {
 }
 
 export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, address, owner, ownerName, userId, onChanged, onOpenEditJob }: Props) {
-  const confirmDialog = useConfirmDialog()
+  const { reviewOwner, reviewing } = useLienOwnerReview(onChanged)
+  const prompt = ownerGatePrompt(job?.ownerReview)
   const { showToast } = useToastContext()
   const jobAddress = (job?.job_address ?? '').trim()
   const hasOwner = Boolean(ownerName && owner.mailingAddress)
@@ -93,7 +94,7 @@ export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, ad
 
   const door = (
     <button type="button" onClick={() => onOpenEditJob(jobId, 'property-record')} style={btnPlain} title="Edit Job → Property record: link or add the property, then its owner of record">
-      Find the owner ›
+      {hasOwner ? 'Edit the property' : 'Find the owner'} ›
     </button>
   )
 
@@ -112,19 +113,6 @@ export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, ad
     const county = (address?.county ?? '').trim()
     const cadUrl = txCountyCadPropertyUrl(county, (address?.parcel_id ?? '').trim()) || txCountyCadSearchUrl(county)
     const year = (address?.parcel_tax_year ?? '').trim()
-    const confirm = async () => {
-      if (!address || busy) return
-      setBusy(true)
-      try {
-        if (!await reviewLienOwner(jobId, confirmDialog)) return
-        showToast(`Owner of record confirmed on ${address.address}.`, 'success')
-        onChanged()
-      } catch (e) {
-        showToast(`Could not confirm the owner: ${formatErrorMessage(e, 'write failed')}`, 'error')
-      } finally {
-        setBusy(false)
-      }
-    }
     return (
       <div style={{ display: 'grid', gap: '0.25rem' }} data-testid="lien-desk-owner-pane" data-state={isPublic ? 'public' : 'unconfirmed'}>
         {isPublic ? (
@@ -137,7 +125,7 @@ export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, ad
         {unconfirmed ? (
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ ...faint, color: 'var(--text-amber-700)' }}>
-              {hold === OWNER_PAPER_HOLD ? hold : 'Review owner, parcel and addresses'}{year ? ` (${year})` : ''}
+              {hold === OWNER_PAPER_HOLD ? hold : prompt?.action ?? 'Review owner, parcel and addresses'}{year ? ` (${year})` : ''}
               {cadUrl ? (
                 <>
                   {' · '}
@@ -147,8 +135,8 @@ export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, ad
                 </>
               ) : null}
             </span>
-            <button type="button" style={btnPrimary} disabled={busy || !address || hold === OWNER_PAPER_HOLD} onClick={() => void confirm()} data-testid="lien-desk-owner-confirm" title="Compare the job, parcel, owner and mailing address">
-              {busy ? 'Confirming…' : 'Confirm'}
+            <button type="button" style={btnPrimary} disabled={busy || reviewing || !address || hold === OWNER_PAPER_HOLD || job?.ownerReview?.complete === false} onClick={() => void reviewOwner(jobId)} data-testid="lien-desk-owner-confirm" title="Compare the job, parcel, owner and mailing address">
+              {reviewing ? 'Confirming…' : 'Confirm'}
             </button>
             {door}
           </div>

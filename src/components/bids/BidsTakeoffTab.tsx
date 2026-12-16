@@ -1,3 +1,4 @@
+import { FixturePrices } from './FixturePrices'
 import { filterPartsByQuery } from '../../lib/bids/takeoffPipeSize'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
@@ -1793,6 +1794,27 @@ export function BidsTakeoffTab({
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   {/* v2.4416 (owner): the view pills ride the right end of the title row, beside Print. */}
+                  {import.meta.env.VITE_FIXTURE_PRICES === 'true' && (
+                    <FixturePrices
+                      key={selectedBidForTakeoff.id + ':' + selectedBidVersionId}
+                      bid={selectedBidForTakeoff}
+                      version={selectedBidVersionId}
+                      counts={jobRows}
+                      onSaved={(result, countRowId, cents) => {
+                        const id = result.line
+                        if (id) {
+                          setTakeoffRoughPartLines(prev => prev.some(line => line.id === id) ? prev : [...prev, {
+                            id, countRowId, partId: result.part, quantity: 1, unitPrice: cents / 100,
+                            sequenceOrder: result.sequence, sourceMaterialPartPriceId: result.price,
+                            sourceTemplateId: null, isSaved: true,
+                          }])
+                        }
+                        void loadPartsCatalog<MaterialPartWithType>(supabase, selectedServiceTypeId)
+                          .then(setTakeoffAddTemplateParts)
+                          .catch(() => setError('Price saved. Reopen Takeoffs to refresh the Parts list.'))
+                      }}
+                    />
+                  )}
                   <PriceSheetDoor
                     bid={{ id: selectedBidForTakeoff.id, label: `BP${selectedBidForTakeoff.bid_number?.trim() || '?'} ${selectedBidForTakeoff.project_name?.trim() || ''}`.trim() }}
                     serviceTypeId={selectedServiceTypeId}

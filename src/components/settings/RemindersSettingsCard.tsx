@@ -15,10 +15,12 @@ import type { AppSendsIo } from '../../lib/flows/appSendsIo'
 import { isOwnerOrDev } from '../../lib/gc/access'
 import { REMINDER_LEGEND, REMINDERS_CARD_WORDS, reminderControlLabel, reminderRows, rowsByFlow, type ReminderFlows, type ReminderRow } from '../../lib/messages/remindersCard'
 import { loadReminderFlows } from '../../lib/messages/remindersCardIo'
+import { phoneTall } from '../../lib/phonePressFloor'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { flowNote, flowSwitch } from './flows/flowStyles'
 
 const W = REMINDERS_CARD_WORDS
+const reminderPress = { minWidth: phoneTall(0), minHeight: phoneTall(0) }
 
 const cardStyle: CSSProperties = { border: '1px solid var(--border)', borderRadius: 10, padding: '0.8rem 0.9rem', display: 'grid', gap: '0.6rem', background: 'var(--surface)' }
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }
@@ -94,7 +96,7 @@ function RemindersCardBody({ io, loadFlows }: { io?: AppSendsIo; loadFlows: () =
                 <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>{row.step.name}</span>
                 <span role="radiogroup" aria-label={reminderControlLabel(row)} style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', flexWrap: 'wrap' }}>
                   {APP_SEND_MODES.map((m) => (
-                    <button key={m} type="button" role="radio" aria-checked={row.mode === m} disabled={busy} onClick={() => void press(row, m)} style={flowSwitch(row.mode === m, busy)}>
+                    <button key={m} type="button" role="radio" aria-checked={row.mode === m} disabled={busy} onClick={() => void press(row, m)} style={{ ...flowSwitch(row.mode === m, busy), ...reminderPress }}>
                       {APP_SEND_MODE_WORDS[m]}
                     </button>
                   ))}

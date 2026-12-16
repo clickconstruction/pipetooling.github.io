@@ -123,7 +123,7 @@ export function GcBillDayTop({
             </div>
           </div>
         </div>
-        <Marks marks={marks} />
+        <Marks marks={marks} narrow={narrow} />
         <div>
           <Btn kind="quiet" onClick={onDates}>
             {datesOpen ? 'The dates in full ▾' : 'The dates in full ›'}
@@ -189,16 +189,25 @@ export function GcBillDayTop({
 }
 
 /** The dates under the river, evenly spaced: the order is what matters. Today is drawn among them. */
-function Marks({ marks }: { marks: BillMark[] }) {
+function Marks({ marks, narrow }: { marks: BillMark[]; narrow: boolean }) {
   const last = Math.max(1, marks.length - 1)
+  // On phones each dot sits at the centre of its column. Let the tallest label set the height for all dates.
+  const inset = narrow ? `${50 / marks.length}%` : 0
   return (
-    <div style={{ position: 'relative', height: 44, margin: '0 0.5rem' }} data-bill-day-marks>
-      <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 6, height: 2, background: 'var(--border)' }} />
+    <div
+      style={narrow
+        ? { position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${marks.length}, minmax(0, 1fr))` }
+        : { position: 'relative', height: 44, margin: '0 0.5rem' }}
+      data-bill-day-marks
+    >
+      <div aria-hidden="true" style={{ position: 'absolute', left: inset, right: inset, top: 6, height: 2, background: 'var(--border)' }} />
       {marks.map((m, i) => (
         <div
           key={m.key}
           title={markTip(m).split('|').join(' ')}
-          style={{ position: 'absolute', left: `${(100 * i) / last}%`, transform: i === 0 ? 'none' : i === marks.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)', textAlign: i === 0 ? 'left' : i === marks.length - 1 ? 'right' : 'center', fontSize: '0.72rem', whiteSpace: 'nowrap' }}
+          style={narrow
+            ? { position: 'relative', display: 'grid', gridTemplateRows: 'auto 1fr auto', textAlign: 'center', paddingInline: '0.15rem', overflowWrap: 'anywhere', fontSize: '0.72rem' }
+            : { position: 'absolute', left: `${(100 * i) / last}%`, transform: i === 0 ? 'none' : i === marks.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)', textAlign: i === 0 ? 'left' : i === marks.length - 1 ? 'right' : 'center', fontSize: '0.72rem', whiteSpace: 'nowrap' }}
           data-mark={m.key}
         >
           <span
@@ -208,7 +217,7 @@ function Marks({ marks }: { marks: BillMark[] }) {
               width: 10,
               height: 10,
               borderRadius: '50%',
-              margin: i === 0 ? '2px 0 2px' : i === marks.length - 1 ? '2px 0 2px auto' : '2px auto 2px',
+              margin: narrow ? '2px auto' : i === 0 ? '2px 0 2px' : i === marks.length - 1 ? '2px 0 2px auto' : '2px auto 2px',
               background: m.tone === 'now' ? 'var(--text-blue-700)' : m.tone === 'hot' ? 'var(--text-red-600)' : 'var(--border-400)',
             }}
           />

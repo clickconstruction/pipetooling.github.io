@@ -9,6 +9,7 @@ import { LIEN_RUN_PRINTED_NONE, lienRunPrinted, type LienRunChangedPaper, type L
 export type LienRunPrintedHookInput = {
   run: LienGetItRight | null
   /** The checklist is open: nothing is read before then. */
+  refreshKey?: unknown
   open: boolean
   /** The desk's monthly notices, printed ones among them. Called only while the checklist is open. */
   noticesFor: () => LienRunPrintedNotice[]
@@ -44,11 +45,11 @@ function whenWords(iso: string): string {
  * The read is by job, and its key keeps its identity while the jobs are the same: the desk builds the run anew on
  * every render. A read that fails says so and counts nothing as printed.
  */
-export function useLienRunPrinted({ run, open, noticesFor, affidavitsFor }: LienRunPrintedHookInput): LienRunPrintedState | null {
+export function useLienRunPrinted({ run, open, refreshKey, noticesFor, affidavitsFor }: LienRunPrintedHookInput): LienRunPrintedState | null {
   const right = run?.right
   const jobKey = useMemo(() => (right ? Array.from(new Set(right.map((l) => l.jobId))).sort().join('\n') : ''), [right])
   const [turn, setTurn] = useState(0)
-  const [read, setRead] = useState<{ jobKey: string; turn: number; prints: ReadonlyMap<string, LienPrintFact> | null; stands: LienPrintStandsRow[] } | null>(null)
+  const [read, setRead] = useState<{ refreshKey?: unknown; jobKey: string; turn: number; incomplete: boolean; prints: ReadonlyMap<string, LienPrintFact> | null; stands: LienPrintStandsRow[] } | null>(null)
   const live = open && jobKey !== ''
 
   useEffect(() => {
@@ -56,12 +57,12 @@ export function useLienRunPrinted({ run, open, noticesFor, affidavitsFor }: Lien
     let stale = false
     // The answers that stand ride the same read. One that cannot be read is no answer: every changed paper asks.
     void Promise.all([loadLienNewestPrints(jobKey.split('\n')), readLienPrintStands()]).then(([answer, stands]) => {
-      if (!stale) setRead({ jobKey, turn, prints: answer ? answer.prints : null, stands: stands ?? [] })
+      if (!stale) setRead({ refreshKey, jobKey, turn, incomplete: !stands || answer?.whole === false, prints: answer?.prints ?? null, stands: stands ?? [] })
     })
     return () => {
       stale = true
     }
-  }, [live, jobKey, turn])
+  }, [live, jobKey, turn, refreshKey])
 
   const reload = useCallback(() => setTurn((t) => t + 1), [])
   const markStands = useCallback(
@@ -81,9 +82,9 @@ export function useLienRunPrinted({ run, open, noticesFor, affidavitsFor }: Lien
   if (!run) return null
 
   // The last answer for these jobs stands while a read again is in flight, so a reload does not blank the card.
-  const mine = read && read.jobKey === jobKey ? read : null
+  const mine = read && read.refreshKey === refreshKey && read.jobKey === jobKey ? read : null
   const reading = live && (!mine || mine.turn !== turn)
-  const failed = live && !reading && mine != null && mine.prints == null
+  const failed = live && !reading && mine != null && (mine.incomplete || mine.prints == null)
   const prints = live && mine ? mine.prints : null
 
   let standings: LienRunPrinted = LIEN_RUN_PRINTED_NONE

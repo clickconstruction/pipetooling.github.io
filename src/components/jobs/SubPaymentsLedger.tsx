@@ -73,6 +73,9 @@ export type LedgerGrouping = 'date' | 'sub'
 
 export type SubPaymentsLedgerProps = {
   error?: string | null
+  /** Only a failed read withholds the ledger. Other actions have their own errors. */
+  readError: string | null
+  onRetry: () => void
   laborJobs: LaborJob[]
   laborJobsLoading: boolean
   laborJobNamesByJobId: Record<string, string>
@@ -122,7 +125,7 @@ function Left({ line }: { line: LedgerLine }) {
   return <AmountSmallCents value={line.leftOnSheet} />
 }
 
-export function SubPaymentsLedger({ error, laborJobs, laborJobsLoading, laborJobNamesByJobId, laborJobAssigneesByJobId, onOpenSheet, onOpenPay, by: byProp, onByChange, initialBy, sub: subProp, onSubChange, balanceDueByPersonId, onSetChecked, onBankChanged }: SubPaymentsLedgerProps) {
+export function SubPaymentsLedger({ error, readError, onRetry, laborJobs, laborJobsLoading, laborJobNamesByJobId, laborJobAssigneesByJobId, onOpenSheet, onOpenPay, by: byProp, onByChange, initialBy, sub: subProp, onSubChange, balanceDueByPersonId, onSetChecked, onBankChanged }: SubPaymentsLedgerProps) {
   const narrow = useIsNarrowScreen()
   const { showToast } = useToastContext()
   const { roster } = useRosterSubKinds()
@@ -246,6 +249,21 @@ export function SubPaymentsLedger({ error, laborJobs, laborJobsLoading, laborJob
   }, [statement, balanceDueByPersonId])
   /** The lines in the screen's order, for the file. */
   const orderedLines = useMemo(() => months.flatMap((m) => m.rows).filter((r): r is LedgerLine => r.kind !== 'trace'), [months])
+
+  if (readError || (laborJobsLoading && laborJobs.length === 0)) {
+    return (
+      <div data-sub-payments-ledger aria-busy={laborJobsLoading}>
+        {laborJobsLoading ? (
+          <p role="status">Loading the ledger…</p>
+        ) : (
+          <>
+            <p role="alert" style={{ color: 'var(--text-red-700)' }}>Ledger unavailable. {readError}</p>
+            <button type="button" onClick={onRetry} style={{ ...outPress, minHeight: 44 }}>Retry ledger</button>
+          </>
+        )}
+      </div>
+    )
+  }
 
   const periodLabel = period === 'custom' ? [from ? ledgerDayWords(from, true) : 'the start', to ? ledgerDayWords(to, true) : 'today'].join(' to ') : (LEDGER_PERIODS.find((p) => p.key === period)?.label ?? 'All')
   const paidToLabel = paidToOptions.find((o) => o.key === paidToKey)?.label ?? ''
@@ -438,9 +456,7 @@ export function SubPaymentsLedger({ error, laborJobs, laborJobsLoading, laborJob
         )}
       </div>
 
-      {laborJobsLoading && laborJobs.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)' }}>Loading the ledger…</p>
-      ) : statement && statementCheck ? (
+      {statement && statementCheck ? (
         <>
           {statement.entries.length === 0 && !statement.from ? (
             <div style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)' }}>

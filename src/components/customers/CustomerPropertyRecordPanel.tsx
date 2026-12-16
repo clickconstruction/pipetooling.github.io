@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useId, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { precinctSourceWords } from '../../lib/customers/propertyDraft'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { txCountyCadPropertyUrl, txCountyCadSearchUrl } from '../../lib/txCountyLookup'
 import { cadPasteHasFacts, parseCadPagePaste, type CadPasteResult } from '../../lib/customers/cadPagePaste'
-import { customerAddressLienGaps } from '../../lib/jobs/lienProperty'
+import { lienRecordFieldGaps } from '../../lib/jobs/lienOwnerPrompt'
 import {
   applyProposalToFields,
   cityStraddlesCounties,
@@ -98,6 +98,10 @@ export default function CustomerPropertyRecordPanel({ address, fields, onChange,
   // Why the pin or the parcel was not this lot (v2.6520): the roll was not asked, or its parcel names another address.
   const pinHold = outcome?.ok ? outcome.hold : null
 
+  const parcelInputId = useId()
+  const latest = useRef(fields)
+  latest.current = fields
+
   async function runLookup() {
     const a = address.trim()
     if (!a || status === 'loading') return
@@ -108,10 +112,15 @@ export default function CustomerPropertyRecordPanel({ address, fields, onChange,
       setStatus('error')
       return
     }
-    const next = applyProposalToFields(fields, res.proposal, 'fill-blanks')
+    // A manual or pasted ID entered while the lookup ran must keep its own source.
+    if (latest.current.parcel_id !== fields.parcel_id) {
+      setStatus('done')
+      return
+    }
+    const next = applyProposalToFields(latest.current, res.proposal, 'fill-blanks')
     const patch: Partial<PropertyRecordDraft> = {}
     for (const k of Object.keys(next) as (keyof PropertyRecordFields)[]) {
-      if (next[k] !== fields[k]) (patch as Record<string, unknown>)[k] = next[k]
+      if (next[k] !== latest.current[k]) (patch as Record<string, unknown>)[k] = next[k]
     }
     if (res.proposal.found || res.proposal.county.county) patch.parcel_looked_up_at = new Date().toISOString()
     if (Object.keys(patch).length > 0) onChange(patch)
@@ -128,7 +137,7 @@ export default function CustomerPropertyRecordPanel({ address, fields, onChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoLookup, address])
 
-  const gaps = customerAddressLienGaps(fields)
+  const gaps = lienRecordFieldGaps(fields)
   const lienReady = gaps.length === 0
   const city = splitJobAddressForPrefill(address).city
   const straddle = cityStraddlesCounties(city)
@@ -323,6 +332,25 @@ export default function CustomerPropertyRecordPanel({ address, fields, onChange,
         <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>{precinctSourceWords({ jp_precinct: fields.jp_precinct ?? '', jp_precinct_source: fields.jp_precinct_source ?? '' })}</div>
       </div>
 
+      <div>
+        <label style={labelStyle} htmlFor={parcelInputId}>Parcel ID (CAD property ID)</label>
+        <input
+          id={parcelInputId}
+          aria-label="Parcel ID"
+          value={fields.parcel_id}
+          onChange={(e) => onChange({
+            parcel_id: e.target.value,
+            parcel_source: e.target.value.trim() ? 'Manual entry' : '',
+            parcel_tax_year: '',
+            parcel_looked_up_at: '',
+          })}
+          style={inputStyle}
+        />
+        <div style={{ ...provStyle, color: 'var(--text-muted)' }}>
+          Check the site and legal description on the county record. Enter its property ID or paste the CAD page. Confirm the owner separately on the Lien desk.
+        </div>
+      </div>
+
       {/* legal description */}
       <div>
         <label style={labelStyle}>Legal description (County Appraisal District)</label>
@@ -401,7 +429,7 @@ export default function CustomerPropertyRecordPanel({ address, fields, onChange,
 
       {/* checklist */}
       <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', fontSize: '0.75rem' }}>
-        {(['county', 'legal description', 'owner of record', 'owner mailing address'] as const).map((item) => {
+        {(['county', 'legal description', 'owner of record', 'owner mailing address', 'parcel ID'] as const).map((item) => {
           const missing = gaps.includes(item)
           return (
             <span

@@ -149,6 +149,8 @@ BEGIN
 END $$;
 
 
+-- Seed approvals recorded before the review guard existed, then restore it for every action.
+ALTER TABLE public.job_lien_desk_items DISABLE TRIGGER lien_paper_review_guard;
 INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, approval_mode, approved_by, approved_at, drafted_by) VALUES
   (lfu.id('c1'), lfu.id('d1'), 'notice_53_056', 'approved', 'leader', lfu.id('a3'), '2026-11-10 10:00:00+00', lfu.id('a2')),
   (lfu.id('c2'), lfu.id('d2'), 'notice_53_056', 'drafted', NULL, NULL, NULL, lfu.id('a2')),
@@ -160,6 +162,7 @@ INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, approval_mode,
   (lfu.id('c9'), lfu.id('d9'), 'notice_53_056', 'drafted', NULL, NULL, NULL, lfu.id('a2')),
   (lfu.id('cb'), lfu.id('db'), 'notice_53_056', 'drafted', NULL, NULL, NULL, lfu.id('a2')),
   (lfu.id('cc'), lfu.id('dc'), 'notice_53_056', 'approved', 'leader', lfu.id('a3'), '2026-11-10 10:00:00+00', lfu.id('a2'));
+ALTER TABLE public.job_lien_desk_items ENABLE TRIGGER lien_paper_review_guard;
 INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, drafted_by, created_at) VALUES
   (lfu.id('ca'), lfu.id('da'), 'notice_53_056', 'drafted', lfu.id('a2'), lfu.before() - interval '30 days'),
   (lfu.id('cd'), lfu.id('db'), 'affidavit', 'drafted', lfu.id('a2'), lfu.before() - interval '30 days');

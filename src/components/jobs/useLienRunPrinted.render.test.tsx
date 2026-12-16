@@ -124,7 +124,7 @@ describe('useLienRunPrinted', () => {
     loadMock.mockResolvedValue({ prints: new Map([fact('affidavit', 'job-1', lienAffidavitPrintFields({ ...AF, unpaidAmount: '2300.00' }))]), whole: true })
     const view = mount()
     await waitFor(() => expect(view.result.current!.changed).toHaveLength(1))
-    expect(view.result.current!.failed).toBe(false)
+    expect(view.result.current!.failed).toBe(true)
     standsMock.write.mockRejectedValue(new Error('Not authorized to say a lien paper stands as printed'))
     await expect(view.result.current!.markStands(view.result.current!.changed[0]!)).rejects.toThrow('Not authorized')
     expect(loadMock).toHaveBeenCalledTimes(1)

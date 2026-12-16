@@ -332,6 +332,7 @@ export default function Jobs() {
     laborJobAssigneesByJobId,
     laborJobsLoading,
     laborJobsLoadedOnce,
+    ledgerReadError,
     laborJobDeletingId,
     loadLaborJobs,
     deleteLaborJob,
@@ -1889,8 +1890,10 @@ export default function Jobs() {
             showSuperintendentExtraTabs ? (
               <SubPaymentsLedger
                 error={error}
+                readError={ledgerReadError}
+                onRetry={loadLaborJobs}
                 laborJobs={laborJobs}
-                laborJobsLoading={laborJobsLoading}
+                laborJobsLoading={laborJobsLoading || !laborJobsLoadedOnce}
                 laborJobNamesByJobId={laborJobNamesByJobId}
                 laborJobAssigneesByJobId={laborJobAssigneesByJobId}
                 onOpenSheet={(job) => subLaborFormRef.current?.openEdit(job)}

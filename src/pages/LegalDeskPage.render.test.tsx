@@ -101,6 +101,16 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('LegalDeskPage (/legal-desk)', () => {
+  it.each([true, false])('opens the actions list directly with no Collections jobs (phone %s)', async phone => {
+    screenSize.phone = phone
+    cache.jobs = []
+    renderWithProviders(<Harness start="/legal-desk?view=actions" />)
+    await settle()
+    expect(screen.getByRole('region', { name: 'Upcoming legal actions' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Accounts' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/legal-desk'))
+  })
+
   it('opens Communications beside Evidence without defaulting to the firm packet', async () => {
     renderWithProviders(<Harness start="/legal-desk?account=c%3Aridgeway&tab=communications" />)
     await settle()

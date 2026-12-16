@@ -11,6 +11,8 @@ People → Subs shows one row per subcontractor, an outside crew you hire. The r
 
 Two chips sit at the top. {{chip:gray|Roster}} is the list of subs this guide describes. {{chip:gray|Ledger}} shows what was paid to each sub and when.
 
+If **Balances unavailable** appears, the roster could not confirm payments. Press **Retry balances** to refresh the totals, rows and sheet details together. Wait for the figures to return before deciding what to pay.
+
 Press a name on the Ledger to open that sub's statement. Its last row is checked against their Balance due here. See [every payment made to subs by date](/help/see-every-sub-payment-by-date#the-statement-for-one-sub).
 
 ## The columns

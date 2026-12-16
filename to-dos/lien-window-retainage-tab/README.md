@@ -2,7 +2,7 @@
 name: "Lien window: a tab for the retainage notice"
 number: 486
 group: close
-status: phone mailed copy in draft on codex/lien-486-phone-mailed-copy (v2.9796) · found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · the owner answered finding 873's two sheets on 2026-12-03, then asked to see the doors drawn before anything is built · drawn the same day (`doors.html`) · to *does the page stand as drawn, with its four picks?* the owner typed "this is good for now" · the doors are built to the page (v2.9298) and its one migration is pushed · later looks found three more faults, each mended: a county's name said twice (finding 877, v2.9301, its look passed 2026-12-04), the Pipeline row's chip one save behind (finding 878, v2.9304) and the window not coming back after a save in Edit Job (finding 879, v2.9305) · finding 878's and finding 879's looks passed 2026-12-06 in run 24 · finding 873's looks 9 and 10 passed 2026-12-07 on a ZZ Test job, as the sample controller and as a ZZ Test primary · three faults those looks met mended the same day and their looks passed (findings 1002, 1003 and 1011: v2.9461, v2.9462, v2.9466, v2.9470), the *Nothing due yet.* band of the last not seen, since no ZZ Test job fits it
+status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · the owner answered finding 873's two sheets on 2026-12-03, then asked to see the doors drawn before anything is built · drawn the same day (`doors.html`) · to *does the page stand as drawn, with its four picks?* the owner typed "this is good for now" · the doors are built to the page (v2.9298) and its one migration is pushed · later looks found three more faults, each mended: a county's name said twice (finding 877, v2.9301, its look passed 2026-12-04), the Pipeline row's chip one save behind (finding 878, v2.9304) and the window not coming back after a save in Edit Job (finding 879, v2.9305) · finding 878's and finding 879's looks passed 2026-12-06 in run 24 · finding 873's looks 9 and 10 passed 2026-12-07 on a ZZ Test job, as the sample controller and as a ZZ Test primary · three faults those looks met mended the same day and their looks passed (findings 1002, 1003 and 1011: v2.9461, v2.9462, v2.9466, v2.9470), the *Nothing due yet.* band of the last not seen, since no ZZ Test job fits it · 2026-12-16: the strip's two seconds are left as they are
 summary: >
   A retainage row on the Lien desk has a door named Lien window. The window has no tab for a
   retainage notice, so the door opens it on the Demand letter. A person who pressed the door on
@@ -11,16 +11,18 @@ summary: >
   goes to. One door takes the person to the Lien desk, where the notice is drafted, approved
   and mailed today. Nothing moves off the desk. The tab was drawn in three states, the owner
   took each pick, and it is built.
-next: The owner looks at the live tab on a ZZ Test job, with its doors, and says whether the strip's two seconds after a save are built or left. Earlier checks passed for findings 878 and 879 on 2026-12-06, and finding 873's looks 9 and 10 on 2026-12-07, under *Run 26's looks*. On 2026-12-08 finding 1011's *Nothing due yet.* band passed, the tab passed at a phone's width, and the looks of finding 1035's mend (v2.9522) and finding 1038's (v2.9524) on the Lien window passed. Finding 1036, a notice recorded by hand that read the day it was recorded, is mended on the owner's pick (v2.9528, the mailed day wins), and its look passed on 2026-12-08 at 18:11 UTC, in run 28. Retest the phone copy from Walk 44 with two mailed notices and a job without one.
+next: The owner looks at the live tab on a ZZ Test job, with its doors. The strip's two seconds after a save stay as they are (2026-12-16). Every walker's look has passed: findings 878 and 879 on 2026-12-06, and finding 873's looks 9 and 10 on 2026-12-07, under *Run 26's looks*. On 2026-12-08 finding 1011's *Nothing due yet.* band passed, the tab passed at a phone's width, and the looks of finding 1035's mend (v2.9522) and finding 1038's (v2.9524) on the Lien window passed. Finding 1036, a notice recorded by hand that read the day it was recorded, is mended on the owner's pick (v2.9528, the mailed day wins), and its look passed on 2026-12-08 at 18:11 UTC, in run 28. No walker's look is left on this card.
 ask: owner · look · Look at the live Retainage tab on a ZZ Test job: each door lands where its words say.
 size: S, built; left: the owner's look
-blocker: None to build. The owner's look and one call (the strip's two seconds, under *Found on the live look*).
+blocker: None to build. The owner's look.
 ver: v2.9298
 opinion: close out — the tab is live and its doors are mended; the push and the owner's look are left
 mockup: to-dos/lien-window-retainage-tab/mockup.html
 ---
 
 # Lien window: a tab for the retainage notice (#486)
+
+**Answered · 2026-12-16.** The calendar strip's two seconds after a save stay as they are, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day. The owner's look at the tab is still owed.
 
 ## What was found
 
@@ -61,14 +63,6 @@ Three things on the page are for the owner to say. Each has the builder's pick.
 - The Lien window's path already has a retainage stop. Its card says the notice is drafted and sent on the Lien desk and offers **Open it on the Lien desk ›** (`LienInstrumentsModal.tsx`).
 - The window's tabs are `demand`, `notice`, `affidavit` and `release_record`. The opener's `initialTab` takes one of those four.
 - A mailed retainage notice is a filing of the kind `retainage_53_057` on the job. The window lists it under **Filings on this job**.
-
-## Phone copy (Walk 44, v2.9796)
-
-On a phone, **See the page as it was mailed ›** set the retainage stop but left the tab on screen. The phone now opens the existing viewer outside the folding header. Check the job number and saved page, close it, and open it again. Only one viewer should appear. An unmailed notice has no copy button. The question about the wait after saving remains open.
-
-The independent check found that the previous job’s copy could stay visible while the next read was pending or failed. On a phone and a computer, switch jobs with the viewer open and again after closing the window. The copy must close immediately. Confirm that only the new job’s records can open, even if the old request finishes last.
-
-The header and tab must also agree. With a contract end date, hold the filing read, fail it and reopen the window. The header waits for a verified read. A mailed notice must not lead to a send instruction. A voided copy alone must leave the ordinary next step intact. Check a current bill and a previous month with its monthly notice already recorded. Keep the independent review open.
 
 ## What was built (v2.9276)
 

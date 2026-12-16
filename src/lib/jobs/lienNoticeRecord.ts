@@ -301,7 +301,7 @@ export function lienNoticeRecordGaps(notices: ReadonlyArray<LienNoticeRecordNoti
       }
     }
     const numbers = n.copies.filter((c) => c.onRecord && c.number === 'held' && (c.method === 'certified_mail' || c.method === 'traceable_courier'))
-    if (numbers.length > 1 && new Set(numbers.map((c) => c.tracking.replace(/\s+/g, ''))).size === 1) add(LIEN_RECORD_GAP_CHECK, `Notice ${n.n} has the same mail number on both copies. Each envelope has its own.`)
+    if (numbers.length > 1 && new Set(numbers.map((c) => c.tracking.replace(/[^a-z0-9]/gi, '').toUpperCase())).size === 1) add(LIEN_RECORD_GAP_CHECK, `Notice ${n.n} has the same mail number on both copies. Each envelope has its own.`)
     if (!n.savedCopy && !n.savedNote) add(LIEN_RECORD_GAP_ADD, `A saved copy of notice ${n.n}.`)
     if (!n.snapshot) add(LIEN_RECORD_GAP_NO_COPY, `Notice ${n.n} has no record of its words.`)
   }

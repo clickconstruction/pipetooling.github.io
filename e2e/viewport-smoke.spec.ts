@@ -116,9 +116,10 @@ const PAGES: SmokePage[] = [
   // page to 434 px until v2.5979. The marker waits for clocked time, so the ledger has loaded.
   { path: '/bids?tab=bid-costs', marker: /[1-9]\d* bids? with time/ },
   // The Bridge (dev only): its Dial held a fixed 240 px spark column that collapsed the slider and ran 49 px past a
-  // phone, and four panels sat on `minmax(380px, 1fr)` grids, until v2.6421. Its words show before its reads land
-  // (eight weeks of sessions, bank flows and invoices), so it settles.
-  { path: '/bridge', marker: /The Bridge/, settle: true },
+  // phone, and four panels sat on `minmax(380px, 1fr)` grids, until v2.6421. The marker is the line that names the
+  // window it read, drawn only once the books have landed, and the desks' own reads follow, so it settles. Never its
+  // tab's words: a phone's tab drops *The* (v2.9256). `src/pages/Bridge.render.test.tsx` holds this line to the page.
+  { path: '/bridge', within: '[data-testid="bridge-window"]', marker: /reads the last \d+ weeks/, settle: true },
 ]
 
 for (const { path, marker, within, settle } of PAGES) {

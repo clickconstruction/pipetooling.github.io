@@ -21,6 +21,7 @@ import { Link } from 'react-router-dom'
 import { TAP_HINT_DURATION_MS, isDeadTap } from '../../lib/tapHint'
 import { type EstimateOpenState } from '../../lib/estimateOpenState'
 import { type EstimateThreadNoteStats } from '../../hooks/useEstimateThreadNotes'
+import { jobUrl } from '../../lib/jobHandoff/model'
 import { useAuth } from '../../hooks/useAuth'
 import { MoneyText } from '../Money'
 import EstimateListFor from './EstimateListFor'
@@ -455,7 +456,7 @@ export function EstimateListTable({
                     </button>
                     {r.job_ledger_id ? (
                       <Link
-                        to={`/jobs?edit=${r.job_ledger_id}`}
+                        to={estimateListViewerRole === 'estimator' ? jobUrl(r.job_ledger_id) : `/jobs?edit=${r.job_ledger_id}`}
                         style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-green-600)' }}
                       >
                         {(() => {
@@ -745,7 +746,7 @@ export function EstimateListCards({
           </button>
           {r.job_ledger_id ? (
             <Link
-              to={`/jobs?edit=${r.job_ledger_id}`}
+              to={estimateListViewerRole === 'estimator' ? jobUrl(r.job_ledger_id) : `/jobs?edit=${r.job_ledger_id}`}
               style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-green-600)' }}
             >
               {(() => {

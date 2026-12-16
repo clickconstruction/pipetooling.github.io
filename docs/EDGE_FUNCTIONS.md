@@ -130,6 +130,7 @@ when_to_read:
    - [drive-contract-scan](#drive-contract-scan)
    - [plan-fetch](#plan-fetch)
    - [ct-bridge](#ct-bridge)
+   - [fixture-price-search](#fixture-price-search)
    - [takeoff-beat](#takeoff-beat)
    - [tt-bridge](#tt-bridge)
    - [audit-finish](#audit-finish)
@@ -2361,6 +2362,16 @@ The words (`_shared/gcOfficeNotices.ts`): the architect's reminder wears `buildG
 **Required secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, **`CT_MANAGE_USER_URL`**, **`CT_MANAGE_USER_SECRET`** (readable copy: PT main-checkout `.env.twin.local`; rotating it on both projects severs the bridge).
 
 ---
+
+### fixture-price-search
+
+The Takeoffs pilot calls `POST /functions/v1/fixture-price-search` for a confirmed specified product and the open version.
+The handler verifies the caller, assignment and pricing access before searching.
+General Plumbing Supply and Plumbing Planet receive the model only.
+A manual website listing takes a public HTTPS link and integer cents, carries the estimator label and causes no supplier request.
+Only this handler stages offers.
+Choosing one goes through the signed-in user's database permissions.
+No seller receives the plan, counts or bid identity.
 
 ### takeoff-beat
 
@@ -7622,6 +7633,8 @@ For monthly and retainage notices, [owner review](migrations/20261215064406_lien
 ---
 
 ### mail-poll
+
+The shared status reader used here and in mail-send-docsmit gives sender returns, unclaimed mail and attempts precedence over a generic delivery event.
 
 **Purpose** (v2.5381, the Docsmit train PR 3): the hourly read-back. Every open Docsmit piece in `mail_pieces` (`sent`, `mailed`, `in_transit`, `notice_left`, `unknown`) gets one `/parties` read through the shared refresh (`_shared/mailDocsmitRefresh.ts`): tracking, status, the event log, the filing's `sends[]` (the number, `via`, `piece_id`, and `sent_on` as the Central day USPS accepted it), the charge Docsmit took (one `GET /messages/{id}/transactions` read once USPS has the piece, written to `mail_pieces.price` with a `charged` event and never asked again; v2.5480), and the Certification PDF once delivered. Then, only while `app_settings` `docsmit_match_site` = `'true'`, `GET /messages/sent?turnOffSoftwareID=true` lists what the office sent by hand from Docsmit's own site, and a message we do not hold becomes a piece of kind `other` with a problem line (*Sent from Docsmit's own site (title). Match it to a job.*), so nothing mailed goes unrecorded; a message carrying one of our `clientMsgID`s never makes a second row. Last, `GET /account/info` once: the balance goes to `app_settings` `docsmit_credit_balance` and `docsmit_credit_as_of` (made on first write) for the Dashboard's Needs you credit card (v2.5521); the answer carries `credit_balance` and `credit_error`.
 

@@ -230,12 +230,15 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
         const door = await screen.findByRole('button', { name: /See the page as it was mailed/ })
         expect(screen.queryByTestId('lien-stop-paper')).toBeNull()
         for (const close of ['button', 'escape']) {
+          door.focus()
           fireEvent.click(door)
           const viewer = screen.getByTestId('lien-stop-paper')
+          expect(document.activeElement === within(viewer).getByRole('button', { name: 'Close' })).toBe(true)
           expect(within(viewer).getByTestId('lien-stop-paper-page').textContent).toContain('ZZ Test Pine Annex')
           if (close === 'button') fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
           else fireEvent.keyDown(window, { key: 'Escape' })
           expect(screen.queryByTestId('lien-stop-paper')).toBeNull()
+          expect.soft(document.activeElement === door, 'restore focus after ' + close).toBe(true)
           expect(onClose).not.toHaveBeenCalled()
         }
       } finally {

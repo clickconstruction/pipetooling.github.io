@@ -63,6 +63,7 @@ export function byHandProblems(input: ByHandInput, todayYmd: string): string[] {
   const out: string[] = []
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.sentOn)) out.push('When it went out')
   else if (input.sentOn > todayYmd) out.push('The send date is in the future')
+  if (byHandSameNumberTwice(input)) out.push(BY_HAND_SAME_NUMBER_WORDS)
   if (input.recipients.length === 0) out.push('Who received it — the statute names the owner and the original contractor')
   if (!(input.printedClaim > 0)) out.push('The claim as printed')
   if (input.printedMonths.length === 0) out.push('The months as printed')

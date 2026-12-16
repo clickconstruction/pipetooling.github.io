@@ -242,9 +242,11 @@ export default function LienInstrumentsModal({
   // No answer yet, a failed first read, and a confirmed empty list mean different things on Retainage.
   const currentRead = filingRead?.visit === visit ? filingRead : null
   const filings = useMemo(() => currentRead?.rows ?? [], [currentRead])
-  const [stop, setStop] = useState<{ visit: typeof visit; index: number } | null>(null)
+  const [stop, setStop] = useState<{ visit: typeof visit; index: number; fromRetainage: boolean } | null>(null)
   const stopOpen = stop?.visit === visit ? stop.index : null
-  const setStopOpen = (index: number | null) => setStop(index == null ? null : { visit, index })
+  // Keep the opener while walking adjacent stops, but never across visits.
+  const setStopOpen = (index: number | null, fromRetainage = stop?.visit === visit && stop.fromRetainage) =>
+    setStop(index == null ? null : { visit, index, fromRetainage })
   // Invalidate in-flight reads at commit, including on close or unmount. An old callback cannot start a newer read.
   const latestRead = useRef<{ visit: typeof visit } | null>(null)
   useLayoutEffect(() => {
@@ -1435,7 +1437,7 @@ export default function LienInstrumentsModal({
     if (!job) return
     const landing = LIEN_RETAINAGE_TAB_LANDING[key]
     // The mailed page is the one the path's retainage stop already draws.
-    if (landing === 'page') setStopOpen(Math.max(0, retainageStop))
+    if (landing === 'page') setStopOpen(Math.max(0, retainageStop), true)
     // The desk's Retainage list, drawn only while it holds the job (finding 873).
     else if (landing === 'desk') onOpenLienDesk?.(job.id, 'retainage')
     // A fact the job is missing is set where it sits: Edit Job, on its row.
@@ -1463,7 +1465,13 @@ export default function LienInstrumentsModal({
   // so the band slides away with the paper like the top of any page and the bar stays at the top. Nothing folds, so nothing leaps.
   // Until the paper's pane is drawn (a read still out) there is no slot, and both stand where they always did.
   const bandInPaper = lienWindowBandInPaper(isMobile) && headSlot != null
-  const stopViewer = timeline && stopOpen != null ? <LienStopPaperWindow steps={timeline.steps} index={stopOpen} onIndex={setStopOpen} onClose={() => setStopOpen(null)} jobLabel={`${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`} paperFor={stopPaperFor} timeline={timeline} /> : null
+  const closeStopViewer = () => {
+    setStopOpen(null)
+    if (stop?.visit === visit && stop.fromRetainage) {
+      overlayRef.current?.querySelector<HTMLButtonElement>('[data-lien-retainage-door="page"]')?.focus({ preventScroll: true })
+    }
+  }
+  const stopViewer = timeline && stopOpen != null ? <LienStopPaperWindow steps={timeline.steps} index={stopOpen} onIndex={setStopOpen} onClose={closeStopViewer} jobLabel={`${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`} paperFor={stopPaperFor} timeline={timeline} /> : null
   const headBand = (
     <>
           <p style={{ margin: isMobile ? 0 : '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
@@ -1977,7 +1985,7 @@ export default function LienInstrumentsModal({
                   <input type="checkbox" checked={includeDeliveryRecord} onChange={(e) => setIncludeDeliveryRecord(e.target.checked)} />
                 </label>
               </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Print and Download PDF produce one file: the letter, then every exhibit, each page stamped.</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Review draft. Download PDF includes the letter, then every exhibit, each page stamped.</div>
             </div>
             <label style={{ display: 'block', marginBottom: '0.65rem', fontSize: '0.875rem' }}>
               <span style={{ display: 'block', fontWeight: 500, marginBottom: '0.2rem' }}>
