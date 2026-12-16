@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PickMap, PickRecord } from './punchListView'
+import { pickOf, type PickMap, type PickRecord } from './punchListView'
 import {
   answerOf,
   answerPatch,
@@ -10,6 +10,7 @@ import {
   mineFor,
   otherPills,
   picturesLine,
+  questionChanged,
   waitingCounts,
   waitingHeadline,
   waitingRows,
@@ -73,8 +74,19 @@ describe('an answer', () => {
     expect(answerOf(WALK as AskedCard, rec('later', WALK.ask!.question))).toBe('later')
   })
 
-  it('stops counting when the card asks something else', () => {
-    expect(answerOf(WALK as AskedCard, rec('do', 'An older question.'))).toBe('')
+  it.each(['do', 'change', 'later'] as const)('recognizes an earlier %s answer without changing its sorting pick', (pick) => {
+    const item = WALK as AskedCard
+    const old = rec(pick, 'An older question.')
+    expect(questionChanged(item, old)).toBe(true)
+    expect(answerOf(item, old)).toBe('')
+    expect(pickOf({ [item.slug]: old }, item.slug)).toBe(pick === 'change' ? '' : pick)
+    expect(questionChanged(item, rec(pick, item.ask.question))).toBe(false)
+  })
+
+  it('needs both an answer and saved wording to say the question changed', () => {
+    for (const saved of [undefined, rec('', 'Old?'), rec('drop', 'Old?'), rec('do', ''), rec('later', ''), rec('change', '  ')]) {
+      expect(questionChanged(WALK as AskedCard, saved)).toBe(false)
+    }
   })
 
   it('is not a Drop from the sorting control, nor a pick with no question kept', () => {
