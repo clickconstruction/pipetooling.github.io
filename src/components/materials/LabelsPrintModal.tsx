@@ -1,7 +1,7 @@
 /**
  * Print labels (punch list #209; its own file since v2.6801, punch list #294): the window the office prints a job's
  * box labels from, portalled to <body> and printed alone at full size (`printRootCss`, v2.6432). Two formats, remembered
- * on the device: **Sheet**, one Letter page per box with the stencil, the QR and the ruled lines to write on; **Tape**,
+ * on the device: **Sheet**, numbered Letter pages when needed with the stencil, the QR and the ruled lines to write on; **Tape**,
  * one strip per box at the tape's size for a Brother P-touch through the printer's own driver, the QR, the stencil and
  * the address on two lines, `PRTS.CO/B/` then the code with its dash (Taunya's ask of 2026-11-15: no line of words
  * under it, and a strip as short as its name allows). A tick leaves a box out; the press names its count. **Export the
@@ -29,13 +29,14 @@
  * one part way through its copies, so the press prints the rest and nothing twice. **From** and **to**, with a count,
  * tick a range of boxes by its two ends. The rules are `lib/materials/labelPick.ts`.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { QRCodeSVG } from 'qrcode.react'
+import { batchOutcomeWords, batchWords } from '../../lib/batchWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { boxChipWords, boxLine } from '../../lib/materials/boxLine'
 import { boxKindWords } from '../../lib/materials/editBox'
-import { boxAddressWords, boxCodeWords, boxUrl, labelPrintName, labelPrintNames, labelRows, shortenedLabelsNote } from '../../lib/materials/labels'
+import { boxAddressWords, boxCodeWords, boxUrl, labelPrintName, labelPrintNames, labelRows, shortenedLabelsNote, type PaperLabelPlan } from '../../lib/materials/labels'
 import { labelsCsvFileName, labelsCsvRows, labelsCsvText } from '../../lib/materials/labelsCsv'
 import { readLabelFormat, readTapeCopies, readTapePrintedDay, readTapeWidth, writeLabelFormat, writeTapeCopies, writeTapePrintedDay, writeTapeWidth, readStoppedRun, writeStoppedRun } from '../../lib/materials/labelPrefs'
 import { helpGuideHref } from '../../lib/helpGuideAnchors'
@@ -46,6 +47,7 @@ import { printRootCss } from '../../lib/printRoot'
 import { PTOUCH_CONNECT_LABEL, PTOUCH_COPY_LINK_LABEL, PTOUCH_LINK_COPIED, PTOUCH_LINK_NOT_COPIED, PTOUCH_NEEDS_BROWSER, PTOUCH_NO_USB, PTOUCH_NO_USB_WHY, PTOUCH_CHECK_AGAIN_LABEL, PTOUCH_NOT_ANSWERING, PTOUCH_RECHECK_MS, PTOUCH_RECHECK_WORDS, PTOUCH_STOP_LABEL, PTOUCH_STOPPING, PTOUCH_STOPPING_LABEL, PTOUCH_STRIP_INSIDE, ptouchCannotPrintWords, ptouchNeedsRecheck, ptouchReadyLine, ptouchTapeDots, ptouchTapeFits } from '../../lib/materials/ptouchRaster'
 import { PtouchPickCancelled, connectPtouch, ptouchUsbAvailable, type PtouchLink } from '../../lib/materials/ptouchUsb'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { measuredSheets, paperLayout } from './labelPaper'
 import TapeStripBitmap from './TapeStripBitmap'
 import { formatWorkDateYmdMonthDayShort, todayYmdInAppTz } from '../../utils/dateUtils'
 import { LABEL_OUTPUTS, TAPE_COPIES_LABEL, TAPE_COPIES_MAX, TAPE_LABEL_GUIDE, TAPE_LABEL_GUIDE_HEADING, TAPE_TEST_STRIP_LABEL, TAPE_VIA_USB_LABEL, TAPE_VIA_WINDOW_LABEL, TAPE_WIDTHS_MM, clampTapeCopies, isTapeWidth, labelCountWords, longestNameChars, sheetPressLabel, tapeLayout, tapePressLabel, tapePrintCss, tapeProgressWords, tapeReadyWords, tapeSentWords, tapeSetupSteps, tapeStoppedWords, type LabelFormat, type TapeWidthMm } from '../../lib/materials/tapeLabel'
@@ -142,16 +144,79 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
     mark(markNote.ids, null)
     setMarkNote({ ids: markNote.ids, off: true })
   }
-  /** The boxes the print window was opened on: marked once that window closes, since the app cannot see the paper. */
-  const windowRun = useRef<string[] | null>(null)
+  const tape = format === 'tape'
+  const tapeRun = useRef<string[] | null>(null)
   const markPrintedRef = useRef(markPrinted)
   markPrintedRef.current = markPrinted
-  useEffect(() => {
-    const done = () => { const ids = windowRun.current; windowRun.current = null; if (ids) markPrintedRef.current(ids) }
-    window.addEventListener('afterprint', done)
-    return () => window.removeEventListener('afterprint', done)
+  const paperList = useRef<HTMLDivElement>(null)
+  const [preview, setPreview] = useState<PaperLabelPlan | null>(null)
+  const [sheets, setSheets] = useState<PaperLabelPlan['sheets'] | null>(null)
+  const [paperNote, setPaperNote] = useState<string | null>(null)
+  const paperRun = useRef<{ plan: PaperLabelPlan; button: boolean } | null>(null)
+  const interrupt = useCallback(() => {
+    paperRun.current = null
+    setSheets(null)
   }, [])
-  const tape = format === 'tape'
+  // Equivalent data can arrive in new arrays while the print dialog is open.
+  // Invalidate a run only when the paper content, pick or format changes.
+  const paperInput = useMemo(() => tape ? null : JSON.stringify([
+    jl, only, [...left],
+    containers.map(c => [c.id, c.label, c.kind, c.said, c.where, c.locationId, c.retiredAt]),
+    lines.map(l => [l.containerId, l.partKey, l.partName, l.manufacturer, l.onHand]),
+    places.map(p => [p.id, p.name]),
+  ]), [tape, jl, only, left, containers, lines, places])
+  useLayoutEffect(interrupt, [interrupt, paperInput])
+  useLayoutEffect(() => { tapeRun.current = null }, [tape])
+  useLayoutEffect(() => {
+    if (!tape && !sheets && paperList.current) setPreview(measuredSheets(paperList.current))
+  }, [tape, left, jl, candidates, lines, places, sheets])
+  const checkPaper = useCallback((button: boolean) => {
+    // Preview can ask twice before afterprint. Always measure the full tables.
+    flushSync(() => setSheets(null))
+    if (!paperList.current) return false
+    const plan = measuredSheets(paperList.current)
+    const fromButton = button || paperRun.current?.button === true
+    paperRun.current = plan.ready.length ? { plan, button: fromButton } : null
+    flushSync(() => {
+      setPreview(plan)
+      setPaperNote(null)
+      if (!button) setSheets(plan.sheets)
+    })
+    return plan.ready.length > 0
+  }, [])
+  useEffect(() => {
+    const prepare = () => { if (!tape) checkPaper(false) }
+    const done = () => {
+      if (tape) {
+        const ids = tapeRun.current
+        tapeRun.current = null
+        if (ids) markPrintedRef.current(ids)
+        return
+      }
+      const run = paperRun.current
+      interrupt()
+      if (!run) return
+      const { ready, held } = run.plan
+      if (held.length) {
+        // Leave the held picks on for the next try, preserving prior exclusions.
+        setLeft(previous => new Set([...previous, ...ready]))
+        const result = batchOutcomeWords({ verb: 'fit', past: 'Prepared', done: ready.length, failed: held.length, noun: 'label' })
+        setPaperNote(`${result.line} Check the paper. Tick the prepared labels again if needed.`)
+      }
+      if (run.button) markPrintedRef.current(ready)
+    }
+    // A return to the picker without afterprint must not arm a later shortcut.
+    window.addEventListener('pointerdown', interrupt)
+    window.addEventListener('keydown', interrupt)
+    window.addEventListener('beforeprint', prepare)
+    window.addEventListener('afterprint', done)
+    return () => {
+      window.removeEventListener('pointerdown', interrupt)
+      window.removeEventListener('keydown', interrupt)
+      window.removeEventListener('beforeprint', prepare)
+      window.removeEventListener('afterprint', done)
+    }
+  }, [tape, checkPaper, interrupt])
   const copies = tape ? copiesState : 1
   // Straight to the P-touch over USB (v2.6865): where the browser can, tape goes that way unless the print window is asked for.
   const usbHere = useMemo(() => ptouchUsbAvailable(), [])
@@ -257,8 +322,12 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
   const partial = direct ? partialThatHolds(partialState, shownIds, copies) : null
   /** The strips the press prints straight to the printer, in order. */
   const plan = runStrips(shownIds, copies, partial)
-  const pressLabel = tape ? tapePressLabel(direct ? plan.length : shown.length * copies) : sheetPressLabel(shown.length)
-  const dead = shown.length === 0 || usbBusy != null || (direct && link != null && !tapeFits)
+  const held = !tape ? preview?.held ?? [] : []
+  const paperWords = batchWords({ verb: 'Print', noun: 'label', ready: preview?.ready.length ?? 0, held: held.length })
+  const paperPress = !held.length ? sheetPressLabel(shown.length)
+    : paperWords.dead ? `Print 0 labels · ${held.length} held` : paperWords.button
+  const pressLabel = tape ? tapePressLabel(direct ? plan.length : shown.length * copies) : paperPress
+  const dead = shown.length === 0 || (!tape && paperWords.dead) || usbBusy != null || (direct && link != null && !tapeFits)
   /** A computer that printed tape opens on tape, the choice folded to one line. */
   const settled = tape && tapeDay != null && !choosing
   const showSetup = tape && (tapeDay == null || setupOpen)
@@ -340,20 +409,29 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
   const run = (test: boolean) => {
     if (dead) return
     if (direct) { void printDirect(test); return }
-    if (tape) {
-      const today = todayYmdInAppTz()
-      writeTapePrintedDay(today)
-      setTapeDay(today)
-      setChoosing(false)
+    if (!tape) {
+      if (!checkPaper(true)) return
+      setMarkNote(null)
+      try {
+        print()
+      } catch {
+        interrupt()
+        setPaperNote('The print window was interrupted. Check the paper before trying again.')
+      }
+      return
     }
+    const today = todayYmdInAppTz()
+    writeTapePrintedDay(today)
+    setTapeDay(today)
+    setChoosing(false)
     // The strip has to be alone on the page before the print window reads it.
     if (test) flushSync(() => setTestOnly(true))
-    else windowRun.current = shown.map((c) => c.id)
+    else tapeRun.current = shown.map((c) => c.id)
     setMarkNote(null)
     print()
   }
   /** Boxes that wear a label the app did not print: the ticked ones with no mark. */
-  const unmarkedShown = shown.filter((c) => !labelPrinted(c))
+  const unmarkedShown = held.length ? [] : shown.filter((c) => !labelPrinted(c))
   const deadStyle: CSSProperties = dead ? { background: DEAD_PRESS_FILL, borderColor: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' } : {}
   const lth: CSSProperties = { textAlign: 'left', padding: '0.2rem 0.3rem', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-700)', borderBottom: '2px solid #111827' }
   /** Rows tall enough for a pen on paper: about 8 mm printed. */
@@ -369,8 +447,9 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
   return createPortal(
     <div className="on-site-labels" style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem' }} onClick={onClose}>
       {/* Printing draws the labels alone at full size. The window sits on <body> (a portal) and print takes everything else on <body> out of the layout (lib/printRoot.ts), so the page behind can neither show on the paper nor shrink it, and every label prints (v2.6432). The tape's rules come after, so its @page wins. */}
-      <style>{`${printRootCss('on-site-labels')} @media print { .on-site-labels-dialog { box-shadow: none !important; max-height: none !important; width: 100% !important; border-radius: 0 !important; padding: 0 !important; overflow: visible !important; } .on-site-labels-chrome, .on-site-labels-pick { display: none !important; } .on-site-labels-list { display: block !important; } .on-site-label { break-inside: avoid; page-break-inside: avoid; border-radius: 0 !important; } .on-site-label + .on-site-label { break-before: page; page-break-before: always; } .on-site-tape-copy { display: grid !important; } }${tape ? ` ${tapePrintCss(width, 'on-site-tape', nameChars)}` : ''}`}</style>
-      <div role="dialog" aria-modal="true" aria-label={one ? `Print the label for ${one.label}` : 'Print labels'} className="on-site-labels-dialog" data-theme="light" style={{ background: 'var(--surface)', color: 'var(--text-strong)', borderRadius: 10, width: 'min(640px, 100%)', maxHeight: 'min(90vh, 100%)', overflow: 'auto', padding: '1rem 1.25rem', boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }} onClick={(e) => e.stopPropagation()}>
+      <style>{`${printRootCss('on-site-labels')} ${paperLayout} @media print { .on-site-labels-dialog { box-shadow: none !important; max-height: none !important; width: 100% !important; border-radius: 0 !important; padding: 0 !important; overflow: visible !important; } .on-site-labels-chrome, .on-site-labels-pick { display: none !important; } .on-site-labels-list { display: block !important; } .on-site-label { break-inside: avoid; page-break-inside: avoid; border-radius: 0 !important; }
+        .on-site-label + .on-site-label { break-before: page; page-break-before: always; } .on-site-tape-copy { display: grid !important; } }${tape ? ` ${tapePrintCss(width, 'on-site-tape', nameChars)}` : ''}`}</style>
+      <div role="dialog" aria-modal="true" aria-label={one ? `Print the label for ${one.label}` : 'Print labels'} className="on-site-labels-dialog" data-theme="light" style={{ ...(!tape ? { overflowWrap: 'anywhere' } : {}), background: 'var(--surface)', color: 'var(--text-strong)', borderRadius: 10, width: 'min(640px, 100%)', maxHeight: 'min(90vh, 100%)', overflow: 'auto', padding: '1rem 1.25rem', boxShadow: '0 12px 32px rgba(0,0,0,0.3)' }} onClick={(e) => e.stopPropagation()}>
         <div className="on-site-labels-chrome" style={{ display: 'grid', gap: '0.6rem', marginBottom: '0.75rem' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
             <div style={{ flex: '1 1 auto', minWidth: 0 }}>
@@ -455,14 +534,14 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
         </div>
         {one && !tape ? null : (
           /* What goes on the tape: which boxes, then how many strips of each. The strips are drawn under it and the press is last. */
-          <div className="on-site-labels-pick" style={{ display: 'grid', gap: '0.5rem', marginBottom: '0.75rem' }}>
+          <div className="on-site-labels-pick" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.5rem', marginBottom: '0.75rem' }}>
             {one ? null : (
               <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', alignItems: 'center' }} role="group" aria-label="Boxes to print">
                 {candidates.map((c) => {
                   const on = !left.has(c.id)
                   /* A box a stopped run left part way: still ticked, drawn with a dashed edge, and its title says what it is owed. */
                   const part = on && partial?.id === c.id ? partial : null
-                  return <button key={c.id} type="button" aria-pressed={on} style={{ ...(part ? { ...chip(false), borderStyle: 'dashed', borderWidth: 2, borderColor: 'var(--text-strong)' } : chip(on)), maxWidth: '100%' }} title={part ? `${boxChipWords(c, lines)} · ${part.copies - part.done} of its ${part.copies} strips to go` : boxChipWords(c, lines)} onClick={() => toggle(c.id)} data-testid="labels-pick" data-part={part ? 'true' : undefined}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{boxChipWords(c, lines)}</span></button>
+                  return <button key={c.id} type="button" aria-pressed={on} style={{ ...(part ? { ...chip(false), borderStyle: 'dashed', borderWidth: 2, borderColor: 'var(--text-strong)' } : chip(on)), maxWidth: '100%' }} title={part ? `${boxChipWords(c, lines)} · ${part.copies - part.done} of its ${part.copies} strips to go` : boxChipWords(c, lines)} onClick={() => toggle(c.id)} data-testid="labels-pick" data-part={part ? 'true' : undefined}><span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{boxChipWords(c, lines)}</span></button>
                 })}
                 {/* As the manifest window has: one new cage's label without unticking the rest. */}
                 <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: '0.75rem' }}>
@@ -499,7 +578,8 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
           </div>
         )}
         {shortNote ? <p className="on-site-labels-pick" data-testid="labels-short-note" style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>{shortNote}</p> : null}
-        <div className="on-site-labels-list" style={{ display: 'grid', gap: '0.9rem', ...(tape ? { justifyItems: 'start' } : {}) }}>
+        {!tape && sheets?.size === 0 && <div className="on-site-labels-warning" style={{ display: 'none', overflowWrap: 'anywhere' }}>No labels ready. Close the print window and check the selection and held labels.</div>}
+        <div ref={paperList} className="on-site-labels-list" style={{ display: 'grid', gap: '0.9rem', ...(tape ? { justifyItems: 'start' } : {}) }}>
           {printed.map((c) => {
             const place = places.find((p) => p.id === c.locationId)?.name ?? ''
             const kind = c.kind === 'box' ? 'box' : c.kind === 'cage' ? 'cage' : 'pile'
@@ -525,10 +605,11 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
             const parts = linesOf(lines, c.id)
             const rows = labelRows(parts)
             const pileLine = c.kind === 'loose' ? boxLine(c.said, parts).text : ''
-            return (
-              <div key={c.id} className="on-site-label" data-testid="labels-sheet" style={{ border: '2px solid #111827', borderRadius: 10, padding: '0.9rem 1rem', display: 'grid', gap: '0.7rem', breakInside: 'avoid' }}>
+            const ends = sheets ? sheets.get(c.id) ?? [] : [rows.length]
+            return ends.map((end, page) => (
+              <div key={c.id + '-' + page} className={pileLine ? 'on-site-label on-site-label-described' : 'on-site-label'} data-testid="labels-sheet" data-id={c.id} data-label={c.label} style={{ border: '2px solid #111827', borderRadius: 10, padding: '0.9rem 1rem', display: 'grid', gap: '0.7rem', breakInside: 'avoid' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 104px', gap: '0.75rem', alignItems: 'center' }}>
-                  <div style={{ minWidth: 0 }}>
+                  <div className={pileLine ? 'on-site-label-heading' : undefined} style={{ minWidth: 0 }}>
                     <div style={{ fontSize: '3.4rem', fontWeight: 900, lineHeight: 1, letterSpacing: '0.02em' }}>{labelPrintName(printNames, c)}</div>
                     {pileLine && (
                       <div data-testid="labels-pile-line" style={{ marginTop: '0.25rem', fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
@@ -544,9 +625,9 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
                   </div>
                 </div>
                 <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                  <thead><tr><th style={lth}>In this {kind}</th><th style={{ ...lth, width: 64, textAlign: 'right' }}>On hand</th><th style={{ ...lth, width: 80, textAlign: 'right' }}>Counted</th></tr></thead>
+                  <thead><tr><th style={lth}>In this {kind}{ends.length > 1 ? ` · Sheet ${page + 1} of ${ends.length}` : ''}</th><th style={{ ...lth, width: 64, textAlign: 'right' }}>On hand</th><th style={{ ...lth, width: 80, textAlign: 'right' }}>Counted</th></tr></thead>
                   <tbody>
-                    {rows.map((r, i) => (
+                    {rows.slice(ends[page - 1] ?? 0, end).map((r, i) => (
                       <tr key={i}>
                         <td style={cell}>{r ? <>{r.partName}{r.manufacturer ? <span style={{ color: 'var(--text-muted)' }}> · {r.manufacturer}</span> : null}</> : null}</td>
                         <td style={{ ...cell, textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{r ? r.onHand : null}</td>
@@ -555,13 +636,20 @@ export default function LabelsPrintModal({ jobLabel: jl, containers, lines, plac
                     ))}
                   </tbody>
                 </table>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Scan the code to open this {kind} on your phone, or go to {boxAddressWords(c.id)}. Write what you add on a blank line.</div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Scan the code to open this {kind} on your phone, or go to {boxAddressWords(c.id)}. {page + 1 < ends.length ? 'More parts on the next sheet.' : rows[end - 1] ? '' : 'Write what you add on a blank line.'}</div>
               </div>
-            )
+            ))
           })}
         </div>
         {/* The press is the last thing done, so it is the last thing in the window, and it stays in reach while the strips scroll (v2.6878). A sticky box is held inside its parent's content box, so `bottom` gives back the window's own bottom padding. */}
         <div className="on-site-labels-chrome" style={{ position: 'sticky', bottom: '-1rem', margin: '0.75rem -1.25rem -1rem', padding: '0.6rem 1.25rem 0.8rem', background: 'var(--surface)', borderTop: '1px solid var(--border)', display: 'grid', gap: '0.4rem' }} data-testid="labels-foot">
+          {!tape && paperNote && <div role="status" data-testid="labels-paper-note" style={{ fontSize: '0.85rem' }}>{paperNote}</div>}
+          {held.length > 0 && (
+            <div role="alert" data-testid="labels-held" style={{ color: 'var(--text-red-700)', fontSize: '0.85rem', overflowWrap: 'anywhere', maxHeight: 'min(22vh, 10rem)', overflowY: 'auto', minWidth: 0 }}>
+              <strong>{paperWords.dead ? 'No labels ready. ' : ''}{held.length} held. Check these labels before trying again.</strong>
+              {held.map(h => <div key={h.id} data-testid="labels-held-item" style={{ marginTop: '0.35rem' }}>{h.reason}</div>)}
+            </div>
+          )}
           {usbSlip ? <div role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.85rem' }} data-testid="labels-usb-slip">{usbSlip}</div> : null}
           {needsRecheck && link ? (
             /* Why the press is grey, right above it: what the printer says, what to do, and that the window is looking. */
