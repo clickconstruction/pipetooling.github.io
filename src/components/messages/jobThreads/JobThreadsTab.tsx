@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { newestAsk } from '../../../lib/newestAsk'
 import { useJobDetailModal } from '../../../contexts/JobDetailModalContext'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../../lib/offlineRecoveryState'
 import { readJobUpdatesLook, writeJobUpdatesLook } from '../../../lib/phoneLayout/jobUpdatesNewest'
@@ -153,8 +154,8 @@ export type JobThreadsTabProps = {
   /** The open sort, kept in the address by the page. */
   sort: JobThreadsSort
   onSort: (sort: JobThreadsSort) => void
-  /** The count the tab's name wears, told each time the rows change. */
-  onCount?: (count: number) => void
+  /** A count for the current day, or null when yesterday’s list expires. */
+  onCount?: (count: number | null) => void
   /** The reads. A test hands fakes. */
   io?: JobThreadsIo
   /** Where the looks and the quiet jobs are kept. A test hands its own. */
@@ -173,8 +174,13 @@ export type JobThreadsTabProps = {
 export default function JobThreadsTab({ userId, userName = null, sort, onSort, onCount, io = defaultJobThreadsIo, storage, todayYmd, onOpenJob }: JobThreadsTabProps) {
   const jobDetailModal = useJobDetailModal()
   const store = storage === undefined ? deviceStorage() : storage
-  const today = todayYmd ?? todayYmdInAppTz()
-  const [read, setRead] = useState<JobThreadsRead | null>(null)
+  // A previous read may settle after midnight while the page is hidden.
+  // Hold its day until the tab is visible, so it cannot start a hidden refresh.
+  const calendarDay = todayYmd ?? todayYmdInAppTz()
+  const lastVisibleDay = useRef(calendarDay)
+  const today = todayYmd === undefined && typeof document !== 'undefined' && document.visibilityState === 'hidden' ? lastVisibleDay.current : calendarDay
+  const [loaded, setLoaded] = useState<{ day: string; read: JobThreadsRead } | null>(null)
+  const read = loaded?.day === today ? loaded.read : null
   const [error, setError] = useState<OfflineRecoveryLastError | null>(null)
   const [busy, setBusy] = useState(true)
   const [quiet, setQuiet] = useState<Set<string>>(() => readJobThreadsQuiet(store, userId))
@@ -182,22 +188,35 @@ export default function JobThreadsTab({ userId, userName = null, sort, onSort, o
   /** Goes up on a press, so the rows read the looks again. */
   const [lookRev, setLookRev] = useState(0)
 
-  const load = useCallback(async () => {
+  const asks = useRef(newestAsk()).current
+  const activeLoad = useRef<(() => Promise<void>) | null>(null)
+  const load = useCallback(async function loadThreads() {
+    // A job window can close after this tab unmounts or moves to another day.
+    if (activeLoad.current !== loadThreads) return
+    const stillNewest = asks.next()
     setBusy(true)
     try {
       const next = await io.load({ userId, todayYmd: today })
-      setRead(next)
+      if (!stillNewest()) return
+      // Each accepted refresh must report a count, even when the IO reuses its result.
+      setLoaded({ day: today, read: { ...next } })
       setError(null)
     } catch (e) {
-      setError(recoveryFailureFromError(e, JOB_THREADS_COPY.loadFailed))
+      if (stillNewest()) setError(recoveryFailureFromError(e, JOB_THREADS_COPY.loadFailed))
     } finally {
-      setBusy(false)
+      if (stillNewest()) setBusy(false)
     }
-  }, [io, userId, today])
+  }, [asks, io, userId, today])
 
   useEffect(() => {
+    lastVisibleDay.current = today
+    activeLoad.current = load
     void load()
-  }, [load])
+    return () => {
+      activeLoad.current = null
+      asks.next()
+    }
+  }, [asks, load, today])
 
   const lists = useMemo(() => {
     if (!read) return null
@@ -215,8 +234,9 @@ export default function JobThreadsTab({ userId, userName = null, sort, onSort, o
 
   const tabCount = lists ? jobThreadsTabCount(lists.mine) : null
   useEffect(() => {
-    if (tabCount !== null) onCount?.(tabCount)
-  }, [tabCount, onCount])
+    // The tab can be the first component to render after midnight, even before the header.
+    if (loaded) onCount?.(tabCount)
+  }, [loaded, tabCount, onCount])
 
   const open = useCallback(
     (row: JobThreadRow) => {
