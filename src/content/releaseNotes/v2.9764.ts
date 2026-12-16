@@ -7,7 +7,7 @@ const note: ReleaseNote = {
   kind: 'feature',
   highlights: [
     'When you mark several lines ordered or delivered, Procure shows how many saved and leaves the others ticked.',
-    'Retry checks only unfinished lines. If an order or its dates changed, check that line before marking it delivered.',
+    'Retry skips missing lines and names them so you can check the log. Review changed orders or dates before marking a delivery.',
     'Pick one Materials purchase order for a group or the lines you ticked. Keep the supplier’s number in the PO box.',
     'If a line already links to a different order, Procure asks you to check it and continues with the other lines.',
   ],

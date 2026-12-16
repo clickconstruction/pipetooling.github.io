@@ -56,7 +56,7 @@ import { calendarAxis, groupMark, type CalendarAxis, type CalendarMark } from '.
 import { groupDateWords, orderSections, rowsToMark, theyWrote, type OrderGroup, type OrderTone } from '../../lib/submittals/procurementOrders'
 import { loadProcurementRecords, loadProcurementUpdates, loadStageDatesForBid, loadTagStagesForBid, type ProcurementUpdate } from '../../lib/submittals/procurementLogIo'
 import { PICK_LABEL, PICK_TITLE, pickOptions, pickSpansLoads, type PickOrder } from '../../lib/submittals/orderPick'
-import { batchOutcomeWords, countedLabel } from '../../lib/batchWords'
+import { batchOutcomeWords, batchWords } from '../../lib/batchWords'
 import { markProcurementLines, type HeldMark, type ProcurementMark } from '../../lib/submittals/procurementMarkIo'
 import { loadOrderPicks, loadPickOrders } from '../../lib/submittals/orderPickIo'
 
@@ -597,16 +597,26 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     }
   }
 
-  function runMarks(chosen: ProcurementRow[], patch: ProcurementMark, group: boolean, originalPicks = picks) {
+  function runMarks(chosen: ProcurementRow[], patch: ProcurementMark, group: boolean, previous?: NonNullable<typeof retry>) {
     if (markingNow.current || busy || saving || !loaded || !chosen.length) return
+    const originalPicks = previous?.originalPicks ?? picks
+    const total = previous?.total ?? chosen.length
+    // Keep the original failed rows that were absent from this attempt. A
+    // preflight error must not replace their reason or lose earlier progress.
+    const unfinished = (attempt: HeldMark[]) => {
+      if (!previous) return attempt
+      const attempted = new Set(chosen.map(row => row.key))
+      const failures = new Map(attempt.map(f => [f.row.key, f]))
+      return previous.failed.flatMap(f => attempted.has(f.row.key) ? failures.get(f.row.key) ?? [] : f)
+    }
     markingNow.current = true
     setMarkBusy(true)
     const run = async () => {
       try {
-        const { records: latest, picks: latestPicks, failed } = await markProcurementLines(supabase, bidId, chosen, patch, originalPicks)
+        const { records: latest, picks: latestPicks, failed: attempt } = await markProcurementLines(supabase, bidId, chosen, patch, originalPicks)
+        const failed = unfinished(attempt)
         applyRecords(latest)
         setPicks(latestPicks)
-        const outcome = batchOutcomeWords({ verb: 'save', past: 'Saved', done: chosen.length - failed.length, failed: failed.length, noun: 'line' })
         setTicked(cur => {
           const next = new Set(cur)
           for (const row of chosen) next.delete(row.key)
@@ -614,7 +624,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           return next
         })
         if (failed.length) {
-          setRetry({ failed, total: chosen.length, patch, group, originalPicks })
+          setRetry({ failed, total, patch, group, originalPicks })
           return
         }
         setRetry(null)
@@ -624,13 +634,14 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           setMarkPo('')
           setGroupOrder('')
         }
+        const outcome = batchOutcomeWords({ verb: 'save', past: 'Saved', done: chosen.length, failed: 0, noun: 'line' })
         showToast(outcome.line, outcome.tone)
       } catch (error) {
         // A failed preflight must keep the exact group, including lines ordered without a tick.
         const reason = formatErrorMessage(error, 'Could not check the log. Try again.')
-        const failed = chosen.map(row => ({ row, name: [row.tag, row.product].filter(Boolean).join(' · '), reason }))
+        const failed = unfinished(chosen.map(row => ({ row, name: [row.tag, row.product].filter(Boolean).join(' · '), reason })))
         setTicked(cur => new Set([...cur, ...chosen.map(row => row.key)]))
-        setRetry({ failed, total: chosen.length, patch, group, originalPicks })
+        setRetry({ failed, total, patch, group, originalPicks })
       } finally {
         markingNow.current = false
         setMarkBusy(false)
@@ -855,11 +866,20 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   }
 
   const disabled = busy || saving || markBusy
-  const retryRows = retry?.failed.map(f => f.row) ?? []
+  // Membership comes from the whole log, never from a filter or folded group.
+  // Retry the original row snapshots so changed orders still require review.
+  const liveKeys = useMemo(() => new Set(rows.map(row => row.key)), [rows])
+  const tickCount = [...ticked].filter(key => liveKeys.has(key)).length
+  const retryRows = retry?.failed.filter(f => liveKeys.has(f.row.key)).map(f => f.row) ?? []
+  const retryWords = batchWords({ verb: 'Retry', noun: 'line', ready: retryRows.length, held: (retry?.failed.length ?? 0) - retryRows.length })
   // A failed group can be the only source of ticks. In that case a second, empty order form
   // above the original would be an easy way to resubmit the same lines without their PO.
-  const onlyGroupRetry = retry?.group && ticked.size === retryRows.length && retryRows.every(row => ticked.has(row.key))
-  const canRetry = retryRows.every(row => rows.some(r => r.key === row.key))
+  const onlyGroupRetry = retry?.group && tickCount === retryRows.length && retryRows.every(row => ticked.has(row.key))
+  // A missing pick belongs to its open retry only. Once dismissed it must
+  // not silently join a later bulk action if that line reappears.
+  useEffect(() => {
+    if (!retry && loaded && tickCount !== ticked.size) setTicked(new Set([...ticked].filter(key => liveKeys.has(key))))
+  }, [retry, loaded, tickCount, ticked, liveKeys])
 
   function orderPicker(group?: OrderGroup) {
     if (!pickOrders) return null
@@ -1356,19 +1376,19 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       {retry ? (
         <div ref={retryNotice} role="alert" data-testid="procurement-retry" style={{ padding: '0.65rem', border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', borderRadius: 6, overflowWrap: 'anywhere' }}>
           <b>{retry.total - retry.failed.length} of {retry.total} saved.</b>{' '}
-          {canRetry ? ('ordered_on' in retry.patch ? 'Retry keeps the order details and checks each line first.' : 'Retry keeps the delivery date and checks each line first.') : 'A line left the log. Refresh before trying again.'}
+          {'ordered_on' in retry.patch ? 'Retry keeps the order details and checks each line first.' : 'Retry keeps the delivery date and checks each line first.'}
           <ul style={{ marginBlock: '0.4rem' }}>
-            {retry.failed.map(f => <li key={f.row.key}><strong>{f.name}</strong> · {f.reason}</li>)}
+            {retry.failed.map(f => <li key={f.row.key}><strong>{f.name}</strong> · {liveKeys.has(f.row.key) ? f.reason : 'This line left the log. Refresh the log and check the line before retrying.'}</li>)}
           </ul>
-          <button type="button" style={{ ...btnPrimary, minHeight: narrow ? 44 : undefined }} disabled={disabled || !canRetry} onClick={() => runMarks(retryRows, retry.patch, retry.group, retry.originalPicks)}>
-            {countedLabel('Retry', retry.failed.length, 'line')}
+          <button type="button" style={{ ...btnPrimary, minHeight: narrow ? 44 : undefined }} disabled={disabled || !loaded || retryWords.dead} onClick={() => runMarks(retryRows, retry.patch, retry.group, retry)}>
+            {retryWords.button}
           </button>{' '}
           <button type="button" disabled={disabled} style={{ ...link, minHeight: narrow ? 44 : undefined, paddingInline: 8 }} onClick={() => setRetry(null)}>Dismiss</button>
         </div>
       ) : null}
-      {ticked.size > 0 && !onlyGroupRetry ? (
+      {tickCount > 0 && !onlyGroupRetry ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem 0.75rem', alignItems: 'center', padding: '0.5rem 0.7rem', border: '1px solid #2563eb', background: 'var(--bg-blue-tint)', borderRadius: 6 }} data-testid="procurement-bulk">
-          <b style={{ fontSize: '0.8125rem', color: 'var(--text-blue-700)' }}>{ticked.size} line{ticked.size === 1 ? '' : 's'} ticked</b>
+          <b style={{ fontSize: '0.8125rem', color: 'var(--text-blue-700)' }}>{tickCount} line{tickCount === 1 ? '' : 's'} ticked</b>
           {/* 2026-10-02 · set the office's facts on every ticked line: one house, one lead time, one stage. */}
           <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.4rem 0.6rem', alignItems: 'center', width: '100%' }} data-testid="procurement-bulk-facts">
             <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
@@ -1389,7 +1409,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
                 {(['rough_in', 'top_out', 'trim_set'] as const).map((st) => <option key={st} value={st}>{PROCUREMENT_STAGE_LABELS[st]}</option>)}
               </select>
             </label>
-            <button type="button" disabled={disabled || (!bulkHouse && !bulkLead.trim() && !bulkStage)} onClick={() => void setTickedFacts()} style={btnPrimary} data-testid="procurement-bulk-set">Set on {ticked.size} line{ticked.size === 1 ? '' : 's'}</button>
+            <button type="button" disabled={disabled || (!bulkHouse && !bulkLead.trim() && !bulkStage)} onClick={() => void setTickedFacts()} style={btnPrimary} data-testid="procurement-bulk-set">Set on {tickCount} line{tickCount === 1 ? '' : 's'}</button>
           </span>
           <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
             Ordered
@@ -1402,8 +1422,8 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           {orderPicker()}
           <span style={{ display: 'flex', gap: '0.4rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
             <button type="button" disabled={disabled} onClick={() => { setTicked(new Set()); setRetry(null) }} style={btn}>Clear</button>
-            <button type="button" disabled={disabled} onClick={() => void markTicked('delivered_on')} style={btn} data-testid="procurement-bulk-delivered">Mark {ticked.size} delivered today</button>
-            <button type="button" disabled={disabled} onClick={() => void markTicked('ordered_on')} style={btnPrimary} data-testid="procurement-bulk-ordered">Mark {ticked.size} ordered</button>
+            <button type="button" disabled={disabled} onClick={() => void markTicked('delivered_on')} style={btn} data-testid="procurement-bulk-delivered">Mark {tickCount} delivered today</button>
+            <button type="button" disabled={disabled} onClick={() => void markTicked('ordered_on')} style={btnPrimary} data-testid="procurement-bulk-ordered">Mark {tickCount} ordered</button>
           </span>
         </div>
       ) : null}

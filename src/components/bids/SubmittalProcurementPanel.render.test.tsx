@@ -926,8 +926,9 @@ describe('Procure bulk marks (#502)', () => {
     tag, product: 'Part ' + tag, supplyHouse: tag === 'D' ? 'South' : 'North', leadTimeDays: 4,
     decision: { kind: 'approved', at: '2026-09-22T15:00:00Z' }, shared: true,
   }))
+  const panel = (items: ProcurementItemSource[]) => <SubmittalProcurementPanel bidId="b1" bidLabel="Demo" companyName="Example" items={items} reviewerNames={[]} currentUser={{ id: 'u', name: 'Viewer' }} />
   const mount = async () => {
-    renderWithProviders(<SubmittalProcurementPanel bidId="b1" bidLabel="Demo" companyName="Example" items={lines} reviewerNames={[]} currentUser={{ id: 'u', name: 'Viewer' }} />)
+    renderWithProviders(panel(lines))
     await screen.findByLabelText('Pick A')
   }
   const pick = (...tags: string[]) => tags.forEach(tag => fireEvent.click(screen.getByLabelText('Pick ' + tag)))
@@ -967,6 +968,79 @@ describe('Procure bulk marks (#502)', () => {
     await retry()
     expect(writes.map(w => (w.payload as { tag: string }).tag)).toEqual(['A', 'B', 'C', 'B'])
     expect(state.records.every(r => action === 'delivered' ? r.delivered_on && !r.po_ref && !r.ordered_on && !r.purchase_order_id : r.ordered_on && r.po_ref === 'DEMO' && r.purchase_order_id === 'po1')).toBe(true)
+  })
+
+  it.each(['ordered', 'delivered'])('retries available %s lines while a missing line waits, then recovers just that line', async action => {
+    const view = renderWithProviders(panel(lines))
+    await screen.findByLabelText('Pick A')
+    rejected.add('B')
+    rejected.add('C')
+    pick('A', 'B', 'C')
+    fireEvent.change(screen.getByLabelText('PO, for every ticked line'), { target: { value: 'DEMO' } })
+    fireEvent.change(await screen.findByLabelText('Purchase order for ticked lines'), { target: { value: 'po1' } })
+    fireEvent.click(screen.getByTestId('procurement-bulk-' + action))
+    const notice = await screen.findByTestId('procurement-retry')
+    expect(notice.textContent).toContain('1 of 3 saved.')
+    view.rerender(panel(lines.filter(line => line.tag !== 'B')))
+    const button = within(notice).getByRole('button', { name: /^Retry/ }) as HTMLButtonElement
+    await waitFor(() => expect(button.disabled).toBe(false))
+    expect(button.textContent).toContain('Retry 1 line')
+    expect(within(notice).getByText(/Part B/).closest('li')?.textContent).toMatch(/left the log.*Refresh/)
+    expect(within(notice).getByText(/Part C/).closest('li')?.textContent).toContain('Check the quantity')
+    expect(screen.getByTestId('procurement-bulk').textContent).toContain('1 line ticked')
+    rejected.clear()
+    fireEvent.click(button)
+    await waitFor(() => expect(notice.textContent).toContain('2 of 3 saved.'))
+    expect(button.disabled).toBe(true)
+    expect(screen.queryByTestId('procurement-bulk')).toBeNull()
+    expect(notice.textContent).not.toContain('Part C')
+    fireEvent.click(button)
+    expect(writes.map(w => (w.payload as { tag: string }).tag)).toEqual(['A', 'B', 'C', 'C'])
+    view.rerender(panel(lines))
+    await waitFor(() => expect(button.disabled).toBe(false))
+    expect((screen.getByLabelText('Pick B') as HTMLInputElement).checked).toBe(true)
+    await retry()
+    expect(writes.map(w => (w.payload as { tag: string }).tag)).toEqual(['A', 'B', 'C', 'C', 'B'])
+    for (const [first, again] of [[1, 4], [2, 3]] as const) {
+      const { sort_order: _order, ...original } = writes[first]!.payload as Record<string, unknown>
+      expect(writes[again]!.payload).toMatchObject(original)
+    }
+  })
+
+  it('keeps absent group parts through a failed order check and releases their ticks on dismissal', async () => {
+    localStorage.setItem('submittals_procure_lens', 'to_order')
+    const view = renderWithProviders(panel(lines))
+    await screen.findByLabelText('Pick A')
+    pick('D')
+    rejected.add('B')
+    rejected.add('C')
+    fireEvent.click(screen.getAllByTestId('procurement-mark-open')[0]!)
+    fireEvent.change(within(screen.getByTestId('procurement-mark-form')).getByLabelText('PO'), { target: { value: 'GROUP' } })
+    fireEvent.change(await screen.findByLabelText('Purchase order for this group'), { target: { value: 'po1' } })
+    fireEvent.click(screen.getByTestId('procurement-mark-save'))
+    const notice = await screen.findByTestId('procurement-retry')
+    view.rerender(panel(lines.filter(line => line.tag !== 'B')))
+    const button = within(notice).getByRole('button', { name: /^Retry/ }) as HTMLButtonElement
+    await waitFor(() => expect(button.disabled).toBe(false))
+    rejected.clear()
+    const orders = state.orders
+    state.orders = []
+    fireEvent.click(button)
+    await waitFor(() => expect(notice.textContent).toContain('purchase order is no longer available'))
+    expect(writes).toHaveLength(3)
+    expect(notice.textContent).toContain('1 of 3 saved.')
+    expect(within(notice).getByText(/Part B/).closest('li')?.textContent).toMatch(/left the log.*Refresh/)
+    state.orders = orders
+    fireEvent.click(button)
+    await waitFor(() => expect(notice.textContent).toContain('2 of 3 saved.'))
+    expect(button.disabled).toBe(true)
+    expect(writes.map(w => (w.payload as { tag: string }).tag)).toEqual(['A', 'B', 'C', 'C'])
+    expect(state.records.every(r => r.po_ref === 'GROUP' && r.purchase_order_id === 'po1')).toBe(true)
+    expect(screen.getByTestId('procurement-bulk').textContent).toContain('1 line ticked')
+    fireEvent.click(within(notice).getByRole('button', { name: 'Dismiss' }))
+    view.rerender(panel(lines))
+    expect((await screen.findByLabelText('Pick B') as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText('Pick D') as HTMLInputElement).checked).toBe(true)
   })
 
   it('keeps an unrelated tick outside a group and retries only its failed part, including Enter', async () => {

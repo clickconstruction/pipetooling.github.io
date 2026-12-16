@@ -239,6 +239,8 @@ A blank supplier number gives each line its own load. Different expected dates a
 
 If two of three lines save, the app names the remaining line and explains why. Tap {{button:blue|Retry 1 line}} to check it again with the same details. If a different order is already linked, open the line’s dates and review that link before making a change.
 
+If an unfinished line leaves the log, **Retry** counts only the lines still there. The app names each missing line. Refresh the log and check that line. If it returns, retry it with the original details. Lines already saved stay out of the retry.
+
 If the order or its dates changed, the delivery stays on hold. Check the order and dates on the line. If the new details match what arrived, press **Dismiss** and mark that line delivered again.
 
 The three date boxes are as narrow as a month and a day, like *09/28*. A date in another year shows it, like *09/28/27*. Under each a soft line says how far it is from today, like *2 days ago* or *in 12 days*. On a phone a tap opens the phone's own date picker.
