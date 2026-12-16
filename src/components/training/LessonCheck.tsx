@@ -8,7 +8,7 @@
  * onto the border on a phone), and every answer row and press is 44 px tall on a touch screen (`trainingOption`,
  * `trainingPress` in index.css).
  */
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { shuffleOptions, type CourseLesson, type CourseQuestion } from '../../lib/training/courseContent'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { BTN, inlineBold } from './trainingUi'
@@ -16,10 +16,10 @@ import { BTN, inlineBold } from './trainingUi'
 type QuestionState = { seed: number; pick: number | null }
 
 type Check = {
-  seed: number
+  visit: { key: string; seed: number }
   states: QuestionState[]
   tries: number
-  saving: boolean
+  saving: symbol | null
   error: string | null
 }
 
@@ -28,13 +28,25 @@ export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson:
   // visit to a recorded lesson still starts a fresh practice round.
   const [checks, setChecks] = useState<Record<string, Check>>({})
   const inFlight = useRef(new Set<string>())
+  // Back and Forward can change the lesson without changing the shuffle seed.
+  const visit = useMemo(() => ({ key: lesson.key, seed }), [lesson.key, seed])
   const previous = checks[lesson.key]
-  const resume = previous && (previous.seed === seed || previous.saving || previous.error)
+  const resume = previous && (alreadyPassed
+    ? previous.visit === visit
+    : previous.visit.seed === seed || previous.saving || previous.error)
+  // Bind the resumed answers before a confirmation (even from a prior visit)
+  // can mark this lesson done. Keep the same save identity through navigation.
+  useLayoutEffect(() => {
+    if (!resume || previous.visit === visit) return
+    setChecks((prev) => prev[lesson.key] === previous
+      ? { ...prev, [lesson.key]: { ...previous, visit } }
+      : prev)
+  }, [lesson.key, previous, resume, visit])
   const check: Check = resume ? previous : {
-    seed,
+    visit,
     states: lesson.questions.map((_, i) => ({ seed: seed + i, pick: null })),
     tries: 1,
-    saving: false,
+    saving: null,
     error: null,
   }
   const { states, tries, saving, error } = check
@@ -55,12 +67,22 @@ export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson:
     // Two clicks can arrive before the saving state renders. Other lessons remain independent.
     if (inFlight.current.has(lesson.key)) return
     inFlight.current.add(lesson.key)
-    update({ ...answered, saving: true, error: null })
+    const attempt = Symbol()
+    update({ ...answered, visit, saving: attempt, error: null })
+    function settle(error: string | null) {
+      // Never replace fresh practice that has already taken this save's place.
+      setChecks((prev) => {
+        const current = prev[lesson.key]
+        return current?.saving === attempt
+          ? { ...prev, [lesson.key]: { ...current, saving: null, error } }
+          : prev
+      })
+    }
     try {
       await onPassed(answered.tries)
-      update({ ...answered, seed, saving: false, error: null })
+      settle(null)
     } catch (e) {
-      update({ ...answered, saving: false, error: formatErrorMessage(e, 'Could not record the lesson') })
+      settle(formatErrorMessage(e, 'Could not record the lesson'))
     } finally {
       inFlight.current.delete(lesson.key)
     }
@@ -134,7 +156,7 @@ export function LessonCheck({ lesson, seed, alreadyPassed, onPassed }: { lesson:
       <p role="status" style={{ margin: '0.9rem 0 0', fontSize: '0.875rem', color: allRight && alreadyPassed ? 'var(--text-green-800)' : 'var(--text-muted)', fontWeight: allRight ? 600 : 400 }} data-check-progress>
         {progress}
       </p>
-      {error && (
+      {error && !alreadyPassed && (
         <div role="alert" style={{ marginTop: '0.5rem', color: 'var(--text-red-700)' }}>
           <p>Lesson not saved. {error}</p>
           <button type="button" className="trainingPress" style={BTN} onClick={() => void save(check)}>Retry save</button>

@@ -6,7 +6,7 @@
  * so to a helper and previewed by a dev; with every lesson done the final check draws, grades and records a pass.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../contexts/ToastContext'
 import { installDomShims, settle } from '../test/renderSmokeMocks'
@@ -18,13 +18,13 @@ vi.mock('../lib/supabase', async () => {
   return { supabase: makeSupabaseStub() }
 })
 
-const auth = vi.hoisted(() => ({ role: 'helpers' as string | null, loading: false }))
+const auth = vi.hoisted(() => ({ viewer: 'learner-a', role: 'helpers' as string | null, loading: false }))
 vi.mock('../hooks/useAuth', async () => {
   const { makeUseAuthValue, useAuthModuleMock } = await import('../test/renderSmokeMocks')
   const byState = new Map<string, ReturnType<typeof makeUseAuthValue>>()
   const value = () => {
-    const key = `${auth.role}|${auth.loading}`
-    if (!byState.has(key)) byState.set(key, makeUseAuthValue({ role: auth.role, loading: auth.loading }))
+    const key = `${auth.viewer}|${auth.role}|${auth.loading}`
+    if (!byState.has(key)) byState.set(key, makeUseAuthValue({ user: { id: auth.viewer }, role: auth.role, loading: auth.loading }))
     return byState.get(key)!
   }
   return { ...useAuthModuleMock(), useAuth: value, useOptionalAuth: value }
@@ -119,22 +119,55 @@ vi.mock('../lib/training/trainingIo', () => ({
       missing: false,
     })
   },
-  loadMyTraining: () => Promise.resolve({ lessonPasses: { 'fixture-course': io.passed }, passes: io.passes, missing: false }),
+  loadMyTraining: (viewer: string) => Promise.resolve({
+    lessonPasses: { 'fixture-course': viewer === 'learner-a' ? [...io.passed] : ['01-first'] },
+    passes: io.passes,
+    missing: false,
+  }),
   passLesson: io.passLesson,
   finishCourse: io.finishCourse,
 }))
 
-function open(path = '/training/fixture-course') {
-  return render(
+function HistoryButtons() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button onClick={() => navigate(-1)}>Browser back</button>
+      <button onClick={() => navigate(1)}>Browser forward</button>
+    </>
+  )
+}
+
+function coursePage(path: string, historyButtons = false) {
+  return (
     <ToastProvider>
       <MemoryRouter initialEntries={[path]}>
+        {historyButtons && <HistoryButtons />}
         <Routes>
           <Route path="/training/:slug" element={<Training />} />
           <Route path="/dashboard" element={<div>Dashboard landing</div>} />
         </Routes>
       </MemoryRouter>
-    </ToastProvider>,
+    </ToastProvider>
   )
+}
+
+function open(path = '/training/fixture-course') {
+  return render(coursePage(path))
+}
+
+function deferredSave() {
+  let resolve!: () => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<void>((ok, fail) => {
+    resolve = ok
+    reject = fail
+  })
+  return { promise, resolve, reject }
+}
+
+function answerLesson() {
+  screen.getAllByLabelText('Right').forEach((input) => fireEvent.click(input))
 }
 
 function pickRight(fieldset: HTMLElement) {
@@ -144,6 +177,7 @@ function pickRight(fieldset: HTMLElement) {
 beforeEach(() => {
   installDomShims()
   window.scrollTo = () => {}
+  auth.viewer = 'learner-a'
   auth.role = 'helpers'
   io.enabled = true
   io.passed = ['01-first']
@@ -247,6 +281,80 @@ describe('Training page', () => {
     await screen.findByRole('heading', { name: 'Third lesson' })
     expect(document.querySelector('[data-lesson-row="02-second"]')?.getAttribute('data-done')).toBe('true')
     expect(io.passLesson).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a retry visible on returning before confirmation, then opens fresh practice through history', async ({ onTestFinished }) => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    onTestFinished(() => clock.mockRestore())
+    const save = deferredSave()
+    io.passLesson.mockRejectedValueOnce(new Error('Connection lost')).mockReturnValueOnce(save.promise)
+    render(coursePage('/training/fixture-course?lesson=02-second', true))
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    answerLesson()
+    fireEvent.click(await screen.findByText('Retry save'))
+    fireEvent.click(document.querySelector('[data-lesson-row="03-third"]')!)
+    clock.mockReturnValue(2000)
+    fireEvent.click(document.querySelector('[data-lesson-row="02-second"]')!)
+    expect(screen.getByText(/Saving lesson/)).toBeTruthy()
+    expect(document.querySelectorAll('input:checked')).toHaveLength(4)
+    await act(async () => save.resolve())
+    expect(screen.getByText('All four right. This lesson is done.')).toBeTruthy()
+    expect(document.querySelectorAll('input:checked')).toHaveLength(4)
+    expect(screen.getByText('2 of 3 lessons completed')).toBeTruthy()
+    fireEvent.click(screen.getByText('Browser back'))
+    await screen.findByRole('heading', { name: 'Third lesson' })
+    fireEvent.click(screen.getByText('Browser forward'))
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    expect(screen.getByText('0 of 4 right')).toBeTruthy()
+    expect(document.querySelectorAll('input:checked')).toHaveLength(0)
+    answerLesson()
+    expect(io.passLesson.mock.calls).toEqual(Array(2).fill(['fixture-course', '02-second', 1]))
+  })
+
+  it.each([true, false])('handles an earlier retry after returning to the same learner (success: %s)', async (success) => {
+    io.passed.push('02-second')
+    const old = deferredSave()
+    const fresh = deferredSave()
+    io.passLesson.mockRejectedValueOnce(new Error('Connection lost')).mockReturnValueOnce(old.promise)
+      .mockRejectedValueOnce(new Error('New failure')).mockReturnValueOnce(fresh.promise)
+    const route = () => coursePage('/training/fixture-course?lesson=03-third')
+    const page = render(route())
+    const visit = async (viewer: string, completed: number) => {
+      auth.viewer = viewer
+      page.rerender(route())
+      await screen.findByText(`${completed} of 3 lessons completed`)
+      expect(screen.getByText('0 of 4 right')).toBeTruthy()
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(document.querySelectorAll('[data-final-row]:disabled, [data-next-lesson]:disabled')).toHaveLength(2)
+    }
+    await screen.findByRole('heading', { name: 'Third lesson' })
+    answerLesson()
+    fireEvent.click(await screen.findByText('Retry save'))
+    await visit('learner-b', 1)
+    await visit('learner-a', 2)
+    if (success) {
+      // The learner's read finished before the save did.
+      io.passed.push('03-third')
+      await act(async () => old.resolve())
+    } else {
+      answerLesson()
+      const retry = await screen.findByText('Retry save')
+      act(() => {
+        retry.click()
+        retry.click()
+      })
+      await act(async () => old.reject(new Error('Old failure')))
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.getByText(/Saving lesson/)).toBeTruthy()
+      expect(screen.getByText('2 of 3 lessons completed')).toBeTruthy()
+      io.passed.push('03-third')
+      await act(async () => fresh.resolve())
+    }
+    expect(screen.getByText('3 of 3 lessons completed')).toBeTruthy()
+    expect(document.querySelectorAll('[data-final-row]:enabled, [data-next-lesson]:enabled')).toHaveLength(2)
+    await visit('learner-b', 1)
+    expect(io.passLesson.mock.calls).toEqual(Array(success ? 2 : 4).fill(['fixture-course', '03-third', 1]))
+    expect(io.finishCourse).not.toHaveBeenCalled()
   })
 
   it.each(['dev', 'master_technician', 'assistant', 'controller', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent'])(
