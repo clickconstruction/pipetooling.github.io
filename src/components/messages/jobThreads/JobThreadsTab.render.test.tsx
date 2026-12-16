@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { useJobThreadsCount } from '../../../hooks/useJobThreadsCount'
+import { MessagesTopBar } from '../MessagesTopBar'
 import JobThreadsTab from './JobThreadsTab'
 import { renderWithProviders, settle } from '../../../test/renderSmokeMocks'
 import { JOB_THREADS_COPY, NOBODY_TITLE, jobThreadsQuietKey, type JobThreadsSort } from '../../../lib/messages/jobThreads'
@@ -57,7 +58,7 @@ function memoryStorage(seed: Record<string, string> = {}) {
 
 const ioOf = (load: JobThreadsIo['load']): JobThreadsIo => ({ load, loadMine: async () => theRead().mine })
 
-function mount(sort: JobThreadsSort, opts: { io?: JobThreadsIo; storage?: ReturnType<typeof memoryStorage>; onOpenJob?: (id: string) => void; onSort?: (s: JobThreadsSort) => void; onCount?: (n: number) => void } = {}) {
+function mount(sort: JobThreadsSort, opts: { io?: JobThreadsIo; storage?: ReturnType<typeof memoryStorage>; onOpenJob?: (id: string) => void; onSort?: (s: JobThreadsSort) => void; onCount?: (n: number | null) => void } = {}) {
   const storage = opts.storage ?? memoryStorage()
   const io = opts.io ?? ioOf(async () => theRead())
   renderWithProviders(
@@ -196,11 +197,179 @@ function nextDayRead() {
   return read
 }
 
-function tab(io: JobThreadsIo, todayYmd: string, onCount: (n: number) => void) {
+function tab(io: JobThreadsIo, todayYmd: string, onCount: (n: number | null) => void) {
   return <JobThreadsTab userId="u-me" sort="mine" onSort={() => {}} io={io} storage={null} todayYmd={todayYmd} onCount={onCount} />
 }
 
 describe('Job threads refresh order', () => {
+  for (const wake of ['midnight', 'visible', 'hidden reply', 'pageshow', 'restore alone']) {
+    it(`updates untouched Job threads on ${wake} without duplicate reads`, async ({ onTestFinished }) => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-12-10T05:59:59Z'))
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+      onTestFinished(() => { visibility.mockRestore(); vi.useRealTimers() })
+      const previous = theRead()
+      previous.mine.blockJobIds.push('job-c')
+      const stale = deferred<JobThreadsRead>()
+      const fresh = deferred<JobThreadsRead>()
+      const io: JobThreadsIo = {
+        load: vi.fn<JobThreadsIo['load']>().mockResolvedValueOnce(previous).mockReturnValueOnce(stale.promise)
+          .mockReturnValueOnce(fresh.promise).mockResolvedValueOnce(nextDayRead()),
+        loadMine: vi.fn(async () => previous.mine),
+      }
+      const storage = memoryStorage({ [jobUpdatesLookKey('u-me', 'job-a')]: at('2026-12-08') })
+      function MessagesFixture() {
+        const shared = { userId: 'u-me', io, storage }
+        const [count, onCount] = useJobThreadsCount({ ...shared, enabled: true })
+        return <>
+          <MessagesTopBar phone={false} tabs={{ tab: 'jobs', onTab: vi.fn(), myMailOn: false, jobsCount: count }}
+            pill="all" lens="everyone" lensCount={null} searchOpen={false} weekOpen={false}
+            onPick={vi.fn()} onSearch={vi.fn()} onWeek={vi.fn()} onLens={vi.fn()} />
+          <JobThreadsTab {...shared} sort="mine" onSort={() => {}} onCount={onCount} />
+        </>
+      }
+      const badge = () => screen.getByTestId('messages-tab-jobs').textContent
+      const visible = () => document.dispatchEvent(new Event('visibilitychange'))
+      const restore = () => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+      const view = renderWithProviders(<MessagesFixture />)
+      await settle()
+      expect(badge()).toBe('Job threads · 1')
+      fireEvent.click(screen.getByTestId('job-thread-job-c'))
+      const close = modal.openJobDetail.mock.lastCall![0].onClosed
+      act(() => close())
+      expect(io.load).toHaveBeenCalledTimes(2)
+      if (wake === 'visible' || wake === 'hidden reply' || wake === 'restore alone') {
+        visibility.mockReturnValue('hidden')
+        act(() => { visible() })
+        await act(async () => { await vi.advanceTimersByTimeAsync(2000); restore() })
+        if (wake === 'hidden reply' || wake === 'restore alone') await act(async () => stale.resolve(previous))
+        expect(io.load).toHaveBeenCalledTimes(2)
+        visibility.mockReturnValue('visible')
+        act(() => { if (wake === 'restore alone') restore(); else visible() })
+      } else if (wake === 'pageshow') {
+        vi.setSystemTime(new Date('2026-12-10T06:00:01Z'))
+        act(() => { restore() })
+      } else {
+        await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+      }
+      expect.soft(badge()).toBe('Job threads')
+      expect.soft(screen.queryByTestId('job-thread-job-a')).toBeNull()
+      expect(io.load).toHaveBeenCalledTimes(3)
+      expect(io.load).toHaveBeenLastCalledWith({ userId: 'u-me', todayYmd: TOMORROW })
+      act(() => { visible(); restore(); close() })
+      await act(async () => {
+        if (wake === 'visible') stale.reject(new TypeError('Failed to fetch'))
+        else if (wake !== 'hidden reply' && wake !== 'restore alone') stale.resolve(previous)
+      })
+      expect(screen.getByText(JOB_THREADS_COPY.loading)).toBeTruthy()
+      expect(badge()).toBe('Job threads')
+      await act(async () => fresh.reject(new TypeError('Failed to fetch')))
+      fireEvent.click(screen.getByRole('button', { name: /retry/i }))
+      await settle()
+      expect(screen.getByTestId('job-thread-new-job-b')).toBeTruthy()
+      expect(badge()).toBe('Job threads · 1')
+      expect(io.load).toHaveBeenCalledTimes(4)
+      expect(io.loadMine).toHaveBeenCalledTimes(1)
+      view.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+      act(() => { visible(); restore(); close() })
+      expect(io.load).toHaveBeenCalledTimes(4)
+    })
+  }
+
+  it('drops a background badge when the first tab visit is after midnight and the read fails', async ({ onTestFinished }) => {
+    vi.setSystemTime(new Date('2026-12-10T05:59:59Z'))
+    onTestFinished(() => { vi.useRealTimers() })
+    const io: JobThreadsIo = {
+      loadMine: vi.fn(async () => theRead().mine),
+      load: vi.fn<JobThreadsIo['load']>().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(nextDayRead()),
+    }
+    function MessagesFixture({ open }: { open: boolean }) {
+      const shared = { userId: 'u-me', io, storage: null }
+      const [count, onCount] = useJobThreadsCount({ ...shared, enabled: true })
+      return <>
+        <output data-testid="badge">{count}</output>
+        {open && <JobThreadsTab {...shared} sort="mine" onSort={() => {}} onCount={onCount} />}
+      </>
+    }
+    const view = renderWithProviders(<MessagesFixture open={false} />)
+    await settle()
+    expect(screen.getByTestId('badge').textContent).toBe('1')
+    vi.setSystemTime(new Date('2026-12-10T06:00:01Z'))
+    view.rerender(<MessagesFixture open />)
+    const retry = await screen.findByRole('button', { name: /retry/i })
+    expect(screen.getByTestId('badge').textContent).toBe('')
+    fireEvent.click(retry)
+    await screen.findByTestId('job-thread-new-job-b')
+    expect(screen.getByTestId('badge').textContent).toBe('1')
+    expect(io.loadMine).toHaveBeenCalledTimes(1)
+  })
+
+  for (const late of ['success', 'failure']) {
+    it(`hides yesterday's badge and jobs on a failed first read, then retries before the late ${late}`, async ({ onTestFinished }) => {
+      // Cover the production route (no explicit day) and a supplied calendar day.
+      const implicit = late === 'success'
+      if (implicit) {
+        vi.setSystemTime(new Date('2026-12-10T05:59:59Z'))
+        onTestFinished(() => { vi.useRealTimers() })
+      }
+      const old = deferred<JobThreadsRead>()
+      const background = deferred<JobThreadsRead['mine']>()
+      const firstToday = deferred<JobThreadsRead>()
+      const previous = theRead()
+      previous.mine.blockJobIds.push('job-c')
+      const current = nextDayRead()
+      current.mine.notes.push(note('job-d', TOMORROW))
+      const io: JobThreadsIo = {
+        load: vi.fn<JobThreadsIo['load']>().mockResolvedValueOnce(previous).mockReturnValueOnce(old.promise)
+          .mockReturnValueOnce(firstToday.promise).mockResolvedValueOnce(current),
+        loadMine: vi.fn<JobThreadsIo['loadMine']>().mockReturnValue(background.promise),
+      }
+      const storage = memoryStorage({ [jobUpdatesLookKey('u-me', 'job-a')]: at('2026-12-08') })
+      function MessagesFixture({ day }: { day: string }) {
+        const shared = { userId: 'u-me', todayYmd: implicit ? undefined : day, io, storage }
+        const [count, onCount] = useJobThreadsCount({ ...shared, enabled: true })
+        return <>
+          <MessagesTopBar phone={false} tabs={{ tab: 'jobs', onTab: vi.fn(), myMailOn: false, jobsCount: count }}
+            pill="all" lens="everyone" lensCount={null} searchOpen={false} weekOpen={false}
+            onPick={vi.fn()} onSearch={vi.fn()} onWeek={vi.fn()} onLens={vi.fn()} />
+          <JobThreadsTab {...shared} sort="mine" onSort={() => {}} onCount={onCount} />
+        </>
+      }
+      const badge = () => screen.getByTestId('messages-tab-jobs').textContent
+      const view = renderWithProviders(<MessagesFixture day={TODAY} />)
+      await screen.findByTestId('job-thread-new-job-a')
+      expect(badge()).toBe('Job threads · 1')
+      fireEvent.click(screen.getByTestId('job-thread-job-c'))
+      act(() => modal.openJobDetail.mock.lastCall![0].onClosed())
+      if (implicit) vi.setSystemTime(new Date('2026-12-10T06:00:01Z'))
+      if (implicit) fireEvent.change(screen.getByTestId('job-threads-search'), { target: { value: 'ZZ' } })
+      else view.rerender(<MessagesFixture day={TOMORROW} />)
+      expect.soft(screen.queryByTestId('job-thread-job-a')).toBeNull()
+      expect.soft(badge()).toBe('Job threads')
+      await act(async () => firstToday.reject(new TypeError('Failed to fetch')))
+      const retry = await screen.findByRole('button', { name: /retry/i })
+      expect(screen.queryByTestId('job-thread-job-a')).toBeNull()
+      if (implicit) await act(async () => background.resolve(previous.mine))
+      expect.soft(badge()).toBe('Job threads')
+      fireEvent.click(retry)
+      await screen.findByTestId('job-thread-new-job-b')
+      expect(badge()).toBe('Job threads · 2')
+      await act(async () => {
+        if (late === 'failure') old.reject(new TypeError('Failed to fetch'))
+        else old.resolve(previous)
+        if (!implicit) background.resolve(previous.mine)
+      })
+      expect(badge()).toBe('Job threads · 2')
+      expect(screen.getByTestId('job-thread-new-job-d')).toBeTruthy()
+      expect(screen.queryByTestId('job-thread-job-a')).toBeNull()
+      expect(screen.queryByRole('button', { name: /retry/i })).toBeNull()
+      expect(io.load).toHaveBeenCalledTimes(4)
+      expect(io.load).toHaveBeenLastCalledWith({ userId: 'u-me', todayYmd: TOMORROW })
+      expect(io.loadMine).toHaveBeenCalledTimes(implicit ? 1 : 2)
+    })
+  }
+
   for (const reused of [false, true]) {
     it(`reports one again after a profile change, even with ${reused ? 'the same result object' : 'a different unread job'}`, async () => {
       const first = theRead()

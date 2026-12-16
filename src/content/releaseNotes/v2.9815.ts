@@ -8,6 +8,7 @@ const note: ReleaseNote = {
   highlights: [
     'In Messages, a slow earlier read can no longer replace the count from the open Job threads tab.',
     'When two refreshes overlap, the latest one controls the list and any Retry message.',
+    'If you leave Job threads open overnight, it checks the new day at midnight or when you return.',
   ],
 }
 
