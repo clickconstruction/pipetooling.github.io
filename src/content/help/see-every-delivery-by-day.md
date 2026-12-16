@@ -19,7 +19,7 @@ Nothing new is kept for this list. The list reads two things the app already has
 
 Lines on one bid with the same supplier number and due day show as one load. A line with no number stands alone. The first line names the load.
 
-**Linked order** shows the order picked in Procure, if you can see it. **Supplier ref** is the number someone typed. With no pick, that number can still match one order by name when the load comes. If the row says **Different orders linked**, check the lines in Procure. Two picks on one load stop the parts from going into stock.
+**Linked order** shows the order picked in Procure, if you can see it. The name stays hidden during a refresh until the app can read it again. **Supplier ref** is the number someone typed. With no pick, that number can still match one order by name when the load comes. If the row says **Different orders linked**, check the lines in Procure. Two picks on one load stop the parts from going into stock.
 
 ## Read the list
 
@@ -101,7 +101,7 @@ An estimator who is not on the load's job cannot press. The sheet says so.
 
 The first whole load that posts adds the full order to **Unsorted** once on that job. Another load can have the same order on a different day. If the order already posted, do not add those parts again.
 
-The note says when the update is pending. If you took it in and the update stopped, look above the list for the order and time. A retry can still show up the next day.
+The note says when the update is pending. If you took it in and the update stopped, look above the list for **Delivery**. Check the job, date and arrival time before you retry. A retry can still show up the next day.
 
 Check the job first. If the parts already came in from the bill, leave them alone. Otherwise press **Retry inventory**. The app keeps the same arrival. [See how it matches an order](/help/say-a-delivery-came#when-the-parts-land-in-unsorted).
 

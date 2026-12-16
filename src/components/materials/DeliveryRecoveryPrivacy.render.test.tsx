@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { renderWithProviders, SMOKE_AUTH_USER_ID } from '../../test/renderSmokeMocks'
+import { refresh } from '../../lib/materials/deliveryInventoryUpdate'
 import MaterialsDeliveriesTab from './MaterialsDeliveriesTab'
 
 // Use the tab's real delivery and recovery readers. The recipient can read the arrival,
@@ -21,7 +22,12 @@ vi.mock('../../lib/supabase', () => ({
     },
   },
 }))
-vi.mock('../../hooks/useAuth', async () => (await import('../../test/renderSmokeMocks')).useAuthModuleMock({ role: 'master_technician' }))
+const viewer = vi.hoisted(() => ({ id: '', role: '' }))
+vi.mock('../../hooks/useAuth', async () => {
+  const { makeUseAuthValue } = await import('../../test/renderSmokeMocks')
+  const current = () => makeUseAuthValue({ role: viewer.role, user: { id: viewer.id } })
+  return { useAuth: current, useOptionalAuth: current }
+})
 vi.mock('../../lib/materials/onSiteStore', () => ({ loadJob: vi.fn() }))
 vi.mock('../tickets/TicketPress', () => ({ TicketPress: () => null }))
 
@@ -46,27 +52,129 @@ async function openRecovery() {
   return retry
 }
 
-beforeEach(() => {
+function mockLoads(failOrderLookup = false, purchaseOrderId: string | null = 'hidden') {
   const rows: Record<string, unknown[]> = {
     delivery_arrivals: [receipt],
     jobs_ledger: [{ id: 'job', bid_id: 'bid', job_name: 'Orchard Court', click_number: '', hcp_number: '', created_at: '2026-12-01' }],
     bid_procurement_items: [{
-      id: 'line', bid_id: 'bid', label: 'Drain fittings', po_ref: '88', purchase_order_id: 'hidden',
+      id: 'line', bid_id: 'bid', label: 'Drain fittings', po_ref: '88', purchase_order_id: purchaseOrderId,
       ordered_on: '2026-12-01', expected_on: receipt.arrived_on, delivered_on: receipt.arrived_on, sort_order: 0,
     }],
     purchase_orders: [],
   }
-  db.page.mockImplementation(async (table: string) => ok(rows[table] ?? []))
+  db.page.mockImplementation(async (table: string) => {
+    if (failOrderLookup && table === 'purchase_orders') return { data: null, error: { code: '42501', message: 'Not allowed' }, status: 403 }
+    return ok(rows[table] ?? [])
+  })
   db.receipt.mockResolvedValue(ok(receipt))
+  return rows
+}
+beforeEach(() => {
+  viewer.id = SMOKE_AUTH_USER_ID
+  viewer.role = 'master_technician'
+  mockLoads()
 })
 afterEach(() => { cleanup(); vi.resetAllMocks() })
 
 describe('delivery recovery without order access', () => {
+  it.each(['viewer', 'role'])('clears the previous linked name when the %s changes on an open tab', async change => {
+    const rows = mockLoads()
+    rows.purchase_orders = [{ id: 'hidden', name: 'Office order' }]
+    const view = renderWithProviders(<MaterialsDeliveriesTab />)
+    await screen.findByText(/Office order/)
+    rows.purchase_orders = []
+    if (change === 'viewer') viewer.id = 'another-viewer'
+    else viewer.role = 'estimator'
+    view.rerender(<MaterialsDeliveriesTab />)
+    expect(document.body.textContent).not.toContain('Office order')
+    await screen.findByText(/Linked order unavailable/)
+    expect(db.rpc).not.toHaveBeenCalled()
+  })
+
+  it('hides a previously readable name while a refresh waits and when a receipt fails to load', async () => {
+    const rows = mockLoads()
+    rows.purchase_orders = [{ id: 'hidden', name: 'Office order' }]
+    renderWithProviders(<MaterialsDeliveriesTab />)
+    await screen.findByText(/Office order/)
+    let finish!: () => void
+    const wait = new Promise<void>(resolve => { finish = resolve })
+    db.page.mockImplementation(async (table: string) => {
+      if (table === 'delivery_arrivals') {
+        await wait
+        return { data: null, error: { code: '42501', message: 'Not allowed' }, status: 403 }
+      }
+      return ok(rows[table] ?? [])
+    })
+    act(() => { refresh() })
+    expect(document.body.textContent).not.toContain('Office order')
+    expect(screen.getByText('Drain fittings')).toBeTruthy()
+    await act(async () => { finish() })
+    await screen.findByText('Could not read the linked order')
+    expect(document.body.textContent).not.toContain('Office order')
+    expect(screen.getByText('Drain fittings')).toBeTruthy()
+    mockLoads()
+    act(() => { refresh() })
+    await screen.findByText(/Linked order unavailable/)
+    expect(db.rpc).not.toHaveBeenCalled()
+  })
+
   it('identifies the saved delivery by job and arrival time without the pending marker name', async () => {
     await openRecovery()
     expect((await screen.findByTestId('delivery-row')).textContent).toContain('Drain fittings')
+    expect(screen.getByTestId('delivery-order').textContent).toContain('Linked order unavailable · Supplier ref 88')
     expect(screen.getByText(/Orchard Court · Delivery · Dec 8 · 9:15 am/)).toBeTruthy()
     expect(document.body.textContent).not.toContain(privateName)
+  })
+
+  it('keeps the load and retry private through a failed order lookup and a successful posting', async () => {
+    const rows = mockLoads(true)
+    db.rpc.mockImplementationOnce(async () => {
+      rows.delivery_arrivals = [posted]
+      return ok({ landed: 2, order: privateName, why: null })
+    })
+    const retry = await openRecovery()
+    await screen.findByText('Inventory update pending for this receipt.')
+    expect(screen.getByTestId('delivery-order').textContent).toContain('Could not read the linked order · Supplier ref 88')
+    expect(document.body.textContent).not.toContain(privateName)
+    fireEvent.click(retry)
+    await screen.findByText('This receipt posted the whole order to Unsorted.')
+    expect(screen.getByTestId('delivery-row').textContent).toContain('Drain fittings')
+    expect(screen.getByTestId('arrival-landed').textContent).toContain('2 lines landed in Unsorted.')
+    expect(document.body.textContent).not.toContain(privateName)
+    expect(db.rpc.mock.calls).toEqual([['delivery_land_order', { p_arrival_id: 'saved' }]])
+  })
+
+  it.each([
+    ['hidden', 'Linked order unavailable · Supplier ref 88'],
+    [null, 'Supplier ref 88'],
+  ] as const)('drops a stale pending note when the post succeeds but the list refresh fails (order id %s)', async (id, label) => {
+    const rows = mockLoads(false, id)
+    const retry = await openRecovery()
+    await screen.findByText('Inventory update pending for this receipt.')
+    let finish!: () => void
+    const wait = new Promise<void>(resolve => { finish = resolve })
+    db.rpc.mockResolvedValue(ok({ landed: 2, order: privateName, why: null }))
+    db.page.mockImplementation(async (table: string) => {
+      if (table === 'delivery_arrivals') {
+        await wait
+        return { data: null, error: { code: '42501', message: 'Not allowed' }, status: 403 }
+      }
+      return ok(rows[table] ?? [])
+    })
+    fireEvent.click(retry)
+    expect((await screen.findByTestId('arrival-landed')).textContent).toContain('2 lines landed in Unsorted.')
+    expect.soft(screen.getByTestId('delivery-order').textContent).toBe(label)
+    await act(async () => { finish() })
+    await screen.findByTestId('error-door-button')
+    expect(screen.getByTestId('delivery-order').textContent).toBe(label)
+    expect(document.body.textContent).not.toContain(privateName)
+    expect(screen.queryByRole('button', { name: 'Retry inventory' })).toBeNull()
+    rows.delivery_arrivals = [posted]
+    db.page.mockImplementation(async (table: string) => ok(rows[table] ?? []))
+    act(() => { refresh() })
+    await screen.findByText('This receipt posted the whole order to Unsorted.')
+    expect(document.body.textContent).not.toContain(privateName)
+    expect(db.rpc.mock.calls).toEqual([['delivery_land_order', { p_arrival_id: 'saved' }]])
   })
 
   it('keeps the retry available when neither reply confirms the post', async () => {

@@ -69,7 +69,15 @@ const callPress: CSSProperties = { display: 'inline-flex', alignItems: 'center',
 const herePress: CSSProperties = { minHeight: 36, padding: '0 0.9rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }
 const beside: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem 0.6rem', fontSize: '0.875rem', color: 'var(--text-muted)' }
 
-export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, arrivalIo }: { io?: DeliveryLoadsIo; /** The arrival sheet's reads and its press, for a test. */ arrivalIo?: DeliveryArrivalIo }) {
+type Props = { io?: DeliveryLoadsIo; arrivalIo?: DeliveryArrivalIo }
+
+export default function MaterialsDeliveriesTab(props: Props) {
+  const { user, role, readOnly } = useAuth()
+  // A mounted tab must never carry the previous viewer's loads or pending reads forward.
+  return <ViewerDeliveries key={JSON.stringify([user?.id, role, readOnly])} {...props} />
+}
+
+function ViewerDeliveries({ io = supabaseDeliveryLoadsIo, arrivalIo }: Props) {
   const today = todayYmdInAppTz()
   const { user: authUser, profileName, readOnly } = useAuth()
   /** The load whose arrival sheet is open, with its job. */
@@ -160,7 +168,7 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, a
   return (
     <div data-testid="materials-deliveries-tab">
       {!arriving && authUser && !readOnly ? (
-        <DeliveryRecovery onSettled={read} key={authUser.id} userId={authUser.id} io={arrivalIo ?? (io === supabaseDeliveryLoadsIo ? supabaseDeliveryArrivalIo : undefined)} />
+        <DeliveryRecovery onSettled={read} userId={authUser.id} io={arrivalIo ?? (io === supabaseDeliveryLoadsIo ? supabaseDeliveryArrivalIo : undefined)} />
       ) : null}
       {failure ? <OfflineRetryPanel failure={failure} onRetry={read} surface="materials-deliveries" idempotent busy={busy} style={{ margin: '0 0 0.75rem' }} /> : null}
       {loads === null ? (
@@ -193,12 +201,16 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, a
                         <ValueSentence text={row.detail} />
                       </div>
                     ) : null}
-                    {row.load.orderInfo ? (
+                    {row.load.orderInfo?.visibleId && (busy || failure) ? (
+                      <div style={under} data-testid="delivery-order">
+                        {busy ? 'Checking the linked order…' : 'Could not read the linked order'}
+                      </div>
+                    ) : row.load.orderInfo ? (
                       <div style={{ ...under, overflowWrap: 'anywhere' }} data-testid="delivery-order">
                         <span style={{ color: row.load.orderInfo.conflict ? 'var(--text-amber-700)' : 'var(--text-base)', fontWeight: 600 }}>
                           {row.load.orderInfo.label}
                         </span>
-                        {row.load.inventoryNote ? <div>{row.load.inventoryNote}</div> : null}
+                        {!busy && !failure && row.load.inventoryNote ? <div>{row.load.inventoryNote}</div> : null}
                       </div>
                     ) : null}
                     {row.standing !== 'in' && row.load.expectedOn ? <div style={under}>Due {dayValue(row.load)}</div> : null}
