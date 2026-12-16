@@ -1,4 +1,4 @@
--- Run in a disposable fully migrated Supabase instance only.
+-- Run in a disposable fully migrated Supabase instance only: bash scripts/pgtest-fixture-prices.sh
 BEGIN;
 CREATE SCHEMA offer_demo;
 CREATE FUNCTION offer_demo.k(i int) RETURNS uuid LANGUAGE sql AS $$
@@ -100,3 +100,4 @@ update bid_versions set is_alternate=false,owner_user_id=k(2) where id=k(110);
 set local role authenticated;
 select offer_demo.check_version_refused();
 rollback;
+\echo 'fixture_prices PASSED'
