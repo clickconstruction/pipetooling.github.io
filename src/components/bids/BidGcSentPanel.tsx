@@ -390,7 +390,7 @@ export function BidGcSentPanel({ bidId, ownGcName, ownGcCustomerId, bidOutcome, 
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void markGcSent(p, today())}
+                      data-bid-action="Edit/mark-gc-sent" onClick={() => void markGcSent(p, today())}
                       title={`Record that ${p.name}'s letter went out today`}
                       style={{ ...rowBtnStyle, background: '#2563eb', border: 'none', color: '#fff', fontWeight: 700 }}
                     >

@@ -965,7 +965,7 @@ export function BidsBidBoardTab({
       ) : (
         <button
           type="button"
-          onClick={() => bidPreview.openBidPreviewFromBid(bid)}
+          data-click-bid={bid.id} data-bid-action="Board/preview-bid" onClick={() => bidPreview.openBidPreviewFromBid(bid)}
           title={`Preview bid ${label}`}
           aria-label={`Preview bid ${label}`}
           style={{
@@ -1015,7 +1015,7 @@ export function BidsBidBoardTab({
               <button
                 key={j.tab}
                 type="button"
-                onClick={() => onOpenBidTab(bid, j.tab)}
+                data-click-bid={bid.id} data-bid-action={`Board/open-${j.tab}`} onClick={() => onOpenBidTab(bid, j.tab)}
                 title={j.label}
                 aria-label={`${j.label} — ${bid.project_name ?? 'bid'}`}
                 style={actionStyle}
@@ -1044,7 +1044,7 @@ export function BidsBidBoardTab({
         {numberNode}
         <button
           type="button"
-          onClick={() => onEditBid(bid)}
+          data-click-bid={bid.id} data-bid-action="Board/edit-bid" onClick={() => onEditBid(bid)}
           title="Edit bid"
           aria-label={bidEditPressName(bid)}
           style={actionStyle}
@@ -1716,7 +1716,7 @@ export function BidsBidBoardTab({
     return (
       <Fragment key={bid.id}>
         <tr
-          id={`bid-board-row-${bid.id}`}
+          data-click-bid={bid.id} data-bid-action="Board/toggle-row" id={`bid-board-row-${bid.id}`}
           className={bid.id === rowHighlightId ? `${BID_FLOW_LANDING_CLASS} bid-mark-board-row` : 'bid-mark-board-row'}
           data-marked={isBidMarkedOrForMe(bid.id) ? 'true' : undefined}
           data-deeplink-gen={bid.id === deepLinkHighlightId ? deepLinkHighlightGen : undefined}
@@ -1864,7 +1864,7 @@ export function BidsBidBoardTab({
           </tr>
         ) : null}
         {expanded ? (
-          <tr id={`bid-board-notes-${bid.id}`} style={{ background: 'var(--bg-subtle)' }}>
+          <tr data-click-bid={bid.id} id={`bid-board-notes-${bid.id}`} style={{ background: 'var(--bg-subtle)' }}>
             <td colSpan={colCount} style={{ padding: '1rem', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', verticalAlign: 'top' }}>
               {renderBidBoardExpandedContent(bid)}
             </td>
@@ -1907,7 +1907,7 @@ export function BidsBidBoardTab({
     return (
       <div
         key={bid.id}
-        id={`bid-board-row-${bid.id}`}
+        data-click-bid={bid.id} data-bid-action="Board/toggle-row" id={`bid-board-row-${bid.id}`}
         className={bid.id === rowHighlightId ? `${BID_FLOW_LANDING_CLASS} bid-mark-board-row` : 'bid-mark-board-row'}
         data-marked={isBidMarkedOrForMe(bid.id) ? 'true' : undefined}
         data-deeplink-gen={bid.id === deepLinkHighlightId ? deepLinkHighlightGen : undefined}
@@ -2013,7 +2013,7 @@ export function BidsBidBoardTab({
         ) : null}
         {expanded ? (
           <div
-            id={`bid-board-notes-${bid.id}`}
+            data-click-bid={bid.id} id={`bid-board-notes-${bid.id}`}
             onClick={(e) => e.stopPropagation()}
             style={{ borderTop: '1px dashed var(--border)', marginTop: '0.5rem', paddingTop: '0.5rem', cursor: 'default' }}
           >

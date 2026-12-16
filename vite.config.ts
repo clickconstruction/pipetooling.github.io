@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
+import { bidsBabel } from './scripts/bidButtonTags'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -327,7 +328,7 @@ export default defineConfig({
     alias: { '@': resolve(__dirname, 'src') },
   },
   plugins: [
-    react(),
+    react({ babel: bidsBabel }),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',

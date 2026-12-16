@@ -137,7 +137,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
           const t = tooltip(step)
           return openable(step.door) ? (
             <button
-              key={step.key}
+              data-bid-action={`Flow/${step.key}`} key={step.key}
               type="button"
               title={t}
               aria-label={t}
@@ -195,7 +195,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
             return (
               <button
                 type="button"
-                onClick={() => onOpenDoor?.('review', review)}
+                data-bid-action="Flow/mark-reviewed" onClick={() => onOpenDoor?.('review', review)}
                 title={stamped ? (reviewStamp?.tooltip ?? 'Reviewed. Click to review again.') : 'Mark this bid reviewed — who, when, and your notes'}
                 style={{
                   font: 'inherit',
@@ -318,7 +318,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
             cursor: stepOpenable ? 'pointer' : 'default',
           }
           return stepOpenable ? (
-            <button key={step.key} type="button" title={t} aria-label={t} onClick={() => onOpenDoor?.(step.door, step)} style={cell}>
+            <button data-bid-action={`Flow/${step.key}`} key={step.key} type="button" title={t} aria-label={t} onClick={() => onOpenDoor?.(step.door, step)} style={cell}>
               {inner}
             </button>
           ) : (
@@ -384,7 +384,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
         {review && reviewOpenable && !reviewStamped && !flow.decided ? (
           <button
             type="button"
-            onClick={() => onOpenDoor?.('review', review)}
+            data-bid-action="Flow/mark-reviewed" onClick={() => onOpenDoor?.('review', review)}
             title="Mark this bid reviewed — who, when, and your notes"
             style={{ fontFamily: 'inherit', fontSize: '0.74rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: 999, cursor: 'pointer', border: `1px solid ${NEXT_PRESS}`, background: NEXT_PRESS, color: '#fff', whiteSpace: 'nowrap' }}
           >

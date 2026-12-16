@@ -167,7 +167,7 @@ export function BidWindowModal({
               type="button"
               role="tab"
               aria-selected={tab === t}
-              onClick={() => setTab(t)}
+              data-bid-action={`Window/${t}`} onClick={() => setTab(t)}
               style={tabButtonStyle(tab === t)}
             >
               {TAB_LABELS[t]}

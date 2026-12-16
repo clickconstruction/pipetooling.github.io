@@ -68,7 +68,7 @@ export function BidPickerSortToggle() {
             type="button"
             aria-pressed={on}
             title={v.title}
-            onClick={() => setBidPickerSortView(v.key)}
+            data-bid-action={`Picker/sort-${v.key}`} onClick={() => setBidPickerSortView(v.key)}
             style={{
               font: 'inherit',
               fontSize: '0.8125rem',

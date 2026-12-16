@@ -62,7 +62,7 @@ export function BidSentAttestationModal({
             <div key={row.key} style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
               <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}>
                 <input
-                  type="checkbox"
+                  data-bid-action={`Sent/check-${row.key}`} type="checkbox"
                   checked={ack.checked}
                   onChange={(e) => modal.toggleAck(row.key, e.target.checked)}
                   style={{ marginTop: '0.2rem' }}
@@ -113,7 +113,7 @@ export function BidSentAttestationModal({
           <button
             type="button"
             disabled={!allAcked || signerName == null}
-            onClick={modal.confirm}
+            data-bid-action="Sent/confirm-sent-date" onClick={modal.confirm}
             style={{
               padding: '0.5rem 1rem',
               background: !allAcked ? DEAD_PRESS_FILL : '#2563eb',

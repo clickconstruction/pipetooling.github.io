@@ -163,7 +163,7 @@ function SortableWorkingCard({
   return (
     <div
       ref={setNodeRef}
-      id={`working-board-bid-${bid.id}`}
+      data-click-bid={bid.id} id={`working-board-bid-${bid.id}`}
       data-deeplink-gen={isDeepLinkHighlight && deepLinkHighlightGen != null ? deepLinkHighlightGen : undefined}
       style={style}
     >
@@ -188,7 +188,7 @@ function SortableWorkingCard({
         <div
           tabIndex={0}
           aria-expanded={expanded}
-          aria-label="Expand bid notes"
+          data-bid-action="Working/toggle-notes" aria-label="Expand bid notes"
           onClick={(e) => {
             // A press on the bid's number or on its robot line is its own act, not the notes.
             if (e.target instanceof Element && e.target.closest('[data-working-bid-preview], [data-robot-line]')) {
@@ -216,7 +216,7 @@ function SortableWorkingCard({
           <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-strong)', lineHeight: 1.35 }}>
             {onOpenPreviewBid ? (
               <span
-                data-working-bid-preview
+                data-bid-action="Working/preview-bid" data-working-bid-preview
                 role="link"
                 tabIndex={0}
                 title="Preview bid"

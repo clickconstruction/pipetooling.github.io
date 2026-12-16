@@ -1276,7 +1276,7 @@ export function BidsCountsTab({
                 type="button"
                 id="counts-import-tooling"
                 aria-label={countsImportBusy ? 'Importing…' : 'Import from /Tooling'}
-                onClick={handleCountsImportClick}
+                data-bid-action="Counts/open-import" onClick={handleCountsImportClick}
                 disabled={countsImportBusy}
                 aria-busy={countsImportBusy || undefined}
                 style={{ background: SAFETY_ORANGE_UNDER_WORDS, color: TEXT_ON_SAFETY_ORANGE }}
@@ -1985,7 +1985,7 @@ export function BidsCountsTab({
               </button>
               <button
                 type="button"
-                onClick={handleCountsImport}
+                data-bid-action="Counts/import" onClick={handleCountsImport}
                 disabled={!countsImportText.trim() || countsImportBusy}
                 aria-busy={countsImportBusy || undefined}
                 title={!countsImportText.trim() ? 'Paste fixture/count data to import' : countsImportBusy ? 'Importing — one moment' : undefined}

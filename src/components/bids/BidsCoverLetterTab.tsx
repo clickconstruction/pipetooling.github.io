@@ -1866,7 +1866,7 @@ export function BidsCoverLetterTab({
                                   type="button"
                                   disabled={markingSent || headlineAmount <= 0}
                                   title={headlineAmount <= 0 ? 'Nothing to send until this bid has a priced letter amount' : undefined}
-                                  onClick={() => void markSentTodaySimple(bid.id, headlineAmount, 'hand', bid.bid_date_sent ?? null)}
+                                  data-bid-action="Letter/mark-sent-today" onClick={() => void markSentTodaySimple(bid.id, headlineAmount, 'hand', bid.bid_date_sent ?? null)}
                                   style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem', border: 'none', borderRadius: 5, background: '#2563eb', color: '#fff', cursor: markingSent ? 'wait' : headlineAmount <= 0 ? 'not-allowed' : 'pointer', opacity: headlineAmount <= 0 ? 0.5 : 1 }}
                                 >
                                   {/* Tier-2 #20: on a bid that already has a sent day this is the explicit re-stamp — it asks first. */}
@@ -2010,7 +2010,7 @@ export function BidsCoverLetterTab({
                                   type="button"
                                   disabled={markingSent || gcSections.filter((s) => s.bidVersionId && !s.offeredPricingId && s.revenueSum > 0).length === 0}
                                   title={gcSections.filter((s) => s.bidVersionId && !s.offeredPricingId && s.revenueSum > 0).length === 0 ? 'Nothing to send until this GC has a ★ base price' : undefined}
-                                  onClick={() => void markSentToday(bid.id, gcSections.filter((s) => !s.offeredPricingId), headlineAmount > 0 ? headlineAmount : null, { isOwnGc: !multi || selectedKey === 'bid-default', currentDateSent: bid.bid_date_sent ?? null })}
+                                  data-bid-action="Letter/mark-version-sent" onClick={() => void markSentToday(bid.id, gcSections.filter((s) => !s.offeredPricingId), headlineAmount > 0 ? headlineAmount : null, { isOwnGc: !multi || selectedKey === 'bid-default', currentDateSent: bid.bid_date_sent ?? null })}
                                   style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem', border: 'none', borderRadius: 5, background: '#2563eb', color: '#fff', cursor: markingSent ? 'wait' : 'pointer', opacity: bundlePricings.filter((s) => s.bidVersionId).length === 0 ? 0.5 : 1 }}
                                 >
                                   {markingSent ? 'Marking…' : multi ? `Mark sent to ${gcShort}` : 'Mark sent today'}
@@ -2620,7 +2620,7 @@ export function BidsCoverLetterTab({
                       </div>
                     ) : null}
                     <div id="cover-letter-submission-link" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '0.7rem 0.9rem' }}>
-                      <button id="cover-letter-generate"
+                      <button data-bid-action="Letter/generate" id="cover-letter-generate"
                         type="button"
                         disabled={!totalsResolved}
                         aria-busy={!totalsResolved || undefined}

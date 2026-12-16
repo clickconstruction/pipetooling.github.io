@@ -9,6 +9,14 @@ order: 81
 
 Usage sits in the System zone, for the owner and devs.
 
+## Follow one bid
+
+Developers can open [Bid Board](/bids?tab=bid-board), expand **Button history** and choose a bid. Choose **Page actions without a bid** for presses before a bid was selected or created. Press **Refresh** to check for new activity.
+
+The list shows the latest 500 recorded presses, grouped by person and visit. Numbers show the order within a visit. A gap can mean someone switched bids or a press did not reach the app. Reopening Bids starts another visit. Person numbers apply only to the current list.
+
+A button press records an attempt. Check the saved bid and its sent date for the result. The history leaves out what someone typed, the contents of links and actions outside Bids.
+
 ## The two views
 
 - **Overview** has five panels:

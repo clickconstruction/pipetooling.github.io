@@ -976,7 +976,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   <div>
                     <label htmlFor="bid-form-bid-date-sent" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Bid Date Sent</label>
                     <input
-                      id="bid-form-bid-date-sent"
+                      data-bid-action="Edit/bid-date-sent" id="bid-form-bid-date-sent"
                       type="date"
                       className={DATE_BOX_FIT_CLASS}
                       value={bidDateSent}
@@ -1836,7 +1836,7 @@ export function BidFormModal(props: BidFormModalProps) {
                 ) : null}
                 <button
                   type="button"
-                  onClick={saveBidAndOpenCounts}
+                  data-bid-action="Edit/save-and-open-counts" onClick={saveBidAndOpenCounts}
                   disabled={!bidFormCanSubmit || savingBid || loggingContact || autosave?.closeFlushState === 'saving'}
                   title={loggingContact ? 'Finish or cancel the contact you’re logging first' : !bidFormCanSubmit ? `Required: ${bidFormMissingFields.join(', ')}` : autosave ? 'Saves anything still pending, closes the window, and opens Counts on this bid' : undefined}
                   style={{ padding: '0.5rem 1rem', background: 'var(--bg-muted)', color: 'var(--text-strong)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer' }}
@@ -1844,7 +1844,7 @@ export function BidFormModal(props: BidFormModalProps) {
                   {footerLabels.openCounts}
                 </button>
                 {footerLabels.primary ? (
-                  <button type="submit" disabled={!bidFormCanSubmit || savingBid || loggingContact} title={loggingContact ? 'Finish or cancel the contact you’re logging first' : !bidFormCanSubmit ? `Required: ${bidFormMissingFields.join(', ')}` : undefined} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+                  <button data-bid-action="Edit/save-bid" type="submit" disabled={!bidFormCanSubmit || savingBid || loggingContact} title={loggingContact ? 'Finish or cancel the contact you’re logging first' : !bidFormCanSubmit ? `Required: ${bidFormMissingFields.join(', ')}` : undefined} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
                     {savingBid ? 'Saving…' : footerLabels.primary}
                   </button>
                 ) : null}

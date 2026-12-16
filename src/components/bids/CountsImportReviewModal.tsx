@@ -408,7 +408,7 @@ export function CountsImportReviewModal({ review, existingCount, attached, busy,
             {nothing ? '' : combine ? ` The copy’s link joins the bid’s CountTooling links (${(source?.bidProjects.length ?? 0) + 1}).` : recopy ? ' The link stays.' : (source?.bidProjects.length ?? 0) > 0 ? ' The copy’s link joins the bid’s CountTooling links.' : ' The source link moves to this copy.'}
           </span>
           <button type="button" onClick={onCancel} disabled={busy} style={{ padding: '0.5rem 1rem', background: 'var(--bg-muted)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer' }}>Cancel</button>
-          <button type="button" onClick={() => onApply(choices)} disabled={busy || nothing} style={{ padding: '0.5rem 1rem', background: nothing ? 'var(--border-strong)' : '#059669', color: '#fff', border: 'none', borderRadius: 4, cursor: busy || nothing ? 'not-allowed' : 'pointer', fontWeight: 600 }}>
+          <button type="button" data-bid-action="Counts/apply-import" onClick={() => onApply(choices)} disabled={busy || nothing} style={{ padding: '0.5rem 1rem', background: nothing ? 'var(--border-strong)' : '#059669', color: '#fff', border: 'none', borderRadius: 4, cursor: busy || nothing ? 'not-allowed' : 'pointer', fontWeight: 600 }}>
             {busy ? 'Applying…' : `Apply ${changes} change${changes === 1 ? '' : 's'}`}
           </button>
         </div>
