@@ -21,12 +21,14 @@ type InventoryProps = {
 /** Reopened rows never start a write by themselves. Only the button calls the inventory RPC, never the arrival RPC. */
 export function DeliveryInventory({ io, arrivalId, jobId, first, onLanded, onSettled }: InventoryProps) {
   const [result, setResult] = useState<(Result & { busy?: boolean }) | null>(first ? null : { message: 'Arrival saved. Inventory update pending.', retry: true })
-  const running = useRef(false)
+  const running = useRef<AbortController | null>(null)
+  // A retry belongs to this mounted receipt. The initial arrival runs independently.
+  useLayoutEffect(() => () => running.current?.abort(), [])
   const focusResult = useRef(false)
   const outcome = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (result?.busy) return
-    running.current = false
+    running.current = null
     // Follow a removed retry only if the person was still on it when the answer arrived.
     if (focusResult.current && document.activeElement === document.body) outcome.current?.focus()
     focusResult.current = false
@@ -37,9 +39,11 @@ export function DeliveryInventory({ io, arrivalId, jobId, first, onLanded, onSet
 
   async function retryInventory(button: HTMLButtonElement) {
     if (running.current) return
-    running.current = true
+    const attempt = new AbortController()
+    running.current = attempt
     setResult({ message: 'Checking the saved delivery…', retry: true, busy: true })
-    const next = await postInventory(io, arrivalId, jobId, onLanded, true)
+    const next = await postInventory(io, arrivalId, jobId, onLanded, true, attempt.signal)
+    if (attempt.signal.aborted) return
     if (first) refresh()
     onSettled?.()
     focusResult.current = !next.retry && document.activeElement === button
@@ -65,6 +69,12 @@ export function DeliveryRecovery({ userId, jobId, io, onSettled }: { onSettled?:
   const [failed, setFailed] = useState(false)
   const [version, bump] = useState(0)
   const reread = () => bump((n) => n + 1)
+  // Clear the old retry controls before paint while a different list loads.
+  // A refresh of the same list keeps the focused button mounted.
+  useLayoutEffect(() => {
+    setRows(previous => previous.length ? [] : previous)
+    setFailed(false)
+  }, [userId, jobId, io])
   useEffect(() => {
     if (!io?.pending) return
     let current = true

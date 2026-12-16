@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { renderWithProviders, SMOKE_AUTH_USER_ID } from '../../test/renderSmokeMocks'
-import { refresh } from '../../lib/materials/deliveryInventoryUpdate'
+import { supabaseDeliveryArrivalIo } from '../../lib/materials/deliveryArrivalIo'
+import { loadJob } from '../../lib/materials/onSiteStore'
+import { DeliveryInventory, DeliveryRecovery } from './DeliveryInventory'
+import { inventoryChanged, refresh } from '../../lib/materials/deliveryInventoryUpdate'
 import MaterialsDeliveriesTab from './MaterialsDeliveriesTab'
 
 // Use the tab's real delivery and recovery readers. The recipient can read the arrival,
@@ -262,5 +265,109 @@ describe('delivery recovery without order access', () => {
     expect(screen.queryByRole('button', { name: 'Retry inventory' })).toBeNull()
     expect(db.rpc.mock.calls).toEqual(path === 'completed before retry' ? [] : [['delivery_land_order', { p_arrival_id: 'saved' }]])
     expect(db.receipt).toHaveBeenCalledTimes(path === 'lost reply' ? 2 : 1)
+  })
+})
+
+function pause() {
+  let release!: () => void
+  const wait = new Promise<void>(resolve => { release = resolve })
+  return { release, wait }
+}
+
+describe('manual inventory retry lifecycle', () => {
+  it.each([
+    ['stay', receipt],
+    ['viewer', receipt],
+    ['role', receipt],
+    ['leave', receipt],
+    ['reopen', receipt],
+    ['viewer after completion', posted],
+    ['viewer without receipt', null],
+  ] as const)('only the current view may act on a delayed receipt (%s)', async (change, reply) => {
+    const rows = mockLoads()
+    rows.purchase_orders = [{ id: 'hidden', name: 'Previous order' }]
+    const check = pause()
+    db.receipt.mockImplementationOnce(async () => { await check.wait; return ok(reply) })
+    db.rpc.mockResolvedValue(ok({ landed: 2, order: privateName, why: null }))
+    const content = (open = true) => <>{open && <MaterialsDeliveriesTab />}<button type="button">Next section</button></>
+    const view = renderWithProviders(content())
+    await screen.findByText(/Previous order/)
+    const retry = await screen.findByRole('button', { name: 'Retry inventory' })
+    retry.focus()
+    act(() => { retry.click(); retry.click() })
+    expect(db.receipt).toHaveBeenCalledTimes(1)
+    expect(db.rpc).not.toHaveBeenCalled()
+
+    if (change !== 'stay') {
+      if (change === 'leave' || change === 'reopen') view.rerender(content(false))
+      if (change === 'role') viewer.role = 'estimator'
+      if (change.startsWith('viewer')) viewer.id = 'another-viewer'
+      rows.purchase_orders = []
+      rows.delivery_arrivals = []
+      if (change !== 'leave') view.rerender(content())
+      expect(retry.isConnected).toBe(false)
+    } else {
+      view.rerender(content())
+      expect(document.activeElement).toBe(retry)
+    }
+    const next = screen.getByRole('button', { name: 'Next section' })
+    next.focus()
+    await act(async () => { check.release() })
+    expect(document.activeElement).toBe(next)
+    expect(document.body.textContent).not.toContain(privateName)
+    expect(db.receipt).toHaveBeenCalledTimes(1)
+    if (change === 'stay') {
+      expect(db.rpc.mock.calls).toEqual([['delivery_land_order', { p_arrival_id: 'saved' }]])
+      expect(loadJob).toHaveBeenCalledTimes(1)
+      expect(screen.getByTestId('arrival-landed')).toBeTruthy()
+    } else {
+      expect(document.body.textContent).not.toContain('Previous order')
+      expect(screen.queryByTestId('arrival-landed')).toBeNull()
+      expect(screen.queryByTestId('arrival-land-error')).toBeNull()
+      expect(db.rpc).not.toHaveBeenCalled()
+      expect(loadJob).not.toHaveBeenCalled()
+    }
+  })
+
+  it.each(['viewer', 'job'])('removes old retry controls while the next %s list loads', async change => {
+    const io = supabaseDeliveryArrivalIo
+    const view = renderWithProviders(<DeliveryRecovery io={io} userId={viewer.id} jobId="job" />)
+    const retry = await screen.findByRole('button', { name: 'Retry inventory' })
+    const list = pause()
+    db.page.mockImplementationOnce(async () => { await list.wait; return ok([]) })
+    view.rerender(<DeliveryRecovery io={io} userId={change === 'viewer' ? 'another-viewer' : viewer.id}
+      jobId={change === 'job' ? 'other-job' : 'job'} />)
+    expect(retry.isConnected).toBe(false)
+    expect(document.body.textContent).not.toContain('Orchard Court')
+    await act(async () => { list.release() })
+    expect(db.rpc).not.toHaveBeenCalled()
+  })
+
+  it.each(['success', 'lost reply'])('ignores a late post after the sheet closes (%s)', async outcome => {
+    const landed = vi.fn()
+    const settled = vi.fn()
+    const changed = vi.fn()
+    const post = pause()
+    db.rpc.mockImplementationOnce(async () => {
+      await post.wait
+      return ok(outcome === 'success' ? { landed: 2, order: privateName, why: null } : null)
+    })
+    const view = renderWithProviders(<DeliveryInventory io={supabaseDeliveryArrivalIo} jobId="job" arrivalId="saved"
+      first={Promise.resolve({ message: 'Check this delivery', retry: true })} onLanded={landed} onSettled={settled} />)
+    const retry = await screen.findByRole('button', { name: 'Retry inventory' })
+    inventoryChanged.addEventListener('refresh', changed)
+    try {
+      await act(async () => { retry.click(); retry.click() })
+      expect(db.rpc).toHaveBeenCalledTimes(1)
+      view.unmount()
+      await act(async () => { post.release() })
+      expect(db.receipt).toHaveBeenCalledTimes(1)
+      expect(db.rpc).toHaveBeenCalledTimes(1)
+      expect(landed).not.toHaveBeenCalled()
+      expect(settled).not.toHaveBeenCalled()
+      expect(changed).not.toHaveBeenCalled()
+    } finally {
+      inventoryChanged.removeEventListener('refresh', changed)
+    }
   })
 })

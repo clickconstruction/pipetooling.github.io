@@ -107,6 +107,8 @@ Check the job first. If the parts already came in from the bill, leave them alon
 
 If you use the keyboard, focus stays on the button as the app checks the receipt. If the button goes away, focus moves to the result unless you moved elsewhere.
 
+Stay on the delivery while the app checks the receipt. If you leave during that check, the retry stops. An update already sent can still finish. When you return, check the stock note before trying again.
+
 ## Call the rep
 
 :::steps
