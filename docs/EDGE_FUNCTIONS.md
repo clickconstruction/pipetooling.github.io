@@ -130,6 +130,7 @@ when_to_read:
    - [drive-contract-scan](#drive-contract-scan)
    - [plan-fetch](#plan-fetch)
    - [ct-bridge](#ct-bridge)
+   - [fixture-price-search](#fixture-price-search)
    - [takeoff-beat](#takeoff-beat)
    - [tt-bridge](#tt-bridge)
    - [audit-finish](#audit-finish)
@@ -2361,6 +2362,16 @@ The words (`_shared/gcOfficeNotices.ts`): the architect's reminder wears `buildG
 **Required secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, **`CT_MANAGE_USER_URL`**, **`CT_MANAGE_USER_SECRET`** (readable copy: PT main-checkout `.env.twin.local`; rotating it on both projects severs the bridge).
 
 ---
+
+### fixture-price-search
+
+The Takeoffs pilot calls `POST /functions/v1/fixture-price-search` for a confirmed specified product and the open version.
+The handler verifies the caller, assignment and pricing access before searching.
+General Plumbing Supply and Plumbing Planet receive the model only.
+A manual website listing takes a public HTTPS link and integer cents, carries the estimator label and causes no supplier request.
+Only this handler stages offers.
+Choosing one goes through the signed-in user's database permissions.
+No seller receives the plan, counts or bid identity.
 
 ### takeoff-beat
 

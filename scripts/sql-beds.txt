@@ -225,6 +225,7 @@ estimates-contract-job
 change-order-lines
 change-orders-many-on-a-job
 robot-run-in-steps
+fixture-prices
 job-change-receipts
 job-photo-notes-filed-by-server
 delivery-arrivals
