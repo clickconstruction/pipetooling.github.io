@@ -1,3 +1,6 @@
+import { useWorksheets } from './useWorksheets'
+import { Shortcuts } from './BidWorksheet'
+import { tools, type Tool } from './worksheet'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -63,6 +66,20 @@ function Facts({ bid: b }: { bid: CurrentBid }) {
   )
 }
 function Display({ data }: { data: Snapshot }) {
+  const workspace = useWorksheets()
+  function launch(b: CurrentBid, tool: Tool) {
+    if (!b.sheets?.length) return
+    select(b)
+    workspace.open(
+      {
+        id: data.bids.indexOf(b),
+        number: numberText(b),
+        name: b.name,
+        sheets: b.sheets,
+      },
+      tool,
+    )
+  }
   const [query, search] = useState('')
   const [person, filter] = useState('')
   const [choice, select] = useState<CurrentBid | null>(null)
@@ -120,6 +137,14 @@ function Display({ data }: { data: Snapshot }) {
           Read-only snapshot · {stamp} CT
         </span>
       </div>
+      {workspace.modal}
+      {location.port === '5194' && (
+        <div className="previewNote">
+          <a href="http://127.0.0.1:5196/">
+            Open the updated snapshot with Counts, Takeoffs and Pricing
+          </a>
+        </div>
+      )}
       <div className="toolbar">
         <input
           type="search"
@@ -180,14 +205,25 @@ function Display({ data }: { data: Snapshot }) {
                   <b>{items.length}</b>
                 </h2>
                 {items.map((b) => (
-                  <button
+                  <div
                     key={data.bids.indexOf(b)}
-                    className="line job"
-                    aria-pressed={selected === b}
-                    onClick={() => open(b)}
+                    className="line job launchable"
+                    data-selected={selected === b}
                   >
+                    <button
+                      className="rowHit"
+                      aria-label={'Show ' + b.name + ' details'}
+                      aria-pressed={selected === b}
+                      onClick={() => open(b)}
+                    />
                     <span className="name">
                       <b>{b.name}</b>
+                      {b.sheets?.some((s) => s.label.startsWith('Astra ')) && (
+                        <small className="edited">Astra copy available</small>
+                      )}
+                      {workspace.dirty(data.bids.indexOf(b)) && (
+                        <small className="edited">Local edits</small>
+                      )}
                       <small>
                         {numberText(b)} · {dueText(b, day)}
                         {b.questions > 0 && b.due && b.due < day && (
@@ -197,6 +233,22 @@ function Display({ data }: { data: Snapshot }) {
                     </span>
                     {signals(b).map((present, i) => {
                       const label = i === 0 ? 'Plans' : stages[i]
+                      const tool = tools[i - 1]
+                      if (tool && b.sheets?.length)
+                        return (
+                          <button
+                            key={i}
+                            aria-label={'Open ' + tool + ' for ' + b.name}
+                            aria-haspopup="dialog"
+                            className={
+                              'step ' + (present ? 'complete' : 'later')
+                            }
+                            onClick={() => launch(b, tool)}
+                          >
+                            {present ? <Check /> : <i />}
+                            <small>{label}</small>
+                          </button>
+                        )
                       return (
                         <span
                           key={i}
@@ -214,7 +266,7 @@ function Display({ data }: { data: Snapshot }) {
                       {suggestion(b)}
                       <ChevronRight />
                     </span>
-                  </button>
+                  </div>
                 ))}
               </section>
             )
@@ -265,6 +317,12 @@ function Display({ data }: { data: Snapshot }) {
                 ? 'Due ' + dueText(selected, day)
                 : 'No due date'} · {owner(selected)}
             </div>
+            {!!selected.sheets?.length && (
+              <Shortcuts
+                launch={(t) => launch(selected, t)}
+                dirty={workspace.dirty(data.bids.indexOf(selected))}
+              />
+            )}
             <h3>
               {!selected.questions && (!selected.due || selected.due < day)
                 ? selected.due

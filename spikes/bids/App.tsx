@@ -1,3 +1,6 @@
+import { useWorksheets } from './useWorksheets'
+import { Shortcuts } from './BidWorksheet'
+import { tools, sampleTarget, type Tool } from './worksheet'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -167,17 +170,28 @@ function Row({
   active,
   select,
   paused,
+  launch,
+  edited,
 }: {
   bid: Bid
   active: boolean
   select: () => void
   paused: boolean
+  launch: (tool: Tool) => void
+  edited: boolean
 }) {
   const due = deadline(bid.due)
   return (
-    <button className="line job" aria-pressed={active} onClick={select}>
+    <div className="line job launchable" data-selected={active}>
+      <button
+        className="rowHit"
+        aria-pressed={active}
+        onClick={select}
+        aria-label={'Show ' + bid.name + ' details'}
+      />
       <span className="name">
         <b>{bid.name}</b>
+        {edited && <small className="edited">Local edits</small>}
         <small>
           B-{bid.id} · {due}
         </small>
@@ -185,12 +199,9 @@ function Row({
       {stages.map((stage, i) => {
         const state =
           i < phase(bid) ? 'complete' : i > phase(bid) ? 'later' : status(bid)
-        return (
-          <span
-            key={stage}
-            className={'step ' + state}
-            aria-label={stage + ' ' + state}
-          >
+        const tool = tools[i - 1]
+        const inside = (
+          <>
             {state === 'complete' ? (
               <Check />
             ) : state === 'later' ? (
@@ -211,6 +222,25 @@ function Row({
               </>
             )}
             <small>{stage}</small>
+          </>
+        )
+        return tool ? (
+          <button
+            key={stage}
+            aria-label={'Open ' + tool + ' for ' + bid.name}
+            aria-haspopup="dialog"
+            className={'step ' + state}
+            onClick={() => launch(tool)}
+          >
+            {inside}
+          </button>
+        ) : (
+          <span
+            key={stage}
+            className={'step ' + state}
+            aria-label={stage + ' ' + state}
+          >
+            {inside}
           </span>
         )
       })}
@@ -218,13 +248,17 @@ function Row({
         {action(bid)}
         <ChevronRight />
       </span>
-    </button>
+    </div>
   )
 }
 
 // Only the separate loopback snapshot server provides this endpoint.
-const currentPreview = window.location.origin === 'http://127.0.0.1:5194'
+const currentPreview = [
+  'http://127.0.0.1:5194',
+  'http://127.0.0.1:5196',
+].includes(window.location.origin)
 export function App() {
+  const workspace = useWorksheets()
   const [board, set] = useState(currentPreview ? seed : load)
   const [undo, setUndo] = useState<{ bid: Bid; label: string } | null>(null)
   const [modal, setModal] = useState<'reset' | Bid | null>(null)
@@ -236,6 +270,7 @@ export function App() {
   const next = nextReview(board)
   const running =
     !currentPreview &&
+    !workspace.modal &&
     !modal &&
     !human &&
     !paused &&
@@ -336,6 +371,10 @@ export function App() {
           </button>
         )}
       </div>
+      <Shortcuts
+        launch={(t) => workspace.open(sampleTarget(current), t)}
+        dirty={workspace.dirty(current.id)}
+      />
       <Inspector
         key={current.id + '-' + phase(current)}
         bid={current}
@@ -391,7 +430,12 @@ export function App() {
         </div>
         {(!currentPreview || human) && <Human bids={bids} />}
       </div>
-      {!human && currentPreview && <CurrentBoard />}
+      {workspace.modal}
+      {currentPreview && (
+        <div hidden={human}>
+          <CurrentBoard />
+        </div>
+      )}
       {!human && !currentPreview && (
         <main className="wrap">
           <div className="flex between heading">
@@ -448,6 +492,11 @@ export function App() {
                         key={b.id}
                         bid={b}
                         active={selected === b.id}
+                        launch={(t) => {
+                          set((prev) => ({ ...prev, selected: b.id }))
+                          workspace.open(sampleTarget(b), t)
+                        }}
+                        edited={workspace.dirty(b.id)}
                         select={() => select(b.id)}
                         paused={paused}
                       />
@@ -513,6 +562,7 @@ export function App() {
             <button
               className="primary"
               onClick={() => {
+                workspace.reset()
                 set(seed())
                 setUndo(null)
                 setModal(null)

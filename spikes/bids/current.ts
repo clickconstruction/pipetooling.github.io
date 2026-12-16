@@ -1,6 +1,8 @@
 // This projection deliberately contains no source URLs, contact details, totals,
 // question text, or database IDs. It never enters the editable simulation.
+import type { Sheet } from './worksheet'
 export interface CurrentBid {
+  sheets?: Sheet[]
   number: string | null
   name: string
   builder: string | null

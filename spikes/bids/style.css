@@ -263,7 +263,7 @@ dialog {
 .job:hover {
   background: var(--bg-subtle);
 }
-.job[aria-pressed='true'] {
+.job[data-selected='true'] {
   background: var(--wash);
   box-shadow: inset 3px 0 var(--blue);
   color: var(--blue);
