@@ -13,6 +13,8 @@ import type { CourtesyRecord } from '../../lib/jobs/lienCourtesyNotice'
 import { ownerCallByJobFrom } from '../../lib/jobs/lienOwnerCall'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { buildLienDeskRun } from '../../lib/jobs/lienDeskRun'
+import { lienNoticePrintFields } from '../../lib/jobs/lienPrintSworn'
 import { lienFieldsHash } from '../../lib/jobs/lienNoticeSignature'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import LienDesk from './LienDesk'
@@ -37,6 +39,9 @@ vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
   return useAuthModuleMock()
 })
+const printRead = vi.hoisted(() => vi.fn(async () => ({ prints: new Map(), whole: true })))
+vi.mock('../../lib/jobs/lienPrintsIo', () => ({ loadLienNewestPrints: printRead }))
+vi.mock('../../lib/jobs/lienPrintStandsIo', () => ({ readLienPrintStands: async () => [] }))
 vi.mock('../../lib/jobs/lienPaperReviewIo', () => ({
   requireReviewed: vi.fn().mockResolvedValue(undefined),
   reviewedOnly: vi.fn(async (papers: unknown[]) => papers),
@@ -295,7 +300,29 @@ const baseProps = {
   onOpenLienInstruments: () => {},
 }
 
+function verifyFixturePrints(d: LienDeskData) {
+  const notices = buildLienDeskRun(d.queue.piles.printed, d, null, baseProps.signerNameFor, TODAY)
+  printRead.mockResolvedValueOnce({ whole: true, prints: new Map(notices.map((n) => ['notice:' + n.jobId,
+    { kind: 'notice', jobIds: [n.jobId], itemIds: [n.itemId], copyId: 'copy-' + n.itemId, printedAt: n.printedAt, printedBy: 'Office', fields: lienNoticePrintFields(n.fields) }])) })
+}
+
 describe('LienDesk', () => {
+  it.each(['assistant', 'master_technician'] as const)('scopes the Board and list, keeps real dates and flags missing data for %s', async (role) => {
+    const d = data([row('j650', '2026-06', '2026-09-15')])
+    d.incomplete = ['filings']
+    renderWithProviders(<LienDesk {...baseProps} authRole={role} data={d} initialKind="next" />)
+    await settle()
+    const bar = within(document.querySelector('[data-lien-period]') as HTMLElement)
+    expect(bar.getByRole('alert').textContent).toContain('filings')
+    expect(bar.getByRole('button', { name: 'Download 0 packets' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(bar.getByText('Today'))
+    expect(document.querySelector('[data-lien-next-up-row="notice:j650"]')).toBeNull()
+    expect(document.querySelector('[data-lien-board-tile="by_day"] [data-lien-board-tile-figure]')?.textContent).toBe('0')
+    fireEvent.click(bar.getByText('Tomorrow'))
+    expect(document.querySelector('[data-lien-next-up-row="notice:j650"]')).toBeTruthy()
+    expect(d.queue.entries[0]!.earliestDeadline).toBe('2026-09-15')
+  })
+
   it('a named region with no overlay, no ✕ and no full screen button; the door back before the title; the address told once the rows are in (punch list #182)', async () => {
     const onAddressChange = vi.fn()
     const view = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={null} backDoor={<button type="button">← Pipeline</button>} onAddressChange={onAddressChange} initialKind="next" />)
@@ -785,21 +812,18 @@ describe('LienDesk', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
   })
 
-  it('two printed notices are one To do row; its Take back… opens the run on the confirm, and the rail counts them (punch list #101)', async () => {
+  it('two printed notices keep individual review rows and the bin counts both', async () => {
     const item = (id: string, job: string) =>
       ({ id, job_id: job, kind: 'notice_53_056', months: ['2026-07'], status: 'approved', fields: {}, cover_note: true, drafted_by: 'u-taunya', drafted_at: '2026-09-14T14:00:00Z', submitted_at: '2026-09-14T14:12:00Z', approved_by: 'u-malachi', approved_at: '2026-09-14T15:00:00Z', approval_mode: 'leader', word_note: '', word_channel: '', printed_at: '2026-09-14T16:00:00Z' }) as unknown as LienDeskItemRow
     const rows = [...J650, row('j651', '2026-07', '2026-10-15')]
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(rows, [item('it1', 'j650'), item('it2', 'j651')], true)} initialKind="next" />)
     await settle()
-    const run = document.querySelector('[data-lien-next-up-row="run:printed"]') as HTMLElement
-    expect(run.textContent).toContain('2 notices printed Sep 14')
-    expect(document.querySelectorAll('[data-lien-next-up-act="add_tracking"]').length).toBe(0)
+    expect(document.querySelector('[data-lien-next-up-row="run:printed"]')).toBeNull()
+    expect(document.querySelectorAll('[data-lien-next-up-act="add_tracking"]')).toHaveLength(2)
     // The Board (v2.7332) counts them in Approved · to mail, where the rail's fourth rung did; nothing is left to print (v2.7448).
     expect(document.querySelector('[data-lien-board-bin="notice:to_print"] [data-lien-board-count]')!.textContent).toBe('0')
     expect(document.querySelector('[data-lien-board-bin="notice:in_mail"] [data-lien-board-count]')!.textContent).toBe('2')
-    fireEvent.click(within(run).getByRole('button', { name: 'Take back…' }))
-    await settle()
-    expect(screen.getByTestId('run-take-back-confirm').textContent).toContain('Take back the run?')
+    expect(document.querySelector('[data-lien-run-out-press="mail"]')).toBeNull()
   })
 
   it('the Board’s Approved · to mail bin carries the run’s own press on its title line: with every approved notice printed it reads Enter mail numbers and opens the whole run (v2.7470, punch list #362; in the bin since v2.7708)', async () => {
@@ -812,9 +836,8 @@ describe('LienDesk', () => {
     expect(document.querySelector('[data-lien-board-prints]')).toBeNull()
     expect(document.querySelector('[data-lien-board-bin="affidavit:ready"] [data-lien-board-bin-press]')).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(within(foot).getByRole('button', { name: 'Enter mail numbers · 2' }))
-    await settle()
-    expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0)
+    expect(within(foot).queryByRole('button', { name: 'Enter mail numbers · 2' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Download 0 packets' }).hasAttribute('disabled')).toBe(true)
   })
 
   it('public property (v2.7443): a job whose property asks is marked on the Board under one amber line, Review opens its property, and the jobs already off the path sit in their own bin', async () => {
@@ -1756,7 +1779,7 @@ describe('LienDesk', () => {
     // Four notices, one a job. One awaits approval. One is approved on the leader's word and not signed. One is approved and signed. One is printed.
     const sent = { cover_note: true, drafted_by: 'u-taunya', drafted_at: '2026-09-12T14:00:00Z', submitted_at: '2026-09-12T14:12:00Z' }
     const approved = { ...sent, status: 'approved', approved_by: 'u-sam', approved_at: '2026-09-12T15:00:00Z', approval_mode: 'leader', word_note: '', word_channel: '' }
-    const signed = { signed_by: 'u-sam', signed_at: '2026-09-12T15:00:00Z', signer_printed_name: 'Sam', signer_signature_mode: 'type', signed_fields_hash: lienFieldsHash({}) }
+    const signed = { updated_at: '2026-09-12T15:00:00Z', signed_by: 'u-sam', signed_at: '2026-09-12T15:00:00Z', signer_printed_name: 'Sam', signer_signature_mode: 'type', signed_fields_hash: lienFieldsHash({}) }
     const item = (id: string, job: string, over: Record<string, unknown>) => ({ id, job_id: job, kind: 'notice_53_056', months: ['2026-07'], fields: {}, ...over }) as unknown as LienDeskItemRow
     const items = [
       item('it1', 'j650', { ...sent, status: 'awaiting_approval' }),
@@ -1775,17 +1798,18 @@ describe('LienDesk', () => {
     const bin = (stage: string) => document.querySelector(`[data-lien-board-bin="notice:${stage}"]`) as HTMLElement
     const rowKeys = () => Array.from(document.querySelectorAll('[data-lien-next-up-row]')).map((r) => r.getAttribute('data-lien-next-up-row')).sort()
     const lineOf = (key: string) => (document.querySelector(`[data-lien-next-up-row="${key}"] [data-lien-next-up-line]`) as HTMLElement).textContent
+    verifyFixturePrints(d)
     const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="next" leaderNameFor={() => 'Sam'} />)
     await settle()
     // The second tile is one count of what waits on the leader: the paper he has yet to approve and the approved notice he has yet to sign.
     expect(tileWords('waiting')).toEqual(['2', 'waiting on Sam', '1 to approve · 1 to sign'])
     // The third tile counts the two bins under it, and reads as the press that opens them. The unsigned notice is the second tile's alone (v2.7712).
-    expect(tileWords('in_mail')).toEqual(['2', 'to print and mail', '1 to print · 1 to mail'])
+    expect(tileWords('in_mail')).toEqual(['2', 'notice checks', '1 approved · 1 printed · verify mailing proof'])
     expect(['awaiting', 'to_sign', 'to_print', 'in_mail'].map((stage) => [bin(stage).querySelector('[data-lien-board-bin-head] > span')!.textContent, bin(stage).querySelector('[data-lien-board-count]')!.textContent])).toEqual([
       ['Awaiting Master approval', '1'],
       ['Approved · to sign', '1'],
-      ['Approved · to print', '1'],
-      ['Approved · to mail', '1'],
+      ['Signed · check packet', '1'],
+      ['Printed · check proof', '1'],
     ])
     // The title bar's door, which counted the unsigned notice a third way (*1 for Sam to sign*), is gone (v2.7490). The bins say it: one notice stands in Approved · to sign with the office's reminder, and Approved · to print holds the one its press takes, one number for both (v2.7712). The bin under it has the run again, named for its mail numbers.
     expect(document.querySelector('[data-lien-desk-run]')).toBeNull()
@@ -1798,19 +1822,19 @@ describe('LienDesk', () => {
     // Since v2.9094 (punch list #460, step D) the list reads by what you do and nothing waits under a Later line (v2.7456): every row is on the list from the start. An approved notice's row reads its bin, then only what the bin does not say.
     expect(document.querySelector('[data-lien-next-up-later-press]')).toBeNull()
     expect(rowKeys()).toEqual(['notice:j650', 'notice:j651', 'notice:j652', 'notice:j653'])
-    // The sections, in the order a person works a stack, each with the rows it holds. The tab counts the three the office can move.
+    // The sections, in the order a person works a stack, each with the rows it holds. The tab counts the two the office can move.
     const sections = () => Array.from(document.querySelectorAll('[data-lien-next-up-section]')).map((s) => [s.getAttribute('data-lien-next-up-section'), Array.from(s.querySelectorAll('[data-lien-next-up-row]')).map((r) => r.getAttribute('data-lien-next-up-row'))])
     expect(sections()).toEqual([
-      ['print', ['notice:j651', 'notice:j652']],
+      ['print', ['notice:j652']],
       ['record', ['notice:j653']],
-      ['waiting', ['notice:j650']],
+      ['waiting', ['notice:j650', 'notice:j651']],
     ])
-    expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 3 to do')
+    expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 2 to do')
     // The unsigned one's row starts with its own bin since v2.7712.
     expect(lineOf('notice:j651')).toContain('The notice is approved and not signed. It cannot print until Sam signs it.')
     expect(lineOf('notice:j652')).toContain('The notice is approved and signed, ready for the printer. Mail it by Oct 15 so the work of July 2026 keeps its notice.')
     expect(lineOf('notice:j652')).not.toContain('not signed')
-    expect(lineOf('notice:j653')).toContain('The notice is printed and has no mail number yet. It counts as mailed once its number is in.')
+    expect(lineOf('notice:j653')).toContain('Printed · verify mailing and add the receipt.')
     // The tile's press narrows the list to the two rows it counted. The signed notice and the printed one wait on nobody's signature.
     fireEvent.click(document.querySelector('button[data-lien-board-tile="waiting"]') as HTMLButtonElement)
     expect(document.querySelector('[data-lien-board-pick-words]')!.textContent).toBe('Showing 2 rows waiting on Sam.')
@@ -5975,13 +5999,14 @@ describe('LienDesk · the master signs on someone else’s screen with his code 
 
   it('Out the door’s Enter mail numbers opens the run on the card’s printed notices alone (punch list #362): the window is on recording and counts what the press counts', async () => {
     const approved = { cover_note: true, drafted_by: 'u-taunya', drafted_at: '2026-09-12T14:00:00Z', submitted_at: '2026-09-12T14:12:00Z', status: 'approved', approved_by: 'u-sam', approved_at: '2026-09-12T15:00:00Z', approval_mode: 'leader', word_note: '', word_channel: '' }
-    const signed = { signed_by: 'u-sam', signed_at: '2026-09-12T15:00:00Z', signer_printed_name: 'Sam', signer_signature_mode: 'type', signed_fields_hash: lienFieldsHash({}) }
+    const signed = { updated_at: '2026-09-12T15:00:00Z', signed_by: 'u-sam', signed_at: '2026-09-12T15:00:00Z', signer_printed_name: 'Sam', signer_signature_mode: 'type', signed_fields_hash: lienFieldsHash({}) }
     const item = (id: string, job: string, over: Record<string, unknown>) => ({ id, job_id: job, kind: 'notice_53_056', months: ['2026-07'], fields: {}, ...over }) as unknown as LienDeskItemRow
     // Three approved notices. One still waits to print; two printed and wait on their mail numbers.
     const d = data([row('j650', '2026-07', '2026-10-15'), row('j651', '2026-07', '2026-10-15'), row('j653', '2026-07', '2026-10-15')], [item('it1', 'j650', { ...approved, ...signed }), item('it2', 'j651', { ...approved, ...signed, printed_at: '2026-09-13T16:00:00Z' }), item('it3', 'j653', { ...approved, ...signed, printed_at: '2026-09-13T16:00:00Z' })], true)
     d.jobsById.j650 = { ...d.jobsById.j650!, master_user_id: 'u-sam' } as NonNullable<typeof d.jobsById.j650>
     d.jobsById.j651 = { ...d.jobsById.j650!, id: 'j651', hcp_number: '651', job_name: 'Palomino Trail' }
     d.jobsById.j653 = { ...d.jobsById.j650!, id: 'j653', hcp_number: '653', job_name: 'ZZ Test Bend' }
+    verifyFixturePrints(d)
     const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" authName="Wendi" leaderNameFor={() => 'Sam'} data={d} initialKind="next" />)
     await settle()
     fireEvent.click(document.querySelector<HTMLElement>('[data-lien-run-door-open]')!)

@@ -22,13 +22,14 @@ type Props = {
   value: string
   onChange: (value: string) => void
   /** How many rows match right now; shown beside the words while finding. */
+  tasks?: boolean
   matched: number
   isMobile: boolean
 }
 
 const kbd: CSSProperties = { fontFamily: 'ui-monospace, Menlo, monospace', fontSize: '0.68rem', border: '1px solid var(--border-strong)', borderBottomWidth: 2, borderRadius: 4, padding: '0 5px', color: 'var(--text-muted)', background: 'var(--surface)' }
 
-export default function LienDeskFindBox({ value, onChange, matched, isMobile }: Props) {
+export default function LienDeskFindBox({ value, onChange, matched, tasks, isMobile }: Props) {
   const ref = useRef<HTMLInputElement | null>(null)
   const finding = value.trim().length > 0
 
@@ -74,7 +75,7 @@ export default function LienDeskFindBox({ value, onChange, matched, isMobile }: 
       />
       {finding ? (
         <>
-          <span data-testid="lien-desk-find-count" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{lienFindCountWords(matched)}</span>
+          <span data-testid="lien-desk-find-count" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{tasks ? String(matched) + (matched === 1 ? ' task' : ' tasks') : lienFindCountWords(matched)}</span>
           <button type="button" className="lienFindClear" onClick={() => { onChange(''); ref.current?.focus() }} aria-label="Clear the find" data-testid="lien-desk-find-clear" style={{ border: 'none', background: 'none', color: 'var(--text-muted)', borderRadius: 999, width: isMobile ? PHONE_PRESS_MIN_HEIGHT : 20, height: isMobile ? PHONE_PRESS_MIN_HEIGHT : 20, fontSize: isMobile ? '1.1rem' : '0.8rem', cursor: 'pointer', lineHeight: 1, padding: 0, flex: 'none' }}>
             ×
           </button>

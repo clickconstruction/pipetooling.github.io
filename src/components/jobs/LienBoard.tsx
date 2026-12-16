@@ -764,7 +764,7 @@ export default function LienBoard({
   ) : null
   const emptyWords = board.empty ? (
         <div data-lien-board-empty-board style={{ fontSize: '0.875rem', color: 'var(--text-muted)', padding: '0.4rem 0' }}>
-          Nothing is on the desk. Every lien paper is sent, filed or waiting on its day.
+          Nothing in these bins. Check the period and outstanding work below.
         </div>
   ) : null
   const pickLine = pickWords && onPick ? (

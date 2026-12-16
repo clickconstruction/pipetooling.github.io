@@ -69,7 +69,8 @@ export type LienRunPrinted = {
   stoodAffidavits: ReadonlySet<string>
   /** The affidavits whose newest print says the same today: the run does not print them again. */
   printedSame: ReadonlySet<string>
-  /** The affidavits printed before a print kept its values: nothing to compare, so they count as to print. */
+  /** The affidavits printed before a print kept its values: nothing to compare, so they wait for review. */
+  unverified?: string[]
   unread: number
 }
 
@@ -144,6 +145,7 @@ export function lienRunPrinted(input: LienRunPrintedInput): LienRunPrinted {
   const stood: LienRunStoodPaper[] = []
   const stoodAffidavits = new Set<string>()
   const printedSame = new Set<string>()
+  const unverified: string[] = []
   let unread = 0
   const stands = input.stands ?? []
   // A changed paper goes to one list: the ones a person answered for through this very difference, or the ones that ask.
@@ -162,6 +164,7 @@ export function lienRunPrinted(input: LienRunPrintedInput): LienRunPrinted {
       const n = noticeOf.get(line.jobId)
       // A notice not yet printed prints as it stands: nothing has left the printer to compare.
       if (!n || !line.printed) continue
+      if (n.itemId && fact?.itemIds.length && !fact.itemIds.includes(n.itemId)) unverified.push(base.key)
       const now = lienNoticeNowFields(n)
       const standing = lienPrintStanding('notice', fact, now)
       if (standing.state === 'changed') {
@@ -169,6 +172,7 @@ export function lienRunPrinted(input: LienRunPrintedInput): LienRunPrinted {
       } else if (standing.state !== 'printed') {
         // The print kept no values (it is older, or one paper spoke for several jobs): the stored notice stands in.
         const changes = lienChangedSincePrint('notice', lienNoticePrintFields(n.fields), now)
+        if (!changes.length) unverified.push(base.key)
         if (changes.length > 0) place({ ...base, printedAt: n.printedAt ?? fact?.printedAt ?? '', printedBy: n.printedBy ?? fact?.printedBy ?? '', standIn: true, copyId: null, itemId: n.itemId ?? null }, changes)
       }
       continue
@@ -177,10 +181,10 @@ export function lienRunPrinted(input: LienRunPrintedInput): LienRunPrinted {
     if (!a) continue
     const standing = lienPrintStanding('affidavit', fact, lienAffidavitPrintFields(a.fields))
     if (standing.state === 'printed') printedSame.add(line.jobId)
-    else if (standing.state === 'unread') unread += 1
+    else if (standing.state === 'unread') { unread += 1; unverified.push(base.key) }
     else if (standing.state === 'changed') place({ ...base, printedAt: standing.fact.printedAt, printedBy: standing.fact.printedBy, standIn: false, copyId: standing.fact.copyId, itemId: null }, standing.changes)
   }
-  return { changed, stood, stoodAffidavits, printedSame, unread }
+  return { changed, stood, stoodAffidavits, printedSame, unread, ...(unverified.length ? { unverified } : {}) }
 }
 
 /** The words the card, its smokes and the guide share. */
@@ -189,23 +193,23 @@ export const LIEN_RUN_PRINTED_WORDS = {
   lead: 'Each paper here left the printer saying one thing. It would say another today.',
   standIn: 'This print kept no values, so the notice as stored was read in its place.',
   /** What happens next to a changed paper, by kind. */
-  affidavitNext: 'A changed affidavit prints again with the run, unless someone says it stands.',
+  affidavitNext: 'Review a changed affidavit before reprinting it or confirming it stands.',
   noticeNext: 'A changed notice is taken back and printed again in the run window.',
   /** Under the print press, when the newest prints could not be read. */
-  failed: 'What printed before could not be read. Every right affidavit counts as to print.',
+  failed: 'What printed before could not be read. Verify the saved copies before continuing.',
   retry: 'Read again',
 } as const
 
 /** Under the print press: *⟪3⟫ affidavits printed already and say the same today. They do not print again here.* '' with none. */
 export function lienRunPrintedSameWords(n: number): string {
   if (n <= 0) return ''
-  return `${val('count', String(n))} ${n === 1 ? 'affidavit' : 'affidavits'} printed already and ${n === 1 ? 'says' : 'say'} the same today. ${n === 1 ? 'It does' : 'They do'} not print again here. The Board’s Print for notarization press still prints ${n === 1 ? 'it' : 'them'}.`
+  return `${val('count', String(n))} ${n === 1 ? 'affidavit' : 'affidavits'} printed already and ${n === 1 ? 'says' : 'say'} the same today. ${n === 1 ? 'It does' : 'They do'} not print again here.`
 }
 
-/** Under that: *⟪2⟫ affidavits printed before the desk kept what a paper said. They print again.* '' with none. */
+/** Under that: *⟪2⟫ affidavits printed before the desk kept what a paper said. Check the saved copy.* '' with none. */
 export function lienRunPrintedUnreadWords(n: number): string {
   if (n <= 0) return ''
-  return `${val('count', String(n))} ${n === 1 ? 'affidavit' : 'affidavits'} printed before the desk kept what a paper said. ${n === 1 ? 'It prints' : 'They print'} again.`
+  return `${val('count', String(n))} ${n === 1 ? 'affidavit' : 'affidavits'} printed before the desk kept what a paper said. Check the saved copy.`
 }
 
 /** A changed paper's head: *Printed ⟪Nov 25, 10:02 AM⟫ by ⟪Rosa⟫.* The caller words the instant. */

@@ -13,14 +13,15 @@ import { mailPiecesByFiling as foldBySource, type LienMailPieceRow } from './lie
 const LIEN_MAIL_PIECE_COLUMNS = 'id, kind, recipient, status, usps_tracking, mailed_at, delivered_at, signed_by, delivery_status, source_ids, problem, price, name, organization, send_type, resend_of, resolved_at, resolved_note'
 
 /** The pieces behind these ids, keyed by each id asked for. A chunk that fails, or a table not there yet, leaves its ids out. */
-export async function readMailPiecesBySource(ids: ReadonlyArray<string>, label: string): Promise<Record<string, LienMailPieceRow[]>> {
+export async function readMailPiecesBySource(ids: ReadonlyArray<string>, label: string, incomplete?: () => void): Promise<Record<string, LienMailPieceRow[]>> {
   const out: Record<string, LienMailPieceRow[]> = {}
   for (const chunk of chunkIds([...new Set(ids)])) {
     if (chunk.length === 0) continue
     const part = await withSupabaseRetry(
       () => (supabase as unknown as SupabaseClient).from('mail_pieces').select(LIEN_MAIL_PIECE_COLUMNS).overlaps('source_ids', chunk),
       label,
-    ).catch(() => [])
+    ).catch(() => { incomplete?.(); return [] })
+    if ((part?.length ?? 0) >= 1000) incomplete?.()
     const asked = new Set(chunk)
     for (const [id, pieces] of Object.entries(foldBySource((part ?? []) as LienMailPieceRow[]))) if (asked.has(id)) out[id] = pieces
   }

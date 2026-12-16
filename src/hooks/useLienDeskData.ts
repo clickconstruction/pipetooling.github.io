@@ -108,6 +108,9 @@ export function useLienDeskData(
     let cancelled = false
     setLoading(true)
     void (async () => {
+      const missing = new Set<string>()
+      const gap = (name: string) => { missing.add(name) }
+      const capped = (name: string, rows: unknown) => { if (Array.isArray(rows) && rows.length >= 1000) gap(name + ' may be truncated') }
       try {
         // The three readers are asked further ahead than the desk's lead (v2.7261, punch list #354), and the rows past the
         // lead are kept only on a job with a started paper of that kind (`lienDeskStarted.ts`), so a drafted, held or
@@ -118,13 +121,13 @@ export function useLienDeskData(
             () => supabase.from('job_lien_desk_items').select('*').is('voided_at', null).order('created_at', { ascending: false }),
             'lien desk: items',
           ),
-          withSupabaseRetry(() => supabase.rpc('list_lien_affidavit_windows', { p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never), 'lien desk: affidavit windows').catch(() => []),
+          withSupabaseRetry(() => supabase.rpc('list_lien_affidavit_windows', { p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never), 'lien desk: affidavit windows').catch(() => { gap('affidavit windows'); return [] }),
           // The lien days that passed with nothing filed and no answer (v2.7817): the windows reader stops listing a job seven days after its day, and this one keeps it from the eighth. Read in light mode too, so the Dashboard's strip and the Board agree. Empty until its migration is pushed, and on any failed read, never the desk dark.
-          withSupabaseRetry(() => supabase.rpc('list_lien_closed_days' as never), 'lien desk: closed lien days').catch(() => []),
+          withSupabaseRetry(() => supabase.rpc('list_lien_closed_days' as never), 'lien desk: closed lien days').catch(() => { gap('closed lien days'); return [] }),
           // A filed lien's filing day at any age (v2.9393, finding 902): its suit day hangs on it, and the two reads above stop listing it on the eighth day. The desk's own read, never the Dashboard's light one. Empty until its migration is pushed, so the client can ship first.
-          light ? Promise.resolve([]) : withSupabaseRetry(() => supabase.rpc('list_lien_filed_days' as never), 'lien desk: filed lien days').catch(() => []),
+          light ? Promise.resolve([]) : withSupabaseRetry(() => supabase.rpc('list_lien_filed_days' as never), 'lien desk: filed lien days').catch(() => { gap('filed lien days'); return [] }),
           // The retainage reader (v2.3753) — empty until its migration is pushed, so the client can ship first.
-          withSupabaseRetry(() => supabase.rpc('list_lien_retainage_windows' as never, { p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never), 'lien desk: retainage windows').catch(() => []),
+          withSupabaseRetry(() => supabase.rpc('list_lien_retainage_windows' as never, { p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never), 'lien desk: retainage windows').catch(() => { gap('retainage windows'); return [] }),
           // Retainage nobody recorded (fix A of the retainage clock check): the desk's own read, never the Dashboard's light one. A refused read says why on the Retainage list and leaves the desk standing.
           light
             ? Promise.resolve({ rows: [] as RetainageUnrecordedRow[], failure: null as string | null })
@@ -133,6 +136,7 @@ export function useLienDeskData(
                 .catch((e: unknown) => ({ rows: [] as RetainageUnrecordedRow[], failure: formatErrorMessage(e, 'The check for retainage nobody recorded could not be read.') })),
         ])
         if (cancelled) return
+        for (const [source, result] of Object.entries({ months: rowsRaw, items: itemsRaw, affidavits: affRaw, closed: closedRaw, filed: filedRaw, retainage: retRaw })) capped(source, result)
         const itemsRead = (itemsRaw ?? []) as LienDeskItemRow[]
         const rowsRead = lienDeskKeepNoticeRows(
           ((rowsRaw ?? []) as unknown as LienNoticeMonthRow[]).map((r) => ({
@@ -182,6 +186,7 @@ export function useLienDeskData(
                 'lien desk: jobs (without the first work day)',
               ),
             )
+          if (part?.length !== chunk.length) gap('job details')
           jobsRead.push(...((part ?? []) as LienDeskJob[]))
         }
         // The jobs a person took off the lien path that no reader and no paper named (v2.7521): read by their own answer,
@@ -196,7 +201,7 @@ export function useLienDeskData(
                 .select(withLienOffDeskColumns(LIEN_DESK_JOB_COLUMNS_WITH_MONTH_CHECK))
                 .eq('lien_path_answer', 'off_path'),
             'lien desk: jobs off the lien path',
-          ).catch(() => null)
+          ).catch(() => { gap('jobs off the lien path'); return null })
           for (const j of (more ?? []) as LienDeskJob[]) if (!known.has(j.id) && jobOffLienPath(j)) jobsRead.push(j)
         }
         // The property record under every job read, whole, once, in light mode too. `select('*')` names no column, so the
@@ -205,7 +210,7 @@ export function useLienDeskData(
         const propertiesById: Record<string, CustomerAddressRow> = {}
         for (const chunk of chunkIds(propertyIdsRead)) {
           if (chunk.length === 0) continue
-          const part = await withSupabaseRetry(() => supabase.from('customer_addresses').select('*').in('id', chunk), 'lien desk: property records').catch(() => null)
+          const part = await withSupabaseRetry(() => supabase.from('customer_addresses').select('*').in('id', chunk), 'lien desk: property records').catch(() => { gap('property records'); return null })
           for (const a of (part ?? []) as CustomerAddressRow[]) propertiesById[a.id] = a
         }
         if (cancelled) return
@@ -286,10 +291,12 @@ export function useLienDeskData(
           type InvoiceRow = { id: string; job_id: string; status: string | null; amount: number | null; sequence_order: number | null; billed_at: string | null }
           type PaymentRow = { job_id: string; invoice_id: string | null; amount: number | null }
           const [invRows, payRows] = await Promise.all([
-            withSupabaseRetry(() => supabase.from('jobs_ledger_invoices').select('id, job_id, status, amount, sequence_order, billed_at').in('job_id', billedOpenJobIds), 'lien desk: bills behind a sent notice').catch(() => null),
-            withSupabaseRetry(() => supabase.from('jobs_ledger_payments').select('job_id, invoice_id, amount').in('job_id', billedOpenJobIds), 'lien desk: payments behind a sent notice').catch(() => null),
+            withSupabaseRetry(() => supabase.from('jobs_ledger_invoices').select('id, job_id, status, amount, sequence_order, billed_at').in('job_id', billedOpenJobIds), 'lien desk: bills behind a sent notice').catch(() => { gap('bills behind a sent notice'); return null }),
+            withSupabaseRetry(() => supabase.from('jobs_ledger_payments').select('job_id, invoice_id, amount').in('job_id', billedOpenJobIds), 'lien desk: payments behind a sent notice').catch(() => { gap('payments behind a sent notice'); return null }),
           ])
           if (cancelled) return
+          capped('bills', invRows)
+          capped('payments', payRows)
           if (invRows && payRows) {
             const invByJob = new Map<string, InvoiceRow[]>()
             for (const i of invRows as InvoiceRow[]) invByJob.set(i.job_id, [...(invByJob.get(i.job_id) ?? []), i])
@@ -307,8 +314,9 @@ export function useLienDeskData(
         const sentJobIds = light ? [] : [...new Set(items.filter((i) => i.status === 'sent').map((i) => i.job_id))]
         if (sentJobIds.length > 0) {
           type PaidRow = { job_id: string; amount: number | null; paid_on: string | null }
-          const paid = await withSupabaseRetry(() => supabase.from('jobs_ledger_payments').select('job_id, amount, paid_on').in('job_id', sentJobIds), 'lien desk: payments behind the sent notices').catch(() => null)
+          const paid = await withSupabaseRetry(() => supabase.from('jobs_ledger_payments').select('job_id, amount, paid_on').in('job_id', sentJobIds), 'lien desk: payments behind the sent notices').catch(() => { gap('payments behind the sent notices'); return null })
           if (cancelled) return
+          capped('payment history', paid)
           if (paid) {
             paymentsByJob = {}
             for (const p of paid as PaidRow[]) (paymentsByJob[p.job_id] ??= []).push({ amount: Number(p.amount) || 0, paidOn: p.paid_on ? String(p.paid_on).slice(0, 10) : null })
@@ -360,7 +368,7 @@ export function useLienDeskData(
         // Who took each one off, by name, for the bin's line. A failed read leaves the line without a name, never the desk dark.
         const offPathByIds = [...new Set(offPathJobs.map((j) => j.byUserId).filter((v): v is string => Boolean(v)))]
         if (offPathByIds.length > 0) {
-          const who = await withSupabaseRetry(() => supabase.from('users').select('id, name').in('id', offPathByIds), 'lien desk: who took a job off the lien path').catch(() => null)
+          const who = await withSupabaseRetry(() => supabase.from('users').select('id, name').in('id', offPathByIds), 'lien desk: who took a job off the lien path').catch(() => { gap('who took a job off the lien path'); return null })
           if (cancelled) return
           const nameById = new Map(((who ?? []) as Array<{ id: string; name: string | null }>).map((u) => [u.id, (u.name ?? '').trim()]))
           for (const j of offPathJobs) j.byName = (j.byUserId ? nameById.get(j.byUserId) : '') || ''
@@ -413,15 +421,15 @@ export function useLienDeskData(
                   'lien desk: owner overrides',
                 )
               : Promise.resolve([]),
-            withSupabaseRetry(() => supabase.rpc('list_job_promised_pay_dates' as never), 'lien desk: promises').catch(() => null),
+            withSupabaseRetry(() => supabase.rpc('list_job_promised_pay_dates' as never), 'lien desk: promises').catch(() => { gap('promises'); return null }),
             withSupabaseRetry(
               () => supabase.from('job_lien_filings').select('job_id, jobs_ledger!inner(gc_customer_id)').eq('kind', 'notice_53_056').is('voided_at', null),
               'lien desk: prior notices',
-            ).catch(() => []),
+            ).catch(() => { gap('prior notices'); return [] }),
             withSupabaseRetry(
               () => supabase.from('job_lien_desk_items').select('job_id, jobs_ledger!inner(gc_customer_id)').eq('status', 'held'),
               'lien desk: prior holds',
-            ).catch(() => []),
+            ).catch(() => { gap('prior holds'); return [] }),
           ])
           if (cancelled) return
           // The tail of each job's timeline (v2.3761): affidavits filed and served, releases of record — and the notices that went out, for the months grid (#38).
@@ -429,21 +437,22 @@ export function useLienDeskData(
           for (const chunk of chunkIds(jobIds)) {
             if (chunk.length === 0) continue
             const part = await withSupabaseRetry(
-              () => supabase.from('job_lien_filings').select('*').in('job_id', chunk).in('kind', ['notice_53_056', 'affidavit', 'release_of_record']).is('voided_at', null),
+              () => supabase.from('job_lien_filings').select('*').in('job_id', chunk).in('kind', ['notice_53_056', 'retainage_53_057', 'affidavit', 'release_of_record']).is('voided_at', null),
               'lien desk: filings',
-            ).catch(() => [])
+            ).catch(() => { gap('filings'); return [] })
+            capped('filings', part)
             for (const f of (part ?? []) as JobLienFilingRow[]) (filingsByJob[f.job_id] ??= []).push(f)
           }
           // The mail pieces (the Docsmit train, 6b): the provider's word on each envelope, by filing; and (v2.5532) the
           // pieces a notice not yet recorded already went out as, by desk item, so the run never offers them again.
           const [byFiling, byItem] = await Promise.all([
-            readMailPiecesBySource(Object.values(filingsByJob).flat().map((f) => f.id), 'lien desk: mail pieces'),
-            readMailPiecesBySource(allItems.filter((i) => i.status === 'approved').map((i) => i.id), 'lien desk: pieces in the run'),
+            readMailPiecesBySource(Object.values(filingsByJob).flat().map((f) => f.id), 'lien desk: mail pieces', () => gap('mail pieces')),
+            readMailPiecesBySource(allItems.filter((i) => i.status === 'approved').map((i) => i.id), 'lien desk: pieces in the run', () => gap('run pieces')),
           ])
           mailPiecesByFiling = byFiling
           mailPiecesByItem = byItem
           // Which filed liens' copies were printed (`lienServeStage.ts`): asked only of the liens that still owe their day.
-          servePrintedFilingIds = await readLienCopyPrints(Object.values(filingsByJob).flat().filter((f) => f.kind === 'affidavit' && f.filed_at && !f.served_at).map((f) => f.id))
+          servePrintedFilingIds = await readLienCopyPrints(Object.values(filingsByJob).flat().filter((f) => f.kind === 'affidavit' && f.filed_at && !f.served_at).map((f) => f.id), () => gap('copy prints'))
           // The demand letters on the desk's jobs (v2.3880): one read, so every pane's strip carries the letter the Lien window draws.
           demandLettersByJob = {}
           for (const chunk of chunkIds(jobIds)) {
@@ -451,7 +460,7 @@ export function useLienDeskData(
             const part = await withSupabaseRetry(
               () => supabase.from('job_demand_letters').select('*').in('job_id', chunk).is('voided_at', null),
               'lien desk: demand letters',
-            ).catch(() => [])
+            ).catch(() => { gap('demand letters'); return [] })
             for (const l of (part ?? []) as JobDemandLetterRow[]) (demandLettersByJob[l.job_id] ??= []).push(l)
           }
           if (cancelled) return
@@ -476,12 +485,12 @@ export function useLienDeskData(
         // The months set by hand per job (v2.7270): the affidavit pane, the help sheet and the papers read them. A failed read (the table not pushed yet) leaves none, never the desk dark.
         let affidavitMonthsByJob: Record<string, LienAffidavitMonthsByHand> = {}
         if (!light && jobIds.length) {
-          affidavitMonthsByJob = await readLienAffidavitMonthsByHand(jobIds).catch(() => ({}))
+          affidavitMonthsByJob = await readLienAffidavitMonthsByHand(jobIds).catch(() => { gap('affidavit months'); return {} })
           if (cancelled) return
         }
         // The claim set by hand per job (v2.3682) — loaded in light mode too (v2.3684): one indexed select, and the Stages board's Collections line reads it.
         if (jobIds.length) {
-          const correctionRows = await withSupabaseRetry(() => supabase.from('job_lien_claim_corrections').select('*').in('job_id', jobIds), 'lien desk: claim corrections').catch(() => [])
+          const correctionRows = await withSupabaseRetry(() => supabase.from('job_lien_claim_corrections').select('*').in('job_id', jobIds), 'lien desk: claim corrections').catch(() => { gap('claim corrections'); return [] })
           if (cancelled) return
           claimCorrectionsByJob = {}
           for (const raw of (correctionRows ?? []) as unknown[]) {
@@ -507,7 +516,7 @@ export function useLienDeskData(
               )
           if (cancelled) return
           const sources: CourtesyReplySource[] = courtesyJobIds.map((jobId) => ({ jobId, lastCourtesyAt: lastCourtesyAt[jobId]!, gcCustomerId: jobsById[jobId]?.gc_customer_id ?? null, ownerPhone: ownerOf?.[jobId]?.phone ?? '', ownerEmail: ownerOf?.[jobId]?.email ?? '' }))
-          courtesyRepliedAtByJob = await readCourtesyRepliesByJob(sources).catch(() => undefined)
+          courtesyRepliedAtByJob = await readCourtesyRepliesByJob(sources).catch(() => { gap('courtesy replies'); return undefined })
           if (cancelled) return
         }
         const dispatchBlocks: Record<string, string> = {}
@@ -522,11 +531,13 @@ export function useLienDeskData(
             Object.assign(dispatchBlocks, review.blocks)
             Object.assign(dispatchWarnings, review.warnings)
           } catch {
+            gap('dispatch checks')
             for (const id of jobIds) dispatchBlocks[id] = 'Refresh the desk to check signed waivers before mailing.'
           }
         }
         if (cancelled) return
         setData({
+          incomplete: [...missing],
           dispatchBlocks,
           dispatchWarnings,
           queue,
@@ -565,6 +576,7 @@ export function useLienDeskData(
       } catch {
         if (!cancelled)
           setData({
+            incomplete: ['desk data'],
             queue: EMPTY_QUEUE,
             summary: summarizeLienDeskForNeedsYou(EMPTY_QUEUE),
             rows: [],
