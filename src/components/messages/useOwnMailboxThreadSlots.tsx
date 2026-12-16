@@ -7,7 +7,7 @@
  * `messages/ownMailboxAnswer.ts` decides when the strip shows and the words; `ownMailboxAnswerIo.ts` calls. Drawn for
  * the office team alone, and only while a thread is open under the page's providers.
  */
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { useOptionalAuth } from '../../hooks/useAuth'
 import type { Contact } from '../../lib/contacts/kernel'
 import { isOptedOut } from '../../lib/contacts/kernel'
@@ -19,7 +19,7 @@ import { isMyMailRefusal, myMailRefusalDrawn } from '../../lib/myMail/myMailIo'
 import { jobRefOf } from '../../lib/messages/jobKeys'
 import { contactEmailAddresses, OWN_MAILBOX_WORDS, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor, type SentOffer } from '../../lib/messages/ownMailboxAnswer'
 import { SENT_SAVE_UNCONFIRMED, supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
-import { courtOf } from '../../lib/messages/thread'
+import { courtOf, NOTHING_WAITS } from '../../lib/messages/thread'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { JobPickerWindow } from '../gc/messages/JobPickerWindow'
 import { useOpenThread } from '../gc/messages/openThread'
@@ -51,9 +51,12 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState<string | null>(null)
 
-  const pickerFocus = useRef<{ button: HTMLButtonElement; item: HTMLLIElement; waiting: boolean } | null>(null)
+  // An immediate retry can settle with the same status in one render, without
+  // ever showing busy. Run the focus check once for every completed attempt.
+  const [settledTags, setSettledTags] = useState(0)
+  const saveFocus = useRef<{ button: HTMLButtonElement; item: HTMLLIElement; waiting: boolean } | null>(null)
   useLayoutEffect(() => {
-    const target = pickerFocus.current
+    const target = saveFocus.current
     if (!target) return
     const { button, item } = target
     if (picking) {
@@ -66,19 +69,40 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
     // message, and return to Save it on refusal only if the user stayed here.
     const active = document.activeElement
     const restore = active === item || (!target.waiting && (active === document.body || active === button))
-    if (!busy || !restore || !item.isConnected) pickerFocus.current = null
+    if (!busy || !restore || !item.isConnected) saveFocus.current = null
     if (!restore || !item.isConnected) return
     target.waiting = busy
     if (button.isConnected && !button.disabled) button.focus()
     else item.focus()
-  }, [picking, busy])
+  }, [picking, busy, settledTags])
 
   const owed = snap.open?.contactId === contact.id ? snap.open.owed : null
   const court = useMemo(
     () => (open ? courtOf(open.lines, contact.id, open.nowIso, { optedOut: isOptedOut(contact), owed: owed ? { what: owed.what, by: owed.byWords ?? owed.byYmd } : null }) : null),
     [open, contact, owed],
   )
-  if (!open || !showOwnMailboxStrip(court)) return null
+  const visible = showOwnMailboxStrip(court)
+  const stripNode = useRef<HTMLDivElement | null>(null)
+  const removedFocus = useRef(false)
+  // React detaches the ref before removing the strip. Check actual focus then,
+  // so moving to Reply or another window cancels the handoff, even mid-save.
+  const trackStrip = useCallback((node: HTMLDivElement | null) => {
+    removedFocus.current = !node && !!stripNode.current?.contains(document.activeElement)
+    stripNode.current = node
+  }, [])
+
+  useLayoutEffect(() => {
+    if (visible) return
+    saveFocus.current = null
+    if (picking) setPicking(null)
+    const lost = removedFocus.current
+    removedFocus.current = false
+    if (lost && document.activeElement === document.body && open?.contact.id === contact.id
+      && (court?.side === 'theirs' || court?.word === NOTHING_WAITS)) {
+      open.focusThread?.()
+    }
+  }, [visible, picking, open, contact.id, court])
+  if (!open || !visible) return null
 
   const addresses = contactEmailAddresses(contact)
   const theirs = open.rail.map((k) => open.tiles[k]).filter((t): t is NonNullable<typeof t> => Boolean(t))
@@ -129,6 +153,7 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
       return
     } finally {
       setBusy(false)
+      setSettledTags((count) => count + 1)
     }
     if (isMyMailRefusal(answer)) {
       // Only show local guidance. A provider detail may describe a partial save.
@@ -156,11 +181,17 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
 
   const tag = (threadId: string, button: HTMLButtonElement) => {
     const job = tagJobFor(open.jobFilter, contact.defaultJobId)
-    if (job) void tagOnto(threadId, `${job.kind}:${job.id}`)
-    else {
+    const item = button.closest('li')
+    if (job) {
+      // Disabling a focused button can blur it before the refresh arrives.
+      if (item && document.activeElement === button) {
+        saveFocus.current = { button, item, waiting: true }
+        item.focus()
+      }
+      void tagOnto(threadId, `${job.kind}:${job.id}`)
+    } else {
       setStatus(null)
-      const item = button.closest('li')
-      if (item) pickerFocus.current = { button, item, waiting: false }
+      if (item) saveFocus.current = { button, item, waiting: false }
       setPicking(threadId)
     }
   }
@@ -183,7 +214,7 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
   }
 
   return (
-    <div data-own-mailbox style={strip}>
+    <div ref={trackStrip} data-own-mailbox style={strip}>
       <div style={row}>
         <span>{OWN_MAILBOX_WORDS.ask}</span>
         {mode !== 'writing' && (

@@ -12,6 +12,8 @@ import type { ThreadMessage } from '../../../lib/messages/thread'
  */
 export interface OpenThread {
   contact: Contact
+  /** Return focus to the persistent thread header when the focused Sent strip goes away. */
+  focusThread?: () => void
   /** The person's lines on every job, oldest first, the sent copies' overlay included. */
   lines: readonly ThreadMessage[]
   /** The job the thread shows, or null for all of them. */

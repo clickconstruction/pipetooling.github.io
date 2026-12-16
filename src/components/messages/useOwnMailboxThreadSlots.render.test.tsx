@@ -20,7 +20,12 @@ import { courtOf, type ThreadMessage } from '../../lib/messages/thread'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { OpenThreadContext, type OpenThread } from '../gc/messages/openThread'
 import { MessagesRereadContext } from '../gc/messages/useMessagesReread'
+import { ThreadWindow } from '../gc/messages/ThreadWindow'
 
+// ThreadWindow still calls its default slots hook before using the supplied slots.
+vi.mock('../gc/messages/threadSlots', () => ({ useThreadSlots: () => ({}) }))
+vi.mock('../gc/messages/MessageWindow', () => ({ MessageWindow: () => null }))
+vi.mock('../gc/messages/LineFiles', () => ({ FiledLines: () => null, LineFileChips: () => null }))
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
   return { supabase: makeSupabaseStub() }
@@ -506,5 +511,138 @@ describe('saving Sent mail through the mailbox adapter', () => {
     expect(document.activeElement).toBe(destination)
     expect(invoke).toHaveBeenCalledTimes(2)
     expect(reread).toHaveBeenCalledTimes(refused ? 0 : 1)
+  })
+})
+
+// Use the real thread header and picker with only the Sent slot and a stand-in reply field.
+describe('keyboard focus when the refreshed thread no longer needs a reply', () => {
+  const answered = [...THEIRS_LAST, line('m-sent', 'out', sentRow().at)]
+
+  async function thread(picker: boolean, io = fakeIo()) {
+    const reread = vi.fn()
+    const writes = {
+      nameContact: async () => null, tieMessage: async () => {}, setDefaultJob: async () => {},
+      addJob: async () => {}, removeJob: async () => {}, searchRecords: async () => [], searchJobs: async () => [],
+    }
+    const person = { ...RUSTY, defaultJobId: picker ? null : OAK.key }
+    const other = { ...RUSTY, id: 'c-other', name: 'Another person' }
+    function Window({ lines, contact }: { lines: ThreadMessage[]; contact: Contact | null }) {
+      const sent = useOwnMailboxThreadSlots(io)
+      return (
+        <MessagesRereadContext.Provider value={reread}>
+          <button>Outside the thread</button>
+          {contact && <ThreadWindow contactId={contact.id} onClose={vi.fn()} nowIso="2026-11-08T15:00:00Z" writes={writes}
+            slots={{ ...sent, box: () => <textarea aria-label="Reply here" /> }}
+            view={{ contacts: [person, other], messages: lines, rails: { [person.id]: [OAK.key] }, tiles: { [OAK.key]: OAK }, userNames: {} }} />}
+        </MessagesRereadContext.Provider>
+      )
+    }
+    const { rerender } = renderWithProviders(<Window contact={person} lines={THEIRS_LAST} />)
+    const refresh = (lines: ThreadMessage[], contact: Contact | null = person) => rerender(<Window contact={contact} lines={lines} />)
+    const more = screen.getByRole('button', { name: 'More' })
+    const outside = screen.getByRole('button', { name: 'Outside the thread' })
+    const reply = screen.getByRole('textbox', { name: 'Reply here' })
+    fireEvent.click(screen.getByRole('button', { name: 'Find my sent mail' }))
+    const save = await screen.findByRole('button', { name: 'Save it' })
+    save.focus()
+    await act(async () => { fireEvent.click(save) })
+    const choose = async () => {
+      if (picker) {
+        const dialog = screen.getByRole('dialog', { name: 'Save the sent mail to a job' })
+        const job = within(dialog).getByRole('button', { name: /B512/ })
+        job.focus()
+        fireEvent.click(job)
+      }
+      await screen.findByText('Saved to the job.')
+      expect(io.tag).toHaveBeenCalledTimes(1)
+      expect(io.tag).toHaveBeenCalledWith('t-1', { kind: 'bid', id: 'b-oak' })
+      expect(reread).toHaveBeenCalledTimes(1)
+    }
+    return { io, reread, more, reply, outside, other, save, refresh, choose }
+  }
+
+  it.each([
+    { picker: false, history: false, turn: 'Their move' },
+    { picker: true, history: false, turn: 'Their move' },
+    { picker: false, history: true, turn: 'Nothing waits' },
+    { picker: true, history: true, turn: 'Nothing waits' },
+  ])('returns to More on $turn after a save (picker $picker)', async ({ picker, history, turn }) => {
+    const { choose, more, refresh } = await thread(picker)
+    await choose()
+    const outgoing = { ...line('m-sent', 'out', sentRow().at), history }
+    refresh([...THEIRS_LAST, outgoing])
+    expect(screen.queryByText('Answered them from your own mailbox?')).toBeNull()
+    expect(screen.getByRole('dialog').querySelector('[data-thread-status]')?.textContent).toContain(turn)
+    expect(document.activeElement).toBe(more)
+  })
+
+  it.each(['reply', 'outside'])('leaves deliberate focus on the %s control after the strip disappears', async (where) => {
+    const { choose, reply, outside, refresh } = await thread(true)
+    await choose()
+    const destination = where === 'reply' ? reply : outside
+    destination.focus()
+    refresh(answered)
+    expect(screen.queryByText('Answered them from your own mailbox?')).toBeNull()
+    expect(document.activeElement).toBe(destination)
+  })
+
+  it.each(['throw', 'reject'])('keeps direct Save it focused across two identical immediate failures (%s)', async (failure) => {
+    const io = fakeIo()
+    const tag = vi.mocked(io.tag)
+    const interrupted = new Error('Interrupted')
+    const fail = () => { throw interrupted }
+    if (failure === 'throw') tag.mockImplementationOnce(fail).mockImplementationOnce(fail)
+    else tag.mockRejectedValueOnce(interrupted).mockRejectedValueOnce(interrupted)
+    const { reread, save, more, refresh } = await thread(false, io)
+    for (const presses of [1, 2]) {
+      if (presses === 2) await act(async () => { fireEvent.click(save) })
+      expect(screen.getByText(/Could not confirm the save/).getAttribute('role')).toBe('status')
+      expect.soft(document.activeElement).toBe(save)
+      expect(save.hasAttribute('disabled')).toBe(false)
+      expect(tag).toHaveBeenCalledTimes(presses)
+      expect(reread).not.toHaveBeenCalled()
+    }
+    fireEvent.click(save)
+    await screen.findByText('Saved to the job.')
+    expect(tag).toHaveBeenCalledTimes(3)
+    expect(tag.mock.calls[1]).toEqual(tag.mock.calls[0])
+    expect(tag.mock.calls[2]).toEqual(tag.mock.calls[0])
+    expect(reread).toHaveBeenCalledTimes(1)
+    refresh(answered)
+    expect(document.activeElement).toBe(more)
+  })
+
+  it('discards a picker when the strip vanishes before a selection', async () => {
+    const { io, reread, more, refresh } = await thread(true)
+    const picker = { name: 'Save the sent mail to a job' }
+    expect(screen.getByRole('dialog', picker)).toBeTruthy()
+    refresh(answered)
+    expect(screen.queryByRole('dialog', picker)).toBeNull()
+    expect.soft(document.activeElement).toBe(more)
+    refresh(THEIRS_LAST)
+    expect(screen.queryByRole('dialog', picker)).toBeNull()
+    expect(io.tag).not.toHaveBeenCalled()
+    expect(reread).not.toHaveBeenCalled()
+  })
+
+  it.each(['switch', 'close'])('does not transfer focus to another thread on %s', async (action) => {
+    const { choose, other, refresh, more } = await thread(true)
+    await choose()
+    const moved = vi.spyOn(more, 'focus')
+    refresh(answered, action === 'switch' ? other : null)
+    expect(moved).not.toHaveBeenCalled()
+    moved.mockRestore()
+    expect(document.activeElement).not.toBe(screen.queryByRole('button', { name: 'More' }))
+    expect(screen.queryByRole('dialog', { name: /Rusty/ })).toBeNull()
+  })
+
+  it('returns Escape to the original Save it inside the open thread without filing', async () => {
+    const { save, reread, io } = await thread(true)
+    const picker = screen.getByRole('dialog', { name: 'Save the sent mail to a job' })
+    fireEvent.keyDown(within(picker).getByRole('button', { name: 'Close' }), { key: 'Escape' })
+    expect(document.activeElement).toBe(save)
+    expect(screen.getByRole('dialog', { name: /Rusty/ })).toBeTruthy()
+    expect(io.tag).not.toHaveBeenCalled()
+    expect(reread).not.toHaveBeenCalled()
   })
 })
