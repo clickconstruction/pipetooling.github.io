@@ -301,9 +301,17 @@ On the Materials page, press **Print labels** at the right end of the tabs. A wi
 
 Each job is a card. It says how many boxes and cages the job has, their names, and how many stand in each place. An amber chip counts the boxes whose label has not printed yet. A green chip says every box is labelled. A blue chip counts the boxes that already wear a sticker. A line says how much tape the job takes, or how many pages.
 
-Press a job's name to open its labels. The buttons under a card open a part of them. **The 6 not printed yet** ticks only the boxes that still wait for a label. **All 91** ticks every box. When a run stopped earlier today, the card says so, and **The rest, 51 boxes** picks it up. Nothing prints until you press the print button in the next window.
+Press a job’s name to open its labels without printing them. The buttons under a card open a part of them. **The 6 not printed yet** ticks only the boxes that still wait for a label. **All 91** ticks every box. When a run stopped earlier today, the card says so, and **The rest, 51 boxes** picks it up.
 
-The app marks a box as labelled when its label prints. On paper, the mark is made when the print window closes. If the labels did not come out, press **Take the mark off 12 boxes** under the print button. For a box that already wears a label, tick it and press **Mark 1 box as labelled**. A box that wears a sticker counts as labelled. The app began keeping the mark on November 17, 2026. A box made before that day is not counted until its label prints.
+For paper labels, the print button counts ready and held labels separately. Both the app button and the browser’s print shortcut prepare only the labels that fit. If none fit, the button is off and the shortcut can give you a warning page.
+
+Use the app’s print button to record which boxes you labelled. When the browser reports that the print window closed, the app marks each ready box once. A label on several sheets still counts once. The browser’s print shortcut alone leaves the marks unchanged.
+
+Cancelling can send the same signal as printing. Check the paper. If nothing came out, use **Take the mark off 12 boxes** under the print button. The number counts only new marks. Earlier marks stay in place.
+
+After a mixed run, only the held labels stay ticked when the print window closes. Tick any ready labels again if you cancelled or need another copy. Match each held label by its code. Shorten the job name, label, location or part details as the message suggests. If you close the labels window to edit, pick the held codes again when you return.
+
+For a box that already wears a label, tick it and press **Mark 1 box as labelled**. This button stays hidden while any ticked paper label is held. A box that wears a sticker counts as labelled. The app began keeping the mark on November 17, 2026. Older boxes stay out of the **not printed yet** count.
 
 ## Print future stickers
 
