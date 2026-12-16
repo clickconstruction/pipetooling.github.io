@@ -186,6 +186,7 @@ export function useLienDeskData(
                 'lien desk: jobs (without the first work day)',
               ),
             )
+          if (part?.length !== chunk.length) gap('job details')
           jobsRead.push(...((part ?? []) as LienDeskJob[]))
         }
         // The jobs a person took off the lien path that no reader and no paper named (v2.7521): read by their own answer,
@@ -515,7 +516,7 @@ export function useLienDeskData(
               )
           if (cancelled) return
           const sources: CourtesyReplySource[] = courtesyJobIds.map((jobId) => ({ jobId, lastCourtesyAt: lastCourtesyAt[jobId]!, gcCustomerId: jobsById[jobId]?.gc_customer_id ?? null, ownerPhone: ownerOf?.[jobId]?.phone ?? '', ownerEmail: ownerOf?.[jobId]?.email ?? '' }))
-          courtesyRepliedAtByJob = await readCourtesyRepliesByJob(sources).catch(() => undefined)
+          courtesyRepliedAtByJob = await readCourtesyRepliesByJob(sources).catch(() => { gap('courtesy replies'); return undefined })
           if (cancelled) return
         }
         const dispatchBlocks: Record<string, string> = {}

@@ -191,8 +191,12 @@ A grouped run requires a job selection.
 
 > A receipt link that is not a Drive file's (`driveFileIdOfUrl`) is only forgotten, and the clerk's stamped page is left alone.
 
-> **To do through a selected day (v2.9825).** The Board and Get it right share the open paper test in `lienBoard.ts`. The desk passes the same cutoff to the Board, checklist, action rows and `LienDailyPanel`.
-> `lienDaily.ts` keeps proof separate from eligibility. `useLienDailyReviews` checks affidavit forms. `useLienPacketDownload` compares a fresh plan and final item versions before saving the stack without calling the print or filing paths.
+> **To do through a selected day (v2.9825).**
+> The Board and Get it right share the open paper test in `lienBoard.ts`.
+> The desk passes the same cutoff to the Board, checklist, action rows and `LienDailyPanel`.
+> `lienDaily.ts` keeps proof separate from eligibility.
+> `useLienDailyReviews` checks affidavit forms.
+> `useLienPacketDownload` compares a fresh plan and final item versions before saving the stack without calling the print or filing paths.
 > `LienTodoSearch` searches permitted jobs and saved copies independently of that period.
 
 > **v2.7456 (To do follows the Board, punch list #362 step 4, the owner's pick of 2026-11-16):** [`lienNextUpByBin.ts`](../src/lib/jobs/lienNextUpByBin.ts) `groupLienNextUpByBin` puts the rows `groupLienNextUp` orders into one group a bin (`lienBoardRowBin` in `lienBoard.ts`: the bin's key, name and place), the notices' column first, each head with its papers and what they owe.

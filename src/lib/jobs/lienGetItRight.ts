@@ -126,7 +126,7 @@ export const LIEN_GET_IT_RIGHT_WORDS = {
   askedLead: 'Answer each one before this run counts it.',
   allRight: 'Check printing and proof.',
   /** On a left-out paper whose question is answered since. */
-  rightNow: 'Its question is answered. The Board’s prints take it as it stands.',
+  rightNow: 'Put it back to check it for this run.',
   /** Over the prints that exist, until the run has one print of its own. */
   printsLead: 'The two prints on the Board take the papers that are right.',
   notInRun: 'Not in this run',
@@ -337,7 +337,8 @@ export function lienGetItRightWithFacts(run: LienGetItRight, facts: LienRunFacts
  */
 export function lienRunDoor(run: Pick<LienGetItRight, 'dayWords' | 'counts'>): { line: string; button: string } {
   const { counts } = run
-  const head = `This run · ${val('count', String(counts.papers))} ${counts.papers === 1 ? 'paper' : 'papers'} due by ${val('day', run.dayWords)}`
+  const due = counts.papers + counts.leftOut
+  const head = `This run · ${val('count', String(due))} ${due === 1 ? 'paper' : 'papers'} due by ${val('day', run.dayWords)}`
   const state = counts.settle > 0 ? `${val('count', String(counts.settle))} to settle` : LIEN_GET_IT_RIGHT_WORDS.allRight.replace(/\.$/, '')
   const out = counts.leftOut > 0 ? ` · ${val('count', String(counts.leftOut))} left out` : ''
   return { line: `${head} · ${state}${out}`, button: counts.settle > 0 ? LIEN_GET_IT_RIGHT_WORDS.doorSettle : LIEN_GET_IT_RIGHT_WORDS.doorOpen }

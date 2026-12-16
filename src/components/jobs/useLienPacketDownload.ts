@@ -54,7 +54,7 @@ export function useLienPacketDownload(input: Input) {
     return () => { running.current = null }
   }, [through, account])
   const start = () => {
-    if (request || !data || !plan?.eligible.length || missing.length) return
+    if (request || !data || !plan?.eligible.length || missing.length || pending) return
     const candidates = plan.eligible
     setReport([])
     setJobs(candidates.filter((c) => c.notice).map((c) => ({ jobId: c.item.job_id })))
@@ -105,7 +105,7 @@ export function useLienPacketDownload(input: Input) {
       a.download = 'lien-packets-' + through + '.html'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 60000)
-      return [String(count) + ' packets prepared. Nothing marked printed, mailed or filed.', ...notes]
+      return [String(count) + (count === 1 ? ' packet' : ' packets') + ' prepared. Nothing marked printed, mailed or filed.', ...notes]
     }
     void build().catch((e) => [formatErrorMessage(e, 'Download failed.')]).then((messages) => {
       if (running.current === request) { setReport(messages); setRequest(null) }

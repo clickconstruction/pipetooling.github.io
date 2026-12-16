@@ -115,7 +115,7 @@ describe('the door over the list', () => {
 
   it('with every paper right the door says so and opens the run', () => {
     mount(READY, { open: false, leftOut: [left()] })
-    expect(text('[data-lien-run-door-line]')).toBe('This run · 2 papers due by tomorrow · Check printing and proof · 1 left out')
+    expect(text('[data-lien-run-door-line]')).toBe('This run · 3 papers due by tomorrow · Check printing and proof · 1 left out')
     expect(q('[data-lien-run-door-open]')!.textContent).toBe('Open the run ›')
   })
 
@@ -257,9 +257,9 @@ describe('ready: every question is settled or its paper left out', () => {
     expect(onPutBack.mock.calls[0]![0].key).toBe('affidavit:locks')
   })
 
-  it('a left-out paper whose question is answered since says the Board’s prints take it', () => {
+  it('a left-out paper still needs a check when put back', () => {
     mount(READY, { leftOut: [left({ jobId: 'filed' })] })
-    expect(q('[data-lien-run-line="affidavit:filed"] [data-lien-run-right-now]')!.textContent).toBe('Its question is answered. The Board’s prints take it as it stands.')
+    expect(q('[data-lien-run-line="affidavit:filed"] [data-lien-run-right-now]')!.textContent).toBe('Put it back to check it for this run.')
   })
 
   it('a refused put back says its reason on the line', async () => {

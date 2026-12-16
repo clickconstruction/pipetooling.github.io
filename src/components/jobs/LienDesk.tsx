@@ -735,7 +735,8 @@ export default function LienDesk({
   const suppliers = useLienJobSuppliers(supplierJobIds, true)
   // The conditional releases the drafts point at (v2.4729): the pane's page and the run's packet read them by row id.
   // The drawn signatures' ink by item (v2.5082), for the pane's paper and the run's.
-  const inks = useLienDeskSignatureInks(data?.items ?? null, true)
+  const signedItems = useMemo(() => data ? [...data.items, ...data.retainage.piles.ready.flatMap((e) => e.item ? [e.item] : [])] : null, [data])
+  const inks = useLienDeskSignatureInks(signedItems, true)
   const releaseIds = useMemo(() => (data?.items ?? []).map((it) => parseLienDeskDraftFields(it.fields)?.releaseId ?? '').filter(Boolean), [data?.items])
   const releases = useNoticeReleases(releaseIds, true)
   const supplierMarks = useMemo(() => {
@@ -1993,7 +1994,10 @@ export default function LienDesk({
   }) : null
   const checkedRun = daily?.run ?? null
   const packetDownload = useLienPacketDownload({ data, plan: daily, through, account: authUserId, pending, missing, onChanged, todayYmd, issuer, stripeMode: authRole === 'dev' ? getBillingStripeModePref() : 'live', affidavitsRun: aff.readyAffidavitsRun })
-  const runPrint = useLienRunPrint({ run: checkedRun, open: getItRight.open || Boolean(periodPapers.length), noticesFor: () => monthlyRunNotices(null, null), affidavitCount: aff.runAffidavitCount, affidavitsRun: aff.readyAffidavitsRun, printedAffidavitJobIds: runPrinted?.printedSame, stoodAffidavitJobIds: runPrinted?.stoodAffidavits, onFiled: runPrinted?.reload, issuer, todayYmd, stripeMode: authRole === 'dev' ? getBillingStripeModePref() : 'live', userId: authUserId, onChanged })
+  const reprintableChanges = new Set((runPrinted?.changed ?? []).filter((p) => p.kind === 'affidavit' &&
+    !pending && !missing.length && !reviews?.has(p.key) && !data?.dispatchBlocks?.[p.jobId] &&
+    !data?.filingsByJob[p.jobId]?.some((f) => f.kind === 'affidavit' && f.filed_at && !f.voided_at)).map((p) => p.jobId))
+  const runPrint = useLienRunPrint({ reprintableChanges, run: checkedRun, open: getItRight.open || Boolean(periodPapers.length), noticesFor: () => monthlyRunNotices(null, null), affidavitCount: aff.runAffidavitCount, affidavitsRun: aff.readyAffidavitsRun, printedAffidavitJobIds: runPrinted?.printedSame, stoodAffidavitJobIds: runPrinted?.stoodAffidavits, onFiled: runPrinted?.reload, issuer, todayYmd, stripeMode: authRole === 'dev' ? getBillingStripeModePref() : 'live', userId: authUserId, onChanged })
   // Just this one (v2.7512): the run window on one notice, so it prints as the run prints it. The Lien window's own print was one unsigned set to photocopy.
   const openRunOnOne = (itemId: string) => {
     setRunTakeBack(false)

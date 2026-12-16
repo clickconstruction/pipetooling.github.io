@@ -218,7 +218,7 @@ describe('the three steps and the door', () => {
     expect(run.step).toBe(2)
     expect(run.steps.map((s) => s.state)).toEqual(['done', 'now', 'wait'])
     expect(plainSentence(run.steps[0].line)).toBe('2 right · 1 left out of this run')
-    expect(plainSentence(lienRunDoor(run).line)).toBe('This run · 2 papers due by tomorrow · Check printing and proof · 1 left out')
+    expect(plainSentence(lienRunDoor(run).line)).toBe('This run · 3 papers due by tomorrow · Check printing and proof · 1 left out')
     expect(lienRunDoor(run).button).toBe('Open the run')
   })
 
@@ -239,7 +239,7 @@ describe('the three steps and the door', () => {
   it('one paper reads in the singular', () => {
     const { run } = desk({ notices: [notice('n-owner', 'needs_owner'), notice('n-ready', 'ready', { item: signed('i') })], affidavits: [], leftOut: [left({ jobId: 'n-ready', paper: 'notice' })] })
     expect(plainSentence(run.steps[0].line)).toBe('1 to settle · 0 of 1 paper is right · 1 left out of this run')
-    expect(plainSentence(lienRunDoor(run).line)).toBe('This run · 1 paper due by tomorrow · 1 to settle · 1 left out')
+    expect(plainSentence(lienRunDoor(run).line)).toBe('This run · 2 papers due by tomorrow · 1 to settle · 1 left out')
   })
 
   it('the head names the day', () => {
@@ -375,6 +375,13 @@ describe('Daily packet checks and reconciliation', () => {
     expect(lienDailyPlan({ ...base, missing: ['payments'] }).eligible).toEqual([])
     const prints = { ...LIEN_RUN_PRINTED_NONE, unverified: ['notice:j'], failed: false, reading: false }
     expect(lienDailyPlan({ ...base, printed: prints }).eligible).toEqual([])
+  })
+  it('holds an approved retainage notice when its owner gate closes', () => {
+    const ret = { jobId: 'j', deadline: TODAY, ready: false, gates: [{ ok: false, label: 'Confirm owner' }] }
+    const source = { ...data, retainage: { piles: { ready: [ret] } } } as unknown as LienDeskData
+    const plan = lienDailyPlan({ ...base, data: source })
+    expect(plan.reasons.get('retainage:j')).toBe('Confirm owner')
+    expect(plan.eligible.map((c) => c.key)).toEqual(['notice:j'])
   })
   it('keeps missing proof on a recorded notice and excludes a later filing', () => {
     const filing = { job_id: 'j', kind: n.kind, id: 'f', filed_at: TODAY, months_covered: n.months, sends: [], document_url: '' }

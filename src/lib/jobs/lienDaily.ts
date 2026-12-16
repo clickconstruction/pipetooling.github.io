@@ -51,7 +51,8 @@ export function lienDailyPlan({ data, run, rows, printed, notices, affidavits, t
     if (missing.length) return stop('Checks incomplete · refresh the desk.')
     if (!due) return stop('Confirm the deadline.')
     if (!item || item.status !== 'approved' || item.voided_at || !item.updated_at || item.job_id !== jobId) return stop('Check the current approval and version.')
-    if (!data.jobsById[jobId]) return stop('Job details unavailable.')
+    const job = data.jobsById[jobId]
+    if (!job) return stop('Job details unavailable.')
     const filings = data.filingsByJob[jobId] ?? []
     if (data.dispatchBlocks?.[jobId]) return stop(data.dispatchBlocks[jobId]!)
     if (kind === 'affidavit') {
@@ -60,7 +61,7 @@ export function lienDailyPlan({ data, run, rows, printed, notices, affidavits, t
       if (!paper) return stop('Review affidavit gates and form.')
       if (printedIds.has(jobId)) return void reasons.set(key, 'Printed · confirm notarization and record filing proof.')
       if (due < today) return stop('Past deadline · review before printing.')
-      eligible.push({ key, item, version: JSON.stringify([item.updated_at, paper.fields]) })
+      eligible.push({ key, item, version: JSON.stringify([item.updated_at, job.master_user_id, job.lien_retainage_held, paper.fields]) })
       return
     }
     const n = notices.find((v) => v.itemId === item.id && v.jobId === jobId)
@@ -77,14 +78,18 @@ export function lienDailyPlan({ data, run, rows, printed, notices, affidavits, t
     if (kind === 'retainage' && item.printed_at) return stop('Printed retainage notice · check the saved copy and mailing proof.')
     if (item.printed_at || n.printedAt) return void reasons.set(key, 'Printed · verify mailing and add the receipt.')
     if (due < today) return stop('Past deadline · review before printing.')
-    eligible.push({ key, item, notice: n, version: JSON.stringify([item.updated_at, n.amount, n.months, n.mailBy, n.fields, n.moneyNow, n.recipients, n.signature, n.release, n.coverLetter]) })
+    eligible.push({ key, item, notice: n, version: JSON.stringify([item.updated_at, job.master_user_id, job.lien_retainage_held, n.amount, n.months, n.mailBy, n.fields, n.moneyNow, n.recipients, n.signature, n.release, n.coverLetter]) })
   }
   for (const l of run?.right ?? []) {
     const entry = (l.kind === 'notice' ? data.queue : data.affidavits).entries.find((e) => e.jobId === l.jobId)
     inspect(l.key, l.jobId, l.dueYmd, entry?.item ?? null, l.kind)
   }
   for (const e of data.retainage.piles.ready) {
-    if (!e.deadline || e.deadline <= through) inspect('retainage:' + e.jobId, e.jobId, e.deadline, e.item, 'retainage')
+    if (e.deadline && e.deadline > through) continue
+    const key = 'retainage:' + e.jobId
+    if (e.noticed) held.set(key, 'Earlier retainage notice on record · check proof.')
+    else if (!e.ready) held.set(key, e.gates.filter((g) => !g.ok).map((g) => g.label).join(' · ') || 'Check retained amount and contract dates.')
+    else inspect(key, e.jobId, e.deadline, e.item, 'retainage')
   }
   for (const [key, why] of held) reasons.set(key, why)
   const tasks = rows.map((row) => {
@@ -107,6 +112,9 @@ export function lienDuty(row: LienNextUpRow, leader?: string | null) {
 
 export function lienEvidence(data: LienDeskData, through: string) {
   const sent = new Map(data.items.map((i) => [i.sent_filing_id, i]))
+  for (const e of data.retainage.entries ?? []) {
+    if (e.item?.sent_filing_id) sent.set(e.item.sent_filing_id, e.item)
+  }
   return Object.values(data.filingsByJob).flatMap((fs) => fs.flatMap((f) => {
     if (f.voided_at) return []
     const item = sent.get(f.id)

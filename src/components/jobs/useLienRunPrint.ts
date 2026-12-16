@@ -22,6 +22,7 @@ import { useLienRunEnclosures } from './useLienRunEnclosures'
 export type LienRunAffidavitsRun = { html: string; copies: Array<{ filing: Omit<SentFiling, 'how'>; html: string }> }
 
 export type LienRunPrintHookInput = {
+  reprintableChanges?: ReadonlySet<string>
   run: LienGetItRight | null
   /** The checklist is open: nothing is read or built before then. */
   open: boolean
@@ -79,7 +80,7 @@ const timeWords = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', 
  *
  * The documents are built at the press, never on a render. The count comes from the same kernels with no document.
  */
-export function useLienRunPrint({ run, open, noticesFor, affidavitCount, affidavitsRun, issuer, todayYmd, stripeMode, userId, onChanged, printedAffidavitJobIds, stoodAffidavitJobIds, onFiled }: LienRunPrintHookInput): LienRunPrintState | null {
+export function useLienRunPrint({ reprintableChanges, run, open, noticesFor, affidavitCount, affidavitsRun, issuer, todayYmd, stripeMode, userId, onChanged, printedAffidavitJobIds, stoodAffidavitJobIds, onFiled }: LienRunPrintHookInput): LienRunPrintState | null {
   const { showToast } = useToastContext()
   const [printed, setPrinted] = useState<LienRunPrintState['printed']>(null)
   const [refused, setRefused] = useState(false)
@@ -100,7 +101,7 @@ export function useLienRunPrint({ run, open, noticesFor, affidavitCount, affidav
 
   if (!run || !plan) return null
   const noticeCount = ready.length
-  // An affidavit that printed and would say the same today is not printed again by the run. The Board's own print still takes it.
+  // An affidavit that printed and would say the same today is not printed again by the run.
   // Nor is one a person said stands as printed, though a statement on it has moved.
   const skips = (id: string) => Boolean(printedAffidavitJobIds?.has(id) || stoodAffidavitJobIds?.has(id))
   const affidavitJobIds = (printedAffidavitJobIds?.size ?? 0) + (stoodAffidavitJobIds?.size ?? 0) > 0 ? new Set([...plan.affidavitJobIds].filter((id) => !skips(id))) : plan.affidavitJobIds
@@ -151,7 +152,7 @@ export function useLienRunPrint({ run, open, noticesFor, affidavitCount, affidav
 
   // One changed affidavit again, alone: the batch for its job, printed and filed as the batch's own press does it.
   const reprintAffidavit = async (jobId: string) => {
-    if (!plan.affidavitJobIds.has(jobId) && !run.settle.some((l) => l.kind === 'affidavit' && l.jobId === jobId && l.stage === 'Review required')) return
+    if (!plan.affidavitJobIds.has(jobId) && !reprintableChanges?.has(jobId)) return
     const readBatch = affidavitsRun({ jobIds: new Set([jobId]), leftOut: [] })
     const batch = readBatch instanceof Promise ? await readBatch : readBatch
     if (!batch) return

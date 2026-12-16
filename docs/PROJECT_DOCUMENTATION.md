@@ -1887,7 +1887,11 @@ Opening the page only reads (v2.7838): a project with no workflow draws an empty
 
 **The Lien window's Retainage tab** (v2.9276, punch list #486): `LienInstrumentsModal` has a fifth paper tab, **Retainage**, third after the § 53.056 notice and on every job. `LienRetainageTab.tsx` over `lib/jobs/lienRetainageTab.ts` reads the § 53.057 notice (where it stands, its days, the retainage held, who it goes to, a mailed one's copies) and writes nothing; its doors go to the Lien desk's Retainage list while that list holds the job (`lien_retainage_standing`, v2.9298), to Edit Job on the row that holds a missing fact, and to the page as it was mailed. A retainage row's **Lien window ›** on the Lien desk opens it. Guide `file-a-lien-and-never-miss-its-deadlines`.
 
-**Lien desk, To do** (v2.9825). Clear through scopes the Board, run and actions together. Users can search authorized jobs and documents across dates. End of day separates recorded steps from missing proof and lists responsibilities and exclusions. Download rechecks eligible packets before saving one printable HTML file without changing the desk.
+**Lien desk, To do** (v2.9825).
+Clear through scopes the Board, run and actions together.
+Users can search authorized jobs and documents across dates.
+End of day separates recorded steps from missing proof and lists responsibilities and exclusions.
+Download rechecks eligible packets before saving one printable HTML file without changing the desk.
 
 **The Lien desk's run, its first step** (v2.8474, punch list #362 step 5): on To do, one line over the list under the Board opens **Get it right**, the checklist of every paper due by the first tile's day that cannot print as it stands, each with its To do row's own press and **Leave out** ([`LienGetItRight.tsx`](../src/components/jobs/LienGetItRight.tsx) over `src/lib/jobs/lienGetItRight.ts`; its place in the frame is `LienGetItRightHost.tsx`, its read and writes `useLienGetItRight.ts`). A left-out paper is a row in `lien_run_left_out` with the reason, who and when (`lienLeftOut.ts`), and the next run asks about it again. The words are in the Glossary under *The Board*, who may press in `ACCESS_CONTROL.md`.
 

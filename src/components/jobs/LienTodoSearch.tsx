@@ -4,6 +4,7 @@ import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling
 import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
 import { isZzTestJob } from '../../lib/jobs/zzTestJobSweep'
 import { lienFindMatch } from '../../lib/jobs/lienDeskFind'
+import { sentCopyDoor, sentCopyFrameHtml } from '../../lib/sent/sentCopies'
 import { openSentCopy, SENT_COPIES_BUCKET } from '../../lib/sent/sentCopiesIo'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import type { LienDeskData } from '../../lib/jobs/lienDeskData'
@@ -70,6 +71,10 @@ function findLienDocuments(index: Awaited<ReturnType<typeof readIndex>>, current
   })
 }
 
+function isPage(c: Copy) {
+  return sentCopyDoor({ copyType: c.copy_type, copyPath: c.copy_path }) === 'page'
+}
+
 const link = { minHeight: 44, background: 'transparent', border: 0, padding: '0 8px', color: 'var(--text-link)', cursor: 'pointer', fontWeight: 600 }
 
 export default function LienTodoSearch({ words, hideTest, demand, job, data, paper }: {
@@ -100,11 +105,13 @@ export default function LienTodoSearch({ words, hideTest, demand, job, data, pap
         return
       }
       const path = c.copy_path
-      const blob = await withSupabaseRetry(() => supabase.storage.from(SENT_COPIES_BUCKET).download(path), 'Download saved PDF')
-      if (!blob) throw new Error('The saved PDF is missing.')
+      const blob = await withSupabaseRetry(() => supabase.storage.from(SENT_COPIES_BUCKET).download(path), 'Download saved copy')
+      if (!blob) throw new Error('The saved copy is missing.')
       const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = 'lien-copy-' + calendarYmdInAppTzFromIso(c.sent_at) + '.pdf'
+      const html = isPage(c)
+      const file = html ? new Blob([sentCopyFrameHtml(await blob.text(), c.title)], { type: 'text/html;charset=utf-8' }) : blob
+      a.href = URL.createObjectURL(file)
+      a.download = 'lien-copy-' + calendarYmdInAppTzFromIso(c.sent_at) + (html ? '.html' : '.pdf')
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 60000)
     } catch (e) { setError(formatErrorMessage(e, 'Cannot open this copy.')) }
@@ -120,7 +127,7 @@ export default function LienTodoSearch({ words, hideTest, demand, job, data, pap
       {r.papers.map((p) => <div key={p.kind}><button type="button" style={link} onClick={() => paper(r.id, p.kind)}>Review {p.kind}</button>{p.status}</div>)}
       {r.copies.map((c) => <div key={c.id}>{c.title} · {c.how === 'print' ? 'Printed copy' : 'Recorded copy'} · {calendarYmdInAppTzFromIso(c.sent_at)}
         {c.copy_path ? <><button type="button" style={link} onClick={() => void view(c, false)}>Preview copy</button>
-          {c.copy_type === 'application/pdf' ? <button type="button" style={link} onClick={() => void view(c, true)}>Download PDF</button> : null}</> : ' · File unavailable'}
+          {isPage(c) || c.copy_type === 'application/pdf' || /\.pdf$/i.test(c.copy_path) ? <button type="button" style={link} onClick={() => void view(c, true)}>{isPage(c) ? 'Download copy' : 'Download PDF'}</button> : null}</> : ' · File unavailable'}
       </div>)}
     </div>)}
     {results.length > limit ? <button type="button" style={link} onClick={() => setLimit(limit + 12)}>Show more jobs</button> : null}
