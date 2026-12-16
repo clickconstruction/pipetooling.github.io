@@ -4,6 +4,7 @@ import { COMPANY_EMAIL_FROM } from '../_shared/emailFrom.ts'
 import { logEmailSendBestEffort } from '../_shared/logEmailSend.ts'
 import { fileSentEmailBestEffort } from '../_shared/fileSentCopy.ts'
 import { TEST_REPORT_BUCKET, testReportActivityLine, testReportStoragePath } from '../_shared/testReportSend.ts'
+import { storeReportPdf } from './storePdf.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 
 /**
@@ -13,7 +14,7 @@ import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
  * stamps the row sent (certifier snapshot, recipients, pay link, pdf path),
  * and posts the activity line on the job. Mirrors send-physical-invoice-email:
  * Bearer JWT + user-scoped client so RLS decides who may send; the service
- * role only touches storage.
+ * role handles storage and checks for an already filed email on a retry.
  */
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -146,12 +147,37 @@ serve(async (req) => {
 
     // Store the exact bytes that go out, versioned so a re-send never overwrites what the GC has.
     const version = (r.pdf_version ?? 0) + 1
-    const pdfPath = testReportStoragePath(r.job_id, r.id, version)
-    const { error: upErr } = await admin.storage.from(BUCKET).upload(pdfPath, base64ToBytes(pdfBase64), { contentType: 'application/pdf', upsert: false })
-    if (upErr) {
-      console.error('test report upload', upErr)
-      return jsonResponse({ error: `Could not store the PDF: ${upErr.message}` }, 500)
-    }
+    const bucket = admin.storage.from(BUCKET)
+    const bytes = base64ToBytes(pdfBase64)
+    const stored = await storeReportPdf(testReportStoragePath(r.job_id, r.id, version), {
+      async upload(path) {
+        const { error } = await bucket.upload(path, bytes, { contentType: 'application/pdf', upsert: false })
+        return error
+      },
+      async latest(prefix) {
+        const { data, error } = await bucket.list(r.job_id, {
+          search: prefix, sortBy: { column: 'created_at', order: 'desc' }, limit: 1,
+        })
+        if (error) {
+          console.error('test report upload history', error)
+          return null
+        }
+        return data[0]?.name.startsWith(prefix) ? data[0] : null
+      },
+      async checkBeforeRetry(since) {
+        // A successful email can leave a sent copy even if stamping the report failed.
+        const { data: copies, error } = await admin.from('sent_documents').select('id')
+          .eq('source_table', 'job_test_reports').eq('source_id', r.id).gte('sent_at', since).limit(1)
+        if (error) return 'Could not check prior sends. Check Sent from this job before trying again.'
+        if (copies?.length) return 'This report has a sent copy. Check Sent from this job before sending another email.'
+        const { data: current, error: readError } = await userClient.from('job_test_reports').select('id')
+          .eq('id', r.id).eq('job_id', r.job_id).eq('pdf_version', r.pdf_version).maybeSingle()
+        if (readError || !current) return 'Could not confirm the current report version. Reopen the report and check it.'
+        return null
+      },
+    })
+    if (!stored.ok) return jsonResponse({ error: stored.error }, stored.status)
+    const pdfPath = stored.path
 
     const resendResponse = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -168,7 +194,7 @@ serve(async (req) => {
     })
     if (!resendResponse.ok) {
       const errorData = await resendResponse.json().catch(() => ({} as { message?: string }))
-      // Leave the stored file (harmless) but do not stamp sent.
+      // Keep this attempt and leave the version unchanged. A later retry stores its own bytes.
       return jsonResponse({ error: errorData.message || `Resend ${resendResponse.status}` }, 502)
     }
     const sent = (await resendResponse.json().catch(() => ({}))) as { id?: string }

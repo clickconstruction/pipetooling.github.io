@@ -51,6 +51,8 @@ The **Send** button itself is in the modal's bottom bar, next to Save draft. It 
 
 If the job has no Stripe bill yet the sheet says **Bill first**. Open **Bill Customer** on the row, create the Stripe invoice, come back and Send. Or use **Send without the link** on purpose. After a send the report reads {{chip:green|Sent Sep 11}} with who got it and whether the link rode along. The job's activity gets a line. Change the report later and **Send again…** emails a new PDF. The first one stays on file. So what the GC received is always the exact file they were sent. Sending the same report to someone else works the same way. Click **Send again…**, change To, then Send.
 
+If **Send** says the PDF already exists or another send may be in progress, wait five minutes. Check **Sent from this job** and your own sent mail. If someone already emailed the PDF, skip the retry. If you confirm it never went out, reopen the same draft and press **Send**. The app keeps the earlier PDF and saves a fresh copy for the email.
+
 :::example the Dashboard card
 Drafts pile up under **Needs you** as "3 test reports are ready to send" (office roles). The card opens the first one; the ones still missing a verdict or findings are counted separately.
 :::
