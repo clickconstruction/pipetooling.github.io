@@ -19,8 +19,8 @@ export const DOWNLOAD_PDF_WORDS = {
 } as const
 
 export type EstimateDownloadPdfButtonProps = {
-  /** Draws the file; the name is the paper's own. */
-  build: () => Promise<{ blob: Blob; fileName: string }>
+  /** Returns null if draft validation already explained why the download stopped. */
+  build: () => Promise<{ blob: Blob; fileName: string } | null>
   /** What the sent copy says about itself; `how` is the download. */
   filing: Omit<SentFiling, 'how'>
   disabled?: boolean
@@ -35,7 +35,9 @@ export default function EstimateDownloadPdfButton({ build, filing, disabled = fa
     if (held) return
     setBusy(true)
     try {
-      const { blob, fileName } = await build()
+      const file = await build()
+      if (!file) return
+      const { blob, fileName } = file
       saveBlobAs(blob, fileName)
       void fileSentCopy({ ...filing, how: 'download' }, { blob, fileName, contentType: 'application/pdf' })
     } catch {

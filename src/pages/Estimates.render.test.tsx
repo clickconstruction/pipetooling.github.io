@@ -18,6 +18,10 @@ type Row = Record<string, unknown>
 type Step = { method: string; args: unknown[] }
 
 const world = vi.hoisted(() => ({
+  role: 'dev',
+  drawPdf: vi.fn(async (_paper: import('../lib/estimates/estimatePaper').EstimatePaperModel) => new Blob(['%PDF'], { type: 'application/pdf' })),
+  savePdf: vi.fn(),
+  fileCopy: vi.fn(),
   estimates: [] as Array<Record<string, unknown>>,
   customers: [] as Array<Record<string, unknown>>,
   writes: [] as Array<{ table: string; method: string; payload: unknown; filters: Array<[string, unknown]>; nulls: string[] }>,
@@ -129,8 +133,16 @@ vi.mock('../lib/supabase', () => {
 
 vi.mock('../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../test/renderSmokeMocks')
-  return useAuthModuleMock()
+  const mock = useAuthModuleMock()
+  return { ...mock, useAuth: () => ({ ...mock.useAuth(), role: world.role }) }
 })
+
+vi.mock('../lib/estimates/estimatePaperPdf', () => ({ estimatePaperPdfBlob: world.drawPdf, loadEstimateBrandLogo: async () => null }))
+vi.mock('../lib/storageSave', async (orig) => ({ ...await orig<typeof import('../lib/storageSave')>(), saveBlobAs: world.savePdf }))
+vi.mock('../lib/sent/sentCopiesIo', async (orig) => ({
+  ...await orig<typeof import('../lib/sent/sentCopiesIo')>(),
+  fileSentCopy: world.fileCopy,
+}))
 
 // The one call that emails a customer: the smoke records the request and answers a fresh link.
 vi.mock('../lib/estimates/sendEstimateIo', async (orig) => {
@@ -226,9 +238,9 @@ function Where() {
   return <span data-testid="where">{location.pathname}</span>
 }
 
-function renderAt(route: string | { pathname: string; state: unknown }, rows: Row[]) {
+function renderAt(route: string | { pathname: string; state: unknown }, rows: Row[], customers: Row[] = [CUSTOMER]) {
   world.estimates = rows
-  world.customers = [CUSTOMER]
+  world.customers = customers
   world.writes = []
   world.rpcs = []
   world.sends = []
@@ -260,6 +272,10 @@ function renderAt(route: string | { pathname: string; state: unknown }, rows: Ro
 }
 
 afterEach(() => {
+  world.role = 'dev'
+  world.drawPdf.mockClear()
+  world.savePdf.mockClear()
+  world.fileCopy.mockClear()
   vi.useRealTimers()
   cleanup()
   window.sessionStorage.clear()
@@ -335,6 +351,38 @@ describe('Estimates — a draft', () => {
     // Nothing of the sent side on a draft.
     expect(screen.queryByTestId('estimate-resend-link-panel')).toBeNull()
     expect(screen.queryByText('Acceptance notify recipients')).toBeNull()
+  })
+
+  it('lets an assistant download the current draft before autosave, without sending it', async () => {
+    world.role = 'assistant'
+    renderAt('/estimates/101', [estimate({ internal_notes: 'Office only', customer_email: null })], [{ ...CUSTOMER, contact_info: {} }])
+    await screen.findByRole('button', { name: 'Save draft' })
+    const download = screen.getByRole('button', { name: 'Download PDF' })
+    fireEvent.change(screen.getByDisplayValue('ZZ terms'), { target: { value: 'Updated terms' } })
+    fireEvent.change(screen.getByDisplayValue('ZZ Water heater'), { target: { value: 'New heater' } })
+    fireEvent.change(document.querySelector('input[type="date"]')!, { target: { value: '2027-04-15' } })
+    fireEvent.click(download)
+    await waitFor(() => expect(world.savePdf).toHaveBeenCalledWith(expect.any(Blob), 'Estimate 101 - ZZ Test Customer.pdf'))
+    const paper = world.drawPdf.mock.calls[0]![0]
+    expect(paper).toMatchObject({ kindLine: 'Estimate #101', goodThrough: 'Good through Thu Apr 15, 2027', terms: ['Updated terms'], approve: '', totalLine: 'Total $900.00' })
+    expect(paper.blocks[0]!.lines[0]!.name).toBe('New heater')
+    expect(JSON.stringify(paper)).not.toMatch(/Office only|accept[?]t=|owner@customer/)
+    expect(world.fileCopy).toHaveBeenCalledTimes(1)
+    expect(world.fileCopy).toHaveBeenCalledWith(expect.objectContaining({
+      how: 'download', kind: 'estimate_pdf', customerId: 'c1', source: { table: 'estimates', id: 'e-1' },
+    }), expect.objectContaining({ blob: world.savePdf.mock.calls[0]![0] }))
+    expect(world.sends).toEqual([])
+    expect(world.estimates[0]).toMatchObject({ status: 'draft', sent_at: null, public_token_hash: null })
+  })
+
+  it('holds a draft PDF while the expiry year is unfinished', async () => {
+    renderAt('/estimates/101', [estimate()])
+    await screen.findByRole('button', { name: 'Save draft' })
+    fireEvent.change(document.querySelector('input[type="date"]')!, { target: { value: '0027-04-15' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
+    expect(await screen.findByText(/Finish the “Expires on” date/)).toBeTruthy()
+    expect(world.drawPdf).not.toHaveBeenCalled()
+    expect(world.fileCopy).not.toHaveBeenCalled()
   })
 
   it('asks before Delete draft, and deletes only a draft', async () => {
@@ -718,6 +766,21 @@ describe('Estimates — a save keeps the page up', () => {
 })
 
 describe('Estimates — a draft’s options', () => {
+  it('draws both options with the edited prices and keeps the recommended total on a draft PDF', async () => {
+    renderAt('/estimates/101', [estimate()])
+    fireEvent.click(await screen.findByRole('button', { name: '＋ Option' }))
+    await screen.findByLabelText('Option name')
+    fireEvent.change(screen.getByPlaceholderText('Unit ($)'), { target: { value: '1250' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
+    await waitFor(() => expect(world.savePdf).toHaveBeenCalledTimes(1))
+    const paper = world.drawPdf.mock.calls[0]![0]
+    expect(paper.blocks.map((block) => block.total)).toEqual(['$900.00', '$1,250.00'])
+    expect(paper.totalLine).toBe('Total $900.00')
+    expect(paper.totalNote).toContain('Option 1')
+    expect(JSON.stringify(paper)).not.toMatch(/acceptance page|accept[?]t=/)
+    expect(world.sends).toEqual([])
+  })
+
   it('＋ Option turns the estimate into two options, and Save draft writes both with the starred one’s total', async () => {
     renderAt('/estimates/101', [estimate()])
     const save = await screen.findByRole('button', { name: 'Save draft' })

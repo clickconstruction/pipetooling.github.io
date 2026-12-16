@@ -81,7 +81,9 @@ export async function estimatePaperPdfBlob(m: EstimatePaperModel, logo: Estimate
 
   // Header: the title left, the logo (or the company's name) right.
   const logoW = 40
-  const titleW = WIDTH - logoW - 6
+  // The company name can be wider than the logo on an unbranded estimate.
+  font({ bold: true, size: 11 })
+  const titleW = WIDTH - Math.max(logoW, doc.getTextWidth(m.company)) - 6
   const headTop = y
   if (logo) {
     const h = Math.min(16, (logo.height / logo.width) * logoW)
