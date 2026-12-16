@@ -9,6 +9,7 @@ const note: ReleaseNote = {
   highlights: [
     'In GC projects, Take the ask back now explains when the ask is deleted and when it stays on file as withdrawn.',
     'An email about the ask counts even if it does not appear on the board. Taking the ask back sends no email.',
+    'The “opened a plan set” chip tells you the company viewed a set. It may have been an earlier one.',
   ],
 }
 
