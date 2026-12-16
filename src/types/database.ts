@@ -52697,6 +52697,17 @@ export type Database = {
           request_id: string
         }[]
       }
+      estimator_jobs: {
+        Args: {
+          p_bid?: string
+          p_customer?: string
+          p_development?: string
+          p_history?: boolean
+          p_offset?: number
+          p_query?: string
+        }
+        Returns: Json
+      }
       estimator_reads_paper: { Args: { p_paper_id: string }; Returns: boolean }
       evidence_is_counsel_only: {
         Args: { p_evidence_id: string }
@@ -54456,6 +54467,10 @@ export type Database = {
       }
       job_closed_to_me: { Args: { p_job_id: string }; Returns: boolean }
       job_closeout_facts: { Args: { j: string }; Returns: Json }
+      job_handoff: {
+        Args: { p_action?: string; p_data?: Json; p_job: string }
+        Returns: Json
+      }
       job_is_zz_test: { Args: { p_job_id: string }; Returns: boolean }
       job_lead_contact: {
         Args: { p_job_id: string }
