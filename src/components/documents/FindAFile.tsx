@@ -72,6 +72,7 @@ export function FindAFile({
   const [words, setWords] = useState('')
   const [state, setState] = useState<State>({ kind: 'idle' })
   const seq = useRef(0)
+  const searchBox = useRef<HTMLInputElement>(null)
 
   const run = (w: string) => {
     const mine = ++seq.current
@@ -111,7 +112,7 @@ export function FindAFile({
         {FIND_WORDS.title}
       </h2>
       <p style={{ margin: 0, ...small, ...muted }}>{FIND_WORDS.hint}</p>
-      <input type="search" aria-label={FIND_WORDS.label} placeholder={FIND_WORDS.placeholder} value={words} onChange={(e) => edit(e.target.value)} style={inputStyle} />
+      <input ref={searchBox} type="search" aria-label={FIND_WORDS.label} placeholder={FIND_WORDS.placeholder} value={words} onChange={(e) => edit(e.target.value)} style={inputStyle} />
 
       {state.kind === 'searching' ? <p style={{ margin: 0, ...small, ...muted }}>{FIND_WORDS.searching}</p> : null}
 
@@ -129,7 +130,15 @@ export function FindAFile({
       {state.kind === 'done' && state.read.driveIncomplete ? (
         <p role="status" style={{ margin: 0, ...small, color: 'var(--text-amber-800)' }}>
           {FIND_WORDS.incomplete}{' '}
-          <button type="button" style={quiet} onClick={() => run(state.words)}>
+          <button
+            type="button"
+            style={quiet}
+            onClick={(event) => {
+              // Retry disappears. Keep keyboard focus in the search without opening the keyboard on a tap.
+              if (event.detail === 0) searchBox.current?.focus()
+              run(state.words)
+            }}
+          >
             {FIND_WORDS.retry}
           </button>
         </p>

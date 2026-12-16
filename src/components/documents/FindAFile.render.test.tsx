@@ -50,6 +50,26 @@ function type(words: string) {
 afterEach(() => cleanup())
 
 describe('FindAFile', () => {
+  it('returns keyboard focus to the query when Retry disappears and leaves the next focus choice alone', async () => {
+    let finish!: (read: FindAFileRead) => void
+    const search = vi.fn<FindAFileIo['search']>()
+      .mockResolvedValueOnce({ source: 'index', hits: [], driveIncomplete: true, more: false, noRoot: false })
+      .mockImplementationOnce(() => new Promise<FindAFileRead>((resolve) => { finish = resolve }))
+    renderWithProviders(<><FindAFile io={{ search }} debounceMs={0} /><button type="button">Next action</button></>)
+    const input = screen.getByRole('searchbox', { name: 'Find a file by its words' })
+    type('  permit  ')
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    retry.focus()
+    expect(document.activeElement).toBe(retry)
+    fireEvent.click(retry, { detail: 0 })
+    expect(document.activeElement, document.activeElement?.tagName).toBe(input)
+    expect(search.mock.calls.map(([query]) => query)).toEqual(['permit', 'permit'])
+    const next = screen.getByRole('button', { name: 'Next action' })
+    next.focus()
+    await act(async () => finish({ source: 'drive', hits: [hit({})], more: false, noRoot: false }))
+    expect(document.activeElement).toBe(next)
+  })
+
   it('searches once the typing pauses and lists the hits under their job with Open in Drive and Open the job', async () => {
     const io = fakeIo()
     renderWithProviders(<FindAFile io={io} debounceMs={0} />)
