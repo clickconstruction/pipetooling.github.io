@@ -43,7 +43,7 @@ import type { JobWithDetails } from '../types/jobWithDetails'
 import type { DeskView, Tab } from '../components/jobs/legal/legalDeskShared'
 import type { LegalPayerKey } from '../lib/legal/legalPacket'
 
-type DeskUser = { id: string; name: string | null; role: string | null; title: string | null }
+type DeskUser = { id: string; name: string | null; role: string | null; title: string | null; login_attached_at?: string | null }
 
 /** The same people the Jobs page shows the desk: the office and the field, and a dev's fellow devs. */
 const DESK_USER_ROLES = ['assistant', 'controller', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent']
@@ -86,8 +86,8 @@ export default function LegalDeskPage() {
     let live = true
     void (async () => {
       const [people, devs] = await Promise.all([
-        fetchActiveUsers<DeskUser>('id, name, role, title', { roles: DESK_USER_ROLES }),
-        role === 'dev' ? fetchActiveUsers<DeskUser>('id, name', { roles: [], includeDev: true }) : Promise.resolve({ data: [] as DeskUser[], error: null }),
+        fetchActiveUsers<DeskUser>('id, name, role, title, login_attached_at', { roles: DESK_USER_ROLES }),
+        role === 'dev' ? fetchActiveUsers<DeskUser>('id, name, role, login_attached_at', { roles: [], includeDev: true }) : Promise.resolve({ data: [] as DeskUser[], error: null }),
       ])
       if (!live) return
       const seen = new Set(people.data.map((u) => u.id))
@@ -194,6 +194,7 @@ export default function LegalDeskPage() {
         jobsLoading={jobsLoading}
         contractCoverage={jobContractCoverageByJobId}
         users={users}
+        viewerId={userId ?? undefined}
         companyName={PORTAL_COMPANY.name}
         initialPayerKey={address.account}
         initialTab={address.tab}

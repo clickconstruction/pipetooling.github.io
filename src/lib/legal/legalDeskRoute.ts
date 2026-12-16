@@ -20,7 +20,7 @@
  */
 export const TABS = ['narrative', 'account', 'paper', 'evidence', 'communications', 'fees_steps', 'timeline', 'themes'] as const
 export type Tab = (typeof TABS)[number]
-export type DeskView = 'accounts' | 'map'
+export type DeskView = 'accounts' | 'map' | 'actions'
 
 export const LEGAL_DESK_PATH = '/legal-desk'
 
@@ -75,7 +75,7 @@ export function legalDeskHref(parts: { account?: string | null; tab?: Tab | null
   // v2.6166: the Evidence row to land on rides only with its tab; on any other tab the word is dropped.
   if (parts.doc && parts.tab === 'evidence') q.set('doc', parts.doc)
   // The map keeps the account and the tab in the address: Accounts brings them back as they were.
-  if (parts.view === 'map') q.set('view', 'map')
+  if (parts.view === 'map' || parts.view === 'actions') q.set('view', parts.view)
   const s = q.toString()
   return s ? `${LEGAL_DESK_PATH}?${s}` : LEGAL_DESK_PATH
 }
@@ -88,7 +88,7 @@ export function legalDeskFromSearch(search: URLSearchParams): LegalDeskAddress {
   return {
     account: account || null,
     tab,
-    view: search.get('view') === 'map' ? 'map' : 'accounts',
+    view: search.get('view') === 'map' ? 'map' : search.get('view') === 'actions' ? 'actions' : 'accounts',
     doc: tab === 'evidence' && doc ? doc : null,
   }
 }

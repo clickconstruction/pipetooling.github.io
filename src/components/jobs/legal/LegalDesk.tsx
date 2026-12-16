@@ -6,6 +6,9 @@ import type { JobContractCoverage } from '../../../lib/jobs/jobContractCoverage'
 
 import { newAskMeta, officeAnswerMeta, type LegalAskFlavor } from '../../../lib/legal/legalAsks'
 
+import { actionArgs } from '../../../lib/legal/legalActions'
+import { notifyLegalActions } from '../../../hooks/useLegalActions'
+import { LegalUpcomingActions } from './LegalUpcomingActions'
 import { formatLegalMoney, groupCollectionsByPayer, quickNet, sortAccountsByNet, type LegalAccountSummary, type LegalGap, type LegalPayerKey } from '../../../lib/legal/legalPacket'
 import { feeModelOf, heldOverridesOf, legalStageLabel, releaseRecipients, WEEKDAY_LABELS, matterAwaitsClose, matterIsClosed, matterIsInHouse, matterIsWithFirm, heldReasonsOf, withHold, type LegalMatterRow } from '../../../lib/legal/legalMatters'
 import { buildLegalPacketPrintHtml } from '../../../lib/legal/legalPacketPrint'
@@ -125,7 +128,8 @@ export type LegalDeskProps = {
   jobsLoading?: boolean
   contractCoverage: ReadonlyMap<string, JobContractCoverage>
   /** The roster; `role` and `title` (v2.6210) fill a statement's affiant pick and role line. */
-  users: ReadonlyArray<{ id: string; name: string | null; role?: string | null; title?: string | null }>
+  viewerId?: string
+  users: ReadonlyArray<{ id: string; name: string | null; login_attached_at?: string | null; role?: string | null; title?: string | null }>
   companyName: string
   /** `?account=<payer key>` — which account to open on. */
   initialPayerKey?: LegalPayerKey | null
@@ -185,6 +189,7 @@ function PrivateEvidence(props: React.ComponentProps<typeof LegalCommunications>
 
 export default function LegalDesk(props: LegalDeskProps) {
   const { collectionsJobs, uncollectibleJobs = [], jobsLoading = false, contractCoverage, users, companyName, initialPayerKey = null, initialTab = null, initialDoc = null, legal = null, canMarkReady = false, canEditReview = false, canEditFirm = canMarkReady, backDoor = null, initialView = null, onAddressChange, layout = 'columns', onOpenAccount, onShowList } = props
+  const owners = useMemo(() => users.filter(u => u.login_attached_at !== null && ['assistant', 'controller', 'master_technician', 'dev'].includes(u.role ?? '')), [users])
   const stacked = layout === 'stacked'
   const { showToast } = useToastContext()
   const editCustomer = useEditCustomerModal()
@@ -566,6 +571,7 @@ export default function LegalDesk(props: LegalDeskProps) {
         return false
       }
       await legal?.reload()
+      notifyLegalActions()
       return true
     } finally {
       setBusy(false)
@@ -745,6 +751,7 @@ export default function LegalDesk(props: LegalDeskProps) {
     const ok = await run('Plan a step', async () => {
       const m = await ensureMatterId()
       if (m.error || !m.id) return m.error ?? 'The matter could not be made'
+      if (draft.setup) return legalRpc('legal_action_save', actionArgs(m.id, null, draft))
       // v2.5842: the deadline the step serves rides along only when one is picked, so a plain step still saves before the push.
       return legalRpc('legal_plan_add', { p_matter_id: m.id, p_on: draft.on, p_body: draft.body, p_notes: draft.notes, ...(draft.deadlineKey ? { p_deadline_key: draft.deadlineKey } : {}) })
     })
@@ -752,7 +759,7 @@ export default function LegalDesk(props: LegalDeskProps) {
     return Boolean(ok)
   }
   const planUpdate = async (entryId: string, draft: LegalPlanDraft): Promise<boolean> =>
-    Boolean(await run('Change the step', () => legalRpc('legal_plan_update', { p_entry_id: entryId, p_on: draft.on, p_body: draft.body, p_notes: draft.notes, ...(draft.deadlineKey !== undefined ? { p_deadline_key: draft.deadlineKey ?? '' } : {}) })))
+    Boolean(await run('Change the step', () => draft.setup && matter ? legalRpc('legal_action_save', actionArgs(matter.id, entryId, draft)) : legalRpc('legal_plan_update', { p_entry_id: entryId, p_on: draft.on, p_body: draft.body, p_notes: draft.notes, ...(draft.deadlineKey !== undefined ? { p_deadline_key: draft.deadlineKey ?? '' } : {}) })))
   const planMarkDone = async (entryId: string, doneOn: string, note: string): Promise<boolean> => {
     const ok = await run('Mark done', () => legalRpc('legal_plan_mark_done', { p_entry_id: entryId, p_done_on: doneOn, p_note: note }))
     if (ok) showToast('Marked done — it stays on the line, on the day it was done.', 'success')
@@ -880,7 +887,7 @@ export default function LegalDesk(props: LegalDeskProps) {
   const planActs: PlanActs = {
     holds: holdOverrides,
     holdReasons: heldReasonsOf(matter),
-    acts: stored && canEditReview ? { busy, add: planAdd, addEvent: eventAdd, themes: themesForActs, marks: themeCatalog.marks, documents: matterDocuments.map((d) => ({ id: d.id, title: d.title })), update: planUpdate, markDone: planMarkDone, undo: voidEntry, canUndo: (i) => (i.kind === 'plan' || i.kind === 'event' || i.kind === 'statement') && !i.voided && !i.viaPortal, hold: matter ? { holdBack, shareAgain } : undefined, swearStatement: (on) => setStatementWin({ entryId: null, on, print: null, file: false }), editStatement: (entryId, opts) => setStatementWin({ entryId, on: null, print: opts?.print ? 'whole' : null, file: Boolean(opts?.file) }) } : null,
+    acts: stored && canEditReview ? { busy, ...(props.viewerId ? { owners } : {}), add: planAdd, addEvent: eventAdd, themes: themesForActs, marks: themeCatalog.marks, documents: matterDocuments.map((d) => ({ id: d.id, title: d.title })), update: planUpdate, markDone: planMarkDone, undo: voidEntry, canUndo: (i) => (i.kind === 'plan' || i.kind === 'event' || i.kind === 'statement') && !i.voided && !i.viaPortal, hold: matter ? { holdBack, shareAgain } : undefined, swearStatement: (on) => setStatementWin({ entryId: null, on, print: null, file: false }), editStatement: (entryId, opts) => setStatementWin({ entryId, on: null, print: opts?.print ? 'whole' : null, file: Boolean(opts?.file) }) } : null,
   }
   /** #85 item 16: accept a firm step that would have moved the stage back. */
   const moveStage = async (stageTo: string, entryId: string) => {
@@ -1074,6 +1081,7 @@ export default function LegalDesk(props: LegalDeskProps) {
             ) : null}
             <div role="group" aria-label="View" data-legal-view-group style={FIRM_GROUP}>
               <button type="button" className="legalDeskSeg" onClick={() => pressView('accounts')} aria-pressed={view === 'accounts'} data-legal-view="accounts" style={view === 'accounts' ? VIEW_SEG_ON : VIEW_SEG}>Accounts</button>
+              {props.viewerId && canEditReview && <button type="button" className="legalDeskSeg" onClick={() => pressView('actions')} aria-pressed={view === 'actions'} data-legal-view="actions" style={{ ...(view === 'actions' ? VIEW_SEG_ON : VIEW_SEG), borderLeft: '1px solid var(--border)' }}>Actions</button>}
               <button type="button" className="legalDeskSeg" onClick={() => pressView('map')} aria-pressed={view === 'map'} data-legal-view="map" title="Every Collections account on the county map, with the firm that covers each county" style={{ ...(view === 'map' ? VIEW_SEG_ON : VIEW_SEG), borderLeft: '1px solid var(--border)' }}>Map</button>
             </div>
             {stored ? (
@@ -1142,7 +1150,16 @@ export default function LegalDesk(props: LegalDeskProps) {
         </div>
         {legendOpen ? <DeskLegendCard legend={LEGAL_DESK_LEGEND} phone={stacked} onClose={() => setLegendOpen(false)} style={{ margin: '10px 16px 0' }} /> : null}
 
-        {view === 'map' ? (
+        {view === 'actions' && props.viewerId && canEditReview ? (
+          <LegalUpcomingActions viewerId={props.viewerId} owners={owners}
+            accountKeys={[...accounts, ...givenUpAccounts].map(a => a.key)}
+            onSaved={() => { void legal?.reload() }}
+            open={key => {
+              setView('accounts')
+              setSelectedKey(key)
+              showTab('timeline')
+            }} />
+        ) : view === 'map' ? (
           <LegalDeskMapView
             cases={mapCases.cases}
             loading={mapCases.loading}

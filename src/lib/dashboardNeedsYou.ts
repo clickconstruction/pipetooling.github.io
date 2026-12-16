@@ -229,6 +229,7 @@ export type NeedsYouItem = {
     | 'robot-backlog'
     | 'test-reports-ready'
     | 'legal-review'
+    | 'legal-actions'
     | 'legal-firm-activity'
     | 'submittal-not-started'
     | 'submittal-unopened'
@@ -418,6 +419,7 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'contract-clauses': 40,
   'robot-backlog': 60,
   'legal-review': 40,
+  'legal-actions': 2,
   'legal-firm-activity': 20,
   // Revenue chasing tier: a test report is what the GC pays against.
   'test-reports-ready': 40,
@@ -970,6 +972,7 @@ export type NeedsYouInputs = {
   legalReviewEnabled?: boolean
   legalReview?: import('./legal/legalMatters').LegalReviewSummary | null
   /** Legal portal PR 4: the firm's unacknowledged portal acts — office roles. */
+  legalActions?: import('./legal/legalActions').ActionSummary | 'unavailable' | null
   legalFirmActivityEnabled?: boolean
   legalFirmActivity?: import('./legal/legalMatters').LegalFirmActivity | null
   /** Test reports drafted on jobs and not yet sent (v2.3301) — office roles; null while loading. */
@@ -2411,6 +2414,21 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: 'The next paper sent carries a change once you approve it. Decline one with a why for the person who made it.',
       figure: String(n),
       actionLabel: 'Review',
+    })
+  }
+
+  const actions = inputs.legalActions
+  if (actions === 'unavailable') {
+    items.push({ key: 'legal-actions', severity: 'amber', kicker: 'Legal', title: 'Check legal reminders', figure: '!',
+      detail: 'The latest deadlines could not be loaded. Open Actions and refresh.', actionLabel: 'Open actions' })
+  } else if (actions && actions.count > 0) {
+    items.push({
+      key: 'legal-actions', severity: actions.overdue || actions.todayCount ? 'red' : 'amber',
+      kicker: 'Legal', title: 'Upcoming legal actions', figure: String(actions.count),
+      detail: [actions.overdue + ' overdue', actions.todayCount + ' due today',
+        (actions.count - actions.overdue - actions.todayCount) + ' coming up',
+        actions.unassigned + ' need an owner'].join(' · '),
+      actionLabel: 'Open actions',
     })
   }
 
