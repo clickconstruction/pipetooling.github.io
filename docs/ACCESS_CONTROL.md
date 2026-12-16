@@ -4487,7 +4487,10 @@ The view uses the same bids and existing action permissions.
 The progress button opens the existing robot status dialog.
 The plan preview uses the read-only viewer.
 Personal choices stay in this browser.
-No new database permissions.
+No new database permissions for the view.
+In Edit Bid, `change_gc_packet_sent_on` (v2.9802) runs as the authenticated caller under existing row policies and `can_access_bid_for_pricing`.
+It locks the bid and versions and checks the full packet before changing its dates.
+Anonymous calls are refused and the original bid-wide date is read-only.
 
 ## Robot question RFIs (v2.9749)
 

@@ -104,7 +104,7 @@ export type BidFormModalProps = {
   handleBidDateSentInputChange: (e: ChangeEvent<HTMLInputElement>) => void
   handleBidDateSentBlur: (e: FocusEvent<HTMLInputElement>) => void
   /** v2.2407: per-GC panel just rewrote the derived roll-up — parent syncs its date state so Save can't clobber it. */
-  onGcRollupDateChanged: (d: string | null) => void
+  onGcRollupDateChanged: (d: string | null, readback?: boolean) => void
   pendingAttestationForDate: string | null
   pendingBidDateSentAttestation: BidDateSentAttestationPayload | null
   gcCustomerDropdownOpen: boolean
@@ -274,13 +274,13 @@ export function BidFormModal(props: BidFormModalProps) {
     setWonOptionError(null)
     let cancelled = false
     void (async () => {
-      const [{ data: rows }, { data: sends }] = await Promise.all([
+      const [{ data: rows, error: versionError }, { data: sends }] = await Promise.all([
         supabase.from('bid_versions').select('id, name, sort_order, include_in_submission, is_alternate, outcome, customer_id').eq('bid_id', id),
         supabase.from('bid_version_sends').select('bid_version_id, sent_on, value, is_alternate, created_at').eq('bid_id', id),
       ])
       if (cancelled) return
       const list = (rows ?? []) as OptionVersion[]
-      setBidHasVersions(list.length > 0)
+      setBidHasVersions(!!versionError || !rows || list.length > 0)
       setBidVersionRows(list)
       const latest = latestSendByVersion((sends ?? []) as Parameters<typeof latestSendByVersion>[0])
       setVersionSentValues(Object.fromEntries(Object.entries(latest).map(([k, v]) => [k, v.value])))
@@ -956,11 +956,13 @@ export function BidFormModal(props: BidFormModalProps) {
                       </div>
                     )}
                   </div>
-                  {editingBid && bidHasVersions ? (
+                  {editingBid && bidHasVersions === null ? <span role="status">Checking bid versions…</span> : editingBid && bidHasVersions ? (
                     // v2.2407 (Option A): a bid with versions tracks "sent" per GC — the panel
                     // writes the same send records the Cover Letter does, and the bid-level date
                     // becomes a derived first-send roll-up (nothing hand-types it here any more).
                     <BidGcSentPanel
+                      key={editingBid.id}
+                      onParentRead={(d) => onGcRollupDateChanged(d, true)}
                       bidId={editingBid.id}
                       ownGcName={gcCustomerSearch || 'To Plans'}
                       ownGcCustomerId={editingBid.customer_id ?? null}
