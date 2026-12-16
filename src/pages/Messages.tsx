@@ -20,7 +20,7 @@
  * on screen are that kept read; the bar then mutes its counts (`kept`), and the queues never fold over a kept read.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { FollowUpPanel } from '../components/followUp/FollowUpPanel'
 import { GcMessages } from '../components/gc/GcMessages'
 import { WaitingOnThem } from '../components/messages/WaitingOnThem'
@@ -269,6 +269,7 @@ export default function Messages() {
         {isOwnerOrDev(role) && <CompanyCalls userId={user.id} role={role} openThread={(id, at) => thread.openThread(id, at)} />}
       </div>}
       {legendOpen && !searching && !jobThreadsOpen && <LaneLegend onClose={() => setLegendOpen(false)} />}
+      {jobThreadsOpen && role === 'estimator' && <Link to="/estimator-jobs">Find jobs I estimate or manage</Link>}
       {jobThreadsOpen && user?.id ? (
         <JobThreadsTab userId={user.id} userName={profileName} sort={jobThreadsSortOf(params)} onSort={(s) => setParams((prev) => withJobThreadsSort(prev, s), { replace: true })} onCount={setJobsCount} />
       ) : myMailOpen ? (

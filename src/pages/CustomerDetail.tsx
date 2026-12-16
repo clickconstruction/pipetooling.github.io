@@ -330,6 +330,7 @@ export default function CustomerDetail() {
       {/* identity header */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
         <h1 style={{ margin: 0, fontSize: '1.45rem', color: 'var(--text-strong)' }}>{(customer.name ?? '').trim() || '—'}</h1>
+        {myRole === 'estimator' && customerId && <Link to={'/estimator-jobs?customer=' + customerId}>My jobs</Link>}
         <MessagesButton customerId={customerId} customerName={customer.name} size={18} />
         {customer.customer_type === 'commercial' ? (
           <TypeChip label="Commercial" bg="var(--bg-blue-tint)" fg="var(--text-blue-800)" />
