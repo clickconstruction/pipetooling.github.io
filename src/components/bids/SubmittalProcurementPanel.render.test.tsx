@@ -16,6 +16,13 @@ const rejected = new Set<string>()
 let lost: 'response' | 'read' | 'emptyAfterWrite' | 'emptyRead' | null = null
 let emptyWrite = false
 let beforeUpdate: (() => void) | undefined
+let checkItemUpdate: ((id: string, patch: unknown) => Error | void) | undefined
+// These fixture parts are off the submittal, so their parent roll-up has no lead time.
+const factParts = [
+  { item_id: 'row-lav', procure_key: 'k-faucet' },
+  { item_id: 'row-lav', procure_key: 'k-soap' },
+  { item_id: 'item-a', procure_key: 'part-a' },
+].map((part, i) => ({ ...part, id: 'part-' + i, on_submittal: false, sequence_order: i, label: 'Part ' + i }))
 const WINDOWS = [{ fixture_id: 'f1', window_start: '2026-10-06' }, { fixture_id: 'f3', window_start: '2026-11-17' }]
 const state: { records: Array<Record<string, unknown>>; updates: Array<Record<string, unknown>>; windows: Array<Record<string, unknown>>; orders: Array<Record<string, unknown>> } = {
   orders: [],
@@ -46,7 +53,7 @@ vi.mock('../../lib/supabase', () => {
     const where: Record<string, unknown> = {}
     b.eq = b.is = (key: string, value: unknown) => { where[key] = value; return b }
     let includedIds: string[] | null = null
-    if (table === 'purchase_orders') b.in = (_key: string, values: string[]) => { includedIds = values; return b }
+    if (table === 'purchase_orders' || table === 'bid_submittal_item_parts') b.in = (_key: string, values: string[]) => { includedIds = values; return b }
     let returning = false
     b.select = () => { returning = true; return b }
     const matches = (r: Record<string, unknown>) => Object.entries(where).every(([key, value]) => (r[key] ?? null) === value)
@@ -55,6 +62,13 @@ vi.mock('../../lib/supabase', () => {
       if (op !== 'select') {
         if (op === 'update') beforeUpdate?.()
         writes.push({ table, op, payload })
+        if (table === 'bid_submittal_items' && op === 'update') {
+          const error = checkItemUpdate?.(String(where.id), payload)
+          return res({ data: returning && !error ? [{ id: where.id }] : null, error: error ?? null })
+        }
+        if (table === 'bid_submittal_item_parts' && op === 'update' && returning) {
+          return res({ data: factParts.filter(matches).map(({ id }) => ({ id })), error: null })
+        }
         if (table === 'bid_procurement_items' && returning) {
           const line = op === 'insert' ? { id: 'new-' + state.records.length, part_key: null, tag: null } : state.records.find(matches)
           if (!line || emptyWrite) return res({ data: [], error: null })
@@ -72,6 +86,9 @@ vi.mock('../../lib/supabase', () => {
         if (op === 'insert' && table === 'bid_procurement_updates') state.updates = [{ id: 'u1', sent_at: '2026-09-28T18:00:00Z', sent_by_name: 'Wendi', sent_to: 'Dana W.', line: 'hello', rows: (payload as { rows: unknown }).rows, changes: (payload as { changes: unknown }).changes }]
         res({ data: null, error: null })
         return
+      }
+      if (table === 'bid_submittal_item_parts') {
+        return res({ data: factParts.filter(p => !includedIds || includedIds.includes(p.item_id)), error: null })
       }
       if (table === 'bid_procurement_items' && (lost === 'read' || lost === 'emptyRead')) {
         const empty = lost === 'emptyRead'
@@ -1023,6 +1040,118 @@ describe('Procure Set on eligibility', () => {
     await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
     expect(tick('Loose sleeve').checked).toBe(true)
     expect(tick('B').checked).toBe(false)
+  })
+
+  const tags = ['A', 'B', 'C']
+  const names = [...tags, 'Loose sleeve']
+  async function openBatch() {
+    const rows: ProcurementItemSource[] = tags.map(tag => ({
+      tag, itemId: 'item-' + tag, product: 'Part ' + tag, supplyHouse: null, leadTimeDays: null, decision: null, shared: false,
+    }))
+    const changed = vi.fn()
+    localStorage.setItem('submittals_procure_lens', 'by_tag')
+    state.records = [{ id: 'hand', bid_id: 'b1', tag: null, label: 'Loose sleeve', sort_order: 3, po_ref: '' }]
+    renderWithProviders(<SubmittalProcurementPanel bidId="b1" bidLabel="Demo" companyName="Example" items={rows} reviewerNames={[]} currentUser={{ id: 'u', name: 'Viewer' }} houses={[{ id: 'h1', name: 'North' }]} onLinesChanged={changed} />)
+    await screen.findByLabelText('Pick Loose sleeve')
+    for (const name of names) fireEvent.click(tick(name))
+    return changed
+  }
+
+  it.each(['A', 'B', 'C'])('continues past a refusal on %s and retries just that line with the original facts', async failed => {
+    const attempts: string[] = []
+    const accepted: string[] = []
+    const facts: unknown[] = []
+    let refusing = true
+    checkItemUpdate = (id, patch) => {
+      attempts.push(id)
+      facts.push(patch)
+      if (refusing && id === 'item-' + failed) return new Error('Check the lead time')
+      accepted.push(id)
+    }
+    try {
+      const changed = await openBatch()
+      change('House', 'h1')
+      change('Lead time', '3 wk')
+      expect(set().textContent).toContain('Set on 3 lines · 1 held')
+      fireEvent.click(set())
+      await waitFor(() => expect(set().disabled).toBe(false))
+      const ids = tags.map(tag => 'item-' + tag)
+      expect(attempts).toEqual(ids)
+      expect(accepted).toEqual(ids.filter(id => id !== 'item-' + failed))
+      expect(changed).toHaveBeenCalledTimes(1)
+      const feedback = screen.getByTestId('procurement-facts-retry')
+      expect(feedback.textContent).toContain('2 of 3 saved.')
+      expect(within(feedback).getByRole('listitem').textContent).toMatch(new RegExp('Part ' + failed + '.*Check the lead time'))
+      expect(screen.getByTestId('procurement-facts-held').textContent).toContain('Loose sleeve')
+      expect(names.filter(name => tick(name).checked)).toEqual([failed, 'Loose sleeve'])
+      expect(set().textContent).toContain('Retry 1 line')
+      refusing = false
+      fireEvent.click(set())
+      await waitFor(() => expect(screen.queryByTestId('procurement-facts-retry')).toBeNull())
+      expect(await screen.findByText('Saved 3 lines.')).toBeTruthy()
+      expect(attempts).toEqual([...ids, 'item-' + failed])
+      expect([...accepted].sort()).toEqual(ids)
+      expect(facts).toEqual(Array(4).fill({ supply_house_id: 'h1', lead_time_days: 21 }))
+      expect(names.filter(name => tick(name).checked)).toEqual(['Loose sleeve'])
+      expect(set().disabled).toBe(true)
+      expect(changed).toHaveBeenCalledTimes(2)
+    } finally {
+      checkItemUpdate = undefined
+    }
+  })
+
+  it('keeps cumulative progress when a sibling recovers but one refusal repeats', async () => {
+    const attempts: string[] = []
+    const refusing = new Set(['item-B', 'item-C'])
+    checkItemUpdate = id => {
+      attempts.push(id)
+      if (refusing.has(id)) return new Error('Review this change')
+    }
+    try {
+      await openBatch()
+      change('Lead time', '3 wk')
+      fireEvent.click(set())
+      const feedback = await screen.findByTestId('procurement-facts-retry')
+      expect(feedback.textContent).toContain('1 of 3 saved.')
+      expect(set().textContent).toContain('Retry 2 lines')
+      expect(names.filter(name => tick(name).checked)).toEqual(['B', 'C', 'Loose sleeve'])
+      refusing.delete('item-B')
+      fireEvent.click(set())
+      await waitFor(() => expect(screen.getByTestId('procurement-facts-retry').textContent).toContain('2 of 3 saved.'))
+      expect(set().textContent).toContain('Retry 1 line')
+      expect(names.filter(name => tick(name).checked)).toEqual(['C', 'Loose sleeve'])
+      refusing.clear()
+      fireEvent.click(set())
+      expect(await screen.findByText('Saved 3 lines.')).toBeTruthy()
+      expect(attempts).toEqual(['item-A', 'item-B', 'item-C', 'item-B', 'item-C', 'item-C'])
+      expect(names.filter(name => tick(name).checked)).toEqual(['Loose sleeve'])
+    } finally {
+      checkItemUpdate = undefined
+    }
+  })
+
+  it('holds the original fixture line when the selection also updates its part', async () => {
+    localStorage.setItem('submittals_procure_lens', 'by_tag')
+    // An existing PO makes the log keep the old tag beside its new part.
+    state.records = [{ id: 'hist', bid_id: 'b1', tag: 'A', po_ref: 'old', sort_order: 1 }]
+    writes.length = 0
+    const changed = vi.fn()
+    renderWithProviders(<SubmittalProcurementPanel bidId="b1" bidLabel="Demo" companyName="Example" items={lines} reviewerNames={[]} currentUser={{ id: 'u', name: 'Viewer' }} onLinesChanged={changed} />)
+    fireEvent.click(await screen.findByLabelText('Pick A'))
+    fireEvent.click(tick('A Blue elbow'))
+    change('Lead time', '3 wk')
+    expect(set().textContent).toContain('Set on 1 line · 1 held')
+    const held = screen.getByTestId('procurement-facts-held')
+    expect(held.textContent).toContain('the fixture, as logged before its parts')
+    expect(held.textContent).toMatch(/parts set the item summary/i)
+    fireEvent.click(set())
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+    expect(writes.map(w => w.table)).toEqual(['bid_submittal_item_parts', 'bid_submittal_items'])
+    expect(writes[0]!.payload).toMatchObject({ lead_time_days: 21 })
+    expect(writes[1]!.payload).toMatchObject({ submitted_label: null, lead_time_days: null })
+    expect(tick('A').checked).toBe(true)
+    expect(tick('A Blue elbow').checked).toBe(false)
+    expect(screen.queryByTestId('procurement-facts-held')).toBeNull()
   })
 
   it('retains the original failed order and its PO when Set on saves a lead time', async () => {

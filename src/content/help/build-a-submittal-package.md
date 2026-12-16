@@ -235,6 +235,12 @@ A row with parts gets one line per part, under its tag. Each part is bought on i
 
 A line without a submittal row stays ticked. Pick a submittal part instead. Only parts can take a **Stage** here. Choose **keep** for **Stage** to set only **House** or **Lead time** on a row without parts.
 
+If you tick a fixture’s old line and its parts, only the parts take the change. They set the fixture’s summary. Untick its parts to set that line alone.
+
+If **Set on** stops on one line, the others still run. The saved count includes only confirmed changes and their item summaries. A lost reply can hide a saved change. Check that line before trying again. If only the summary needs work, **Retry** updates that summary without writing the saved part again.
+
+**Retry** uses the original details on the lines it names, even if you change the ticks. Choose **Dismiss** to change the details. Any order or delivery retry stays separate.
+
 Tick lines or choose **Mark ordered…** on a group. Enter the order date and the supplier’s **PO** number. To link the same Materials order to those lines, choose **Purchase order**. Leave **Keep existing links** selected to leave each link alone. Tap {{button:blue|Mark 5 ordered}}. Removing the last tick clears the date, number and order choice on the tick bar. **Mark delivered today** changes only the delivery date.
 
 A blank supplier number gives each line its own load. Different expected dates also make separate loads. Several loads can share a Materials order. The first **All of it is here** can add the whole order to Unsorted. The app adds it only once per job. Check the number and expected day before you link those lines.

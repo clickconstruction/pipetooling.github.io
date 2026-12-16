@@ -11,7 +11,7 @@ import { procurementLogCsv, procurementLogFileName, procurementLogTsv } from '..
 import { loadProcurementSheetAssets, type ProcurementSheetAssets } from '../../lib/submittals/procurementSheetAssets'
 import { describeLeadTime, parseLeadTime } from '../../lib/submittals/leadTime'
 import { splitPartLabel } from '../../lib/submittals/itemParts'
-import { setLineFacts } from '../../lib/submittals/itemPartsIo'
+import { setLineFacts, setLineFactsBatch, type LineFactsPatch } from '../../lib/submittals/itemPartsIo'
 import { tagBlock, type TagGuide } from '../../lib/submittals/procurementTagBlocks'
 import { isPlausibleDate, readDateBoxEntry } from '../../lib/dateBoxEntry'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
@@ -59,6 +59,9 @@ import { PICK_LABEL, PICK_TITLE, pickOptions, pickSpansLoads, type PickOrder } f
 import { batchOutcomeWords, batchWords } from '../../lib/batchWords'
 import { markProcurementLines, type HeldMark, type ProcurementMark } from '../../lib/submittals/procurementMarkIo'
 import { loadOrderPicks, loadPickOrders } from '../../lib/submittals/orderPickIo'
+
+type FactTarget = { key: string; name: string; itemId: string; partKey: string | null; rollupOnly?: boolean }
+type FactRetry = { total: number; patch: LineFactsPatch; failed: (FactTarget & { reason: string })[] }
 
 type Props = {
   bidId: string
@@ -305,6 +308,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   const [bulkHouse, setBulkHouse] = useState('')
   const [bulkLead, setBulkLead] = useState('')
   const [bulkStage, setBulkStage] = useState('')
+  const [factRetry, setFactRetry] = useState<FactRetry | null>(null)
+  const retryFactsButton = useRef<HTMLButtonElement | null>(null)
+  const settingFacts = useRef(false)
   // 2026-10-02 · the blocker whose lines are the only ones showing; none = the whole log.
   const [onlyPicked, setOnlyPicked] = useState<BlockerKind | null>(null)
   // v2.4581 · the step whose lines are the only ones showing; the ⋯ menu; the Set… form under the missing facts.
@@ -700,15 +706,19 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     runMarks(chosen, { ordered_on: entry.iso, ...(po ? { po_ref: po } : {}), ...(groupOrder ? { purchase_order_id: groupOrder } : {}) }, true)
   }
 
+  function factsSaved(patch: LineFactsPatch, n: number) {
+    const what = [patch.supply_house_id ? houses.find((h) => h.id === patch.supply_house_id)?.name ?? 'the house' : '', patch.lead_time_days != null ? describeLeadTime(patch.lead_time_days) : '', patch.stage ? PROCUREMENT_STAGE_LABELS[patch.stage as ProcurementStage] : ''].filter(Boolean).join(', ')
+    return `${what} set on ${n} line${n === 1 ? '' : 's'}.`
+  }
+
   /** Write a house, lead time or stage onto lines that have a row behind them, and say what was set. */
-  async function saveFacts(chosen: ReadonlyArray<ProcurementRow>, patch: { supply_house_id?: string | null; lead_time_days?: number | null; stage?: string | null }): Promise<boolean> {
+  async function saveFacts(chosen: ReadonlyArray<ProcurementRow>, patch: LineFactsPatch): Promise<boolean> {
     if (chosen.length === 0 || Object.keys(patch).length === 0) return false
     setSaving(true)
     try {
       const n = await setLineFacts(supabase, chosen.map((r) => ({ itemId: r.itemId!, partKey: r.partKey ?? null })), patch)
       onLinesChanged?.()
-      const what = [patch.supply_house_id ? houses.find((h) => h.id === patch.supply_house_id)?.name ?? 'the house' : '', patch.lead_time_days != null ? describeLeadTime(patch.lead_time_days) : '', patch.stage ? PROCUREMENT_STAGE_LABELS[patch.stage as ProcurementStage] : ''].filter(Boolean).join(', ')
-      showToast(`${what} set on ${n} line${n === 1 ? '' : 's'}.`, 'success')
+      showToast(factsSaved(patch, n), 'success')
       return true
     } catch (e) {
       showToast(formatErrorMessage(e, 'Could not set them'), 'error')
@@ -725,26 +735,64 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     return days
   }
 
-  /** Set only complete changes. Keep excluded ticks and any pending order or delivery retry. */
+  /** The tick bar and the order retry own separate snapshots, even for the same line. */
   async function setTickedFacts() {
-    if (disabled || !loaded || !factRows.length) return
-    const patch: { supply_house_id?: string | null; lead_time_days?: number | null; stage?: string | null } = {}
-    if (bulkHouse) patch.supply_house_id = bulkHouse
-    if (bulkLead.trim()) {
-      const days = readLead(bulkLead)
-      if (days == null) return
-      patch.lead_time_days = days
+    if (disabled || settingFacts.current || !loaded) return
+    const chosen: FactTarget[] = factRetry ? retryFacts : factRows.map(row => ({
+      key: row.key, name: [row.tag, row.product].filter(Boolean).join(' · ') || 'Unnamed item',
+      itemId: row.itemId!, partKey: row.partKey ?? null,
+    }))
+    if (!chosen.length) return
+    const patch: LineFactsPatch = factRetry?.patch ?? {}
+    if (!factRetry) {
+      if (bulkHouse) patch.supply_house_id = bulkHouse
+      if (bulkLead.trim()) {
+        const days = readLead(bulkLead)
+        if (days == null) return
+        patch.lead_time_days = days
+      }
+      if (bulkStage) patch.stage = bulkStage
+      if (!Object.keys(patch).length) return
     }
-    if (bulkStage) patch.stage = bulkStage
-    if (!(await saveFacts(factRows, patch))) return
-    setTicked(cur => {
-      const next = new Set(cur)
-      for (const row of factRows) next.delete(row.key)
-      return next
-    })
-    setBulkHouse('')
-    setBulkLead('')
-    setBulkStage('')
+    const trigger = factRetry && document.activeElement === retryFactsButton.current ? retryFactsButton.current : null
+    settingFacts.current = true
+    setSaving(true)
+    try {
+      const results = await setLineFactsBatch(supabase, chosen, patch)
+      const failed = factRetry?.failed.filter(line => !factAvailable(line)) ?? []
+      const saved = new Set<string>()
+      for (const { line, error, rollupOnly } of results) {
+        if (error === undefined) saved.add(line.key)
+        else failed.push({ ...line, rollupOnly, reason: formatErrorMessage(error, 'Could not confirm this line. Check it before retrying.') })
+      }
+      const total = factRetry?.total ?? chosen.length
+      const outcome = batchOutcomeWords({ verb: 'pass the check', past: failed.length ? 'Confirmed' : 'Saved', done: total - failed.length, failed: failed.length, noun: 'line' })
+      setTicked(cur => {
+        const next = new Set(cur)
+        for (const key of saved) next.delete(key)
+        return next
+      })
+      if (failed.length) {
+        setFactRetry({ failed, patch, total })
+        showToast(outcome.line, outcome.tone)
+      } else {
+        if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) activeLens.current?.focus()
+        setFactRetry(null)
+        setBulkHouse('')
+        setBulkLead('')
+        setBulkStage('')
+        showToast(factRetry ? outcome.line : factsSaved(patch, total), 'success')
+      }
+      // A part can be saved even if its parent's summary still needs work.
+      if (saved.size || results.some(result => result.rollupOnly)) {
+        try { await onLinesChanged?.() } catch (error) {
+          showToast(formatErrorMessage(error, 'Could not refresh the log.'), 'error')
+        }
+      }
+    } finally {
+      settingFacts.current = false
+      setSaving(false)
+    }
   }
 
   /** v2.4581 · Set… on a missing fact: one lead time, stage or house on every line the blocker names. */
@@ -897,8 +945,18 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   const tickCount = tickedRows.length
   // The item writer accepts House and Lead time. Only a part can also
   // accept Stage. Never report a partial update as all three fields saved.
-  const factRows = tickedRows.filter(row => row.itemId && (!bulkStage || row.partKey))
-  const heldFacts = tickedRows.filter(row => !row.itemId || (bulkStage && !row.partKey))
+  // A fixture logged before it had parts can appear beside those same parts.
+  // Its own change would be overwritten by their summary in the same batch.
+  const partItems = new Set(tickedRows.filter(row => row.partKey).map(row => row.itemId))
+  const factHeld = (row: ProcurementRow) => !row.itemId ? 'No submittal row. Pick a submittal part for Set on.'
+    : !row.partKey && bulkStage ? 'Stage needs a part. Choose “keep” for Stage to set only House or Lead time.'
+    : !row.partKey && partItems.has(row.itemId) ? 'Its parts set the item summary. Pick the parts or untick them to set this line alone.'
+    : null
+  const factRows = tickedRows.filter(row => !factHeld(row))
+  const heldFacts = tickedRows.filter(factHeld)
+  const factAvailable = (line: FactTarget) => rows.some(row => row.key === line.key && row.itemId === line.itemId && (row.partKey ?? null) === line.partKey)
+  const retryFacts = factRetry?.failed.filter(factAvailable) ?? []
+  const retryFactWords = batchWords({ verb: 'Retry', noun: 'line', ready: retryFacts.length, held: (factRetry?.failed.length ?? 0) - retryFacts.length })
   const factWords = batchWords({ verb: 'Set on', noun: 'line', ready: factRows.length, held: heldFacts.length })
   const retryRows = retry?.failed.filter(f => liveKeys.has(f.row.key)).map(f => f.row) ?? []
   const retryWords = batchWords({ verb: 'Retry', noun: 'line', ready: retryRows.length, held: (retry?.failed.length ?? 0) - retryRows.length })
@@ -908,8 +966,8 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   // A missing pick belongs to its open retry only. Once dismissed it must
   // not silently join a later bulk action if that line reappears.
   useEffect(() => {
-    if (!retry && loaded && tickCount !== ticked.size) setTicked(new Set([...ticked].filter(key => liveKeys.has(key))))
-  }, [retry, loaded, tickCount, ticked, liveKeys])
+    if (!retry && !factRetry && loaded && tickCount !== ticked.size) setTicked(new Set([...ticked].filter(key => liveKeys.has(key))))
+  }, [retry, factRetry, loaded, tickCount, ticked, liveKeys])
 
   function orderPicker(group?: OrderGroup) {
     if (!pickOrders) return null
@@ -1417,6 +1475,24 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           <button type="button" disabled={disabled} style={{ ...link, minHeight: narrow ? 44 : undefined, paddingInline: 8 }} onClick={() => setRetry(null)}>Dismiss</button>
         </div>
       ) : null}
+      {factRetry ? (
+        <div role="alert" data-testid="procurement-facts-retry" style={{ padding: '0.65rem', border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', borderRadius: 6, overflowWrap: 'anywhere' }}>
+          <b>Set on · {factRetry.total - factRetry.failed.length} of {factRetry.total} saved.</b>{' '}
+          Retry uses the original changes on the lines below, even if ticks change. Dismiss to edit the changes.
+          Check any unconfirmed changes before retrying. A lost reply can follow a saved change.
+          <ul style={{ marginBlock: '0.4rem' }}>
+            {factRetry.failed.map(line => (
+              <li key={line.key}>
+                <strong>{line.name}</strong> · {line.rollupOnly ? 'Part saved. Retry updates only the item summary. ' : ''}
+                <span>{factAvailable(line) ? line.reason : 'This line changed or left the log. Refresh the log and check the line.'}</span>
+              </li>
+            ))}
+          </ul>
+          <button ref={retryFactsButton} type="button" aria-label={retry ? `${retryFactWords.button} for Set on` : undefined} disabled={disabled || !loaded || retryFactWords.dead} onClick={() => void setTickedFacts()} style={btnPrimary} data-testid="procurement-bulk-set">{retryFactWords.button}</button>{' '}
+          {retryFacts.length < factRetry.failed.length ? <button type="button" disabled={disabled || !loaded} style={link} aria-label={retry ? 'Refresh the log for Set on' : undefined} onClick={() => void refreshRetry()}>Refresh the log</button> : null}
+          <button type="button" disabled={disabled} style={link} aria-label={retry ? 'Dismiss Set on retry' : undefined} onClick={() => setFactRetry(null)}>Dismiss</button>
+        </div>
+      ) : null}
       {tickCount > 0 && !onlyGroupRetry ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem 0.75rem', alignItems: 'center', padding: '0.5rem 0.7rem', border: '1px solid #2563eb', background: 'var(--bg-blue-tint)', borderRadius: 6 }} data-testid="procurement-bulk">
           <b style={{ fontSize: '0.8125rem', color: 'var(--text-blue-700)' }}>{tickCount} line{tickCount === 1 ? '' : 's'} ticked</b>
@@ -1424,32 +1500,32 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0.4rem 0.6rem', alignItems: 'center', width: '100%' }} data-testid="procurement-bulk-facts">
             <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
               House
-              <select aria-label="House, for every ticked line" value={bulkHouse} onChange={(e) => setBulkHouse(e.target.value)} style={{ ...inp, maxWidth: '12rem' }}>
+              <select aria-label="House, for every ticked line" disabled={saving || !!factRetry} value={bulkHouse} onChange={(e) => setBulkHouse(e.target.value)} style={{ ...inp, maxWidth: '12rem' }}>
                 <option value="">keep</option>
                 {houses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
               </select>
             </label>
             <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
               Lead time
-              <input type="text" aria-label="Lead time, for every ticked line" placeholder="3 wk" value={bulkLead} onChange={(e) => setBulkLead(e.target.value)} style={{ ...inp, width: '5rem' }} />
+              <input type="text" aria-label="Lead time, for every ticked line" placeholder="3 wk" disabled={saving || !!factRetry} value={bulkLead} onChange={(e) => setBulkLead(e.target.value)} style={{ ...inp, width: '5rem' }} />
             </label>
             <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
               Stage
-              <select aria-label="Stage, for every ticked line" value={bulkStage} onChange={(e) => setBulkStage(e.target.value)} style={inp}>
+              <select aria-label="Stage, for every ticked line" disabled={saving || !!factRetry} value={bulkStage} onChange={(e) => setBulkStage(e.target.value)} style={inp}>
                 <option value="">keep</option>
                 {(['rough_in', 'top_out', 'trim_set'] as const).map((st) => <option key={st} value={st}>{PROCUREMENT_STAGE_LABELS[st]}</option>)}
               </select>
             </label>
-            <button type="button" disabled={disabled || !loaded || factWords.dead || (!bulkHouse && !bulkLead.trim() && !bulkStage)} onClick={() => void setTickedFacts()} style={btnPrimary} data-testid="procurement-bulk-set">
+            {!factRetry && <button type="button" disabled={disabled || !loaded || factWords.dead || (!bulkHouse && !bulkLead.trim() && !bulkStage)} onClick={() => void setTickedFacts()} style={btnPrimary} data-testid="procurement-bulk-set">
               {factWords.dead ? `Set on 0 lines · ${heldFacts.length} held` : factWords.button}
-            </button>
+            </button>}
             {heldFacts.length > 0 && (
               <span role="status" data-testid="procurement-facts-held" style={{ flexBasis: '100%', color: 'var(--text-amber-800)', overflowWrap: 'anywhere' }}>
                 <strong>Held for Set on</strong>
                 {heldFacts.map(row => (
                   <span key={row.key} style={{ display: 'block' }}>
                     <b>{[row.tag, row.product].filter(Boolean).join(' · ') || 'Unnamed item'}</b> ·{' '}
-                    {!row.itemId ? 'No submittal row. Pick a submittal part for Set on.' : 'Stage needs a part. Choose “keep” for Stage to set only House or Lead time.'}
+                    {factHeld(row)}
                   </span>
                 ))}
               </span>
