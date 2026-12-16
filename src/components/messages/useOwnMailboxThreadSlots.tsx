@@ -16,7 +16,7 @@ import { canOpenGcProjects } from '../../lib/gc/access'
 import { isMyMailRefusal, myMailRefusalDrawn } from '../../lib/myMail/myMailIo'
 import { jobRefOf } from '../../lib/messages/jobKeys'
 import { contactEmailAddresses, OWN_MAILBOX_WORDS, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor, type SentOffer } from '../../lib/messages/ownMailboxAnswer'
-import { supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
+import { SENT_SAVE_UNCONFIRMED, supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
 import { courtOf } from '../../lib/messages/thread'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { JobPickerWindow } from '../gc/messages/JobPickerWindow'
@@ -96,27 +96,43 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
     if (!job) return
     setBusy(true)
     setStatus(null)
+    let answer: Awaited<ReturnType<OwnMailboxAnswerIo['tag']>>
     try {
-      const answer = await io.tag(threadId, job)
-      if (isMyMailRefusal(answer)) {
-        setStatus(answer.words)
-        myMailRefusalDrawn(answer)
-        return
-      }
-      setOffers((prev) => prev.map((o) => (o.row.threadId === threadId ? { ...o, offer: 'onThread' } : o)))
-      setStatus(OWN_MAILBOX_WORDS.tagged)
-      reread()
-    } catch (e) {
-      setStatus(formatErrorMessage(e))
+      answer = await io.tag(threadId, job)
+    } catch {
+      // A lost reply cannot tell us whether the save landed.
+      setStatus(SENT_SAVE_UNCONFIRMED)
+      return
     } finally {
       setBusy(false)
+    }
+    if (isMyMailRefusal(answer)) {
+      const words = answer.words.trim()
+      // Ignore direct negatives and descriptions like "saved addresses".
+      // A refusal that reads like a confirmation gets the check-first guidance.
+      const withoutNegatives = words.replace(/\b(?:not|never|cannot|[a-z]+n['’]t)\s+(?:yet\s+)?(?:be\s+)?(?:saved|filed)\b/gi, '')
+      const claimsSave = /^success[.!…]*$/i.test(words)
+        || /\b(?:saved|filed)(?:\s+(?:to|on|for|in|under|successfully)\b|\s*(?:[.!…]|$))/i.test(withoutNegatives)
+      setStatus(words && !claimsSave ? answer.words : SENT_SAVE_UNCONFIRMED)
+      myMailRefusalDrawn(answer)
+      return
+    }
+    setOffers((prev) => prev.map((o) => (o.row.threadId === threadId ? { ...o, offer: 'onThread' } : o)))
+    setStatus(OWN_MAILBOX_WORDS.tagged)
+    try {
+      reread()
+    } catch {
+      setStatus(`${OWN_MAILBOX_WORDS.tagged} Reopen the thread to see the update.`)
     }
   }
 
   const tag = (threadId: string) => {
     const job = tagJobFor(open.jobFilter, contact.defaultJobId)
     if (job) void tagOnto(threadId, `${job.kind}:${job.id}`)
-    else setPicking(threadId)
+    else {
+      setStatus(null)
+      setPicking(threadId)
+    }
   }
 
   const write = async () => {

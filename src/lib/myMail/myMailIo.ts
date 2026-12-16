@@ -81,22 +81,26 @@ async function refusalBody(error: unknown): Promise<unknown> {
 }
 
 /** One action: the Ok, or the refusal; a lost signal or an answer that is neither is thrown. */
-async function ask<T extends { ok: true }>(db: SupabaseClient, body: MyMailRequest): Promise<T | MyMailRefusal> {
+async function ask<T extends { ok: true }>(db: SupabaseClient, body: MyMailRequest, conflictMessage?: string): Promise<T | MyMailRefusal> {
   const { data, error } = await db.functions.invoke(MY_MAIL_FUNCTION, { body })
   const answer: unknown = data ?? (error ? await refusalBody(error) : null)
   if (isMyMailRefusal(answer)) return answer
-  if (answer && typeof answer === 'object' && (answer as { ok?: unknown }).ok === true) return answer as T
+  if (answer && typeof answer === 'object' && (answer as { ok?: unknown }).ok === true) {
+    // Find my sent mail cannot confirm a save from an errored call, even if its HTTP body says ok.
+    if (error != null && conflictMessage !== undefined) throw new Error(conflictMessage)
+    return answer as T
+  }
   if (error) throw error
   const words = answer && typeof answer === 'object' ? (answer as { words?: unknown }).words : null
   throw new Error(typeof words === 'string' && words.trim() ? words.trim() : 'The mail reader gave an answer the app cannot read.')
 }
 
-export function supabaseMyMailIo(client: unknown = supabase): MyMailIo {
+export function supabaseMyMailIo(client: unknown = supabase, options?: { tagConflictMessage: string }): MyMailIo {
   const db = client as SupabaseClient
   return {
     list: (req) => ask<MyMailListOk>(db, { action: 'list', ...req }),
     open: (req) => ask<MyMailOpenOk>(db, { action: 'open', ...req }),
-    tag: (req) => ask<MyMailTagOk>(db, { action: 'tag', ...req }),
+    tag: (req) => ask<MyMailTagOk>(db, { action: 'tag', ...req }, options?.tagConflictMessage),
     untag: (req) => ask<MyMailUntagOk>(db, { action: 'untag', ...req }),
     async afterTag(contactId, press) {
       const followUp = supabaseFollowUpIo(db)

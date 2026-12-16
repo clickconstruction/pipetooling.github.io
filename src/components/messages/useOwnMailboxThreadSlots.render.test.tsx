@@ -7,13 +7,14 @@
  * refusal shows the function's words and keeps the hand record open; I answered, write it down records the words
  * through the RPC and reads again. The people are made up; nothing here is a real row.
  */
+import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../../lib/contacts/kernel'
 import { owedStore } from '../../lib/followUp/owedStore'
-import type { MyMailRow } from '../../lib/myMail/contract'
+import type { MyMailRow, MyMailTagOk } from '../../lib/myMail/contract'
 import type { JobTile } from '../../lib/messages/jobTiles'
-import type { OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
+import { supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
 import { courtOf, type ThreadMessage } from '../../lib/messages/thread'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { OpenThreadContext, type OpenThread } from '../gc/messages/openThread'
@@ -246,5 +247,125 @@ describe('useOwnMailboxThreadSlots: the strip above the box (punch list #207, v2
     rerender(view(refreshed))
     expect(courtOf(refreshed, RUSTY.id, nowIso).word.split(' · ')[0]).toBe(move)
     expect(screen.queryByRole('status')?.textContent).toBe(newerQuestion ? 'Saved to the job.' : undefined)
+  })
+})
+
+describe('saving Sent mail through the mailbox adapter', () => {
+  // A repeat save may legitimately add nothing, even when there is no new contact to report.
+  const confirmed: MyMailTagOk = { ok: true, jobKey: OAK.key, lines: 0, tied: 0, files: 0, contactId: null, unknownSender: null }
+  const sent = (rows: MyMailRow[]) => ({ data: { ok: true, address: 'wendi@example.test', rows, nextPageToken: null, folded: 0 }, error: null })
+  const refusal = (words: string) => ({ ok: false, error: 'badRequest', words })
+  const checkFirst = 'Could not confirm the save. Check the job before trying Save it again.'
+  it.each([
+    { reason: 'bare success', data: { ok: true }, error: null },
+    { reason: 'malformed count', data: { ...confirmed, lines: '?' }, error: null },
+    { reason: 'another job', data: { ...confirmed, jobKey: 'bid:b-other' }, error: null },
+    { reason: 'a preview', data: { ...confirmed, plan: true }, error: null },
+    ...['true', 1, 'false', 0, '', null, {}, []].map((plan) => ({
+      reason: `an invalid preview flag (${JSON.stringify(plan)})`, data: { ...confirmed, plan }, error: null,
+    })),
+    { reason: 'success alongside an error', data: confirmed, error: new Error('Interrupted') },
+    { reason: 'success in an HTTP error body', data: null, error: new FunctionsHttpError(new Response(JSON.stringify(confirmed), { status: 502 })) },
+    { reason: 'an empty refusal', data: refusal(''), error: null },
+    { reason: 'a whitespace refusal', data: refusal('   '), error: null },
+    { reason: 'success text without a result', data: { words: 'Saved to the job.' }, error: null },
+    { reason: 'success text in an unknown refusal', data: { ...refusal('Saved to the job.'), error: 'unknown' }, error: null },
+    { reason: 'success text in a known refusal', data: refusal('Saved to the job.'), error: null },
+    { reason: 'old success text in a known refusal', data: refusal('  SAVED   to the job. Their move now.  '), error: null },
+    { reason: 'a refusal claiming success', data: refusal('Successfully saved to the job.'), error: null },
+    { reason: 'a refusal claiming the email was saved', data: refusal('Your email was saved to the job.'), error: null },
+    { reason: 'a refusal claiming the email was filed', data: refusal('Filed on this job.'), error: null },
+    { reason: 'a refusal claiming bare success', data: refusal('Success.'), error: null },
+    { reason: 'a rejected request', data: null, error: null, thrown: new Error('Save interrupted.') },
+    { reason: 'a lost acknowledgment', data: null, error: new FunctionsFetchError(new TypeError('Failed to fetch')) },
+    { reason: 'a negative refusal', data: refusal('Not saved to the job.'), error: null, words: 'Not saved to the job.' },
+    { reason: 'a failed save refusal', data: refusal('Your email could not be saved to the job.'), error: null, words: 'Your email could not be saved to the job.' },
+    { reason: 'a pending save refusal', data: refusal('Not yet saved.'), error: null, words: 'Not yet saved.' },
+    { reason: 'a negative filing refusal', data: refusal('Not filed on this job.'), error: null, words: 'Not filed on this job.' },
+    { reason: 'a reference to saved addresses', data: refusal('Choose from saved addresses.'), error: null, words: 'Choose from saved addresses.' },
+    { reason: 'a readable refusal', data: refusal('Choose another job.'), error: null, words: 'Choose another job.' },
+  ])('keeps Save it available after $reason and waits for a manual retry', async (result) => {
+    const invoke = vi.fn().mockResolvedValueOnce(sent([sentRow()]))
+    if ('thrown' in result) invoke.mockRejectedValueOnce(result.thrown)
+    else invoke.mockResolvedValueOnce({ data: result.data, error: result.error })
+    invoke.mockResolvedValueOnce({ data: confirmed, error: null })
+    const { reread } = mount(supabaseOwnMailboxAnswerIo({ functions: { invoke } }), THEIRS_LAST)
+    fireEvent.click(screen.getByRole('button', { name: 'Find my sent mail' }))
+    const save = await screen.findByRole('button', { name: 'Save it' })
+    const pressOnce = () => {
+      fireEvent.click(save)
+      expect(save.hasAttribute('disabled')).toBe(true)
+      fireEvent.click(save)
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(reread).not.toHaveBeenCalled()
+    }
+
+    pressOnce()
+    await waitFor(() => expect(save.isConnected && save.hasAttribute('disabled')).toBe(false))
+    expect(screen.queryByRole('status')?.textContent).toBe('words' in result ? result.words : checkFirst)
+    expect(screen.queryByText('already on the thread')).toBeNull()
+    expect(save.isConnected).toBe(true)
+    expect(reread).not.toHaveBeenCalled()
+    expect(invoke).toHaveBeenCalledTimes(2)
+    expect(invoke).toHaveBeenLastCalledWith('gmail-mine', { body: { action: 'tag', threadId: 't-1', job: { kind: 'bid', id: 'b-oak' } } })
+
+    pressOnce()
+    expect((await screen.findByRole('status')).textContent).toBe('Saved to the job.')
+    expect(screen.getByText('already on the thread')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Save it' })).toBeNull()
+    expect(reread).toHaveBeenCalledTimes(1)
+    expect(invoke).toHaveBeenCalledTimes(3)
+    expect(invoke.mock.calls[2]).toEqual(invoke.mock.calls[1])
+  })
+
+  it('accepts an explicit false preview flag on a complete save', async () => {
+    const invoke = vi.fn().mockResolvedValueOnce(sent([sentRow()])).mockResolvedValueOnce({ data: { ...confirmed, plan: false }, error: null })
+    const { reread } = mount(supabaseOwnMailboxAnswerIo({ functions: { invoke } }), THEIRS_LAST)
+    fireEvent.click(screen.getByRole('button', { name: 'Find my sent mail' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Save it' }))
+    expect((await screen.findByRole('status')).textContent).toBe('Saved to the job.')
+    expect(screen.queryByRole('button', { name: 'Save it' })).toBeNull()
+    expect(invoke).toHaveBeenCalledTimes(2)
+    expect(reread).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a confirmed save when refreshing the thread throws', async () => {
+    const invoke = vi.fn().mockResolvedValueOnce(sent([sentRow()])).mockResolvedValueOnce({ data: confirmed, error: null })
+    const { reread } = mount(supabaseOwnMailboxAnswerIo({ functions: { invoke } }), THEIRS_LAST)
+    reread.mockImplementationOnce(() => { throw new Error('Refresh interrupted.') })
+    fireEvent.click(screen.getByRole('button', { name: 'Find my sent mail' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Save it' }))
+    expect((await screen.findByRole('status')).textContent).toBe('Saved to the job. Reopen the thread to see the update.')
+    expect(screen.queryByRole('button', { name: 'Save it' })).toBeNull()
+    expect(invoke).toHaveBeenCalledTimes(2)
+    expect(reread).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears the previous confirmation when picking a job for another message, even if canceled', async () => {
+    const rows = [sentRow(), sentRow({ gmailId: 'g-2', threadId: 't-2', subject: 'Another reply' })]
+    const invoke = vi.fn().mockResolvedValueOnce(sent(rows)).mockResolvedValueOnce({ data: confirmed, error: null })
+    const other = { ...OAK, key: 'bid:b-other', name: 'Other job', num: 'B777' }
+    const { reread } = mount(supabaseOwnMailboxAnswerIo({ functions: { invoke } }), THEIRS_LAST, {
+      jobFilter: null, rail: [OAK.key, other.key], tiles: { [OAK.key]: OAK, [other.key]: other },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Find my sent mail' }))
+    const save = { name: 'Save it' }
+    fireEvent.click((await screen.findAllByRole('button', save))[0]!)
+    fireEvent.click(screen.getByRole('button', { name: /B512/ }))
+    expect((await screen.findByRole('status')).textContent).toBe('Saved to the job.')
+    expect(invoke).toHaveBeenCalledTimes(2)
+    expect(reread).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', save))
+    const picker = screen.getByRole('dialog')
+    const during = screen.queryByText('Saved to the job.')?.textContent
+    fireEvent.click(within(picker).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const after = screen.queryByRole('status')?.textContent
+    expect({ during, after }).toEqual({ during: undefined, after: undefined })
+    expect(screen.getByRole('button', save).hasAttribute('disabled')).toBe(false)
+    expect(screen.getAllByText('already on the thread')).toHaveLength(1)
+    expect(invoke).toHaveBeenCalledTimes(2)
+    expect(reread).toHaveBeenCalledTimes(1)
   })
 })
