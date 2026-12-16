@@ -5,7 +5,7 @@ roles: dev, master_technician
 keywords: margin report, gc margin, general contractor, builder, margin, profit, unpaid jobs, what we made, crew wages, pay of the day, cost of bidding, bids, estimate, print a report, gc report, 20 percent, margin we aim for, every job, ledger
 order: 131
 ---
-The **Margin report** says what we made on one general contractor's work. Its first line is our margin on their jobs. It prints on two sheets. The owner and a dev can open it.
+The **Margin report** says what we made on one general contractor's work. Its first line is our margin on their jobs. The job list starts on a new printed page. The owner and a dev can open it.
 
 ## Where it is
 
@@ -54,7 +54,7 @@ Both margins count what it cost us to bid their work. It is the line **Bidding a
 
 The wages on bids with clocked time are measured. Some bids have no time on them. Then the sheet stretches the average across every bid and marks the line as an estimate.
 
-A row under the margins shows both again, counting only the measured wages. **Bidding their work** splits the bids by trade and by outcome.
+A row under the margins shows both again, counting only the measured wages. **Bidding their work** splits the bids by trade and by outcome. In print, the tables and the estimate explanation stay together when they fit on one page.
 
 Bids count from the same day jobs do. A bid's day is the day it was sent. A bid never sent reads the day it was added.
 

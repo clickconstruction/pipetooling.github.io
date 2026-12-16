@@ -21,6 +21,8 @@ opinion: build — start with shape 3 (a mark and a door, XS to S each, and fiel
 
 # Show it, don't say it: seven shapes for the 131 places the app still tells (#217)
 
+**Answered · 2026-12-16.** The 17 prototype PRs still open were closed and their branches kept, on the word of the person at the keyboard on 2026-12-16, *All as recommended*, to the decision list of that day. They are parked and not rejected, and `npm run proto -- <id>` still opens each from its branch.
+
 ## Pick up here
 
 - **Parked, on the owner's word.** *"We're gonna do all of the show it, don't say it at a later time, not today. Leave this card on the punch list."* So the card stays, and nothing on it waits on picks this week: the page, the open prototype PRs and the unpicked shapes stand as they are until the owner comes back to it.

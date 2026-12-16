@@ -2,7 +2,7 @@
 name: "Change orders: one record, one list, drawn in every place"
 number: 491
 group: ready
-status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PRs 1 to 9 of nine built by 2026-12-09, each with its version in *The train* · the owner's call that a job takes more than one change order built too (v2.9561) · the walker's findings from the live site mended as they came (under *What the live walk asked*)
+status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PRs 1 to 9 of nine built by 2026-12-09, each with its version in *The train* · the owner's call that a job takes more than one change order built too (v2.9561) · the walker's findings from the live site mended as they came (under *What the live walk asked*) · complete billing reads and Retry billing live in v2.9750 (#11361)
 summary: >
   The change order in Estimates and the one Bids → Change Order makes are already one record, an
   `estimates` row. What does not overlap is the screens: the Bids tab is a form with no list, the
@@ -10,7 +10,7 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: The train of nine is on `main`, and *Billed* and **Bill it** are on the Development page (v2.9579) and on the job window's Bill tab (v2.9584, card #511). The job's read goes by the typed column since v2.9588, so card #511, retired on 2026-12-10 with its file deleted, held only the Development page's read. The live walk of PRs 3, 8 and 9 on a ZZ Test bid is owed. The three notes under *What the live walk asked* are built (v2.9624, and the other two questions after **Create Job** in v2.9627), with one choice left there for the person: whether a job's plain *J* elsewhere in the app takes the trade's letters, and how far.
+next: Use a test bid for the remaining walks of PRs 3, 8 and 9. Include an open line after 1,000 billed lines and an interrupted read. The owner’s separate choice about trade letters on job numbers remains open.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
@@ -50,9 +50,11 @@ Designed and decided on 2026-12-08. The owner read the proposal and the mock-up 
 - A change order made into a job of its own, or linked with no cost change, adds no remembered line.
 - The Bill tab did not name the change order on its line until v2.9653 (card #511, PR 3): a line now wears **CO N**.
 
-**A rule the look missed, found by PR 8's bed: a job takes one estimate or change order.** The unique index `estimates_job_ledger_id_unique` lets one `estimates` row name a job, so `apply_estimate_to_job` raises a duplicate key on the second. A contract's second change order cannot go on the same job, and a job made from an estimate cannot take its first. **Put on job JP…** fails with the database's words on such a job, as the Apply to job window always did. The owner's call, 2026-12-08: **lift the rule for change orders alone.** One small migration, stamped after PR 8's, holds a job to one plain estimate and frees change orders, and restates the combine of two jobs so an applied change order follows its job. It is built in the job window's lane.
+**The original one-per-job rule.** PR 8’s database test found that `estimates_job_ledger_id_unique` blocked a second change order and the first on a job created from an estimate. The owner's call, 2026-12-08: **lift the rule for change orders alone.** One small migration, stamped after PR 8's, holds a job to one plain estimate and frees change orders, and restates the combine of two jobs so an applied change order follows its job. It is built in the job window's lane.
 
-The next act is that migration, then the live walk of PR 8.
+The [change-order migration](../../docs/recent-features/v2.9561.md) shipped. Card #511 is retired. The remaining walks of PRs 3, 8 and 9 are still open.
+
+**Billing reads shipped in [v2.9750](../../docs/recent-features/v2.9750.md) ([#11361](https://github.com/clickconstruction/pipetooling.github.io/pull/11361)).** Bids, This contract, Jobs and the development page read all pages. On a test order with 1,000 billed lines and one open line, check that **Bill it** selects only the remaining line. Use a controlled read failure to check **Billing unavailable** and **Retry billing**. The affected totals should stay hidden until the read completes. A successful read with no linked lines still says *On the job*.
 
 ## The ask
 

@@ -1,3 +1,5 @@
+import { communicationsHref } from '../../lib/legal/legalDeskRoute'
+import { ReviewIssue } from './ReviewIssue'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { type LienNextUpGroup, type LienNextUpKind, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
@@ -121,6 +123,8 @@ function dueColor(r: LienNextUpRow): string {
 }
 
 export default function LienDeskNextUp({
+  canOpenHistory,
+  canReviewIssue,
   rows,
   markTitle,
   loading,
@@ -148,6 +152,8 @@ export default function LienDeskNextUp({
 }: {
   rows: ReadonlyArray<LienNextUpRow>
   loading: boolean
+  canOpenHistory?: boolean
+  canReviewIssue?: boolean
   isMobile: boolean
   onAct: (row: LienNextUpRow) => void
   /** The job's number and name as a door to the Job window (v2.4628); a GC's run row has no job and stays plain. */
@@ -222,7 +228,7 @@ export default function LienDeskNextUp({
   if (rows.length === 0) {
     return (
       <div data-lien-next-up="empty" style={{ padding: '2rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-        Nothing needs you right now. Every lien paper is sent, filed or waiting on its day. The By date tab shows what is coming.
+        Nothing matches this list. Check the date, clear filters or open By date to see other work.
       </div>
     )
   }
@@ -474,6 +480,9 @@ export default function LienDeskNextUp({
       </button>
     )
   }
+  const historyDoor = (row: LienNextUpRow) => canOpenHistory && row.jobId && !row.jobs?.length ? (
+    <a href={communicationsHref({ job: row.jobId })} style={{ ...QUIET_PRESS, marginLeft: 8, color: 'var(--text-link)' }} onClick={event => event.stopPropagation()}>Communications</a>
+  ) : null
   const phoneGroup = (g: LienPhoneGroup) => {
     const whose = g.group === 'mine' || g.group === 'sign' || g.group === 'pen'
     const violet = g.group === 'reminders'
@@ -520,6 +529,7 @@ export default function LienDeskNextUp({
                 {/* The paper's words are longer than the bare kind was (v2.9335), so a row that says its sentence leaves its dots off, as the card's call 8 picks: the sentence says the step, and the row and its name open the same screen the dots did. What a wide amount cannot share with the chip goes to a line of its own, at the right. */}
                 <div data-lien-next-up-meta style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px', minWidth: 0 }}>
                   {chip(r)}
+                  {historyDoor(r)}
                   {r.why ? null : mark(r)}
                   {stepWords ? <span data-lien-next-up-step-words style={{ flex: '1 1 0', minWidth: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stepWords}</span> : null}
                   {amount != null ? <span data-lien-next-up-amount style={{ flex: 'none', marginLeft: 'auto', fontWeight: 700, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>{formatUsdNoCents(amount)}</span> : null}
@@ -592,6 +602,8 @@ export default function LienDeskNextUp({
                     {/* A row with no bin had its dots there (until v2.9346): it names its paper to a screen reader, where a row with a bin names its stage. */}
                     {line.why && !folded ? stageDoor(r, line.stage ?? lienRowPaperWords(r), 'Steps') : null}
                     {/* The door to the job's Lien window (v2.9131): words in the link colour at the line's end, so the row keeps its height and its one press. */}
+                    {historyDoor(r)}
+                    {canReviewIssue ? <ReviewIssue jobs={r.jobs?.length ? r.jobs.map(j => ({ id: j.jobId, label: j.title })) : r.jobId ? [{ id: r.jobId, label: r.title }] : []} /> : null}
                     {windowDoor && onOpenLienWindow ? (
                       <button
                         type="button"

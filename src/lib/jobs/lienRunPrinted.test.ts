@@ -170,11 +170,11 @@ describe('the words', () => {
 
   it('counts the affidavits that do not print again, and the ones with nothing to compare', () => {
     expect(lienRunPrintedSameWords(0)).toBe('')
-    expect(plainSentence(lienRunPrintedSameWords(1))).toBe('1 affidavit printed already and says the same today. It does not print again here. The Board’s Print for notarization press still prints it.')
-    expect(plainSentence(lienRunPrintedSameWords(3))).toBe('3 affidavits printed already and say the same today. They do not print again here. The Board’s Print for notarization press still prints them.')
+    expect(plainSentence(lienRunPrintedSameWords(1))).toBe('1 affidavit printed already and says the same today. It does not print again here.')
+    expect(plainSentence(lienRunPrintedSameWords(3))).toBe('3 affidavits printed already and say the same today. They do not print again here.')
     expect(lienRunPrintedUnreadWords(0)).toBe('')
-    expect(plainSentence(lienRunPrintedUnreadWords(1))).toBe('1 affidavit printed before the desk kept what a paper said. It prints again.')
-    expect(plainSentence(lienRunPrintedUnreadWords(2))).toBe('2 affidavits printed before the desk kept what a paper said. They print again.')
+    expect(plainSentence(lienRunPrintedUnreadWords(1))).toBe('1 affidavit printed before the desk kept what a paper said. Check the saved copy.')
+    expect(plainSentence(lienRunPrintedUnreadWords(2))).toBe('2 affidavits printed before the desk kept what a paper said. Check the saved copy.')
   })
 
   it('says when and who, as much as the row keeps', () => {

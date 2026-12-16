@@ -76,6 +76,7 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'permits-to-skim': 'anyone',
   'permit-look-alikes': 'anyone',
   'customer-waiting': 'anyone',
+  'legal-actions': 'anyone',
   'legal-firm-activity': 'assistant',
   // The owner's calls: approvals, signatures, reviews, the alerts.
   'lien-notice-approve': 'owner',

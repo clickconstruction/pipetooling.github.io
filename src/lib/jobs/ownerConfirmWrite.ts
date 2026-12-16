@@ -1,24 +1,3 @@
-/**
- * Owner of record — the one write every confirming surface shares (v2.3447).
- *
- * `confirmOwnerForProperty` is what Use / Use all found call on the Fix-ups
- * list; PR 2 (the job form's Property record row) and PR 3 (Bill Customer,
- * the desk's pane) call the same function so the record is written one way:
- *
- * - a job that already links a `customer_addresses` row → that row's owner
- *   fields are filled from the roll in FILL-BLANKS mode (a value a person
- *   typed is never overwritten — Use confirms it), the parcel provenance
- *   columns ride along, and `owner_confirmed_at / _by` are stamped;
- * - a job with no linked row → one row is inserted on the job's customer (or
- *   the GC when the job has no customer row — the v2.3401 add-as-property
- *   path; never the primary), and `jobs_ledger.customer_address_id` is set on
- *   EVERY job at the property that shares that home, so one Use covers them
- *   all, now and later.
- *
- * `planOwnerConfirmWrites` is the pure branch logic, tested on its own; it
- * lives in `supabase/functions/_shared/ownerConfirmPlan.ts` (PR 3) so the
- * nightly `owner-confirm-nightly` function plans the same rows.
- */
 import { supabase } from '../supabase'
 import { withRetry, withSupabaseRetry } from '../../utils/errorHandling'
 import { planOwnerConfirmWrites } from '../../../supabase/functions/_shared/ownerConfirmPlan'
@@ -114,8 +93,8 @@ export type OwnerConfirmWriteResult = {
 }
 
 /**
- * Confirm the owner of record on one property for every job listed at it.
- * `userId` stamps `owner_confirmed_by`. Throws on the first failed write (the
+ * Save the proposed facts. Only a separate review of the effective owner can confirm them.
+ * Throws on the first failed write (the
  * caller toasts); earlier writes stand — each is a complete, correct record.
  */
 export async function confirmOwnerForProperty(input: {
@@ -138,7 +117,7 @@ export async function confirmOwnerForProperty(input: {
     if (!existing) continue
     const before = fieldsOf(existing as unknown as Record<string, unknown>)
     const after = mergeForExistingRow(before, input.source)
-    const patch: Record<string, unknown> = { owner_confirmed_at: stamp, owner_confirmed_by: input.userId, updated_at: stamp }
+    const patch: Record<string, unknown> = { updated_at: stamp }
     for (const k of RECORD_KEYS) if (after[k] !== before[k]) patch[k] = after[k]
     if (input.source.kind === 'proposal' ? input.source.proposal.found : input.source.record.parcel_looked_up_at.trim()) patch.parcel_looked_up_at = stamp
     await withSupabaseRetry(async () => await supabase.from('customer_addresses').update(patch).eq('id', u.customerAddressId), 'confirm owner of record')
@@ -161,8 +140,6 @@ export async function confirmOwnerForProperty(input: {
             customer_id: ins.homeCustomerId,
             ...payloadFromDraft(draft, now),
             sequence_order: sequence,
-            owner_confirmed_at: stamp,
-            owner_confirmed_by: input.userId,
           })
           .select('id')
           .single(),
@@ -177,17 +154,4 @@ export async function confirmOwnerForProperty(input: {
     result.inserted.push({ customerAddressId: newId, jobIds: ins.jobIds })
   }
   return result
-}
-
-/**
- * A person looked at an owner the nightly run saved *from the roll ·
- * unconfirmed* (v2.3450) and pressed Confirm on the Lien desk: stamp the
- * record confirmed. Nothing else on the row changes.
- */
-export async function stampOwnerConfirmed(customerAddressId: string, userId: string | null, now: Date = new Date()): Promise<void> {
-  const stamp = now.toISOString()
-  await withSupabaseRetry(
-    async () => await supabase.from('customer_addresses').update({ owner_confirmed_at: stamp, owner_confirmed_by: userId, updated_at: stamp }).eq('id', customerAddressId),
-    'confirm owner of record',
-  )
 }

@@ -173,6 +173,7 @@ export function BidWonJobActions({ bidId, won = false, knownJob, compact = false
           {jobs.length > 1 ? <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>+{jobs.length - 1}</span> : null}
         </span>
       ) : null}
+      {newest && role === 'estimator' && <a href={'/estimator-jobs?bid=' + encodeURIComponent(bidId)} target="_blank" rel="noopener noreferrer">View my jobs</a>}
       {actions.map((a) => (
         <button
           key={a.key}

@@ -31,6 +31,7 @@ export type DecoratedPricingRow = {
   taxAmount: number
   laborCost: number
   materialsFromTakeoff: number | null
+  materialsFromQuote: boolean
   pctOfGrandTotal: number | null
   omitFromSubmissionDocuments: boolean
   canToggleOmitSubmission: boolean
@@ -61,7 +62,7 @@ export function decoratePricingRows(input: DecoratePricingRowsInput): {
       customPrices.find((c) => c.count_row_id === pr.countRow.id && c.price_book_version_id === versionId)?.unit_price ?? null
     const assignment = assignmentsForVersion.find((a) => a.count_row_id === pr.countRow.id)
     const materialsFromTakeoff = materialsFromTakeoffByCountRowId[pr.countRow.id]
-    const taxAmount = materialsFromTakeoff != null ? pr.materialsBeforeTax * (taxPercent / 100) : 0
+    const taxAmount = pr.materialsFromQuote || materialsFromTakeoff != null ? pr.materialsBeforeTax * (taxPercent / 100) : 0
     const marginVal = pr.marginPct
     const flag = marginFlag(marginVal)
     return {
@@ -83,6 +84,7 @@ export function decoratePricingRows(input: DecoratePricingRowsInput): {
       taxAmount,
       laborCost: pr.laborCost,
       materialsFromTakeoff: materialsFromTakeoff ?? null,
+      materialsFromQuote: pr.materialsFromQuote,
       pctOfGrandTotal: pr.pctOfGrandTotal,
       omitFromSubmissionDocuments: pr.omitFromSubmissionDocuments,
       canToggleOmitSubmission,

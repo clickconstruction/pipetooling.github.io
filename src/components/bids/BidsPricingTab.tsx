@@ -34,6 +34,7 @@ import { TapeDragGrip } from './TapeDragGrip'
 import { kindCardRows, priceCardInput, tagCardRows } from '../../lib/bids/breakdownCardInputs'
 import { workbenchEffectiveRows, workbenchEffectiveTotals } from '../../lib/bids/workbenchEffectiveRows'
 import { rowPriceSplit } from '../../lib/bids/rowPriceSplit'
+import { PricingRoundUp } from './PricingRoundUp'
 import { PricingSplitRows } from './PricingSplitRows'
 import { usePriceBookForms } from '../../hooks/usePriceBookForms'
 import { matchCountRowsToBookEntries, type BookEntryMatch } from '../../lib/bids/bookEntryMatching'
@@ -678,6 +679,7 @@ export function BidsPricingTab({
   const [wbShowUnpricedOnly, setWbShowUnpricedOnly] = useState(false)
   const [wbShowNoCostOnly, setWbShowNoCostOnly] = useState(false)
   const [wbApplying, setWbApplying] = useState(false)
+  const [roundUpRow, setRoundUpRow] = useState<string | null>(null)
   // Typed prices save themselves (v2.2373, Wendi): the raw string lives here only
   // while the field is being edited — commit on Enter/blur writes it straight to
   // the bid (the same write Apply uses), no preview gate for hand-typed prices.
@@ -2105,10 +2107,10 @@ export function BidsPricingTab({
 
   /** Workbench: a hand-typed price saves itself on Enter/blur (v2.2373, Wendi) —
       the same write Apply uses, no preview gate. The preview gate stays solver-only. */
-  async function commitWorkbenchTypedPrice(countRowId: string) {
+  async function commitWorkbenchTypedPrice(countRowId: string, explicitUnit?: number) {
     // A sale-price cell losing focus with nothing typed is no write, so a sent bid's lock has
     // nothing to refuse — the toast only when a draft exists (punch list #128).
-    const raw = wbPriceDrafts[countRowId]
+    const raw = explicitUnit == null ? wbPriceDrafts[countRowId] : String(explicitUnit)
     if (raw == null) return
     const clearDraft = () =>
       setWbPriceDrafts((prev) => {
@@ -2175,6 +2177,7 @@ export function BidsPricingTab({
         return next
       })
     }, 2500)
+    return true
   }
 
   /** Shared derive for BOTH pricing views (Old grid + New Workbench): totals,
@@ -3617,6 +3620,8 @@ export function BidsPricingTab({
                           {visibleEff.map((r) => {
                             const locked = r.isFixedPrice || wbLocks.has(r.countRow.id)
                             const splitOpen = wbSplitOpen.has(r.countRow.id)
+                            const pipe = r.count > 0 && r.countRow.bid_id === selectedBidForPricing?.id && (r.countRow.bid_version_id ?? null) === selectedBidVersionId && rowKindOf(r.countRow.fixture ?? '', rowMarks[r.countRow.id]?.kind).kind === 'pipe'
+                            const rounding = pipe && roundUpRow === r.countRow.id
                             return (
                               <Fragment key={r.countRow.id}>
                               <tr
@@ -3692,9 +3697,39 @@ export function BidsPricingTab({
                                     )
                                   })()}
                                 </td>
-                                <td style={{ padding: '0.35rem 0.7rem', borderBottom: '1px solid var(--border)', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{r.count}</td>
+                                <td style={{ padding: '0.35rem 0.7rem', borderBottom: '1px solid var(--border)', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
+                                  {r.count}
+                                  {pipe && <div>
+                                    <button type="button" aria-expanded={rounding} aria-label={`Round up ${r.countRow.fixture ?? 'pipe'}`}
+                                      style={{ fontSize: '0.75rem', color: 'var(--text-link)', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 5, whiteSpace: 'nowrap', padding: '0.2rem 0.4rem', cursor: 'pointer' }}
+                                      disabled={pricesLoading || brushArmed}
+                                      onClick={() => setRoundUpRow(rounding ? null : r.countRow.id)}>Round up</button>
+                                  </div>}
+                                </td>
                                 <td style={{ padding: '0.35rem 0.7rem', borderBottom: '1px solid var(--border)', textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: r.cost > 0 ? 'var(--text-700)' : 'var(--text-muted)' }} onClick={(e) => e.stopPropagation()}>
-                                  {r.cost > 0 ? <Money amount={r.cost / r.count} /> : 'no cost'}
+                                  {r.cost > 0 && r.count > 0 ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => openRowBreakdown(r)}
+                                      title="Show the cost breakdown"
+                                      aria-describedby={`cost-parts-${r.countRow.id}`}
+                                      aria-label={`Cost breakdown for ${r.countRow.fixture ?? 'row'}`}
+                                      style={{ font: 'inherit', textAlign: 'right', border: 0, padding: 0, background: 'none', color: 'var(--text-link)', cursor: 'pointer' }}
+                                    >
+                                      <span id={`cost-parts-${r.countRow.id}`}>
+                                        <Money amount={r.cost / r.count} />
+                                        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.3, maxWidth: '10rem' }}>
+                                          {r.materialsBeforeTax > 0 && (
+                                            <span style={{ whiteSpace: 'nowrap' }}>
+                                              <Money amount={r.materialsBeforeTax / r.count} /> {r.materialsFromQuote ? 'quote' : 'material'}
+                                            </span>
+                                          )}
+                                          {r.taxAmount > 0 && <> <span style={{ whiteSpace: 'nowrap' }}>+ {derived.taxPercent}% tax</span></>}
+                                          {r.laborCost > 0 && (r.materialsBeforeTax > 0 ? <> <span style={{ whiteSpace: 'nowrap' }}>+ labor</span></> : 'Labor only')}
+                                        </span>
+                                      </span>
+                                    </button>
+                                  ) : r.cost > 0 ? '—' : 'no cost'}
                                   {(() => {
                                     const cc = bidCountRowCustomCosts.find((c) => c.count_row_id === r.countRow.id)
                                     if (!cc) return null
@@ -3955,6 +3990,23 @@ export function BidsPricingTab({
                                 </td>
                               </tr>
                               {/* #128: the split as child rows in the parent's own columns. The rows are `PricingSplitRows` since v2.8754 (punch list #46 row 1), moved as they stood. */}
+                              {rounding && selectedBidForPricing && !pricesLoading && !brushArmed && (
+                                <PricingRoundUp
+                                  key={`${selectedBidForPricing.id}:${selectedBidVersionId}:${selectedPricingVersionId}:${r.countRow.id}`}
+                                  bidId={selectedBidForPricing.id}
+                                  versionId={selectedBidVersionId}
+                                  rowId={r.countRow.id}
+                                  counts={new Map(pricingCountRows.map(cr => [cr.id, Number(cr.count)]))}
+                                  locked={pricingLock === 'locked'}
+                                  bookRate={r.entry ? Number(r.entry.total_price) : null}
+                                  currentRate={r.priced ? r.unitPrice : null}
+                                  canPrice={!!selectedPricingVersionId && !locked && !percentRows.ruleRowIds.has(r.countRow.id) && !wbPreview && !savingUnitPriceOverride}
+                                  guard={guardPriceRowsWrite}
+                                  reload={() => reloadPricingForBid(selectedBidForPricing.id)}
+                                  applySale={async unit => !!(await commitWorkbenchTypedPrice(r.countRow.id, unit))}
+                                  close={() => setRoundUpRow(open => open === r.countRow.id ? null : open)}
+                                />
+                              )}
                               {splitOpen ? (
                                 <PricingSplitRows r={r} s={splitOf(r)} taxPct={derived.taxPercent} materialMarkup={materialMarkup} wbMarkupDraft={wbMarkupDraft} setWbMarkupDraft={setWbMarkupDraft} commitRowMarkupText={commitRowMarkupText} updateRowMarks={updateRowMarks} priceCellStyle={wbCellStyle('6rem')} mColor={mColor} />
                               ) : null}

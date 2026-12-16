@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
-import { customerAddressLienGaps, type CustomerAddressRow } from '../../lib/jobs/lienProperty'
+import { lienRecordFieldGaps } from '../../lib/jobs/lienOwnerPrompt'
+import type { CustomerAddressRow } from '../../lib/jobs/lienProperty'
 import { jobCountsByProperty, suggestPropertiesFromJobs, type JobAddressLike } from '../../lib/customers/customerPropertiesFromJobs'
 import CustomerPropertySheet from './CustomerPropertySheet'
 import { draftFromRow, emptyPropertyDraft, payloadFromDraft, type PropertyDraft } from '../../lib/customers/propertyDraft'
@@ -166,7 +167,7 @@ export default function CustomerPropertiesSection({ customerId, onPrimaryAddress
         ) : null}
         {rows.map((a) => {
           if (editingId === a.id) return <div key={a.id}>{sheetFor(a.id)}</div>
-          const gaps = customerAddressLienGaps(a)
+          const gaps = lienRecordFieldGaps(a)
           const lookedUp = Boolean((a.parcel_looked_up_at ?? '').trim())
           const n = jobCounts.get(a.id) ?? 0
           return (
@@ -192,7 +193,7 @@ export default function CustomerPropertiesSection({ customerId, onPrimaryAddress
                 {a.is_primary ? <span style={chip({ background: 'var(--bg-muted)', border: '1px solid transparent' })}>Primary</span> : null}
                 {(a.note ?? '').trim() ? <span style={chip({ background: 'var(--bg-muted)', border: '1px solid transparent', fontWeight: 500 })}>{a.note}</span> : null}
                 {gaps.length === 0 ? (
-                  <span style={chip({ color: 'var(--text-green-700)', border: '1px solid var(--border-green)', background: 'var(--bg-green-tint)' })}>✓ lien-ready</span>
+                  <span style={chip({ color: 'var(--text-green-700)', border: '1px solid var(--border-green)', background: 'var(--bg-green-tint)' })}>Property fields filled</span>
                 ) : lookedUp ? (
                   <span style={chip({})} title={`Missing: ${gaps.join(', ')}`}>
                     {gaps.length} lien field{gaps.length === 1 ? '' : 's'} missing

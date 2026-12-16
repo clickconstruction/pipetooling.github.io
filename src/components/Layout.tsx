@@ -911,6 +911,7 @@ export default function Layout() {
           <NavLink to="/estimates" style={linkStyle} onClick={onNavClick}>Estimates</NavLink>
           <NavLink to="/bids" style={linkStyle} onClick={onNavClick}>Bids</NavLink>
           <NavLink to="/customers" style={linkStyle} onClick={onNavClick}>Customers</NavLink>
+          {!readOnly && <NavLink to="/estimator-jobs" style={linkStyle} onClick={onNavClick}>My jobs</NavLink>}
           {estimatorProspectsAccess ? (
             <NavLink to="/prospects" style={linkStyle} onClick={onNavClick}>Prospects</NavLink>
           ) : (

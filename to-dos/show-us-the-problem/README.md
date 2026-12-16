@@ -2,7 +2,7 @@
 name: "First look: a caller gets a link by text, shows us the problem in photos and a short video with no sign-in, and the office prices it before a truck rolls"
 number: 319
 group: ready
-status: asked 2026-11-11 · the spike live 2026-11-12 (v2.6981, v2.6993, v2.6995) · the owner's side tried it, said *I like all of it, start PR one and build it all* · THE TRAIN IS BUILT AND ON MAIN 2026-11-12: the ask and the card (v2.6999), the three presses (v2.7000, moved onto the Text row in v2.7054, each hover naming its typed word since v2.7123), Drive (v2.7001, v2.7025), the kept place (v2.7002), the estimate (v2.7004), the job (v2.7005), the page's own entry (v2.7007, v2.7038), Spanish (v2.7009), What customers see (v2.7017) · the tech (v2.7006, its window opening over the conversation since v2.7069) · every migration pushed, every function deployed · 2026-12-13 owner review — Longer customer clips matter
+status: asked 2026-11-11 · the spike live 2026-11-12 (v2.6981, v2.6993, v2.6995) · the owner's side tried it, said *I like all of it, start PR one and build it all* · THE TRAIN IS BUILT AND ON MAIN 2026-11-12: the ask and the card (v2.6999), the three presses (v2.7000, moved onto the Text row in v2.7054, each hover naming its typed word since v2.7123), Drive (v2.7001, v2.7025), the kept place (v2.7002), the estimate (v2.7004), the job (v2.7005), the page's own entry (v2.7007, v2.7038), Spanish (v2.7009), What customers see (v2.7017) · the tech (v2.7006, its window opening over the conversation since v2.7069) · every migration pushed, every function deployed · 2026-12-13 owner review — Longer customer clips matter · First looks copy button renamed in v2.9745 (#11355)
 summary: >
   The owner's idea: when someone calls or texts, the office texts back a link to a page with no
   sign-in, tied to their number, where they add photos and videos of the problem. The office
@@ -294,7 +294,7 @@ The plan said the spike would never merge. On 2026-11-11 the owner asked for it 
 ### How to try it
 
 1. Signed in as the owner or a developer, open **clicktooling.com/first-looks**. It is also in Settings, under the developer doors, as *First looks*.
-2. Type what to call it, press **Make a link**. A square code, the link, **Copy the link** and **Copy the ask** show once.
+2. Type what to call it, press **Make a link**. A square code, the link, **Copy the link** and **Copy message with link** show once ([v2.9745](../../docs/recent-features/v2.9745.md), [#11355](https://github.com/clickconstruction/pipetooling.github.io/pull/11355)). The introduction still says “Copy the ask.” [#11415](https://github.com/clickconstruction/pipetooling.github.io/pull/11415), an open draft, aligns it with the button.
 3. Point a phone's camera at the square. The page opens with no sign-in.
 4. **Take a photo**, **Take a video**, or **Choose from your phone**. Watch each go in. Switch on airplane mode halfway through a video, then switch it off: it picks up.
 5. Pick where it is, type a line, press **Send**.

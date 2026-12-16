@@ -1487,6 +1487,7 @@ export default function DevelopmentPage() {
             Site pipeline ›
           </Link>
         ) : null}
+        {role === 'estimator' && <Link to={'/estimator-jobs?development=' + dev.id}>My jobs here</Link>}
         <Link to={`/bids?development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Bid Board filtered to ${dev.name}`}>
           Site bids ›
         </Link>

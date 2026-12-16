@@ -115,7 +115,8 @@ describe('DashboardJobModeCard — a delivery arrives today', { timeout: 15_000 
       { ...old, id: 'a7', source: 'wait' },
     ]
     await mount()
-    await screen.findByText(/PO-37/)
+    await screen.findByText(/Delivery · Nov 2/)
+    expect(screen.queryByText(/PO-37/)).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Retry inventory' })).toHaveLength(1)
     expect(screen.queryByTestId('job-mode-line-press')).toBeNull()
     expect(scenario.pressed).toEqual([])

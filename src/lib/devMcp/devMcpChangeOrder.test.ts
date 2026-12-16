@@ -102,9 +102,9 @@ describe("the change order verbs are on the allowlist, and the write is the tab'
     expect(planVerbFor('apply_change_order')).toBe('plan_change_order')
     expect(stateGuarded('apply_change_order')).toBe(true)
     expect(SERVER).toContain('plan_change_order → apply_change_order')
-    expect(SERVER).toContain("const SERVER_VERSION = '0.145.0'")
+    expect(SERVER).toContain("const SERVER_VERSION = '0.150.0'")
     expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
-    expect(Object.keys(WRITE_VERBS)).toHaveLength(162)
+    expect(Object.keys(WRITE_VERBS)).toHaveLength(164)
   })
 
   it('inserts the row the tab inserts, once, as the dev and never the service role, and sends nothing', () => {

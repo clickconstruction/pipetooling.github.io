@@ -16,6 +16,7 @@
 // A plan takes one service or several, each with its own verdict and its own hash; an apply takes one.
 // Pure: no env reads, no network; the test runs a recording fake (src/lib/devMcp/devMcpLienService.test.ts).
 
+import { conflictingTracking, TRACKING_CONFLICT } from './gcKernels/lib/jobs/lienSendTracking.ts'
 import { lienReceiptPhotoName, serviceCopyDraft, serviceProofLines, serviceProofMissing, serviceSavedWords, serviceSends, type ServiceCopy, type ServiceCopyDraft } from './gcKernels/lib/jobs/lienServiceProof.ts'
 import { normalizeDocumentUrl } from './gcKernels/lib/jobs/lienFilingDocumentLink.ts'
 import { effectiveJobLedgerNumber } from './gcKernels/lib/ledgerDisplayPrefixes.ts'
@@ -227,6 +228,7 @@ export function lienServiceDryRun(p: LienServicePayload, world: LienServiceWorld
   const contractor = hasContractor ? draft('original_contractor', p.contractor) : null
   const write: LienServiceWrite = { filingId: filing.id, servedOn: p.served_on, owner, contractor, receipts }
   const sends = lienServiceSends(write)
+  if (conflictingTracking(sends)) return { ok: false, refused: TRACKING_CONFLICT }
   const beforeLines = serviceProofLines(filing.sends)
   const sameSends = JSON.stringify(sends) === JSON.stringify(lienServiceSends({ ...write, servedOn: filing.served_at ?? '', owner: serviceCopyDraft(filing.sends, 'owner'), contractor: hasContractor ? serviceCopyDraft(filing.sends, 'original_contractor') : null }))
   if (filing.served_at === p.served_on && receipts.length === 0 && sameSends) return { ok: false, refused: `${label}: the copies are already recorded as mailed on ${p.served_on} with these numbers. Nothing to change.` }
@@ -249,7 +251,6 @@ export function lienServiceDryRun(p: LienServicePayload, world: LienServiceWorld
       writes: { filing: filing.id, served_at: p.served_on, sends },
       ...(filing.served_at && filing.served_at !== p.served_on ? { changes_the_day: `The filing says the copies were mailed on ${filing.served_at}. This changes the day to ${p.served_on}.` } : {}),
       ...(late > 0 ? { late: `The copies were due by ${filing.serve_due} and went ${late} ${late === 1 ? 'day' : 'days'} after. The record keeps the day they went.` } : {}),
-      ...(owner.tracking && contractor?.tracking && owner.tracking === contractor.tracking ? { same_number: 'Both copies carry the same certified mail number. Each envelope has its own: check the receipts.' } : {}),
       says: `${label}: ${serviceSavedWords(forToast, hasContractor)}`,
       not_done: 'A record alone: nothing is mailed, printed or sent by this call. The serve-by watch clears on the day.',
     },

@@ -112,6 +112,7 @@ import { CrewTodaysWork } from './CrewTodaysWork'
 import { foldCountWords, keepPhoneFolds, nextOnSite, NOTHING_SCHEDULED, OPEN_THE_CALENDAR, PHONE_FOLDS, readPhoneFolds, waitingOnWords, type PhoneFoldKey } from '../../lib/jobs/jobWindowPhoneSections'
 import type { JobThreadStampKind } from '../../lib/jobThreadNoteStampBody'
 import { JobWindowActionBar, JobWindowNoteSheet } from './JobWindowActionBar'
+import { JobHandoff } from '../jobHandoff/Handoff'
 import { JobThreadNotesPanel } from '../JobThreadNotesPanel'
 import { useJobEstimateAuthor } from '../../hooks/useJobEstimateAuthor'
 import { jobPeopleRows } from '../../lib/jobs/jobPeople'
@@ -2970,6 +2971,7 @@ export default function DetailJobModal({
                 </div>,
               )
             : null}
+          {open && jobId && fullJob && isOfficeRole(authRole) && <JobHandoff job={jobId} label={fullJob.job_name + ' · ' + fullJob.job_address} onChange={threadNotes.reload} />}
           {notesFold(
           <JobThreadNotesPanel
             activity={threadActivity}

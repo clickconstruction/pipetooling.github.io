@@ -48,7 +48,7 @@ describe('lienRunNoticesStopped', () => {
     // The ready one prints and the printed one is past this: neither is named.
     expect(stopped.map((s) => [s.itemId, s.kind, s.why])).toEqual([
       ['it2', 'held', LIEN_RUN_STOPPED_WORDS.signature],
-      ['it3', 'held', 'Owner of record: from the roll, unconfirmed — press Confirm on the desk first.'],
+      ['it3', 'held', 'Check the owner, parcel and both addresses on the Lien desk before sending.'],
       ['it5', 'paperless', LIEN_RUN_STOPPED_WORDS.docsmit],
       ['it6', 'paperless', LIEN_RUN_STOPPED_WORDS.paperless],
     ])

@@ -241,6 +241,8 @@ export const WRITE_VERBS = {
   // in the modal's order (ensure_single_ready_to_bill_invoice_for_job, create-stripe-invoice, bill_pay_code,
   // update_job_status, quo-send, messages-email); rpc is null, the dry run the server's read (devMcpBill.ts), and the
   // shape is checked there since it needs the day.
+  plan_bill_consolidation: { rpc: null, step: 'plan' },
+  apply_bill_consolidation: { rpc: null, step: 'apply' },
   plan_bill: { rpc: null, step: 'plan' },
   apply_bill: { rpc: null, step: 'apply' },
   // v2.6795 / 0.53.0 (PR 4; numbered behind v2.6792's 0.50.0, which merged first): two marks on a job — the Collections flag through the Job window's own

@@ -43,6 +43,8 @@ const section = () => (
 )
 
 vi.mock('react-router-dom', async (orig) => ({ ...(await orig<typeof import('react-router-dom')>()), useNavigate: () => navigate }))
+// These scenarios start with no office reminders. An empty RPC payload means a failed check.
+vi.mock('../../hooks/useLegalActions', () => ({ useLegalActions: () => ({ data: { count: 0 }, error: false }) }))
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
   return { supabase: makeSupabaseStub() }

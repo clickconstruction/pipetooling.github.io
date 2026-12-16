@@ -1,3 +1,6 @@
+import { ownerGatePrompt } from '../../lib/jobs/lienOwnerPrompt'
+import { ownerReviewHold, OWNER_PAPER_HOLD } from '../../lib/jobs/lienOwnerReview'
+import { useLienOwnerReview } from '../../hooks/useLienOwnerReview'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useToastContext } from '../../contexts/ToastContext'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
@@ -5,9 +8,9 @@ import { txCountyCadPropertyUrl, txCountyCadSearchUrl } from '../../lib/txCounty
 import { propertyLookupErrorMessage, type PropertyLookupOutcome } from '../../lib/customers/propertyLookupClient'
 import { cachedLookupPropertyRecord, getCachedPropertyLookup } from '../../lib/customers/propertyLookupCache'
 import { titleCaseUpperWords } from '../../lib/customers/propertyRecord'
-import { careOfLine, ownerFromRollUnconfirmed, readsAs, rollProvenanceShort, type ReadsAsChip } from '../../lib/jobs/ownerConfirm'
+import { careOfLine, readsAs, rollProvenanceShort, type ReadsAsChip } from '../../lib/jobs/ownerConfirm'
 import { rollMailingLines } from '../../lib/jobs/rollMailingLines'
-import { confirmOwnerForProperty, stampOwnerConfirmed } from '../../lib/jobs/ownerConfirmWrite'
+import { confirmOwnerForProperty } from '../../lib/jobs/ownerConfirmWrite'
 import { PUBLIC_OWNER_DESK_SENTENCE } from '../../lib/jobs/lienDesk'
 import { lienOwnerIsPublic } from '../../lib/jobs/lienDeskAffidavits'
 import { lienPublicAnswerOf, lienPublicStanding, type LienPublicRecord } from '../../lib/jobs/lienPublicProperty'
@@ -24,10 +27,8 @@ import { formatErrorMessage } from '../../utils/errorHandling'
  *   reads-as chips and **Use** (the same `confirmOwnerForProperty` write the
  *   Fix-ups list runs), the *Find the owner ›* door kept as the fallback; a
  *   miss shows the door alone.
- * - **Owner from the roll · unconfirmed** (the nightly save) → *Owner from the
- *   roll (2025) · confirm on <County> CAD ↗* and **Confirm**, which stamps
- *   `owner_confirmed_*`. The desk drafts on it; Record the run refuses until
- *   the stamp is there.
+ * - A saved owner needs a matching job, property and parcel. Confirm asks
+ *   the reviewer to compare those values before the server stamps them.
  * - **Public owner** (a city, county, ISD, the State) → the bond-claim
  *   sentence; the modal's readiness kernel keeps the item undraftable.
  */
@@ -65,6 +66,8 @@ function ownerText(l: PropertyLookupOutcome): string {
 }
 
 export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, address, owner, ownerName, userId, onChanged, onOpenEditJob }: Props) {
+  const { reviewOwner, reviewing } = useLienOwnerReview(onChanged)
+  const prompt = ownerGatePrompt(job?.ownerReview)
   const { showToast } = useToastContext()
   const jobAddress = (job?.job_address ?? '').trim()
   const hasOwner = Boolean(ownerName && owner.mailingAddress)
@@ -91,7 +94,7 @@ export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, ad
 
   const door = (
     <button type="button" onClick={() => onOpenEditJob(jobId, 'property-record')} style={btnPlain} title="Edit Job → Property record: link or add the property, then its owner of record">
-      Find the owner ›
+      {hasOwner ? 'Edit the property' : 'Find the owner'} ›
     </button>
   )
 
@@ -104,24 +107,12 @@ export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, ad
     // With a property record to answer on, the record asks once, for every job at the address: once the record carries
     // the answer's column, so nothing is asked before the migration is pushed.
     const asks = isPublic && lienPublicStanding(address as LienPublicRecord | null) === 'asks' && Boolean(address?.id)
-    const unconfirmed = owner.source === 'property_record' && ownerFromRollUnconfirmed(address)
+    const hold = ownerReviewHold(job, address, owner)
+    const unconfirmed = hold && !isPublic
     if (!isPublic && !unconfirmed) return null
     const county = (address?.county ?? '').trim()
     const cadUrl = txCountyCadPropertyUrl(county, (address?.parcel_id ?? '').trim()) || txCountyCadSearchUrl(county)
     const year = (address?.parcel_tax_year ?? '').trim()
-    const confirm = async () => {
-      if (!address || busy) return
-      setBusy(true)
-      try {
-        await stampOwnerConfirmed(address.id, userId)
-        showToast(`Owner of record confirmed on ${address.address}.`, 'success')
-        onChanged()
-      } catch (e) {
-        showToast(`Could not confirm the owner: ${formatErrorMessage(e, 'write failed')}`, 'error')
-      } finally {
-        setBusy(false)
-      }
-    }
     return (
       <div style={{ display: 'grid', gap: '0.25rem' }} data-testid="lien-desk-owner-pane" data-state={isPublic ? 'public' : 'unconfirmed'}>
         {isPublic ? (
@@ -134,7 +125,7 @@ export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, ad
         {unconfirmed ? (
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ ...faint, color: 'var(--text-amber-700)' }}>
-              Owner from the roll{year ? ` (${year})` : ''} · unconfirmed
+              {hold === OWNER_PAPER_HOLD ? hold : prompt?.action ?? 'Review owner, parcel and addresses'}{year ? ` (${year})` : ''}
               {cadUrl ? (
                 <>
                   {' · '}
@@ -144,9 +135,10 @@ export default function LienDeskOwnerPane({ job, jobId, gcName, gcCustomerId, ad
                 </>
               ) : null}
             </span>
-            <button type="button" style={btnPrimary} disabled={busy || !address} onClick={() => void confirm()} data-testid="lien-desk-owner-confirm" title="A person looked at the roll's answer — stamp it confirmed so the run can go out">
-              {busy ? 'Confirming…' : 'Confirm'}
+            <button type="button" style={btnPrimary} disabled={busy || reviewing || !address || hold === OWNER_PAPER_HOLD || job?.ownerReview?.complete === false} onClick={() => void reviewOwner(jobId)} data-testid="lien-desk-owner-confirm" title="Compare the job, parcel, owner and mailing address">
+              {reviewing ? 'Confirming…' : 'Confirm'}
             </button>
+            {door}
           </div>
         ) : null}
       </div>

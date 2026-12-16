@@ -793,6 +793,16 @@ Since v2.6568 one door comes before those gates, for the dev seat alone: a `tag`
 since v2.6715 a tag onto a person's HR file, `person`, may read an archived login's box, its entries written as the dev), and then runs the same `tag` — or, with `plan`, its dry run and nothing written — out of that login's box as that person under the same delegation and the same planner, logged `gmail_mine_seat_tag` / `gmail_mine_tag_plan` with the dev and the login;
 a person's own press carrying `as` or `plan` is refused.
 Its cron door (v2.6279, PR 4: `X-Cron-Secret` alone, which no signed-in caller opens) reads, as each person whose switch is on and who would pass that gate to tag, that person's own box for the conversations they tagged and nothing else, and writes as the service role, a box's line it ties stamped with the tagger.
+Since v2.9808 the estimator menu and Job threads link to `/estimator-jobs` for jobs covered by `is_job_people` or a seven-day office link.
+The server requires the estimator role for this list and omits billing-only and ZZ jobs.
+The shared detail includes up to 50 explicitly shared thread entries and excludes unrelated ledger and time details.
+Only waiting and working jobs accept new handoffs.
+Office staff and linked estimators can set or retire an entry, while office staff and current team members or workers dispatched for today can reveal it.
+The estimator role alone never reveals a saved value.
+Office staff manage temporary links.
+The new operations refuse archived, training, digital twin and paperwork-blocked callers.
+See [the handoff migration](migrations/20261215201849_estimator_job_handoff.md).
+
 The **Job threads** tab, `/messages?tab=jobs` (v2.9709, punch list #498, PR 3), is drawn for everyone the page opens for (`canOpenMessages`), with no migration: each list is read under the reader's own policies, so it changes nothing about who may read a note.
 The tab, `/messages?tab=my-email` (v2.6274, PR 3), and its card on Settings → Your account, **My email in Messages**, are the office team's (`canOpenMessages`, `GC_OFFICE_TEAM`), each person reading only their own mail: the function reads the signed-in person's `users.email` alone, so nobody on the team reads another's box through the app, and the card writes only the caller's own row.
 
@@ -1482,7 +1492,9 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **`delivery_land_order(arrival_id)`** lands an arrived order's parts in the job's Unsorted place (v2.9699, `docs/migrations/20261210223800_delivery_land_order.md`).
   Only the person who pressed **All of it is here** lands it, and they must still pass the gate.
   A training account, a digital twin and an archived account are refused in words.
-  It writes the site ledger's Delivered rows as its owner, so a helper who reads no purchase order still lands one.
+  The private writer runs as its owner, so a helper who reads no purchase order still lands one.
+  The public function reads the current name under the caller's purchase order policies on every result, including a replay.
+  The [shared receipt and movement](./migrations/20261216062415_delivery_inventory_privacy.md) carry no copy of that name.
   Since v2.9700 the arrival sheet calls it after **All of it is here** is kept on an order's load, and never for a wait or a load that came short (`shouldLand` in `deliveryLanding.ts`).
   Since v2.9724 it reads the purchase order picked on the load's lines first (`bid_procurement_items.purchase_order_id`, `docs/migrations/20261213012632_delivery_order_pick.md`).
   The line's own four policies hold the pick, as they hold its typed number.
@@ -1992,6 +2004,14 @@ A tech reads only their own row;
   the three fence appliers run.
   The mirror `plan_part_mirror_job_links(part)` and its three triggers are `SECURITY DEFINER`, since an estimator may switch a part's set without the right to update job rows;
   they write only the current set's link onto `jobs_ledger.job_plans_link` of the jobs naming the part.
+
+### Fixture prices in Takeoffs (pilot)
+
+The assigned estimator, dev, master technician, assistant or controller needs pricing access to the open bid and permission to file Parts prices.
+The comparison is separate from the Parts book.
+Only the search service stages offers for a confirmed product.
+Selection runs with the caller's permissions and checks assignment, version, count and the unchanged specification.
+Read-only, archived and digital twin accounts cannot file prices.
 
 ### Astra review in Counts (v2.9746)
 
@@ -4662,6 +4682,17 @@ dev only before) — the ⚙ dials and *Use for everyone* render for `isOwnerOrD
 A dev's exploration of other settings is per device (localStorage) and never changes what anyone else sees.
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
+
+**Restricted matter communications** (v2.9767).
+A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies.
+Scope and exhibits stay separate from job tags, shared documents and firm access.
+See [matter review](dev-mcp/MATTER_REVIEW.md).
+The office can read and append job_issue_entries for a job it can read through can_read_job_activity(job_id, true) (v2.9766).
+The two shared job reviews check the actual active office reader, financial job access and row policies again per request.
+Only developers can include company mail or inspect its attachments.
+The private job_review_memory table is denied to client roles and to generic MCP reads.
+These entries stay outside job thread notes, counsel packets and client portals.
+
 
 The ⚖ Legal desk, a page at `/legal-desk` since v2.5894 whose doors are the Pipeline's Collections tier, the stage bar and the ☰ Section tools menu (v2.5750;
 links to the page since v2.5936, punch list #182), the ⋯ tools menu's row under the Lien desk (v2.5990, gated `legalDeskEligible` = `canManageCollections`, with no wait for Collections rows), the Lien desk's door and the Dashboard's law-firm lines, is visible to the Collections managers — **dev, master_technician, assistant, controller** (`canManageCollections`;

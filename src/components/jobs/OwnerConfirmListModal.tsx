@@ -33,7 +33,7 @@ import { formatErrorMessage } from '../../utils/errorHandling'
  * lookup on each property (sequentially, with a progress line; results are
  * cached for the session) and shows the roll's answer on the row — owner,
  * mailing address, provenance, and what it *reads as* (public owner, landlord,
- * likely homestead). **Use** confirms one property; **Use all N found** takes
+ * likely homestead). **Use** saves one property for review; **Use all N found** takes
  * every found row except a public owner. A miss shows the property record
  * panel's paste box under the row. A saved row turns green and stays for the
  * sitting so the office sees its progress; the chip's count refreshes after
@@ -232,7 +232,7 @@ export default function OwnerConfirmListModal({ open, onClose, rows, onSaved, us
       footer={
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.78rem' }}>
           <span style={{ color: 'var(--text-muted)' }} data-testid="owner-confirm-footer">
-            {savedJobs} of {totalJobs} confirmed · {foundWaiting} found and waiting on you · {missed.length} need a paste
+            {savedJobs} of {totalJobs} saved · review each parcel on the Lien desk · {foundWaiting} found and waiting on you · {missed.length} need a paste
           </span>
           <span style={{ display: 'flex', gap: '0.5rem' }}>
             <button type="button" style={btn} onClick={onClose} disabled={busyAll != null}>

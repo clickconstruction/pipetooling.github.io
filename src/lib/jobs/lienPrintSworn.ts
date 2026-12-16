@@ -29,6 +29,7 @@ export type LienPrintSnapshotPaper = {
   /** The desk items of a notice, in the jobs' order; empty for an affidavit, which has no desk item. */
   itemIds: string[]
   fields: LienPrintFields
+  recipients?: PrintedDestination[]
 }
 
 /** The key the papers sit under on a sent copy's `source_snapshot`, beside whatever else a filing keeps there. */
@@ -98,7 +99,7 @@ export function lienAffidavitPrintFields(f: LienAffidavitFields): LienPrintField
 /** A notice as a print's paper. A notice combined at one property names every job and desk item it stands for. */
 export function lienNoticePrintPaper(n: LienPrintNotice): LienPrintSnapshotPaper {
   const parts = n.parts && n.parts.length > 1 ? n.parts : [{ jobId: n.jobId, itemId: n.itemId }]
-  return { kind: 'notice', jobIds: parts.map((p) => p.jobId), itemIds: parts.map((p) => p.itemId), fields: lienNoticePrintFields(n.fields) }
+  return { kind: 'notice', jobIds: parts.map((p) => p.jobId), itemIds: parts.map((p) => p.itemId), fields: lienNoticePrintFields(n.fields), ...(n.recipients ? { recipients: n.recipients.map(({ key, name, address, email, courtesy }) => ({ key, name, address, email, courtesy: !!courtesy })) } : {}) }
 }
 
 /** An affidavit as a print's paper. */
@@ -107,11 +108,12 @@ export function lienAffidavitPrintPaper(p: { jobId: string; fields: LienAffidavi
 }
 
 /** A notice as a print reads it: plain, or combined at one property. */
-export type LienPrintNotice = { jobId: string; itemId: string; fields: LienNoticeFields; parts?: ReadonlyArray<{ jobId: string; itemId: string }> | null }
+type PrintedDestination = { key: string; name: string; address: string; email: string; courtesy?: boolean }
+export type LienPrintNotice = { recipients?: readonly PrintedDestination[]; jobId: string; itemId: string; fields: LienNoticeFields; parts?: ReadonlyArray<{ jobId: string; itemId: string }> | null }
 
 /** What a filing keeps on `sourceSnapshot` for these papers. */
 export function lienPrintSourceSnapshot(papers: ReadonlyArray<LienPrintSnapshotPaper>): Record<string, unknown> {
-  return { [LIEN_PRINT_SNAPSHOT_KEY]: { v: LIEN_PRINT_SNAPSHOT_VERSION, papers: papers.map((p) => ({ kind: p.kind, jobIds: [...p.jobIds], itemIds: [...p.itemIds], fields: { ...p.fields } })) } }
+  return { [LIEN_PRINT_SNAPSHOT_KEY]: { v: LIEN_PRINT_SNAPSHOT_VERSION, papers: papers.map((p) => ({ kind: p.kind, jobIds: [...p.jobIds], itemIds: [...p.itemIds], fields: { ...p.fields }, ...(p.recipients ? { recipients: p.recipients } : {}) })) } }
 }
 
 /** What a print of these notices keeps with its filed copy: each paper as it printed, in the print's order. */

@@ -9,6 +9,8 @@ Jobs → Subs → Ledger lists every payment made to a sub, newest first. You ho
 
 [Jobs → Subs → Ledger](/jobs?tab=subs&view=ledger) is the third view beside **Work** and **Pay**. Pay shows one row for each sheet. The Ledger shows one line for each payment.
 
+If the Ledger cannot read the payments, it hides the totals and shows why. Press {{button:outline|Retry ledger}} to check again. The same button appears on [People → Subs → Ledger](/people?tab=subs&view=ledger).
+
 ## What a line shows
 
 Each line has seven facts.

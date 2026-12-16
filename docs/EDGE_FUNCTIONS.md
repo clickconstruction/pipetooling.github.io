@@ -130,6 +130,7 @@ when_to_read:
    - [drive-contract-scan](#drive-contract-scan)
    - [plan-fetch](#plan-fetch)
    - [ct-bridge](#ct-bridge)
+   - [fixture-price-search](#fixture-price-search)
    - [takeoff-beat](#takeoff-beat)
    - [tt-bridge](#tt-bridge)
    - [audit-finish](#audit-finish)
@@ -1050,6 +1051,21 @@ The frontend (`src/pages/DevLogin.tsx`, v2.1526) no longer follows the returned 
 ---
 
 ### dev-mcp
+
+**v2.9776 (server 0.149.0)** adds [notice reads and reviewed edits](dev-mcp/README.md#reviewing-a-lien-notice) through dev_lien_packet_review under the developer JWT. The log omits the evidence and addresses.
+
+**v2.9779 (server 0.150.0)** adds [verified job closeout](./dev-mcp/README.md#verified-job-closeout). Deploy the migration first. Only the developer server can run the journal transitions. Stripe requests use the invoice mode and pinned API version. A paid ledger bill precedes the outside mark so the existing webhook cannot add another receipt.
+
+**v2.9769 (server 0.148.0)** adds the developer-only bill consolidation plan and apply pair. Job, customer, invoices and payment reads use the developer session. The service client owns the replacement registry. Only a verified draft may precede voids. Only confirmed voids and a locked ledger recheck permit finalization.
+
+**v2.9768 (server 0.147.0)**
+The two job review operations also accept a signed-in office session after verifying the user and job.
+They use fixed internal reads under that session and a private service store for checkpoints.
+The invoice comparison reads Stripe balances for visible job invoices in their recorded mode.
+Verification uses fixed Texas parcel services and optional USPS_ACCESS_TOKEN or USPS_CLIENT_ID and USPS_CLIENT_SECRET.
+The [review guide](./dev-mcp/README.md#reviewing-a-job) covers missing providers and manual follow-up.
+
+**v2.9767 (server 0.146.0)** adds restricted [matter tools](dev-mcp/MATTER_REVIEW.md). The authenticated user calls only the fixed matter_scope and matter_archive RPCs. Apply both migrations before deploying this function. No view_as, generic table reads or archive content in the general call log. Job-visible tagging uses a separate explicit destination.
 
 > **v2.8126 (server version unchanged) — the seat's ceiling is 10 MB** (the owner, 2026-11-20: "Yes, run the probe", then "Yes, raise to 10 MB"): a one-time job (`zz-bundle-size-probe.yml`, v2.8123, removed here) deployed a throwaway function bundled twice and deleted it. 14 MB of made-up source went up at 7.81 MB compressed, was stored at 28.80 MB unpacked, was accepted and booted in 182 ms, so Supabase's 20 MB is not on the unpacked size: it is on the compressed upload or on the raw source. `BUNDLED_UPLOAD_CEILINGS` now holds `dev-mcp` to 10 MB of raw source, about 7.7 MB compressed at the seat's ratio, inside what the probe proved on both readings; from 4.49 MB at about 0.25 MB a day that is about three weeks of room. Every other function keeps 4.5 MB. Tests: `src/lib/edgeUploadGraph.test.ts`.
 >
@@ -2346,6 +2362,16 @@ The words (`_shared/gcOfficeNotices.ts`): the architect's reminder wears `buildG
 **Required secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, **`CT_MANAGE_USER_URL`**, **`CT_MANAGE_USER_SECRET`** (readable copy: PT main-checkout `.env.twin.local`; rotating it on both projects severs the bridge).
 
 ---
+
+### fixture-price-search
+
+The Takeoffs pilot calls `POST /functions/v1/fixture-price-search` for a confirmed specified product and the open version.
+The handler verifies the caller, assignment and pricing access before searching.
+General Plumbing Supply and Plumbing Planet receive the model only.
+A manual website listing takes a public HTTPS link and integer cents, carries the estimator label and causes no supplier request.
+Only this handler stages offers.
+Choosing one goes through the signed-in user's database permissions.
+No seller receives the plan, counts or bid identity.
 
 ### takeoff-beat
 
@@ -5840,6 +5866,10 @@ The kernel is [`_shared/subStatementMake.ts`](../supabase/functions/_shared/subS
 
 ### send-lien-filing-email
 
+Notice attachments require [owner review](migrations/20261215064406_lien_owner_review.md) for the job and every combined job in `covered_job_ids`. Demand letters and plain reminders retain their own rules.
+
+**v2.9779** checks `lien_dispatch_blocks` before dispatch for new lien notices. Signed unconditional final waivers and unresolved closeout holds stop affected mail. A failed check stops that dispatch. Records of earlier deliveries remain available.
+
 > **v2.6261 — the courtesy notice before a lien** (punch list #231): `email_type: 'lien_courtesy'` is the plain reminder the Lien desk sends from day 7 after a sent notice — the caller's `subject` and `email_text` from [`lienCourtesyNotice.ts`](../src/lib/jobs/lienCourtesyNotice.ts), **no attachment** (the PDF guard is skipped for this kind alone), logged under that type and filed as a sent copy of kind `lien_courtesy`. Caller: [`lienCourtesyIo.ts`](../src/lib/jobs/lienCourtesyIo.ts). Until this is deployed the function refuses the missing PDF and the desk records that refusal as the reason the email did not go. **Redeploy required.**
 
 > **v2.5092 — a reply reaches the office**: every email goes with `reply_to: LIEN_FILING_REPLY_TO` (`office@clickplumbing.com`, [`_shared/lienFilingEmail.ts`](../supabase/functions/_shared/lienFilingEmail.ts)): the notice of claim, the run's courtesy copy and the demand letter. The sender has no mailbox, so a reply reached no one before. The run's courtesy preview names the same address. **Redeploy required.**
@@ -6678,6 +6708,8 @@ interface Body {
 ---
 
 ### stripe-webhook
+
+**v2.9769** routes signed consolidated invoice payments through advance_job_bill_consolidation before ordinary event deduplication. The RPC checks the stored invoice ID, mode, customer, amount and balances under lock. A failed allocation can retry. One transaction marks all participating bills paid.
 
 > **v2.8428 — a bill paid from a bank account says so**: on `invoice.paid` / `invoice.payment_succeeded`, for a bill the office did not mark paid itself, the function retrieves the paying charge in the event's mode (`inv.charge`, else the payment intent's `latest_charge`) and reads `payment_method_details.type`. [`_shared/stripePaidMethod.ts`](../supabase/functions/_shared/stripePaidMethod.ts) answers what to pass: a debit on a bank account (`us_bank_account` and its kin) passes `p_payment_type: 'Bank debit'` with `p_internal_note: 'Stripe'`, since `mark_invoice_paid_from_stripe` writes the note *Stripe* by itself only when it is told nothing. A card passes nothing and its row is written as before. Best effort: no charge, no key or no answer from Stripe records the payment without the type and never holds it up. One more Stripe read for each paid bill. No migration.
 
@@ -7561,6 +7593,10 @@ Each text goes through `sendText` (`_shared/quoLines.ts`), the path `quo-send` a
 
 ### mail-send-docsmit
 
+For monthly and retainage notices, [owner review](migrations/20261215064406_lien_owner_review.md) checks every source job at prepare, send and resend. A piece prepared before a material edit must be replaced.
+
+**v2.9779** checks `lien_dispatch_blocks` before dispatch for new lien notices. Signed unconditional final waivers and unresolved closeout holds stop affected mail. A failed check stops that dispatch. Records of earlier deliveries remain available.
+
 **Purpose** (v2.5381, the Docsmit train PR 3 — `docs/DOCSMIT_LIEN_RUN_PLAN.md`): the office's door to Docsmit, the certified-mail provider, one `action` per call. The run window's **Mail through Docsmit** (PR 5b, v2.5454) calls it to send a lien notice's envelopes as US-Letter PDFs and read back the USPS number, the acceptance scan and the delivery into `mail_pieces` (migration `20261013120000`, v2.5379). The HTTP lives in `_shared/docsmitClient.ts` (token, the three-call send, the reads); the pure rules in `_shared/mailSend.ts` (the status fold, which a vitest case holds equal to `src/lib/mail/mailPiece.ts`); the read-back shared with `mail-poll` in `_shared/mailDocsmitRefresh.ts`. The token Docsmit gives is never returned; the secrets never leave the function.
 
 **Endpoint**: `POST /functions/v1/mail-send-docsmit`
@@ -7597,6 +7633,8 @@ Each text goes through `sendText` (`_shared/quoLines.ts`), the path `quo-send` a
 ---
 
 ### mail-poll
+
+The shared status reader used here and in mail-send-docsmit gives sender returns, unclaimed mail and attempts precedence over a generic delivery event.
 
 **Purpose** (v2.5381, the Docsmit train PR 3): the hourly read-back. Every open Docsmit piece in `mail_pieces` (`sent`, `mailed`, `in_transit`, `notice_left`, `unknown`) gets one `/parties` read through the shared refresh (`_shared/mailDocsmitRefresh.ts`): tracking, status, the event log, the filing's `sends[]` (the number, `via`, `piece_id`, and `sent_on` as the Central day USPS accepted it), the charge Docsmit took (one `GET /messages/{id}/transactions` read once USPS has the piece, written to `mail_pieces.price` with a `charged` event and never asked again; v2.5480), and the Certification PDF once delivered. Then, only while `app_settings` `docsmit_match_site` = `'true'`, `GET /messages/sent?turnOffSoftwareID=true` lists what the office sent by hand from Docsmit's own site, and a message we do not hold becomes a piece of kind `other` with a problem line (*Sent from Docsmit's own site (title). Match it to a job.*), so nothing mailed goes unrecorded; a message carrying one of our `clientMsgID`s never makes a second row. Last, `GET /account/info` once: the balance goes to `app_settings` `docsmit_credit_balance` and `docsmit_credit_as_of` (made on first write) for the Dashboard's Needs you credit card (v2.5521); the answer carries `credit_balance` and `credit_error`.
 

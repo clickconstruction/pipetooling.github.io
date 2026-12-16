@@ -27,6 +27,7 @@ lien-claim
 lien-hand-day
 lien-bill-months
 lien-closed-days
+lien-owner-review
 customer-sends-trail
 lien-closed-paid-activity
 sub-sheet-stamps
@@ -103,6 +104,9 @@ bed-apply
 lien-release-sign
 lien-early-on-check
 lien-retainage-standing
+lien-packet-review
+verified-job-closeout
+lien-paper-checks
 lien-void-paper
 legal-firm-coverage
 job-warranty
@@ -221,9 +225,11 @@ estimates-contract-job
 change-order-lines
 change-orders-many-on-a-job
 robot-run-in-steps
+fixture-prices
 job-change-receipts
 job-photo-notes-filed-by-server
 delivery-arrivals
 site-asks
 site-vendor
 change-order-note-no-price
+estimator-handoff

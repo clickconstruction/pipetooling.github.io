@@ -1338,6 +1338,11 @@ Kernels: [`jobContractCovers.ts`](../src/lib/jobs/jobContractCovers.ts), [`jobCo
 Drawn by `AddJobContractSheet`, `JobContractSiblingOffer` and `CustomerAgreementsCard`, read through `useJobContractPapers`.
 
 ### Their paper (Contracts and the Legal desk, v2.6698)
+
+**Restricted matter communications** (v2.9767).
+A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies.
+Scope and exhibits stay separate from job tags, shared documents and firm access.
+See [matter review](dev-mcp/MATTER_REVIEW.md).
 A contract on the other side's own form — a GC's subcontract — that we signed and they did not countersign, recorded as it is (punch list #173;
 job 891 taught it).
 A `job_contracts` row with `kind = 'their_paper'`: what the paper is, who signed it for us and when and how, whether they countersigned (`their_signed_on`), whether **they rely on it** (`relied_on_on` + `relied_on_what`: their notice, their pay application — the office's flag), the file (a Drive link or an upload) and its **key terms** with clause references (termination, notice to proceed, default and cure, retainage release, payment contingency, the pay calendar since v2.7039, change orders, venue, fees and arbitration), typed by the office;
@@ -1578,6 +1583,11 @@ Let go on purpose: the thread-note stats cache, the drive-time cache, the paid-j
 Guide: *combine two duplicate jobs into one*.
 
 ### Job window (Job · Edit · Bill)
+**Review issue** opens the permanent office history for this job, also available from the Lien Desk and Legal Desk (v2.9766).
+**Case brief** gathers job records, evidence gaps and discrepancies on demand.
+**Changes** compares that scope with the same reader’s previous brief.
+**Find evidence** shows short excerpts and search coverage.
+
 One modal per job (v2.1675;
 since v2.6539 760px wide on a computer, where a title row comes first — the number chip, the name, the status chip, then a quiet line with the development, the customer, the prior numbers and the kind chip — and the tabs follow as an underlined strip that scrolls sideways;
 on a phone since v2.7271, punch list #355, the name comes first too with ⋯ over ✕ stacked at its right, the pill tabs on one line that scrolls (eight since v2.8204, with **Map** last), the header scrolling away with the page and, since v2.7300, coming back on a scroll up with a 44 px ✕ at the tab strip's right (until then a ✕ floated over the page and took taps meant for what had scrolled under it), and every door of the icon row a row of the ⋯ sheet, `lib/jobs/jobWindowPhone.ts`;
@@ -1848,6 +1858,11 @@ Since v2.9716 a note whose writer the read left bare, as a helper's read of a no
 It changes nothing about who may read a note.
 → *Job Mode (Dashboard)*;
 guide `see-every-job-i-am-on`.
+
+### My jobs (estimators)
+The estimator menu opens jobs connected through bids, accepted source estimates, account management or temporary office coverage.
+Site access holds a single expiring entrance for an active job.
+The date under Last worked comes from the latest completed, non-revoked and non-rejected time entry for that job and person.
 
 ### Job threads (Messages)
 The second tab of `/messages` (`?tab=jobs`), since v2.9709 (punch list #498, PR 3), drawn for everyone the page opens for: every job's notes by job, in three lists.
@@ -2481,7 +2496,9 @@ The open tab is a blue pill (`pageTabStyle`), the page's name and its one top he
 The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
 The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
 On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
-Since v2.9440 a tab may carry a small value beside its words (`SisterTab.pill`): The Scoreboard's carries our place, *#14*, from the newest row of `scoreboard_months`, read once a session for a login that may open the page (`tabPill`, `loadNewestScoreMonth`), and none when that row holds no place or is older than last month.
+The Scoreboard tab reads the newest row of `scoreboard_months` once a session for a login that can open the page (`loadNewestScoreMonth`).
+Its `SisterTab.pill` shows this month's place as *#14* and last month's as *Nov #14*, with the full month and year in the accessible name (`tabPill`, v2.9786).
+A missing place or an older reading leaves the tab without a number.
 The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
 Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 
@@ -7483,6 +7500,10 @@ Since v2.7897 (the owner's pick of 2026-11-18) the day tile's other red line, *N
 Since v2.7908 (the owner's yes of 2026-11-19) either red line ends in *Show every row ›* while the list is narrowed to its papers, as the second tile does, and a second press puts the list back (`lienBoardDayLinePicked`).
 The reminder covers everything that waits on him: a retainage notice since v2.7478, the approved notices that lack his signature since v2.7491, and since v2.7495 a text with the link goes beside the push or the email (`notify-lien-approval`).
 Since v2.7456 a computer's list under the Board is one group a bin, under the bin's own name and in the Board's order, papers that share one act folded into one row with the press that takes them all, and everything not due inside the week under **Later** (`lienNextUpByBin.ts`).
+**Clear through** (v2.9825) sets the last day of work shown on To do.
+**End of day** lists outstanding tasks, exclusions, recorded steps and gaps in proof for that period.
+Job and document search covers all dates.
+
 Since v2.8474 (punch list #362, step 5) one line over that list is the door to **the run**: every paper the first tile counts, written out as the checklist **Get it right** (`lienGetItRight.ts`, `LienGetItRight.tsx`), which takes the list's place under the Board while it is open.
 Since v2.8536 (punch list #362, step 6) the checklist's second card is **Print the run**: one press prints every paper of the run that is right as **one stack**, the notices by envelope, a divider page, then the affidavits by county clerk (`lienRunPrint.ts`, `lienRunStack.ts`, `useLienRunPrint.ts`).
 Since v2.8593 (punch list #362, step 7) a card **Changed since printed** stands over that press when a printed paper of the run would say another thing today: it names the paper, when it printed and by whom, and each statement that moved with both values.
@@ -7955,9 +7976,10 @@ Since v2.9228 (finding 840) a paper filed by hand reads its day in the words *Re
 Since v2.9015 (punch list #439, finding 513) a paper that waits, whose *Please sign* email did not go and whose link nobody has opened, reads *Made* with its day and *email did not go* where it read *Sent* and *never opened* (`emailDidNotGoOnRow` in [`agreementsLedger.ts`](../src/lib/documents/agreementsLedger.ts), `readPapersWhoseEmailDidNotGo` in `agreementsLedgerIo.ts`, over `person_contract_documents.email_failed_at`, which `send-contract-for-signature` writes).
 Since v2.9121 a waiting paper whose working link was made by hand, with nothing emailed, reads *Made* with its day too, from `link_made_at` on the paper's row (`linkMadeByHandOnRow`, finding 692), and its **Send again** says it is the first email (finding 695).
 Since v2.9077 (finding 645) a company's own record and **Papers for this site** say the same of that paper, *email did not go* with *Made* and its day, from the mark read with the papers (`paperEmailDidNotGo` in [`partyPapers.ts`](../src/lib/contracts/partyPapers.ts)).
+Since v2.9084 (finding 645, the owner's pick of 2026-11-30) the proof packet leaves such a paper out, as it leaves out one never sent, and the office reads which company, why and where to send it again in amber on the screen alone (`proofLeftOutWords` in [`siteProof.ts`](../src/lib/addresses/siteProof.ts)).
 Since v2.9122 (finding 692) those two screens read *Made* with its day for a waiting paper whose link was made by hand too (`paperLinkMadeByHand` and `partyPaperLine` in `partyPapers.ts`, over `link_made_at` in `PARTY_PAPER_SELECT`).
 Since v2.9128 People → Contracts reads *link made* on the chip of a waiting paper whose link was made by hand and **Send** on its press, where it read *sent* and **Resend** (`personPaperChipLabel` and `personPaperSendPressLabel` in [`personPaperChip.ts`](../src/lib/contracts/personPaperChip.ts), finding 692).
-The proof packet and a paper's History page still read *Sent* for a paper whose email did not go and for one whose link was made by hand, People → Contracts for the first alone, and a job's roster says *not yet* for both.
+A paper's History page still reads *Sent* for a paper whose email did not go and for one whose link was made by hand, People → Contracts for the first alone, the proof packet for the second alone, and a job's roster says *not yet* for both.
 Since v2.7937 **Send a paper**, beside the find box, picks a paper from the Contract Book and a person and opens the same email window: People → Contracts' quick send on this page ([`AgreementsSendPaper.tsx`](../src/components/documents/AgreementsSendPaper.tsx)).
 Since v2.8986 that window's **Change the words for this send only** changes the words of the one copy about to go and never the library's paper ([`wordsForThisSend.ts`](../src/lib/contracts/wordsForThisSend.ts), [`PaperWordsForThisSend.tsx`](../src/components/contracts/PaperWordsForThisSend.tsx)).
 Since v2.9008 People → Contracts' quick send draws the same **Change the words for this send only** in that window ([`PeopleContractsTab.tsx`](../src/components/people/PeopleContractsTab.tsx)).

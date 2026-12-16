@@ -115,8 +115,8 @@ describe('the pay setup pair is on the allowlist with no wrapper RPC', () => {
     }
     expect(isPaySetupVerb('plan_account')).toBe(false)
     expect(planVerbFor('apply_pay_setup')).toBe('plan_pay_setup')
-    expect(Object.keys(WRITE_VERBS)).toHaveLength(162)
-    expect(SERVER).toContain("const SERVER_VERSION = '0.145.0'")
+    expect(Object.keys(WRITE_VERBS)).toHaveLength(164)
+    expect(SERVER).toContain("const SERVER_VERSION = '0.150.0'")
     expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
     expect(SERVER).toContain('plan_pay_setup → apply_pay_setup')
     expect(README).toContain('`plan_pay_setup(pay)` · `apply_pay_setup(pay, plan_hash)`')
