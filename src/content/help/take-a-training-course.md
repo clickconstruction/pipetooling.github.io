@@ -25,9 +25,15 @@ The list of lessons sits on the left. On a phone, press **Lessons** to open the 
 
 ## Answer the checks
 
-Pick one answer for each of the four questions. A right pick turns green and says why. A wrong pick turns red and says why. Press {{button:outline|Try again}} to answer that question again. The answers are in a new order.
+Pick one answer for each of the four questions in **Check yourself**. A right pick turns green and says why. A wrong pick turns red and says why.
 
-When all four answers are right, wait for the lesson to save. If you see **Lesson not saved**, press {{button:outline|Retry save}}. Your answers stay on the page while the course is open. Wait for the tick before leaving the course. Press {{button:blue|Next lesson ›}} to go on, or stop and come back later. The course opens where you left off.
+On a keyboard, press **Tab** until an answer has focus. Count the choices from top to bottom. Press **1**, **2**, **3** or **4** by itself to move focus without answering. Press **Space** to choose the answer in focus. Arrow keys answer immediately.
+
+After a wrong pick, press {{button:outline|Try again}} to shuffle the choices. On a keyboard, tab to **Try again** and press **Enter** or **Space**. Focus returns to the first choice. Only on that keyboard retry, **Home** and **End** move focus to the first and last choices without answering.
+
+When all four answers are right, keep the course open. Your answers stay in place while the lesson saves. If you see **Lesson not saved**, press {{button:outline|Retry save}} to try saving the same answers. Wait for the tick before leaving the course. Press {{button:blue|Next lesson ›}} to go on.
+
+Leaving Training or reloading clears your answers. If you return before the save finishes, the old lesson count may stay on screen. Reopen the course to check the count again. Getting all four right again can start a second save while the first is still underway.
 
 ## Take the final check
 

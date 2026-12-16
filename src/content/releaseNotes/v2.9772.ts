@@ -7,7 +7,9 @@ const note: ReleaseNote = {
   kind: 'fix',
   highlights: [
     'Your lesson gets a tick and counts toward the final check once it saves.',
-    'If saving fails, keep the course open and press Retry save. Your answers stay in place.',
+    'Keep the course open until you see the tick. If saving fails, Retry save uses the same answers.',
+    'With a choice in focus, press 1, 2, 3 or 4 to move focus from top to bottom. Space answers. Arrow keys answer immediately.',
+    'After a wrong answer, use the keyboard to press Try again. Focus returns to the first choice after the shuffle.',
   ],
 }
 
