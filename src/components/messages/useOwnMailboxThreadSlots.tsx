@@ -13,6 +13,8 @@ import type { Contact } from '../../lib/contacts/kernel'
 import { isOptedOut } from '../../lib/contacts/kernel'
 import { owedStore } from '../../lib/followUp/owedStore'
 import { canOpenGcProjects } from '../../lib/gc/access'
+import { MY_MAIL_REFUSAL_WORDS } from '../../lib/myMail/contract'
+import { MY_MAIL_NOT_SIGN_IN_WORDS } from '../../lib/myMail/imitation'
 import { isMyMailRefusal, myMailRefusalDrawn } from '../../lib/myMail/myMailIo'
 import { jobRefOf } from '../../lib/messages/jobKeys'
 import { contactEmailAddresses, OWN_MAILBOX_WORDS, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor, type SentOffer } from '../../lib/messages/ownMailboxAnswer'
@@ -107,13 +109,17 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
       setBusy(false)
     }
     if (isMyMailRefusal(answer)) {
+      // Only show local guidance. A provider detail may describe a partial save.
       const words = answer.words.trim()
-      // Ignore direct negatives and descriptions like "saved addresses".
-      // A refusal that reads like a confirmation gets the check-first guidance.
-      const withoutNegatives = words.replace(/\b(?:not|never|cannot|[a-z]+n['’]t)\s+(?:yet\s+)?(?:be\s+)?(?:saved|filed)\b/gi, '')
-      const claimsSave = /^success[.!…]*$/i.test(words)
-        || /\b(?:saved|filed)(?:\s+(?:to|on|for|in|under|successfully)\b|\s*(?:[.!…]|$))/i.test(withoutNegatives)
-      setStatus(words && !claimsSave ? answer.words : SENT_SAVE_UNCONFIRMED)
+      const standard = MY_MAIL_REFUSAL_WORDS[answer.error]
+      let guidance = SENT_SAVE_UNCONFIRMED
+      if (words === standard) guidance = standard
+      if (answer.error === 'offWorkspace') {
+        if (words === MY_MAIL_NOT_SIGN_IN_WORDS) guidance = MY_MAIL_NOT_SIGN_IN_WORDS
+        // The service can append a provider diagnostic to the workspace refusal.
+        if (words.startsWith(standard + ' ')) guidance = standard
+      }
+      setStatus(guidance)
       myMailRefusalDrawn(answer)
       return
     }

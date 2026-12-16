@@ -4,7 +4,7 @@
  * shows while the court is ours by their last word alone, not on their move, not while we owe them something, and not
  * for someone off the office team. Find my sent mail asks My email for the person's Sent to their addresses, offers Tag
  * it on a mail not yet on a thread and says so on one that is, tags onto the job in view and reads the thread again; a
- * refusal shows the function's words and keeps the hand record open; I answered, write it down records the words
+ * search refusal shows the function's words and keeps the hand record open; I answered, write it down records the words
  * through the RPC and reads again. The people are made up; nothing here is a real row.
  */
 import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js'
@@ -12,7 +12,8 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Contact } from '../../lib/contacts/kernel'
 import { owedStore } from '../../lib/followUp/owedStore'
-import type { MyMailRow, MyMailTagOk } from '../../lib/myMail/contract'
+import { MY_MAIL_REFUSAL_WORDS, type MyMailRow, type MyMailTagOk, type MyMailTagPlanOk } from '../../lib/myMail/contract'
+import { MY_MAIL_NOT_SIGN_IN_WORDS } from '../../lib/myMail/imitation'
 import type { JobTile } from '../../lib/messages/jobTiles'
 import { supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
 import { courtOf, type ThreadMessage } from '../../lib/messages/thread'
@@ -254,36 +255,51 @@ describe('saving Sent mail through the mailbox adapter', () => {
   // A repeat save may legitimately add nothing, even when there is no new contact to report.
   const confirmed: MyMailTagOk = { ok: true, jobKey: OAK.key, lines: 0, tied: 0, files: 0, contactId: null, unknownSender: null }
   const sent = (rows: MyMailRow[]) => ({ data: { ok: true, address: 'wendi@example.test', rows, nextPageToken: null, folded: 0 }, error: null })
-  const refusal = (words: string) => ({ ok: false, error: 'badRequest', words })
+  const refusal = (words: string, error = 'badRequest') => ({ ok: false, error, words })
+  const stock = MY_MAIL_REFUSAL_WORDS
+  const preview: MyMailTagPlanOk = {
+    ok: true, plan: true, threadId: 't-1', account: 'zz@demo.test',
+    job: { key: OAK.key, kind: 'bid', id: 'b-oak', name: 'ZZ Job', num: 'ZZ123' },
+    counts: { lines: 0, files: 0, tied: 0, skipped: 0, filed: 0 }, mails: [], movingFrom: null,
+  }
   const checkFirst = 'Could not confirm the save. Check the job before trying Save it again.'
   it.each([
     { reason: 'bare success', data: { ok: true }, error: null },
     { reason: 'malformed count', data: { ...confirmed, lines: '?' }, error: null },
     { reason: 'another job', data: { ...confirmed, jobKey: 'bid:b-other' }, error: null },
+    ...[true, 'true', 1].map((plan) => ({ reason: `a preview with marker ${JSON.stringify(plan)}`, data: { ...preview, plan }, error: null })),
+    { reason: 'a contradictory completion', data: { ...confirmed, error: 'error' }, error: null },
     { reason: 'a preview', data: { ...confirmed, plan: true }, error: null },
     ...['true', 1, 'false', 0, '', null, {}, []].map((plan) => ({
       reason: `an invalid preview flag (${JSON.stringify(plan)})`, data: { ...confirmed, plan }, error: null,
     })),
     { reason: 'success alongside an error', data: confirmed, error: new Error('Interrupted') },
     { reason: 'success in an HTTP error body', data: null, error: new FunctionsHttpError(new Response(JSON.stringify(confirmed), { status: 502 })) },
-    { reason: 'an empty refusal', data: refusal(''), error: null },
-    { reason: 'a whitespace refusal', data: refusal('   '), error: null },
-    { reason: 'success text without a result', data: { words: 'Saved to the job.' }, error: null },
-    { reason: 'success text in an unknown refusal', data: { ...refusal('Saved to the job.'), error: 'unknown' }, error: null },
-    { reason: 'success text in a known refusal', data: refusal('Saved to the job.'), error: null },
-    { reason: 'old success text in a known refusal', data: refusal('  SAVED   to the job. Their move now.  '), error: null },
-    { reason: 'a refusal claiming success', data: refusal('Successfully saved to the job.'), error: null },
-    { reason: 'a refusal claiming the email was saved', data: refusal('Your email was saved to the job.'), error: null },
-    { reason: 'a refusal claiming the email was filed', data: refusal('Filed on this job.'), error: null },
-    { reason: 'a refusal claiming bare success', data: refusal('Success.'), error: null },
     { reason: 'a rejected request', data: null, error: null, thrown: new Error('Save interrupted.') },
     { reason: 'a lost acknowledgment', data: null, error: new FunctionsFetchError(new TypeError('Failed to fetch')) },
-    { reason: 'a negative refusal', data: refusal('Not saved to the job.'), error: null, words: 'Not saved to the job.' },
-    { reason: 'a failed save refusal', data: refusal('Your email could not be saved to the job.'), error: null, words: 'Your email could not be saved to the job.' },
-    { reason: 'a pending save refusal', data: refusal('Not yet saved.'), error: null, words: 'Not yet saved.' },
-    { reason: 'a negative filing refusal', data: refusal('Not filed on this job.'), error: null, words: 'Not filed on this job.' },
-    { reason: 'a reference to saved addresses', data: refusal('Choose from saved addresses.'), error: null, words: 'Choose from saved addresses.' },
-    { reason: 'a readable refusal', data: refusal('Choose another job.'), error: null, words: 'Choose another job.' },
+    { reason: 'a network error', data: null, error: new TypeError('Failed to fetch') },
+    { reason: 'success text without a result', data: { words: 'Saved to the job.' }, error: null },
+    { reason: 'success text in an unknown refusal', data: refusal('Saved to the job.', 'other'), error: null },
+    // A recognized reason alone does not make arbitrary server text reliable.
+    ...[
+      '', '   ', 'Saved to the job.', '  SAVED   to the job. Their move now.  ', 'Successfully saved to the job.',
+      'Your email was saved to the job.', 'Filed on this job.', 'Success.', 'Save complete', 'Arbitrary server detail.',
+      'Job saved!', 'Success: recorded.', 'Save complete.', 'Saved — all done.', 'I saved it.',
+      'That email is already on the thread.', 'Not saved.', 'Your changes were not successfully saved.',
+      'Not saved to the job.', 'Your email could not be saved to the job.', 'Not yet saved.',
+      'Not filed on this job.', 'Choose from saved addresses.', 'Choose another job.',
+    ].map((words) => ({ reason: `custom badRequest text ${JSON.stringify(words)}`, data: refusal(words), error: null })),
+    ...Object.entries(stock).map(([code, words]) => ({ reason: `the standard ${code} refusal`, data: refusal(words, code), error: null, words })),
+    { reason: 'a mismatched standard reply', data: refusal(stock.notFound), error: null },
+    { reason: 'a custom access refusal', data: refusal('Save complete.', 'off'), error: null },
+    { reason: 'custom workspace text', data: refusal('Save complete.', 'offWorkspace'), error: null },
+    { reason: 'an address mismatch under another code', data: refusal(MY_MAIL_NOT_SIGN_IN_WORDS, 'notFound'), error: null },
+    { reason: 'a blank access refusal', data: refusal('', 'off'), error: null },
+    { reason: 'a partial operation', data: refusal('The tag stopped partway. What was done stays. Try again in a minute.', 'google'), error: null },
+    { reason: 'extra provider text', data: refusal(`${stock.google} Gmail said: synthetic detail.`, 'google'), error: null },
+    { reason: 'an address mismatch', data: refusal(MY_MAIL_NOT_SIGN_IN_WORDS, 'offWorkspace'), error: null, words: MY_MAIL_NOT_SIGN_IN_WORDS },
+    { reason: 'a workspace refusal with details', data: refusal(`${stock.offWorkspace} Google said: synthetic detail.`, 'offWorkspace'), error: null, words: stock.offWorkspace },
+    { reason: 'a refusal in an HTTP body', data: null, error: new FunctionsHttpError(new Response(JSON.stringify(refusal('Save complete.')), { status: 400 })) },
   ])('keeps Save it available after $reason and waits for a manual retry', async (result) => {
     const invoke = vi.fn().mockResolvedValueOnce(sent([sentRow()]))
     if ('thrown' in result) invoke.mockRejectedValueOnce(result.thrown)
@@ -341,10 +357,16 @@ describe('saving Sent mail through the mailbox adapter', () => {
     expect(reread).toHaveBeenCalledTimes(1)
   })
 
-  it('clears the previous confirmation when picking a job for another message, even if canceled', async () => {
+  it.each([
+    { reason: 'a known refusal', data: refusal('Choose another job.') },
+    { reason: 'misleading words', data: refusal('Saved to the job.') },
+    { reason: 'an unknown refusal', data: refusal('Saved to the job.', 'unknown') },
+    { reason: 'an incomplete answer', data: { ok: true, jobKey: 'bid:unknown' } },
+  ])('clears the previous confirmation on cancel and retries only the second message after $reason', async ({ data }) => {
     const rows = [sentRow(), sentRow({ gmailId: 'g-2', threadId: 't-2', subject: 'Another reply' })]
     const invoke = vi.fn().mockResolvedValueOnce(sent(rows)).mockResolvedValueOnce({ data: confirmed, error: null })
     const other = { ...OAK, key: 'bid:b-other', name: 'Other job', num: 'B777' }
+    invoke.mockResolvedValueOnce({ data, error: null }).mockResolvedValueOnce({ data: { ...confirmed, jobKey: other.key }, error: null })
     const { reread } = mount(supabaseOwnMailboxAnswerIo({ functions: { invoke } }), THEIRS_LAST, {
       jobFilter: null, rail: [OAK.key, other.key], tiles: { [OAK.key]: OAK, [other.key]: other },
     })
@@ -367,5 +389,27 @@ describe('saving Sent mail through the mailbox adapter', () => {
     expect(screen.getAllByText('already on the thread')).toHaveLength(1)
     expect(invoke).toHaveBeenCalledTimes(2)
     expect(reread).toHaveBeenCalledTimes(1)
+
+    const pickOther = () => {
+      fireEvent.click(screen.getByRole('button', save))
+      expect(screen.queryByRole('status')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /B777/ }))
+    }
+    pickOther()
+    expect((await screen.findByRole('status')).textContent).toBe(checkFirst)
+    expect(screen.getAllByText('already on the thread')).toHaveLength(1)
+    expect(reread).toHaveBeenCalledTimes(1)
+    expect(invoke).toHaveBeenCalledTimes(3)
+    fireEvent.click(screen.getByRole('button', save))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(invoke).toHaveBeenCalledTimes(3)
+    pickOther()
+    expect((await screen.findByRole('status')).textContent).toBe('Saved to the job.')
+    expect(screen.getAllByText('already on the thread')).toHaveLength(2)
+    expect(reread).toHaveBeenCalledTimes(2)
+    expect(invoke).toHaveBeenCalledTimes(4)
+    expect(invoke.mock.calls[2]).toEqual(invoke.mock.calls[3])
+    expect(invoke).toHaveBeenLastCalledWith('gmail-mine', { body: { action: 'tag', threadId: 't-2', job: { kind: 'bid', id: 'b-other' } } })
   })
 })
