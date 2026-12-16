@@ -470,6 +470,25 @@ export function BidsSubmittalsTab({ bids, selectedBid, narrowViewport640, bidPre
   const previousRev = useMemo(() => (selectedRev ? revisions.find((r) => r.rev_number === selectedRev.rev_number - 1) ?? null : null), [revisions, selectedRev])
   const newestRev = revisions[0] ?? null
 
+  // The tab stays mounted when the picker changes bids. Give each visit its
+  // own refresh, even when the same bid and revision are opened again.
+  const procureRevId = !loading && selectedRev?.bid_id === bidId && selectedRev.id === newestRev?.id ? selectedRev.id : null
+  const procureVisit = useMemo(() => ({ bidId, revId: procureRevId }), [bidId, procureRevId])
+  const activeProcure = useRef<{ visit: typeof procureVisit; latest: number } | null>(null)
+  useLayoutEffect(() => {
+    activeProcure.current = { visit: procureVisit, latest: 0 }
+    return () => { activeProcure.current = null }
+  }, [procureVisit])
+  function refreshProcureLines() {
+    const active = activeProcure.current
+    // A save from a closed panel can finish after the next visit has begun.
+    if (!procureVisit.revId || active?.visit !== procureVisit) return
+    const request = ++active.latest
+    void loadItems(procureVisit.revId).then(rows => {
+      if (activeProcure.current === active && request === active.latest) setItems(rows)
+    })
+  }
+
   useEffect(() => {
     let cancelled = false
     if (!selectedRev) {
@@ -2651,10 +2670,7 @@ export function BidsSubmittalsTab({ bids, selectedBid, narrowViewport640, bidPre
                   // The Next line's door to the approve-all window, while a row still has no call (v2.4581).
                   onEnterApproval={isNewest && selectedRev && approvableRows.length > 0 ? () => setApprovingAll(true) : undefined}
                   houses={houses}
-                  onLinesChanged={() => {
-                    // House, lead time or stage set from the log's tick bar: the rows and their parts read again.
-                    if (selectedRev) void loadItems(selectedRev.id).then(setItems)
-                  }}
+                  onLinesChanged={refreshProcureLines}
                   onOpenItem={({ itemId, partKey, house }) => {
                     // The row's Edit window over the log, on the part tapped: no scrolling up to the rows. A standing row opens too.
                     const it = items.find((x) => x.id === itemId) ?? standing.items.find((x) => x.id === itemId)
