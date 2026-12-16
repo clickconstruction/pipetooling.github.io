@@ -87,7 +87,15 @@ function PersonCard({ userId, teammate = null, io: ioProp, renderer: rendererPro
   const [loaded, setLoaded] = useState<CardLoad | null | undefined>(undefined)
   const [kit, setKit] = useState<Required<Pick<KitDrawOptions, 'assets' | 'measure'>> | null>(null)
   const [savedPhoto, setSavedPhoto] = useState<SavedPhoto>({ state: 'absent' })
-  const photos = useMemo(() => savedPhotoReader(io, setSavedPhoto), [io])
+  const [retrying, setRetrying] = useState(false)
+  const retryButton = useRef<HTMLButtonElement>(null)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const photos = useMemo(() => savedPhotoReader(io, (result) => {
+    // Advance keyboard focus before Retry disappears. A tap should not open the phone keyboard.
+    if (result.state === 'ready' && retryButton.current?.matches(':focus-visible')) nameInput.current?.focus()
+    if (result.state !== 'reading') setRetrying(false)
+    setSavedPhoto(result)
+  }), [io])
   const photo = savedPhoto.state === 'ready' ? savedPhoto.photo : null
   const photoBlocked = savedPhoto.state === 'reading' || savedPhoto.state === 'failed'
   const photoError = useMemo(() => savedPhoto.state === 'failed' ? savedPhotoError(savedPhoto.error) : '', [savedPhoto])
@@ -359,14 +367,27 @@ function PersonCard({ userId, teammate = null, io: ioProp, renderer: rendererPro
               </div>
             </div>
 
-            {savedPhoto.state === 'reading' ? <p role="status" style={{ ...muted, marginBottom: '0.7rem' }}>{W.readingPhoto}</p> : null}
-            {savedPhoto.state === 'failed' && loaded.photoPath ? (
+            {savedPhoto.state === 'reading' && !retrying ? <p role="status" style={{ ...muted, marginBottom: '0.7rem' }}>{W.readingPhoto}</p> : null}
+            {(savedPhoto.state === 'failed' || retrying) && loaded.photoPath ? (
               <div style={{ marginBottom: '0.7rem' }}>
-                <p role="alert" style={{ ...muted, color: 'var(--text-red-700)', overflowWrap: 'anywhere' }}>
-                  {W.savedPhotoFailed} {photoError}
-                </p>
-                <button type="button" style={{ ...quiet, minHeight: 44 }} disabled={removing} onClick={() => void photos.read(loaded.photoPath)}>
-                  {W.retryPhoto}
+                {savedPhoto.state === 'failed' ? (
+                  <p role="alert" style={{ ...muted, color: 'var(--text-red-700)', overflowWrap: 'anywhere' }}>
+                    {W.savedPhotoFailed} {photoError}
+                  </p>
+                ) : null}
+                <button
+                  ref={retryButton}
+                  type="button"
+                  style={{ ...quiet, minHeight: 44 }}
+                  disabled={removing}
+                  aria-disabled={retrying || removing}
+                  onClick={() => {
+                    if (retrying) return
+                    setRetrying(true)
+                    void photos.read(loaded.photoPath)
+                  }}
+                >
+                  {retrying ? <span role="status">{W.readingPhoto}</span> : W.retryPhoto}
                 </button>
               </div>
             ) : null}
@@ -374,7 +395,7 @@ function PersonCard({ userId, teammate = null, io: ioProp, renderer: rendererPro
               <label htmlFor={`${clipId}-name`} style={label}>
                 {W.nameLabel}
               </label>
-              <input id={`${clipId}-name`} value={draft.cardName} placeholder={loaded.facts.name ?? ''} onChange={(e) => setDraft((d) => ({ ...d, cardName: e.target.value }))} style={box} />
+              <input ref={nameInput} id={`${clipId}-name`} value={draft.cardName} placeholder={loaded.facts.name ?? ''} onChange={(e) => setDraft((d) => ({ ...d, cardName: e.target.value }))} style={box} />
               <p style={muted}>{W.nameHint}</p>
             </div>
             <div style={{ marginBottom: '0.7rem' }}>

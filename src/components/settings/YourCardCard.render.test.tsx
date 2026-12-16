@@ -147,6 +147,48 @@ describe('YourCardCard', () => {
     for (const write of [io.saveFacts, io.savePhoto, io.saveCrop, io.removePhoto, io.saveLook, io.saveSize, renderer.png, renderer.pdf]) expect(write).not.toHaveBeenCalled()
   })
 
+  it('keeps keyboard focus for a second retry and returns to the edited name on recovery', async () => {
+    const io = fakeIo(MARISOL)
+    let fail = () => {}
+    io.photo.mockRejectedValueOnce(new Error('Offline')).mockImplementationOnce(() => new Promise((_, reject) => {
+      fail = () => reject(new Error('Still offline'))
+    }))
+    renderWithProviders(<YourCardCard role="assistant" userId="u-marisol" io={io} renderer={fakeRenderer()} />)
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    const name = screen.getByLabelText('Name on the card')
+    fireEvent.change(name, { target: { value: 'Marisol V.' } })
+    retry.focus()
+    fireEvent.click(retry)
+    expect(document.activeElement).toBe(retry)
+    fireEvent.click(retry)
+    expect(io.photo).toHaveBeenCalledTimes(2)
+    await act(async () => { fail() })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Retry' }))
+    fireEvent.click(retry)
+    await waitFor(() => expect(footer()).toContain('Marisol V.'))
+    expect(document.activeElement).toBe(name)
+    expect(io.photo).toHaveBeenCalledTimes(3)
+    expect(io.saveFacts).not.toHaveBeenCalled()
+  })
+
+  it('does not steal focus from edits made during a pending retry', async () => {
+    const io = fakeIo(MARISOL)
+    let finish = () => {}
+    io.photo.mockRejectedValueOnce(new Error('Offline')).mockImplementationOnce(() => new Promise(resolve => {
+      finish = () => resolve({ href: 'data:image/jpeg;base64,BBBB', w: 400, h: 600 })
+    }))
+    renderWithProviders(<YourCardCard role="assistant" userId="u-marisol" io={io} renderer={fakeRenderer()} />)
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    retry.focus()
+    fireEvent.click(retry)
+    const title = screen.getByLabelText('Title')
+    title.focus()
+    fireEvent.change(title, { target: { value: 'Coordinator' } })
+    await act(async () => { finish() })
+    expect(footer()).toContain('Coordinator')
+    expect(document.activeElement).toBe(title)
+  })
+
   it('retries the newly saved file without saving again or accepting the previous photo', async () => {
     const io = fakeIo(MARISOL)
     let finish = () => {}
