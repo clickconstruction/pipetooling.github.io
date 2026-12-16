@@ -294,7 +294,7 @@ The plan said the spike would never merge. On 2026-11-11 the owner asked for it 
 ### How to try it
 
 1. Signed in as the owner or a developer, open **clicktooling.com/first-looks**. It is also in Settings, under the developer doors, as *First looks*.
-2. Type what to call it, press **Make a link**. A square code, the link, **Copy the link** and **Copy message with link** show once ([v2.9745](../../docs/recent-features/v2.9745.md), [#11355](https://github.com/clickconstruction/pipetooling.github.io/pull/11355)). The introduction still says “Copy the ask.” Align it with the button in a follow-up.
+2. Type what to call it, press **Make a link**. A square code, the link, **Copy the link** and **Copy message with link** show once ([v2.9745](../../docs/recent-features/v2.9745.md), [#11355](https://github.com/clickconstruction/pipetooling.github.io/pull/11355)). The introduction still says “Copy the ask.” [#11415](https://github.com/clickconstruction/pipetooling.github.io/pull/11415), an open draft, aligns it with the button.
 3. Point a phone's camera at the square. The page opens with no sign-in.
 4. **Take a photo**, **Take a video**, or **Choose from your phone**. Watch each go in. Switch on airplane mode halfway through a video, then switch it off: it picks up.
 5. Pick where it is, type a line, press **Send**.

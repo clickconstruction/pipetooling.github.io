@@ -8,9 +8,9 @@ summary: >
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: Check Procure #11381 and Deliveries #11382 together on test loads. Hold #11382 until the independent privacy checks for #11404 pass. A real short-load office alert needs a separate typed yes.
+next: Check Procure #11381 and Deliveries #11382 together on test loads. Hold #11382 until both halves of the privacy fix are live and checked: #11404 on the screen and #11409 in the database. A real short-load office alert needs a separate typed yes.
 size: M as a train of four (S · M · M · S)
-blocker: Hold #11382 for independent privacy checks on #11404. A real office notification for a short load requires separate, explicit typed approval.
+blocker: Hold #11382 until #11404 and #11409, the two halves of the privacy fix, are live and checked; #11409 carries a migration to push right after its merge. A real office notification for a short load requires separate, explicit typed approval.
 ---
 
 # A delivery has a day, an arrival and a place
@@ -230,7 +230,7 @@ Call 502-U2, a load finds its purchase order by a pick (Taunya took it on 2026-1
 
 In an offline reproduction with three selected lines, A and C saved and B failed. Both bulk ordering actions and **Mark delivered** reported the error, then success for all three and cleared the selection. No production records were involved. See [the row writer and bulk actions](../../src/components/bids/SubmittalProcurementPanel.tsx).
 
-Use isolated test records for these draft changes. **Keep [Deliveries #11382](https://github.com/clickconstruction/pipetooling.github.io/pull/11382) on hold** until [the privacy fix #11404](https://github.com/clickconstruction/pipetooling.github.io/pull/11404) passes an independent check.
+Use isolated test records for these draft changes. **Keep [Deliveries #11382](https://github.com/clickconstruction/pipetooling.github.io/pull/11382) on hold** until both halves of the privacy fix are live and checked. [#11404](https://github.com/clickconstruction/pipetooling.github.io/pull/11404) takes the order’s name off the screens. [#11409](https://github.com/clickconstruction/pipetooling.github.io/pull/11409) stops the database from sending or storing it for a reader who cannot open the order, and its migration is pushed right after its merge.
 
 - [ ] **[Procure #11381](https://github.com/clickconstruction/pipetooling.github.io/pull/11381).** For both bulk order actions and **Mark delivered**, make only B fail. Expect **2 of 3 saved**. Only B stays selected. Retry B alone without duplicating A or C.
 - [ ] **Order handoff.** Pick an order on selected lines and on a group. Check that a reader with access sees the same order on Deliveries, distinct from the typed supplier reference. For two loads on one job, distinguish inventory posted on this receipt from inventory already posted for that order.
