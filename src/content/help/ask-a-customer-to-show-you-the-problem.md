@@ -22,6 +22,22 @@ The send waits a moment while the link is made. The link takes photos and video 
 
 You can type it too. `/show`, `/photo` and `/video` open the same ask.
 
+## Copy from the First looks page
+
+The owner and developers can make a link on **First looks**. Choose {{button:outline|Copy message with link}} for the full request or {{button:outline|Copy the link}} for the URL alone. This page sends nothing.
+
+Wait for **Copying…** to finish before copying again or making another link. While the page makes a new link, both copy buttons pause. Press the button you want once the new link appears.
+
+If you see **Previous link**, the new link failed. The label you typed stays in the box. Press {{button:outline|Make a link}} to try again. {{button:outline|Dismiss}} clears the warning and keeps the old link. Check the link before you share it.
+
+If the browser blocks copying, select the text in the box under the buttons. Copy it by hand or try the button again.
+
+Changing people or switching to a test link clears the previous link, its label and any manual copy text. A copy already in progress can still finish. Check what you paste before sending.
+
+Closing the link or removing its look clears the copy buttons and the manual copy box. They also disappear when the desk finds that the link has closed or expired.
+
+A test link stays unassigned even if you paste it into a thread. For a customer request, open the person's thread in [Messages](/messages). Choose **Text** and press {{button:outline|Ask for photos}}.
+
 ## The three presses over the box
 
 Three presses sit at the right of the Text, Email, Note and Call row. They show on a text to a customer, a lead or a new number.
