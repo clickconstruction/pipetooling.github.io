@@ -283,6 +283,7 @@ export type LienDeskProps = {
   onOpenLienProof?: (landing: LienMailProofLanding) => void
   /** A filed affidavit still unpaid → the Legal desk. */
   onOpenLegalDesk?: () => void
+  onOpenLegalActions?: () => void
   /** Counsel's sign-off on a sent notice (#41 PR 3): the job's state on the firm's matter, and the ask. Absent when the board has no legal matters. */
   legalSignoff?: { stateFor: (jobId: string) => LegalSignoffState | null; ask: (jobId: string, text: string) => Promise<string | null> } | null
   /** Open on the affidavit kind (the Dashboard's filing-window card), the retainage kind (v2.3753), the By job tab (v2.3768) or the Calendar (v2.4101). */
@@ -388,6 +389,7 @@ export default function LienDesk({
   runReleases,
   onOpenLienProof,
   onOpenLegalDesk,
+  onOpenLegalActions,
   legalSignoff,
   initialKind,
   calendarRows,
@@ -2060,7 +2062,7 @@ export default function LienDesk({
   // The first tab's words (v2.7465): on a computer the page's name and the count, on a phone *To do · N* under the title's own row.
   const firstTab = lienDeskFirstTab({ isMobile, count: data ? lienNextUpCount(nextUpRows) : null })
   const moreRun = runDoorShown ? { label: runDoor.label, count: runDoor.count, hint: runDoorHint } : null
-  const moreRows = lienDeskMoreRows({ run: moreRun, gcNotice: gcNoticeShown, legendLabel: LIEN_DESK_LEGEND.label, caller: office, share: !!data, ownerRecords: recordsDoorShown })
+  const moreRows = lienDeskMoreRows({ run: moreRun, gcNotice: gcNoticeShown, legendLabel: LIEN_DESK_LEGEND.label, caller: office, share: !!data, ownerRecords: recordsDoorShown, legalActions: office && !!onOpenLegalActions })
   const moreButton = lienDeskMoreButton(moreRun)
   const pickMore = (key: LienDeskMoreKey) => {
     setMoreOpen(false)
@@ -2070,6 +2072,7 @@ export default function LienDesk({
     else if (key === 'caller') setCallScriptOpen(true)
     else if (key === 'legend') setLegendOpen(true)
     else if (key === 'share') setShareOpen(true)
+    else if (key === 'legal_actions') onOpenLegalActions?.()
     else if (key === 'owner_records') onOpenOwnerRecords?.()
   }
   // What each row's job still owes, for a phone's rows and its days' totals (punch list #352, PR 3): the open balance each list already draws.
@@ -2998,6 +3001,7 @@ export default function LienDesk({
   // 1,250 px, with the leader's FYI sentence under that). On a phone they keep their places. Share (v2.4311) is the last of them.
   const headerTools = (
     <span data-lien-desk-presses style={isMobile ? { position: 'absolute', right: '0.8rem', top: '0.35rem' } : { position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      {!isMobile && office && onOpenLegalActions && <button type="button" style={btn('plain')} onClick={onOpenLegalActions}>Legal actions</button>}
       {isMobile ? null : rulesAndCaller}
       {isMobile ? null : <LegendButton legend={LIEN_DESK_LEGEND} open={legendOpen} onToggle={setLegendOpen} />}
       <button

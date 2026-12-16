@@ -8,7 +8,7 @@
  * is work waiting; the More button wears its count so a run that is waiting is never out of sight.
  */
 
-export type LienDeskMoreKey = 'run' | 'gc_notice' | 'rules' | 'caller' | 'legend' | 'share' | 'owner_records'
+export type LienDeskMoreKey = 'run' | 'gc_notice' | 'rules' | 'caller' | 'legend' | 'share' | 'owner_records' | 'legal_actions'
 
 export type LienDeskMoreRow = {
   key: LienDeskMoreKey
@@ -35,6 +35,7 @@ export type LienDeskMoreInput = {
   share: boolean
   /** The viewer may answer an owner's request for records. */
   ownerRecords: boolean
+  legalActions?: boolean
 }
 
 export function lienDeskMoreRows(input: LienDeskMoreInput): LienDeskMoreRow[] {
@@ -45,6 +46,7 @@ export function lienDeskMoreRows(input: LienDeskMoreInput): LienDeskMoreRow[] {
   rows.push({ key: 'rules', label: '§ Rules', hint: 'The Texas lien rules the app follows', count: null, primary: false })
   if (input.caller) rows.push({ key: 'caller', label: 'An owner is calling', hint: 'What to say, filled with the job', count: null, primary: false })
   rows.push({ key: 'legend', label: input.legendLabel, hint: 'Each part of the desk, in a line', count: null, primary: false })
+  if (input.legalActions) rows.push({ key: 'legal_actions', label: 'Legal actions', hint: 'Owners, deadlines and follow-up across matters', count: null, primary: false })
   if (input.share) rows.push({ key: 'share', label: 'Share where the liens stand', hint: 'Who we are about to lien, for how much, and by when', count: null, primary: false })
   if (input.ownerRecords) rows.push({ key: 'owner_records', label: 'An owner asked for records', hint: 'What we billed and what was paid on their property', count: null, primary: false })
   return rows

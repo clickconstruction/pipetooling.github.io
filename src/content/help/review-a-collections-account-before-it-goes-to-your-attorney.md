@@ -137,6 +137,12 @@ The **Timeline** tab is one line of what happened and what is planned next. The 
 
 To add to the line, press {{button:outline|Add to the timeline}} above it. One form opens. Pick the day. A day ahead of today makes it a planned step. Say what will happen in a few words. Add notes on who does it and what goes with it. Press {{button:dark|Add to the timeline}}. The step appears under **Ahead** with the words *Planned. In 5 days.*
 
+In the office, choose a responsible person, date type and reminder when planning a step. Select **Statutory deadline**, **Contractual deadline** or **Internal strategy** based on the date you are recording. For example, an early preparation date can be internal even when it serves a statutory deadline. Confirm the actual deadline independently. The lien clock remains separate.
+
+Open **Actions** at the top of Legal Desk. In Lien Desk, choose **Legal actions**. On a phone, find it under **More**. Press **Plan a step** and choose an active matter, including one outside Collections. Filter open steps by owner, date type or overdue status. Use **Needs owner or date type** to review older and firm-created plans. **Edit step** assigns or reschedules one. Use the timeline to link it to a lien deadline or record the date and notes when completing it.
+
+The owner sees a reminder in **Needs you**. Choose 1, 3, 7, 14 or 30 calendar days before the step. The app uses Central time. The default is seven. Unassigned reminders go to the eligible office team. The reminder stays through the due date and while overdue. Completion, undoing the step or closing the matter removes it. Reminders appear in the app only. Assignment settings are private to the office. The step and notes still follow normal firm sharing.
+
 A planned step that reaches its day reads *Due today*. A step past its day reads *Overdue by 2 days*. When the step happens, press {{button:outline|Mark done}} on it. Pick the day it was done and say what happened. The step moves to that day and reads *Done Oct 18. Planned for Oct 20.*
 
 Press {{button:outline|Edit}} to change the day, the words or the notes. Press {{button:outline|Hold from counsel…}} to keep a planned step from the firm. Type why, then press {{button:dark|Hold back}}. The firm sees only how many steps were held. Press {{button:outline|Undo…}} to strike a step you planned by mistake. Type why. The step stays on the line, struck through.
