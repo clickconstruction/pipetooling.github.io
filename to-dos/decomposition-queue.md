@@ -16,7 +16,7 @@ next: >
   row 4's first map is done and its second pass is under way (ten cuts drawn 2026-11-17; its cell says which have shipped);
   row 1's order is done but for the solver strip and the grid rows, which wait for a Workbench feature train
   by decision, and what features added since is cut around them (nine PRs on 2026-11-17 and 18, v2.7717 to v2.7759;
-  three medium cuts shipped since: `derivePricingWorkbench` as a kernel v2.8744, the split's child rows v2.8754 and the three price-book forms as a hook v2.8755; two medium cuts are left, the book-edit offer and the cards-row actions); row 6's listed cuts are done, and the `PeopleHoursTab` shell stays unscheduled (the
+  three medium cuts shipped since: `derivePricingWorkbench` as a kernel v2.8744, the split's child rows v2.8754 and the three price-book forms as a hook v2.8755; two medium cuts are left, the book-edit offer and the cards-row actions, to be redone from main since PRs #10120 and #10156 were closed on 2026-12-16 with their branches kept); row 6's listed cuts are done, and the `PeopleHoursTab` shell stays unscheduled (the
   122-value contract its map's step 8 measured); row 8's nine steps are done (the fuel divergence
   was fixed in v2.4653); row 7's map
   is done (its step 7, the cleanup that changes behaviour, and the three exclusion gaps d–f, item 6
