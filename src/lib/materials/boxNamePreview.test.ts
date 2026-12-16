@@ -5,6 +5,25 @@ const box = (id: string, label: string, extra: Partial<PreviewBox> = {}): Previe
   ({ id, jobId: 'one', label, kind: 'box', retiredAt: null, createdAt: '2026-11-05', ...extra })
 
 describe('office box naming preview', () => {
+  it('holds both active copies of the same name across jobs without treating a suffix as a duplicate', () => {
+    const boxes = [
+      box('a', 'G24', { said: 'Brass valves' }), box('b', 'G24', { jobId: 'two', said: 'Copper elbows' }),
+      box('c', 'G24B'), box('d', 'G24B', { retiredAt: '2026-11-07' }), box('e', 'CABLE REELS'),
+    ]
+    const rows = previewBoxNames(boxes, [])
+    expect(rows).toMatchObject([
+      { box: { id: 'a' }, name: null, description: 'Brass valves', reason: expect.stringContaining('another box') },
+      { box: { id: 'b' }, name: null, description: 'Copper elbows', reason: expect.stringContaining('another box') },
+      { box: { id: 'e' }, name: 'G25', reason: null },
+    ])
+  })
+
+  it('compares complete live names without regard to case or outer spaces', () => {
+    const rows = previewBoxNames([box('a', 'R5B'), box('b', ' r5b ', { jobId: 'two' }), box('c', 'R5')], [])
+    expect(rows.map(r => r.box.id)).toEqual(['a', 'b'])
+    expect(rows.every(r => !r.name && r.reason?.includes('another box'))).toBe(true)
+  })
+
   it('reserves explicit names before automatic ones and plans all jobs in stable order', () => {
     const boxes = [
       box('a', 'CONCRETE MIX'), box('b', 'CABLE REELS', { jobId: 'two' }),

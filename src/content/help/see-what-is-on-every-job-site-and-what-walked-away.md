@@ -203,6 +203,8 @@ Open the job and choose **List** under **On site**. Press {{button:outline|Previ
 
 For example, *R76 TOILETS* suggests *R76* with *Toilets* on the next line. A description someone wrote stays in place. **Needs review** explains a conflict. The check includes retired boxes and reserved stickers on other jobs at the site.
 
+If two active boxes share a standard name, both show **Needs review**. Check the job beside each box. *G24* and *G24B* are different names.
+
 Suggestions stay hidden if the app cannot check the whole site. After a minute, press **Read site again** to see fresh suggestions.
 
 ## On a phone

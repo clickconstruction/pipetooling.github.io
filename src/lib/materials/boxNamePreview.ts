@@ -28,6 +28,13 @@ export function previewBoxNames(boxes: readonly PreviewBox[], stickers: readonly
     claims.set(key, owners)
   }
   for (const label of stickers) reserve(label, 'a reserved sticker')
+  // Existing names match as in nameTakenBy. G24 and G24B share a number but are distinct names.
+  const liveNames = new Map<string, number>()
+  for (const box of boxes) {
+    if (box.kind === 'unsorted' || box.retiredAt) continue
+    const key = box.label.trim().toUpperCase()
+    if (BOX_NAME_RULE.test(key)) liveNames.set(key, (liveNames.get(key) ?? 0) + 1)
+  }
   const candidates = []
   for (const box of boxes) {
     if (box.kind === 'unsorted') continue
@@ -35,16 +42,18 @@ export function previewBoxNames(boxes: readonly PreviewBox[], stickers: readonly
     const old = !BOX_NAME_RULE.test(box.label)
     // Reserve explicit legacy names before assigning anything, even when they will be held.
     if (read.kind === 'name') reserve(read.name, box.retiredAt ? 'a retired box' : old ? 'another old name' : 'another box')
-    if (old && !box.retiredAt) candidates.push({ box, read })
+    const duplicate = (liveNames.get(box.label.trim().toUpperCase()) ?? 0) > 1
+    if ((old || duplicate) && !box.retiredAt) candidates.push({ box, read, duplicate })
   }
 
-  return candidates.sort((a, b) => a.box.id.localeCompare(b.box.id)).map(({ box, read }) => {
+  return candidates.sort((a, b) => a.box.id.localeCompare(b.box.id)).map(({ box, read, duplicate }) => {
     const words = read.kind === 'words' || read.kind === 'name' ? read.words : ''
     const loose = /\b(no container|pile)\b/i.test(words)
     const description = box.said?.trim() ? box.said : sentenceWords(words.replace(/\b(no container|(?:loose )?pile(?: of)?)\b/gi, ' '))
     const row = { box, description, loose: loose || box.kind === 'loose' }
     const hold = (reason: string) => ({ ...row, name: null, reason })
     if (read.kind === 'name') {
+      if (duplicate) return hold(`${read.name} is also on another box on this site.`)
       const parsed = parseBoxName(read.name)!
       const owners = claims.get(parsed.letters + parsed.number)!
       if (owners.length > 1) {

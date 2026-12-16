@@ -8,7 +8,7 @@ import { ON_SITE_REFRESH_AFTER_MS } from '../../lib/materials/onSiteFresh'
 const state = vi.hoisted(() => ({ version: 1, read: vi.fn() }))
 vi.mock('../../hooks/useOnSiteStore', () => ({ useOnSiteStoreVersion: () => state.version }))
 vi.mock('../../lib/materials/boxNamePreviewIo', () => ({ readBoxNamePreview: state.read }))
-vi.mock('../../lib/materials/onSiteJobWords', () => ({ onSiteJobWords: () => 'North Court' }))
+vi.mock('../../lib/materials/onSiteJobWords', () => ({ onSiteJobWords: (job: { id: string }) => job.id === 'second' ? 'South Court' : 'North Court' }))
 
 const current: PreviewBox[] = [
   { id: 'a', jobId: 'j', label: 'G6 GAS VALVES', kind: 'cage', said: 'Brass valves', createdAt: '2026-11-01', retiredAt: null },
@@ -23,6 +23,20 @@ const open = () => fireEvent.click(screen.getByRole('button', { name: 'Preview t
 afterEach(() => { cleanup(); vi.useRealTimers(); state.read.mockReset() })
 
 describe('Tidy preview', () => {
+  it('shows both jobs’ duplicate names instead of an all-clear', async () => {
+    const boxes = [{ ...current[0]!, label: 'G6' }, { ...current[1]!, label: 'G6', jobId: 'second' }]
+    state.read.mockResolvedValue({ jobs: [{ id: 'j' }, { id: 'second' }], rows: previewBoxNames(boxes, []) })
+    render(panel())
+    open()
+    expect((await screen.findByText(/2 jobs checked/)).textContent).toContain('2 jobs checked · 0 suggested · 2 held')
+    expect(screen.queryByText(/All active box names follow the rule/)).toBeNull()
+    expect(screen.getAllByText('Needs review')).toHaveLength(2)
+    expect(screen.getAllByText('G6')).toHaveLength(2)
+    expect(screen.getByText('North Court')).toBeTruthy()
+    expect(screen.getByText('South Court')).toBeTruthy()
+    expect(screen.getByText('Brass valves')).toBeTruthy()
+  })
+
   it.each(['dev', 'master_technician', 'assistant', 'controller'])('opens only on request for %s and never offers a write', async role => {
     state.read.mockResolvedValue(plan)
     render(panel(role))
