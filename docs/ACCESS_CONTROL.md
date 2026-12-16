@@ -1484,7 +1484,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   A training account, a digital twin and an archived account are refused in words.
   The private writer runs as its owner, so a helper who reads no purchase order still lands one.
   The public function reads the current name under the caller's purchase order policies on every result, including a replay.
-  The [shared receipt and movement](./migrations/20261215091857_delivery_inventory_privacy.md) carry no copy of that name.
+  The [shared receipt and movement](./migrations/20261216062415_delivery_inventory_privacy.md) carry no copy of that name.
   Since v2.9700 the arrival sheet calls it after **All of it is here** is kept on an order's load, and never for a wait or a load that came short (`shouldLand` in `deliveryLanding.ts`).
   Since v2.9724 it reads the purchase order picked on the load's lines first (`bid_procurement_items.purchase_order_id`, `docs/migrations/20261213012632_delivery_order_pick.md`).
   The line's own four policies hold the pick, as they hold its typed number.

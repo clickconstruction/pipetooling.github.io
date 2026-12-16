@@ -1,4 +1,4 @@
-# 20261215091857_delivery_inventory_privacy.sql (2026-12-15, v2.9788)
+# 20261216062415_delivery_inventory_privacy.sql (2026-12-15, v2.9788)
 
 Receiving a delivery and reading the purchase order have separate permissions.
 The existing public `delivery_land_order(uuid)` now runs as the caller.
