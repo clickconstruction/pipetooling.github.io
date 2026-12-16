@@ -9,7 +9,7 @@
  * The `first-look` function is the only thing that reads or writes a look, and it lets in the owner and the
  * developers alone.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { useAuth } from '../hooks/useAuth'
@@ -69,19 +69,28 @@ function useLinkAction() {
   const locked = useRef(false)
   const [pending, setPending] = useState<'copy' | 'mint' | null>(null)
 
-  async function run(action: 'copy' | 'mint', work: () => Promise<void>) {
+  // A → B → A is a new visit. Ignore the first visit’s replies, but keep the
+  // lock until its write finishes because a browser clipboard write cannot be cancelled.
+  const visit = useRef(0)
+  const resetContact = useCallback(() => {
+    visit.current++
+    setResult(null)
+  }, [])
+
+  async function run(action: 'copy' | 'mint', work: (isCurrent: () => boolean) => Promise<void>) {
     if (locked.current || pending) return
+    const started = visit.current
     locked.current = true
     setPending(action)
     try {
-      await work()
+      await work(() => visit.current === started)
     } finally {
       locked.current = false
       setPending(null)
     }
   }
 
-  return { pending, run, result, setResult }
+  return { pending, run, result, setResult, resetContact }
 }
 
 /** Keyed by the new link. A desk refresh must not dismiss text the user is copying by hand. */
@@ -90,14 +99,14 @@ function CopyChoices({ url, me, action }: { url: string; me: string; action: Ret
   const copying = action.pending === 'copy'
   const feedback = useRef<HTMLDivElement>(null)
 
-  const copy = (kind: CopyKind) => action.run('copy', async () => {
+  const copy = (kind: CopyKind) => action.run('copy', async (isCurrent) => {
     setResult(null)
     const text = kind === 'link' ? url : firstLookAskLine({ customerFirst: null, me, url })
     try {
       await navigator.clipboard.writeText(text)
-      setResult({ kind, ok: true })
+      if (isCurrent()) setResult({ kind, ok: true })
     } catch {
-      setResult({ kind, ok: false, text })
+      if (isCurrent()) setResult({ kind, ok: false, text })
     }
   })
 
@@ -167,6 +176,14 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
   const [removing, setRemoving] = useState<string | null>(null)
   const lookedRef = useRef<Set<string>>(new Set())
 
+  const { resetContact } = linkAction
+  useLayoutEffect(() => {
+    resetContact()
+    setFresh(null)
+    setMintError(null)
+    setLabel('')
+  }, [contactId, resetContact])
+
   const gate = pageGate({ loading: authLoading, user, role }, (r) => canOpenFirstLooks(r))
   const open = gate === 'open'
 
@@ -178,6 +195,11 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
     }
     setError(null)
     setLooks(answer.value)
+    // A missing row says nothing about the one-time link. Only a matching terminal state retires it.
+    setFresh((current) => {
+      const match = current && answer.value.find((look) => look.id === current.lookId)
+      return match?.state === 'closed' || match?.state === 'expired' ? null : current
+    })
     // The first time this desk draws a look whose files were sent, someone is looking at it.
     if (document.visibilityState === 'visible') {
       for (const l of answer.value) {
@@ -210,7 +232,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
   const linkOf = (code: string): string => `${origin}${showUsPath(code)}`
   const me = profileName ?? ''
 
-  const mint = () => linkAction.run('mint', async () => {
+  const mint = () => linkAction.run('mint', async (isCurrent) => {
     setMintError(null)
     // Even an immediate refusal retires the old success. Keep manual text until the link changes.
     linkAction.setResult((previous) => previous?.ok ? null : previous)
@@ -218,9 +240,10 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
     try {
       answer = await io.mint({ contactId, label: label.trim() })
     } catch (cause) {
-      setMintError({ message: formatErrorMessage(cause) })
+      if (isCurrent()) setMintError({ message: formatErrorMessage(cause) })
       return
     }
+    if (!isCurrent()) return
     if (!answer.ok) {
       setMintError({ message: answer.error.message })
       return
@@ -231,13 +254,19 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
     void load()
   })
 
-  const act = async (key: string, run: () => Promise<{ ok: true } | { ok: false; error: { message: string } }>) => {
+  const retire = async (action: 'close' | 'remove', lookId: string) => {
+    const key = `${action}:${lookId}`
     setBusy(key)
-    const answer = await run()
-    setBusy(null)
+    const answer = await io[action](lookId)
+    setBusy((current) => current === key ? null : current)
     if (!answer.ok) setError(answer.error.message)
-    else setError(null)
-    setRemoving(null)
+    else {
+      setError(null)
+      // A replacement may have arrived while this request was in flight.
+      setFresh((current) => current?.lookId === lookId ? null : current)
+    }
+    // A different look may now be waiting for its own removal confirmation.
+    setRemoving((current) => current === lookId ? null : current)
     void load()
   }
 
@@ -371,13 +400,13 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
               ) : null}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
                 {look.state === 'open' ? (
-                  <button type="button" disabled={closing} style={pressStyle} onClick={() => void act(`close:${look.id}`, () => io.close(look.id))}>
+                  <button type="button" disabled={closing} style={pressStyle} onClick={() => void retire('close', look.id)}>
                     {closing ? 'Closing…' : 'Close the link'}
                   </button>
                 ) : null}
                 {removing === look.id ? (
                   <>
-                    <button type="button" disabled={dropping} style={{ ...pressStyle, borderColor: 'var(--border-red)', color: 'var(--text-red-700)' }} onClick={() => void act(`remove:${look.id}`, () => io.remove(look.id))}>
+                    <button type="button" disabled={dropping} style={{ ...pressStyle, borderColor: 'var(--border-red)', color: 'var(--text-red-700)' }} onClick={() => void retire('remove', look.id)}>
                       {dropping ? 'Removing…' : look.files.length === 0 ? 'Remove it' : `Remove it and its ${look.files.length} ${look.files.length === 1 ? 'file' : 'files'}`}
                     </button>
                     <button type="button" style={pressStyle} onClick={() => setRemoving(null)}>

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
+import { Link, Route, Routes } from 'react-router-dom'
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import type { FirstLookDeskIo } from '../lib/firstLook/deskIo'
-import { firstLookAskLine } from '../lib/firstLook/look'
+import { firstLookAskLine, type FirstLookDeskRow } from '../lib/firstLook/look'
 import { renderWithProviders } from '../test/renderSmokeMocks'
 import FirstLooks from './FirstLooks'
 
@@ -29,12 +30,22 @@ const setClipboard = (writeText?: (text: string) => Promise<void>) => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: writeText && { writeText } })
 }
 
-function draw(linked = true) {
+const nextContact = '99999999-2222-4333-8444-555555555555'
+function draw(linked = true, navigate = false) {
   const list = vi.fn<FirstLookDeskIo['list']>().mockResolvedValue({ ok: true, value: [] })
   const mint = vi.fn<FirstLookDeskIo['mint']>().mockResolvedValue({ ok: true, value: { code, lookId: 'look-1' } })
-  const io = { list, mint, close: vi.fn(), looked: vi.fn(), remove: vi.fn() }
-  renderWithProviders(<FirstLooks io={io} />, { route: linked ? `/first-looks?contact=${contactId}` : '/first-looks' })
-  return { list, mint }
+  const close = vi.fn<FirstLookDeskIo['close']>().mockResolvedValue({ ok: true, value: true })
+  const remove = vi.fn<FirstLookDeskIo['remove']>().mockResolvedValue({ ok: true, value: true })
+  const io = { list, mint, close, looked: vi.fn(), remove }
+  const desk = <FirstLooks io={io} />
+  renderWithProviders(navigate ? <>
+    <Link to={`/first-looks?contact=${contactId}`}>First contact</Link>
+    <Link to={`/first-looks?contact=${nextContact}`}>Other contact</Link>
+    <Link to="/first-looks">Test</Link>
+    <Link to={`/first-looks?contact=${contactId}&tab=desk`}>Same contact</Link>
+    <Routes><Route path="/first-looks" element={desk} /></Routes>
+  </> : desk, { route: linked ? `/first-looks?contact=${contactId}` : '/first-looks' })
+  return io
 }
 
 const press = async (name: string) => {
@@ -313,4 +324,200 @@ it('reports a rejected first request without implying that a previous link exist
   expect(screen.queryByTestId('first-look-fresh')).toBeNull()
   await makeLink()
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+const openLook: FirstLookDeskRow = {
+  id: 'look-1', label: 'Test sink', contactId: null, contactName: null, askedBy: 'Rosa Sample',
+  madeAt: '2026-12-11T12:00:00Z', expiresAt: '2026-12-18T12:00:00Z', openedAt: null, sentAt: null,
+  closedAt: null, state: 'open', place: null, words: null, files: [],
+}
+
+async function showLook() {
+  const io = draw(false)
+  io.list.mockResolvedValue({ ok: true, value: [openLook] })
+  await makeLink()
+  return io
+}
+
+async function retire(action: 'close' | 'remove') {
+  if (action === 'remove') await press('Remove this look…')
+  await press(action === 'remove' ? 'Remove it' : 'Close the link')
+}
+
+it.each(['close', 'remove'] as const)('retires the matching copy panel only after a successful %s', async (action) => {
+  const io = await showLook()
+  setClipboard()
+  await press('Copy message with link')
+  io.mint.mockResolvedValueOnce(refusal)
+  await makeLink()
+  io[action].mockResolvedValueOnce(refusal)
+  await retire(action)
+  expect(screen.getByText(previousShown)).toBeTruthy()
+  expect((screen.getByLabelText('Message with link to copy manually') as HTMLTextAreaElement).value).toBe(message)
+  // The next list may still be stale. The successful action is already conclusive.
+  await retire(action)
+  expect(io[action]).toHaveBeenCalledWith(openLook.id)
+  expect(screen.queryByTestId('first-look-fresh')).toBeNull()
+  expect(screen.queryByText(previousShown)).toBeNull()
+  expect(screen.getByText('Link unavailable')).toBeTruthy()
+})
+
+it.each(['close', 'remove'] as const)('keeps a newer link and its copy feedback when an older %s finishes', async (action) => {
+  const io = await showLook()
+  const pending = deferred<Awaited<ReturnType<FirstLookDeskIo['close']>>>()
+  io[action].mockReturnValueOnce(pending.promise)
+  await retire(action)
+  const nextCode = 'n7m2p9xq4d'
+  io.mint.mockResolvedValueOnce({ ok: true, value: { code: nextCode, lookId: 'look-2' } })
+  const next = await makeLink()
+  setClipboard()
+  await press('Copy the link')
+  await act(async () => { pending.resolve({ ok: true, value: true }) })
+  expect(screen.getByTestId('first-look-fresh')).toBeTruthy()
+  expect((next.getByRole('textbox') as HTMLTextAreaElement).value).toBe(url.replace(code, nextCode))
+})
+
+it.each(['closed', 'expired'] as const)('retires the %s link on refresh and ignores late copy feedback', async (state) => {
+  const io = await showLook()
+  const write = deferred<void>()
+  setClipboard(() => write.promise)
+  await press('Copy the link')
+  io.list.mockResolvedValueOnce({ ok: true, value: [{ ...openLook, state, id: 'other' }] })
+  await press('Read again')
+  expect(screen.getByText('Copying…')).toBeTruthy()
+  io.list.mockResolvedValueOnce({ ok: true, value: [{ ...openLook, state }] })
+  await press('Read again')
+  expect(screen.queryByTestId('first-look-fresh')).toBeNull()
+  await act(async () => { write.reject(new Error('denied')) })
+  io.mint.mockResolvedValueOnce({ ok: true, value: { code: 'n7m2p9xq4d', lookId: 'look-2' } })
+  const next = await makeLink()
+  expect(next.queryByRole('textbox')).toBeNull()
+  expect(next.queryByRole('alert')).toBeNull()
+})
+
+async function navigateTo(name: string) {
+  await act(async () => { fireEvent.click(screen.getByRole('link', { name })) })
+}
+
+it.each([
+  [true, 'Other contact', nextContact],
+  [true, 'Test', null],
+  [false, 'First contact', contactId],
+] as const)('clears the previous link, manual text and form state on navigation from linked=%s to %s', async (linked, target, expected) => {
+  const { mint } = draw(linked, true)
+  setClipboard()
+  await makeLink()
+  await press('Copy message with link')
+  fireEvent.change(screen.getByLabelText('What to call this look'), { target: { value: 'Previous label' } })
+  mint.mockResolvedValueOnce(refusal)
+  await makeLink()
+  expect(screen.getByText(previousShown)).toBeTruthy()
+  if (linked) {
+    await navigateTo('Same contact')
+    expect(screen.getByLabelText('Message with link to copy manually')).toBeTruthy()
+  }
+  await navigateTo(target)
+  expect(screen.queryByTestId('first-look-fresh')).toBeNull()
+  expect(screen.queryByText(previousShown)).toBeNull()
+  expect((screen.getByLabelText('What to call this look') as HTMLInputElement).value).toBe('')
+  await makeLink()
+  expect(mint).toHaveBeenLastCalledWith({ contactId: expected, label: '' })
+})
+
+it.each([true, false])('ignores late link creation after leaving and returning to the same person (success %s)', async (ok) => {
+  const { mint } = draw(true, true)
+  const pending = deferred<Awaited<ReturnType<FirstLookDeskIo['mint']>>>()
+  mint.mockReturnValueOnce(pending.promise)
+  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Make a link' })[0]!) })
+  await navigateTo('Other contact')
+  await navigateTo('First contact')
+  expect(screen.getByRole('button', { name: 'Making the link…' }).hasAttribute('disabled')).toBe(true)
+  await act(async () => { pending.resolve(ok ? { ok: true, value: { code, lookId: 'look-1' } } : refusal) })
+  expect(screen.queryByTestId('first-look-fresh')).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it.each([true, false])('keeps one clipboard write while switching contacts (success %s)', async (ok) => {
+  const { mint } = draw(true, true)
+  const pending = deferred<void>()
+  const write = vi.fn().mockReturnValueOnce(pending.promise).mockResolvedValue(undefined)
+  setClipboard(write)
+  await makeLink()
+  await press('Copy message with link')
+  await navigateTo('Other contact')
+  for (const button of screen.getAllByRole('button', { name: 'Make a link' })) fireEvent.click(button)
+  expect(mint).toHaveBeenCalledTimes(1)
+  expect(screen.queryByTestId('first-look-fresh')).toBeNull()
+  await act(async () => { if (ok) pending.resolve(); else pending.reject(new Error('denied')) })
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByText('Copied message with link')).toBeNull()
+  const newCode = 'n7m2p9xq4d'
+  mint.mockResolvedValueOnce({ ok: true, value: { code: newCode, lookId: 'look-2' } })
+  const next = await makeLink()
+  expect(next.queryByRole('textbox')).toBeNull()
+  await press('Copy the link')
+  expect(write.mock.calls.map(([value]) => value)).toEqual([message, url.replace(code, newCode)])
+})
+
+it.each([
+  ['remove', true], ['remove', false],
+  ['close', true], ['close', false],
+] as const)('keeps the next contact’s removal confirmation and text after a late %s (success %s)', async (action, success) => {
+  const io = draw(true, true)
+  const first = { ...openLook, contactId, contactName: 'First sample' }
+  const second = { ...openLook, id: 'look-2', contactId: nextContact, contactName: 'Second sample' }
+  io.list.mockResolvedValue({ ok: true, value: [first] })
+  await makeLink()
+  const pending = deferred<Awaited<ReturnType<FirstLookDeskIo['close']>>>()
+  io[action].mockReturnValueOnce(pending.promise)
+  await retire(action)
+  expect(io[action]).toHaveBeenCalledWith(first.id)
+
+  await navigateTo('Other contact')
+  const nextCode = 'n7m2p9xq4d'
+  io.list.mockResolvedValue({ ok: true, value: success ? [second] : [first, second] })
+  io.mint.mockResolvedValueOnce({ ok: true, value: { code: nextCode, lookId: second.id } })
+  await makeLink()
+  setClipboard()
+  await press(success ? 'Copy the link' : 'Copy message with link')
+  const field = within(screen.getByTestId('first-look-fresh')).getByRole('textbox') as HTMLTextAreaElement
+  const label = screen.getByLabelText('What to call this look') as HTMLInputElement
+  fireEvent.change(label, { target: { value: 'New draft' } })
+  const row = () => within(screen.getByRole('region', { name: second.contactName }))
+  fireEvent.click(row().getByRole('button', { name: 'Remove this look…' }))
+  const confirm = row().getByRole('button', { name: 'Remove it' })
+
+  await act(async () => { pending.resolve(success ? { ok: true, value: true } : refusal) })
+  const panel = screen.getByTestId('first-look-fresh')
+  expect(within(panel).getByRole('textbox')).toBe(field)
+  expect(field.value).toBe((success ? url : message).replace(code, nextCode))
+  expect(panel.textContent).not.toContain(url)
+  expect(io.remove.mock.calls).toEqual(action === 'remove' ? [[first.id]] : [])
+  expect(screen.getByRole('link', { name: /Open the page/ }).getAttribute('href')).toBe('/show/' + nextCode)
+  expect(label.value).toBe('New draft')
+  expect(row().queryByRole('button', { name: 'Remove it' })).toBe(confirm)
+  fireEvent.click(row().getByRole('button', { name: 'Keep it' }))
+  expect(row().getByRole('button', { name: 'Remove this look…' })).toBeTruthy()
+  expect(io.remove).not.toHaveBeenCalledWith(second.id)
+})
+
+it.each(['close', 'remove'] as const)('keeps a newer removal disabled while a previous %s finishes', async (action) => {
+  const io = await showLook()
+  const first = deferred<Awaited<ReturnType<FirstLookDeskIo['close']>>>()
+  io[action].mockReturnValueOnce(first.promise)
+  await retire(action)
+  const second = { ...openLook, id: 'look-2', label: 'Test shower' }
+  io.list.mockResolvedValue({ ok: true, value: [second] })
+  await press('Read again')
+  const next = deferred<Awaited<ReturnType<FirstLookDeskIo['remove']>>>()
+  io.remove.mockReturnValueOnce(next.promise)
+  await retire('remove')
+  const pending = screen.getByRole('button', { name: 'Removing…' })
+  await act(async () => { first.resolve({ ok: true, value: true }) })
+  expect(screen.queryByRole('button', { name: 'Removing…' })).toBe(pending)
+  expect(pending.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(pending)
+  expect(io.remove.mock.calls.filter(([id]) => id === second.id)).toHaveLength(1)
+  await act(async () => { next.resolve(refusal) })
+  expect(screen.getByRole('button', { name: 'Remove this look…' })).toBeTruthy()
 })

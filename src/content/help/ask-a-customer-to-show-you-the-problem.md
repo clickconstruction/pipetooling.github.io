@@ -30,7 +30,11 @@ Wait for **Copying…** to finish before copying again or making another link. W
 
 If you see **Previous link**, the new link failed. The label you typed stays in the box. Press {{button:outline|Make a link}} to try again. {{button:outline|Dismiss}} clears the warning and keeps the old link. Check the link before you share it.
 
-If the browser blocks copying, select the text in the box under the buttons. Copy it by hand or try the button again. Check what you paste before sending.
+If the browser blocks copying, select the text in the box under the buttons. Copy it by hand or try the button again.
+
+Changing people or switching to a test link clears the previous link, its label and any manual copy text. A copy already in progress can still finish. Check what you paste before sending.
+
+Closing the link or removing its look clears the copy buttons and the manual copy box. They also disappear when the desk finds that the link has closed or expired.
 
 A test link stays unassigned even if you paste it into a thread. For a customer request, open the person's thread in [Messages](/messages). Choose **Text** and press {{button:outline|Ask for photos}}.
 
