@@ -8,9 +8,10 @@
  */
 import { bidMoney, bidStatusWord, bidUndecided, jobOpenOnBill, requestIsOpen, type MemberBid, type MemberJob, type MemberRequest, type Members, jobOpen } from './overview'
 
-export type CountKey = 'waiting' | 'bids' | 'jobs' | 'bidUndecided' | 'openOnBills'
+/** `changeOrders` (punch list #491): the tile a site draws while a change order needs a person or waits on the customer. Its card is `changeOrderCountCard`. */
+export type CountKey = 'waiting' | 'changeOrders' | 'bids' | 'jobs' | 'bidUndecided' | 'openOnBills'
 
-export type CountDoor = { kind: 'bid'; id: string } | { kind: 'job'; id: string } | { kind: 'questions' }
+export type CountDoor = { kind: 'bid'; id: string } | { kind: 'job'; id: string } | { kind: 'questions' } | { kind: 'changeOrder'; estimateNumber: number }
 
 /** A press on a row: the two asks (PR 4's sheet), or PR 3's *Put the N in*. */
 export type CountPress = 'askEstimators' | 'askDispatch' | 'putIn'
@@ -32,7 +33,7 @@ export type CountRow = {
 export type CountGroup = { label: string; rows: CountRow[]; state?: string }
 
 /** `pieces` is the page's own door: the Pieces table with the at-address pieces drawn, for a card whose rows are not in the development. */
-export type CountFootDoor = 'bids' | 'jobs' | 'questions' | 'gcReview' | 'pieces'
+export type CountFootDoor = 'bids' | 'jobs' | 'questions' | 'gcReview' | 'pieces' | 'changeOrders'
 
 export type CountCard = {
   head: string
@@ -217,7 +218,7 @@ const jobsFoot = (inp: CountCardInputs): CountCard['foot'] => (noMoney(inp) ? { 
 const bidGroups = (bids: readonly MemberBid[], inp: CountCardInputs): CountGroup[] => BID_STATUS_ORDER.map((s) => ({ label: BID_STATUS_LABEL[s], rows: bids.filter((b) => bidStatusWord(b) === s).map((b) => bidRow(b, inp, bidMeta(b, inp))) }))
 
 /** The card for one count tile. */
-export function buildCountCard(key: CountKey, inp: CountCardInputs): CountCard {
+export function buildCountCard(key: Exclude<CountKey, 'changeOrders'>, inp: CountCardInputs): CountCard {
   const { members, siteName } = inp
   switch (key) {
     case 'waiting': {

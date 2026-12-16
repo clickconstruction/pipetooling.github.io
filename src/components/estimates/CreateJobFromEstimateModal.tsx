@@ -26,6 +26,8 @@ import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { UnifiedSearchResultRow, UnifiedSearchSelectionLabel } from '../search/UnifiedSearchResultRow'
 import { useJobBidSearchEvidence } from '../../hooks/useJobBidSearchEvidence'
 import { Money, MoneyText } from '../Money'
+import { withToldWords } from '../../lib/jobChanges/tellJob'
+import { tellJobOfChange } from '../../lib/jobChanges/tellJobIo'
 
 const labelStyle: CSSProperties = {
   display: 'block',
@@ -405,7 +407,9 @@ export default function CreateJobFromEstimateModal({
         showToast('Could not apply to job.', 'error')
         return
       }
-      showToast(isCO ? 'Change order applied to job.' : 'Estimate applied to job.', 'success')
+      // A signed change order now names its job, so that job's people are told (punch list #494). An estimate tells nobody.
+      const told = isCO ? await tellJobOfChange(supabase, { kind: 'change_order_signed', id: estimate.id }) : null
+      showToast(isCO ? withToldWords('Change order applied to job.', told) : 'Estimate applied to job.', 'success')
       onClose()
       onSuccess(jid)
     } catch (e) {
@@ -433,7 +437,8 @@ export default function CreateJobFromEstimateModal({
             .eq('status', 'customer_accepted'),
         'link job',
       )
-      showToast('Job linked', 'success')
+      const told = isCO ? await tellJobOfChange(supabase, { kind: 'change_order_signed', id: estimate.id }) : null
+      showToast(withToldWords('Job linked', told), 'success')
       onClose()
       onSuccess(jid)
     } catch (e) {

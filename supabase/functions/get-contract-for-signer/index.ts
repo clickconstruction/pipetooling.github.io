@@ -9,6 +9,9 @@ import { paperForName } from '../_shared/companyPaper.ts'
 import { isPartyPaperName, paperAudience, paperForWords, paperWord } from '../_shared/paperSigner.ts'
 import { JOB_PAPER_NOT_READY, clausePaperFor, isJobPaperNotReady, isSettingsPaperBare, type ClauseAdmin, type ClausePaperJson } from '../_shared/clausePaper.ts'
 import { printedSiteAddress } from '../_shared/paperSitePrint.ts'
+import { blankSeal, paperBlanksFor } from '../_shared/paperBlankValues.ts'
+import { paperAsksReach } from '../_shared/signingCode.ts'
+import { officeMainLine } from '../_shared/officePhone.ts'
 
 const FORM_TEMPLATES_BUCKET = 'contract-form-templates'
 
@@ -74,13 +77,14 @@ serve(async (req) => {
     const { data: row, error } = await admin
       .from('person_contract_documents')
       .select(
-        'id, person_name, document_name, signing_body_html, signing_body_format, canonical_document_url, url, status, public_token_expires_at, signer_printed_name, form_template_id, person_id, form_values, company_id, applied_contract_template_document_id, job_required_paper_id, party_contact_id, party_name, signer_name, signer_title, signing_for, site_address, site_prints_address',
+        'id, person_name, document_name, signing_body_html, signing_body_format, canonical_document_url, url, status, public_token_expires_at, signer_printed_name, form_template_id, person_id, form_values, company_id, applied_contract_template_document_id, job_required_paper_id, party_contact_id, party_name, signer_name, signer_title, signing_for, site_address, site_prints_address, signing_code_id, signer_email, signer_phone',
       )
       .eq('public_token_hash', tokenHash)
       .maybeSingle()
 
     if (error || !row) {
-      return new Response(JSON.stringify({ error: 'Not found' }), {
+      // A link that no longer works names the office's number and nothing else (punch list #471, step 4).
+      return new Response(JSON.stringify({ error: 'Not found', phone: await officeMainLine(admin) }), {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -110,6 +114,9 @@ serve(async (req) => {
       job_required_paper_id: string | null
       site_address: string | null
       site_prints_address: boolean | null
+      signing_code_id: string | null
+      signer_email: string | null
+      signer_phone: string | null
     }
     // A trade partner company's paper (GC mode, B6-b-i) names the company, never its stored name.
     const companyName = r.company_id
@@ -118,13 +125,25 @@ serve(async (req) => {
     // An outside party's paper (punch list #403) is filed under a stored name too: it names who signs, else the party.
     const forName = isPartyPaperName(r.person_name) ? paperForWords(r) : paperForName(r.person_name ?? '', companyName)
 
+    // Who the signer is to us: a party's follows what its contact points at. For the consent words the page keeps,
+    // and for the thank-you of a link opened again, which offers no way into the app to a signer who has none.
+    const readAudience = async () => {
+      const partyContact = r.party_contact_id
+        ? ((await admin.from('contacts').select('customer_id, customer_contact_person_id, gc_company_id, gc_company_person_id').eq('id', r.party_contact_id).maybeSingle()).data as Record<string, string | null> | null)
+        : null
+      return paperAudience(r, partyContact)
+    }
+
     if (r.status === 'signed') {
+      // A signed paper's link reaches this since v2.9096 (finding 698). The answer says the signer's kind and nothing
+      // of the paper: not its name, its words, who signed or its site.
       return new Response(
         JSON.stringify({
           code: 'already_signed',
           error: 'This contract has already been signed.',
           thank_you_title: 'Thank you',
           thank_you_body: 'This record has already been completed.',
+          audience: await readAudience(),
         }),
         {
           status: 409,
@@ -134,7 +153,7 @@ serve(async (req) => {
     }
 
     if (r.status !== 'sent') {
-      return new Response(JSON.stringify({ error: 'Not available' }), {
+      return new Response(JSON.stringify({ error: 'Not available', phone: await officeMainLine(admin) }), {
         status: 404,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -142,7 +161,7 @@ serve(async (req) => {
 
     const exp = r.public_token_expires_at ? Date.parse(String(r.public_token_expires_at)) : NaN
     if (!Number.isNaN(exp) && exp < Date.now()) {
-      return new Response(JSON.stringify({ error: 'Link expired', code: 'expired' }), {
+      return new Response(JSON.stringify({ error: 'Link expired', code: 'expired', phone: await officeMainLine(admin) }), {
         status: 410,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -219,10 +238,27 @@ serve(async (req) => {
       }
     }
 
-    // Who the signer is to us, for the consent words the page keeps: a party's follows what its contact points at.
-    const partyContact = r.party_contact_id
-      ? ((await admin.from('contacts').select('customer_id, customer_contact_person_id, gc_company_id, gc_company_person_id').eq('id', r.party_contact_id).maybeSingle()).data as Record<string, string | null> | null)
-      : null
+    // A plain paper may hold blanks (punch list #457, step 2d): the signer reads them filled, and a blank with no value
+    // means there is nothing to sign yet. A paper with no blank costs one read and reads as it always did.
+    // The page hands `blank_seal` back with the signature, so the signing takes only the values this page showed.
+    let signingBody = r.signing_body_html
+    let shownBlanks: string | null = null
+    if (!clausePaper && !form) {
+      const blanks = await paperBlanksFor(admin, r.id)
+      if (blanks.missing.length > 0) {
+        console.error('paper blanks', r.id, blanks.missing.map((b) => b.key).join(','))
+        return new Response(JSON.stringify({ error: JOB_PAPER_NOT_READY, code: 'paper_not_ready' }), {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      if (blanks.held) {
+        signingBody = blanks.body
+        shownBlanks = blankSeal(blanks.values)
+      }
+    }
+
+    const audience = await readAudience()
 
     return new Response(
       JSON.stringify({
@@ -232,12 +268,16 @@ serve(async (req) => {
         signer_name: paperWord(r.signer_name),
         signer_title: paperWord(r.signer_title),
         signing_for: paperWord(r.signing_for),
-        audience: paperAudience(r, partyContact),
+        audience,
         // The site's address, only when the office ticked the box that prints it (punch list #439); else null. Nothing
         // else of a site is read here or handed on: not its key, not its development, not that the paper names one.
         site_address: printedSiteAddress(r),
+        // A paper off a signing code that holds no email and no mobile yet (punch list #471, step 3): the page asks
+        // where the signed copy goes, and the signing takes it. Neither value is ever handed to the page.
+        asks_reach: paperAsksReach(r),
         document_name: r.document_name,
-        signing_body_html: r.signing_body_html,
+        signing_body_html: signingBody,
+        blank_seal: shownBlanks,
         signing_body_format: r.signing_body_format,
         canonical_document_url: canonical,
         form,

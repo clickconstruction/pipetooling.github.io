@@ -12,6 +12,7 @@ import {
   parseContractBodyFormat,
 } from '../../lib/contractBodyFormat'
 import { ContractSendWindow } from '../contracts/ContractSendWindow'
+import { PaperWordsForThisSend } from '../contracts/PaperWordsForThisSend'
 import { onePersonIdForName, rosterEmailForName, sendWindowSender } from '../../lib/contracts/personPaperSend'
 import { normalizeCustomerAttachmentUrl } from '../../lib/estimateCustomerAttachment'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
@@ -24,6 +25,8 @@ import { ContractFormOfficeModal } from '../contracts/formFill/ContractFormOffic
 import { officeQueue, officeSectionPending, twoPartyTemplateIdSet } from '../../lib/forms/formParties'
 import type { FormSchema } from '../../lib/forms/formSchema'
 import { assignPacketsConsequence } from '../../lib/contractPackets'
+import { handedOut, keptBackWords, packetHandOut } from '../../lib/contracts/packetHandOut'
+import { materializePacketForPerson as materializePacket } from '../../lib/people/materializePacket'
 import { ContractsTabHelpModal } from './ContractsTabHelpModal'
 import { countPersonContractStatuses } from '../../lib/personContractStatusCounts'
 import {
@@ -46,8 +49,14 @@ import {
   resolveQuickSendSource,
 } from '../../lib/contractsQuickSend'
 import { quickSendWordingAskFor } from '../../lib/contractsSendWording'
+import { changeableSendSource, planWithWordsForThisSend } from '../../lib/contracts/wordsForThisSend'
+import { askFormOfSend } from '../../lib/forms/formAskDoors'
+import { usePaperAsk } from '../documents/usePaperAsk'
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
+import { unassignConfirm, unassignPlan, unassignedWords } from '../../lib/contracts/personPaperUnassign'
+import { companyHoldersByPaper } from '../../lib/contracts/libraryAddContract'
+import { paperSignedDay } from '../../lib/contracts/paperSignedDay'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
 import { ContractQuickSendPicker } from './ContractQuickSendPicker'
 import { recordNavClick } from '../../lib/navClickTelemetry'
@@ -79,9 +88,10 @@ import { canTakeBackPapers, companyPaperTakeBackRow, takeBackConfirm, takeBackOu
 import { takeBackCompanyPaper } from '../../lib/documents/paperTakeBackIo'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { SubCompanyPaperWindow } from './SubCompanyPaperWindow'
+import { personPaperChipLabel, personPaperChipTip, personPaperSendPressLabel } from '../../lib/contracts/personPaperChip'
 
 /** Small tinted pill for a document signing state; anything unknown renders as unsent. */
-function ContractStatusChip({ status, label }: { status: string; label: string }) {
+function ContractStatusChip({ status, label, title }: { status: string; label: string; title?: string }) {
   const tone =
     status === 'signed'
       ? { background: 'var(--bg-green-100)', color: 'var(--text-green-800)' }
@@ -89,7 +99,7 @@ function ContractStatusChip({ status, label }: { status: string; label: string }
         ? { background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)' }
         : { background: 'var(--bg-red-tint)', color: 'var(--text-red-700)' }
   return (
-    <span style={{ fontSize: '0.7rem', fontWeight: 500, padding: '0.1rem 0.45rem', borderRadius: 999, whiteSpace: 'nowrap', ...tone }}>
+    <span title={title} style={{ fontSize: '0.7rem', fontWeight: 500, padding: '0.1rem 0.45rem', borderRadius: 999, whiteSpace: 'nowrap', ...tone }}>
       {label}
     </span>
   )
@@ -97,26 +107,6 @@ function ContractStatusChip({ status, label }: { status: string; label: string }
 
 /** The statuses a Delete on People → Contracts takes: never a signed paper (`personPaperDelete.ts`, the owner's pick 6). */
 const isDeletablePersonContractStatus = personPaperDeletable
-
-/** True when the row has URL, signing content, note, or signature date — do not delete as an empty placeholder (Manage templates + unassign). */
-function personContractDocumentHasStaffData(
-  pcd: {
-    url: string | null
-    signed_at: string | null
-    note: string | null
-    signing_body_html: string | null
-    canonical_document_url: string | null
-  } | null | undefined,
-): boolean {
-  if (!pcd) return false
-  return !!(
-    pcd.url?.trim() ||
-    pcd.signed_at ||
-    pcd.note?.trim() ||
-    pcd.signing_body_html?.trim() ||
-    pcd.canonical_document_url?.trim()
-  )
-}
 
 type Person = { id: string; master_user_id: string; kind: string; name: string; email: string | null; phone: string | null; notes: string | null }
 type UserRow = { id: string; email: string | null; name: string; role: string; notes: string | null; phone: string | null }
@@ -133,6 +123,9 @@ export type PeopleContractsTabProps = {
   /** Punch list #188 row 60 (v2.6761): the Forms tab of the Contract library — the controller with a dev. */
   canUseFormStudio?: boolean
 }
+
+/** Finding 839: why the four filter presses are dead while a search is typed. One line under them, where a phone shows it. */
+const CONTRACTS_FILTER_HELD_WORDS = 'Search looks across everyone. Clear the search to filter.'
 
 export default function PeopleContractsTab({ people, users, archived = NO_ARCHIVED_ROSTER, canDeletePeopleContracts, currentUserId, canUseFormStudio = false }: PeopleContractsTabProps) {
   const { role: authRole } = useAuth()
@@ -191,10 +184,14 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     status: string
     signed_at: string | null
     sent_at: string | null
+    /** Kept while the paper's working link is one made by hand, with nothing emailed (finding 692). An email clears it. */
+    link_made_at?: string | null
     signer_last_viewed_at: string | null
     note: string | null
     dashboard_prompt_after_clock_in?: boolean | null
     applied_contract_template_document_id: string | null
+    /** The wording of its paper the copy names (v2.8981): null when its words are in no version of the paper (finding 600). */
+    applied_text_version_id?: string | null
     applied_version_date: string | null
     contract_lineage_id: string
     lineage_version: number
@@ -214,6 +211,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   }
   const [contractTemplates, setContractTemplates] = useState<ContractTemplate[]>([])
   const [contractTemplateDocuments, setContractTemplateDocuments] = useState<ContractTemplateDocument[]>([])
+  /** What the packets hand a person: the library without its templates (punch list #459). A template stays in the library. */
+  const handedOutBook = useMemo(() => handedOut(contractTemplateDocuments), [contractTemplateDocuments])
   const [personContractAssignments, setPersonContractAssignments] = useState<PersonContractAssignment[]>([])
   const [personContractDocuments, setPersonContractDocuments] = useState<PersonContractDocument[]>([])
   const [contractsLoading, setContractsLoading] = useState(false)
@@ -230,6 +229,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   const [companyDocLinkPapers, setCompanyDocLinkPapers] = useState<ContractsDocLinkCompanyPaper[]>([])
   /** The linked companies' own papers (PR 2), and the window open on one company, if any. */
   const [companyPapers, setCompanyPapers] = useState<CompanyPaperRow[]>([])
+  /** How many companies hold a copy of each paper, by its name: the copies the lists here leave out. */
+  const [companyHoldersByDocName, setCompanyHoldersByDocName] = useState<ReadonlyMap<string, number>>(() => new Map())
   const [companyPaperWindow, setCompanyPaperWindow] = useState<{ kind: 'send' | 'enter'; companyId: string } | null>(null)
   /** The company's paper being taken back right now. */
   const [takingBackCompanyPaperId, setTakingBackCompanyPaperId] = useState<string | null>(null)
@@ -280,6 +281,14 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     personName: string
     documentName: string
     plan: QuickSendPlan
+    /** The copy the pick lands on is already out: its words are not changed here. */
+    again?: boolean
+    /** The form this send fills in ahead (punch list #452), decided at the pick so a row written under the window does not change it. */
+    askForm?: string | null
+    /** The words kept for this send alone (the contract editor's change 6), or null while the library's go. */
+    wordsForSend?: string | null
+    /** The pick became a row: the words are on the copy, and the box that changes them is dead. */
+    kept?: boolean
   } | null>(null)
   const [canonicalUrlCheckStatus, setCanonicalUrlCheckStatus] = useState<
     'idle' | 'loading' | 'success' | 'warn' | 'error'
@@ -311,6 +320,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   const [contractSignedRecordModalDocId, setContractSignedRecordModalDocId] = useState<string | null>(null)
   const contractAddDocTabBaseId = useId()
   const contractsTabSearchInputId = useId()
+  const contractsFilterHeldLineId = useId()
   /** Assign packets modal (v2.1411): multi-select with a consequences line; Unassign lives behind each assigned row's ⋯ menu. */
   const [assignPacketsSelectedIds, setAssignPacketsSelectedIds] = useState<Set<string>>(new Set())
   const [assignPacketsSaving, setAssignPacketsSaving] = useState(false)
@@ -675,7 +685,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
       supabase.from('contract_template_documents').select(CONTRACT_BOOK_COLUMNS).order('template_id').order('sequence_order'),
       supabase.from('person_contract_assignments').select(CONTRACT_ASSIGNMENT_COLUMNS),
       // signing_for (punch list #403, step 6): a worker's own paper says which company they sign for.
-      supabase.from('person_contract_documents').select(`${PERSON_PAPER_COLUMNS}, signing_for`),
+      // link_made_at (finding 692): a paper only shown as a code reads *link made*, never *sent*.
+      supabase.from('person_contract_documents').select(`${PERSON_PAPER_COLUMNS}, signing_for, link_made_at`),
     ])
     setContractsLoading(false)
     if (templatesRes.error) setContractsError(templatesRes.error.message)
@@ -696,6 +707,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
       // A trade company's paper and an outside party's (punch list #403) share the table and are no person's: neither is
       // listed here. An outside party's shows on Documents → Agreements.
       const readPapers = (documentsRes.data ?? []) as unknown as PersonContractDocument[]
+      // The library's delete confirm counts the companies that hold a paper beside the people (finding 620).
+      setCompanyHoldersByDocName(companyHoldersByPaper(readPapers))
       setPersonContractDocuments(readPapers.filter((d) => !isCompanyPaperName(d.person_name) && !isPartyPaperName(d.person_name)))
       // A company's paper is drawn under its company's row from the companies' own read. These few facts are what a
       // deep link to one is known by.
@@ -716,7 +729,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
 
   function getAggregateStatusForTemplate(personName: string, templateId: string): 'red' | 'yellow' | 'green' | null {
     const templateDocNames = new Set(
-      contractTemplateDocuments.filter((d) => d.template_id === templateId).map((d) => d.document_name),
+      handedOutBook.filter((d) => d.template_id === templateId).map((d) => d.document_name),
     )
     const rows = getDocumentsForPerson(personName).filter((r) => templateDocNames.has(r.document_name))
     return getAggregateStatus(rows)
@@ -799,16 +812,27 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
    */
   function openQuickSendForPerson(documentName: string, personName: string) {
     setContractsError(null)
-    const { plan } = quickSendPickPlan({ documentName, personName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments })
+    const { existing, plan } = quickSendPickPlan({ documentName, personName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments })
     if (plan.kind === 'no-content') {
       setContractsError(quickSendNoContentWords(documentName))
       return
     }
     setQuickSendDocumentName(null)
     setContractSendDocId(plan.kind === 'insert' ? null : plan.docId)
-    setContractSendQuickSend({ personName, documentName, plan })
+    const again = existing?.status === 'sent'
+    setContractSendQuickSend({ personName, documentName, plan, again, askForm: askFormOfSend({ again, plan, row: existing, book: contractTemplateDocuments }) })
     setContractSendModalOpen(true)
   }
+
+  // **Change the words for this send only** on the quick send (the contract editor's change 6; the person's go of
+  // 2026-11-30), as Send a paper has it. The source whose words a pick may change: a Contract Book paper with words of
+  // its own. Never a form, and never a copy that is already out, which is not rewritten here.
+  const quickSendWordsSource = useMemo(() => {
+    if (!contractSendQuickSend || contractSendQuickSend.again) return null
+    const documentName = contractSendQuickSend.documentName
+    const source = resolveQuickSendSource({ documentName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments })
+    return changeableSendSource(source, Boolean(contractTemplateDocuments.find((d) => d.document_name === documentName)?.form_template_id))
+  }, [contractSendQuickSend, contractTemplateDocuments, personContractDocuments])
 
   /** Agreements-panel row click: select the person, un-hide them if the filter would, and scroll their row into view.
    *  With a paper's id (a deep link, v2.7924) the scroll goes to that paper's row instead. */
@@ -888,7 +912,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                                         cursor: 'pointer',
                                                       }}
                                                     >
-                                                      {doc.status === 'sent' ? 'Resend' : 'Send'}
+                                                      {personPaperSendPressLabel(doc)}
                                                     </button>
                                                   ) : null}
                                                   {doc && doc.status !== 'signed' ? (
@@ -926,7 +950,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                                     >
                                                       <button
                                                         type="button"
-                                                        aria-label={`More actions for ${document_name}`}
+                                                        // Named for the paper and the person: two people's copies of one paper read alike before (finding 641).
+                                                        aria-label={`More actions for ${document_name}, ${doc.person_name}`}
                                                         aria-haspopup="menu"
                                                         aria-expanded={contractsDocumentActionsMenuOpenId === doc.id}
                                                         onClick={(e) => {
@@ -1048,7 +1073,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     for (const tid of assignedTemplateIds) {
       const template = contractTemplates.find((t) => t.id === tid)
       const templateName = template?.name ?? ''
-      for (const td of contractTemplateDocuments.filter((d) => d.template_id === tid)) {
+      // A template its packet holds is not owed by the person (punch list #459): it adds no row of its own.
+      for (const td of handedOutBook.filter((d) => d.template_id === tid)) {
         docNamesFromTemplates.add(td.document_name)
         const arr = docToTemplateNames.get(td.document_name) ?? []
         if (!arr.includes(templateName)) arr.push(templateName)
@@ -1308,6 +1334,21 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     if (contractSendQuickSend) return { personName: contractSendQuickSend.personName, documentName: contractSendQuickSend.documentName }
     return null
   }, [contractSendDocId, contractSendQuickSend, personContractDocuments])
+
+  // What a form asks a roster person, and what is filled in ahead (punch list #452): on the paper's first send. A pick
+  // carries the form it decided; a saved copy that has never gone out is read from its own row.
+  const contractSendAsk = usePaperAsk({
+    formTemplateId: !contractSendModalOpen
+      ? null
+      : contractSendQuickSend
+        ? contractSendQuickSend.askForm ?? null
+        : contractSendDocId
+          ? askFormOfSend({ again: false, plan: null, row: personContractDocuments.find((d) => d.id === contractSendDocId) ?? null, book: contractTemplateDocuments })
+          : null,
+    business: null,
+    party: null,
+    person: { id: contractSendTarget ? onePersonIdForName(contractSendTarget.personName, people) : null },
+  })
 
   function getContractDocumentUpsertPayload():
     | { error: string }
@@ -1615,59 +1656,13 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     }
   }
 
-  /** Record the assignment, then make sure every packet document exists on the person — fill empty copies from the book, create missing ones as unsent. */
+  /**
+   * Record the assignment, then make sure every paper the packet hands out exists on the person: fill empty copies from
+   * the book, create missing ones as unsent. The writes are `materializePacket`, the person desk's and the hire's too,
+   * so a template the packet holds is kept back on every road (punch list #459).
+   */
   async function materializePacketForPerson(personName: string, templateId: string) {
-    await withSupabaseRetry(
-      async () => supabase.from('person_contract_assignments').insert({ person_name: personName, template_id: templateId }),
-      'assign packet to person',
-    )
-    const templateDocs = contractTemplateDocuments.filter((d) => d.template_id === templateId)
-    for (const td of templateDocs) {
-      const candidates = personContractDocuments.filter(
-        (d) => d.person_name === personName && d.document_name === td.document_name,
-      )
-      const existing =
-        candidates.length === 0
-          ? undefined
-          : [...candidates].sort((a, b) => b.lineage_version - a.lineage_version)[0]
-      const fillSigningFromBook = !existing?.signing_body_html?.trim()
-      if (existing) {
-        const updatePayload = fillSigningFromBook
-          ? {
-              canonical_document_url: td.canonical_document_url?.trim() || null,
-              signing_body_html: td.book_body_html ?? null,
-              signing_body_format: td.book_body_format,
-              applied_contract_template_document_id: td.id,
-            }
-          : {
-              canonical_document_url: td.canonical_document_url?.trim() || null,
-              applied_contract_template_document_id: td.id,
-            }
-        await withSupabaseRetry(
-          async () =>
-            supabase.from('person_contract_documents').update(updatePayload).eq('id', existing.id),
-          'create person contract documents',
-        )
-      } else {
-        const lid = globalThis.crypto.randomUUID()
-        await withSupabaseRetry(
-          async () =>
-            supabase.from('person_contract_documents').insert({
-              person_name: personName,
-              document_name: td.document_name,
-              contract_lineage_id: lid,
-              lineage_version: 1,
-              supersedes_person_contract_document_id: null,
-              status: 'unsent',
-              canonical_document_url: td.canonical_document_url?.trim() || null,
-              signing_body_html: fillSigningFromBook ? td.book_body_html ?? null : null,
-              signing_body_format: fillSigningFromBook ? td.book_body_format : 'html',
-              applied_contract_template_document_id: td.id,
-            }),
-          'create person contract documents',
-        )
-      }
-    }
+    await materializePacket({ personName, templateId, templateDocs: contractTemplateDocuments, personDocs: personContractDocuments })
   }
 
   async function assignSelectedPacketsToPerson() {
@@ -1705,6 +1700,17 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
       setContractsError('That packet is not assigned to this person.')
       return
     }
+    // Finding 1000: only a copy nobody used is cleared. A form that is out for signature holds no words, file or
+    // note until it is signed, and the old test deleted it. Mend M3: a never-sent copy of words this packet made
+    // goes too, behind a confirm that names it. The plan is read before the pins are cleared, since the pin is what
+    // says the packet made the copy.
+    const pinnedIdsFromThisTemplate = contractTemplateDocuments
+      .filter((d) => d.template_id === templateId)
+      .map((d) => d.id)
+    const packetNames = new Set(contractTemplateDocuments.filter((d) => d.template_id === templateId).map((d) => d.document_name))
+    const plan = unassignPlan(personContractDocuments.filter((d) => d.person_name === personName && packetNames.has(d.document_name)), new Set(pinnedIdsFromThisTemplate))
+    const ask = unassignConfirm({ packetName: contractTemplates.find((t) => t.id === templateId)?.name ?? '', personName, plan })
+    if (ask && !(await confirmDialog(ask))) return
     setAssignPacketUnassigningTemplateId(templateId)
     setContractsError(null)
     try {
@@ -1712,9 +1718,6 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
         () => supabase.from('person_contract_assignments').delete().eq('id', assignment.id),
         'unassign contract packet',
       )
-      const pinnedIdsFromThisTemplate = contractTemplateDocuments
-        .filter((d) => d.template_id === templateId)
-        .map((d) => d.id)
       if (pinnedIdsFromThisTemplate.length > 0) {
         await withSupabaseRetry(
           async () =>
@@ -1726,21 +1729,25 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           'clear applied contract template pin on unassign',
         )
       }
-      const templateDocNames = contractTemplateDocuments.filter((d) => d.template_id === templateId)
-      for (const td of templateDocNames) {
-        const pcds = personContractDocuments.filter(
-          (d) => d.person_name === personName && d.document_name === td.document_name,
+      // The delete asks the database the same thing again, so a paper sent since this list was read stays too. Each
+      // delete answers with the row it took, so the toast counts every copy that went, empty or of words (finding 1033).
+      let cleared = 0
+      for (const id of plan.remove) {
+        const took = await withSupabaseRetry(
+          () => supabase.from('person_contract_documents').delete().eq('id', id).eq('status', 'unsent').is('sent_at', null).is('signer_last_viewed_at', null).is('form_values', null).select('id'),
+          'remove empty person contract document after unassign',
         )
-        for (const pcd of pcds) {
-          if (!personContractDocumentHasStaffData(pcd)) {
-            await withSupabaseRetry(
-              () => supabase.from('person_contract_documents').delete().eq('id', pcd.id),
-              'remove empty person contract document after unassign',
-            )
-          }
-        }
+        cleared += Array.isArray(took) ? took.length : 0
       }
-      showToast('Packet unassigned.', 'success')
+      // The copies of words the confirm named.
+      for (const w of plan.words) {
+        const took = await withSupabaseRetry(
+          () => supabase.from('person_contract_documents').delete().eq('id', w.id).eq('status', 'unsent').is('sent_at', null).is('signer_last_viewed_at', null).is('form_values', null).select('id'),
+          'remove never-sent person contract document after unassign',
+        )
+        cleared += Array.isArray(took) ? took.length : 0
+      }
+      showToast(unassignedWords(plan.keptOut, cleared), 'success')
       await loadContracts()
     } catch (e) {
       setContractsError(formatErrorMessage(e, 'Failed to unassign packet'))
@@ -1903,7 +1910,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                           <span style={{ fontWeight: 600, color: 'var(--text-strong)', minWidth: 140 }}>{q.personName}</span>
                           <span style={{ color: 'var(--text-muted)', flex: 1 }}>
                             {q.documentName}
-                            {q.signedAt ? ` · signed ${q.signedAt.slice(0, 10)}` : ''}{/* tz-ok: person_contract_documents.signed_at is a date column */}
+                            {q.signedAt ? ` · signed ${paperSignedDay(q.signedAt)}` : ''}
                             {/^Form I-9/i.test(q.documentName) ? ' · Section 2 is due within 3 business days of the first day of work' : ''}
                           </span>
                           <button type="button" onClick={() => setOfficeModalDocId(q.id)} style={{ padding: '0.3rem 0.7rem', fontWeight: 700, fontSize: '0.8125rem' }}>
@@ -1915,7 +1922,13 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                   </section>
                 )
               })()}
-              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.75rem' }} role="group" aria-label="Filter people by contract status">
+              {/* Finding 839: the four go dead while a search is typed. One line under them says why, in view on a phone, where a title never shows. */}
+              <div
+                style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: contractsSearchNormalized ? '0.3rem' : '0.75rem' }}
+                role="group"
+                aria-label="Filter people by contract status"
+                aria-describedby={contractsSearchNormalized ? contractsFilterHeldLineId : undefined}
+              >
                 {(
                   [
                     { key: 'attention', label: `Needs attention · ${contractsRosterBuckets.totals.attention}` },
@@ -1931,7 +1944,6 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                       type="button"
                       aria-pressed={active}
                       disabled={!!contractsSearchNormalized}
-                      title={contractsSearchNormalized ? 'Search looks across everyone; clear it to filter' : undefined}
                       onClick={() => setContractsRosterFilter(key)}
                       style={{
                         padding: '0.3rem 0.7rem',
@@ -1959,6 +1971,11 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                   </button>
                 ) : null}
               </div>
+              {contractsSearchNormalized ? (
+                <p id={contractsFilterHeldLineId} data-contracts-filter-held-line style={{ margin: '0 0 0.75rem', fontSize: '0.75rem', lineHeight: 1.4, color: 'var(--text-muted)' }}>
+                  {CONTRACTS_FILTER_HELD_WORDS}
+                </p>
+              ) : null}
               {contractsSearchNormalized && contractDocumentSearchLines.length > 0 ? (
                 <div
                   role="region"
@@ -2155,7 +2172,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                               : '',
                                             doc && doc.lineage_version > 1 ? `v${doc.lineage_version}` : '',
                                             appliedLabel ? `applied ${appliedLabel}${appliedCustom ? ' (set manually)' : ''}` : '',
-                                            doc?.signed_at ? `signed ${doc.signed_at}` : '',
+                                            doc?.signed_at ? `signed ${paperSignedDay(doc.signed_at)}` : '',
                                             doc?.signing_for?.trim() ? COMPANY_PAPER_WORDS.signingFor(doc.signing_for.trim()) : '',
                                           ].filter(Boolean)
                                           return (
@@ -2167,7 +2184,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                             >
                                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                                 <span style={{ flex: 1, minWidth: 0, fontWeight: 500, overflowWrap: 'anywhere' }}>{document_name}</span>
-                                                <ContractStatusChip status={doc?.status ?? 'unsent'} label={doc?.status ?? 'unsent'} />
+                                                <ContractStatusChip status={doc?.status ?? 'unsent'} label={personPaperChipLabel(doc)} title={personPaperChipTip(doc)} />
                                               </div>
                                               {metaBits.length > 0 ? (
                                                 <div style={{ margin: '0.2rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{metaBits.join(' · ')}</div>
@@ -2307,9 +2324,9 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                                 })()}
                                               </td>
                                               <td style={{ padding: '0.5rem' }}>
-                                                <ContractStatusChip status={doc?.status ?? 'unsent'} label={doc?.status ?? 'unsent'} />
+                                                <ContractStatusChip status={doc?.status ?? 'unsent'} label={personPaperChipLabel(doc)} title={personPaperChipTip(doc)} />
                                                 {doc?.signed_at ? (
-                                                  <div style={{ marginTop: '0.15rem', fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{doc.signed_at}</div>
+                                                  <div style={{ marginTop: '0.15rem', fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{paperSignedDay(doc.signed_at)}</div>
                                                 ) : null}
                                               </td>
                                               <td style={{ padding: '0.5rem' }}>
@@ -2404,10 +2421,10 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.75rem' }}>
                 {contractTemplates.map((t) => {
-                  const docs = contractTemplateDocuments
-                    .filter((d) => d.template_id === t.id)
-                    .map((d) => d.document_name)
-                    .sort()
+                  // The line under a packet's name lists what it hands out. A template it holds is counted apart.
+                  const piles = packetHandOut(contractTemplateDocuments, t.id)
+                  const docs = piles.handed.map((d) => d.document_name).sort()
+                  const keptWords = keptBackWords(piles.kept.length)
                   const alreadyAssigned = personContractAssignments.some(
                     (a) => a.person_name === selectedContractsPersonName && a.template_id === t.id,
                   )
@@ -2465,6 +2482,11 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                         {docs.length > 0 ? (
                           <span style={{ display: 'block', marginTop: '0.1rem', fontSize: '0.75rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
                             {docs.join(' · ')}
+                          </span>
+                        ) : null}
+                        {keptWords ? (
+                          <span data-packet-kept={t.id} style={{ display: 'block', marginTop: '0.1rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                            {keptWords}
                           </span>
                         ) : null}
                       </div>
@@ -2560,7 +2582,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
               const { newDocNames } = assignPacketsConsequence({
                 personName: selectedContractsPersonName,
                 selectedTemplateIds: [...assignPacketsSelectedIds],
-                templateDocuments: contractTemplateDocuments,
+                templateDocuments: handedOutBook,
                 personDocuments: personContractDocuments,
               })
               return (
@@ -3491,6 +3513,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           templateDocuments={contractTemplateDocuments}
           assignments={personContractAssignments}
           personDocuments={personContractDocuments}
+          companyHoldersByDocName={companyHoldersByDocName}
           canDeletePeopleContracts={canDeletePeopleContracts}
           canUseFormStudio={canUseFormStudio}
           onSaved={() => void loadContracts()}
@@ -3505,9 +3528,26 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
         <ContractSendWindow
           target={contractSendTarget}
           docId={contractSendDocId}
-          quickSendPlan={contractSendQuickSend?.plan ?? null}
-          // A quick send that would reuse the person's unsigned copy: when its words are older than the library's, the window asks.
-          wordingAsk={contractSendTarget && contractSendQuickSend ? quickSendWordingAskFor({ plan: contractSendQuickSend.plan, documentName: contractSendTarget.documentName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments }) : null}
+          // Words kept for this send go onto the copy in the library's place: a new row is written with them, and a
+          // copy that would be reused is filled with them. Once the row is written they are on it.
+          quickSendPlan={contractSendQuickSend ? (quickSendWordsSource && !contractSendQuickSend.kept ? planWithWordsForThisSend(contractSendQuickSend.plan, quickSendWordsSource, contractSendQuickSend.wordsForSend ?? null) : contractSendQuickSend.plan) : null}
+          askSlot={contractSendAsk.askSlot}
+          seedRow={contractSendAsk.seedRow}
+          wordsSlot={
+            contractSendQuickSend && quickSendWordsSource ? (
+              <PaperWordsForThisSend
+                documentName={contractSendQuickSend.documentName}
+                libraryWords={quickSendWordsSource.signingBodyHtml ?? ''}
+                format={parseContractBodyFormat(quickSendWordsSource.signingBodyFormat)}
+                words={contractSendQuickSend.wordsForSend ?? null}
+                onChange={(words) => setContractSendQuickSend((pick) => (pick ? { ...pick, wordsForSend: words } : pick))}
+                disabled={contractSendQuickSend.kept === true}
+              />
+            ) : null
+          }
+          // A quick send that would reuse the person's unsigned copy: when its words are older than the library's, the
+          // window asks. Words kept for this send answer that already, so nothing is asked.
+          wordingAsk={contractSendTarget && contractSendQuickSend && contractSendQuickSend.wordsForSend == null ? quickSendWordingAskFor({ plan: contractSendQuickSend.plan, documentName: contractSendTarget.documentName, templateDocuments: contractTemplateDocuments, personDocuments: personContractDocuments }) : null}
           initialEmail={contractSendTarget ? rosterEmailForName(contractSendTarget.personName, people, users) : ''}
           sender={sendWindowSender(currentUserId, users)}
           personId={contractSendTarget ? onePersonIdForName(contractSendTarget.personName, people) : null}
@@ -3521,7 +3561,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           onRowWritten={(docId) => {
             // The quick-send pick became a row: pin it, so a failed send retries against the same row.
             setContractSendDocId(docId)
-            setContractSendQuickSend((pick) => (pick ? { ...pick, plan: { kind: 'reuse', docId } } : pick))
+            setContractSendQuickSend((pick) => (pick ? { ...pick, plan: { kind: 'reuse', docId }, kept: true } : pick))
             void loadContracts()
           }}
           onSent={({ planKind }) => {

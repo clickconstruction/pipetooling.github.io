@@ -1,12 +1,17 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { PersonNameDoor } from '../personDesk/PersonNameDoor'
 import { EmptyState, type EmptyStateWords } from '../EmptyState'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { formatClockSessionJobOrBidLabel, type ClockSessionRow } from '../../types/clockSessions'
 import type { LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import { ClockSessionLocationCell } from './ClockSessionLocationCell'
+import { SessionBidLabels } from './SessionBidLabels'
+import type { SessionBidDay } from '../../hooks/useSessionsBidDay'
+import { gapLine, gapPlaces, type GapPlace, type SessionGap } from '../../lib/clock/sessionGaps'
+import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { APP_CALENDAR_TZ, formatDenverTimeOnly } from '../../utils/dateUtils'
 
 const thStyle = { padding: '0.35rem 0.5rem', textAlign: 'left' as const, borderBottom: '1px solid var(--border)' }
 const tdStyle = { padding: '0.35rem 0.5rem' }
@@ -25,7 +30,43 @@ type ClockSessionsTableProps = {
   enableDurationColumnSort?: boolean
   /** People Hours: click bold duration to open My Time day editor for that user/day. */
   onDurationClick?: (session: ClockSessionRow) => void
+  /** The bids of the session's day as labels (punch list #469). Where it answers, they stand in place of the raw note. */
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
+  /**
+   * Every session the gaps of a day are measured in (punch list #473, step 2). Hours draws a day in lists by status,
+   * so one list alone would read a session in another list as time off the clock. Left out, no gap line is drawn.
+   */
+  gapsAmong?: readonly ClockSessionRow[]
+  /**
+   * Where the clock in was pressed against the job (punch list #504, PR 3): a green word or an amber line under the
+   * pins. The page says which rows get one, and returns nothing for a row that says nothing.
+   */
+  renderPressPlace?: (session: ClockSessionRow) => ReactNode
 }
+
+const NO_GAPS: ReadonlyMap<string, GapPlace> = new Map()
+
+/**
+ * The quiet line between two sessions of a person's day: *off the clock 12:00 PM to 12:30 PM · 30 min*. It leads with
+ * the person's name where the row on its other side is not the session the gap began at.
+ */
+/** A time or a length stays on one line, so a narrow card never breaks *1 hr 10 min* in two. */
+const gapValue = (text: string) => (
+  <WorkedOutValue>
+    <span style={{ whiteSpace: 'nowrap' }}>{text}</span>
+  </WorkedOutValue>
+)
+const GAP_VALUES = { from: gapValue, to: gapValue, length: gapValue }
+
+function GapLineWords({ gap, who }: { gap: SessionGap; who?: string }) {
+  return (
+    <span data-testid="clock-gap-line" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+      <ValueSentence text={gapLine(gap, who)} values={GAP_VALUES} />
+    </span>
+  )
+}
+
+const gapCardStyle: CSSProperties = { padding: '0.15rem 0.6rem 0.5rem', textAlign: 'center' }
 
 const durationLinkButtonStyle: CSSProperties = {
   margin: 0,
@@ -39,15 +80,22 @@ const durationLinkButtonStyle: CSSProperties = {
   textDecoration: 'underline',
 }
 
-const timeOpts: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
-/** Short date + time without seconds (locale-aware). */
-const accountabilityDateTimeOpts: Intl.DateTimeFormatOptions = {
+/**
+ * A session's clock in and clock out, in the company's time zone (finding 884). The gap line beside the row, the
+ * presses on it and the clock bar all read the company's clock, so the row does too: on a device in another zone the
+ * row's times and the gap line's would read an hour or more apart.
+ */
+const sessionClockTime = (d: Date): string => formatDenverTimeOnly(d.getTime())
+
+/** Short date + time without seconds, in the company's time zone like the session's own times. */
+const accountabilityDateTime = new Intl.DateTimeFormat('en-US', {
+  timeZone: APP_CALENDAR_TZ,
   dateStyle: 'short',
   timeStyle: 'short',
-}
+})
 
 function formatAccountabilityTimestamp(d: Date): string {
-  return d.toLocaleString(undefined, accountabilityDateTimeOpts)
+  return accountabilityDateTime.format(d)
 }
 
 /** Weekday + MM/DD (en-US), e.g. "Monday 02/22" — for Clock activity / My Team tables. */
@@ -101,8 +149,8 @@ function renderDefaultDuration(s: ClockSessionRow, onDurationClick?: (session: C
   const isActive = s.clocked_out_at == null
   const inDate = new Date(s.clocked_in_at)
   const outDate = s.clocked_out_at ? new Date(s.clocked_out_at) : new Date()
-  const inStr = inDate.toLocaleTimeString(undefined, timeOpts)
-  const outStr = isActive ? '—' : outDate.toLocaleTimeString(undefined, timeOpts)
+  const inStr = sessionClockTime(inDate)
+  const outStr = isActive ? '—' : sessionClockTime(outDate)
   const durationStr = `${hrs.toFixed(2)}h`
   return (
     <>
@@ -119,8 +167,8 @@ function renderDurationDurationFirstImpl(
   const isActive = s.clocked_out_at == null
   const inDate = new Date(s.clocked_in_at)
   const outDate = s.clocked_out_at ? new Date(s.clocked_out_at) : new Date()
-  const inStr = inDate.toLocaleTimeString(undefined, timeOpts)
-  const outStr = isActive ? '—' : outDate.toLocaleTimeString(undefined, timeOpts)
+  const inStr = sessionClockTime(inDate)
+  const outStr = isActive ? '—' : sessionClockTime(outDate)
   const durationStr = `${hrs.toFixed(2)}h`
   return (
     <>
@@ -164,15 +212,19 @@ function ClockSessionNotesJobContent({
   prefixMap,
   renderJob,
   renderNotesSecondary,
+  bidDayOf,
 }: {
   s: ClockSessionRow
   prefixMap: LedgerPrefixMap
   renderJob?: (session: ClockSessionRow) => ReactNode
   renderNotesSecondary?: (session: ClockSessionRow) => ReactNode
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
 }) {
+  const bidDay = bidDayOf?.(s.id)
   const jobLabel = formatClockSessionJobOrBidLabel(s, prefixMap)
   const jobTitle = jobLabel ?? undefined
-  const jobDisplay = jobLabel ?? '—'
+  // On the office job a day of bids says Bids in the job's place. The job itself stays a hover away.
+  const jobDisplay = bidDay?.jobWords ?? jobLabel ?? '—'
   const jobFromRender = renderJob?.(s)
   const jobCellContent = renderJob ? jobFromRender : jobDisplay
   const showInlineJobColumn = !renderJob || jobFromRender != null
@@ -187,9 +239,15 @@ function ClockSessionNotesJobContent({
           gap: '0.5rem',
         }}
       >
-        <div style={{ flex: 1, minWidth: 0 }} title={s.notes || undefined}>
-          {s.notes || '—'}
-        </div>
+        {bidDay ? (
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <SessionBidLabels day={bidDay} personName={s.users?.name ?? null} />
+          </div>
+        ) : (
+          <div style={{ flex: 1, minWidth: 0 }} title={s.notes || undefined}>
+            {s.notes || '—'}
+          </div>
+        )}
         {showInlineJobColumn ? (
           <div
             style={{
@@ -234,10 +292,12 @@ function SessionTimeLocationBlock({
   timeWhiteSpace,
   tightGap,
   alignEnd,
+  renderPressPlace,
 }: {
   s: ClockSessionRow
   renderDuration: (session: ClockSessionRow) => ReactNode
   locationVariant: 'compact' | 'full'
+  renderPressPlace?: (session: ClockSessionRow) => ReactNode
   timeWhiteSpace: 'nowrap' | 'normal'
   /** Narrow mobile card only — tighter gap between duration and location lines. */
   tightGap?: boolean
@@ -246,6 +306,7 @@ function SessionTimeLocationBlock({
 }) {
   const locationGap = tightGap ? '0.15rem' : '0.25rem'
   const endAlign = alignEnd ? { width: '100%', textAlign: 'right' as const } : {}
+  const pressPlace = renderPressPlace?.(s)
   return (
     <>
       <div style={{ whiteSpace: timeWhiteSpace, ...endAlign }}>{renderDuration(s)}</div>
@@ -267,6 +328,7 @@ function SessionTimeLocationBlock({
           variant={locationVariant}
         />
       </div>
+      {pressPlace ? <div style={{ marginTop: locationGap, fontSize: '0.8125rem', ...endAlign }}>{pressPlace}</div> : null}
     </>
   )
 }
@@ -278,15 +340,19 @@ function ClockSessionCard({
   locationVariant,
   renderJob,
   renderNotesSecondary,
+  bidDayOf,
   showActionsColumn,
   renderActions,
+  renderPressPlace,
 }: {
   s: ClockSessionRow
   prefixMap: LedgerPrefixMap
   renderDuration: (session: ClockSessionRow) => ReactNode
   locationVariant: 'compact' | 'full'
+  renderPressPlace?: (session: ClockSessionRow) => ReactNode
   renderJob?: (session: ClockSessionRow) => ReactNode
   renderNotesSecondary?: (session: ClockSessionRow) => ReactNode
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
   showActionsColumn: boolean
   renderActions?: (session: ClockSessionRow) => ReactNode
 }) {
@@ -335,6 +401,7 @@ function ClockSessionCard({
               timeWhiteSpace="normal"
               tightGap
               alignEnd
+              renderPressPlace={renderPressPlace}
             />
           </div>
         </div>
@@ -354,6 +421,7 @@ function ClockSessionCard({
           prefixMap={prefixMap}
           renderJob={renderJob}
           renderNotesSecondary={renderNotesSecondary}
+          bidDayOf={bidDayOf}
         />
         {showStatusBlock ? (
           <div
@@ -400,11 +468,14 @@ export function ClockSessionsTable({
   renderActions,
   renderJob,
   renderNotesSecondary,
+  bidDayOf,
   renderDuration: renderDurationProp,
   locationVariant = 'compact',
   empty,
   enableDurationColumnSort = false,
   onDurationClick,
+  gapsAmong,
+  renderPressPlace,
 }: ClockSessionsTableProps) {
   const prefixMap = useLedgerPrefixMap()
   const [durationSortActive, setDurationSortActive] = useState(false)
@@ -413,6 +484,12 @@ export function ClockSessionsTable({
     if (!enableDurationColumnSort || !durationSortActive) return sessions
     return [...sessions].sort(compareSessionsByDurationDescThenClockInThenId)
   }, [sessions, enableDurationColumnSort, durationSortActive])
+
+  // A list sorted by length is in no order of the day, so it draws no gap line.
+  const gapAt = useMemo(
+    () => (gapsAmong == null || displaySessions !== sessions ? NO_GAPS : gapPlaces(displaySessions, gapsAmong)),
+    [gapsAmong, displaySessions, sessions],
+  )
 
   const renderDurationForTable = useMemo(() => {
     if (renderDurationProp != null) return renderDurationProp
@@ -453,19 +530,32 @@ export function ClockSessionsTable({
             <EmptyState compact {...empty} />
           </div>
         ) : (
-          displaySessions.map((s) => (
-            <ClockSessionCard
-              key={s.id}
-              s={s}
-              prefixMap={prefixMap}
-              renderDuration={renderDurationForNarrow}
-              locationVariant={locationVariant}
-              renderJob={renderJob}
-              renderNotesSecondary={renderNotesSecondary}
-              showActionsColumn={showActionsColumn}
-              renderActions={renderActions}
-            />
-          ))
+          displaySessions.map((s) => {
+            const place = gapAt.get(s.id)
+            const line = place ? (
+              <div style={gapCardStyle}>
+                <GapLineWords gap={place.gap} who={place.between ? undefined : s.users?.name?.trim()} />
+              </div>
+            ) : null
+            return (
+              <Fragment key={s.id}>
+                {place?.side === 'above' ? line : null}
+                <ClockSessionCard
+                  s={s}
+                  prefixMap={prefixMap}
+                  renderDuration={renderDurationForNarrow}
+                  locationVariant={locationVariant}
+                  renderJob={renderJob}
+                  renderNotesSecondary={renderNotesSecondary}
+                  bidDayOf={bidDayOf}
+                  showActionsColumn={showActionsColumn}
+                  renderActions={renderActions}
+                  renderPressPlace={renderPressPlace}
+                />
+                {place?.side === 'below' ? line : null}
+              </Fragment>
+            )
+          })
         )}
       </div>
     )
@@ -525,8 +615,18 @@ export function ClockSessionsTable({
           ) : (
             displaySessions.map((s) => {
               const personName = s.users?.name?.trim() ?? 'Unknown'
+              const place = gapAt.get(s.id)
+              const line = place ? (
+                <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                  <td colSpan={showActionsColumn ? 7 : 6} style={{ ...tdStyle, textAlign: 'center', background: 'var(--bg-subtle)' }}>
+                    <GapLineWords gap={place.gap} who={place.between ? undefined : personName} />
+                  </td>
+                </tr>
+              ) : null
               return (
-                <tr key={s.id} style={{ borderBottom: '1px solid var(--border)', verticalAlign: 'top' }}>
+                <Fragment key={s.id}>
+                {place?.side === 'above' ? line : null}
+                <tr style={{ borderBottom: '1px solid var(--border)', verticalAlign: 'top' }}>
                   <td style={tdStyle}><PersonNameDoor name={personName} userId={s.user_id} /></td>
                   <td style={tdStyle}>{formatClockActivityWorkDayLabel(s.work_date)}</td>
                   <td style={tdStyle}>
@@ -535,6 +635,7 @@ export function ClockSessionsTable({
                       renderDuration={renderDurationForTable}
                       locationVariant={locationVariant}
                       timeWhiteSpace="nowrap"
+                      renderPressPlace={renderPressPlace}
                     />
                   </td>
                   <td
@@ -551,6 +652,7 @@ export function ClockSessionsTable({
                       prefixMap={prefixMap}
                       renderJob={renderJob}
                       renderNotesSecondary={renderNotesSecondary}
+                      bidDayOf={bidDayOf}
                     />
                   </td>
                   <td style={{ ...tdStyle, fontSize: '0.8125rem', whiteSpace: 'pre-line', color: 'var(--text-muted)' }}>
@@ -562,6 +664,8 @@ export function ClockSessionsTable({
                     </td>
                   )}
                 </tr>
+                {place?.side === 'below' ? line : null}
+                </Fragment>
               )
             })
           )}

@@ -3,6 +3,8 @@ import { supplyBookTotal, supplyHouseCardMoney, ordinalDay } from '../lib/materi
 import { SupplyHousePhoneScreen } from './materials/SupplyHousePhoneScreen'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { formatErrorMessage } from '../utils/errorHandling'
+import { BILL_DOOR_WORDS } from '../lib/materials/bills/billViewer'
 import { supabasePaperIo, type PaperIo } from '../lib/materials/lines/paperIo'
 import type { PaperRow } from '../lib/materials/lines/paperRows'
 import { PaperLookModal } from './materials/PaperLookModal'
@@ -90,6 +92,9 @@ interface SupplyHousesTabProps {
   /** The thread's *Record this bill* (punch list #179, v2.6095): the thread file to pick on the Add invoice window once the house is open. */
   openBill?: string | null
   onOpenBillHandled?: () => void
+  /** The bill viewer's *Open the bill* (finding 979): a bill's own id, opened in its house on its Edit window. */
+  openInvoiceId?: string | null
+  onOpenInvoiceHandled?: () => void
 }
 
 export function SupplyHousesTab({
@@ -103,6 +108,8 @@ export function SupplyHousesTab({
   openList,
   onOpenListHandled,
   openBill,
+  openInvoiceId,
+  onOpenInvoiceHandled,
   onOpenBillHandled,
 }: SupplyHousesTabProps) {
   const navigate = useNavigate()
@@ -181,6 +188,29 @@ export function SupplyHousesTab({
     const inv = invoices.find((i) => i.id === bill.invoiceId)
     if (inv) openEditInvoice(inv)
   }
+  // A bill's own link (finding 979): its house is read from the bill, then the house opens on the bill's Edit window.
+  // Once for each id, after the houses are in hand.
+  const invoiceDoorDone = useRef<string | null>(null)
+  useEffect(() => {
+    if (!openInvoiceId || supplyHousesList.length === 0 || invoiceDoorDone.current === openInvoiceId) return
+    invoiceDoorDone.current = openInvoiceId
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from('supply_house_invoices').select('id, supply_house_id').eq('id', openInvoiceId).maybeSingle()
+        if (error) throw error
+        const houseId = (data as { supply_house_id?: string | null } | null)?.supply_house_id ?? null
+        if (!data) showToast(BILL_DOOR_WORDS.gone, 'error')
+        else if (!supplyHousesList.some((s: SupplyHouse) => s.id === houseId)) showToast(BILL_DOOR_WORDS.noHouse, 'error')
+        else await openBillFromLines({ invoiceId: openInvoiceId, houseId })
+      } catch (e) {
+        showToast(formatErrorMessage(e, BILL_DOOR_WORDS.failed), 'error')
+      } finally {
+        onOpenInvoiceHandled?.()
+      }
+    })()
+    // The door runs once for an id; the functions it calls are made again each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openInvoiceId, supplyHousesList.length])
   async function paperBytesOf(filePath: string): Promise<ArrayBuffer | null> {
     const url = await billsIo.fileUrl(filePath).catch(() => null)
     return url ? fetch(url).then((r) => r.arrayBuffer()).catch(() => null) : null

@@ -5,7 +5,9 @@
  * verbatim (the Bids map's step 5); `useBidRobotLayer` holds their state, the page hands in
  * the doors that lead back into it.
  */
+import { useMemo } from 'react'
 import type { User } from '@supabase/supabase-js'
+import { useBidFlowFacts } from '../../hooks/useBidFlowFacts'
 import type { BidRobotLayer } from '../../hooks/useBidRobotLayer'
 import type { BidFormFocus } from '../../lib/bids/bidFormFocus'
 import type { BidsTabKey } from '../../lib/bids/bidsTabAccess'
@@ -60,12 +62,18 @@ export function BidsRobotOverlays({
     robotProgressFor,
     robotProgressRowFor,
     leaveToMe,
+    robotWayChoiceFor,
+    setRobotWay,
     robotLeftBid,
     setRobotLeftBid,
     letRobotBackIn,
     robotStatusReadRun,
     openRobotStatusRun,
+    robotStepsFor,
   } = robot
+  // Her standing a step, for the six boxes at the top of the robot's sheet: read once, when the sheet opens.
+  const statusBidIds = useMemo(() => (robotStatusBid ? [robotStatusBid.id] : []), [robotStatusBid])
+  const { factsByBid: statusFacts } = useBidFlowFacts(statusBidIds)
   return (
     <>
       {/* v2.3222: the robot's envelope, opened at send — after the row saved with value + date. */}
@@ -89,9 +97,14 @@ export function BidsRobotOverlays({
         // v2.5732: the bar on the sheet and Leave this one to me. v2.5751: a sent bid's row only while live.
         progress={robotStatusBid ? ringProgressFor(robotProgressFor(robotStatusBid.id), robotStatusBid) : null}
         onLeaveToMe={(bid) => { void leaveToMe(bid as BidWithBuilder); setRobotStatusBid(null) }}
+        // Punch list #468, step 2: the choice of three, where Leave this one to me is. The sheet stays open on Beside me and Blind.
+        way={robotStatusBid ? robotWayChoiceFor(robotStatusBid) : null}
+        onPickWay={(bid, way) => { void setRobotWay(bid as BidWithBuilder, way) }}
         runOpenAtStart={robotStatusReadRun}
         stage={robotStatusBid ? (() => { const row = robotProgressRowFor(robotStatusBid.id); return row ? buildRobotStage(row, robotStatusBid, Date.now()) : null })() : null}
         onOpenFixtures={openRobotFixtures ? (bid) => { setRobotStatusBid(null); openRobotFixtures(bid as BidWithBuilder) } : undefined}
+        robotSteps={robotStatusBid ? robotStepsFor(robotStatusBid, statusFacts[robotStatusBid.id]) : null}
+        onOpenCheck={(bid) => { setRobotStatusBid(null); selectBidAndSyncUrl(bid as BidWithBuilder, 'counts') }}
       />
 
       {/* v2.5751: the mark's sheet — what left to you means, and Let the robot back in. */}

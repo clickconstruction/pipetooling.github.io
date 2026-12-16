@@ -1,3 +1,5 @@
+import { effectiveTwinQuestionKind } from '../../../supabase/functions/_shared/twinQuestionKind'
+import { RobotRfi } from './RobotRfi'
 import { useEffect, useMemo, useState } from 'react'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
@@ -350,6 +352,8 @@ export function RobotEnvelopeModal({ bid, run, authUser, onClose, onOpenAudits }
                     return (
                       <div key={q.id} style={{ borderLeft: '3px solid #7c3aed', background: 'var(--bg-subtle)', borderRadius: '0 8px 8px 0', padding: '0.5rem 0.75rem', display: 'grid', gap: '0.4rem', fontSize: '0.82rem' }}>
                         <span>🤖 {q.question}</span>
+                        {effectiveTwinQuestionKind(q) === 'decision' && <RobotRfi kind="twin" bidId={bid.id} source={q.id} question={q.question}
+                          onUse={text => { setFreeText(p => ({ ...p, [key]: true })); setAnswers(p => ({ ...p, [key]: text })) }} />}
                         {choices && !freeText[key] ? (
                           <TwinQuestionChoiceButtons
                             choices={choices}

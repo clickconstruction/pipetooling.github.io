@@ -72,8 +72,12 @@ export function planPayStubPayment(amountText: string, remaining: number): PaySt
   return { ok: true, applied }
 }
 
-/** The Add offset draft behind "Record employee credit…": the excess as the amount, the memo and the pay period as the description. */
-export function employeeCreditDraftFromPayment(input: {
+/**
+ * The Add offset draft behind "Record the extra as an advance…": the excess as the amount, the memo and the pay
+ * period as the description. Money sent past a report is pay sent ahead, so it is an `advance`, a charge that comes
+ * off a later report. Until v2.9147 it was filed as an `employee_credit`, which every ledger adds to what we owe.
+ */
+export function overpaymentAdvanceDraftFromPayment(input: {
   stub: { person_name: string; period_start: string; period_end: string }
   amountText: string
   remaining: number
@@ -85,7 +89,7 @@ export function employeeCreditDraftFromPayment(input: {
   const periodLine = `Pay period ${input.stub.period_start} – ${input.stub.period_end}`
   return {
     personName: input.stub.person_name,
-    type: 'employee_credit',
+    type: 'advance',
     amount: excess === null ? '' : excess.toFixed(2),
     description: [input.memo.trim(), periodLine].filter(Boolean).join(' · '),
     occurredDate: input.paidDateYmd.trim() || input.todayYmd,

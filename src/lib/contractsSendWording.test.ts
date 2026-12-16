@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QuickSendBookRow, QuickSendPersonRow } from './contractsQuickSend'
 import { quickSendPlan } from './contractsQuickSend'
-import { SEND_WORDING_WORDS, quickSendWordingAsk, quickSendWordingAskFor, todaysWordingPlan, wordingAskForCopy, wordingDiffers, wordingForCompare } from './contractsSendWording'
+import { SEND_WORDING_WORDS, copyWordsInNoVersion, quickSendWordingAsk, quickSendWordingAskFor, sendWordingAskWords, todaysWordingPlan, wordingAskForCopy, wordingDiffers, wordingForCompare } from './contractsSendWording'
 import { plainWordsFailures } from './plainWords'
 
 const book = (over: Partial<QuickSendBookRow> = {}): QuickSendBookRow => ({ id: 'book-1', document_name: 'Vendor NDA', book_body_html: '<p>Today’s placeholder words.</p>', book_body_format: 'html', canonical_document_url: null, form_template_id: null, book_version_date: null, ...over }) as QuickSendBookRow
@@ -106,5 +106,46 @@ describe('the words', () => {
     expect(SEND_WORDING_WORDS.today).toBe('Send today’s wording')
     expect(SEND_WORDING_WORDS.asWent).toBe('Send it as it went')
     for (const words of [SEND_WORDING_WORDS.line, SEND_WORDING_WORDS.hint]) expect(plainWordsFailures(words), words).toEqual([])
+  })
+})
+
+describe('a copy whose words are in no version of its paper (finding 600)', () => {
+  it('is one that names its library paper and no wording of it', () => {
+    expect(copyWordsInNoVersion({ applied_contract_template_document_id: 'book-1', applied_text_version_id: null })).toBe(true)
+  })
+
+  it('is not one that names a wording, names no paper, or was read without the two columns', () => {
+    expect(copyWordsInNoVersion({ applied_contract_template_document_id: 'book-1', applied_text_version_id: 'version-3' })).toBe(false)
+    expect(copyWordsInNoVersion({ applied_contract_template_document_id: null, applied_text_version_id: null })).toBe(false)
+    expect(copyWordsInNoVersion({ applied_contract_template_document_id: 'book-1' })).toBe(false)
+    expect(copyWordsInNoVersion({})).toBe(false)
+  })
+
+  it('the ask says so, from each door', () => {
+    const changed = copy({ applied_contract_template_document_id: 'book-1', applied_text_version_id: null })
+    expect(quickSendWordingAsk({ existing: changed, source })).toEqual({ docId: 'copy-1', source, wordsInNoVersion: true })
+    expect(quickSendWordingAskFor({ plan: { kind: 'reuse', docId: 'copy-1' }, documentName: 'Vendor NDA', templateDocuments: [book()], personDocuments: [changed] })?.wordsInNoVersion).toBe(true)
+    expect(quickSendWordingAskFor({ docId: 'copy-1', documentName: 'Vendor NDA', templateDocuments: [book()], personDocuments: [changed] })?.wordsInNoVersion).toBe(true)
+    expect(wordingAskForCopy({ copy: changed, templateDocuments: [book()] })?.wordsInNoVersion).toBe(true)
+  })
+
+  it('a copy that names a version, and one read without the columns, is asked as before', () => {
+    expect(quickSendWordingAsk({ existing: copy({ applied_contract_template_document_id: 'book-1', applied_text_version_id: 'version-3' }), source })).toEqual({ docId: 'copy-1', source })
+    expect(quickSendWordingAsk({ existing: copy(), source })).toEqual({ docId: 'copy-1', source })
+  })
+
+  it('such a copy with the library’s words of today is asked nothing', () => {
+    expect(quickSendWordingAsk({ existing: copy({ signing_body_html: '<p>Today’s placeholder words.</p>', applied_contract_template_document_id: 'book-1', applied_text_version_id: null }), source })).toBeNull()
+  })
+
+  it('goes as it went first and asks once more before today’s wording; any other copy keeps today’s wording first', () => {
+    expect(sendWordingAskWords({ wordsInNoVersion: true })).toEqual({ line: SEND_WORDING_WORDS.noVersionLine, hint: SEND_WORDING_WORDS.noVersionHint, first: 'as-went', asksOnceMore: true })
+    expect(sendWordingAskWords({})).toEqual({ line: SEND_WORDING_WORDS.line, hint: SEND_WORDING_WORDS.hint, first: 'today', asksOnceMore: false })
+  })
+
+  it('every sentence is plain, and the second ask’s press names its act', () => {
+    for (const words of [SEND_WORDING_WORDS.noVersionLine, SEND_WORDING_WORDS.noVersionHint, SEND_WORDING_WORDS.replaceAsk]) expect(plainWordsFailures(words), words).toEqual([])
+    expect(SEND_WORDING_WORDS.replace).toBe('Replace its words and send')
+    expect(SEND_WORDING_WORDS.keepWords).toBe('Keep its words')
   })
 })

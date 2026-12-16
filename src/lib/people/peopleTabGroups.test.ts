@@ -4,6 +4,7 @@ import {
   PEOPLE_TAB_GROUPS,
   PEOPLE_TAB_LABELS,
   fallbackViewFor,
+  peopleRoleWait,
   groupOfTab,
   isPeopleTab,
   landingViewForGroup,
@@ -78,6 +79,19 @@ describe('peopleTabGroups', () => {
     expect(fallbackViewFor('hr', { hr: true })).toBe('users')
     // A view of another group is never the answer.
     expect(fallbackViewFor('hr', { hours: true, vehicles: true })).toBe('users')
+  })
+
+  it('says what stands under the tabs while the role is unread, and when its read failed (finding 582)', () => {
+    // A section that waits on the role, the role not read yet: the Loading line.
+    expect(peopleRoleWait({ roleRead: false, failed: false, tabVisible: false })).toBe('reading')
+    // A section everyone may open draws itself with no wait.
+    expect(peopleRoleWait({ roleRead: false, failed: false, tabVisible: true })).toBeNull()
+    // The role read: nothing, whether or not the section is theirs. The gate sends them on.
+    expect(peopleRoleWait({ roleRead: true, failed: false, tabVisible: false })).toBeNull()
+    expect(peopleRoleWait({ roleRead: true, failed: false, tabVisible: true })).toBeNull()
+    // A failed read is said on every section: the row of tabs is short of what they may open.
+    expect(peopleRoleWait({ roleRead: false, failed: true, tabVisible: false })).toBe('failed')
+    expect(peopleRoleWait({ roleRead: false, failed: true, tabVisible: true })).toBe('failed')
   })
 
   it('landing on a group uses the remembered view when still visible, else the first visible view', () => {

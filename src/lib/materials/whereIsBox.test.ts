@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Container, ContainerMove, Movement, Place } from './onSite'
-import { BOX_PIN_OLD_DAYS, findBoxTask, boxPinSentence, boxPinShort, foundNoFixWords, foundRoughNoteWords, foundVerdict, lastPutOf, lastTouchOf, newestPhotoWords, noPlaceAsk, stillThereAsk, whereIsBoxFar, whereIsBoxWords, whereMapPins, whereNoPinWords } from './whereIsBox'
+import { BOX_PIN_OLD_DAYS, findBoxTask, boxPinSentence, boxPinShort, foundNoFixWords, foundRoughNoteWords, foundVerdict, lastPutOf, lastTouchOf, newestPhotoWords, noPlaceAsk, stillThereAsk, whereIsBoxFar, whereIsBoxWords, whereMapPins, whereNoPinWords, whereShowNoFixWords, whereUseMineNoFixWords } from './whereIsBox'
 import { PLAIN_WORDS_MAX_SENTENCE_WORDS } from '../plainWords'
 
 // Noon on the company's calendar, Tuesday Nov 17 2026. Every name, place and point here is made up.
@@ -76,6 +76,8 @@ describe('whereIsBoxWords', () => {
       ...Object.values(words(box(), { at: '2026-10-28T16:00:00Z', byName: 'Marcus Reyes', toLocationId: 'yard' })).flat(),
       whereNoPinWords('A7'),
       foundNoFixWords('A7', 'refused'), foundNoFixWords('A7', 'none'), foundNoFixWords('A7', 'failed'),
+      whereShowNoFixWords('refused'), whereShowNoFixWords('none'), whereShowNoFixWords('failed'),
+      whereUseMineNoFixWords('refused'), whereUseMineNoFixWords('none'), whereUseMineNoFixWords('failed'),
       noPlaceAsk('A7'),
     ].filter((x): x is string => typeof x === 'string')
     for (const text of all) for (const sentence of text.split(/(?<=[.?])\s+/)) expect(sentence.split(/\s+/).length, sentence).toBeLessThanOrEqual(PLAIN_WORDS_MAX_SENTENCE_WORDS)
@@ -108,13 +110,37 @@ describe('whereIsBoxFar', () => {
   })
 
   it('a wide margin makes the line a rough guide, and never says the reader is at the pin', () => {
-    const far = whereIsBoxFar({ ...feetSouth(20), accuracyM: 80 }, PIN)
+    const far = whereIsBoxFar({ ...feetSouth(240), accuracyM: 80 }, PIN)
     expect(far).toMatchObject({ rough: true, here: false, sure: 'Your phone is only sure within 270 ft.', note: 'You may be indoors. The line is a rough guide here. Go by the place, the note and the photo.' })
-    expect(far.lead).toBe('About 20 ft north of you.')
+    expect(far.lead).toBe('About 240 ft north of you.')
+  })
+
+  it('a wide margin at the pin itself says may, and counts no feet the phone cannot know', () => {
+    const far = whereIsBoxFar({ ...feetSouth(10), accuracyM: 80 }, PIN)
+    expect(far.lead).toBe('You may be at the pin.')
+    expect(far).toMatchObject({ rough: true, here: false, sure: 'Your phone is only sure within 270 ft.', note: 'You may be indoors. The line is a rough guide here. Go by the place, the note and the photo.' })
   })
 
   it('a reading with no margin says nothing about how sure it is', () => {
     expect(whereIsBoxFar({ ...feetSouth(240), accuracyM: null }, PIN).sure).toBeNull()
+  })
+})
+
+describe('the words for no reading', () => {
+  it('a refusal leads into the steps on each of the three presses', () => {
+    expect(foundNoFixWords('A7', 'refused')).toBe('Location is off for this app. A7 was not pinned. Move the pin by hand, or allow location with these steps.')
+    expect(whereShowNoFixWords('refused')).toBe('Location is off for this app. The map and Directions still work. To see how far you are, allow location with these steps.')
+    expect(whereUseMineNoFixWords('refused')).toBe('Location is off for this app. Drag the map by hand, or allow location with these steps.')
+  })
+
+  it('Show where I am follows the phone: no reading yet says the app keeps looking, and names no Try again', () => {
+    expect(whereShowNoFixWords('failed')).toBe('Could not find you yet. The app keeps looking while this sheet is open. Step into the open, or use Directions.')
+    expect(whereShowNoFixWords('failed')).not.toMatch(/try again/i)
+    expect(whereShowNoFixWords('none')).toBe('This device gives no location. The map and Directions still work.')
+  })
+
+  it('I found it has a Try again press, so its words may name it', () => {
+    expect(foundNoFixWords('A7', 'failed')).toBe('Could not find you. A7 was not pinned. Try again in the open, or move the pin by hand.')
   })
 })
 

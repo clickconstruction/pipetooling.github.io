@@ -13,7 +13,8 @@ import type { ProcurementItemSource } from '../../lib/submittals/procurementLog'
 
 const writes: Array<{ table: string; op: string; payload: unknown }> = []
 const WINDOWS = [{ fixture_id: 'f1', window_start: '2026-10-06' }, { fixture_id: 'f3', window_start: '2026-11-17' }]
-const state: { records: Array<Record<string, unknown>>; updates: Array<Record<string, unknown>>; windows: Array<Record<string, unknown>> } = {
+const state: { records: Array<Record<string, unknown>>; updates: Array<Record<string, unknown>>; windows: Array<Record<string, unknown>>; orders: Array<Record<string, unknown>> } = {
+  orders: [],
   windows: WINDOWS,
   records: [{ id: 'p1', bid_id: 'b1', tag: 'BFP-1', label: '', lead_time_days: null, stage: null, ordered_on: '2026-09-25', po_ref: '119', expected_on: '2026-10-20', delivered_on: null, note: 'Ferguson: 10/20 earliest', sort_order: 0, created_at: '', updated_at: '' }],
   updates: [],
@@ -31,6 +32,7 @@ vi.mock('../../lib/supabase', () => {
     if (table === 'jobs_ledger_fixtures') return [{ id: 'f1', name: 'Rough-in', stage_kind: 'order' }, { id: 'f3', name: 'Trim', stage_kind: 'order' }]
     if (table === 'job_stage_windows') return state.windows
     if (table === 'supply_houses') return []
+    if (table === 'purchase_orders') return state.orders
     return []
   }
   const builder = (table: string, op: string, payload?: unknown) => {
@@ -79,6 +81,33 @@ const pickOf = (label: string) => screen.getByLabelText(label).parentElement!.qu
 describe('SubmittalProcurementPanel', () => {
   // These read the log in tag order; the To order lens (2026-10-01) has its own case below.
   beforeEach(() => localStorage.setItem('submittals_procure_lens', 'by_tag'))
+
+  it('2026-12-13 · a line picks its purchase order beside the number box, and the pick is written on the line (call 502-U2)', async () => {
+    const before = state.records
+    state.records = before.map((r) => (r.id === 'p1' ? { ...r, purchase_order_id: 'po-old' } : r))
+    state.orders = [
+      { id: 'po-new', name: 'ZZ Test Job Parts', status: 'finalized', created_at: '2026-12-11T10:00:00Z' },
+      { id: 'po-old', name: 'ZZ Test rough-in', status: 'draft', created_at: '2026-12-01T10:00:00Z' },
+    ]
+    writes.length = 0
+    try {
+      renderWithProviders(<SubmittalProcurementPanel bidId="b1" bidLabel="B482 Shipley" companyName="Click" items={items} reviewerNames={['Dana W.']} currentUser={{ id: 'u', name: 'Wendi' }} />)
+      await screen.findByRole('button', { name: 'BFP-1 dates' })
+      openDates('BFP-1')
+      const pick = (await screen.findByLabelText('BFP-1 purchase order')) as HTMLSelectElement
+      // The number box stays, and the pick is a second control beside it.
+      expect((screen.getByLabelText('BFP-1 PO') as HTMLInputElement).value).toBe('119')
+      expect(pick.value).toBe('po-old')
+      expect(Array.from(pick.options).map((o) => o.textContent)).toEqual(['No order picked', 'ZZ Test Job Parts', 'ZZ Test rough-in · draft'])
+      fireEvent.change(pick, { target: { value: 'po-new' } })
+      await waitFor(() => expect(writes).toContainEqual({ table: 'bid_procurement_items', op: 'update', payload: { purchase_order_id: 'po-new' } }))
+      fireEvent.change(pick, { target: { value: '' } })
+      await waitFor(() => expect(writes).toContainEqual({ table: 'bid_procurement_items', op: 'update', payload: { purchase_order_id: null } }))
+    } finally {
+      state.records = before
+      state.orders = []
+    }
+  })
   it('an estimator’s On site door opens the Tally’s On site tab, since Jobs → Materials is not theirs to open', async () => {
     renderWithProviders(<SubmittalProcurementPanel bidId="b1" bidLabel="B482 Shipley" companyName="Click" items={items} reviewerNames={['Dana W.']} currentUser={{ id: 'u', name: 'Wendi' }} viewerRole="estimator" />)
     const door = await screen.findByTestId('procurement-on-site-door')

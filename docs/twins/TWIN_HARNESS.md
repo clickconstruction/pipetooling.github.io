@@ -146,7 +146,7 @@ long-run scorecard, since twins are excluded from human metrics but not from the
   `twin-mcp` entry into `claude_desktop_config.json`, creating the `mcpServers` block a
   fresh install lacks. Kernel `src/lib/bids/desktopKickoff.ts` → `buildDesktopSetupCommand`.
 - **Set up on this Mac** (v2.3277) — the short way, and the only way an estimator needs: the
-  button (Robots → Scoreboard → Pricing robot for estimating staff; Console step 1 and each
+  button (Robots → Robot scoreboard → Pricing robot for estimating staff; Console step 1 and each
   fleet row on Settings → Digital twins for devs) mints a one-time setup code through the
   `twin-setup` edge function and shows one Terminal command. Pasted, it redeems the code — the
   key is minted server-side and returned once to that machine — merges the connector into

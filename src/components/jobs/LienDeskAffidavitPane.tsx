@@ -1,3 +1,9 @@
+import { LienPaperReview } from './LienPaperReview'
+import { requireReviewed } from '../../lib/jobs/lienPaperReviewIo'
+import { useLienOwnerReview } from '../../hooks/useLienOwnerReview'
+import { ownerGatePrompt } from '../../lib/jobs/lienOwnerPrompt'
+import LienDeskOwnerPane from './LienDeskOwnerPane'
+import { ReviewIssue } from './ReviewIssue'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LienJobHeading } from './LienJobNumber'
 import { createPortal } from 'react-dom'
@@ -6,6 +12,7 @@ import { buildLienAffidavitBlocks, filingDocHtml, filingLetterheadFromIssuer } f
 import { demandDate } from '../../lib/jobsDocuments/demandLetter'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
+import { jobReleaseStanding, releaseStopWords } from '../../lib/jobs/lienReleaseStanding'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
 import { lienPropertyOwnerDisplayName, resolveLienProperty } from '../../lib/jobs/lienProperty'
@@ -37,7 +44,7 @@ import { noticeDeadlineForMonth } from '../../lib/jobs/lienDeadlines'
 import { claimDeltaWords, correctedClaim } from '../../lib/jobs/lienClaimCorrection'
 import { lienDayValues } from '../../lib/jobs/lienDayValues'
 import { correctionSetValues, lienNoticeValues } from '../../lib/jobs/lienNoticePaneValues'
-import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { daysBetweenYmd } from '../../lib/jobs/billedExpectedPay'
 import { holdUntilFor, isLienLeader, isLienOffice, monthFromBill, monthIsStandIn } from '../../lib/jobs/lienDesk'
 import { lienStandInSourceOf } from '../../lib/jobs/lienBillMonths'
@@ -64,7 +71,7 @@ import { buildLienDeskAffidavitFields } from '../../lib/jobs/lienDeskAffidavitFi
 import { lienAffidavitSubmitOutcome } from '../../lib/jobs/lienAffidavitBatch'
 import { LIEN_AFFIDAVIT_LONG_FORM_WORDS, LIEN_AFFIDAVIT_SHORT_FORM_MARK, lienAffidavitFormForItem } from '../../lib/jobs/lienAffidavitForm'
 import type { LienDeskData } from '../../hooks/useLienDeskData'
-import { AFFIDAVIT_PILE_WORDS, affidavitPileFor, ownerCallWords, reservationHoldEndsOn, type OwnerCall } from '../../lib/jobs/lienOwnerCall'
+import { AFFIDAVIT_PILE_WORDS, affidavitPileFor, ownerCallParts, reservationHoldEndsOn, type OwnerCall } from '../../lib/jobs/lienOwnerCall'
 import type { LienPaymentBond } from '../../lib/jobs/lienDeskRetainage'
 import { useToastContext } from '../../contexts/ToastContext'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -95,7 +102,16 @@ const boxStyle: React.CSSProperties = { border: '1px solid var(--border)', borde
 // The one small caption left (v2.7320): the months worked with no notice, a row group inside the months section. The section titles are the pane's grey heads (`useLienPaneHeads`).
 const rowGroupHead: React.CSSProperties = { fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 
-export function affidavitDeadlineWords(e: LienAffidavitEntry): string {
+type FilingState = { kind: string; voided_at: string | null; filed_at: string | null; served_at: string | null; serve_due: string | null }
+
+export function affidavitDeadlineWords(e: LienAffidavitEntry, filings: readonly FilingState[] = []): string {
+  const live = filings.filter(f => f.kind === 'affidavit' && !f.voided_at && f.filed_at)
+  const record = live.find(f => !f.served_at) ?? live[0]
+  if (record || e.pile === 'filed' || e.item?.status === 'sent') {
+    const when = record?.filed_at ?? (e.item?.sent_at ? calendarYmdInAppTzFromIso(e.item.sent_at) : '')
+    const next = !record ? 'Check copy service' : record.served_at ? 'Copies mailed ' + formatYmdMonthDay(record.served_at) : record.serve_due ? 'Mail copies by ' + formatYmdMonthDay(record.serve_due) : 'Mail copies'
+    return ['Filed', when && formatYmdMonthDay(when)].filter(Boolean).join(' ') + ' · ' + next
+  }
   if (e.daysLeft < 0) return 'window closed'
   if (e.daysLeft === 0) return 'file today'
   if (e.daysLeft === 1) return 'file by tomorrow'
@@ -184,6 +200,7 @@ export default function LienDeskAffidavitPane({
   onOpenLienContract?: (jobId: string) => void
 }) {
   const { showToast } = useToastContext()
+  const { reviewOwner } = useLienOwnerReview(onChanged)
   const leader = isLienLeader(authRole)
   const office = isLienOffice(authRole)
   const [busy, setBusy] = useState(false)
@@ -239,6 +256,7 @@ export default function LienDeskAffidavitPane({
   const address = job?.customer_address_id ? data.addressesById[job.customer_address_id] ?? null : null
   const property = useMemo(() => resolveLienProperty(address ?? null, data.ownerByJob[entry.jobId] ?? null), [address, data.ownerByJob, entry.jobId])
   const ownerName = lienPropertyOwnerDisplayName(property.owner)
+  const ownerPrompt = ownerGatePrompt(job?.ownerReview)
   const promise = data.promisesByJob[entry.jobId] ?? null
   const label = job ? `${effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—'}${(job.job_name ?? '').trim() ? ` · ${(job.job_name ?? '').trim()}` : ''}` : entry.jobId.slice(0, 8)
   // The job's master by name (v2.4856): the word row and the record say *on Malachi's word*.
@@ -343,8 +361,9 @@ export default function LienDeskAffidavitPane({
       }
     }
     if (kind === 'release') {
-      const filed = filings.find((f) => f.kind === 'release_of_record')
-      if (filed) return asSent(filed, `Released ${when(filed.filed_at, filed.created_at)}`)
+      // Saved is not released (finding 809): the stop says *Released* only on the county's day.
+      const standing = jobReleaseStanding(filings)
+      if (standing.release) return asSent(standing.release, releaseStopWords(standing, formatYmdMonthDay))
       return { ...none, note: 'The release of record is made in the Release of Lien window once the job is paid.' }
     }
     if (kind === 'demand') return { ...none, note: 'The demand letter is sent from the job’s Lien window; its reply day is on the strip.' }
@@ -410,6 +429,7 @@ export default function LienDeskAffidavitPane({
       async () => {
         const id = await ensureDraft()
         const outcome = lienAffidavitSubmitOutcome(entry, { policyFor: () => policy, promiseYmdFor: () => promise?.promisedYmd ?? null, gcHasPriorNotice: (gcId) => data.gcsWithPriorNotice.has(gcId), gcHeldBefore: (gcId) => data.gcsHeldBefore.has(gcId), todayYmd })
+        if (outcome.status === 'approved') await requireReviewed(entry.jobId, fields)
         await submitLienDeskItem(id, outcome)
         // The leader is told (punch list #305, v2.7180), as a notice tells him: best effort, after the write, with the last day to file. A tell that fails never undoes the send.
         if (outcome.status !== 'awaiting_approval') return
@@ -418,8 +438,8 @@ export default function LienDeskAffidavitPane({
       },
       policy === 'send' && !promise ? 'Approved by the standing rule — ready to file.' : 'Sent for approval.',
     )
-  const sendOnWord = () => run('Send on the leader’s word', async () => void (await sendLienDeskItemOnWord(await ensureDraft(), { note: wordNote, channel: wordChannel })), 'Recorded on the leader’s word — ready to file.')
-  const approve = () => run('Approve', async () => void (await approveLienDeskItem(item ? item.id : await ensureDraft())), 'Approved — ready to file.')
+  const sendOnWord = () => run('Send on the leader’s word', async () => { await requireReviewed(entry.jobId, fields); await sendLienDeskItemOnWord(await ensureDraft(), { note: wordNote, channel: wordChannel }) }, 'Recorded on the leader’s word — ready to file.')
+  const approve = () => run('Approve', async () => { await requireReviewed(entry.jobId, fields); await approveLienDeskItem(item ? item.id : await ensureDraft()) }, 'Approved — ready to file.')
   const hold = (reason: 'promised' | 'call_first') => run('Hold', async () => void (item && (await holdLienDeskItem(item.id, { reason, until: holdUntilFor(reason, entry.deadline, promise?.promisedYmd ?? null, todayYmd) }))), 'Held — the desk re-asks before the window closes.')
   const pullBack = () => run('Pull back', async () => void (item && (await pullBackLienDeskItem(item.id, authUserId))), 'Back in the office’s drafts.')
   // Confirm the stand-in month (v2.7280): one update on the job, with who and when. No clock moves and no paper changes; the desk's reload reads the check back.
@@ -488,6 +508,7 @@ export default function LienDeskAffidavitPane({
     const fix = (focus: 'owner' | 'legal' | 'homestead_answer') => (onFixProperty ? onFixProperty(entry.jobId, focus) : onOpenEditJob(entry.jobId))
     switch (act) {
       case 'gate:owner':
+        if (office && ownerPrompt?.review) return void reviewOwner(entry.jobId)
         return fix('owner')
       case 'gate:legal':
         return fix('legal')
@@ -536,6 +557,7 @@ export default function LienDeskAffidavitPane({
   const paneRef = useRef<HTMLDivElement | null>(null)
   const paneHeads = lienAffidavitPaneSections({
     nextWords: timeline.next.words,
+    ownerGap: ownerPrompt?.gap,
     gates: entry.gates,
     noticeStanding,
     window: { lastMonth: entry.lastMonth, fromCreation: Boolean(entry.lastMonthFromCreation), fromBill: Boolean(entry.lastMonthFromBill) },
@@ -561,6 +583,7 @@ export default function LienDeskAffidavitPane({
   // ---------- footer ----------
   // Where this job's filed copies stand (`lienServeStage.ts`), for the name on the filed footer's door.
   const filedLien = (data.filingsByJob[entry.jobId] ?? []).find((f) => f.kind === 'affidavit' && !f.voided_at && f.filed_at && !f.served_at) ?? null
+  const onRecord = filedLien ?? (data.filingsByJob[entry.jobId] ?? []).find(f => f.kind === 'affidavit' && !f.voided_at && f.filed_at)
   const filedCopiesStage = filedLien ? lienServeStage(filedLien, servePrinted) : 'print'
   let footer: React.ReactNode = null
   const forfeit = <span className="lienNoticeTone" style={{ color: 'var(--text-red-600)' }} data-lien-affidavit-forfeit>The lien right on <WorkedOutValue>{label}</WorkedOutValue> ends <WorkedOutValue>{demandDate(entry.deadline)}</WorkedOutValue>.</span>
@@ -678,10 +701,10 @@ export default function LienDeskAffidavitPane({
   } else if (entry.pile === 'filed') {
     footer = (
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-        <span>Filed{item?.sent_at ? <> <WorkedOutValue>{demandDate(calendarYmdInAppTzFromIso(item.sent_at))}</WorkedOutValue></> : ''} · a copy must reach the owner and the contractor by the 5th day after filing (§ 53.055). {entry.openBalance > 0 ? 'Still unpaid: the account is the Legal desk’s next.' : ''}</span>
+        <span>{affidavitDeadlineWords(entry, data.filingsByJob[entry.jobId])}</span>
         <span style={{ flex: 1 }} />
         {/* The door reads its stage's name (`lienServeStage.ts`): *Record service ›* until v2.7798. */}
-        <button type="button" data-lien-aff-serve-door onClick={() => (onServe ? onServe(entry.jobId) : onOpenLienAffidavit(entry.jobId))} style={btn('plain')}>{lienServeStageDoor(filedCopiesStage)}</button>
+        {filedLien ? <button type="button" data-lien-aff-serve-door onClick={() => (onServe ? onServe(entry.jobId) : onOpenLienAffidavit(entry.jobId))} style={btn('plain')}>{lienServeStageDoor(filedCopiesStage)}</button> : null}
         {onOpenLegalDesk && entry.openBalance > 0 ? <button type="button" onClick={onOpenLegalDesk} style={btn('primary')}>Refer to the Legal desk ›</button> : null}
       </div>
     )
@@ -701,6 +724,7 @@ export default function LienDeskAffidavitPane({
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'baseline', paddingTop: isMobile ? '0.6rem' : '0.9rem' }}>
         <LienJobHeading label={label} onOpenJob={onOpenJob ? () => onOpenJob(entry.jobId) : undefined} />
+        {office ? <ReviewIssue jobs={[{ id: entry.jobId, label }]} /> : null}
         <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{entry.isSub ? <>· GC {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : ''}</> : '· contracted with the owner'} {job?.job_address ? `· ${job.job_address}` : ''}</span>
         {/* Steps · Windows on the title line (v2.7317): the owner's ask, out of the timeline box's corner. */}
         {!isMobile ? <span style={{ marginLeft: 'auto', alignSelf: 'center' }}><LienTimelineViewSwitch /></span> : null}
@@ -748,12 +772,21 @@ export default function LienDeskAffidavitPane({
       </div>
       {heads.head('gates')}
       <div data-lien-pane-body="gates" data-lien-affidavit-gates style={{ display: 'grid', gap: '0.35rem' }}>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }} data-lien-affidavit-window><ValueSentence text={lienDayValues(lienAffidavitWindowWords({ lastMonth: entry.lastMonth, fromCreation: Boolean(entry.lastMonthFromCreation), fromBill: Boolean(entry.lastMonthFromBill) }, workMonthLabel))} /></div>
+        {ownerName && entry.gates.some(g => g.key === 'owner' && !g.ok) ? (
+          <LienDeskOwnerPane job={job} jobId={entry.jobId} gcName={gc?.name ?? ''} gcCustomerId={entry.gcCustomerId}
+            address={address} owner={property.owner} ownerName={ownerName} userId={authUserId}
+            onChanged={onChanged} onOpenEditJob={id => onOpenEditJob(id)} />
+        ) : null}
+        {entry.pile === 'filed' ? <strong>{affidavitDeadlineWords(entry, data.filingsByJob[entry.jobId])}</strong> : <>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }} data-lien-affidavit-window><ValueSentence text={lienDayValues(lienAffidavitWindowWords({ lastMonth: entry.lastMonth, fromCreation: Boolean(entry.lastMonthFromCreation), fromBill: Boolean(entry.lastMonthFromBill) }, workMonthLabel))} /></div>
+          <LienPaperReview jobId={entry.jobId} fields={fields} months={swornMonths} propertyKind={entry.propertyKind} today={todayYmd} />
+        </>}
         {/* Every row is a press (v2.7313, `lienGateRow`): it opens the fact's own home at the right line. A failed gate keeps its named door; a passed one shows its fact and ends in Change ›. */}
         <div style={{ display: 'grid', gap: '0.15rem' }}>
           {entry.gates.map((g) => {
             const row = lienGateRow(g, gateFacts, gateDoors)
-            const open =
+            const ownerAction = !g.ok && g.key === 'owner' && office ? ownerPrompt?.action : null
+            const open = ownerAction ? () => onBandAct('gate:owner') :
               row.door === 'property_owner' || row.door === 'property_legal' || row.door === 'property_homestead'
                 ? () => (onFixProperty ? onFixProperty(entry.jobId, row.door === 'property_owner' ? 'owner' : row.door === 'property_legal' ? 'legal' : 'homestead_answer') : onOpenEditJob(entry.jobId))
                 : row.door === 'contractor' && contractorDoor
@@ -768,7 +801,7 @@ export default function LienDeskAffidavitPane({
                 className="lienGateRow"
                 onClick={open ?? undefined}
                 disabled={!open}
-                title={row.title || undefined}
+                title={ownerAction || row.title || undefined}
                 data-lien-gate-row={g.key}
                 data-lien-gate-ok={g.ok ? 'yes' : 'no'}
                 {...(!g.ok && g.key === 'homestead_answer' ? { 'data-lien-affidavit-homestead-door': '' } : {})}
@@ -776,7 +809,7 @@ export default function LienDeskAffidavitPane({
               >
                 <span aria-hidden="true" style={{ fontWeight: 700, color: g.ok ? 'var(--text-green-800)' : 'var(--text-red-600)' }}>{g.ok ? '✓' : '✗'}</span>
                 <span className="lienGateWords">{g.label}{row.fact ? <> — <ValueSentence text={row.factValues} /></> : ''}</span>
-                {open ? <span className="lienGateDoor" data-open={g.ok ? 'yes' : 'no'}>{row.doorWords}</span> : null}
+                {open ? <span className="lienGateDoor" data-open={g.ok ? 'yes' : 'no'}>{ownerAction ? ownerAction + ' ›' : row.doorWords}</span> : null}
               </button>
             )
           })}
@@ -834,14 +867,25 @@ export default function LienDeskAffidavitPane({
       {(() => {
         const pile = affidavitPileFor(ownerCall)
         const tone = pile === 'A' ? chip('var(--bg-green-tint)', 'var(--text-green-800)') : pile === 'B' ? chip('var(--bg-amber-tint)', 'var(--text-amber-800)') : chip('var(--bg-red-tint)', 'var(--text-red-600)')
+        const answers = ownerCall && ownerCallParts(ownerCall, formatYmdMonthDay, formatUsdNoCents)
         const hold = ownerCall?.originalContractCompletedOn ? reservationHoldEndsOn(ownerCall.originalContractCompletedOn) : ''
         return (
           <>
           {heads.head('owner')}
           <div data-lien-pane-body="owner" data-lien-affidavit-owner-answers data-pile={pile ?? 'none'} style={{ display: 'grid', gap: '0.35rem' }}>
-            {ownerCall ? (
+            {ownerCall && answers ? (
               <div style={{ fontSize: '0.8125rem', display: 'grid', gap: '0.25rem' }}>
-                <div data-lien-affidavit-owner-call><ValueSentence text={lienNoticeValues(ownerCallWords(ownerCall, formatYmdMonthDay, formatUsdNoCents))} />{ownerCall.originalContractCompletedOn ? <> · their contract completed <WorkedOutValue>{formatYmdMonthDay(ownerCall.originalContractCompletedOn)}</WorkedOutValue>{hold ? <> · the 10% hold (§ 53.101) ends <WorkedOutValue>{formatYmdMonthDay(hold)}</WorkedOutValue></> : ''}</> : ' · their contract still open'}{ownerCall.note ? ` · “${ownerCall.note}”` : ''}</div>
+                <div data-lien-affidavit-owner-call>
+                  <ValueLines>
+                    <ValueLine label="Owner called"><WorkedOutValue>{answers.day}</WorkedOutValue></ValueLine>
+                    <ValueLine label="Owes the GC"><ValueSentence text={lienNoticeValues(answers.owes)} /></ValueLine>
+                    <ValueLine label="The 10%"><ValueSentence text={lienNoticeValues(answers.reserved)} /></ValueLine>
+                    <ValueLine label="Their contract">{ownerCall.originalContractCompletedOn ? <>completed <WorkedOutValue>{formatYmdMonthDay(ownerCall.originalContractCompletedOn)}</WorkedOutValue></> : 'still open'}</ValueLine>
+                    {hold ? <ValueLine label="The 10% hold (§ 53.101) ends"><WorkedOutValue>{formatYmdMonthDay(hold)}</WorkedOutValue></ValueLine> : null}
+                    {answers.tails.length > 0 ? <ValueLine label="Follow-up">{answers.tails.join(' · ')}</ValueLine> : null}
+                    {ownerCall.note ? <ValueLine label="Note">“{ownerCall.note}”</ValueLine> : null}
+                  </ValueLines>
+                </div>
                 {pile ? (
                   <div><span style={tone}>Pile {pile} · {AFFIDAVIT_PILE_WORDS[pile].short}</span> <span style={{ color: 'var(--text-muted)' }}>{AFFIDAVIT_PILE_WORDS[pile].next}.</span></div>
                 ) : (
@@ -905,7 +949,7 @@ export default function LienDeskAffidavitPane({
                 current={byHand}
                 work={workMonthKeys}
                 named={namedMonthKeys}
-                canEdit={office}
+                canEdit={office && entry.pile !== 'filed'}
                 busy={busy}
                 onSave={(input) => run('Set the months by hand', async () => { await saveLienAffidavitMonthsByHand({ jobId: entry.jobId, months: input.months, reason: input.reason, userId: authUserId, userName: authName }); touchDraft() }, 'The paper names the months set by hand.')}
                 onClear={() => run('Clear the months set by hand', async () => { await clearLienAffidavitMonthsByHand(entry.jobId); touchDraft() }, 'Back to the months the record names.')}
@@ -926,7 +970,7 @@ export default function LienDeskAffidavitPane({
       })() : null}
       {heads.head('paper')}
       <div data-lien-pane-body="paper" style={{ display: 'grid', gap: '0.7rem', paddingBottom: '0.9rem' }}>
-      {form === 'long' && item ? (
+      {entry.pile !== 'filed' && form === 'long' && item ? (
         <div data-lien-affidavit-form="long" style={{ ...boxStyle, fontSize: '0.8125rem' }}>
           {redrawOpen ? (
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -945,7 +989,13 @@ export default function LienDeskAffidavitPane({
         </div>
       ) : null}
       <div data-theme="light" data-lien-affidavit-paper={form} style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', padding: '1.1rem 1.4rem', overflowX: 'auto' }}>
-        <div dangerouslySetInnerHTML={{ __html: docHtml }} />
+        {entry.pile === 'filed' ? (
+          <div style={{ padding: 12 }}>
+            <strong>{affidavitDeadlineWords(entry, data.filingsByJob[entry.jobId])}</strong>
+            {onRecord?.recording_number && <div>Recording number · {onRecord.recording_number}</div>}
+            <button type="button" style={btn('plain')} onClick={() => onOpenLienAffidavit(entry.jobId)}>View filing and receipts</button>
+          </div>
+        ) : <div dangerouslySetInnerHTML={{ __html: docHtml }} />}
       </div>
       </div>
     </div>

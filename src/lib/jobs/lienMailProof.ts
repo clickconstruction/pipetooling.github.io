@@ -22,7 +22,7 @@
  */
 import { documentLinkWords, normalizeDocumentUrl } from './lienFilingDocumentLink'
 import { parseLienMailedCopies } from './lienMailedCopies'
-import { LIEN_SEND_RECIPIENT_WORDS, parseLienSends, sendNeedsTracking, type LienSendLike } from './lienSendTracking'
+import { conflictingTracking, TRACKING_CONFLICT, LIEN_SEND_RECIPIENT_WORDS, parseLienSends, sendNeedsTracking, type LienSendLike } from './lienSendTracking'
 
 export type LienMailProofCopy = 'owner' | 'original_contractor'
 export type LienMailProofPaper = 'notice' | 'retainage' | 'affidavit'
@@ -88,6 +88,14 @@ function paperOf(kind: string): LienMailProofPaper | null {
   return null
 }
 
+/**
+ * Whether a filing of this kind draws the *What went out* block, which holds its saved copy's link. A kind with no
+ * block, a release of record, keeps the link on its own line (finding 906, v2.9407): it had no link anywhere.
+ */
+export function lienFilingHasMailProof(kind: string): boolean {
+  return paperOf(kind) != null
+}
+
 function who(recipient: LienMailProofCopy): string {
   return LIEN_SEND_RECIPIENT_WORDS[recipient] ?? recipient
 }
@@ -140,6 +148,11 @@ export function lienMailProof(input: LienMailProofInput): LienMailProof | null {
       return s ? [sentEnvelope(r, s)] : []
     })
   }
+  const conflict = conflictingTracking(sends)
+  if (conflict) for (const e of envelopes) {
+    e.wantsNumber = true
+    e.line += ' · check duplicate number'
+  }
   const files = filesOf(input)
   const owed = envelopes.filter((e) => e.wantsReceipt)
   const of = 1 + owed.length
@@ -151,7 +164,7 @@ export function lienMailProof(input: LienMailProofInput): LienMailProof | null {
   const missing = owed.find((e) => !e.receiptUrl)
   const onFile = have >= of
   const complete = onFile && !unmailed && !numberless
-  const next = complete
+  const next = conflict ? TRACKING_CONFLICT : complete
     ? null
     : files.length === 0
       ? paper === 'affidavit'

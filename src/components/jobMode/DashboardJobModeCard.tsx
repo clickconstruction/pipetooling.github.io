@@ -37,7 +37,15 @@ import { supabaseOnMyWayIo } from '../../lib/jobModeOnMyWayIo'
 import { outbox } from '../../lib/offline/outboxState'
 import { pendingClockIn } from '../../hooks/useOutbox'
 import { isPressSessionId, pressSessionId } from '../../lib/offline/pendingSession'
+import { JobHandoff } from '../jobHandoff/Handoff'
 import JobModeDetailsSection from './JobModeDetailsSection'
+import JobModeChangesLine from './JobModeChangesLine'
+import { DeliveryRecovery } from '../materials/DeliveryInventory'
+import { supabaseDeliveryArrivalIo } from '../../lib/materials/deliveryArrivalIo'
+import DeliveryArrivalSheet from '../materials/DeliveryArrivalSheet'
+import { useMyJobChanges } from '../../hooks/useMyJobChanges'
+import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
+import { unseenChangeCount } from '../../lib/jobChanges/changeReceiptLines'
 import { JobModeArrivalCheck } from './JobModeArrivalCheck'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useQuickEstimateDoor } from '../../hooks/useQuickEstimateDoor'
@@ -64,17 +72,31 @@ import {
   JOB_MODE_PRESS_WORDS,
   LEAVE_REPORT_BLUE,
   pickJobModeDayPress,
+  jobModeBreakOffered,
   turnawayOffered,
   type PressBarButtonId,
 } from '../../lib/jobMode/pressBar'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { JobModePressBar } from './JobModePressBar'
+import { JobModeOnBreak } from './JobModeOnBreak'
+import { JobModeBidsPress, JobModeBidsWindow } from './JobModeBidsPress'
+import { useJobModeBids } from '../../hooks/useJobModeBids'
+import { useClockBreakDoor } from '../../contexts/ClockBreakDoorContext'
+import { BREAK_LABEL, BREAK_TITLE } from '../../lib/clock/clockBreak'
 import { JobModeShortRow } from './JobModeShortRow'
 import { JOB_MODE_SHORT_WORDS } from '../../lib/jobMode/jobModeShort'
 import SuperintendentCard from './SuperintendentCard'
 import { paceNextStopJobId } from '../../lib/jobMode/paceNextStop'
 import { useKeptRead } from '../../hooks/useKeptRead'
+import { useCrewJobHolds } from '../../hooks/useCrewJobHolds'
+import { useJobRunningLowCount } from '../../hooks/useJobRunningLow'
+import { useJobDeliveries } from '../../hooks/useJobDeliveries'
+import { arrivesTodayPart } from '../../lib/materials/deliveriesByDay'
+import { ITS_HERE } from '../../lib/materials/deliveryArrival'
+import { crewHoldPart } from '../../lib/gc/crewJobHolds'
+import { changeOrderHoldCrewWords } from '../../lib/gc/holdCrewWords'
+import { runningLowPart } from '../../lib/materials/runningLowDoor'
 import { useSiteDoorFacts } from '../../hooks/useSiteDoorFacts'
 import { siteBoxDoorHref, siteBoxDoorWords, siteDoorNews } from '../../lib/materials/siteBoxCount'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
@@ -342,6 +364,15 @@ const quietClockOutBtn: CSSProperties = {
   padding: '0.1rem 0.4rem',
 }
 
+/** The quiet clock presses on one line at a desk: Break, then Clock out. */
+const quietClockRow: CSSProperties = {
+  alignSelf: 'center',
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'center',
+  gap: '0.75rem',
+}
+
 const railWrap: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
@@ -419,8 +450,10 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   const [shortJobOpen, setShortJobOpen] = useState<string | null>(null)
   const { prefixMap } = useLedgerDisplayPrefixes()
   const navigate = useNavigate()
-  const { user: authUser, role, profileName } = useAuth()
+  const { user: authUser, role, profileName, readOnly } = useAuth()
   const { showToast } = useToastContext()
+  const jobDetailModal = useJobDetailModal()
+  const myChanges = useMyJobChanges(userId, 'every job')
   /** A phone (punch list #189, PR 2): the day's press leaves the card for the bar pinned above the tab bar. */
   const phone = useNarrowViewport640()
   /** The new phone layout's switch (`lib/phoneLayout`): on, the press bar's buttons share one row and the card is laid out for a thumb. */
@@ -453,6 +486,8 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     }
   }, [])
   const { requestOpenUpdateFocus, applyUpdateFocusDirect, requestClockOut, registerOnMyWayOpener, subscribeSessionChanges } = useUpdateFocusOpenerBridge()
+  // The break's door (punch list #473, step 3): the clock bar is out of sight on Job Mode, so the card draws Break and the break in hand, and asks the bar.
+  const breakDoor = useClockBreakDoor()
 
   const [workDateYmd, setWorkDateYmd] = useState<string>(() => denverCalendarDayKey(Date.now()))
   const [loading, setLoading] = useState(true)
@@ -803,8 +838,47 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     </div>
   ) : null
 
+  // On this job now (punch list #494, PR 3): the reader's own changes not yet seen on the job the header names, with
+  // Open to the job's window, where each is held until I saw it. A job still closed by its papers says nothing.
+  const holdsOn = (jobId: string) => (jobId === jobCalendarTarget?.id ? crewHolds : [])
+  // The loads due today or overdue on that job (punch list #502, PR 3b): the line counts them, and It's here opens the arrival sheet.
+  const loadsOn = (jobId: string) => (jobId === jobCalendarTarget?.id ? jobDeliveries.loads : [])
+  const changesLine = (jobId: string) =>
+    maskedJobs.has(jobId) ? null : (
+      <>
+        <JobModeChangesLine
+          changes={unseenChangeCount(myChanges.receipts, userId, jobId)}
+          more={[arrivesTodayPart(loadsOn(jobId).length), jobId === jobCalendarTarget?.id ? runningLowPart(lowPartCount) : null, crewHoldPart(holdsOn(jobId))]}
+          press={loadsOn(jobId).length > 0 ? { label: ITS_HERE, name: `${ITS_HERE}: say a delivery came`, onPress: () => setArrivalJob(jobId) } : null}
+          onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null}
+        />
+        {!arrivalJob && jobId === jobCalendarTarget?.id && authUser && !readOnly ? (
+          <DeliveryRecovery key={authUser.id + ':' + jobId} userId={authUser.id} jobId={jobId} io={supabaseDeliveryArrivalIo} />
+        ) : null}
+        {/* What the held work waits on, in the words a trade's look-ahead says (punch list #507, PR 3b). No dollar figure. */}
+        {holdsOn(jobId).map((hold, i) => (
+          <div key={`${hold.status}-${i}`} role="note" data-testid="job-mode-hold" style={{ marginTop: 4, textAlign: 'center', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-red-700)' }}>
+            {changeOrderHoldCrewWords(hold)}
+          </div>
+        ))}
+      </>
+    )
+
   // Header content depends on state.
   function renderHeader() {
+    // On the office job, or on no job, with a bid in the day: the day reads as its bids (punch list #469).
+    if (bidsNow.header) {
+      return (
+        <div style={headerWrap}>
+          <JobModeBidsPress header={bidsNow.header} nameStyle={headerNum} onPress={() => setBidsListOpen(true)} />
+          <div style={headerAddr} data-testid="job-mode-bids-under">
+            {bidsNow.header.under}
+          </div>
+          {legLine}
+          {picked.state === 'on-off-schedule-job' && currentJobInfo ? <div style={headerStatusLine}>Not on today&rsquo;s schedule</div> : null}
+        </div>
+      )
+    }
     // Clocked into a job that matches today's schedule.
     if (picked.currentBlock) {
       const cb = picked.currentBlock
@@ -817,6 +891,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
             <span style={headerName}>{maskedJobs.has(cb.job_id) ? 'Papers to sign' : jobNameWithPlainDates(safeTrim(cb.job_name)) || '—'}</span>
           </div>
           <div style={headerAddr}>{maskedJobs.has(cb.job_id) ? 'Sign them below and the job opens.' : safeTrim(cb.job_address) || '—'}</div>
+          {changesLine(cb.job_id)}
           {legLine}
         </div>
       )
@@ -837,6 +912,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
             <span style={headerName}>{maskedJobs.has(currentJobInfo.id) ? 'Papers to sign' : jobNameWithPlainDates(safeTrim(currentJobInfo.job_name)) || '—'}</span>
           </div>
           <div style={headerAddr}>{maskedJobs.has(currentJobInfo.id) ? 'Sign them below and the job opens.' : safeTrim(currentJobInfo.job_address) || '—'}</div>
+          {changesLine(currentJobInfo.id)}
           {legLine}
           <div style={headerStatusLine}>Not on today&rsquo;s schedule</div>
         </div>
@@ -883,6 +959,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
             <span style={headerName}>{maskedJobs.has(nb.job_id) ? 'Papers to sign' : jobNameWithPlainDates(safeTrim(nb.job_name)) || '—'}</span>
           </div>
           <div style={headerAddr}>{maskedJobs.has(nb.job_id) ? 'Sign them below and the job opens.' : safeTrim(nb.job_address) || '—'}</div>
+          {changesLine(nb.job_id)}
         </div>
       )
     }
@@ -930,6 +1007,26 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     return 'your open session'
   })()
 
+  // The bids of the day so far (punch list #469): on the office job, or on no job, the header counts them where the
+  // job's name was, and a press opens the list. A job whose words are not read yet, or are masked, keeps its header.
+  const bidsJobId = openSession?.jobLedgerId ?? null
+  const bidsJobLabel = !bidsJobId ? null : picked.currentBlock || currentJobInfo ? leavingLabel : undefined
+  const bidsNow = useJobModeBids({
+    enabled: authUser?.id === userId && !keptDay && bidsJobLabel !== undefined && !(bidsJobId && maskedJobs.has(bidsJobId)),
+    role,
+    sessionId: openSession?.id ?? null,
+    onBid: !!openSession?.bidId,
+    jobId: bidsJobId,
+    jobLabel: bidsJobLabel ?? null,
+  })
+  const [bidsListOpen, setBidsListOpen] = useState(false)
+  const rereadBids = bidsNow.reread
+  const closeBidsList = useCallback(() => {
+    setBidsListOpen(false)
+    rereadBids()
+  }, [rereadBids])
+  const bidsWindow = bidsListOpen ? <JobModeBidsWindow userId={userId} role={role} prefixMap={prefixMap} onClose={closeBidsList} /> : null
+
   // Job the "Job calendar" link opens: the header's job (current block →
   // off-schedule clock job → next block), matching what the tech is looking at.
   const jobCalendarTarget: JobCalendarJobIdentity | null = (() => {
@@ -968,6 +1065,14 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   const siteBoxWords = siteBoxDoorWords(siteDoorFacts?.boxes)
   // What on the site wants a hand (v2.8103): the boxes due a count and the printed stickers waiting. Null when nothing does.
   const siteNews = siteDoorNews(siteDoorFacts)
+  // Running low (punch list #503): how many of the job's parts need an order, for On this job now. Read only where
+  // the site holds a cage or a box.
+  const lowPartCount = useJobRunningLowCount(jobCalendarTarget?.id, (siteDoorFacts?.boxes ?? 0) > 0)
+  // The work an unsigned change order holds on this job (punch list #507, PR 3b): our own crew reads what a trade reads.
+  const crewHolds = useCrewJobHolds(jobCalendarTarget?.id)
+  // The loads that arrive today on this job (punch list #502, PR 3b), and the job whose arrival sheet is open.
+  const jobDeliveries = useJobDeliveries(jobCalendarTarget?.id)
+  const [arrivalJob, setArrivalJob] = useState<string | null>(null)
 
   // The day's press (the right button): its six states are the kernel's (`pickJobModeDayPress`),
   // read once here for the desktop grid and the phone's press bar alike.
@@ -1120,6 +1225,33 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   /** Clock out (lunch, a parts run, leaving early): the quiet link's rule, shared with the bar's button. */
   const clockOutShown = dayOnScreen && clockOutOffered({ sessionOpen: daySession != null, canClockOut, dayPressKind: rightButton.kind })
 
+  /**
+   * Break (punch list #473, step 3): beside the quiet Clock out at a desk and on the phone's bar, through the clock
+   * bar's own kernel and presses. The band is drawn once the card reads no open session, so it never sits beside one.
+   */
+  const breakShown = dayOnScreen && jobModeBreakOffered({ doorOpen: breakDoor.state.offered, sessionOpen: daySession != null, canClockOut, leg })
+  const breakInHand = dayOnScreen && daySession == null ? breakDoor.state.inHand : null
+  const breakSending = breakDoor.state.sending != null
+  /** The job or bid in words for Back to work, where the card can name it. */
+  const breakAbout = picked.currentBlock || currentJobInfo || currentBidInfo ? (leavingLabel ?? undefined) : undefined
+  const takeBreak = () => {
+    breakDoor.requestBreak(breakAbout)
+  }
+  const onBreakBand = breakInHand ? (
+    <JobModeOnBreak
+      brk={breakInHand}
+      phone={phone}
+      held={held}
+      sending={breakDoor.state.sending}
+      onBack={() => {
+        breakDoor.requestBackToWork()
+      }}
+      onDone={() => {
+        breakDoor.requestEndBreak()
+      }}
+    />
+  ) : null
+
   /** % done (punch list #189, PR 2): the My Schedule stepper, opened from the bar on the clocked-in job. */
   const [pctJob, setPctJob] = useState<{ id: string; hcpNumber: string; jobName: string; label: string } | null>(null)
 
@@ -1131,6 +1263,9 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         sessionOpen: daySession != null,
         canClockOut,
         hasCurrentJob: leaveReportTarget != null,
+        breakOffered: breakShown,
+        onBreak: breakInHand != null,
+        breakSending,
       })
     : null
   function handlePressBar(id: PressBarButtonId) {
@@ -1140,6 +1275,14 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     }
     if (id === 'clock-out') {
       requestClockOut()
+      return
+    }
+    if (id === 'break') {
+      takeBreak()
+      return
+    }
+    if (id === 'back-to-work') {
+      breakDoor.requestBackToWork()
       return
     }
     if (!leaveReportTarget) return
@@ -1402,6 +1545,9 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
       onClose={() => setImHere(false)}
     />
   ) : null
+  const arrivalSheet = arrivalJob ? (
+    <DeliveryArrivalSheet jobId={arrivalJob} loads={loadsOn(arrivalJob)} userId={authUser?.id ?? null} byName={profileName ?? authUser?.email?.split('@')[0] ?? 'someone'} onChanged={jobDeliveries.reload} onClose={() => setArrivalJob(null)} />
+  ) : null
   const pressBarEl = pressBar ? (
     <JobModePressBar rows={pressBar} dayPressTone={rightButton.tone} noJobReason={leaveDisabledReason} onPress={handlePressBar} held={held} oneRow={newPhoneLayout.on} />
   ) : null
@@ -1459,6 +1605,8 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         ) : null}
         {loading && !held ? <div style={{ ...headerStatusLine, textAlign: 'center' }}>Loading Job Mode…</div> : null}
         {renderHeader()}
+        {onBreakBand}
+        {bidsWindow}
         {calendarWindow}
         <JobModeDetailsSection
           key={detailsTarget.id}
@@ -1514,6 +1662,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         {papersWindow}
         {onMyWaySheet}
         {imHereSheet}
+        {arrivalSheet}
         {pressBarEl}
       </div>
     )
@@ -1528,6 +1677,8 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         <div style={{ ...headerStatusLine, textAlign: 'center' }}>Loading Job Mode…</div>
       ) : null}
       {dayOnScreen ? renderHeader() : null}
+      {onBreakBand}
+      {bidsWindow}
       {dayOnScreen && jobCalendarTarget ? (
         <div style={jobDoorsRow} data-testid="job-mode-job-doors">
           <button type="button" onClick={() => setJobCalendarOpen(true)} aria-label="Open the job calendar" title="See what days this job is on people's calendars" style={jobDoor}>
@@ -1639,18 +1790,36 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         />
       ) : null}
       {writeUpWizard}
-      {clockOutShown && !phone ? (
-        <button
-          type="button"
-          style={quietClockOutBtn}
-          aria-label="Clock out"
-          title={held ? READING_AGAIN_WORDS : 'Clock out without switching jobs (lunch, leaving early)'}
-          disabled={held}
-          className={held ? 'keptPress' : undefined}
-          onClick={() => requestClockOut()}
-        >
-          {JOB_MODE_PRESS_WORDS.clockOut}
-        </button>
+      {(breakShown || clockOutShown) && !phone ? (
+        <div style={quietClockRow}>
+          {/* Break (punch list #473, step 3) sits beside the quiet Clock out, and stays when Wrap Up Day has taken its place. */}
+          {breakShown ? (
+            <button
+              type="button"
+              style={quietClockOutBtn}
+              data-testid="job-mode-break"
+              title={held ? READING_AGAIN_WORDS : BREAK_TITLE}
+              disabled={held || breakSending}
+              className={held ? 'keptPress' : undefined}
+              onClick={takeBreak}
+            >
+              {BREAK_LABEL}
+            </button>
+          ) : null}
+          {clockOutShown ? (
+            <button
+              type="button"
+              style={quietClockOutBtn}
+              aria-label="Clock out"
+              title={held ? READING_AGAIN_WORDS : 'Clock out without switching jobs (lunch, leaving early)'}
+              disabled={held}
+              className={held ? 'keptPress' : undefined}
+              onClick={() => requestClockOut()}
+            >
+              {JOB_MODE_PRESS_WORDS.clockOut}
+            </button>
+          ) : null}
+        </div>
       ) : null}
       {pctWindow}
       {(() => {
@@ -1699,6 +1868,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         return (
           <>
             <JobModeArrivalCheck key={`arrival-${detailsTarget.id}`} jobId={detailsTarget.id} />
+            <JobHandoff job={detailsTarget.id} label={detailsTarget.jobAddress} onChange={() => setJobUpdatesRev(n => n + 1)} />
             <JobModeShortRow testId="job-mode-short-open-job" title={open ? w.openTitle : w.title} note={open ? w.openNote : w.note} expanded={open} onPress={() => setShortJobOpen(open ? null : detailsTarget.id)} />
             {open ? (
               <div data-testid="job-mode-short-job" style={{ display: 'grid', gap: '0.5rem', minWidth: 0 }}>
@@ -1713,6 +1883,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
       {papersWindow}
       {onMyWaySheet}
       {imHereSheet}
+      {arrivalSheet}
       {pressBarEl}
     </div>
   )

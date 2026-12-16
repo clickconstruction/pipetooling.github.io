@@ -91,7 +91,7 @@ describe('LienBoard on a phone · the switch', () => {
     expect(document.querySelector('[data-lien-board-switch]')).toBeNull()
     expect(document.querySelector('[data-lien-board-phone-flow]')).toBeNull()
     expect(section().querySelectorAll('[data-lien-board-tile]')).toHaveLength(4)
-    expect(document.querySelector('[data-lien-board-empty-board]')!.textContent).toContain('Nothing is on the desk.')
+    expect(document.querySelector('[data-lien-board-empty-board]')!.textContent).toContain('Nothing in these bins.')
   })
 
   it('a computer draws no switch, no flow and no pinned line, whatever the phone last chose', () => {

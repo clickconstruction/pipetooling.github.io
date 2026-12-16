@@ -105,8 +105,51 @@ export const EMAIL_DID_NOT_GO_PRESSES = {
   /** The clipboard is closed to the app: the link sits in its box to copy by hand. */
   byHand: 'The link is in the box. Select it and copy it by hand.',
   linkLabel: 'The signing link',
+  /** Above the same link drawn as a code (punch list #458). */
+  scan: 'Or let them scan this code and sign on their own phone.',
   close: 'Close',
 } as const
+
+/**
+ * The Send window's second way on (punch list #458, step 3): a code the signer scans, for someone standing there. It
+ * makes the paper as Send email does and emails nobody.
+ */
+export const SHOW_CODE_WORDS = {
+  press: 'Show a code to scan',
+  busy: 'Making the code…',
+  hint: 'A code makes the paper now and emails nobody. They scan it and sign on their own phone.',
+  /** Under **Signer email**, where the code's press stands: someone on file needs no address for a code (finding 690). */
+  noEmailNeeded: 'Leave it empty to show a code to someone on file.',
+  /** Someone on no list has no record until an address starts one. */
+  needsEmail: 'Type their email first. Their record starts from the address.',
+  /** The paper and its link were made, and who signs was not written on the row. */
+  signerNotKept: 'The code is made. The paper did not take the signer’s name.',
+} as const
+
+/** Why a code cannot be shown yet, in the window's words; null when it can. An address is checked only when one is typed. */
+export function showCodeRefusal(input: { signerName: string; email: string; unlisted: boolean }): string | null {
+  const name = signerNameRefusal(input.signerName)
+  if (name) return name
+  const email = input.email.trim()
+  if (!email) return input.unlisted ? SHOW_CODE_WORDS.needsEmail : null
+  return signerEmailRefusal(email)
+}
+
+/**
+ * The note at the head of the Send window for a paper that is already out. A paper that was emailed goes *again* and
+ * the link sent before stops working. A paper whose link was only ever made by hand, as one shown as a code, was
+ * never emailed: the note then says this is the first email (finding 695). It read *goes to … again … The link sent
+ * before stops working* over an empty email box.
+ */
+export function sendAgainNoteWords(input: { documentName: string; withName: string; firstEmail: boolean }): string {
+  if (input.firstEmail) return `${input.documentName} has not been emailed to ${input.withName} yet. This is the first email. The link made before stops working.`
+  return `${input.documentName} goes to ${input.withName} again, with a new signing link. The link sent before stops working.`
+}
+
+/** The press that sends a paper already out: *again* only when an email went before. */
+export function sendAgainPressLabel(firstEmail: boolean): string {
+  return firstEmail ? 'Send email' : 'Send the email again'
+}
 
 /** The toast after a send from the window: the email went, or a link was made with no email asked for. */
 export function sentToastWords(result: PersonPaperSendResult): { words: string; tone: 'success' | 'info' | 'error' } {

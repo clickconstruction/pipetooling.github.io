@@ -1,3 +1,4 @@
+import { noticeBills } from './lienPacketContent'
 /**
  * The invoice behind a § 53.056 notice (v2.3437). Tex. Prop. Code
  * § 53.056(a-3): "The notice may include an invoice or billing statement."
@@ -21,14 +22,7 @@ type JobsLedgerInvoice = Database['public']['Tables']['jobs_ledger_invoices']['R
 
 /** Billed invoices with money still open, oldest first — what the notice claims — each with what is still owed on it. */
 export function unpaidBilledInvoicesWithOpen(job: JobWithDetails): Array<{ inv: JobsLedgerInvoice; open: number }> {
-  const applied = new Map<string, number>()
-  for (const p of job.payments ?? []) {
-    if (p.invoice_id) applied.set(p.invoice_id, (applied.get(p.invoice_id) ?? 0) + Number(p.amount ?? 0))
-  }
-  return (job.invoices ?? [])
-    .map((inv) => ({ inv, open: Number(inv.amount ?? 0) - (applied.get(inv.id) ?? 0) }))
-    .filter(({ inv, open }) => inv.status === 'billed' && open > 0.005)
-    .sort((a, b) => a.inv.sequence_order - b.inv.sequence_order)
+  return noticeBills(job.invoices ?? [], job.payments ?? [])
 }
 
 /** Billed invoices with money still open, oldest first — what the notice claims. */

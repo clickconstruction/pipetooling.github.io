@@ -2,7 +2,7 @@
 title: onboard a new subcontractor
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: onboard, onboarding, new sub, subcontractor, first time, roster, invite, packet, master subcontract, handbook, coi, w-9, insurance, license, checklist, where is
+keywords: onboard, onboarding, new sub, subcontractor, first time, roster, invite, packet, master subcontract, handbook, coi, w-9, insurance, license, checklist, where is, individual contractor, one person, works for themselves
 order: 74
 ---
 Onboarding a sub is four stops in the app. A sub is a subcontractor, an outside tradesman you hire for a job.
@@ -29,6 +29,17 @@ There are two doors, depending on where the person came from:
 A sub added from the hiring board or from **Add to roster** is a roster row with no login — it wears a {{chip:gray|no login}} chip on People → Users. That's enough for contracts, sub labor sheets, work orders and the portal. When they get an account later, use **Link account** in the row's ⋯ menu so the two rows fold into one — see [link an external subcontractor to their new account](?g=link-external-person-to-account).
 :::
 
+### Say a sub is an individual contractor
+
+Some subs are one person working for themselves. Others are workers of a sub that is a company. The sub's file says which.
+
+1. Go to People → **Users** and find the sub's row.
+2. Open the **⋯** menu and press **Edit**.
+3. Tick **Individual contractor**.
+4. Press **Save**.
+
+The tick is off until you set it. It shows on a sub's file only. Nothing else changes yet.
+
 ## 2. Send the paperwork
 
 You go to **People → Contracts** and expand the sub's row.
@@ -49,7 +60,7 @@ Need one document for one person, or a document that is not in a packet? See [se
 
 COIs, W-9s, and waivers are not signed in the app. A COI is a certificate of insurance. They are **filed** against the sub so the app can watch expirations for you.
 
-1. Go to **People → Subs** and click **▶ Documents** under the sub. The panel opens **below the table**, so scroll down to it. Then click {{button:outline|+ Add document}}. The same button is on the sub's **Person Desk → Paperwork**.
+1. Go to **People → Subs** and click **▶ Documents** under the sub. The panel opens **below the table**, so scroll down to it. Then click {{button:outline|+ File a document}}. The same button is on the sub's **Person Desk → Paperwork**.
 2. Pick the **type**: COI, W-9, license, or a paper-signed agreement. Set the **expiration**, which a COI requires. Paste an optional link to the scan in *Drive*. Then click {{button:blue|Save}}. A DWC-83 waiver files as *Other* with its annual expiry.
 3. The compliance badges update immediately. {{chip:green|COI ✓}} shows when current. {{chip:yellow|COI expiring}} shows inside 30 days. {{chip:red|COI expired}} shows when lapsed. {{chip:gray|W-9 missing}} shows when nothing is filed. Details: [keep a sub's paperwork current](?g=keep-a-subs-paperwork-current).
 

@@ -22,6 +22,8 @@ export type RfiRow = {
   bid_id: string
   rfi_number: number
   question: string
+  robot_impact?: string | null
+  updated_at?: string
   sheet_ref: string | null
   source: RfiSource
   status: RfiStatus

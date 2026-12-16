@@ -143,14 +143,20 @@ export function takenAtFromBytes(bytes: ArrayBuffer | Uint8Array, uploadedMs: nu
 }
 
 /**
- * The photo's time for a file the person just picked: the file's own when its head carries a sane one, else now.
- * Never throws; a file that cannot be read keeps now.
+ * The photo's time for a file the person just picked, and whether it is the file's own: the file's own when its
+ * head carries a sane one, else now. The send keeps the second half on the row (punch list #496).
+ * Never throws; a file that cannot be read keeps now, as a picture with no time of its own.
  */
-export async function readTakenAt(file: Blob, uploadedMs: number = Date.now()): Promise<string> {
+export async function readTakenAtFacts(file: Blob, uploadedMs: number = Date.now()): Promise<{ iso: string; fromFile: boolean }> {
   try {
     const head = await file.slice(0, EXIF_HEAD_BYTES).arrayBuffer()
-    return takenAtFromBytes(head, uploadedMs).iso
+    return takenAtFromBytes(head, uploadedMs)
   } catch {
-    return new Date(uploadedMs).toISOString()
+    return { iso: new Date(uploadedMs).toISOString(), fromFile: false }
   }
+}
+
+/** The time alone, for a caller whose row keeps no word of where it came from. */
+export async function readTakenAt(file: Blob, uploadedMs: number = Date.now()): Promise<string> {
+  return (await readTakenAtFacts(file, uploadedMs)).iso
 }

@@ -129,27 +129,20 @@ describe('JobPaperSettingsWindow, the first time', () => {
     expect((screen.getByRole('button', { name: 'Require this paper' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('warns in amber over a paper no attorney has read, on a real job, and does not hold the press', async () => {
-    const io = fakeIo({ readJob: vi.fn(async () => ({ number: 'J901', job_name: 'Cedar Bluff Lofts', customer_name: 'Ridgeway Builders' })), readBookPaper: vi.fn(async () => book({ ...DEF, notice: undefined, fields: [DEF.fields[0]!] })) })
-    renderWithProviders(<JobPaperSettingsWindow job={{ id: 'job-1' }} target={{ kind: 'first', bookDocumentId: 'book-1', paperName: 'Sample secrecy paper' }} io={io} onClose={() => {}} onDone={() => {}} />)
-    const warning = await screen.findByTestId('job-paper-unread-warning')
-    expect(warning.textContent).toBe('Sample secrecy paper is not yet read by an attorney as it reads today.')
-    expect(warning.getAttribute('role')).toBe('note')
-    expect(screen.queryByRole('alert')).toBeNull()
-    for (let i = 0; i < 4; i++) pressNext()
-    expect((screen.getByRole('button', { name: 'Require this paper' }) as HTMLButtonElement).disabled).toBe(false)
-    // The review's fine print says the same: the words are placeholders until an attorney reads them.
-    expect(screen.getByTestId('builder-review-fine').textContent).toBe('Placeholder words, for an attorney to set.')
-  })
-
-  it('says nothing over a paper an attorney read as it reads today', async () => {
-    const io = fakeIo({ readBookPaper: vi.fn(async () => book({ ...DEF, notice: undefined, fields: [DEF.fields[0]!] }, { readRevision: 4 })) })
+  // Punch list #456, the owner's answer 15: nothing on this road asks whether an attorney read the words.
+  it.each([
+    ['no attorney has read', null],
+    ['an attorney read as it reads today', 4],
+  ])('says nothing of an attorney over a paper %s, on a real job, and holds no press', async (_what, readRevision) => {
+    const io = fakeIo({ readJob: vi.fn(async () => ({ number: 'J901', job_name: 'Cedar Bluff Lofts', customer_name: 'Ridgeway Builders' })), readBookPaper: vi.fn(async () => book({ ...DEF, notice: undefined, fields: [DEF.fields[0]!] }, { readRevision })) })
     renderWithProviders(<JobPaperSettingsWindow job={{ id: 'job-1' }} target={{ kind: 'first', bookDocumentId: 'book-1', paperName: 'Sample secrecy paper' }} io={io} onClose={() => {}} onDone={() => {}} />)
     await screen.findByText("Pick the level this job's paper should express.")
     expect(screen.queryByTestId('job-paper-unread-warning')).toBeNull()
-    // And the review does not call them placeholders.
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/read by an attorney/i)).toBeNull()
     for (let i = 0; i < 4; i++) pressNext()
-    expect(screen.getByRole('button', { name: 'Require this paper' })).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Require this paper' }) as HTMLButtonElement).disabled).toBe(false)
+    // The review of a job's paper does not call its words placeholders for an attorney to set, read or not.
     expect(screen.queryByTestId('builder-review-fine')).toBeNull()
     expect(document.body.textContent).not.toContain('for an attorney to set')
   })

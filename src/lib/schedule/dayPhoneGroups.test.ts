@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDayPhoneGroups, dayPhoneDefaultGroup, dayPhoneVisibleSections, isDayPhoneCrewRole } from './dayPhoneGroups'
+import { buildDayPhoneGroups, dayPhoneChipWords, dayPhoneDefaultGroup, dayPhoneVisibleSections, isDayPhoneCrewRole } from './dayPhoneGroups'
 
 const users = [
   { id: 'grace', name: 'Grace' },
@@ -65,3 +65,16 @@ describe('what the Day opens on and draws', () => {
     expect(new Set(all.map((s) => s.sectionKey)).size).toBe(all.length)
   })
 })
+
+describe('a chip’s words', () => {
+  it('carries its count once the day is read, a true zero too', () => {
+    expect(dayPhoneChipWords('Free', 42, false)).toBe('Free 42')
+    expect(dayPhoneChipWords('Crews', 0, false)).toBe('Crews 0')
+  })
+  it('says its group alone while the day is being read', () => {
+    // Finding 965: the chips read 0 over Loading… on a first open.
+    expect(dayPhoneChipWords('Crews', 0, true)).toBe('Crews')
+    expect(dayPhoneChipWords('Free', 0, true)).toBe('Free')
+  })
+})
+

@@ -64,12 +64,35 @@ export type ReleaseFactsRow = { releaseId: string; fields: unknown }
 
 export type ReleaseFactsOutcome = { releaseId: string; ok: boolean; why: string | null }
 
-/** Keep one change on each release, past a row that fails. */
+/** A release as the database holds it now. */
+type FreshRelease = { id: string; voided_at: string | null; fields: unknown }
+
+/**
+ * Keep one change on each release, past a row that fails. Every release is read fresh first, in one read (finding
+ * 819, v2.9239): a release keeps all its facts in one JSON column, and the change used to go over the copy the screen
+ * read when it drew, so a fact kept on another screen in the meantime was written over. A row's own `fields` is no
+ * longer written. A release voided in the meantime takes no change and says so, and a read that fails holds every
+ * row with its reason.
+ */
 export async function keepReleaseFacts(rows: ReadonlyArray<ReleaseFactsRow>, change: ReleaseFactsChange): Promise<ReleaseFactsOutcome[]> {
   const out: ReleaseFactsOutcome[] = []
+  if (rows.length === 0) return out
+  const fresh = new Map<string, FreshRelease>()
+  let unread: string | null = null
+  try {
+    const read = await withSupabaseRetry(() => supabase.from('job_lien_filings').select('id, voided_at, fields').in('id', rows.map((r) => r.releaseId)), 'lien releases: read the releases before a change')
+    for (const r of (read ?? []) as unknown as FreshRelease[]) fresh.set(r.id, r)
+  } catch (e) {
+    unread = formatErrorMessage(e, RELEASE_RUN_WORDS.failed)
+  }
   for (const row of rows) {
+    const now = fresh.get(row.releaseId)
+    if (unread || !now || now.voided_at) {
+      out.push({ releaseId: row.releaseId, ok: false, why: unread ?? RELEASE_RUN_WORDS.gone })
+      continue
+    }
     try {
-      await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releaseFactsPatch(row.fields, change) } as never).eq('id', row.releaseId), 'lien releases: keep a release’s facts')
+      await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releaseFactsPatch(now.fields, change) } as never).eq('id', row.releaseId), 'lien releases: keep a release’s facts')
       out.push({ releaseId: row.releaseId, ok: true, why: null })
     } catch (e) {
       out.push({ releaseId: row.releaseId, ok: false, why: formatErrorMessage(e, RELEASE_RUN_WORDS.failed) })

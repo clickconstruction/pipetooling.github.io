@@ -22,6 +22,19 @@ describe('reportPctToPropagate', () => {
     expect(reportPctToPropagate({ [REPORT_FIELD_LABEL_JOB_COMPLETION]: '60' }, 60)).toBeNull()
   })
 
+  it('skips a 0 onto a job with no percent yet: blank is not 0 (v2.9735, finding 1110)', () => {
+    expect(reportPctToPropagate({ [REPORT_FIELD_LABEL_JOB_COMPLETION]: '0' }, null)).toBeNull()
+    expect(reportPctToPropagate({ [REPORT_FIELD_LABEL_JOB_COMPLETION]: '0' }, undefined)).toBeNull()
+    expect(reportPctToPropagate({ [REPORT_FIELD_LABEL_LEGACY_WHO]: '0%' }, null)).toBeNull()
+    // The first real number still lands on a blank job, 1 included.
+    expect(reportPctToPropagate({ [REPORT_FIELD_LABEL_JOB_COMPLETION]: '1' }, null)).toBe(1)
+  })
+
+  it('a 0 onto a job that holds a number is a correction and goes through; a 0 onto a 0 is skipped', () => {
+    expect(reportPctToPropagate({ [REPORT_FIELD_LABEL_JOB_COMPLETION]: '0' }, 30)).toBe(0)
+    expect(reportPctToPropagate({ [REPORT_FIELD_LABEL_JOB_COMPLETION]: '0' }, 0)).toBeNull()
+  })
+
   it('skips reports with no completion field', () => {
     expect(reportPctToPropagate({ 'What got done today?': 'set fixtures' }, 40)).toBeNull()
   })

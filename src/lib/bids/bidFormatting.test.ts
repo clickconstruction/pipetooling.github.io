@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bidTriagePillLabel,
+  bidEditPressName,
   marginFlag,
   formatAmountFromString,
   formatRevenueMultiple,
@@ -143,5 +144,19 @@ describe('formatRevenueMultiple', () => {
     expect(formatRevenueMultiple(56343, 0)).toBeNull()
     expect(formatRevenueMultiple(0, 25817)).toBeNull()
     expect(formatRevenueMultiple(NaN, 100)).toBeNull()
+  })
+})
+
+describe('bidEditPressName (finding 622)', () => {
+  it('begins with the words of the press, then the bid’s number and name', () => {
+    expect(bidEditPressName({ bid_number: '403', project_name: 'Kingsbury Clinic' })).toBe('Edit bid 403 Kingsbury Clinic')
+  })
+  it('two rows read apart', () => {
+    expect(bidEditPressName({ bid_number: '403', project_name: 'Kingsbury Clinic' })).not.toBe(bidEditPressName({ bid_number: '404', project_name: 'Alder Row Lofts' }))
+  })
+  it('a bid with one of the two says that one, and a bid with neither keeps the plain words', () => {
+    expect(bidEditPressName({ bid_number: null, project_name: 'Kingsbury Clinic' })).toBe('Edit bid Kingsbury Clinic')
+    expect(bidEditPressName({ bid_number: ' 403 ', project_name: '' })).toBe('Edit bid 403')
+    expect(bidEditPressName({ bid_number: null, project_name: null })).toBe('Edit bid')
   })
 })

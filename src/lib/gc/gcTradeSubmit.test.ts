@@ -63,7 +63,7 @@ describe('each kind, read into its verb', () => {
       rpc: 'gc_trade_ask_question',
       params: { p_package_id: TRADE, p_text: 'Which panel?', p_sheets: ['E-101'] },
     })
-    expect(TRADE_SUBMIT_KINDS).toHaveLength(33)
+    expect(TRADE_SUBMIT_KINDS).toHaveLength(34)
   })
 
   it('reads a quote as the form builds it, and leaves what the numbers mean to the SQL', () => {
@@ -418,15 +418,33 @@ describe('each kind, read into its verb', () => {
     it('reads the vetting form, trimmed, its years a whole number', () => {
       expect(call('vetting_form', { license: ' TECL 12345 ', insurance: 'Acme, $1M', years: 5, references: ' Ann 555-0101 ', pastJobs: 'Two clinics' })).toEqual({
         rpc: 'gc_trade_vetting_form',
-        params: { p_license: 'TECL 12345', p_insurance: 'Acme, $1M', p_years: 5, p_references: 'Ann 555-0101', p_past_jobs: 'Two clinics' },
+        params: { p_license: 'TECL 12345', p_insurance: 'Acme, $1M', p_years: 5, p_references: 'Ann 555-0101', p_past_jobs: 'Two clinics', p_reference_rows: null },
       })
     })
 
-    it('leaves a blank line and no years to the SQL, which says formIncomplete in the company’s words', () => {
+    it('leaves a send of nothing to the SQL, which says formIncomplete in the company’s words', () => {
       expect(call('vetting_form', { license: '', years: null })).toEqual({
         rpc: 'gc_trade_vetting_form',
-        params: { p_license: '', p_insurance: '', p_years: null, p_references: '', p_past_jobs: '' },
+        params: { p_license: '', p_insurance: '', p_years: null, p_references: '', p_past_jobs: '', p_reference_rows: null },
       })
+    })
+
+    it('reads the two references of Your application as rows of a name and a phone, trimmed, and nothing else of a row (punch list #499)', () => {
+      expect(call('vetting_form', { referenceRows: [{ name: ' Ann Lee ', phone: ' 512-555-0101 ', more: 'x' }, { name: 'Bo Diaz', phone: '(512) 555-0102' }] })).toEqual({
+        rpc: 'gc_trade_vetting_form',
+        params: { p_license: '', p_insurance: '', p_years: null, p_references: '', p_past_jobs: '', p_reference_rows: [{ name: 'Ann Lee', phone: '512-555-0101' }, { name: 'Bo Diaz', phone: '(512) 555-0102' }] },
+      })
+      // One row, or a blank name, reaches the SQL, which says refsNeeded in the company’s words.
+      expect(call('vetting_form', { referenceRows: [{ name: '', phone: '1' }] })?.params.p_reference_rows).toEqual([{ name: '', phone: '1' }])
+      for (const bad of [
+        { kind: 'vetting_form', referenceRows: 'Ann 555-0101' },
+        { kind: 'vetting_form', referenceRows: ['Ann 555-0101', 'Bo 555-0102'] },
+        { kind: 'vetting_form', referenceRows: [{ name: 'x'.repeat(201), phone: '1' }, { name: 'b', phone: '2' }] },
+        { kind: 'vetting_form', referenceRows: [{ name: 'a', phone: 5125550101 }, { name: 'b', phone: '2' }] },
+        { kind: 'vetting_form', referenceRows: Array.from({ length: 5 }, () => ({ name: 'a', phone: '1' })) },
+      ]) {
+        expect(parseTradeSubmit({ token: TOKEN, ...bad }), JSON.stringify(bad).slice(0, 80)).toEqual({ ok: false })
+      }
     })
 
     it('refuses years in part or as words, and a line past 2,000 characters', () => {
@@ -632,5 +650,23 @@ describe('the verb’s refusals', () => {
 
   it('takes a key off WAITING once it is mapped', () => {
     expect(Object.keys(WAITING).filter((k) => Object.prototype.hasOwnProperty.call(TRADE_SQL_ERRORS, k))).toEqual([])
+  })
+})
+
+describe('We saw it on a change the company was told of (punch list #494, PR 5c)', () => {
+  const RECEIPT = '99999999-9999-4999-8999-999999999999'
+
+  it('calls the verb with the receipt alone: the function adds the link’s company', () => {
+    expect(call('saw_change', { receiptId: RECEIPT })).toEqual({ rpc: 'gc_trade_saw_change', params: { p_receipt_id: RECEIPT } })
+    expect(parseTradeSubmit({ token: TOKEN, kind: 'saw_change', receiptId: RECEIPT })).toEqual({ ok: true, token: TOKEN, kind: 'saw_change', call: { rpc: 'gc_trade_saw_change', params: { p_receipt_id: RECEIPT } } })
+  })
+
+  it('refuses one with no receipt, or one that is not an id', () => {
+    expect(call('saw_change')).toBeNull()
+    expect(call('saw_change', { receiptId: 'the first one' })).toBeNull()
+  })
+
+  it('is a click, not words: it stays outside the hourly cap', () => {
+    expect(FREE_TEXT_KINDS.has('saw_change')).toBe(false)
   })
 })

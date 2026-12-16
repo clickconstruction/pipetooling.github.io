@@ -7,6 +7,7 @@ import { demandDate } from '../jobsDocuments/demandLetter'
 import { lienMoveWords, type LienTimelineStep } from '../jobs/lienTimeline'
 import { lienStopPaperKind } from '../jobs/lienStopPaper'
 import { workMonthLabel } from '../jobs/forecastWorkMonths'
+import { countyWords } from '../jobs/countyWords'
 
 /**
  * A stop as evidence (v2.4800, the owner's ask): what the stop window shows on counsel's portal and on
@@ -111,7 +112,7 @@ function propertyWords(job: Pick<LegalJobLine, 'property'> | undefined): string 
   const p = job?.property
   if (!p) return ''
   const kind = p.propertyKind === 'residential' ? (p.homestead ? 'residential, a homestead' : 'residential, not a homestead') : p.propertyKind ? 'commercial' : 'kind not set'
-  return [p.address, p.county ? `${p.county} County` : '', kind].filter(Boolean).join(' · ')
+  return [p.address, countyWords(p.county), kind].filter(Boolean).join(' · ')
 }
 
 function dayWords(ymd: string | null): string {
@@ -125,7 +126,7 @@ export function envelopeRecordCard(e: LegalEnvelope, job: Pick<LegalJobLine, 'pr
   const recipients = e.sends.length ? [...new Set(e.sends.map((s) => s.recipientLabel))].join(' · ') : 'the owner of record · the original contractor'
   const rows: Array<[string, string]> = []
   if (e.kind === 'affidavit' || e.kind === 'release_of_record') {
-    rows.push(['Filed', e.filedYmd ? `${dayWords(e.filedYmd)}${e.county ? ` · ${e.county} County` : ''}${e.recordingNumber ? ` · No. ${e.recordingNumber}` : ''}` : 'not filed'])
+    rows.push(['Filed', e.filedYmd ? `${dayWords(e.filedYmd)}${countyWords(e.county) ? ` · ${countyWords(e.county)}` : ''}${e.recordingNumber ? ` · No. ${e.recordingNumber}` : ''}` : 'not filed'])
     if (e.kind === 'affidavit') rows.push(['Served', e.servedYmd ? dayWords(e.servedYmd) : e.serveDueYmd ? `not yet · due ${dayWords(e.serveDueYmd)}` : 'not yet'])
   } else {
     rows.push(['Went out', `${dayWords(e.wentOutYmd)}${e.byHand ? ' · by hand' : ''}${methods.length ? ` · ${methods.join(', ')}` : voice === 'firm' ? ' · method on the office’s record' : ''}`])
@@ -163,7 +164,7 @@ export function lienSuitChecklist(packet: Pick<LegalPacket, 'account' | 'paper'>
   const aff = mine.find((e) => e.kind === 'affidavit')
   const affStep = steps.find((s) => s.kind === 'affidavit')
   rows.push(aff?.filedYmd
-    ? { key: 'affidavit', letter: '', title: 'Affidavit of lien', detail: `filed ${dayWords(aff.filedYmd)}${aff.county ? ` · ${aff.county} County` : ''}${aff.recordingNumber ? ` · No. ${aff.recordingNumber}` : ''}`, status: 'on_file', statusWords: 'filed' }
+    ? { key: 'affidavit', letter: '', title: 'Affidavit of lien', detail: `filed ${dayWords(aff.filedYmd)}${countyWords(aff.county) ? ` · ${countyWords(aff.county)}` : ''}${aff.recordingNumber ? ` · No. ${aff.recordingNumber}` : ''}`, status: 'on_file', statusWords: 'filed' }
     : affStep?.state === 'missed'
       ? { key: 'affidavit', letter: '', title: 'Affidavit of lien', detail: `the window closed ${affStep.dateWords} with nothing filed · the lien is gone, the money is still owed`, status: 'not_on_file', statusWords: 'window closed' }
       : { key: 'affidavit', letter: '', title: 'Affidavit of lien', detail: `not filed yet${affStep?.dateWords && affStep.dateWords !== '—' ? ` · the office’s day is ${affStep.dateWords}` : ''}${affStep?.opensWords ? ` · ${affStep.opensWords}` : ''}`, status: 'not_on_file', statusWords: 'not on file' })
@@ -180,7 +181,7 @@ export function lienSuitChecklist(packet: Pick<LegalPacket, 'account' | 'paper'>
     const missing = [!p.owner ? 'the owner of record' : '', !p.legalDescription ? 'the legal description' : '', !p.county ? 'the county' : ''].filter(Boolean)
     rows.push(missing.length
       ? { key: 'property', letter: '', title: 'Property record', detail: `missing ${missing.join(', ')}`, status: 'not_on_file', statusWords: 'not on file' }
-      : { key: 'property', letter: '', title: 'Property record', detail: `owner of record ${p.owner} · legal description on file · ${p.county} County`, status: 'on_file', statusWords: 'on file' })
+      : { key: 'property', letter: '', title: 'Property record', detail: `owner of record ${p.owner} · legal description on file · ${countyWords(p.county)}`, status: 'on_file', statusWords: 'on file' })
   }
   return rows.map((r, i) => ({ ...r, letter: String.fromCharCode(65 + i) }))
 }

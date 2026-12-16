@@ -64,7 +64,7 @@ describe('the conditional release enclosed with a notice (v2.4729)', () => {
     expect(noticeReleaseEnclosureWords(r)).toBe(', and a conditional release of lien')
     expect(noticeReleaseFromRow({ ...row, form_type: 'unconditional_progress' }, null)).toBeNull()
     // A row with no snapshot still reads: the amount and the through date come from their columns.
-    expect(noticeReleaseFromRow({ ...row, fields: null }, null)!.fields).toMatchObject({ amount: '17585', throughDate: '2026-08-31' })
+    expect(noticeReleaseFromRow({ ...row, fields: null as never }, null)!.fields).toMatchObject({ amount: '17585', throughDate: '2026-08-31' })
   })
 
   it('prints the page as the Release of Lien window would: the letterhead, the statutory form, a line to sign', () => {

@@ -11,7 +11,7 @@
  */
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { OFFLINE_READ_MESSAGE } from '../../lib/offlineRecoveryState'
 import { stubPhoneWidth } from '../../test/phoneWidth'
@@ -36,6 +36,11 @@ const io = vi.hoisted(() => ({
   found: null as string | null,
   /** The named people's contacts that point at a picked company: someone put under it by Add to a list. */
   foundNamed: [] as string[],
+  /** The app keeps no trade company, or the role reads none. */
+  noTrades: false,
+  /** Whoever a company's papers name who is not on file there (finding 616). */
+  past: [] as Array<{ table: string; businessId: string; name: string; title: string; email: string; signed: boolean }>,
+  failPast: false,
 }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: 'assistant', user: { id: 'u1' } })
@@ -49,10 +54,22 @@ vi.mock('../../lib/documents/agreementsSendIo', () => ({
   },
 }))
 vi.mock('../../lib/documents/paperPartyIo', () => ({
+  readPartyPastSigners: async () => {
+    if (io.failPast) throw new Error('TypeError: Failed to fetch')
+    return io.past
+  },
   readPartyShortLists: async () => ({
     customerPeople: [{ id: 'cp1', name: 'Dana Ruiz', email: 'dana@ridgeway.example', customerId: 'c1', customerName: 'Ridgeway Builders' }],
     supplyHouses: [{ id: 'h1', name: 'Tallgrass Supply Co.' }],
     reps: [{ id: 'r1', name: 'Lena Park', label: 'Branch manager', email: 'lena@tallgrass.example', houseId: 'h1', houseName: 'Tallgrass Supply Co.' }],
+    // Punch list #439: a trade company with its main contact and a person on file, and one with nobody named.
+    tradeCompanies: io.noTrades
+      ? []
+      : [
+          { id: 't1', name: 'Juniper Trenching', contactName: 'Odell Brandt', email: 'odell@juniper.example' },
+          { id: 't2', name: 'Alder Fire Sprinkler', contactName: '', email: '' },
+        ],
+    tradePeople: io.noTrades ? [] : [{ id: 'tp1', name: 'Mira Castellan', role: 'Estimator', email: 'mira@juniper.example', companyId: 't1' }],
   }),
   searchPartyCustomers: async () => {
     if (io.failSearch) throw io.failSearch
@@ -70,7 +87,7 @@ vi.mock('../../lib/documents/paperPartyIo', () => ({
   },
   keepSignerWithBusiness: async (business: { table: string; id: string }, signer: { name: string; email: string }) => {
     io.party.push(`kept ${signer.name} with ${business.table}:${business.id}`)
-    return { table: 'customer_contact_persons', id: 'cp-new' }
+    return business.table === 'gc_companies' ? { table: 'gc_company_people', id: 'tp-new' } : { table: 'customer_contact_persons', id: 'cp-new' }
   },
 }))
 vi.mock('../../lib/contracts/personPaperSendIo', () => ({
@@ -164,6 +181,9 @@ beforeEach(() => {
   io.failSearch = null
   io.found = null
   io.foundNamed = []
+  io.noTrades = false
+  io.past = []
+  io.failPast = false
 })
 afterEach(() => {
   cleanup()
@@ -313,6 +333,88 @@ describe('AgreementsSendPaper', () => {
         'sends party-row',
       ]),
     )
+  })
+
+  it('a person on file at a trade company is picked: the company is the party and they sign (punch list #439)', async () => {
+    await openPicker('Trade companies')
+    fireEvent.click(await screen.findByRole('button', { name: /^Mira Castellan/ }))
+    expect((await screen.findByTestId('send-window-party')).textContent).toBe('Juniper Trenching|listed|keep nobody|Mira Castellan|Estimator|mira@juniper.example')
+    expect(io.party).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() => expect(io.party).toEqual(['contact gc_company_people:tp1', 'wrote insert party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d · Subcontractor Handbook · Juniper Trenching', 'sends party-row']))
+  })
+
+  it('a trade company’s main contact signs on the company’s own record, with no title and nobody kept', async () => {
+    await openPicker()
+    fireEvent.change(screen.getByLabelText('Find a person or a company'), { target: { value: 'juniper' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^Odell Brandt/ }))
+    expect((await screen.findByTestId('send-window-party')).textContent).toBe('Juniper Trenching|listed|keep nobody|Odell Brandt||odell@juniper.example')
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() => expect(io.party).toEqual(['contact gc_companies:t1', 'wrote insert party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d · Subcontractor Handbook · Juniper Trenching', 'sends party-row']))
+  })
+
+  it('a trade company with nobody picked: the typed signer is kept there, then their contact is found', async () => {
+    await openPicker('Trade companies')
+    fireEvent.click(await screen.findByRole('button', { name: /^Alder Fire Sprinkler/ }))
+    expect((await screen.findByTestId('send-window-party')).textContent).toBe('Alder Fire Sprinkler|listed|keep Alder Fire Sprinkler|||')
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() =>
+      expect(io.party).toEqual([
+        'kept Wren Castillo with gc_companies:t2',
+        'contact gc_company_people:tp-new',
+        'wrote insert party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d · Subcontractor Handbook · Alder Fire Sprinkler',
+        'sends party-row',
+      ]),
+    )
+  })
+
+  it('a trade company that already has the paper out is asked about, as a supply house is', async () => {
+    io.found = '3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d'
+    io.personDocuments = [{ ...sentCopy, id: 'd7', person_name: 'party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d' }]
+    await openPicker('Trade companies')
+    fireEvent.click(await screen.findByRole('button', { name: /^Juniper Trenching/ }))
+    expect(await screen.findByRole('dialog', { name: /already/i })).toBeTruthy()
+    expect(io.party).toEqual([])
+  })
+
+  it('with no trade company on file the chip says where one is added, and the last row still takes someone typed', async () => {
+    io.noTrades = true
+    await openPicker('Trade companies')
+    await waitFor(() => expect(screen.getByTestId('paper-party-hint').textContent).toBe('The app keeps no trade company yet. One is added on Trade partners.'))
+    expect(screen.getAllByTestId('paper-party-row').map((r) => r.textContent)).toEqual(['Someone not in any listType their name and email next.Not on a list'])
+  })
+
+  it('a company with nobody on file offers who signed its papers before, and the tick keeps them (finding 616)', async () => {
+    io.past = [
+      { table: 'gc_companies', businessId: 't2', name: 'Noor Haddad', title: 'Owner', email: 'noor@alder.example', signed: true },
+      { table: 'gc_companies', businessId: 't2', name: 'Sam Placeholder', title: '', email: 'sam@alder.example', signed: false },
+    ]
+    await openPicker('Trade companies')
+    const noor = await screen.findByRole('button', { name: /^Noor Haddad/ })
+    expect(noor.textContent).toBe('Noor HaddadSigned before · Owner · Alder Fire SprinklerTrade company')
+    expect(screen.getByRole('button', { name: /^Sam Placeholder/ }).textContent).toBe('Sam PlaceholderSent before · Alder Fire SprinklerTrade company')
+    // The company's own row no longer says nobody is on file.
+    expect(screen.getByRole('button', { name: /^Alder Fire Sprinkler/ }).textContent).toContain('Someone not listed. You name the signer next.')
+    fireEvent.click(noor)
+    // Their name, title and address are filled in, and the tick to keep them with the company is offered.
+    expect((await screen.findByTestId('send-window-party')).textContent).toBe('Alder Fire Sprinkler|listed|keep Alder Fire Sprinkler|Noor Haddad|Owner|noor@alder.example')
+    expect(io.party).toEqual([])
+    // Send email with the tick on keeps them at the company, then files the paper under their own record there.
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() =>
+      expect(io.party).toEqual([
+        'kept Noor Haddad with gc_companies:t2',
+        'contact gc_company_people:tp-new',
+        'wrote insert party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d · Subcontractor Handbook · Alder Fire Sprinkler',
+        'sends party-row',
+      ]),
+    )
+  })
+
+  it('a read of past signers that fails offers nobody, and the list still draws', async () => {
+    io.failPast = true
+    await openPicker('Trade companies')
+    expect((await screen.findByRole('button', { name: /^Alder Fire Sprinkler/ })).textContent).toContain('No one on file. You name the signer next.')
   })
 
   it('a customer search that fails says so, keeps the other rows, and reads again on Retry', async () => {
@@ -491,8 +593,38 @@ describe('AgreementsSendPaper · the presses on a phone', () => {
     expect(close?.style.marginTop).toBe('-11px')
     expect(close?.style.marginRight).toBe('-11.5px')
     const chips = Array.from(picker.querySelectorAll<HTMLButtonElement>('[role="group"] button'))
-    expect(chips.map((c) => c.textContent)).toEqual(['All', 'Team', 'Subs', 'Customers', 'Supply houses'])
+    expect(chips.map((c) => c.textContent)).toEqual(['All', 'Team', 'Subs', 'Customers', 'Supply houses', 'Trade companies'])
     for (const c of chips) expect(`${c.textContent}: ${c.style.minHeight}`).toMatch(/: 44px$/)
+  })
+
+  it('the Contract library link under the papers stands 44 px on a phone, and as its words at a desk (finding 775: 15 px)', async () => {
+    const link = async () => {
+      renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Send a paper' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Send a paper' })
+      return within(dialog).getByRole('button', { name: 'Contract library' })
+    }
+    const desk = await link()
+    expect(desk.style.minHeight).toBe('')
+    cleanup()
+    stubPhoneWidth(true)
+    const phone = await link()
+    expect(phone.style.minHeight).toBe('44px')
+    expect(phone.style.display).toBe('inline-flex')
+  })
+
+  it('Who is it with? opens with the cursor in its find box at a desk, and out of it on a phone, so the keyboard stays down (finding 637)', async () => {
+    const desk = await openPicker()
+    expect(document.activeElement).toBe(within(desk).getByLabelText('Find a person or a company'))
+    cleanup()
+    stubPhoneWidth(true)
+    const phone = await openPicker()
+    const box = within(phone).getByLabelText('Find a person or a company')
+    expect(document.activeElement).not.toBe(box)
+    // A tap in the box still takes the cursor, and the list is what it was.
+    box.focus()
+    expect(document.activeElement).toBe(box)
+    expect(within(phone).getAllByTestId('paper-party-row').length).toBeGreaterThan(0)
   })
 
   it('the first window’s × too: Send a paper’s own stands a thumb’s square on a phone, and as it was at a desk (finding 434)', async () => {

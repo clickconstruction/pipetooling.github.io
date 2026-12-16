@@ -223,16 +223,18 @@ export function sheetBarChips(mode: 'job' | 'usual', job: JobSheetState | null, 
   return chips
 }
 
-/** The read mark, as the bar's press or its chip. */
+/** The read mark, as the bar's press or its chip. Null for a builder that draws none (`DocumentBuilderEntry.reader`). */
 export type ReadPress = { read: true; words: string } | { read: false; words: string; canMark: boolean; formLabel: string; pressLabel: string }
-export function readPress(entry: DocumentBuilderEntry, rec: BuilderRecord): ReadPress {
-  if (isBuilderRead(rec) && rec.read) return { read: true, words: `${entry.reader.readBy} ${rec.read.byName}, ${formatWorkDateYmdMonthDayShort(rec.read.on)}` }
+export function readPress(entry: DocumentBuilderEntry, rec: BuilderRecord): ReadPress | null {
+  const reader = entry.reader
+  if (!reader) return null
+  if (isBuilderRead(rec) && rec.read) return { read: true, words: `${reader.readBy} ${rec.read.byName}, ${formatWorkDateYmdMonthDayShort(rec.read.on)}` }
   return {
     read: false,
-    words: rec.revision > 0 ? `${entry.reader.unread}. ${entry.reader.markIt}` : entry.reader.unread,
+    words: rec.revision > 0 ? `${reader.unread}. ${reader.markIt}` : reader.unread,
     canMark: rec.revision > 0,
-    formLabel: entry.reader.who,
-    pressLabel: entry.reader.markPress(rec.revision),
+    formLabel: reader.who,
+    pressLabel: reader.markPress(rec.revision),
   }
 }
 
@@ -261,6 +263,8 @@ export function filledRowChips(entry: DocumentBuilderEntry, rec: BuilderRecord |
   const chips: BuilderChip[] = []
   chips.push(rec.revision > 0 ? { tone: 'ok', words: `Your usual, revision ${rec.revision}` } : { tone: 'wait', words: 'Your usual, not published' })
   if (counts) chips.push(sheetCountChip(counts))
+  // A builder that draws no read mark says nothing of one.
+  if (!entry.reader) return chips
   if (isBuilderRead(rec) && rec.read) chips.push({ tone: 'ok', words: `${entry.reader.readBy} ${rec.read.byName}, ${formatWorkDateYmdMonthDayShort(rec.read.on)}` })
   else chips.push({ tone: 'warn', words: entry.reader.unread })
   return chips

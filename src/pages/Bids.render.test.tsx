@@ -30,6 +30,8 @@ const smoke = vi.hoisted(() => ({
   writes: [] as Array<{ table: string; op: string; payload: unknown; filters: Array<[string, unknown]> }>,
   /** Answer `bids` updates with no rows — what RLS does to a write it refuses. */
   refuseBidUpdates: false,
+  /** Answer every read of `bids` with this error (finding 607); null answers the rows. */
+  failBidsRead: null as null | Record<string, unknown>,
 }))
 
 vi.mock('../lib/supabase', async () => {
@@ -52,6 +54,7 @@ vi.mock('../lib/supabase', async () => {
         }
         const refused = rec.op === 'update' && table === 'bids' && smoke.refuseBidUpdates
         const list = refused ? [] : rows()
+        if (table === 'bids' && !rec.op && smoke.failBidsRead) return Promise.resolve({ data: null, error: smoke.failBidsRead, count: null })
         return Promise.resolve({ data: single ? (list[0] ?? null) : list, error: null, count: list.length })
       }
       const b: Record<string, unknown> = {}
@@ -134,7 +137,7 @@ vi.mock('../hooks/useAuth', async () => {
 })
 
 import Bids from './Bids'
-import { installDomShims, settle } from '../test/renderSmokeMocks'
+import { installDomShims, settle, SMOKE_AUTH_USER_ID } from '../test/renderSmokeMocks'
 import { BIDS_TABS, bidsTabOpenFor, isFollowupLens, resolveBidsTabRoute, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { followupLensCaption, followupLenses } from '../lib/bids/bidsLenses'
 import { resetRoleGateAnnouncements } from '../hooks/useRoleGate'
@@ -176,7 +179,10 @@ function renderBidsAt(url: string, role: string, bids: Array<Record<string, unkn
   })
 }
 
+const boardViewKey = 'bid-team-view:' + SMOKE_AUTH_USER_ID
+
 afterEach(() => {
+  localStorage.removeItem(boardViewKey)
   cleanup()
   resetRoleGateAnnouncements()
 })
@@ -329,10 +335,13 @@ describe('Bids page render smoke — a link to a bid', () => {
     await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')).toBeTruthy())
     await waitFor(() => expect(currentParam('bidId')).toBeNull())
     expect(currentTab()).toBe('bid-board')
+    expect(screen.getByRole('button', { name: 'Classic' }).getAttribute('aria-pressed')).toBe('true')
+    expect(localStorage.getItem(boardViewKey)).toBeNull()
     expect(document.getElementById('bid-board-row-bid-1')!.getAttribute('data-deeplink-gen')).toBe('1')
   })
 
   it('a bid that is not on the account keeps its link while the page looks for it', async () => {
+    localStorage.setItem(boardViewKey, 'classic')
     renderBidsAt('/bids?tab=bid-board&bidId=bid-404', 'estimator', [BID])
     await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')).toBeTruthy())
     await settle()
@@ -376,6 +385,7 @@ describe('Bids page render smoke — a link to a bid', () => {
   })
 
   it('a bid with no link draws a grey icon in each slot; one opens the Files window on its row with the box for the link, and Open Edit bid lands on the field (punch list #306)', async () => {
+    localStorage.setItem(boardViewKey, 'classic')
     renderBidsAt('/bids?tab=bid-board', 'estimator', [{ ...BID, drive_link: 'https://drive.google.com/drive/folders/1Project' }])
     await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')).toBeTruthy())
     const row = document.getElementById('bid-board-row-bid-1')!
@@ -403,6 +413,7 @@ describe('Bids page render smoke — a link to a bid', () => {
 
   it('a bid with no job wears B on its own pair and keeps the job’s two slots empty; a bid with a job draws the J camera and the J folder, for an estimator (punch list #306, PR 6)', async () => {
     jobDoors.map = new Map()
+    localStorage.setItem(boardViewKey, 'classic')
     const first = renderBidsAt('/bids?tab=bid-board', 'estimator', [{ ...BID, drive_link: 'https://drive.google.com/drive/folders/1Project' }])
     await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')?.querySelector('[data-testid="bid-board-photos-press"]')).toBeTruthy())
     let row = document.getElementById('bid-board-row-bid-1')!
@@ -437,6 +448,7 @@ describe('Bids page render smoke — a link to a bid', () => {
 
 describe('Bids page render smoke — the Links row on a phone card (finding 506)', () => {
   it('a phone card’s row of seven slots is never wider than the card: 308 px of presses ran 15 px past a 320 px phone', async () => {
+    localStorage.setItem(boardViewKey, 'classic')
     // jsdom lays nothing out, so this pins the styles that make the row fit; `e2e/viewport-smoke.spec.ts` measures the page at 320 px.
     const realMatchMedia = window.matchMedia
     window.matchMedia = ((query: string) => ({ matches: /max-width/.test(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
@@ -779,6 +791,7 @@ describe('Bids page render smoke — an empty list names the next press (punch l
   })
 
   it('around one unsent bid, each empty pile says its own good state', async () => {
+    localStorage.setItem(boardViewKey, 'classic')
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await pageAtRest()
     await waitFor(() => expect(screen.getAllByText(/Penmoor Building 2/).length).toBeGreaterThan(0))
@@ -808,5 +821,54 @@ describe('Bids page render smoke — an empty list names the next press (punch l
     await waitFor(() => expect(emptyLines()).toEqual(['Nothing is assigned to you on Plumbing. Bid Board lists every bid.']))
     fireEvent.click(within(document.querySelector('[data-empty-state]') as HTMLElement).getByRole('button', { name: 'Bid Board' }))
     await waitFor(() => expect(currentTab()).toBe('bid-board'))
+  })
+})
+
+/*
+ * Kept last in this file. With these cases ahead of them, three of the deep-link cases above read their bids twice
+ * after the Retry press here (a ring counted 2, a toast drawn twice). It is the same with the board's own handler
+ * switched off, so it is this file's harness and the shared panel's press, not the board. The cause is not found.
+ */
+describe('Bids page render smoke — a first read of the bids that fails (finding 607)', () => {
+  const failedBox = () =>
+    waitFor(() => {
+      const box = document.querySelector<HTMLElement>('[data-bids-read-failed]')
+      expect(box).toBeTruthy()
+      return box!
+    })
+
+  it('a read the server refused draws its reason, never No bids yet', async () => {
+    smoke.failBidsRead = { message: 'canceling statement due to statement timeout', code: '57014', details: null, hint: null }
+    try {
+      renderBidsAt('/bids', 'dev')
+      await pageAtRest()
+      const failed = await failedBox()
+      expect(failed.textContent).toContain('The bids could not be read: canceling statement due to statement timeout')
+      expect(screen.queryByText(/No bids yet/)).toBeNull()
+      // The board says it once: the page's own error line stays clear.
+      expect(screen.queryByText(/Failed to load bids/)).toBeNull()
+    } finally {
+      smoke.failBidsRead = null
+    }
+  })
+
+  it('a read that never went out (the sign-in was busy renewing) offers Retry, and Retry reads again', async () => {
+    // What the simulator saw with many tabs open: each tab renewing the one sign-in.
+    smoke.failBidsRead = { message: 'AbortError: Lock was stolen by another request' }
+    try {
+      renderBidsAt('/bids', 'dev')
+      await pageAtRest()
+      const failed = await failedBox()
+      expect(screen.queryByText(/No bids yet/)).toBeNull()
+      const readsBefore = smoke.bidsReads
+      smoke.failBidsRead = null
+      fireEvent.click(within(failed).getByRole('button', { name: 'Retry' }))
+      await waitFor(() => expect(smoke.bidsReads).toBeGreaterThan(readsBefore))
+      await waitFor(() => expect(document.querySelector('[data-bids-read-failed]')).toBeNull())
+      // The read answered no bids on this empty account, so now the board is truly empty and says so.
+      expect(await screen.findByText(/No bids yet/)).toBeTruthy()
+    } finally {
+      smoke.failBidsRead = null
+    }
   })
 })

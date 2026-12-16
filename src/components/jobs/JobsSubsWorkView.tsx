@@ -45,7 +45,7 @@ import { notifySheetWorkOrderOffered } from '../../lib/workflow/workOrderNotific
 import { resolveSubPortalUrl } from '../../lib/subPortal/resolveSubPortalUrl'
 import { ScheduleDispatchAssignJobPickerModal } from '../schedule/ScheduleDispatchAssignJobPickerModal'
 import { WorkOrderAssemblerModal, type WorkOrderAssemblerInitial } from './WorkOrderAssemblerModal'
-import { buildSubsTabGroups, subsGroupMatches, type SubsJobGroup, type SubsRow, type SubsStage } from '../../lib/subs/subsTabRows'
+import { buildSubsTabGroups, removeWindowWords, subsGroupMatches, type SubsJobGroup, type SubsRow, type SubsStage } from '../../lib/subs/subsTabRows'
 import { stageWindowByLabel, stageWindowLabel, stageWindowPhase, type StageWindowLike, type StageWindowSpan } from '../../lib/subs/stageWindow'
 import { StageWindowEditor } from './StageWindowEditor'
 import { answerPatch, askState, pickStillFits, type StageAskWindow } from '../../../supabase/functions/_shared/stageAsk'
@@ -544,8 +544,8 @@ export function JobsSubsWorkView({ jobs, jobsLoading, authUserId, deepLinkWorkOr
     }
   }
 
-  async function removeWindow(w: StageWindowLike, stageName: string) {
-    const ok = await confirm({ title: `Take ${stageName} off the board?`, message: 'The line item stays on the job. Its window is cleared and any order on it keeps its own dates.', confirmLabel: 'Remove the window' })
+  async function removeWindow(w: StageWindowLike, stageName: string, jobWords: string | null) {
+    const ok = await confirm(removeWindowWords(stageName, jobWords))
     if (!ok) return
     const { error: err } = await supabase.from('job_stage_windows').delete().eq('id', w.id)
     if (err) {
@@ -877,7 +877,7 @@ export function JobsSubsWorkView({ jobs, jobsLoading, authUserId, deepLinkWorkOr
       const jobId = g.jobId
       if (jobForm && jobId) items.push({ label: 'Before we start…', onClick: () => jobForm.openEditJob(jobId, { initialTab: 'documents' }) })
       items.push('sep')
-      items.push({ label: 'Remove the window', danger: true, onClick: () => void removeWindow(r.window, r.stage.name) })
+      items.push({ label: 'Remove the window', danger: true, onClick: () => void removeWindow(r.window, r.stage.name, g.jobId ? g.primary : null) })
       return items
     }
     const row = r.board

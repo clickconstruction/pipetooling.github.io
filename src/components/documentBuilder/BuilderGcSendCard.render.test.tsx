@@ -29,7 +29,7 @@ const GCS: SendParty[] = [
   { id: 'harlan', name: 'Harlan Construction', sub: '1 job with you', page: { state: 'on' }, contacts: [{ name: 'Lee Okafor', email: 'lee@harlan.test' }], jobs: [{ id: 'j3', label: 'Mill Road shell · Job 1190' }], send: null },
 ]
 
-function draw(over: Partial<BuilderGcSendIo> = {}, props: { revision?: number; unread?: string } = {}) {
+function draw(over: Partial<BuilderGcSendIo> = {}, props: { revision?: number; unread?: string; builderKey?: string } = {}) {
   const io = {
     readParties: vi.fn(async () => GCS),
     send: vi.fn(async () => ({ ok: true as const, value: { test: true as const, email: '' } })),
@@ -37,7 +37,7 @@ function draw(over: Partial<BuilderGcSendIo> = {}, props: { revision?: number; u
     turnPageOn: vi.fn(async () => ({ ok: true as const, value: true as const })),
     ...over,
   }
-  renderWithProviders(<BuilderGcSendCard builderKey="sub-nda" revision={props.revision ?? 2} unread={props.unread ?? ''} io={io as unknown as BuilderGcSendIo} />)
+  renderWithProviders(<BuilderGcSendCard builderKey={props.builderKey ?? 'sub-nda'} revision={props.revision ?? 2} unread={props.unread ?? ''} io={io as unknown as BuilderGcSendIo} />)
   return io
 }
 
@@ -58,8 +58,28 @@ describe('BuilderGcSendCard', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'What it is about' }), { target: { value: 'j2' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send to Dana Whitlock' }))
     await waitFor(() => expect(io.send).toHaveBeenCalledTimes(1))
-    expect(io.send).toHaveBeenCalledWith({ builderKey: 'sub-nda', customerId: 'northgate', aboutJobId: 'j2', contactEmail: 'dana@northgate.test', note: BUILDER_SEND_NOTE, why: 'first', anyway: false })
+    expect(io.send).toHaveBeenCalledWith({ builderKey: 'sub-nda', customerId: 'northgate', aboutJobId: 'j2', contactEmail: 'dana@northgate.test', note: BUILDER_SEND_NOTE, why: 'first', anyway: true })
     await waitFor(() => expect(io.readParties).toHaveBeenCalledTimes(2))
+  })
+
+  // Punch list #456: the Sub NDA draws no read mark, so its send asks for no tick and names no attorney. The function
+  // still wants an unmarked revision waved through, and the card does that itself.
+  it('asks the Sub NDA for no tick, and waves the unmarked revision through itself', async () => {
+    const io = draw()
+    fireEvent.click(await screen.findByRole('button', { name: 'Send it to Northgate Builders' }))
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/attorney|Send it anyway/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Send to Dana Whitlock' }))
+    await waitFor(() => expect(io.send).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(io.send).mock.calls[0]?.[0]).toMatchObject({ anyway: true })
+  })
+
+  it('waves nothing through for a builder that draws a read mark', async () => {
+    const io = draw({}, { builderKey: 'insurance' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Send it to Northgate Builders' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send to Dana Whitlock' }))
+    await waitFor(() => expect(io.send).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(io.send).mock.calls[0]?.[0]).toMatchObject({ builderKey: 'insurance', anyway: false })
   })
 
   it('asks before the one press sends to every GC, by its count, and sends nothing on Cancel', async () => {
@@ -75,14 +95,14 @@ describe('BuilderGcSendCard', () => {
     expect(vi.mocked(io.send).mock.calls.map((c) => c[0])).toMatchObject([{ customerId: 'northgate', aboutJobId: null }, { customerId: 'harlan', aboutJobId: null }])
   })
 
-  it('is dead until the builder is published, and holds an unread revision until Send it anyway is ticked', async () => {
+  it('is dead until the builder is published, and holds an unread revision of a builder with a read mark until Send it anyway is ticked', async () => {
     draw({}, { revision: 0 })
     expect(((await screen.findByRole('button', { name: 'Send to 2 GCs who are ready' })) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('Publish the builder first.')).toBeTruthy()
     cleanup()
-    draw({}, { unread: 'No attorney has read revision 2.' })
+    draw({}, { unread: 'Nobody has marked revision 2 as read.', builderKey: 'insurance' })
     expect(((await screen.findByRole('button', { name: 'Send to 2 GCs who are ready' })) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'No attorney has read revision 2. Send it anyway.' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Nobody has marked revision 2 as read. Send it anyway.' }))
     expect((screen.getByRole('button', { name: 'Send to 2 GCs who are ready' }) as HTMLButtonElement).disabled).toBe(false)
   })
 

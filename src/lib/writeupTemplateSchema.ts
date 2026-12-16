@@ -150,10 +150,10 @@ export function validateWriteupAnswers(
 }
 
 /** Serialize schema to JSON for DB (validates structure). */
-export function schemaToJson(schema: WriteupTemplateBlock[]): Json {
+export function schemaToJson(schema: WriteupTemplateBlock[]): NonNullable<Json> {
   return schema.map((b) => {
     if (b.type === 'prompt') return { type: b.type, id: b.id, content: b.content }
     if (b.type === 'text' || b.type === 'textarea') return { type: b.type, id: b.id, label: b.label, required: b.required ?? false }
     return { type: b.type, id: b.id, label: b.label, options: b.options, required: b.required ?? false }
-  }) as Json
+  }) as NonNullable<Json>
 }

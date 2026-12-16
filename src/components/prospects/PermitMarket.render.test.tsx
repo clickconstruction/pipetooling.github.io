@@ -15,13 +15,16 @@ import type { ResearchPermitRow } from '../../lib/research/permitResearch'
  * Every company, person and number here is made up.
  */
 const marketIo = vi.hoisted(() => ({ loadMarketBids: vi.fn(), loadBuildersOfCities: vi.fn(), loadMarketPermits: vi.fn(), loadCallAnswers: vi.fn(), recordCallAnswer: vi.fn(), loadBuilderLookups: vi.fn(), loadBuilderLookupOf: vi.fn(), recordLookupCheck: vi.fn() }))
-const research = vi.hoisted(() => ({ loadBuilders: vi.fn(), loadPermitsOfBuilder: vi.fn(), markBuilder: vi.fn(), saveBuilder: vi.fn(), pullPermitsBack: vi.fn(), loadRecordsStart: vi.fn(), approachFromPermit: vi.fn(), recordVerdict: vi.fn() }))
+const research = vi.hoisted(() => ({ loadBuilders: vi.fn(), loadBuildersOf: vi.fn(), loadPermitsOfBuilder: vi.fn(), markBuilder: vi.fn(), saveBuilder: vi.fn(), pullPermitsBack: vi.fn(), loadRecordsStart: vi.fn(), approachFromPermit: vi.fn(), recordVerdict: vi.fn() }))
 const siteIo = vi.hoisted(() => ({ loadAllNameAnswers: vi.fn(), loadCustomerNames: vi.fn(), loadRecentBidsWithCustomer: vi.fn(), loadPermitsByHouseNumber: vi.fn(), recordNameAnswer: vi.fn(), loadBidsOfCustomers: vi.fn(), loadNameAnswers: vi.fn(), loadPermitsOfName: vi.fn(), loadBuilderKinds: vi.fn(), onNameAnswered: vi.fn(() => () => {}) }))
 const answersIo = vi.hoisted(() => ({ loadBuilderAnswersGround: vi.fn() }))
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 vi.mock('../../lib/research/permitResearchIo', () => research)
 vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 vi.mock('../../lib/research/builderAnswersIo', () => answersIo)
+// The names a person folded together (punch list #465, step 6). The table is absent here.
+const namesIo = vi.hoisted(() => ({ loadBuilderNameAnswers: vi.fn(), recordBuilderNameAnswers: vi.fn() }))
+vi.mock('../../lib/research/builderNamesIo', () => namesIo)
 
 import { PermitMarket } from './PermitMarket'
 
@@ -88,6 +91,7 @@ beforeEach(() => {
   marketIo.recordLookupCheck.mockReset().mockResolvedValue(undefined)
   marketIo.recordCallAnswer.mockReset().mockResolvedValue(undefined)
   research.loadBuilders.mockReset().mockResolvedValue([])
+  research.loadBuildersOf.mockReset().mockResolvedValue([])
   research.loadPermitsOfBuilder.mockReset().mockResolvedValue([])
   research.markBuilder.mockReset().mockResolvedValue(undefined)
   research.saveBuilder.mockReset().mockResolvedValue(undefined)
@@ -101,6 +105,7 @@ beforeEach(() => {
   siteIo.loadBuilderKinds.mockReset().mockResolvedValue(new Map())
   siteIo.recordNameAnswer.mockReset().mockResolvedValue(undefined)
   answersIo.loadBuilderAnswersGround.mockReset().mockResolvedValue(ground())
+  namesIo.loadBuilderNameAnswers.mockReset().mockResolvedValue(null)
 })
 afterEach(() => cleanup())
 
@@ -166,6 +171,17 @@ describe('Market, the companies we bid', () => {
     expect(within(aster).getByRole('button', { name: 'San Antonio 3, as Aster Ridge Contracting of Texas' })).toBeTruthy()
   })
 
+  it('counts the permits under a name a person folded into the company’s on Builders (punch list #465, step 6)', async () => {
+    namesIo.loadBuilderNameAnswers.mockResolvedValue([{ id: 'n1', builder_key: 'asterridgecontracting', other_key: 'asterridgecontractingoftexas', answer: 'same', name: 'Aster Ridge Contracting', other_name: 'Aster Ridge Contracting of Texas', answered_by: 'u2', answered_at: '2026-11-18T15:00:00Z' }])
+    draw()
+    const aster = await waitFor(() => {
+      const row = document.querySelector('[data-market-company="asterridgecontracting"]') as HTMLElement
+      expect(within(row).getByRole('button', { name: 'San Antonio 3, as Aster Ridge Contracting of Texas' })).toBeTruthy()
+      return row
+    })
+    expect(within(aster).getByText('Builds, one try')).toBeTruthy()
+  })
+
   it('opens the builder’s sheet from a name on a row', async () => {
     draw()
     fireEvent.click(await screen.findByRole('button', { name: 'Austin 2' }))
@@ -174,6 +190,11 @@ describe('Market, the companies we bid', () => {
     expect(research.loadPermitsOfBuilder).toHaveBeenCalledWith('Austin', 'harborfitouts', TODAY)
     // Austin's permits name a plumber, so the sheet says which.
     expect(within(sheet).getByText(/Plumber they use: Copperline Mechanical on 2\./)).toBeTruthy()
+    // Over Market the sheet offers the company's page, and closes on the way (punch list #465, step 2).
+    const page = within(sheet).getByRole('link', { name: 'Everything they are working on' })
+    expect(page.getAttribute('href')).toBe('/prospects?tab=permits&view=builders&builder=harborfitouts')
+    fireEvent.click(page)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('a fact checked on the builder’s sheet reads the call list’s lookups again (v2.8732)', async () => {
@@ -385,5 +406,31 @@ describe('Market, the tiles and the two boxes under the clock', () => {
     expect(screen.queryByText(/of their jobs/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(onRetryRows).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Market, who holds the work by company (punch list #465, step 5)', () => {
+  it('draws no box while no name declares a dollar', async () => {
+    draw()
+    await screen.findByRole('button', { name: 'Austin 2' })
+    expect(research.loadBuildersOf).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[data-market-holders]')).toBeNull()
+  })
+
+  it('draws the companies over every city, and a name opens the builder’s sheet in a city it files in', async () => {
+    research.loadBuildersOf.mockResolvedValue([
+      builder('juniperhospitalitygroup', 'Juniper Hospitality Group, LLC', 11, { declared: 600000, declared_permits: 6, cities: ['San Antonio'] }),
+      builder('harborfitouts', 'Harbor Fitouts', 8, { declared: 400000, declared_permits: 4, cities: ['Austin', 'San Antonio'], bids: 2, won: 1 }),
+    ])
+    draw({ city: 'New Braunfels' })
+    await waitFor(() => expect(document.querySelector('[data-market-holders="read"]')).toBeTruthy())
+    const box = document.querySelector('[data-market-holders="read"]') as HTMLElement
+    expect([...box.querySelectorAll('[data-market-holder]')].map((el) => `${el.getAttribute('data-market-holder')}:${el.getAttribute('data-ours')}`)).toEqual(['juniperhospitalitygroup:no', 'harborfitouts:yes'])
+    expect(box.querySelector('[data-market-holders-note]')?.textContent).toBe('1 of these 2 is ours. It holds 40.0% of the dollars declared and 42.1% of the permits. The 1 not ours yet holds 60.0% of the dollars declared and 57.9% of the permits.')
+    // New Braunfels holds no row of the name, so its sheet opens on the first city that does.
+    fireEvent.click(within(box).getByRole('button', { name: 'Harbor Fitouts' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByRole('heading', { name: 'Harbor Fitouts' })).toBeTruthy()
+    expect(research.loadPermitsOfBuilder).toHaveBeenCalledWith('San Antonio', 'harborfitouts', TODAY)
   })
 })

@@ -1,9 +1,9 @@
 /**
- * Documents → Agreements, what a line can do where it sits: which lines carry Send again and Copy the signing link,
+ * Documents → Agreements, what a line can do where it sits: which lines carry Send again and Show the signing link,
  * which job papers open the Contract window, and the words around a new link. Every name here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { COPY_SIGNING_LINK_LABEL, SEND_LABEL, agreementCanBeSent, agreementCanBeSentAgain, agreementOpensContractWindow, agreementPressName, copySigningLinkConfirm, signingLinkByHandPrompt, signingLinkCopiedWords } from './agreementsActs'
+import { SEND_LABEL, SHOW_SIGNING_LINK_LABEL, agreementCanBeSent, agreementCanBeSentAgain, agreementMayHaveReminders, agreementOpensContractWindow, agreementPressName, linkWindowName, showSigningLinkConfirm } from './agreementsActs'
 
 describe('agreementCanBeSentAgain', () => {
   it('is a staff, sub or partner paper that is out and not signed', () => {
@@ -80,30 +80,35 @@ describe('agreementOpensContractWindow', () => {
 })
 
 describe('the words around a new link', () => {
-  it('the confirm says the earlier link stops working, and its button names the act', () => {
-    expect(copySigningLinkConfirm({ with_name: 'Priya Nair' })).toEqual({
-      title: 'Copy the signing link',
-      message: 'This makes a new signing link for Priya Nair. The link sent before stops working. Nothing is emailed.',
-      confirmLabel: 'Make and copy the link',
+  it('the confirm says the earlier link stops working and that it can be shown as a code, and its button names the act', () => {
+    expect(showSigningLinkConfirm({ with_name: 'Priya Nair' })).toEqual({
+      title: 'Show the signing link',
+      message: 'This makes a new signing link for Priya Nair, to copy or to show as a code. The link made before stops working. Nothing is emailed.',
+      confirmLabel: 'Make the link',
     })
-    expect(copySigningLinkConfirm({ with_name: '  ' }).message).toBe('This makes a new signing link for this person. The link sent before stops working. Nothing is emailed.')
+    expect(showSigningLinkConfirm({ with_name: '  ' }).message).toBe('This makes a new signing link for this person, to copy or to show as a code. The link made before stops working. Nothing is emailed.')
   })
-  it('the toast says who to send it to and how long it works', () => {
-    expect(signingLinkCopiedWords({ with_name: 'Priya Nair' })).toBe('Signing link copied. Send it to Priya Nair. It works for 14 days.')
+
+  it('the confirm names the paper as well as who it is with, so two copies that wait are told apart (finding 678)', () => {
+    expect(showSigningLinkConfirm({ with_name: 'Tallgrass Supply Co.', paper_name: 'Vendor NDA' }).message).toBe(
+      'This makes a new signing link for Vendor NDA with Tallgrass Supply Co., to copy or to show as a code. The link made before stops working. Nothing is emailed.',
+    )
   })
-  it('a closed clipboard shows the link to copy by hand', () => {
-    expect(signingLinkByHandPrompt('https://x/contract/accept?t=1')).toEqual({
-      title: 'Copy the signing link',
-      message: 'The app could not reach the clipboard. Select the link below and copy it.',
-      defaultValue: 'https://x/contract/accept?t=1',
-      confirmLabel: 'I copied it',
-    })
+
+  it('never says the link before was sent: it may have been shown as a code (finding 693)', () => {
+    expect(showSigningLinkConfirm({ with_name: 'Priya Nair', paper_name: 'Vendor NDA' }).message).not.toMatch(/sent before/)
+  })
+
+  it('the window names the signer the paper keeps, else who the paper is with (finding 694)', () => {
+    expect(linkWindowName({ with_name: 'Tallgrass Supply Co.', facts: { signer_name: ' Lena Park ' } })).toBe('Lena Park')
+    expect(linkWindowName({ with_name: 'Tallgrass Supply Co.', facts: {} })).toBe('Tallgrass Supply Co.')
+    expect(linkWindowName({ with_name: '  ', facts: null })).toBeNull()
   })
 })
 
 describe('agreementPressName (finding 529)', () => {
   it('says the paper and who it is with, after the words on the press', () => {
-    expect(agreementPressName(COPY_SIGNING_LINK_LABEL, 'Vendor NDA', 'Tallgrass Supply Co.')).toBe('Copy the signing link, Vendor NDA with Tallgrass Supply Co.')
+    expect(agreementPressName(SHOW_SIGNING_LINK_LABEL, 'Vendor NDA', 'Tallgrass Supply Co.')).toBe('Show the signing link, Vendor NDA with Tallgrass Supply Co.')
     expect(agreementPressName('Send again', ' Vendor NDA ', ' Priya Nair ')).toBe('Send again, Vendor NDA with Priya Nair')
   })
   it('one paper sent to two people reads two names', () => {
@@ -113,5 +118,20 @@ describe('agreementPressName (finding 529)', () => {
     expect(agreementPressName('Send', 'Vendor NDA', '')).toBe('Send, Vendor NDA')
     expect(agreementPressName('Send', null, 'Priya Nair')).toBe('Send, with Priya Nair')
     expect(agreementPressName('Send', '  ', undefined)).toBe('Send')
+  })
+})
+
+describe('agreementMayHaveReminders (punch list #439: a vendor is reminded to sign)', () => {
+  const waiting = { state: 'waiting', facts: { status: 'sent' } }
+
+  it('a staff, sub or partner paper that waits, and an outside party’s too', () => {
+    for (const kind of ['person_agreement', 'partner_agreement', 'customer_agreement', 'supply_house_agreement', 'trade_agreement', 'outside_agreement']) expect(agreementMayHaveReminders({ kind, ...waiting }), kind).toBe(true)
+  })
+
+  it('never a trade company’s own paper, a job’s contract, or a paper that is not out', () => {
+    expect(agreementMayHaveReminders({ kind: 'company_agreement', ...waiting })).toBe(false)
+    expect(agreementMayHaveReminders({ kind: 'job_contract', ...waiting })).toBe(false)
+    expect(agreementMayHaveReminders({ kind: 'supply_house_agreement', state: 'signed', facts: { status: 'signed' } })).toBe(false)
+    expect(agreementMayHaveReminders({ kind: 'supply_house_agreement', state: 'not_sent', facts: { status: 'unsent' } })).toBe(false)
   })
 })

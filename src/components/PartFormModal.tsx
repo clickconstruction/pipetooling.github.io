@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Database } from '../types/database'
 import { SupplyHouseWebsiteLink } from './SupplyHouseWebsiteLink'
@@ -11,6 +11,8 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 import { alreadyInBook, indexBook, type BookPart } from '../lib/materials/partMatch'
 import { loadPartsCatalog } from '../lib/materials/partsCatalog'
 import { formatErrorMessage } from '../utils/errorHandling'
+import { LOW_MARK_LABEL, lowMarkChanged, lowMarkCheck, lowMarkDraft, lowMarkFromDraft, lowMarkHint } from '../lib/materials/lowMark'
+import { readLowMark, saveLowMark } from '../lib/materials/lowMarkIo'
 
 type SupplyHouse = Database['public']['Tables']['supply_houses']['Row']
 type MaterialPart = Database['public']['Tables']['material_parts']['Row']
@@ -50,6 +52,11 @@ interface PartFormModalProps {
    */
   onSaveAndAddAnother?: (part: MaterialPart) => void | Promise<void>
   /**
+   * After a part is deleted: the caller reads its lists again and closes the window (finding 1089: a delete closed
+   * the window and read nothing, so the deleted part's row stayed in the Parts Book). Left out, the window closes.
+   */
+  onDeleted?: (part: MaterialPart) => void | Promise<void>
+  /**
    * Primary-button label in ADD mode (v2.1392) — pass when saving routes the
    * new part somewhere visible ("Save & add" on the Takeoffs pickers,
    * "Save & select" when it only pre-selects). Edit mode always shows "Save".
@@ -74,6 +81,7 @@ export function PartFormModal({
   onClose,
   onSave,
   onSaveAndAddAnother,
+  onDeleted,
   addModeSaveLabel,
   editingPart,
   initialName = '',
@@ -93,6 +101,12 @@ export function PartFormModal({
   // Sold in (v2.3406): blank = inherit the type's rule (or sold by the each); a number = this part's own.
   const [partOrderIncrement, setPartOrderIncrement] = useState('')
   const [partOrderIncrementUnit, setPartOrderIncrementUnit] = useState<OrderIncrementUnitKey>(DEFAULT_ORDER_INCREMENT_UNIT)
+  // The office's own low mark (punch list #503): blank = no mark, the part is low by its pace alone. It is read
+  // and kept apart from the part's other fields, so a part still saves where the mark cannot be read.
+  const [partLowMark, setPartLowMark] = useState('')
+  const [lowMarkWas, setLowMarkWas] = useState<number | null>(null)
+  const [lowMarkRead, setLowMarkRead] = useState<'ready' | 'loading' | 'failed'>('ready')
+  const lowMarkId = useId()
   const [savingPart, setSavingPart] = useState(false)
   const [partPrices, setPartPrices] = useState<PartPriceRowDraft[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -150,6 +164,8 @@ export function PartFormModal({
     setPartNotes('')
     setPartOrderIncrement('')
     setPartOrderIncrementUnit(DEFAULT_ORDER_INCREMENT_UNIT)
+    setPartLowMark('')
+    setLowMarkWas(null)
     // Fast-entry contract: the Prices list always ends with a blank row, so
     // tabbing out of a filled row lands in a ready one. Blank rows drop on save.
     setPartPrices(withTrailingBlankPartPriceRow([]))
@@ -179,6 +195,29 @@ export function PartFormModal({
       setLastSavedName(null)
     }
   }, [isOpen, editingPart, initialName])
+
+  // The part's low mark, read when its window opens. A new part has none to read.
+  const editingPartId = editingPart?.id ?? null
+  useEffect(() => {
+    if (!isOpen) return
+    setPartLowMark('')
+    setLowMarkWas(null)
+    if (!editingPartId) {
+      setLowMarkRead('ready')
+      return
+    }
+    let live = true
+    setLowMarkRead('loading')
+    void readLowMark(editingPartId).then((r) => {
+      if (!live) return
+      setLowMarkWas(r.mark)
+      setPartLowMark(lowMarkDraft(r.mark))
+      setLowMarkRead(r.error ? 'failed' : 'ready')
+    })
+    return () => {
+      live = false
+    }
+  }, [isOpen, editingPartId])
 
   function updatePriceRow(idx: number, patch: Partial<PartPriceRowDraft>) {
     setPartPrices((prev) => {
@@ -233,6 +272,13 @@ export function PartFormModal({
       }
     }
 
+    const mark = lowMarkFromDraft(partLowMark)
+    if (mark != null) {
+      const why = await saveLowMark(data.id, mark)
+      // The part was saved: say the mark was not, without blocking.
+      if (why) setError(`Part saved, but its low mark was not kept: ${why}`)
+    }
+
     return data
   }
 
@@ -240,6 +286,11 @@ export function PartFormModal({
     e.preventDefault()
     if (!partName.trim()) {
       setError('Part name is required')
+      return
+    }
+    const markWhy = lowMarkCheck(partLowMark)
+    if (markWhy) {
+      setError(`${LOW_MARK_LABEL}: ${markWhy}`)
       return
     }
     setSavingPart(true)
@@ -258,8 +309,15 @@ export function PartFormModal({
           order_increment_unit: parseTypedOrderIncrement(partOrderIncrement) != null ? partOrderIncrementUnit : null,
         })
         .eq('id', editingPart.id)
+      // The mark goes only when it was changed, so a part saves the same where the mark could not be read.
+      const markGoes = !e && lowMarkRead === 'ready' && lowMarkChanged(lowMarkWas, partLowMark)
+      const markRefused = markGoes ? await saveLowMark(editingPart.id, lowMarkFromDraft(partLowMark)) : null
+      if (markGoes && !markRefused) setLowMarkWas(lowMarkFromDraft(partLowMark))
       if (e) {
         setError(e.message)
+        setSavingPart(false)
+      } else if (markRefused) {
+        setError(`The part was saved, but its low mark was not kept: ${markRefused}`)
         setSavingPart(false)
       } else {
         const { data: updatedPart } = await supabase
@@ -314,7 +372,8 @@ export function PartFormModal({
     } else {
       setDeleteConfirmOpen(false)
       setDeleteConfirmName('')
-      onClose()
+      if (onDeleted) await onDeleted(editingPart)
+      else onClose()
     }
   }
 
@@ -531,6 +590,28 @@ export function PartFormModal({
               </div>
             )
           })()}
+          <div style={{ marginBottom: '1.25rem' }}>
+            <label style={labelStyle} htmlFor={lowMarkId}>
+              {LOW_MARK_LABEL} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(optional)</span>
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '6rem minmax(0, 1fr)', gap: '0.5rem', alignItems: 'center' }}>
+              <input
+                id={lowMarkId}
+                type="text"
+                inputMode="numeric"
+                value={partLowMark}
+                onChange={(e) => setPartLowMark(e.target.value)}
+                disabled={lowMarkRead !== 'ready'}
+                placeholder="—"
+                aria-describedby={`${lowMarkId}-hint`}
+                aria-invalid={lowMarkCheck(partLowMark) ? true : undefined}
+                style={{ ...inputStyle, textAlign: 'center' }}
+              />
+              <span id={`${lowMarkId}-hint`} style={{ fontSize: '0.75rem', color: lowMarkCheck(partLowMark) ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
+                {lowMarkRead === 'loading' ? 'Reading the mark.' : lowMarkRead === 'failed' ? 'The mark could not be read just now. The part’s other fields still save.' : lowMarkHint(partLowMark)}
+              </span>
+            </div>
+          </div>
           <div style={{ marginBottom: '1.25rem' }}>
             <label style={labelStyle}>Notes (SKU, etc.)</label>
             <textarea

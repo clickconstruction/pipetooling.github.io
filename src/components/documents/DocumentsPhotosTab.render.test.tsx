@@ -5,7 +5,7 @@
  * read that fails with Retry; a thumbnail opening the viewer with its doors. Made-up names only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { UploadedPhotoRow, UploadedPhotosQuery } from '../../lib/photos/uploadedPhotos'
 import type { UploadedPhotosIo } from '../../lib/photos/uploadedPhotosIo'
@@ -86,9 +86,28 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
+/** A phone's width, as `useNarrowViewport640` asks for it. */
+const onAPhone = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 640px'), media: q, addEventListener: () => {}, removeEventListener: () => {} }))
+
 describe('DocumentsPhotosTab', () => {
+  it('on a phone every Source and Where chip stands a fingertip tall, and at a desk it is drawn as it was (finding 649)', async () => {
+    io.rows = [row({})]
+    onAPhone()
+    renderWithProviders(<DocumentsPhotosTab io={fakeIo()} />)
+    await screen.findAllByTestId('documents-photos-row')
+    const chips = () => [...within(screen.getByRole('group', { name: 'Source' })).getAllByRole('button'), ...within(screen.getByRole('group', { name: 'Where' })).getAllByRole('button')]
+    expect(chips().length).toBeGreaterThan(3)
+    for (const c of chips()) expect(c.style.minHeight, c.textContent ?? '').toBe('44px')
+    cleanup()
+    vi.unstubAllGlobals()
+    renderWithProviders(<DocumentsPhotosTab io={fakeIo()} />)
+    await screen.findAllByTestId('documents-photos-row')
+    for (const c of chips()) expect(c.style.minHeight, c.textContent ?? '').toBe('')
+  })
+
   it('lists every photo by day with its source, its person and where it is', async () => {
     io.rows = [
       row({}),

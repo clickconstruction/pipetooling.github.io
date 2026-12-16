@@ -12,6 +12,7 @@ import { normalizeEstimateLineItemsFromJson } from '../estimateLineItemNormalize
 import { buildJobContractPrefill } from './jobContractDocument'
 import { buildJobContractDraftPayload, refreshJobContractDraftTerms, saveJobContractDraft } from './jobContractDraftWrite'
 import type { QuickSendTemplate } from './jobContractQuickSend'
+import { loadJobSignedSourceEstimate } from './jobSignedSourceEstimateIo'
 import { jobContractLinkOnRow, type JobContractRow } from './jobContractLifecycle'
 import { formatErrorMessage } from '../../utils/errorHandling'
 
@@ -80,10 +81,11 @@ export async function openInPersonSigning(input: { jobId: string; authUserId: st
       let estimateLines: { line_item: string; description: string; quantity: number }[] = []
       let acceptedTotal: number | null = null
       try {
-        const { data: est } = await supabase.from('estimates').select('line_items_snapshot, total_cents').eq('job_ledger_id', job.id).eq('status', 'customer_accepted').limit(1).maybeSingle()
+        // The estimate the job was made from, never a signed change order that is on the job beside it.
+        const est = await loadJobSignedSourceEstimate(job.id)
         if (est) {
-          estimateLines = normalizeEstimateLineItemsFromJson((est as { line_items_snapshot: unknown }).line_items_snapshot).map((l) => ({ line_item: l.line_item, description: l.description, quantity: l.quantity }))
-          acceptedTotal = (est as { total_cents: number }).total_cents
+          estimateLines = normalizeEstimateLineItemsFromJson(est.line_items_snapshot).map((l) => ({ line_item: l.line_item, description: l.description, quantity: l.quantity }))
+          acceptedTotal = est.total_cents
         }
       } catch {
         /* the job's own facts will do */

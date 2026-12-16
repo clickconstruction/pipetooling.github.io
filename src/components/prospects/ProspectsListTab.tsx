@@ -5,6 +5,7 @@ import type { ProspectKind, ProspectKindWords } from '../../lib/prospects/prospe
 import {
   LIST_SECTION_CHIP_LABELS,
   LIST_SECTION_LABELS,
+  LIST_SECTION_NOTES,
   LIST_SECTION_ORDER,
   LIST_SECTIONS_DEFAULT_OPEN,
   filterProspectsForList,
@@ -191,8 +192,8 @@ export function ProspectsListTab(props: ProspectsListTabProps) {
                   >
                     <span aria-hidden>{isOpen ? '\u25BC' : '\u25B6'}</span>
                     {`${sectionKey === 'converted' ? kindWords.landed : LIST_SECTION_LABELS[sectionKey]} (${prospects.length})`}
-                    {sectionKey === 'never_called' && (
-                      <span style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-muted)' }}>\u2014 oldest first, matches the calling queue</span>
+                    {LIST_SECTION_NOTES[sectionKey] && (
+                      <span data-plist-section-note style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-muted)' }}>{LIST_SECTION_NOTES[sectionKey]}</span>
                     )}
                   </button>
                   {isOpen && (

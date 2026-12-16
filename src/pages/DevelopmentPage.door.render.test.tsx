@@ -13,6 +13,8 @@ import type { MemberBid, MemberJob } from '../lib/developments/overview'
 import { makeUseAuthValue, renderWithProviders, settle } from '../test/renderSmokeMocks'
 
 const authState: { current: Record<string, unknown> } = { current: { role: 'dev' } }
+// Printed signing codes (punch list #458, step 8) has its own tests. Here the site has none, and nothing is read.
+vi.mock('../hooks/usePrintCodes', () => ({ usePrintCodes: () => ({ read: null, atMs: 0, failure: null, reading: false, retry: () => {} }) }))
 vi.mock('../hooks/useAuth', () => ({
   useAuth: () => makeUseAuthValue(authState.current),
   useOptionalAuth: () => makeUseAuthValue(authState.current),
@@ -98,7 +100,12 @@ describe('DevelopmentPage: the two doors', () => {
     expect(screen.getByText('GC Review · this development ›')).toBeTruthy()
     expect(screen.getByText('Pair bids with jobs')).toBeTruthy()
     expect(screen.queryByTestId('money-office-line')).toBeNull()
-    expect(screen.getAllByText('Pipeline').length).toBeGreaterThan(0)
+    for (const link of screen.getAllByRole('link', { name: 'Site pipeline ›' })) {
+      expect(link.getAttribute('href')).toBe('/jobs?tab=stages&development=dev-zz')
+    }
+    for (const link of screen.getAllByRole('link', { name: 'Site bids ›' })) {
+      expect(link.getAttribute('href')).toBe('/bids?development=dev-zz')
+    }
   })
 
   it('the overview door (an estimator): three tiles, the Money line, no dollar anywhere, no Pipeline, no pairing, and a job number that says where the job opens', async () => {
@@ -118,7 +125,10 @@ describe('DevelopmentPage: the two doors', () => {
     expect(screen.getByText('the crews’ photos are for the office')).toBeTruthy()
     expect(screen.queryByText('GC Review · this development ›')).toBeNull()
     expect(screen.queryByText('Pair bids with jobs')).toBeNull()
-    expect(screen.queryByText('Pipeline')).toBeNull()
+    expect(screen.queryByRole('link', { name: /pipeline/i })).toBeNull()
+    for (const link of screen.getAllByRole('link', { name: 'Site bids ›' })) {
+      expect(link.getAttribute('href')).toBe('/bids?development=dev-zz')
+    }
     expect(document.body.textContent).not.toMatch(/\$|no price yet/)
     // The job's number: the Job window reads jobs_ledger itself, so the press says where the job opens.
     const jobDoor = screen.getAllByRole('button', { name: /956/ })[0]!

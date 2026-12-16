@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback, Suspense, Fragment, type CSSProperties } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore, Suspense, Fragment, type CSSProperties } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { activeUsersQuery } from '../lib/people/fetchActiveUsers'
@@ -57,7 +57,7 @@ import {
   migrateLocalPinsToSupabase,
   type PinnedItem,
 } from '../lib/pinnedTabs'
-import { isPathAllowedForRole } from '../lib/layoutRouteAccess'
+import { isPathAllowedForRole, layoutLeavesReaderHere } from '../lib/layoutRouteAccess'
 import { recordNavClick, recordNavClickFromEvent } from '../lib/navClickTelemetry'
 import { recordJobModeEnabledOncePerSession } from '../lib/jobModeTelemetry'
 import DailyGoalsGateOverlay from './DailyGoalsGateOverlay'
@@ -70,7 +70,7 @@ import { useDailyGoalsGate } from '../contexts/DailyGoalsGateContext'
 import { useAppActivityHeartbeat } from '../hooks/useAppActivityHeartbeat'
 import { useBidActivityBeat } from '../hooks/useBidActivityBeat'
 import { appActivityPageKey } from '../lib/appActivityPage'
-import { bidInFrontFromLocation, bidInFrontKey } from '../lib/bids/bidInFront'
+import { bidInFrontKey, bidInFrontOf, bidWindowInFront, subscribeBidWindowInFront } from '../lib/bids/bidInFront'
 import { hardReloadFromRoot } from '../lib/hardReload'
 import { ReloadingScreen } from './ReloadingScreen'
 import { askReloadOverWords } from '../lib/reloadOverWords'
@@ -93,9 +93,10 @@ import {
   showHeaderTaskChecklistButton,
   showTaskDispatchButton,
 } from '../lib/headerTaskDispatchEstimatorEligible'
-import { impersonationExitDisplayLabel, impersonationExitPlacement, impersonationExitTitle } from '../lib/impersonationUiLabels'
+import { impersonationExitDisplayLabel, impersonationExitPlacement, impersonationExitPressName, impersonationExitTitle } from '../lib/impersonationUiLabels'
 import { ViewAsExitStrip } from './layout/ViewAsExitStrip'
 import { AppTopBanner } from './layout/AppTopBanner'
+import { UpdateLine } from './layout/UpdateLine'
 import { GearModeList } from './layout/GearModeList'
 import { ModeRow, ThreeThirdsIcon } from './layout/ModeRow'
 import { MODE_ROW_HOME_ATTR, modeRowDrawnHere, modeRowLandingPath, modeRowPressWrites, modeRowThirdOn, type ModeRowThird } from '../lib/modeRow'
@@ -114,7 +115,6 @@ import { PHONE_DOCK_CHANGED_EVENT, readPhoneDockSlotsRaw, resolveDockSlots, swap
 import { IMPERSONATION_CHROME_BUTTON_STYLE } from '../lib/impersonationSession'
 import { leaveViewAsHere } from '../lib/impersonationExit'
 import { useIsPartner } from '../hooks/useIsPartner'
-import { useOwnLogbookShown } from '../hooks/useOwnLogbookShown'
 import { BookOpen, Smartphone, Wrench } from 'lucide-react'
 import { useModeRowAtOpen } from '../hooks/useModeRowAtOpen'
 import { useNewPhoneLayout } from '../hooks/useNewPhoneLayout'
@@ -126,12 +126,14 @@ import { MODE_ROW_SWITCH_LABEL, PIN_BAR_SWITCH_LABEL, TELL_THE_DEV_SWITCH_LABEL,
 import { GEAR_MODE_PRESS_CONTROL, GEAR_SECTION_LABELS, gearModesRows, gearPagesInOrder } from '../lib/gearMenuSections'
 import { GearSectionLabel } from './layout/GearSectionLabel'
 import { TellTheDevHeaderButton, TellTheDevRoot } from './tellTheDev/TellTheDevRoot'
+import { ClockInAwayAsk } from './clock/ClockInAwayAsk'
 import { footPadWithPillReach } from '../lib/tellTheDev/pillReach'
 import { GearAnswerDot, NavRowLinkMenuRows, PeopleNavIcon, TellTheDevMenuRow } from './layout/NavRowMenuRows'
 import { useFixMode } from '../hooks/useFixMode'
 import { PartnerStatementNavLink } from './partner/PartnerStatementNavLink'
 import { canOpenMessages } from '../lib/gc/access'
 import { isOwnerOrDev } from '../lib/doorRoles'
+import { isSisterPath } from '../lib/bridge/sisterPages'
 import { canOpenMoneyfill } from '../lib/quickfill/closeWeekChip'
 import { MessagesBadge } from './MessagesBadge'
 import { JobsTagsBadge } from './JobsTagsBadge'
@@ -197,11 +199,15 @@ export default function Layout() {
   useKeptBoxPhotos(authUser?.id)
   // Partner nav (v2.2165): the Statement link shows only for accounts with a live partnership.
   const partnerNav = useIsPartner(role, authUser?.id)
-  const ownLogbookShown = useOwnLogbookShown(authUser?.id)
+  // My logbook is in the menu for every signed-in person (punch list #504, PR 4): it holds the places the app
+  // keeps from their own clock presses, which are theirs to read whether or not the office showed the logbook.
+  const showMyLogbook = Boolean(authUser?.id) && !isDigitalTwin
   const { theme, override: themeOverride, setOverride: setThemeOverride } = useTheme()
   useAppActivityHeartbeat(authUser?.id, appActivityPageKey(location.pathname, location.search))
   // The bids of the day (punch list #445): the bid in the Bids page's address, while the person is at work on it.
-  const bidInFront = bidInFrontFromLocation(location.pathname, location.search)
+  // A bid open in the Bid window on the Bid Board or Followup counts too (#469, call W1): the page reports it.
+  const bidWindowFront = useSyncExternalStore(subscribeBidWindowInFront, bidWindowInFront, bidWindowInFront)
+  const bidInFront = bidInFrontOf(location.pathname, location.search, bidWindowFront)
   useBidActivityBeat(authUser?.id, bidInFront, bidInFrontKey(bidInFront))
   // T5-08 (X16): alert dismissals follow the person — mirror saves to the server, seed this device at sign-in.
   useEffect(() => {
@@ -560,10 +566,11 @@ export default function Layout() {
 
   useEffect(() => {
     if (role == null) return
-    if (!isPathAllowedForRole(role, location.pathname, estimatorProspectsAccess)) {
+    // A site's link stays where it was opened (finding 1053): the Documents page says it is not for this login.
+    if (!layoutLeavesReaderHere(role, location.pathname, location.search, estimatorProspectsAccess)) {
       navigate(role === 'estimator' ? '/bids' : '/dashboard', { replace: true })
     }
-  }, [role, location.pathname, navigate, estimatorProspectsAccess])
+  }, [role, location.pathname, location.search, navigate, estimatorProspectsAccess])
 
   useEffect(() => {
     if (!authUser?.id) {
@@ -836,6 +843,9 @@ export default function Layout() {
     )
   }
 
+  // The Bridge's mark is lit on the Bridge and on every sister page under its row of tabs (punch list #463, step 1).
+  const bridgeMarkLit = isSisterPath(location.pathname)
+
   function renderNavLinks(onNavClick?: () => void, excludeHeaderLinks?: boolean) {
     const linkStyle = onNavClick ? dropdownLinkStyle : navStyle
     const dashboardContent = dashboardIcon
@@ -901,6 +911,7 @@ export default function Layout() {
           <NavLink to="/estimates" style={linkStyle} onClick={onNavClick}>Estimates</NavLink>
           <NavLink to="/bids" style={linkStyle} onClick={onNavClick}>Bids</NavLink>
           <NavLink to="/customers" style={linkStyle} onClick={onNavClick}>Customers</NavLink>
+          {!readOnly && <NavLink to="/estimator-jobs" style={linkStyle} onClick={onNavClick}>My jobs</NavLink>}
           {estimatorProspectsAccess ? (
             <NavLink to="/prospects" style={linkStyle} onClick={onNavClick}>Prospects</NavLink>
           ) : (
@@ -951,7 +962,7 @@ export default function Layout() {
           </NavLink>
         )}
         {!excludeHeaderLinks && isOwnerOrDev(role) && (
-          <NavLink to="/bridge" style={({ isActive }) => ({ ...linkStyle({ isActive }), display: onNavClick ? 'flex' : 'inline-flex', alignItems: 'center', ...(onNavClick && { width: '100%', boxSizing: 'border-box' }) })} onClick={onNavClick} title="The Bridge" aria-label="The Bridge">
+          <NavLink to="/bridge" style={() => ({ ...linkStyle({ isActive: bridgeMarkLit }), display: onNavClick ? 'flex' : 'inline-flex', alignItems: 'center', ...(onNavClick && { width: '100%', boxSizing: 'border-box' }) })} onClick={onNavClick} title="The Bridge" aria-label="The Bridge">
             {bridgeIcon}
           </NavLink>
         )}
@@ -1095,6 +1106,8 @@ export default function Layout() {
       )}
       {/* Customer Waiting (v2.3248): a portal request is open and high — follows inbox members on every page. */}
       <CustomerWaitingBanner />
+      {/* A new version is ready (v2.9297): a line in the page's flow, so it covers nothing. `UpdatePrompt` says when. */}
+      <UpdateLine />
       {/* The way back from View as, on a phone (v2.7782): its own line above the header, never a press of the icon row. */}
       {impersonationExitWhere === 'strip' && (
         <ViewAsExitStrip label={impersonationExitLabel} title={impersonationTooltipTitle} onExit={handleBackToMyAccount} />
@@ -1207,8 +1220,8 @@ export default function Layout() {
                     <NavLink
                       to="/bridge"
                       onClick={() => setMenuOpen(false)}
-                      style={({ isActive }) => ({
-                        ...dropdownLinkStyle({ isActive }),
+                      style={() => ({
+                        ...dropdownLinkStyle({ isActive: bridgeMarkLit }),
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.35rem',
@@ -2168,7 +2181,7 @@ export default function Layout() {
                 )}
                 </Fragment>))}
                 {!taskModeActive && <GearSectionLabel label={GEAR_SECTION_LABELS.help} />}
-                {!taskModeActive && ownLogbookShown && (
+                {!taskModeActive && showMyLogbook && (
                 <NavLink
                   to="/my-logbook"
                   onClick={() => setGearOpen(false)}
@@ -2288,7 +2301,7 @@ export default function Layout() {
               type="button"
               onClick={handleBackToMyAccount}
               title={impersonationTooltipTitle}
-              aria-label="Back to your original signed-in account"
+              aria-label={impersonationExitPressName(impersonationExitLabel)}
               data-nav-row-squeeze
               style={{
                 ...IMPERSONATION_CHROME_BUTTON_STYLE,
@@ -2599,11 +2612,13 @@ export default function Layout() {
           onReset={() => writePhoneDockSlots(authUser?.id, null)}
           modes={phoneDockModes}
           onSignOut={signOutEverywhere}
-          ownLogbookShown={ownLogbookShown}
+          showMyLogbook={showMyLogbook}
         />
       ) : null}
       {jobModeFooterActive ? <DispatchModeFooter variant="job" shortHome={jobModeShortHome} compact={phoneBars} /> : null}
-      <TellTheDevRoot isMobile={isMobile} modes={tellTheDevModes} fixMode={fixModeEnabled} />
+      <TellTheDevRoot isMobile={isMobile} phoneWidth={viewportNarrow} modes={tellTheDevModes} fixMode={fixModeEnabled} />
+      {/* Where the team is (punch list #504): the one question a clock in away from the job asks, whichever press made it. */}
+      <ClockInAwayAsk />
       <ChecklistAddModal />
       {/* Painted maps (punch list #345): the one host that answers a line under an address, whatever window it sits in. */}
       <PaintedMapHost />

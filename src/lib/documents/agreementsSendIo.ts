@@ -22,8 +22,13 @@ export type AgreementsSendBook = {
   roster: Array<{ name: string; sub: boolean; company?: string }>
 }
 
-/** The columns a quick send reads of a person's paper. The last three say which site it names and whether it prints the address (punch list #439), so a company's paper for one site is never taken for its paper for another. */
-export const QUICK_SEND_PERSON_COLUMNS = 'id, person_name, document_name, status, lineage_version, sent_at, signer_last_viewed_at, signed_at, url, signing_body_html, signing_body_format, canonical_document_url, site_development_id, site_address_key, site_prints_address'
+/**
+ * The columns a quick send reads of a person's paper. Three say which site it names and whether it prints the address
+ * (punch list #439), so a company's paper for one site is never taken for its paper for another. The last two say
+ * which library paper the copy came from and which wording of it the copy names (finding 600).
+ */
+export const QUICK_SEND_PERSON_COLUMNS =
+  'id, person_name, document_name, status, lineage_version, sent_at, signer_last_viewed_at, signed_at, url, signing_body_html, signing_body_format, canonical_document_url, site_development_id, site_address_key, site_prints_address, applied_contract_template_document_id, applied_text_version_id'
 
 /** Everything the send needs, read together. Throws with the reason. */
 export async function readAgreementsSendBook(): Promise<AgreementsSendBook> {

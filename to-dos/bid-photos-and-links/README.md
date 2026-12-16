@@ -17,7 +17,7 @@ summary: >
   opens the window. Half the plumbing exists: a bid's photo already has a landing folder, the
   Drive door already takes a bid, and a won bid's folder already becomes the job's folder. The
   train is nine small PRs with the photos icon first.
-next: Every PR of the train is built and on main. Two walks are owed. PR 4 (rename and remove, v2.8831, v2.8841, v2.8848, `bid-photos` deployed 2026-11-29): one walk on the ZZ Test bid in Drive. PR 6 (B and J, v2.8863 with its migration pushed 2026-11-29, and v2.8882): a look at a won ZZ Test bid on the Bid Board, as an estimator and as the office. Call 12, whether a crew member on a won job sees the bid's photos, is picked on its default: it stays as it is until a crew asks. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
+next: Every PR of the train is built and on main. One walk is owed, PR 8's. The walks of PR 4 (rename and remove, v2.8831, v2.8841, v2.8848) and PR 6 (B and J, v2.8863 and v2.8882) passed on 2026-12-06, under *Run 24's two walks (2026-12-06)*. Call 12, whether a crew member on a won job sees the bid's photos, is picked on its default: it stays as it is until a crew asks. PR 8 wants one walk on a real phone with no signal: a photo on the ZZ Test bid, kept, sent when the signal is back, then taken back.
 size: L as a train of nine (S · M · M · S · M · M · S · S · S); PRs 1 to 3 together are the photos icon and answer the ask, PR 5 is the column with its Files window, and PR 7 sets a link in it; PR 9 is the bid's photos after the win; left: none to build; the walks of PRs 4 and 6
 blocker: Nothing. PR 4's function is deployed and PR 6's migration pushed; their walks are owed.
 opinion: close out — walk PR 4 and PR 6 on ZZ Test rows, then retire the card
@@ -609,3 +609,19 @@ What it did not fix, and is the owner's:
 - **`drive-intake` has no caller on a screen.** The form's Project Folder is paste only, so every
   hand-made bid folder lands where the estimator made it. PR 7's **Make the project folder** is
   the first press for it.
+
+## Run 24's two walks (2026-12-06)
+
+Walked by `walking-2` on the live build, on a won ZZ Test bid and its job, with two test photos of its own, both taken back.
+
+- PR 6, B and J (v2.8863, v2.8882): passed as the dev, the sample Assistant and the sample Estimator. The camera and folder lettered B, then the pair lettered J. The office's green chip is a link with the job's number, and the Estimator has no green chip. A row with no job keeps the two J slots empty and the later icons hold their place.
+- PR 4, rename and remove (v2.8831, v2.8841, v2.8848): passed. A rename in place reaches the list, the row and Drive's file name. **Remove** drops the photo with *It is in Drive's trash for 30 days* and **Undo**, and **Undo** brings it back. **Select** then **Remove 1 photo** removes the one picked.
+- Still owed: PR 8's walk on a real phone with no signal. The card stays open on that walk.
+
+## Run 24's question, answered
+
+The owner answered on 2026-12-07: build the picks.
+
+1. **The J camera's count (finding 980).** Left for now. It counts Drive's files once the row's read is changed for it, which is its own piece of work and is not started.
+
+**Two things seen and left.** In that Job photos window the 14 Drive-only tiles drew the camera placeholder and no picture, after 20 seconds as well, while the six bid photos drew. And **Undo** after a remove is the app's short toast, gone inside 17 seconds; a removed bid photo then has no other way back in the app.

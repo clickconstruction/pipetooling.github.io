@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { bidDayRowLine, type BidDayList, type BidDayRow } from '../../lib/clock/bidDay'
+import { BID_DAY_EMPTY_LEAD, BID_DAY_SAID_ASK, BID_DAY_SAID_CHOICES, bidDayEmptyWords, bidDayRowLine, bidDaySaidLabel, type BidDayList, type BidDayRow } from '../../lib/clock/bidDay'
 import { formatDenverTimeOnly } from '../../utils/dateUtils'
 
 /**
@@ -41,7 +41,45 @@ function Tick({ row, on, verb, disabled, onPress }: { row: BidDayRow; on: boolea
   )
 }
 
-function Row({ row, weak, tick }: { row: BidDayRow; weak?: boolean; tick: ReactNode }) {
+/**
+ * About how long? (punch list #475): the four presses under a bid the person added by hand. The app never saw the
+ * bid, so its time is theirs to say. One press is always down, and a new row starts on the first.
+ */
+function SaidPresses({ row, disabled, onSay }: { row: BidDayRow; disabled: boolean; onSay: (bidId: string, seconds: number) => void }) {
+  return (
+    <span role="group" aria-label={`${BID_DAY_SAID_ASK} ${row.name}`} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+      <span style={{ fontSize: '0.84375rem', color: 'var(--text-700)' }}>{BID_DAY_SAID_ASK}</span>
+      {BID_DAY_SAID_CHOICES.map((seconds) => {
+        const on = row.said === seconds
+        return (
+          <button
+            key={seconds}
+            type="button"
+            aria-pressed={on}
+            disabled={disabled}
+            onClick={() => onSay(row.bidId, seconds)}
+            style={{
+              fontFamily: 'inherit',
+              fontSize: '0.84375rem',
+              fontWeight: on ? 700 : 500,
+              minHeight: 44,
+              padding: '6px 12px',
+              borderRadius: 999,
+              border: on ? '1px solid #2563eb' : '1px solid var(--border-strong)',
+              background: on ? '#2563eb' : 'var(--surface)',
+              color: on ? '#fff' : 'var(--text-700)',
+              cursor: disabled ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {bidDaySaidLabel(seconds)}
+          </button>
+        )
+      })}
+    </span>
+  )
+}
+
+function Row({ row, weak, tick, said }: { row: BidDayRow; weak?: boolean; tick: ReactNode; said?: ReactNode }) {
   const off = !weak && !row.kept
   const line = bidDayRowLine(row)
   return (
@@ -65,6 +103,7 @@ function Row({ row, weak, tick }: { row: BidDayRow; weak?: boolean; tick: ReactN
         ) : (
           <span style={{ fontSize: '0.84375rem', color: 'var(--text-700)' }}>{line}</span>
         )}
+        {off ? null : said}
       </span>
     </li>
   )
@@ -74,14 +113,20 @@ export default function ClockOutBidDay({
   list,
   board,
   disabled = false,
+  noteBelow = false,
   onToggle,
   onAddFromBoard,
+  onSay,
 }: {
   list: BidDayList
   board: ReadonlyArray<{ id: string; name: string }>
   disabled?: boolean
+  /** True on the clock out's sheet, which asks for a typed note under the list. The empty words name it only there. */
+  noteBelow?: boolean
   onToggle: (bidId: string) => void
   onAddFromBoard: (bidId: string) => void
+  /** Says about how long a bid added by hand took, in seconds. */
+  onSay: (bidId: string, seconds: number) => void
 }) {
   const { strip } = list
   return (
@@ -115,15 +160,20 @@ export default function ClockOutBidDay({
           <>
             <ul style={shelf}>
               {list.worked.map((row) => (
-                <Row key={row.bidId} row={row} tick={<Tick row={row} on={row.kept} verb={row.kept ? 'Take off' : 'Put back'} disabled={disabled} onPress={() => onToggle(row.bidId)} />} />
+                <Row
+                  key={row.bidId}
+                  row={row}
+                  tick={<Tick row={row} on={row.kept} verb={row.kept ? 'Take off' : 'Put back'} disabled={disabled} onPress={() => onToggle(row.bidId)} />}
+                  said={row.source === 'person' ? <SaidPresses row={row} disabled={disabled} onSay={onSay} /> : null}
+                />
               ))}
             </ul>
             <p style={sub}>Read from what you opened and changed today. Sizes are rough.</p>
           </>
         ) : (
           <div style={{ marginTop: 6, padding: 14, border: '1px dashed var(--border-strong)', borderRadius: 8, background: 'var(--bg-muted)' }}>
-            <strong style={{ display: 'block' }}>The app saw no bid today.</strong>
-            {list.opened.length > 0 ? 'Tick a bid below to add it, or say what you did.' : 'Add the bids you worked on, or say what you did below.'}
+            <strong style={{ display: 'block' }}>{BID_DAY_EMPTY_LEAD}</strong>
+            {bidDayEmptyWords({ opened: list.opened.length, board: board.length, noteBelow })}
           </div>
         )}
       </div>

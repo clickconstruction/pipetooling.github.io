@@ -31,3 +31,14 @@ export function settingsRailDoors(role: UserRole | null | undefined, opts: { imp
 export function isSettingsViewAsHash(hash: string | null | undefined): boolean {
   return (hash ?? '').replace(/^#/, '').toLowerCase() === 'view-as'
 }
+
+/**
+ * What the page does with `/settings#view-as` (finding 973, v2.9405): nothing while the role is not read yet, so a cold
+ * load keeps the hash until it knows who is asking; then the panel opens for a dev who is not viewing as someone, and
+ * the hash is dropped either way so a reload does not reopen it. Dropping it before the role was read lost the door.
+ */
+export function settingsViewAsHashAct(hash: string | null | undefined, role: string | null | undefined, impersonating: boolean): 'none' | 'wait' | 'open' | 'drop' {
+  if (!isSettingsViewAsHash(hash)) return 'none'
+  if (!role) return 'wait'
+  return role === 'dev' && !impersonating ? 'open' : 'drop'
+}

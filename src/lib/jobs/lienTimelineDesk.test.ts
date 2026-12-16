@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLienTimelineFromDesk, buildLienTimelineFromWindow, lienTimelineMonthsFromDesk, lienTimelineMonthsWithNoticeRecords, lienWindowDeskAffidavit, lienWindowDeskNotice } from './lienTimelineDesk'
+import { buildLienTimelineFromDesk, buildLienTimelineFromWindow, lienTimelineMonthsFromDesk, lienTimelineMonthsWithNoticeRecords, lienAffidavitDraftStands, lienWindowDeskAffidavit, lienWindowDeskNotice } from './lienTimelineDesk'
 import type { LienAffidavitEntry, LienAffidavitGateKey } from './lienDeskAffidavits'
 import { buildLienDeskQueue, type LienDeskItemRow, type LienNoticeMonthRow } from './lienDesk'
 import { filingDeadlineForMonth, type JobLienFilingRow } from './lienDeadlines'
@@ -67,7 +67,23 @@ describe('an evening instant keeps its day on the timeline (v2.4468)', () => {
     expect(fromCreation('2026-10-01T12:00:00Z')?.key).toBe('notice:2026-10')
   })
 
-  it('reads a notice and a release with no filed day by the day their rows were made', () => {
+  it('reads a notice recorded by hand on the day it was mailed, not the day it was typed (finding 1036)', () => {
+    const wm: JobWorkMonths = { jobId: 'j1', role: 'sub', propertyKind: 'non_residential', months: [month('2026-07', '2026-10-15', 22)], totalHours: 20, sessionCount: 3, pendingSessions: 0, lastMonthKey: '2026-07', affidavitDue: '2026-11-16' }
+    const job = { id: 'j1', created_at: '2026-06-09T14:00:00Z', last_work_date: '2026-07-20' }
+    const base = { workMonths: wm, job, isSub: true, propertyKind: 'non_residential', openBalance: 5_000, todayYmd: TODAY }
+    const stop = (f: ReturnType<typeof filing>) => buildLienTimelineFromWindow({ ...base, filings: [f] })
+    // Mailed Sep 9 to the owner and Sep 10 to the contractor, typed in on Sep 15: the packet left on the 9th.
+    const byHand = filing({ id: 'n', months_covered: ['2026-07'], filed_at: null, created_at: '2026-09-16T00:30:00Z', sends: [{ recipient: 'original_contractor', method: 'hand', sent_on: '2026-09-10' }, { recipient: 'owner', method: 'hand', sent_on: '2026-09-09' }] as never })
+    const t = stop(byHand)
+    expect(t.steps.find((s) => s.key === 'notice:2026-07')?.words).toBe('sent Sep 9')
+    expect(t.steps.find((s) => s.kind === 'affidavit')?.opensOn).toBe('2026-09-09')
+    // The mailed day stands over a filed day too, and a record with no mailed day reads as it did.
+    expect(stop({ ...byHand, filed_at: '2026-09-15' }).steps.find((s) => s.key === 'notice:2026-07')?.words).toBe('sent Sep 9')
+    expect(stop({ ...byHand, sends: [] as never, filed_at: '2026-09-12' }).steps.find((s) => s.key === 'notice:2026-07')?.words).toBe('sent Sep 12')
+    expect(stop({ ...byHand, sends: [{ recipient: 'owner', method: 'hand', sent_on: 'soon' }] as never }).steps.find((s) => s.key === 'notice:2026-07')?.words).toBe('sent Sep 15')
+  })
+
+  it('reads a notice with no filed day by the day its row was made, and a release that is only saved as saved (finding 809)', () => {
     const wm: JobWorkMonths = { jobId: 'j1', role: 'sub', propertyKind: 'non_residential', months: [month('2026-07', '2026-10-15', 22)], totalHours: 20, sessionCount: 3, pendingSessions: 0, lastMonthKey: '2026-07', affidavitDue: '2026-11-16' }
     const job = { id: 'j1', created_at: '2026-06-09T14:00:00Z', last_work_date: '2026-07-20' }
     const notice = filing({ id: 'n', months_covered: ['2026-07'], filed_at: null, created_at: '2026-09-16T00:30:00Z' })
@@ -76,8 +92,33 @@ describe('an evening instant keeps its day on the timeline (v2.4468)', () => {
     const affidavit = filing({ id: 'a', kind: 'affidavit', filed_at: '2026-07-14', served_at: '2026-07-16' })
     const release = filing({ id: 'r', kind: 'release_of_record', filed_at: null, created_at: '2026-12-02T00:30:00Z' })
     const released = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, release], job, isSub: true, propertyKind: 'non_residential', openBalance: 0, todayYmd: '2026-12-10' })
-    expect(released.steps.find((s) => s.kind === 'release')?.dateWords).toBe('released Dec 1')
-    expect(released.next.words).toBe('Released Dec 1 — the clock stopped.')
+    // Saved is not released: the day the row was made is the day it was saved, and the suit stop keeps counting.
+    expect(released.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'due', words: 'saved Dec 1 · record it at the county' })
+    expect(released.steps.find((s) => s.kind === 'suit')?.state).not.toBe('done')
+    expect(released.next).toMatchObject({ kind: 'release', words: 'The release was made Dec 1. Sign it before a notary. Then record it at the county.', act: { kind: 'release', label: 'Record the county’s stamp ›' } })
+    expect(released.waitingOn).toEqual({ who: 'ours', words: 'the release to be recorded at the county' })
+    // Money open again under a saved release holds it (finding 1006): the stop and the wait line stop asking for the county.
+    const held = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, release], job, isSub: true, propertyKind: 'non_residential', openBalance: 100, todayYmd: '2026-12-10' })
+    expect(held.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', words: 'saved Dec 1 · held' })
+    expect(held.next).toMatchObject({ words: 'The release was made Dec 1. It is held. Do not sign it or record it yet.', act: { kind: 'release', label: 'Open the release of record ›' } })
+    expect(held.waitingOn).toEqual({ who: 'ours', words: 'the payment to be recorded' })
+    // Two liens, the release saved on the first (finding 1013): the path follows the second, and its Release stop counts the held one.
+    const laterLien = filing({ id: 'a2', kind: 'affidavit', filed_at: '2026-07-21', served_at: '2026-07-23', recording_number: '2026-2' })
+    const firstRelease = { ...release, fields: { releasesFilingId: 'a' } }
+    const two = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, laterLien, firstRelease], job, isSub: true, propertyKind: 'non_residential', openBalance: 100, todayYmd: '2026-12-10' })
+    expect(two.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', dateWords: 'when the payment is recorded', words: '1 saved on another lien · held', move: 'ours' })
+    expect(two.next.words).not.toContain('The release was made')
+    // Let go with money open on a reason: not held.
+    const letGo = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, { ...release, fields: { releasedUnpaidReason: 'Settled.' } }], job, isSub: true, propertyKind: 'non_residential', openBalance: 100, todayYmd: '2026-12-10' })
+    expect(letGo.steps.find((s) => s.kind === 'release')?.words).toBe('saved Dec 1 · record it at the county')
+    // The county's day releases it.
+    const recorded = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, { ...release, filed_at: '2026-12-04' }], job, isSub: true, propertyKind: 'non_residential', openBalance: 0, todayYmd: '2026-12-10' })
+    expect(recorded.steps.find((s) => s.kind === 'release')?.dateWords).toBe('released Dec 4')
+    expect(recorded.next.words).toBe('Released Dec 4 — the clock stopped.')
+    // Two liens, one released: the job does not read released, and the path stands on the lien that is not.
+    const second = filing({ id: 'a2', kind: 'affidavit', filed_at: '2026-07-20', served_at: '2026-07-22', recording_number: '2026-0500001' })
+    const one = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, { ...affidavit, recording_number: '2026-0412207' }, second, { ...release, filed_at: '2026-12-04', recording_number: '2026-0412207' }], job, isSub: true, propertyKind: 'non_residential', openBalance: 0, todayYmd: '2026-12-10' })
+    expect(one.next.words).toBe('Paid — file the release of record.')
   })
 
   it('reads the desk’s sent, skipped and noted stamps by the Central day', () => {
@@ -153,6 +194,28 @@ describe('the Lien window’s header names the desk’s step on an affidavit in 
     expect(t.waitingOn).toEqual({ who: 'ours', words: 'the affidavit to be filed' })
     expect(affidavitStep(t).words).toBe('54 days')
     expect(buildLienTimelineFromWindow({ ...src, deskAffidavit: null }).next.words).toBe(t.next.words)
+  })
+
+  // Finding 1022: the desk said *Send for approval* over a drafted paper the window still called *Draft*.
+  it('a draft that stands and is not sent reads Send the affidavit for approval, in the window and on the desk’s own strip', () => {
+    const drafted = { ...entry('to_draft'), item: { status: 'drafted', voided_at: null, hold_until: null } } as unknown as LienAffidavitEntry
+    expect(lienAffidavitDraftStands(drafted)).toBe(true)
+    expect(lienWindowDeskAffidavit(drafted)).toEqual({ state: 'to_draft', missing: [], holdUntil: null, drafted: true })
+    const t = buildLienTimelineFromWindow({ ...src, deskAffidavit: lienWindowDeskAffidavit(drafted) })
+    expect(t.next).toMatchObject({ kind: 'affidavit', words: 'Send the affidavit for approval — 54 days.', affidavitState: 'to_draft', daysLeft: 54 })
+    expect(t.waitingOn).toEqual({ who: 'ours', words: 'the affidavit to be sent for approval' })
+    expect(affidavitStep(t).words).toBe('54 days · to send for approval')
+  })
+
+  it('nothing drafted, a voided draft, and a draft a fact holds each keep their own words', () => {
+    expect(lienAffidavitDraftStands(entry('to_draft'))).toBe(false)
+    expect(lienWindowDeskAffidavit(entry('to_draft'))).toEqual({ state: 'to_draft', missing: [], holdUntil: null })
+    const voided = { ...entry('to_draft'), item: { status: 'drafted', voided_at: '2026-09-01T00:00:00Z', hold_until: null } } as unknown as LienAffidavitEntry
+    expect(lienAffidavitDraftStands(voided)).toBe(false)
+    expect(buildLienTimelineFromWindow({ ...src, deskAffidavit: lienWindowDeskAffidavit(voided) }).next.words).toBe('Draft the affidavit — 54 days.')
+    const held = { ...entry('needs_property', ['owner']), item: { status: 'drafted', voided_at: null, hold_until: null } } as unknown as LienAffidavitEntry
+    expect(lienAffidavitDraftStands(held)).toBe(false)
+    expect(lienWindowDeskAffidavit(held)).toEqual({ state: 'needs_property', missing: ['owner'], holdUntil: null })
   })
 
   it.each([
@@ -370,6 +433,24 @@ describe('the desk’s path reads the notices on record (punch list #415)', () =
   const stops = (t: ReturnType<typeof buildLienTimelineFromDesk>) => t.steps.filter((s) => s.kind === 'notice').map((s) => `${s.label} · ${s.state} · ${s.words}`)
   const affidavitStop = (t: ReturnType<typeof buildLienTimelineFromDesk>) => t.steps.find((s) => s.kind === 'affidavit')!
 
+  it('identifies a missing parcel on a sent notice, then asks for review without clearing the affidavit gate', () => {
+    const held: LienAffidavitEntry = { ...affidavit, pile: 'needs_property', gates: [{ key: 'owner', ok: false, label: 'Owner' }] }
+    const path = (parcel: string, name = 'Example Owner') => buildLienTimelineFromDesk('j1', {
+      ...src, affidavit: held, filings: [byHand],
+      job: { lien_last_work_on: '2026-09-10', ownerReview: {
+        ready: false, complete: Boolean(parcel.trim() && name), stale_paper: false, confirmed_at: null, changed_at: null,
+        snapshot: { property: 'a', site: '1 Main', job: '1 Main', county: 'County', parcel, source: null, legal: 'Lot 3',
+          override: false, mode: null, name, company: null, mailing: 'Box 1', link_revision: null, property_revision: null },
+      } },
+    })
+    const missing = path(' ')
+    expect(missing.next.words).toContain('Add the parcel ID')
+    expect(missing.next.act).toEqual({ kind: 'gate:owner', label: 'Add the parcel ID ›' })
+    expect(affidavitStop(missing).words).toContain('parcel ID missing')
+    expect(path('0012-A').next.act).toEqual({ kind: 'gate:owner', label: 'Review the owner and parcel ›' })
+    expect(path('', '').next.words).toContain('Find the owner')
+  })
+
   it('a notice recorded by hand with no desk paper keeps its month once the reader has dropped it', () => {
     // The reader returns a noticed month only until its notice day is a week past, and no paper on the desk reads sent.
     const t = buildLienTimelineFromDesk('j1', { ...src, filings: [byHand] })
@@ -416,5 +497,34 @@ describe('the desk’s path reads the notices on record (punch list #415)', () =
     const fromBill = { ...affidavit, lastMonthFromCreation: true, lastMonthFromBill: true, lastMonthByHand: false } as unknown as LienAffidavitEntry
     const t = buildLienTimelineFromDesk('j1', { ...src, affidavit: fromBill, job: { id: 'j1', created_at: '2026-09-02T00:00:00Z', last_work_date: null, lien_last_work_on: null } as never, filings: [byHand] })
     expect(stops(t)).toEqual(['§ 53.056 · Sep · done · sent Nov 12 · dated from the bill'])
+  })
+})
+
+describe('the desk’s path knows what holds a release (punch list #479 step 9, finding 818)', () => {
+  const lien = filing({ id: 'f1', job_id: 'j1', kind: 'affidavit', filed_at: '2026-08-10', served_at: '2026-08-12', recording_number: '2026-0412207', county: 'Travis' })
+  const src = { rows: [], items: [], filings: [lien], entry: null, affidavit: null, isSub: false, propertyKind: 'residential' as const, openBalance: 0, todayYmd: TODAY }
+
+  it('says to file the release when nothing holds it, as before', () => {
+    const t = buildLienTimelineFromDesk('j1', src)
+    expect(t.next.words).toBe('Paid — file the release of record.')
+    expect(t.next.act).toEqual({ kind: 'release', label: 'File the release ›' })
+  })
+
+  it('says the release waits for the check, with the day, and offers no press', () => {
+    const t = buildLienTimelineFromDesk('j1', { ...src, releaseHold: { waits: { ymd: '2026-09-30' } } })
+    expect(t.next).toMatchObject({ kind: 'release', words: 'Paid. The release waits for the check to clear Sep 30.', tone: 'amber' })
+    expect(t.waitingOn).toEqual({ who: 'bank', words: 'the check to clear' })
+    expect(t.next.act).toEqual({ kind: 'none', waiting: 'bank' })
+    expect(buildLienTimelineFromDesk('j1', { ...src, releaseHold: { waits: { ymd: null } } }).next.words).toBe('Paid. The release waits for the check to clear.')
+  })
+
+  it('says to record the payment on a job with nothing open and no payment', () => {
+    const t = buildLienTimelineFromDesk('j1', { ...src, releaseHold: { noPayment: true } })
+    expect(t.next.words).toBe('No payment is recorded on this job. Record the payment first.')
+    expect(t.next.act).toEqual({ kind: 'release', label: 'Open the release of record ›' })
+  })
+
+  it('reads no hold while money is still open', () => {
+    expect(buildLienTimelineFromDesk('j1', { ...src, openBalance: 900, releaseHold: { waits: { ymd: '2026-09-30' } } }).next.kind).not.toBe('release')
   })
 })

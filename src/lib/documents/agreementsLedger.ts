@@ -208,6 +208,33 @@ export function kindsOfPick(pick: KindPick, reader: AgreementsReader = 'office')
   return reader === 'office' ? AGREEMENT_GROUP_KINDS[pick] : (ESTIMATOR_GROUP_KINDS[pick] ?? [])
 }
 
+// ── The chips a link picks (finding 886) ──────────────────────────────────────────────────────────────────────────────
+
+/** A link opens the tab on a pair of chips: `/documents?tab=agreements&kind=jobs&state=waiting`. */
+export const AGREEMENTS_KIND_PARAM = 'kind'
+export const AGREEMENTS_STATE_PARAM = 'state'
+
+export type AgreementsPick = { kind: KindPick; state: StatePick }
+
+/** The tab's address opened on a pair of chips, for a line on another page that counts what those chips count. */
+export function agreementsPickHref(pick: AgreementsPick): string {
+  return `/documents?tab=agreements&${AGREEMENTS_KIND_PARAM}=${pick.kind}&${AGREEMENTS_STATE_PARAM}=${pick.state}`
+}
+
+/**
+ * The chips an address picks, or null when it names neither. A word that is no chip, or a kind the reader has no chip
+ * for, reads as the tab's own pick for that row: **All**, and **Sent and signed**.
+ */
+export function agreementsPickFromSearch(search: string, reader: AgreementsReader = 'office'): AgreementsPick | null {
+  const params = new URLSearchParams(search)
+  const kindAsked = params.get(AGREEMENTS_KIND_PARAM)
+  const stateAsked = params.get(AGREEMENTS_STATE_PARAM)
+  if (kindAsked == null && stateAsked == null) return null
+  const kind = agreementKindChips(reader).find((c) => c.key === kindAsked)?.key ?? 'all'
+  const state = AGREEMENT_STATE_CHIPS.find((c) => c.key === stateAsked)?.key ?? 'live'
+  return { kind, state }
+}
+
 /** The states a read asks for, or null for every state. */
 export function statesOfPick(pick: StateAsk): ReadonlyArray<AgreementState> | null {
   if (pick === 'any') return null
@@ -265,19 +292,58 @@ export interface AgreementsQuery {
  * `developmentId`, the papers that name the address's development are asked for too: a paper sent from a development's
  * page names the development alone, and it covers every address in it.
  */
-export type AgreementsSiteAsk = { keys: ReadonlyArray<string>; developmentId?: string | null }
+export type AgreementsSiteAsk = {
+  keys: ReadonlyArray<string>
+  developmentId?: string | null
+  /**
+   * The jobs at the site (punch list #456, Documents → Find by address…). A job's own contract, warranty and work
+   * order name no site: they carry their job, so an ask for everything at an address names its jobs too.
+   */
+  jobIds?: ReadonlyArray<string>
+}
 
 /** The most keys one ask carries, so a long chain of answers stays one request. */
 export const AGREEMENTS_SITE_KEYS_MAX = 40
 
+/** A site picked in **Find by site…**, as the tab holds it. */
+export type AgreementsSitePick = { address: string; keys: string[]; development: { id: string; name: string } | null }
+
+/** Where the tab keeps the picked site, in the tab's own storage. */
+export const AGREEMENTS_SITE_KEPT_KEY = 'pipetooling-draft:agreements-site:pick'
+
+/**
+ * The picked site as the tab keeps it for a page opened again (card #439's question of run 24): the red line's
+ * **Retry** opens the page again, and the pick once went with it. It is kept in the tab alone, never in the page's
+ * address, since a site's address may be under a secrecy paper and an address in a link travels. Anything that is not
+ * a whole pick reads as none.
+ */
+export function agreementsKeptSite(raw: unknown): AgreementsSitePick | null {
+  if (!raw || typeof raw !== 'object') return null
+  const o = raw as { address?: unknown; keys?: unknown; development?: unknown }
+  if (typeof o.address !== 'string' || !o.address.trim()) return null
+  if (!Array.isArray(o.keys) || o.keys.length === 0 || !o.keys.every((k) => typeof k === 'string' && k !== '')) return null
+  const d = o.development as { id?: unknown; name?: unknown } | null | undefined
+  const development = d && typeof d === 'object' && typeof d.id === 'string' && typeof d.name === 'string' ? { id: d.id, name: d.name } : null
+  return { address: o.address, keys: (o.keys as string[]).slice(0, AGREEMENTS_SITE_KEYS_MAX), development }
+}
+/** The most jobs one ask carries. */
+export const AGREEMENTS_SITE_JOBS_MAX = 60
+
+/** The jobs an ask names, as the database is asked for them: real ids in lower case, each once, cut at the most one ask carries. */
+export function agreementsSiteJobs(site: AgreementsSiteAsk | null | undefined): string[] {
+  return [...new Set((site?.jobIds ?? []).map((id) => id.trim().toLowerCase()).filter((id) => SITE_UUID_RE.test(id)))].slice(0, AGREEMENTS_SITE_JOBS_MAX)
+}
+
 /** True when the list is asked for one site's papers. */
 export function agreementsSiteAsked(site: AgreementsSiteAsk | null | undefined): boolean {
-  return (site?.keys.length ?? 0) > 0 || agreementsSiteDevelopment(site) != null
+  return (site?.keys.length ?? 0) > 0 || agreementsSiteDevelopment(site) != null || agreementsSiteJobs(site).length > 0
 }
 
 /** The words of the site's press and its line on the tab. */
 export const AGREEMENTS_SITE_WORDS = {
   find: 'Find by site…',
+  /** Under the press's name where the press is an icon (v2.9296): what tells it from **Find by address…** beside it. */
+  hint: 'The papers for one site and its development.',
   clear: 'Clear the site',
   lead: 'Pick an address. The list then shows the papers that name it, and the papers for its development.',
   every: 'Every site',
@@ -304,15 +370,19 @@ export function agreementsSiteDevelopment(site: AgreementsSiteAsk | null | undef
 
 /**
  * One site's papers as one `or` filter, for an address in a development: the lines that name one of the address's
- * keys, or the development. Null when the ask names no development, and the keys alone are asked for. A key is the
+ * keys, or the development, or are the papers of one of the site's jobs. Null when the ask names no development and
+ * no job, and the keys alone are asked for. A key is the
  * cleaned form, letters, digits and spaces; each is quoted, with a quote or a backslash escaped, so no key can end
  * the list early.
  */
 export function agreementsSiteOrFilter(site: AgreementsSiteAsk | null | undefined): string | null {
   const development = agreementsSiteDevelopment(site)
-  if (!development) return null
+  const jobs = agreementsSiteJobs(site)
+  if (!development && jobs.length === 0) return null
   const keys = (site?.keys ?? []).slice(0, AGREEMENTS_SITE_KEYS_MAX).map((k) => `"${k.replace(/[\\"]/g, '\\$&')}"`)
-  return keys.length > 0 ? `site_address_key.in.(${keys.join(',')}),site_development_id.eq.${development}` : `site_development_id.eq.${development}`
+  // Each part is one way a line is at the site: its paper names the address, or the development, or it is a job's own paper.
+  const parts = [keys.length > 0 ? `site_address_key.in.(${keys.join(',')})` : '', development ? `site_development_id.eq.${development}` : '', jobs.length > 0 ? `job_id.in.(${jobs.join(',')})` : '']
+  return parts.filter(Boolean).join(',')
 }
 
 /**
@@ -344,6 +414,15 @@ export function agreementsNarrowed(q: Pick<AgreementsQuery, 'kind' | 'state' | '
   return q.kind !== 'all' || q.state !== 'live' || agreementFindWords(q.typed).length > 0 || agreementsSiteAsked(q.site)
 }
 
+/** A site is picked and nothing else narrows the list: no search, every kind, the live state. */
+export function agreementsSiteAlone(q: Pick<AgreementsQuery, 'kind' | 'state' | 'typed' | 'site'>): boolean {
+  return agreementsSiteAsked(q.site) && q.kind === 'all' && q.state === 'live' && agreementFindWords(q.typed).length === 0
+}
+
+/** The empty list's words for a site with no paper, and its press: the same words as the press beside the site's line. */
+export const AGREEMENTS_SITE_EMPTY_MAIN = 'No paper is on file for this site.'
+export const AGREEMENTS_SITE_EMPTY_NEXT = 'Clear the site'
+
 /** Where the empty list's press goes: the Pipeline, where a contract is sent to sign. */
 export const AGREEMENTS_EMPTY_PAGE = { label: 'Pipeline', to: '/jobs?tab=stages', tail: 'is where a contract is sent to sign.' } as const
 
@@ -364,7 +443,7 @@ export function agreementsReaderDoorsWords(opensRecords: boolean): string {
 
 /**
  * The empty list's words: nothing matches the search (*Clear the search*), nothing matches the chips (*Clear the
- * filters*), or nothing is on file at all, which names the page that fills it. The tab adds the press.
+ * filters*), a site alone holds no paper (*Clear the site*), or nothing is on file at all, which names the page that fills it. The tab adds the press.
  */
 export function agreementsEmptyWords(q: Pick<AgreementsQuery, 'kind' | 'state' | 'typed' | 'site'>, reader: AgreementsReader = 'office'): EmptyWords {
   if (!agreementsNarrowed(q)) {
@@ -372,6 +451,9 @@ export function agreementsEmptyWords(q: Pick<AgreementsQuery, 'kind' | 'state' |
     // An estimator sends nothing, so their empty list names who does and offers no press.
     return reader === 'office' ? office : { main: office.main, next: '', tail: AGREEMENTS_READER_EMPTY_TAIL }
   }
+  // A site picked and nothing else: no filter was set by hand, so the words name the site and the press that undoes
+  // the pick (card #439's question of run 24). With a search or a chip beside it, the filters' words stand.
+  if (agreementsSiteAlone(q)) return { main: AGREEMENTS_SITE_EMPTY_MAIN, next: AGREEMENTS_SITE_EMPTY_NEXT, tail: '' }
   const query = agreementFindWords(q.typed).length > 0 ? q.typed.trim() : ''
   return emptyWords({ kind: 'filter', noun: 'agreements', query })
 }
@@ -558,6 +640,8 @@ export function agreementStateChip(row: Pick<AgreementRow, 'kind' | 'state' | 'f
     if (tone === 'signed') return { words: 'signed ✓', tone }
     // The party's own page says *not sent* of the same paper (`partyPaperLine`): one word for it on both.
     if (tone === 'not_sent') return { words: 'not sent', tone }
+    // Its email did not go, and nobody has opened its link (finding 513): nobody was written to, and the line says so.
+    if (emailDidNotGoOnRow(row)) return { words: EMAIL_DID_NOT_GO_WORDS, tone }
     return { words: fact(row, 'signer_last_viewed_at') != null ? 'viewed, not signed' : 'never opened', tone }
   }
   if (row.kind === 'work_order') {
@@ -601,10 +685,72 @@ export function agreementStateChip(row: Pick<AgreementRow, 'kind' | 'state' | 'f
   return { words: tone === 'waiting' ? 'waiting on a signature' : tone === 'signed' ? 'signed ✓' : tone === 'not_sent' ? 'not sent' : 'ended', tone }
 }
 
+// ── A paper whose email did not go (punch list #439, finding 513's row half) ──────────────────────────────────────
+
+/** The fact the list puts on a line whose paper's *Please sign* email did not go. The view does not carry it. */
+export const EMAIL_DID_NOT_GO_FACT = 'email_did_not_go'
+
+/** What such a line says in place of *never opened*. With its day it reads *Made Nov 29 · email did not go*. */
+export const EMAIL_DID_NOT_GO_WORDS = 'email did not go'
+
+/** The kinds of line whose paper is a row of `person_contract_documents`, where the mark is kept. */
+function isPaperRowKind(kind: string): boolean {
+  return kind === 'person_agreement' || kind === 'partner_agreement' || kind === 'company_agreement' || isPartyAgreementKind(kind)
+}
+
+/**
+ * The papers on a page whose mark is worth asking for: the ones that wait on a signature. A signed paper, one never
+ * sent and one that ended say nothing of an email.
+ */
+export function paperIdsToAskOfEmail(rows: ReadonlyArray<Pick<AgreementRow, 'kind' | 'state' | 'source_id' | 'facts'>>): string[] {
+  return [...new Set(rows.filter((r) => isPaperRowKind(r.kind) && stateOf(r) === 'waiting' && r.source_id).map((r) => r.source_id))]
+}
+
+/** The page's rows with the fact put on each line whose paper's email did not go. The other lines are handed back as they are. */
+export function withEmailDidNotGo<T extends Pick<AgreementRow, 'kind' | 'source_id' | 'facts'>>(rows: ReadonlyArray<T>, failedPaperIds: ReadonlySet<string>): T[] {
+  if (failedPaperIds.size === 0) return [...rows]
+  return rows.map((r) => (isPaperRowKind(r.kind) && failedPaperIds.has(r.source_id) ? { ...r, facts: { ...(r.facts ?? {}), [EMAIL_DID_NOT_GO_FACT]: true } } : r))
+}
+
+/**
+ * Whether a line says its email did not go: a paper that waits, marked, whose link nobody has opened. Once the signer
+ * has opened the link it reached them some other way, and the line says *viewed, not signed* as any other.
+ */
+export function emailDidNotGoOnRow(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): boolean {
+  return isPaperRowKind(row.kind) && stateOf(row) === 'waiting' && fact(row, EMAIL_DID_NOT_GO_FACT) === true && fact(row, 'signer_last_viewed_at') == null
+}
+
+/**
+ * The fact a line carries when its paper's working link was made by hand, with nothing emailed (finding 692): the
+ * row keeps `link_made_at` then, and a later email clears it (`paperLinkMaker.ts`). A paper shown as a code from the
+ * Send window, one whose link was made on its line, and a walk-up's paper off a signing code all keep it.
+ */
+export const LINK_MADE_BY_HAND_FACT = 'link_made_by_hand'
+
+/** The page's rows with the fact put on each line whose paper's link was made by hand. */
+export function withLinkMadeByHand<T extends Pick<AgreementRow, 'kind' | 'source_id' | 'facts'>>(rows: ReadonlyArray<T>, madeByHandIds: ReadonlySet<string>): T[] {
+  if (madeByHandIds.size === 0) return [...rows]
+  return rows.map((r) => (isPaperRowKind(r.kind) && madeByHandIds.has(r.source_id) ? { ...r, facts: { ...(r.facts ?? {}), [LINK_MADE_BY_HAND_FACT]: true } } : r))
+}
+
+/**
+ * True when a waiting paper's day is the day a link was made by hand, with nothing sent to anyone. The line then
+ * reads *Made Nov 30*, as a paper whose email did not go reads (finding 692). The day on the line is the day of that
+ * link, since each link rewrites the paper's sent time, so *Made* is the true word for it even when an email went on
+ * an earlier day.
+ */
+export function linkMadeByHandOnRow(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): boolean {
+  return isPaperRowKind(row.kind) && stateOf(row) === 'waiting' && fact(row, LINK_MADE_BY_HAND_FACT) === true
+}
+
 /** The verb before the day: what happened on it. */
 function dayVerb(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): string {
   const tone = stateOf(row)
   if (tone === 'signed') return 'Signed'
+  // A paper whose email did not go was made and its link works, and nothing was sent to anyone: *Made Nov 29*.
+  if (emailDidNotGoOnRow(row)) return 'Made'
+  // A link made by hand, with nothing emailed, is made and not sent: a paper only ever shown as a code read *Sent*.
+  if (linkMadeByHandOnRow(row)) return 'Made'
   if (tone === 'waiting') return 'Sent'
   // A paper that was never sent has one day to show: the day it was made.
   if (tone === 'not_sent') return 'Made'

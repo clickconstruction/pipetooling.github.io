@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildDevelopmentJobCountMap,
+  defaultGcSavedWords,
   developmentPickerOptions,
   developmentUnarchiveClash,
   resolveDevelopmentIdForJobPayload,
@@ -132,5 +133,16 @@ describe('buildDevelopmentJobCountMap', () => {
     expect(map.get('a')).toBe(2)
     expect(map.get('b')).toBe(1)
     expect(map.size).toBe(2)
+  })
+})
+
+describe('defaultGcSavedWords (finding 592)', () => {
+  it('says the pick was saved, naming the development and the GC', () => {
+    expect(defaultGcSavedWords(' ZZ Test development ', 'ZZ Test Builder')).toBe('Saved. ZZ Test development’s default GC is ZZ Test Builder.')
+  })
+
+  it('says a cleared pick too, and a development with no name still reads', () => {
+    expect(defaultGcSavedWords('ZZ Test development', null)).toBe('Saved. ZZ Test development has no default GC now.')
+    expect(defaultGcSavedWords('', ' ')).toBe('Saved. This development has no default GC now.')
   })
 })

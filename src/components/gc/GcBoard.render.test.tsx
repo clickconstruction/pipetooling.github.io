@@ -197,6 +197,7 @@ describe('GcBoard, the ring on each row (the Board’s B2b-vi-c)', () => {
     shown: over.shown ?? ALL,
     ready: over.ready ?? over.shown ?? ALL,
     failed: over.failed ?? false,
+    waits: new Map(),
   })
 
   it('draws each row’s ring with its count, and its card opens on a press without opening the job', () => {

@@ -350,8 +350,8 @@ describe('the one press for everyone who is ready', () => {
 
   it('is dead while nothing is published, and while an unread revision is not waved through', () => {
     expect(sendBatch(parties, 'trade', { published: false, unread: '', anyway: false }).press.dead).toBe(true)
-    expect(sendBatch(parties, 'trade', { published: true, unread: 'No attorney has read revision 2.', anyway: false }).press.dead).toBe(true)
-    expect(sendBatch(parties, 'trade', { published: true, unread: 'No attorney has read revision 2.', anyway: true }).press.dead).toBe(false)
+    expect(sendBatch(parties, 'trade', { published: true, unread: 'Nobody has marked revision 2 as read.', anyway: false }).press.dead).toBe(true)
+    expect(sendBatch(parties, 'trade', { published: true, unread: 'Nobody has marked revision 2 as read.', anyway: true }).press.dead).toBe(false)
   })
 
   it('says afterwards what went, what was held and what did not go', () => {

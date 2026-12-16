@@ -157,6 +157,37 @@ describe('JobsPageTabStrip, off the new phone layout', () => {
     expect(view.container.querySelector('.tab-strip-scroll')).toBeNull()
     expect(view.container.querySelector('[data-tabkey]')).toBeNull()
   })
+
+  it('brings the open tab whole into view at a phone’s width, and leaves a row that shows it alone', () => {
+    // jsdom measures nothing, so the row's measures are a 375 point phone's: three tabs of 110, 110 and 95, and
+    // 250 of row before the title. Pipeline, the third, ends at 315: 65 past the row's end.
+    const lefts = [0, 110, 220]
+    const widths = [110, 110, 95]
+    const rect = (left: number, width: number) => ({ left, width, right: left + width, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({}) }) as DOMRect
+    const wasRect = HTMLElement.prototype.getBoundingClientRect
+    const wasWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.tagName !== 'BUTTON') return rect(0, 250)
+      const i = Array.from(this.parentElement!.querySelectorAll('button')).indexOf(this as HTMLButtonElement)
+      return rect(lefts[i] ?? 400, widths[i] ?? 90)
+    }
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 250 })
+    try {
+      const cut = drawStrip('dev', 'stages', OFF)
+      const row = cut.container.querySelector('[data-jobs-page-tabs]')!.firstElementChild as HTMLElement
+      expect(row.scrollLeft).toBe(65)
+      cleanup()
+      const whole = drawStrip('dev', 'reports', OFF)
+      expect((whole.container.querySelector('[data-jobs-page-tabs]')!.firstElementChild as HTMLElement).scrollLeft).toBe(0)
+      cleanup()
+      // Billed has no tab in the row: nothing to bring into view.
+      const none = drawStrip('dev', 'billed', OFF)
+      expect((none.container.querySelector('[data-jobs-page-tabs]')!.firstElementChild as HTMLElement).scrollLeft).toBe(0)
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = wasRect
+      if (wasWidth) Object.defineProperty(Element.prototype, 'clientWidth', wasWidth)
+    }
+  })
 })
 
 describe('JobsPageTabStrip, on the new phone layout', () => {

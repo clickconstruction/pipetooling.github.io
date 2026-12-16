@@ -12,6 +12,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCustomerProfileModal } from '../../contexts/CustomerProfileModalContext'
 import { useToastContext } from '../../contexts/ToastContext'
+import { PhoneAttention, SuggestedCall } from '../messages/PhoneAttention'
 import { useJobMessages } from '../../hooks/useJobMessages'
 import type { Contact } from '../../lib/contacts/kernel'
 import type { JobActivityMessage } from '../../lib/jobs/jobActivityMessages'
@@ -103,6 +104,7 @@ export function JobCustomerSheet({ job, onClose, onOpenRecord, onSent, nowIso, l
   const lines = useJobMessages({ id: job.id, status: job.status ?? null, createdAt: job.created_at ?? null }, 0, loadLines)
 
   const now = nowIso ?? new Date().toISOString()
+  const call = lines?.filter(m => m.channel === 'call' && m.tied && !m.officeOnly).sort((a,b) => b.at.localeCompare(a.at))[0]
   const lastWord = lines ? lastWordWords(lastWordOnJob(lines), now) : null
   const lastLines = lines ? lastLinesOnJob(lines) : []
 
@@ -163,6 +165,8 @@ export function JobCustomerSheet({ job, onClose, onOpenRecord, onSent, nowIso, l
         <div>
           <div style={{ fontWeight: 600 }}>{jobLine}</div>
           <p style={quiet}>{[phone, email].filter(Boolean).join(' · ') || 'No number or email on file.'}</p>
+          <PhoneAttention key={job.id} jobId={job.id} />
+          {call && <SuggestedCall key={call.id} line={call} jobId={job.id} />}
           {lastWord ? (
             <p style={{ ...quiet, color: lastWord.startsWith('Waiting') ? 'var(--text-orange-700)' : quiet.color }} data-customer-door-last>
               {lastWord}

@@ -2,7 +2,7 @@
 title: see what is on every job site and what walked away
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: materials on site, materials desk, move everything on site, wrong job, move boxes to another job, read the plan, retire every box, archive a job's materials, job done, print future stickers, future sticker, reserve stickers, reserved sticker, sticker for a box to come, blank stickers, print blank stickers, sticker run, stickers before boxes, reprint, print the rest, whole site, site's materials, every part on a site, by part, by place, spellings, last recorded, materials page, on site tab, track, find a part on any job, scan a label, needs you, procure step, walked away this week, boxes due a count, cages, boxes, stencil, missing material, walked away, count, deliveries, land an invoice, manifest, print the manifest, laminate, document holder, print labels, box label, prts.co, map, drive folders, parts book price, price checked, invoice price, price rows one at a time, no price, offer, price a site
+keywords: materials on site, materials desk, running low, days left, what to reorder, low stock, move everything on site, wrong job, move boxes to another job, read the plan, retire every box, archive a job's materials, job done, print future stickers, future sticker, reserve stickers, reserved sticker, sticker for a box to come, blank stickers, print blank stickers, sticker run, stickers before boxes, reprint, print the rest, whole site, site's materials, every part on a site, by part, by place, spellings, last recorded, materials page, on site tab, track, find a part on any job, scan a label, needs you, procure step, walked away this week, boxes due a count, cages, boxes, stencil, missing material, walked away, count, deliveries, land an invoice, manifest, print the manifest, laminate, document holder, print labels, box label, prts.co, map, drive folders, parts book price, price checked, invoice price, price rows one at a time, no price, offer, price a site, ledger value, multiplier, worth times, set the multiplier
 order: 45
 ---
 The Materials tab on Jobs is the office side of the cages and boxes on a big site. It reads the same ledger the crew writes on the phone. You see what came in, what is on site, what was used and what is missing, job by job.
@@ -34,6 +34,7 @@ The top row of figures reads the site at a glance.
 - **Due a count** counts the boxes past 14 days. An empty box is not counted. A smaller line says how many more fall due this week.
 - **Can't find** and **Short at a count** count the lines to chase.
 - **Missing this week** is the money that walked away.
+- **Running low** counts the parts with under a week left. It also counts a part at the office's own mark.
 - **This week** is what came in and what was used.
 - **Worth** is the money of the material that has a price. A smaller line says how many lines have one.
 
@@ -88,6 +89,65 @@ Press **By place** to read the boxes by where they stand. A place name that two 
 Nothing on this screen changes a count. A count and a correction stay on the job's page and the phone.
 
 Press **Print the material location report** at the top to print the site. The [report](/help/print-the-material-location-report) opens on the site's Development page. The report's **By part** chip prints this same list.
+
+### See what is running low
+
+The app works out how many days of each part are left. Nobody has to set a low mark.
+
+The app reads how many of a part the crew pressed **Used** in the last two weeks. The count is the part's pace. What is on hand lasts so many days at that pace.
+
+A part with under a week left is low. **Running low** lists the low parts above **By part**, soonest first.
+
+Each row shows what is on hand, the pace, the boxes and the days left. Press a box's stencil to open that job's page.
+
+Each row also says how many cover two more weeks. *6 covers two more weeks* means six more last two weeks at this pace.
+
+The office may set its own mark on a part the pace gets wrong. That part is low at its mark, whatever the pace. Its row reads *at the office’s mark of 10*. [Low on site at](/help/add-a-part-and-its-prices-fast#low-on-site-at-the-office-s-own-mark) shows where to set it.
+
+A part pressed **Used** only once in two weeks is never listed. One press is too little to tell a pace.
+
+A part used down to none reads *none left*. The part leaves the list when a load lands. The part also leaves two weeks after its last use.
+
+Only **Used** sets the pace. **Taken**, **Can't find** and **Damaged, scrap** lower what is on hand. Those presses do not change the pace.
+
+A dev can change the week to another number of days. Press the underlined **7 days** in the section's first line. Type a number and press **Keep**.
+
+### Read the ledger value
+
+**Ledger value** is a second figure beside **Worth**. It is Worth times a multiplier the company sets for this site.
+
+Worth is what the material on site cost. The ledger value is the office's own working figure. Only the office reads it.
+
+A dev or a controller sets the multiplier.
+
+1. Press the number after **Worth ×** on the **Ledger value** tile.
+2. Type the multiplier, such as 3.
+3. Type the reason in **Why this number**.
+4. Press **Keep**.
+
+The tile shows the reason under the figure. It also shows who set the multiplier and the day.
+
+Press **Undo** to take the multiplier off. The one set before it stands again.
+
+The multiplier changes this one figure. Worth stays as it was. A part that comes up short is still priced at its own price.
+
+The tile reads *Not set* until someone sets a multiplier. It draws no figure while nothing on the site has a price.
+
+### Print the paper a customer sees
+
+**Print materials at our price** is at the top of the site's screen, beside **Print the material location report**.
+
+The paper lists each part on the site with its count and our price. The lines add up to the ledger value on the tile.
+
+The paper shows our price and nothing else. The paper does not show what a part cost or the multiplier.
+
+1. Press **Print materials at our price**. A window shows the paper as it prints.
+2. Read the lines over the paper. Those lines say what is not on the paper, such as a part with no price yet.
+3. Press **Print**.
+
+A copy of each paper you print is kept in Documents, under Sent copies.
+
+The paper needs a multiplier. Until one is set the window says so and **Print** is dead.
 
 ## See what one person did on a site
 
@@ -297,4 +357,4 @@ Open the search box at the top of the app and type a stencil, a part or a place.
 
 Open **Materials** and press **On site**. Type a part, its maker or a stencil in **Find a part or a box on any job**. Each row names the box, its job and how many are on hand. Press **Open the job** to go to that job's page.
 
-A label the camera cannot read has a code printed under it. Press **Scan a label** at the right end of the tabs and type the eight characters. On a phone it is the first icon beside **Track**. Press {{button:blue|Open the box}} and the box opens on the phone screen.
+A label the camera cannot read has a code printed under it. Press **Scan a label** at the right end of the tabs and type the eight characters. A code uses the numbers 0 to 9 and the letters A to F. A letter O typed for a zero is read as the zero. On a phone it is the first icon beside **Track**. Press {{button:blue|Open the box}} and the box opens on the phone screen.

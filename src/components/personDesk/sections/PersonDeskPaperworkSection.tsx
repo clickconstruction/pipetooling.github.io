@@ -7,8 +7,9 @@ import { useConfirmDialog } from '../../../contexts/ConfirmDialogContext'
 import type { PersonDeskViewer } from '../../../lib/people/personDeskGates'
 import { buildPaperworkLines, summarizePaperwork, type PaperworkDocInput, type PaperworkState } from '../../../lib/people/paperworkRollup'
 import { materializePacketForPerson, type PacketPersonDoc, type PacketTemplateDoc } from '../../../lib/people/materializePacket'
+import { assignAskWords, assignedWords, packetHandOut } from '../../../lib/contracts/packetHandOut'
 import { denverCalendarDayKey } from '../../../utils/dateUtils'
-import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn } from '../personDeskShared'
+import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn, DESK_LINK_PRESS, DESK_PICK_FITS } from '../personDeskShared'
 import { SubDocumentAddForm } from '../../people/SubDocumentAddForm'
 import { formatErrorMessage } from '../../../utils/errorHandling'
 
@@ -20,7 +21,7 @@ type DocRow = PaperworkDocInput & { person_name: string | null; person_id: strin
  * Paperwork (PR 3): every document lineage on file for the person, the packet
  * assignment, the clock-in nag, and the doors to Contracts for send / upload.
  * Name-keyed like the tab (docs also carry person_id since v2.2667).
- * "Add document" (journey-map Tier-2 #33) files a COI / W-9 / license / paper-
+ * "File a document" (journey-map Tier-2 #33; named Add document until finding 841) files a COI / W-9 / license / paper-
  * signed agreement right here, typed from birth — the same SubDocumentAddForm
  * the Subs row expander mounts. Nothing is written until Save.
  */
@@ -50,7 +51,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
           .select('id, person_name, person_id, document_name, status, signed_at, sent_at, expires_at, dashboard_prompt_after_clock_in, contract_lineage_id, lineage_version, signing_body_html, doc_type, form_template_id, office_completed_at')
           .or(orParts.join(',')),
         supabase.from('contract_templates').select('id, name').order('sequence_order'),
-        supabase.from('contract_template_documents').select('id, template_id, document_name, book_body_html, book_body_format, canonical_document_url'),
+        supabase.from('contract_template_documents').select('id, template_id, document_name, book_body_html, book_body_format, canonical_document_url, tags'),
         payName ? supabase.from('person_contract_assignments').select('template_id').eq('person_name', payName) : Promise.resolve({ data: [] }),
       ])
       if (cancelled) return
@@ -81,13 +82,15 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
   async function assignPacket() {
     if (!payName || !pick) return
     const name = templates.find((t) => t.id === pick)?.name ?? 'packet'
-    const ok = await confirmDialog({ message: `Assign the ${name} packet to ${payName}? Its documents appear as unsent until you send them.`, confirmLabel: 'Assign' })
+    // A template the packet holds stays in the library (punch list #459): the ask says what the person gets.
+    const piles = packetHandOut(templateDocs, pick)
+    const ok = await confirmDialog({ message: assignAskWords(name, payName, { handed: piles.handed.length, kept: piles.kept.length }), confirmLabel: 'Assign' })
     if (!ok) return
     setBusy('assign')
     try {
       const personDocs: PacketPersonDoc[] = (docs ?? []).filter((d): d is DocRow & { person_name: string } => Boolean(d.person_name)).map((d) => ({ id: d.id, person_name: d.person_name, document_name: d.document_name, signing_body_html: d.signing_body_html, lineage_version: d.lineage_version ?? 1 }))
-      await materializePacketForPerson({ personName: payName, templateId: pick, templateDocs, personDocs })
-      showToast(`${name} assigned — send each document from Contracts`, 'success')
+      const did = await materializePacketForPerson({ personName: payName, templateId: pick, templateDocs, personDocs })
+      showToast(assignedWords(name, did), 'success')
       setPick('')
       onChanged()
     } catch (e) {
@@ -120,15 +123,15 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
               <>
                 {canEdit && payName && !addingDoc ? (
                   <button type="button" style={deskBtn(BTN)} onClick={() => setAddingDoc(true)} title="File a COI, W-9, license, or a paper-signed agreement — typed from the start">
-                    Add document
+                    File a document
                   </button>
                 ) : null}
                 {summary.unsent > 0 || summary.sent > 0 ? (
-                  <a href={contractsHref} style={{ ...BTN_BLUE, textDecoration: 'none' }}>
+                  <a href={contractsHref} {...DESK_LINK_PRESS} style={{ ...BTN_BLUE, textDecoration: 'none' }}>
                     Send on Contracts
                   </a>
                 ) : null}
-                <a href={contractsHref} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
+                <a href={contractsHref} {...DESK_LINK_PRESS} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
                   Upload signed
                 </a>
               </>
@@ -140,7 +143,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
               <span style={{ color: 'var(--text-muted)' }}>No documents yet — assign a packet below</span>
             ) : (
               lines.map((l) => (
-                <Chip key={l.id} tone={TONE[l.state]} title={l.detail}>
+                <Chip key={l.id} tone={TONE[l.state]} title={l.detail} wrap>
                   {l.name}
                   {l.state === 'signed' ? '' : ` · ${l.state === 'unsent' ? 'unsent' : l.state === 'sent' ? 'sent' : l.state}`}
                 </Chip>
@@ -148,7 +151,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
             )}
           </DeskRow>
           {canEdit && payName && addingDoc ? (
-            <DeskRow label="Add document">
+            <DeskRow label="File a document">
               <div style={{ flexBasis: '100%' }}>
                 <SubDocumentAddForm
                   personId={personId}
@@ -189,7 +192,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
           >
             {assigned.length > 0 ? assigned.map((id) => <Chip key={id} tone="gray">{templates.find((t) => t.id === id)?.name ?? 'packet'}</Chip>) : <span style={{ color: 'var(--text-muted)' }}>None assigned</span>}
             {canEdit && payName && unassigned.length > 0 ? (
-              <select value={pick} onChange={(e) => setPick(e.target.value)} style={{ fontSize: '0.8125rem', padding: '0.1rem 0.3rem' }} aria-label="Packet to assign">
+              <select value={pick} onChange={(e) => setPick(e.target.value)} style={{ fontSize: '0.8125rem', padding: '0.1rem 0.3rem', ...DESK_PICK_FITS }} aria-label="Packet to assign">
                 <option value="">Add a packet…</option>
                 {unassigned.map((t) => (
                   <option key={t.id} value={t.id}>

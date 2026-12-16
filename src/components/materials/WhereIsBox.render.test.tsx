@@ -135,6 +135,78 @@ describe('WhereIsBox', () => {
     expect(screen.getByRole('button', { name: 'Move the pin by hand' })).toBeTruthy()
   })
 
+  it('Show where I am says Finding you until the first reading, then that the app keeps looking, and names no Try again', async () => {
+    // A phone that answers the watch only when the test says so.
+    let ok: (fix: { lat: number; lng: number; accuracy: number }) => void = () => {}
+    let fail: (code: number) => void = () => {}
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: vi.fn(),
+        watchPosition: (onOk: (p: unknown) => void, onFail: (e: unknown) => void) => {
+          ok = (fix) => onOk({ coords: { latitude: fix.lat, longitude: fix.lng, accuracy: fix.accuracy } })
+          fail = (code) => onFail({ code })
+          return 7
+        },
+        clearWatch: vi.fn(),
+      },
+    })
+    draw(pinned)
+    await screen.findByTestId('map')
+    fireEvent.click(screen.getByRole('button', { name: 'Show where I am' }))
+    // The press has gone and no reading has come: the sheet says it is looking.
+    expect(screen.getByTestId('where-is-box-finding').textContent).toBe('Finding you… This takes a few seconds in the open.')
+    // No reading in time. The watch goes on, and the words say so.
+    act(() => { fail(3) })
+    expect(screen.queryByTestId('where-is-box-finding')).toBeNull()
+    expect(screen.getByTestId('where-is-box-no-fix').textContent).toBe('Could not find you yet. The app keeps looking while this sheet is open. Step into the open, or use Directions.')
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Directions' })).toBeTruthy()
+    // A later reading clears the words and says how far.
+    act(() => { ok({ lat: PIN.lat - (240 * 0.3048) / 111_195, lng: PIN.lng, accuracy: 7 }) })
+    expect(screen.queryByTestId('where-is-box-no-fix')).toBeNull()
+    expect(screen.getByTestId('where-is-box-far').textContent).toContain('About 240 ft north of you.')
+  })
+
+  it('Show where I am on a phone that refuses names the steps for this phone, and keeps the press', async () => {
+    phoneAt(null, 1)
+    draw(pinned)
+    await screen.findByTestId('map')
+    fireEvent.click(screen.getByRole('button', { name: 'Show where I am' }))
+    const off = await screen.findByTestId('where-is-box-no-fix')
+    expect(off.firstChild?.textContent).toBe('Location is off for this app. The map and Directions still work. To see how far you are, allow location with these steps.')
+    expect(Array.from(off.querySelectorAll('ol[data-allow-location-steps] li')).map((li) => li.textContent)).toEqual(['Open the Settings app.', 'Tap Privacy & Security, then Location Services.', 'Tap Safari Websites.', 'Tap While Using the App.', 'Come back to this screen and press again.'])
+    expect(off.querySelector('[data-allow-location-already]')?.textContent).toBe('Already allowed there? Load this page again. Press Allow when the phone asks.')
+    expect(screen.queryByTestId('where-is-box-finding')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Show where I am' })).toBeTruthy()
+  })
+
+  it('I found it on a phone that refuses pins nothing and names the steps, with Try again and the map to drag', async () => {
+    phoneAt(null, 1)
+    draw(pinned)
+    fireEvent.click(screen.getByRole('button', { name: 'I found it' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.firstChild?.textContent).toBe('Location is off for this app. A7 was not pinned. Move the pin by hand, or allow location with these steps.')
+    expect(alert.querySelectorAll('ol[data-allow-location-steps] li')).toHaveLength(5)
+    expect(pinContainer).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Move the pin by hand' })).toBeTruthy()
+    // A phone that cannot be found is not sent to the settings.
+    phoneAt(null, 2)
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Could not find you. A7 was not pinned. Try again in the open, or move the pin by hand.'))
+    expect(screen.queryByText('Open the Settings app.')).toBeNull()
+  })
+
+  it('a poor reading taken at the pin says may, and counts no feet', async () => {
+    phoneAt({ lat: PIN.lat - (10 * 0.3048) / 111_195, lng: PIN.lng, accuracy: 80 })
+    draw(pinned)
+    fireEvent.click(screen.getByRole('button', { name: 'Show where I am' }))
+    const far = await screen.findByTestId('where-is-box-far')
+    expect(far.textContent).toBe('You may be at the pin.Your phone is only sure within 270 ft.')
+    expect(screen.getByText('You may be indoors. The line is a rough guide here. Go by the place, the note and the photo.')).toBeTruthy()
+  })
+
   it('I found it on a reading that is only an area pins nothing and shows the way to the switch, not the open sky (#402)', async () => {
     phoneAt({ lat: 29.9, lng: -98.9, accuracy: 3200 })
     draw(pinned)
@@ -271,7 +343,7 @@ describe('WhereIsBox', () => {
   })
 
   it.each([
-    ['refuses', 1, 'Location is off for this app. Drag the map by hand, or allow location in the phone’s settings.'],
+    ['refuses', 1, 'Location is off for this app. Drag the map by hand, or allow location with these steps.'],
     ['cannot be found', 2, 'Could not find you. Drag the map by hand.'],
   ])('with nowhere to open, a phone that %s still leaves a map to drag (#402)', async (_what, code, words) => {
     phoneAt(null, code)
@@ -280,6 +352,8 @@ describe('WhereIsBox', () => {
     expect(await screen.findByTestId('map-empty')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Use my location' }))
     expect(await screen.findByText(words)).toBeTruthy()
+    // A refusal names the steps that turn location on, for this phone. A phone that cannot be found has none to name.
+    expect(screen.getByTestId('where-is-box-locating').querySelectorAll('ol[data-allow-location-steps] li')).toHaveLength(code === 1 ? 5 : 0)
     const map = await screen.findByTestId('map')
     expect(map.getAttribute('data-at')).toBe('39.5,-98.35')
     expect(map.getAttribute('data-zoom')).toBe('4')

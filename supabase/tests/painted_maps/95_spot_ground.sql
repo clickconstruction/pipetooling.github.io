@@ -82,11 +82,12 @@ END $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA psg TO authenticated, anon;
 
 -- The structure.
-SELECT psg.same('a job photo and a report photo each gain a point and a margin, all of which may be empty', (
+-- Since punch list #496 (migration *_photo_taken_at_from) each also says where its time came from.
+SELECT psg.same('a job photo and a report photo each gain a point, a margin and where the time came from, all of which may be empty', (
   SELECT string_agg(table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable, ', ' ORDER BY table_name, column_name)
   FROM information_schema.columns
   WHERE table_schema = 'public' AND table_name IN ('job_photo_notes', 'report_photos') AND column_name LIKE 'taken\_%' AND column_name <> 'taken_at'
-), 'job_photo_notes.taken_accuracy_m integer YES, job_photo_notes.taken_lat double precision YES, job_photo_notes.taken_lng double precision YES, report_photos.taken_accuracy_m integer YES, report_photos.taken_lat double precision YES, report_photos.taken_lng double precision YES');
+), 'job_photo_notes.taken_accuracy_m integer YES, job_photo_notes.taken_at_from text YES, job_photo_notes.taken_lat double precision YES, job_photo_notes.taken_lng double precision YES, report_photos.taken_accuracy_m integer YES, report_photos.taken_at_from text YES, report_photos.taken_lat double precision YES, report_photos.taken_lng double precision YES');
 SELECT psg.same('a place gains its count of opens, its line and its other photos', (
   SELECT string_agg(column_name || ' ' || data_type || ' ' || is_nullable || ' ' || coalesce(column_default, 'no default'), ', ' ORDER BY column_name)
   FROM information_schema.columns
@@ -129,6 +130,28 @@ SELECT psg.same('a margin below zero is refused', psg.try($q$
 $q$), '23514');
 SELECT psg.same('a report photo with no point is still a photo', psg.try($q$
   UPDATE public.report_photos SET taken_lat = NULL, taken_lng = NULL, taken_accuracy_m = NULL WHERE id = '00000000-0000-0000-0000-00004135e301'
+$q$), 'rows 1');
+
+-- Where a photo's time came from (punch list #496, migration *_photo_taken_at_from): the picture's own record or
+-- the moment it reached the app, and no third word. A row from before the column says neither.
+SELECT psg.same('a photo from before the column says nothing of where its time came from', (
+  SELECT coalesce((SELECT taken_at_from FROM public.job_photo_notes WHERE id = '00000000-0000-0000-0000-00004135e201'), 'empty')
+    || ', ' || coalesce((SELECT taken_at_from FROM public.report_photos WHERE id = '00000000-0000-0000-0000-00004135e301'), 'empty')
+), 'empty, empty');
+SELECT psg.same('a job photo says its time is the picture''s own', psg.try($q$
+  UPDATE public.job_photo_notes SET taken_at_from = 'file' WHERE id = '00000000-0000-0000-0000-00004135e201'
+$q$), 'rows 1');
+SELECT psg.same('a report photo says its time is when it reached the app', psg.try($q$
+  UPDATE public.report_photos SET taken_at_from = 'upload' WHERE id = '00000000-0000-0000-0000-00004135e301'
+$q$), 'rows 1');
+SELECT psg.same('a job photo takes no third word', psg.try($q$
+  UPDATE public.job_photo_notes SET taken_at_from = 'screenshot' WHERE id = '00000000-0000-0000-0000-00004135e201'
+$q$), '23514');
+SELECT psg.same('a report photo takes no third word', psg.try($q$
+  UPDATE public.report_photos SET taken_at_from = 'camera' WHERE id = '00000000-0000-0000-0000-00004135e301'
+$q$), '23514');
+SELECT psg.same('the word comes off again', psg.try($q$
+  UPDATE public.report_photos SET taken_at_from = NULL WHERE id = '00000000-0000-0000-0000-00004135e301'
 $q$), 'rows 1');
 
 -- Step 4. Hal is on next year's job at the same house.

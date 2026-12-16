@@ -61,7 +61,7 @@ serve(async (req) => {
     const twinToken = req.headers.get('X-Twin-Token')?.trim()
     if (twinToken) {
       const hash = await sha256Hex(twinToken)
-      const { data: cred } = await admin.from('twin_credentials').select('twin_user_id, revoked_at').eq('token_hash', hash).maybeSingle()
+      const { data: cred } = await admin.from('twin_credentials').select('twin_user_id, revoked_at').eq('token_hash', hash).eq('astra_only', false).maybeSingle()
       if (!cred || cred.revoked_at) return json({ error: 'Unknown or revoked twin token' }, 401)
       callerId = cred.twin_user_id as string
       isTwin = true

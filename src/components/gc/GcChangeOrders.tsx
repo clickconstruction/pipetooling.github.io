@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Btn, Chip, input } from './gcUi'
 import {
   CHANGE_ORDER_REASON_WORDS,
@@ -10,17 +10,35 @@ import {
   daysWords,
   projectChangeOrders,
 } from '../../lib/gc/ownerBilling'
+import { changeOrderScheduleSentence } from '../../lib/gc/changeOrderSentence'
+import {
+  LET_IT_START_WORDS,
+  REMIND_CUSTOMER_PRESS,
+  canLetChangeOrderStart,
+  canRemindOfChangeOrder,
+  changeOrderHoldChoices,
+  changeOrderHoldCount,
+  changeOrderHoldLine,
+  keepHoldsLabel,
+  type HoldCountValue,
+  type HoldLine,
+  type HoldLineValue,
+} from '../../lib/gc/changeOrderHolds'
 import type { ChangeOrderDraft, ChangeRequestDraft } from '../../lib/gc/changeOrderRows'
+import type { CompanyChangeReceipt } from '../../lib/gc/changesToTell'
 import { partnerById } from '../../lib/gc/lookups'
 import { openChangeRequests } from '../../lib/gc/portal'
 import { substantialCompletionOn } from '../../lib/gc/schedule/schedule'
 import { isTimeExtension, timeExtensionLines } from '../../lib/gc/timeExtension'
 import { changeAskEmailKey } from '../../lib/gc/tradeEmail'
 import type { ChangeOrder, ChangeOrderReason, GcProject, GcState, TradeChangeRequest } from '../../lib/gc/types'
-import { money, shortDate } from '../../lib/gc/words'
-import { emailedTo } from '../../lib/gc/customerEmail'
+import { money, shortDate, weekdayDate } from '../../lib/gc/words'
+import { emailedTo, remindedWords } from '../../lib/gc/customerEmail'
 import { EmptyState } from '../EmptyState'
+import { GcCompaniesTold } from './GcCompaniesTold'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
+import { VALUE_FIELD_WORDS, changeableValueName } from '../../lib/valuesInPlace'
+import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
  * GC mode, the real build, Owner Billing's O3-ui: change orders to the customer on real data, ported
@@ -30,7 +48,9 @@ import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
  * emails it to the customer to sign by reply; one sent without it shows the words to send from the
  * office's own email. A trade's ask for a change (the Portal's P4) is answered here (O3b, migration
  * 20261010014000): made a change order on its own trade and reason, or turned down with why, and the
- * company hears each step by email.
+ * company hears each step by email. Since punch list #507 a change order ticks the scope lines it holds
+ * until the customer signs (migration 20261210062159): on the draft, and on its row while it is a draft
+ * or sent. The rules are `changeOrderHolds.ts`'s.
  */
 
 export interface ChangeOrderWrites {
@@ -48,6 +68,21 @@ export interface ChangeOrderWrites {
   onTell: (requestId: string, stage: 'sent' | 'no') => void
   /** Price a draft in whole dollars: one drafted from a customer's message comes in at 0 (Messages cut 4b). */
   onPrice?: (changeOrderId: string, cost: number, price: number) => void
+  /**
+   * Keep the scope lines a draft or a sent change order holds (punch list #507): the lines given replace the ones it
+   * held, and none clears them. The money team's. Unset: the row says what it holds with no press.
+   */
+  onSetHolds?: (changeOrderId: string, lineIds: string[]) => void
+  /**
+   * **Let it start** (punch list #507, PR 2): the work a draft or a sent change order holds may start before the
+   * customer signs. The page asks why and keeps the reason. The money team's. Unset: no press.
+   */
+  onLetStart?: (changeOrderId: string) => void
+  /**
+   * **Remind the customer** of a sent change order (punch list #507, PR 2). The page shows who it goes to and asks
+   * before it sends. Unset: no press.
+   */
+  onRemind?: (changeOrderId: string) => void
 }
 
 /** A change order started from a customer's message: its line back, and the thread and line it opens. */
@@ -68,19 +103,36 @@ interface Props {
   problem?: string | null
   /** Who each was emailed to and when, by id, read from its sent copies (O4b-2). */
   emailed?: Record<string, { to: string; on: string }[]>
+  /** The trade companies told of a change and which have seen it (punch list #494, PR 5c). None: no line. */
+  changeReceipts?: readonly CompanyChangeReceipt[]
   /** The day each email about a trade's ask went to its company, by its key `<request id>:<stage>` (O3b). */
   askEmailed?: Record<string, string>
   /** Each change order started from a customer's message, by id (Messages cut 4b). */
   fromMessages?: Readonly<Record<string, FromMessageLink>>
   /** Opens the customer's thread at the message a change order came from. */
   onOpenMessage?: (contactId: string, messageId: string) => void
+  /**
+   * Why the work the change orders hold did not load (punch list #507). The rows then say nothing of what they hold and
+   * offer no press, since a press would write over ticks nobody read. Unset or null: it was read.
+   */
+  holdsProblem?: string | null
+  /**
+   * The job's schedule, read beside the window (punch list #507): the lines to tick say when each starts, soonest
+   * first, and work already done is left out. It is laid for the held lines alone, so nothing else in the window reads
+   * it. Unset or null: the lines read by name, in the scope's order.
+   */
+  schedule?: GcProject['schedule'] | null
   onClose: () => void
 }
 
 const PCT_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 
-export function GcChangeOrdersWindow({ state, project, today, writes, busy, problem, emailed = {}, askEmailed = {}, fromMessages = {}, onOpenMessage, onClose }: Props) {
+const NO_RECEIPTS: readonly CompanyChangeReceipt[] = []
+
+export function GcChangeOrdersWindow({ state, project, today, writes, busy, problem, emailed = {}, changeReceipts = NO_RECEIPTS, askEmailed = {}, fromMessages = {}, onOpenMessage, holdsProblem = null, schedule = null, onClose }: Props) {
   const [adding, setAdding] = useState(false)
+  // The job as the held lines read it: with its schedule, when the page read one.
+  const holdProject = useMemo(() => (schedule ? { ...project, schedule } : project), [project, schedule])
   const all = projectChangeOrders(project)
   const signed = all.filter((co) => co.status === 'signed').reduce((s, co) => s + co.price, 0)
   const waiting = all.filter((co) => co.status === 'sent').length
@@ -139,6 +191,12 @@ export function GcChangeOrdersWindow({ state, project, today, writes, busy, prob
             </div>
           )}
 
+          {holdsProblem && (
+            <div data-change-order-holds-problem role="status" style={{ color: 'var(--text-amber-800)', fontSize: '0.875rem' }}>
+              {holdsProblem} The change orders below are whole. None shows the work it holds until this reads again.
+            </div>
+          )}
+
           {asks.length > 0 && (
             <div style={{ display: 'grid', gap: '0.45rem' }}>
               {asks.map((r) => (
@@ -149,7 +207,9 @@ export function GcChangeOrdersWindow({ state, project, today, writes, busy, prob
 
           {adding && (
             <NewChangeOrder
+              state={state}
               project={project}
+              holdProject={holdProject}
               busy={busy === 'new'}
               onSave={(draft) => {
                 writes.onDraft(draft)
@@ -170,8 +230,11 @@ export function GcChangeOrdersWindow({ state, project, today, writes, busy, prob
                 today={today}
                 writes={writes}
                 emailed={emailed[co.id] ?? []}
+                changeReceipts={changeReceipts}
                 askEmailed={askEmailed}
                 busy={busy === co.id}
+                holdsRead={holdsProblem === null}
+                holdProject={holdProject}
                 fromMessage={fromMessages[co.id]}
                 {...(onOpenMessage ? { onOpenMessage } : {})}
               />
@@ -314,7 +377,7 @@ function ChangeRequestRow({ state, project, request: r, writes, busy }: { state:
 /** What the office sends the customer from its own email when Send's tick was off: the change, its price and its days. */
 function sendWords(project: GcProject, co: ChangeOrder): string {
   const price = isTimeExtension(co) ? 'No change to the price.' : `${co.price < 0 ? 'It takes' : 'It adds'} ${money(Math.abs(co.price))} ${co.price < 0 ? 'off' : 'to'} the price.`
-  return `Change order ${co.number} for ${project.name}: ${co.description.trim().replace(/[.\s]+$/, '')}. ${price} It ${changeOrderScheduleWords(co)}. Please sign it and send it back.`
+  return `Change order ${co.number} for ${project.name}: ${co.description.trim().replace(/[.\s]+$/, '')}. ${price} ${changeOrderScheduleSentence(co)} Please sign it and send it back.`
 }
 
 function ChangeOrderRow({
@@ -324,8 +387,11 @@ function ChangeOrderRow({
   today,
   writes,
   emailed,
+  changeReceipts,
   askEmailed,
   busy,
+  holdsRead,
+  holdProject,
   fromMessage,
   onOpenMessage,
 }: {
@@ -335,8 +401,13 @@ function ChangeOrderRow({
   today: string
   writes: ChangeOrderWrites
   emailed: { to: string; on: string }[]
+  changeReceipts: readonly CompanyChangeReceipt[]
   askEmailed: Record<string, string>
   busy: boolean
+  /** The work the change orders hold was read. False: the row says nothing of it. */
+  holdsRead: boolean
+  /** The job with its schedule, for the held lines' names and starts. */
+  holdProject: GcProject
   fromMessage?: FromMessageLink | undefined
   onOpenMessage?: (contactId: string, messageId: string) => void
 }) {
@@ -349,6 +420,8 @@ function ChangeOrderRow({
   // Off to start, as Bill the customer's: Send emails no one until it is ticked (O4b-2).
   const [emailIt, setEmailIt] = useState(false)
   const emailedLine = emailedTo(emailed)
+  // Every email after the first is a reminder (punch list #507, PR 2).
+  const remindedLine = co.status === 'sent' ? remindedWords(emailed) : null
   const credit = co.price < 0
   // A time extension (G-141): days only, already on the chart. No price, no work, so no % done.
   const timeOnly = isTimeExtension(co)
@@ -406,6 +479,8 @@ function ChangeOrderRow({
           )}
         </div>
       )}
+      {holdsRead && <ChangeOrderHoldsLine state={state} project={holdProject} co={co} busy={busy} {...(writes.onSetHolds ? { onSetHolds: writes.onSetHolds } : {})} />}
+      {holdsRead && <ChangeOrderHoldCountLine state={state} project={holdProject} co={co} />}
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
         {co.status === 'draft' && (
           <>
@@ -439,6 +514,16 @@ function ChangeOrderRow({
               They declined
             </Btn>
           </>
+        )}
+        {canRemindOfChangeOrder(co) && writes.onRemind && (
+          <Btn kind="quiet" disabled={busy} onClick={() => writes.onRemind?.(co.id)}>
+            {REMIND_CUSTOMER_PRESS}
+          </Btn>
+        )}
+        {holdsRead && canLetChangeOrderStart(co) && writes.onLetStart && (
+          <Btn kind="quiet" disabled={busy} onClick={() => writes.onLetStart?.(co.id)}>
+            {LET_IT_START_WORDS.press}
+          </Btn>
         )}
         {co.status === 'declined' && <Chip tone="red">{`declined ${shortDate(co.answeredOn)}${co.answeredInPortal ? ' in their portal' : ''}`}</Chip>}
         {co.status === 'declined' && co.declinedNote && <span>{`Their reason: ${co.declinedNote}`}</span>}
@@ -492,6 +577,12 @@ function ChangeOrderRow({
         </div>
       )}
       {emailedLine && <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{emailedLine}</div>}
+      {remindedLine && (
+        <div data-change-order-reminded={co.id} style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+          {remindedLine}
+        </div>
+      )}
+      <GcCompaniesTold state={state} project={project} kind="change_order_signed" changeId={co.id} receipts={changeReceipts} />
       {asked && tellStage && toldOn && (
         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
           {tellStage === 'sent' ? `Told ${askedBy} ${shortDate(toldOn)}.` : `Told ${askedBy} the customer said no.`}
@@ -517,8 +608,146 @@ function ChangeOrderRow({
   )
 }
 
-function NewChangeOrder({ project, busy, onSave, onCancel }: { project: GcProject; busy: boolean; onSave: (draft: ChangeOrderDraft) => void; onCancel: () => void }) {
+/**
+ * The scope lines to tick (punch list #507), as the RFI form offers them: each line's name, with its start once it is
+ * on the schedule. The draft form and a row's line both draw it.
+ */
+function HoldTicks({ legend, choices, ticked, disabled, onChange }: { legend: string; choices: HoldLine[]; ticked: string[]; disabled?: boolean; onChange: (lineIds: string[]) => void }) {
+  return (
+    <fieldset data-change-order-holds style={{ border: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.25rem', fontSize: '0.85rem', minWidth: 0, color: 'var(--text-base)' }}>
+      <legend style={{ padding: 0, marginBottom: '0.2rem' }}>
+        <strong>{legend}</strong>
+      </legend>
+      {choices.length === 0 && <EmptyState compact main="Nothing left on this job to hold." />}
+      {choices.map((l) => (
+        <label key={l.lineId} style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <input type="checkbox" checked={ticked.includes(l.lineId)} disabled={disabled} onChange={(e) => onChange(e.target.checked ? [...ticked, l.lineId] : ticked.filter((x) => x !== l.lineId))} />
+          {l.name}
+          {l.start && <Chip tone="grey">starts {weekdayDate(l.start)}</Chip>}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+/**
+ * What a change order's row says of the work it holds (punch list #507), values in place: the held lines are the
+ * value. On a draft or a sent one the money team presses the value and it turns into its ticks right there, with a
+ * press that says what it will hold and Cancel. Escape cancels. A signed, a declined or a let start one reads what it
+ * held, with no press.
+ */
+function ChangeOrderHoldsLine({ state, project, co, busy, onSetHolds }: { state: GcState; project: GcProject; co: ChangeOrder; busy: boolean; onSetHolds?: (changeOrderId: string, lineIds: string[]) => void }) {
+  const line = changeOrderHoldLine(state, project, co)
+  // The ticks while the value is open. Null: closed.
+  const [ticks, setTicks] = useState<string[] | null>(null)
+  // The ticks take the focus when they open (finding 1090): the press that opened them is gone from the page, so the
+  // focus fell to the body and the next Escape closed the whole window. The first tick takes it, or the field itself
+  // when the job has no line left to tick.
+  const fieldRef = useRef<HTMLDivElement>(null)
+  // And the focus goes back onto the underlined line when the ticks close, by Escape, Cancel or the keep press (the
+  // walker, 2026-12-10: it fell to the page). The line itself takes it while the value is busy and cannot.
+  const lineRef = useRef<HTMLDivElement>(null)
+  const wasOpen = useRef(false)
+  const ticksOpen = ticks !== null
+  useEffect(() => {
+    if (ticksOpen) {
+      wasOpen.current = true
+      const field = fieldRef.current
+      if (!field || field.contains(document.activeElement)) return
+      ;(field.querySelector<HTMLInputElement>('input:not(:disabled)') ?? field).focus()
+      return
+    }
+    if (!wasOpen.current) return
+    wasOpen.current = false
+    const shown = lineRef.current
+    if (!shown) return
+    ;(shown.querySelector<HTMLButtonElement>('button[data-value="changeable"]:not(:disabled)') ?? shown).focus()
+  }, [ticksOpen])
+  if (!line) return null
+  const canChange = line.open && Boolean(onSetHolds)
+  if (ticks !== null && canChange) {
+    const same = ticks.length === line.ticked.length && ticks.every((id) => line.ticked.includes(id))
+    return (
+      <div
+        ref={fieldRef}
+        tabIndex={-1}
+        data-change-order-holds-field={co.id}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return
+          // The window keeps its own Escape for the next press: it checks `defaultPrevented`.
+          e.preventDefault()
+          e.stopPropagation()
+          setTicks(null)
+        }}
+        style={{ display: 'grid', gap: '0.4rem', border: '1px solid var(--border)', borderRadius: 6, padding: '0.45rem 0.6rem' }}
+      >
+        <HoldTicks legend={`The work change order ${co.number} holds until the customer signs`} choices={changeOrderHoldChoices(state, project, line.ticked)} ticked={ticks} disabled={busy} onChange={setTicks} />
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="vipKeep"
+            disabled={busy}
+            onClick={() => {
+              // The same ticks keep nothing, as a value kept unchanged does.
+              if (!same) onSetHolds?.(co.id, ticks)
+              setTicks(null)
+            }}
+          >
+            {keepHoldsLabel(ticks.length)}
+          </button>
+          <button type="button" className="vipCancel" disabled={busy} onClick={() => setTicks(null)}>
+            {VALUE_FIELD_WORDS.cancel}
+          </button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div ref={lineRef} tabIndex={-1} data-change-order-holds-line={co.id} style={{ color: 'var(--text-muted)', outline: 'none' }}>
+      <ValueSentence<HoldLineValue>
+        text={line.words}
+        values={{
+          held: (text) =>
+            canChange ? (
+              <button
+                type="button"
+                className="vipChange"
+                data-value="changeable"
+                aria-label={changeableValueName(`the work change order ${co.number} holds`, text)}
+                title="Press to change the work it holds"
+                disabled={busy}
+                onClick={() => setTicks(line.ticked)}
+                style={{ whiteSpace: 'normal', textAlign: 'left' }}
+              >
+                {text}
+              </button>
+            ) : (
+              <WorkedOutValue>{text}</WorkedOutValue>
+            ),
+        }}
+      />
+    </div>
+  )
+}
+
+/**
+ * The days left before a change order's hold stops a crew (punch list #507, PR 2), values in place: the count is a
+ * value the app works out. Red once it is three days or fewer away, as the Schedule counts it late.
+ */
+function ChangeOrderHoldCountLine({ state, project, co }: { state: GcState; project: GcProject; co: ChangeOrder }) {
+  const count = changeOrderHoldCount(state, project, co)
+  if (!count) return null
+  return (
+    <div data-change-order-hold-count={co.id} data-late={count.late ? 'true' : 'false'} style={{ color: count.late ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
+      <ValueSentence<HoldCountValue> text={count.words} values={{ count: (text) => <WorkedOutValue>{text}</WorkedOutValue> }} />
+    </div>
+  )
+}
+
+function NewChangeOrder({ state, project, holdProject, busy, onSave, onCancel }: { state: GcState; project: GcProject; holdProject: GcProject; busy: boolean; onSave: (draft: ChangeOrderDraft) => void; onCancel: () => void }) {
   const [description, setDescription] = useState('')
+  // The scope lines it holds until the customer signs (punch list #507). None: a credit, or a change on paper.
+  const [holds, setHolds] = useState<string[]>([])
   const [reason, setReason] = useState<ChangeOrderReason>('owner')
   const [days, setDays] = useState('')
   const [packageId, setPackageId] = useState<string>(project.packages[0]?.id ?? '')
@@ -584,11 +813,15 @@ function NewChangeOrder({ project, busy, onSave, onCancel }: { project: GcProjec
         </label>
       </div>
       <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>The price starts at the cost plus our {project.feePct}% fee. Type over it to change it.</div>
+      <HoldTicks legend="Work it holds" choices={changeOrderHoldChoices(state, holdProject)} ticked={holds} onChange={setHolds} />
+      <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+        The schedule holds each line you tick until the customer signs. Tick none for a credit or a change on paper. You can change the ticks until it is signed.
+      </div>
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <Btn
           kind="primary"
           disabled={!ready}
-          onClick={() => onSave({ description: description.trim(), reason, schedule: '', packageId: packageId === '' ? null : packageId, cost: costNum, price: priceNum, days: daysNum })}
+          onClick={() => onSave({ description: description.trim(), reason, schedule: '', packageId: packageId === '' ? null : packageId, cost: costNum, price: priceNum, days: daysNum, holds })}
         >
           Save the draft
         </Btn>

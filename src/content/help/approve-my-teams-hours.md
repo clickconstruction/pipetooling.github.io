@@ -2,7 +2,7 @@
 title: approve my team's hours
 category: Field Work
 roles: master_technician, assistant, controller, dev
-keywords: my team, approve hours, green box, still clocked in, running time, typed hours, typed by hand, pencil, second person, own hours, missed clock in, pending sessions, clock sessions, supervised crew, approve all, long day, clock strip pill, salary flat hours, midnight, who can approve, on the clock, click to review, hours grid
+keywords: my team, approve hours, bids of the day, labels, a day spent on bids, likely time, seen and likely, quiet stretch, green box, still clocked in, running time, typed hours, typed by hand, pencil, second person, own hours, missed clock in, pending sessions, clock sessions, supervised crew, approve all, long day, clock strip pill, salary flat hours, midnight, who can approve, on the clock, click to review, hours grid, on the lot, away from the job, clocked in miles from the job, where a clock in was pressed, place not sure, call, location
 order: 67
 ---
 If you approve hours, your Dashboard has a My Team section. The clock sessions of the people you supervised this week come there for approval.
@@ -86,6 +86,66 @@ When one person types hours onto two or more days inside an hour, **Needs you** 
 
 The owner or a dev sets the numbers at Settings → People & teams → *Bulk hours alert*. Out of the box a burst is two days inside an hour, looked for over the last seven days.
 
+## A day spent on bids
+
+A person who works on bids keeps a list of them at clock out. See [clock out with the bids I worked on today](/help/clock-out-with-the-bids-of-the-day).
+
+On People → Hours the list shows as labels on the person's session, where the note was. A line above the labels counts the bids. The same line says how much of the session the app saw. The line reads like **9 bids. Seen 1 h 20 m of 7 h 29 m.**
+
+:::example What a label tells you
+A label with a solid edge is a bid the person changed. A label with a dashed edge is a bid the person opened or added.
+Each label says what was done, such as *priced* or *counted*. A size shows only from five minutes up.
+:::
+
+Under the line is a bar as long as the session. A coloured block marks where a bid was in front. Grey is time the app did not see. The hours are written under the bar.
+
+A list kept before the bar was built draws no bar.
+
+### The whole session over its bids
+
+The app sees a bid only while it is open in Bids. Much of a bid is worked away from it. So a session on the office job sizes all of its time over the day's bids.
+
+The rule is short. A quiet stretch goes to the bid the person opened next. The time after the last bid goes to that bid.
+
+:::example What a label says on such a session
+A label says two times, like {{chip:gray|seen 25 min · likely 2 h 22 m}}.
+*Seen* is the time the app saw the bid in front. *Likely* is the bid's whole time in the session, with its quiet time.
+The likely times of a session add up to its length.
+:::
+
+On the bar a strong block is time the app saw. A thin lighter band of the same colour is likely time. Grey is time on no bid.
+
+The line says how much of the session is likely time. The line reads like **The other 4 h 40 m is likely time.** Press a label to read the rule. A day's own window says the rule once, above its first session.
+
+A bid that was sent takes no quiet time after its send. That time goes to the next bid opened. With no bid opened after, the time is on no bid, and the line says how much.
+
+A session clocked onto a bid is not spread. Neither is a session on a job in the field. The app gives a bid added by hand no likely time.
+
+The person can say where a quiet stretch went. They do it on their own day in My Time, for seven days. See [say where a quiet stretch went](/help/see-the-time-i-have-added-up#say-where-a-quiet-stretch-went).
+
+:::example What you read after the person said so
+A label says three times, like {{chip:gray|seen 25 min · said 50 min · likely 2 h}}.
+*Said* is quiet time the person placed on that bid by hand.
+On the bar that time is a thin band at full strength. Time the person marked as not on a bid is striped.
+The line says how much was placed by hand, and how much was marked as not on a bid.
+:::
+
+You cannot change a stretch from People → Hours. Only the person says where their own quiet time went.
+
+The likely time is a guess. Pay, approval and the clocked hours do not change. A bid's cost does not read it.
+
+The first three labels show. Press {{button:outline|All 9 bids}} to see the rest. Press a label to read what was done on that bid. **Open the bid** in that box takes you to the bid.
+
+What the person typed at clock out shows under the labels. The note starts with the person's first name, like **Dana wrote:**.
+
+A session on the office job says {{chip:gray|Bids · 9}} where the job was. Hover over those words to read the job. The hours stay on that job for pay and for cost.
+
+The small window a pending chip opens on the grid shows the day's bids too. A session on the office job says {{chip:gray|Bids · 2}} beside the job's name. The labels sit under that line. Press a label to read what was done on that bid. **Open the bid** in that box takes you to the bid. Everything else in the window works as before.
+
+The week grid shows a day's bids as well. A day with a kept list has a thin strip of colour along the bottom of its cell. Each block is one bid. Hover over the strip, or press it, to read {{chip:gray|Bids · 3}}. On a phone, press the day and read the count on its sheet. Under the week's total, a grey line like **4 bids** counts the different bids of the week. A day whose list was not kept has no strip.
+
+The sizes are rough, so never bill by them. The office and people with payroll access see the labels. A crew lead sees the hours without them.
+
 ## Everywhere else you can approve
 
 Office roles approve from more than the My Team card. Those roles are assistant, controller and leader. Every one of these places adds the hours to payroll the same way, through the same rule:
@@ -120,6 +180,30 @@ On **People → Hours**, a person who is still clocked in has a green box on tha
 - **An amber box that says left open** is a session nobody clocked out of on an earlier day. The amber box adds no time. Press the amber box and use **Force clock out** in My Time.
 
 When the person clocks out, the box turns back into an ordinary one within a few seconds. The session then waits for approval like any other.
+
+## Where a clock in was pressed
+
+On **People → Hours**, open **Clock sessions**. Each row shows the pins of its clock in and clock out under **Time & location**. Under the pins the app says where the clock in was pressed.
+
+- **A green word** reads {{chip:green|on the lot}}. The clock in was within a quarter mile of the job's address.
+- **An amber line** reads {{chip:yellow|clocked in 4 mi from the job}}. The clock in was farther away than that.
+- **Small grey words** read *place not sure*. The phone gave a place it was not sure of.
+
+The amber line says more. It says what the person answered when the app asked **Where are you?** It says when they pressed **On my way**. It says when they reached the lot, if they pressed **I'm here** there. On a phone the line ends in a green **Call** press. On a computer that press shows the person's number and copies it.
+
+A row with no word was not measured. That happens when the phone gave no place. It happens when the place was guessed from the network. It happens when the job's address has no point on the map. A clock in from before 10 December 2026 has no word either.
+
+Nobody reads this line on their own row. Only the people who approve hours see it. The app keeps a place when a person presses. Nobody is followed between presses.
+
+The same word shows in three more places. On the Dashboard, **My Team** draws it under the pins of each session. The approvals queue window draws it under each row. On a phone, **Who's in** reads *on the lot* or how far away, like **4 mi away**.
+
+A dev sets the quarter mile in [Settings](/settings?tab=settings-jobs#settings-jobs-clock-away). The card is **Clock in away from the job**.
+
+:::example A supply run, explained before you ask
+
+Blake's row has an amber line. It reads **clocked in 4 mi from the job**. Then it reads **said: at the supply house**. Then it reads **pressed On my way at 10:42 AM**. You know where Blake was without a call. Avery's row reads {{chip:green|on the lot}} and nothing more.
+
+:::
 
 ## Everything else
 

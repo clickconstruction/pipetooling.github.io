@@ -74,8 +74,17 @@ export const CUSTOMER_SURFACES: readonly SurfaceEntry[] = [
   { kind: 'route', ref: '/s/:slug', audience: 'sub', steps: [S('sub-portal')] },
   { kind: 'route', ref: '/t/:token', audience: 'sub', steps: [S('gc-trade-portal')] },
   { kind: 'route', ref: '/f/:link', audience: 'sub', steps: [S('gc-file-link')] },
+  // A link to a few of a job's photos (punch list #501): whoever the person on the job sent it to, with no sign-in.
+  { kind: 'route', ref: '/ph/:link', audience: 'homeowner', steps: [H('job-photo-link')] },
   { kind: 'route', ref: '/contract/accept', audience: 'sub', steps: [S('sub-contract'), S('sub-contract-signed')] },
+  // A signing code's page (punch list #458): a walk-up says who they are here, then signs on /contract/accept.
+  { kind: 'route', ref: '/contract/code', audience: 'sub', steps: [S('sub-contract')] },
+  // The same page at the short address a code is drawn with since v2.9162 (punch list #471), and that address cut off.
+  { kind: 'route', ref: '/g/s/:token', audience: 'sub', steps: [S('sub-contract')] },
+  { kind: 'route', ref: '/g/s', audience: 'sub', steps: [S('sub-contract')] },
   { kind: 'route', ref: '/q/:token', audience: 'house', steps: [HS('quote-page'), HS('quote-submitted')] },
+  // The same page with its key cut off (finding 612): it says the link is incomplete.
+  { kind: 'route', ref: '/q', audience: 'house', steps: [HS('quote-page')] },
   { kind: 'route', ref: '/legal', audience: 'firm', steps: [F('firm-portal')] },
   { kind: 'route', ref: '/legal/confirm', audience: 'firm', steps: [F('firm-confirmed-page')] },
   { kind: 'route', ref: '/ask', audience: 'staff', exempt: 'An account man answering where his GCs stand — staff, reached by a link so he need not sign in.' },
@@ -116,9 +125,13 @@ export const CUSTOMER_SURFACES: readonly SurfaceEntry[] = [
   { kind: 'sender', ref: 'gc-architect-email', audience: 'owner', steps: [G('submittal-email'), G('rfi-email')] },
   // GC mode (P3-a): every email to a trade partner company, from one sender.
   { kind: 'sender', ref: 'gc-trade-email', audience: 'sub', steps: [S('gc-trade-email')] },
+  // Punch list #499: a vendor who applied on our public site is mailed the link to their page, in the same trade email frame.
+  { kind: 'sender', ref: 'site-vendor', audience: 'sub', steps: [S('gc-trade-email')] },
   // #404: the Document builder's send. A job's insurance sheet goes to a trade as the same trade email, with the sheet's own link in it. The Sub NDA goes to a GC as an email to their own page (#416).
   { kind: 'sender', ref: 'document-builder-send', audience: 'sub', steps: [S('gc-trade-email'), S('insurance-sheet-link'), G('gc-secrecy-email')] },
   { kind: 'sender', ref: 'send-sub-paper-email', audience: 'sub', steps: [S('sub-papers-email')] },
+  // Punch list #439: a site's proof packet, who signed for the site, emailed to a person on file at the site's client.
+  { kind: 'sender', ref: 'send-site-proof-email', audience: 'owner', steps: [G('gc-site-proof-email')] },
   // GC mode (O4b): our emails to a GC project's customer and its architect, from one sender.
   { kind: 'sender', ref: 'gc-customer-email', audience: 'owner', steps: [G('gc-pay-app-email'), G('gc-certify-ask-email'), G('gc-certified-email'), G('gc-change-order-email'), G('gc-reminder-email'), G('gc-interest-bill-email'), G('gc-weekly-report-email'), G('gc-schedule-email'), G('gc-contract-email')] },
   // Messages (cut 3): an email from the reply box in a person's thread, to a customer, an architect or a trade partner.

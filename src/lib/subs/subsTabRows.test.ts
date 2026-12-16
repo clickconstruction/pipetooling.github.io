@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSubsTabGroups, fixtureAmount, subsGroupMatches, type SubsFixtureLike } from './subsTabRows'
+import { buildSubsTabGroups, fixtureAmount, removeWindowWords, subsGroupMatches, type SubsFixtureLike } from './subsTabRows'
 import type { WorkOrderBoardRow } from '../subWorkOrders/workOrderBoardRows'
 import type { StageWindowLike } from './stageWindow'
 
@@ -100,5 +100,19 @@ describe('buildSubsTabGroups', () => {
   it('prices a line item from count × unit price', () => {
     expect(fixtureAmount({ count: 2, line_unit_price: 8310 })).toBe(16620)
     expect(fixtureAmount({ count: 1, line_unit_price: null })).toBe(0)
+  })
+})
+
+describe('removeWindowWords (finding 592)', () => {
+  it('names the job as well as the stage, since a site lists one stage under every job', () => {
+    const w = removeWindowWords('Top Out', '#1139 · ZZ Test Customer')
+    expect(w.title).toBe('Take Top Out off the board for #1139 · ZZ Test Customer?')
+    expect(w.confirmLabel).toBe('Remove the window')
+    expect(w.message).toBe('The line item stays on the job. Its window is cleared and any order on it keeps its own dates.')
+  })
+
+  it('keeps the short question on a row with no job behind it', () => {
+    expect(removeWindowWords('Top Out', null).title).toBe('Take Top Out off the board?')
+    expect(removeWindowWords('Top Out', '  ').title).toBe('Take Top Out off the board?')
   })
 })

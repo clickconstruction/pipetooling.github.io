@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadScheduleMoney, scheduleHoldsState } from './scheduleIo'
+import { loadScheduleMoney, scheduleHoldsRead, scheduleHoldsState } from './scheduleIo'
 import { loadGcCrewOnSite, loadGcDailyLogs } from './dailyLogIo'
 import { loadGcSubmittals } from './submittalsIo'
 import { loadGcRfis } from './rfisIo'
 import { loadGcChangeOrdersOffice } from './changeOrderOfficeIo'
+import { loadGcChangeOrderHoldsSoft } from './changeOrderHoldsIo'
+import { NO_CHANGE_ORDER_HOLDS } from './changeOrderHolds'
+import { chartHolds } from './schedule/chartHolds'
 import { loadGcDraws } from './drawsIo'
 import { loadGcBillingRows, loadGcChangeOrders } from './gcIo'
 import { NO_DRAWS, withDraws, withTradeChanges, type DrawTables } from './drawRows'
@@ -15,6 +18,7 @@ vi.mock('./dailyLogIo', () => ({ loadGcDailyLogs: vi.fn(), loadGcCrewOnSite: vi.
 vi.mock('./submittalsIo', () => ({ loadGcSubmittals: vi.fn(() => Promise.resolve({ submittals: [], holds: [], rounds: [] })) }))
 vi.mock('./rfisIo', () => ({ loadGcRfis: vi.fn(() => Promise.resolve({ rfis: [], holds: [] })) }))
 vi.mock('./changeOrderOfficeIo', () => ({ loadGcChangeOrdersOffice: vi.fn(() => Promise.resolve([])) }))
+vi.mock('./changeOrderHoldsIo', () => ({ loadGcChangeOrderHoldsSoft: vi.fn(() => Promise.resolve({ tables: { holds: [], lifts: [] }, problem: null })) }))
 vi.mock('./drawsIo', () => ({ loadGcDraws: vi.fn() }))
 vi.mock('./gcIo', () => ({ loadGcBillingRows: vi.fn(), loadGcChangeOrders: vi.fn() }))
 vi.mock('./drawRows', async (importOriginal) => {
@@ -46,6 +50,7 @@ describe('scheduleHoldsState (the schedule’s PR 16a)', () => {
     vi.mocked(loadGcSubmittals).mockClear()
     vi.mocked(loadGcRfis).mockClear()
     vi.mocked(loadGcChangeOrdersOffice).mockReset().mockResolvedValue([])
+    vi.mocked(loadGcChangeOrderHoldsSoft).mockReset().mockResolvedValue({ tables: NO_CHANGE_ORDER_HOLDS, problem: null })
     vi.mocked(loadGcDraws).mockReset().mockResolvedValue(TABLES)
     vi.mocked(withDraws).mockClear()
     vi.mocked(withTradeChanges).mockClear()
@@ -94,6 +99,51 @@ describe('scheduleHoldsState (the schedule’s PR 16a)', () => {
     expect(loadGcDraws).toHaveBeenCalledWith(packageIds())
     expect(withDraws).toHaveBeenCalledWith(expect.anything(), TABLES)
     expect(withTradeChanges).toHaveBeenCalledWith(expect.anything(), TABLES)
+  })
+})
+
+describe('scheduleHoldsRead: the work the change orders hold (punch list #507)', () => {
+  /** Change order 3, sent and not signed, as the office's view reads it. */
+  const sent = { id: 'co-3', project_id: 'fairoaksd', number: 3, description: 'Two added hose bibs', reason: 'owner', schedule_words: '', package_id: 'fplumb', status: 'sent', sent_on: '2026-09-28', answered_on: null, days: 0, days_on_chart: null, signer_contact_id: null, source_message_id: null }
+  beforeEach(() => {
+    vi.mocked(loadGcChangeOrdersOffice).mockReset().mockResolvedValue([sent])
+    vi.mocked(loadGcChangeOrderHoldsSoft).mockReset().mockResolvedValue({ tables: NO_CHANGE_ORDER_HOLDS, problem: null })
+    vi.mocked(loadGcDraws).mockReset().mockResolvedValue(TABLES)
+  })
+
+  it('reads the holds of the change orders the view answered, by their ids, and lays them where the chart reads them', async () => {
+    vi.mocked(loadGcChangeOrderHoldsSoft).mockResolvedValue({ tables: { holds: [{ change_order_id: 'co-3', scope_item_id: 'fplumb-4' }], lifts: [] }, problem: null })
+    const read = await scheduleHoldsRead(board(), 'fairoaksd')
+    expect(loadGcChangeOrderHoldsSoft).toHaveBeenCalledWith(['co-3'])
+    expect(read.changeOrderHoldsProblem).toBeNull()
+    expect(fairOaks(read.state).changeOrders?.map((c) => [c.number, c.holds])).toEqual([[3, ['fplumb-4']]])
+    expect(chartHolds(read.state, fairOaks(read.state)).get('fplumb-4')).toEqual({ kind: 'change_order', words: "change order 3, not signed yet, the customer's move", late: false })
+    // The same state, by the older name the window's tests read.
+    expect(fairOaks(await scheduleHoldsState(board(), 'fairoaksd')).changeOrders?.[0]?.holds).toEqual(['fplumb-4'])
+  })
+
+  it('honours a lift row: a change order the office let start holds nothing', async () => {
+    vi.mocked(loadGcChangeOrderHoldsSoft).mockResolvedValue({
+      tables: { holds: [{ change_order_id: 'co-3', scope_item_id: 'fplumb-4' }], lifts: [{ change_order_id: 'co-3', lifted_on: '2026-10-01', lifted_by_name: 'The office', reason: 'Said yes by phone.' }] },
+      problem: null,
+    })
+    const read = await scheduleHoldsRead(board(), 'fairoaksd')
+    expect(fairOaks(read.state).changeOrders?.[0]?.holdLift?.on).toBe('2026-10-01')
+    expect(chartHolds(read.state, fairOaks(read.state)).has('fplumb-4')).toBe(false)
+  })
+
+  it('keeps the schedule whole when the holds do not read: none from a change order, the problem said, every other hold as before', async () => {
+    vi.mocked(loadGcChangeOrderHoldsSoft).mockResolvedValue({ tables: NO_CHANGE_ORDER_HOLDS, problem: 'The work the change orders hold did not load.' })
+    const read = await scheduleHoldsRead(board(), 'fairoaksd')
+    expect(read.changeOrderHoldsProblem).toBe('The work the change orders hold did not load.')
+    expect(fairOaks(read.state).changeOrders?.map((c) => [c.number, c.holds])).toEqual([[3, undefined]])
+    const holds = chartHolds(read.state, fairOaks(read.state))
+    expect([...holds.values()].some((h) => h.kind === 'change_order')).toBe(false)
+    // Every other hold is what a read with no hold row gives.
+    vi.mocked(loadGcChangeOrderHoldsSoft).mockResolvedValue({ tables: NO_CHANGE_ORDER_HOLDS, problem: null })
+    const whole = await scheduleHoldsRead(board(), 'fairoaksd')
+    expect([...holds]).toEqual([...chartHolds(whole.state, fairOaks(whole.state))])
+    expect(holds.size).toBeGreaterThan(0)
   })
 })
 

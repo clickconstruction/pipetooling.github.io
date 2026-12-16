@@ -26,7 +26,6 @@ import {
 import { useToastContext } from '../../contexts/ToastContext'
 import {
   readRuleProblem,
-  readRuleWarning,
   settingsChangePlan,
 } from '../../lib/contracts/jobPaperSettings'
 import {
@@ -80,7 +79,6 @@ import {
   clauseInputStyle,
   clausePrimaryStyle,
 } from '../contracts/clauseStyles'
-import { revisionRead } from '../../lib/documentBuilder/reviewFine'
 import { DocumentBuilderFlow } from '../documentBuilder/DocumentBuilderFlow'
 import { DocumentBuilderSlider } from '../documentBuilder/DocumentBuilderSlider'
 import OfflineRetryPanel from '../OfflineRetryPanel'
@@ -344,8 +342,6 @@ export function JobPaperSettingsWindow({
       </Shell>
     )
   const readProblem = readRuleProblem({ name: book.name, revision: book.revision })
-  // No attorney has read the paper as it reads today: said in amber, and no press is held for it (punch list #439).
-  const readWarning = readRuleWarning({ name: book.name, revision: book.revision, readRevision: book.readRevision })
   const done = (words: string) => {
     showToast(words, 'success')
     onDone()
@@ -363,21 +359,6 @@ export function JobPaperSettingsWindow({
           }}
         >
           {readProblem}
-        </div>
-      ) : null}
-      {readWarning ? (
-        <div
-          role="note"
-          data-testid="job-paper-unread-warning"
-          style={{
-            ...card,
-            borderColor: 'var(--text-amber-700)',
-            background: 'var(--bg-amber-tint)',
-            color: 'var(--text-amber-800)',
-            fontSize: '0.85rem',
-          }}
-        >
-          {readWarning}
         </div>
       ) : null}
       {target.kind === 'first' && !flowUnfit(book.def) ? (
@@ -484,7 +465,9 @@ function FirstByFlow({
       host={{
         start,
         onHeld: setAnswer,
-        read: revisionRead(book),
+        // A job's paper is the Contract library's own clauses, so its review never calls them placeholder words for
+        // an attorney to set. Before, that line left only once an attorney's read was marked (punch list #456).
+        read: true,
         onConfirm: () => void require(),
         confirm: {
           ...(busy ? { label: 'Requiring…' } : {}),

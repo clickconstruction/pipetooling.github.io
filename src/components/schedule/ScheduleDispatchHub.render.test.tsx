@@ -118,6 +118,21 @@ describe('ScheduleDispatchHub phone layout (v2.1240, toggle removed v2.1242)', (
     expect(onStartLinkedCopyMode).toHaveBeenCalledTimes(1)
   })
 
+  it('passes the displayed day to Share even after moving to a new day', async () => {
+    renderWithProviders(
+      <ScheduleDispatchHub {...makeProps({
+        hubTab: 'day',
+        dayTabWorkDateYmd: '2026-12-18',
+        weekNavRightSlot: (day) => <button type="button">Share {day}</button>,
+      })} />,
+    )
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: /Next day/i }))
+    await settle()
+    fireEvent.click(screen.getByLabelText('More schedule tools'))
+    expect(screen.getByText('Share 2026-12-19')).toBeTruthy()
+  })
+
   it('the ⋯ menu carries the Share slot and Dispatch settings', async () => {
     renderWithProviders(
       <ScheduleDispatchHub

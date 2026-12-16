@@ -27,7 +27,7 @@ IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
 # The newest file that restates the combine, so the next restatement needs no edit here, and after it the newest file
 # that restates the carry the combine calls (on_site_carry_job, v2.7265): the combine's file restates the carry too,
 # so applied alone it would put an older carry back and the bed would play the combine through a body prod no longer has.
-WRITES="$(grep -l 'CREATE OR REPLACE FUNCTION public.migrate_job_ledger_costs_and_delete' supabase/migrations/*.sql | sort | tail -1)"
+WRITES="$(bash scripts/latest-job-combine.sh)"
 CARRY="$(grep -l 'CREATE OR REPLACE FUNCTION public.on_site_carry_job' supabase/migrations/*.sql | sort | tail -1)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }

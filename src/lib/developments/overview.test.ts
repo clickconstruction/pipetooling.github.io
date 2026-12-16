@@ -7,6 +7,8 @@ import { addressSearchPattern,
   jobOpen,
   jobOpenOnBill,
   memberAddressKeys,
+  NOBODY_ON_SITE_WORDS,
+  onSiteNames,
   pulseWords,
   requestIsOpen,
   sharedAddressWords,
@@ -203,6 +205,15 @@ describe('sitePeople', () => {
     }
     const teamMembers = [{ job_id: 'JP1101', user_id: 'mel' }, { job_id: 'JP1103', user_id: 'dana' }]
     expect(sitePeople({ members, names, teamMembers, jobLabel }).onSite).toEqual({ names: ['Mel'], jobCount: 1, jobWords: 'Lot 3', since: '2026-10-10' })
+  })
+
+  it('a working job with nobody on its team names nobody, never a crew (finding 1060)', () => {
+    const members = { bids: [], jobs: [job({ id: 'JP1101', job_name: 'Lot 3', status: 'working', last_work_date: null })] }
+    const onSite = sitePeople({ members, names, teamMembers: [], jobLabel }).onSite!
+    expect(onSite).toEqual({ names: [], jobCount: 1, jobWords: 'Lot 3', since: null })
+    expect(onSiteNames(onSite)).toBeNull()
+    expect(NOBODY_ON_SITE_WORDS).toBe('nobody yet')
+    expect(onSiteNames({ ...onSite, names: ['Mel', 'Luis'] })).toBe('Mel, Luis')
   })
   it('two working jobs with two teams: every crew is named, and the words say two jobs, never one of them (finding 409)', () => {
     const members = {

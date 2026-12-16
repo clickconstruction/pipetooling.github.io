@@ -5,7 +5,7 @@
  * (the Documents spike of 2026-11-01).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { SentCopy } from '../../lib/sent/sentCopies'
 import { DocumentsSentLedger } from './DocumentsSentLedger'
@@ -42,9 +42,45 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
+/** A phone's width, as `useNarrowViewport640` asks for it. */
+const onAPhone = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 640px'), media: q, addEventListener: () => {}, removeEventListener: () => {} }))
+
 describe('DocumentsSentLedger', () => {
+  it('a long file name is cut inside its press and never widens the list (finding 702)', async () => {
+    const name = 'ZZ-Test-statement-of-account-for-the-month-of-November-2026-final-copy.pdf'
+    io.rows = [row({ attachments: [{ name, path: 's1/a.pdf', type: 'application/pdf' }] })]
+    renderWithProviders(<DocumentsSentLedger />)
+    const press = await screen.findByRole('button', { name })
+    // Three dots are drawn on a block's own words, never on a flex box: as a flex box the name stood 409 px wide.
+    expect(press.style.display).toBe('inline-block')
+    expect(press.style.maxWidth).toBe('100%')
+    expect(press.style.overflow).toBe('hidden')
+    expect(press.style.textOverflow).toBe('ellipsis')
+    expect(press.style.whiteSpace).toBe('nowrap')
+    // The whole name is still there to read.
+    expect(press.getAttribute('title')).toBe(name)
+    // The table is as wide as its box whatever a row holds.
+    expect((press.closest('table') as HTMLTableElement).style.tableLayout).toBe('fixed')
+  })
+
+  it('on a phone every kind chip stands a fingertip tall, and at a desk it is drawn as it was (finding 649)', async () => {
+    io.rows = [row({})]
+    onAPhone()
+    renderWithProviders(<DocumentsSentLedger />)
+    await screen.findByText('Statement for RLC')
+    const chips = within(screen.getByRole('group', { name: 'Kind of paper' })).getAllByRole('button')
+    expect(chips.length).toBeGreaterThan(1)
+    for (const c of chips) expect(c.style.minHeight, c.textContent ?? '').toBe('44px')
+    cleanup()
+    vi.unstubAllGlobals()
+    renderWithProviders(<DocumentsSentLedger />)
+    await screen.findByText('Statement for RLC')
+    for (const c of within(screen.getByRole('group', { name: 'Kind of paper' })).getAllByRole('button')) expect(c.style.minHeight, c.textContent ?? '').toBe('')
+  })
+
   it('lists what was sent, newest first, and a line opens its copy', async () => {
     io.rows = [row({ jobIds: ['11111111-2222-4333-8444-555555555555'], subject: 'Statement for RLC through October' }), row({ id: 's2', kind: 'rfq', title: 'Price request · Ferguson', subject: '', recipientName: 'Ferguson', sentAt: '2026-10-06T15:00:00Z', copyHash: 'h2', copyPath: 's2/copy.html' })]
     renderWithProviders(<DocumentsSentLedger />)

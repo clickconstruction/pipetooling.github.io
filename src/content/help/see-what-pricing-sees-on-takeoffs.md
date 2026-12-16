@@ -7,9 +7,9 @@ order: 86
 ---
 **Sheet** on **Bids → Takeoffs** keeps the sheet you know. It adds a rail that explains what Pricing is about to work from.
 
-The first time you open a bid on this device, a box appears. It asks **How do you want to cost this takeoff?** Click {{button:outline|Sheet}} or press **2** and it opens. Your pick is remembered, so the box does not come back. From then on bids open straight in the view you chose.
+The first time you open a takeoff in this browser, a box appears. It asks **How do you want to cost this takeoff?** Click {{button:outline|Sheet}} or press **2** and it opens. After you choose, the box stays out of the way.
 
-The {{chip:blue|Sheet}} pill switches any time. It sits at the right end of the title row, beside **Print**. {{chip:gray|One at a time}} is the guided pass. The classic Old tab retired in September 2026.
+Look for **Switch view** beside **Print**. Choose **Sheet** for the whole takeoff or **One at a time** for the guided pass. The blue button shows your current view. You keep your costs and your place. This browser remembers the last view you chose for the next bid. The classic Old tab retired in September 2026.
 
 ## The sheet
 
@@ -21,7 +21,9 @@ The sheet has the fixtures and the line editor the classic tab had. It adds two 
 
 ## What Pricing sees
 
-The materials total here is exactly the number the Workbench uses as this bid's cost.
+The rail shows the materials total before tax and labor. **Pricing → Cost/unit** includes applicable material tax and labor. Select the cost to see each amount. A fixture can include several parts or its share of order rounding. An applied quote can replace the material cost on a Pricing row.
+
+When a pipe run and a loose pipe part give different diameters, you may see **Check size**. Check the part and the supplier’s unit before changing the line. The warning leaves your selection in place.
 
 An **alternate** is a group marked on the Counts tab. It is a section the customer wants priced with and without. When the bid carries one, an amber block under the total splits the number. It shows **Base**, then what the alternate adds, for example **+ Break room**, then the total with it. Every fixture in an alternate wears a small **ALT** mark on the sheet and in the unit-cost list.
 
@@ -67,4 +69,4 @@ Parts are **priced again at today's lowest catalog price**. The earlier bid's ha
 
 {{button:outline|One at a time}} in the strip switches to the guided pass. It opens on the fixture you were on. That is the last row you clicked or edited. If you touched nothing, it is the row at the top of your screen.
 
-Its **Sheet view** button brings you back here. The sheet scrolls to that fixture and flashes the row. The pills beside **Print** hop the same way.
+Its **Sheet view** button brings you back here. The sheet scrolls to that fixture and flashes the row. The buttons under **Switch view** beside **Print** work the same way.

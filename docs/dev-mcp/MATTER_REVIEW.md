@@ -1,0 +1,39 @@
+# Review correspondence for a single job
+
+Server 0.146.0 · Punch list #515 · [Access](../ACCESS_CONTROL.md)
+
+Use your own active developer account. A matter owner and a current grant for each source are both required. The archive is private. The existence and stage of an internal account can be visible to Legal Desk staff. The actor must review the intake preview before accepting that change. Do not use an internal review as a way to change a referred matter.
+
+## Start from a job
+
+1. Use find_job for the Pipeline job UUID. Run resolve_project_scope with job_id and, if applicable, related_job_ids. Check names, addresses, job aliases, bid, agreements and changes. A payer match is only a reason to review. Never include every job a GC pays for. No development is needed.
+2. Run plan_matter_intake. Supply matter_id to explicitly reuse an eligible matter. The base job stays fixed. The optional net_requested and disputed amounts are review notes separate from the ledger. For later additions use plan_matter_jobs with the original base job and additional related_job_ids.
+3. For every plan inspect the audience, selected records, omissions and effects. Only after approval call the corresponding apply_ verb with identical arguments plus plan_hash. Replan if access, records or selection changed. Never retry an uncertain write without reading the result first.
+4. Open /legal-desk?tab=communications&matter= followed by the returned matter UUID. The evidence filter shows private exhibits. Existing shared documents have their own access rules.
+
+## Grant sources and find candidates
+
+Use plan_matter_sources and apply_matter_sources with matter_id and the complete desired sources array. A shorter list removes earlier grants. Recheck effective permissions with get_matter_communications. Revoking a grant hides retained records, including detail, page text and mixed-source coverage. No archived data is deleted. An administrator can revoke the owner membership using the procedure documented in the scope migration.
+
+- messages covers existing app messages the caller can read. local is for reviewer-supplied records. Neither grants mailbox access.
+- gmail: followed by the lowercase address requires a confirmed, enabled mailbox or an independent, expiring delegation for that address. Quo line IDs use quo: followed by the number ID. Drive uses drive. External access requires independent, time-limited administrator authorization and a matching matter grant. A connection alone is insufficient.
+- Use find_job_conversations for Messages, search_project_mail for granted Gmail accounts and search_project_texts for stored SMS and MMS. Pass matter_id and job_id. Use since (inclusive), until (exclusive), q, sources, thread_id and limit as needed. For unassigned texts use candidate_channel_id with since and a specific q. Confirm each match individually. Repeat the same query with the returned cursor until complete. Use overlap for a subsequent change scan. Keep each failure, unavailable account, cap and unread page in the report. Never infer completeness from a page count. Treat quoted replies, mixed jobs and shared numbers as review candidates.
+
+## Preserve a selected version
+
+Use plan_matter_import and apply_matter_import for a private batch. The channel-specific pairs plan_matter_email and apply_matter_email, or plan_matter_text and apply_matter_text, enforce the selected channel. Provide matter_id, optional coverage and either refs or items.
+
+- Each ref names job_id, source, source_id and a review reason. Select up to 25. The importer reopens the chosen Gmail message, Messages row or stored Quo copy at preview and again at apply. Gmail includes native MIME when available. Stored messages are reconstructed. Check missing media explicitly. Split large batches.
+- For an existing reviewed manifest supply items with job_id, source, source_id, thread_id, channel, direction, sent_at, sender, recipients, subject, body, fidelity and files. Supply original_base64 only when available. Each file has a unique part_id, name and mime_type. Optional content_base64, sha256, text and pages preserve bytes and reviewed extraction. Never treat a caller assertion as provider authentication. The database records reviewer-supplied provenance and checksums.
+- A failed atomic batch rolls back. Correct the held record or retry a smaller reviewed selection. Identical preserved copies do not create a second exhibit. Store conflicting versions separately. Plans expire after 30 minutes. Read get_matter_communications after applying and check counts, source IDs and digests.
+- For intentional **job-visible** sharing only, plan_job_mail_import and apply_job_mail_import take destination job_visible, job_id, threads of account and thread_id, and optional for_record. This requires a separate signing key and expires after 15 minutes. Tagging can notify the mailbox owner, reveal a thread to staff and follow future replies. Do not use this pair for a private import.
+
+## Search and file
+
+Use get_matter_communications with view all, communications or evidence, and optional q, job_id, sender, channel, direction, from, to, has_attachment, in_evidence, offset and limit. Use id for a single authorized version. Use a small page when necessary. Review the entire original and relevant parts before citing them. A snippet does not establish review.
+
+Use plan_evidence_import and apply_evidence_import with selections containing id, title, explanation and optional dated_on, part_id or event_id. Preserve a supporting file as a private record first. Only selected versions become private exhibits. No step publishes an exhibit to counsel.
+
+Use resolve_evidence_links with job_id and links, optionally list_folder, page and offset. The plan_drive_evidence and apply_drive_evidence pair takes job_id, file_id, modified_time and sha256. The initial transfer supports an authorized binary version up to 1 MiB. Google-native documents, larger transfers, missing hashes and inaccessible links need separate review.
+
+Use read_evidence_page with id, part_id and a 1-based page. Text and OCR must be supplied with the record. For reconcile_pay_apps, get_public_bond_review and compare_contract_terms, select documents by archive id, optional part_id and pages. Check cited pages against originals. These are review aids. They make no filing, posting, notice or legal determination.

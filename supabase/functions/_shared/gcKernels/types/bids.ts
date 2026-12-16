@@ -15,6 +15,7 @@ export type Bid = {
   adopted_into_bid_id: string | null
   agreed_value: number | null
   alternate_group_tags: string[]
+  astra_end_only: boolean
   backtest_axis: string | null
   bid_date_sent: string | null
   bid_date_sent_ack_email_at: string | null
@@ -60,7 +61,7 @@ export type Bid = {
   include_materials_by_stage: boolean
   include_payment_schedule: boolean
   include_schedule_of_values: boolean
-  itb_links: Json
+  itb_links: NonNullable<Json>
   last_contact: string | null
   loss_category: string | null
   loss_reason: string | null
@@ -98,6 +99,7 @@ export type Bid = {
   robot_opt_out: boolean
   robot_requested_at: string | null
   robot_requested_by: string | null
+  robot_way: string
   schedule_end: string | null
   schedule_open_ended: boolean
   schedule_start: string | null
@@ -118,6 +120,7 @@ export type Bid = {
   updated_at: string | null
   working_board_archived_at: string | null
   working_board_archived_by: string | null
+  superintendent_can_access_bid: boolean | null
 }
 export type BidCountRow = {
   bid_id: string

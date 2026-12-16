@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isLienOffice } from './lienDesk'
 import { lienLastWorkDay } from './lienLastWorkDay'
-import { LIEN_LAST_WORK_KEEP_HINT, LIEN_LAST_WORK_SET_BY_HAND_WORDS, LIEN_LAST_WORK_VALUE_LABEL, lienLastWorkBackTo, lienLastWorkBackWords, lienLastWorkClearedWords, lienLastWorkDoorOffered, lienLastWorkDoorWords, lienLastWorkOpeningDay, lienLastWorkSavedWords } from './lienLastWorkDoor'
+import { LIEN_LAST_WORK_KEEP_HINT, LIEN_LAST_WORK_SET_BY_HAND_WORDS, LIEN_LAST_WORK_VALUE_LABEL, lienLastWorkBackTo, lienLastWorkBackWords, lienLastWorkClearedWords, lienLastWorkDoorOffered, lienLastWorkDoorWords, lienLastWorkLineFolds, lienLastWorkLineStands, lienLastWorkOpeningDay, lienLastWorkSavedWords } from './lienLastWorkDoor'
 
 describe('the press under the timeline’s LAST WORK stop (v2.7684)', () => {
   it('reads change › over hours or a hand day, and set the day › over a stand-in', () => {
@@ -69,5 +69,29 @@ describe('the last day of work as a value in place (punch list #399)', () => {
     expect(lienLastWorkBackWords('worked_out')).toBe('Back to the day the app works out')
     expect(lienLastWorkClearedWords('hours')).toBe('Back to the clock hours.')
     for (const to of ['bill', 'created', 'worked_out'] as const) expect(lienLastWorkClearedWords(to)).toBe(`${lienLastWorkBackWords(to)}.`)
+  })
+})
+
+describe('whether the day’s line folds away when its window closes', () => {
+  it('folds a line the Lien window’s press opened, closed with nothing saved', () => {
+    for (const source of ['hours', 'bill', 'created'] as const) expect(lienLastWorkLineFolds({ from: 'start', saved: false, source })).toBe(true)
+  })
+  it('keeps the line of a day set by hand: its day has the press that takes it off (finding 903)', () => {
+    expect(lienLastWorkLineFolds({ from: 'start', saved: false, source: 'hand' })).toBe(false)
+  })
+  it('keeps the line after a save, and a line Keep opened the window on', () => {
+    expect(lienLastWorkLineFolds({ from: 'start', saved: true, source: 'hours' })).toBe(false)
+    expect(lienLastWorkLineFolds({ from: 'keep', saved: false, source: 'hours' })).toBe(false)
+    expect(lienLastWorkLineFolds({ from: 'keep', saved: false, source: 'hand' })).toBe(false)
+  })
+})
+
+describe('the Lien window keeps the line of a day set by hand (finding 1009)', () => {
+  it('a press opens it for anyone it is offered to; a hand day keeps it for whoever may change the day', () => {
+    for (const source of ['hand', 'hours', 'bill', 'created'] as const) expect(lienLastWorkLineStands({ opened: true, canEdit: true, source })).toBe(true)
+    expect(lienLastWorkLineStands({ opened: false, canEdit: true, source: 'hand' })).toBe(true)
+    // A reader who cannot change the day has no press to find there.
+    expect(lienLastWorkLineStands({ opened: false, canEdit: false, source: 'hand' })).toBe(false)
+    for (const source of ['hours', 'bill', 'created'] as const) expect(lienLastWorkLineStands({ opened: false, canEdit: true, source })).toBe(false)
   })
 })

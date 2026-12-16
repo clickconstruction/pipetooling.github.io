@@ -68,7 +68,7 @@ describe('Just this one: the plan of what one notice prints (v2.7512)', () => {
     const plan = lienRunOnePlan(notice({ ownerUnconfirmed: true }))
     expect(plan.label).toBe('Just this one · held ›')
     expect(plan.sets).toEqual([])
-    expect(plan.held.map((h) => h.why)).toEqual([`With its notice: ${RUN_OWNER_UNCONFIRMED_PROBLEM}`, `With its notice: ${RUN_OWNER_UNCONFIRMED_PROBLEM}`])
+    expect(plan.held.map((h) => h.why)).toEqual([RUN_OWNER_UNCONFIRMED_PROBLEM, RUN_OWNER_UNCONFIRMED_PROBLEM])
   })
 
   it('a job that owes nothing now is held: there is nothing to put on notice', () => {

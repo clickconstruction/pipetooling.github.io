@@ -49,6 +49,12 @@ function main(): void {
     process.exit(1)
   }
   const { docs } = rendered
+  // A missing ask hides an owner decision from Waiting on me. Keep this advisory for old cards.
+  const missing = docs.filter(({ meta }) => meta.group === 'gated' && !meta.pointer && !meta.ask)
+  if (missing.length) {
+    const numbers = missing.map(({ meta }) => '#' + meta.number).join(', ')
+    console.warn(`  warn   Owner decision cards without a question in Waiting on me: ${numbers}`)
+  }
   // The reader keeps the last value of a key written twice, so the board would render from such a
   // card without a word: the check reads the lines themselves and refuses it (v2.8171).
   const problems = [...rendered.problems, ...findRepeatedKeyProblems(readTodoSources(ROOT))]

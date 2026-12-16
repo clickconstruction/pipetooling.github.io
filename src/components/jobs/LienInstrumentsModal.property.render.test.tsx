@@ -93,7 +93,8 @@ function job891(over: Record<string, unknown> = {}) {
 
 const props = { open: true, onClose: () => {}, invoice: null, signerNameFallback: 'Malachi Whites, Master Plumber', authEmail: 'office@clickplumbing.test' }
 
-const header = () => document.getElementById('lien-instruments-title')?.parentElement?.textContent ?? ''
+// The title line, and under it the steps' band: on a computer the band is drawn inside the paper's own scroll (v2.9177, finding 803).
+const header = () => `${document.querySelector('[data-lien-window-head]')?.textContent ?? ''}${document.querySelector('[data-lien-window-band]')?.textContent ?? ''}`
 const stepText = (key: string) => (document.querySelector(`[data-lien-window-timeline] [data-lien-timeline-step="${key}"]`) as HTMLElement | null)?.textContent ?? ''
 
 beforeEach(() => {
@@ -151,7 +152,7 @@ describe('LienInstrumentsModal · the property kind is the job’s own, read fir
     expect(stepText('suit')).toContain('Dec 15, 2027')
     expect(document.body.textContent).not.toContain(LIEN_KIND_UNKNOWN_WORDS)
     // The Lien affidavit tab reads the same record: its county is there, nothing asks to link one.
-    fireEvent.click(screen.getByRole('button', { name: 'Lien affidavit' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Lien affidavit' }))
     await waitFor(() => expect(document.body.textContent).toContain('County + legal description — missing legal description'))
     expect(document.body.textContent).not.toContain('link a property record')
   })

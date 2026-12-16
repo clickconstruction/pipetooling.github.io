@@ -16,6 +16,8 @@ export function CollapsibleSection({ title, count, headerCountLabel, open, onTog
     <div style={{ marginBottom: '1rem', border: '1px solid var(--border)', borderRadius: 4, overflow: 'hidden' }}>
       <button
         type="button"
+        // Finding 615: the arrow alone said open or shut, which a screen reader does not read.
+        aria-expanded={open}
         onClick={onToggle}
         style={{
           display: 'flex',
@@ -33,7 +35,7 @@ export function CollapsibleSection({ title, count, headerCountLabel, open, onTog
           ...headerStyle,
         }}
       >
-        <span style={{ fontSize: '0.75rem' }}>{open ? '▼' : '▶'}</span>
+        <span aria-hidden style={{ fontSize: '0.75rem' }}>{open ? '▼' : '▶'}</span>
         {title}
         {headerCountLabel !== undefined ? ` (${headerCountLabel})` : count !== undefined ? ` (${count})` : null}
       </button>

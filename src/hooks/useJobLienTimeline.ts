@@ -2,13 +2,14 @@ import type { LienBill } from '../lib/jobs/lienBillMonths'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useForecastWorkMonths } from './useForecastWorkMonths'
+import { useJobLienDeskEntry } from './useJobLienDeskEntry'
 import { buildLienTimelineFromWindow, lienCourtesyFromItems } from '../lib/jobs/lienTimelineDesk'
 import type { LienDeskItemRow } from '../lib/jobs/lienDesk'
 import type { LienTimelineCourtesy } from '../lib/jobs/lienTimeline'
 import type { LienTimeline } from '../lib/jobs/lienTimeline'
 import type { JobLienFilingRow } from '../lib/jobs/lienDeadlines'
 import type { JobDemandLetterRow } from '../lib/jobs/demandLetterTracking'
-import { jobOpenBalance } from '../lib/jobs/jobHistoryLienTimeline'
+import { jobOpenBalance, showJobHistoryLienTimeline } from '../lib/jobs/jobHistoryLienTimeline'
 import { todayYmdInAppTz } from '../utils/dateUtils'
 
 /**
@@ -17,9 +18,14 @@ import { todayYmdInAppTz } from '../utils/dateUtils'
  * the job's filings, its demand letters, the property kind off the linked address, and the
  * work months from the approved sessions — through the same adapter, so the two strips
  * never disagree. Null until the reads land; `hasPaper` says whether anything is out.
+ *
+ * The desk's word on the job's two papers comes along too (finding 1022), as the Lien window's openers hand it over:
+ * the strip read *File the affidavit* over a paper the window called *Draft the affidavit*. The desk is read only
+ * for a strip that will show and has no lien filed yet, and only for the office (`useJobLienDeskEntry`); everyone
+ * else reads the strip as it was.
  */
 export function useJobLienTimeline(
-  job: { id: string; gc_customer_id: string | null; customer_address_id: string | null; created_at: string | null; last_work_date: string | null; lien_last_work_on?: string | null; lien_contract_ended_on?: string | null; invoices?: ReadonlyArray<LienBill> | null; revenue?: number | null; payments_made?: number | null } | null,
+  job: { id: string; master_user_id?: string | null; gc_customer_id: string | null; customer_address_id: string | null; created_at: string | null; last_work_date: string | null; lien_last_work_on?: string | null; lien_contract_ended_on?: string | null; invoices?: ReadonlyArray<LienBill> | null; revenue?: number | null; payments_made?: number | null } | null,
   enabled: boolean,
 ): { timeline: LienTimeline | null; hasPaper: boolean; loading: boolean } {
   const [filings, setFilings] = useState<JobLienFilingRow[] | null>(null)
@@ -81,6 +87,10 @@ export function useJobLienTimeline(
     }
   }, [jobId, addressId])
 
+  const lienFiled = (filings ?? []).some((f) => f.kind === 'affidavit')
+  const deskWanted = enabled && job != null && filings != null && !lienFiled && showJobHistoryLienTimeline({ openBalance: jobOpenBalance(job), hasPaper: Boolean(filings.length || letters?.length) })
+  const { deskNotice, deskAffidavit, deskLeader } = useJobLienDeskEntry(job, deskWanted)
+
   const todayYmd = todayYmdInAppTz()
   const forecastJobs = useMemo(() => (job && enabled ? [{ id: job.id, gc_customer_id: job.gc_customer_id ?? null, customer_address_id: job.customer_address_id ?? null }] : null), [job, enabled])
   const { byJob, loading: monthsLoading } = useForecastWorkMonths(forecastJobs, todayYmd)
@@ -98,8 +108,11 @@ export function useJobLienTimeline(
       todayYmd,
       demandLetters: letters,
       courtesy,
+      deskNotice,
+      deskAffidavit,
+      approver: deskLeader ? { name: deskLeader } : null,
     })
-  }, [job, enabled, filings, letters, courtesy, propertyKind, byJob, monthsLoading, todayYmd])
+  }, [job, enabled, filings, letters, courtesy, propertyKind, byJob, monthsLoading, todayYmd, deskNotice, deskAffidavit, deskLeader])
 
   return { timeline, hasPaper: Boolean(filings?.length || letters?.length), loading: timeline == null && Boolean(jobId) }
 }

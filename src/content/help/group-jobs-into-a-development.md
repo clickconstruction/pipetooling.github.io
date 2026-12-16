@@ -66,7 +66,7 @@ In **Jobs → Pipeline → Billed Awaiting Payment**, open {{button:outline|GC R
 Admins manage the list under {{icon:gear}} **Settings → Jobs, bills and liens → Manage developments**:
 
 - **Rename**: click the name, type, press Enter. Every linked bid and job follows automatically.
-- **Default GC/Builder**: pick the GC that development belongs to. This is informational for now.
+- **Default GC/Builder**: pick the GC that development belongs to. The pick saves as you change it, and the page says *Saved*. The site's **Schedule** look names this GC as who to ask, when no bid names a contact.
 - **Archive**: a finished development stays on its bids and jobs but leaves the pickers. Un-archive any time.
 - **Delete**: removes the group entirely. The development's bids and jobs are un-grouped, never deleted. The confirm tells you how many jobs that affects.
 

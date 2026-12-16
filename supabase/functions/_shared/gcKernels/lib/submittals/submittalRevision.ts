@@ -26,11 +26,11 @@ export type SubmittalRevisionRow = {
   note: string | null
   package_path: string | null
   rev_number: number
-  reviewer_files: Json
+  reviewer_files: NonNullable<Json>
   sent_outside_at: string | null
   shared_at: string | null
   shared_by: string | null
-  source_files: Json
+  source_files: NonNullable<Json>
   status: string
   title: string
   updated_at: string

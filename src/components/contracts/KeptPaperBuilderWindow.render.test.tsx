@@ -74,9 +74,10 @@ describe('KeptPaperBuilderWindow', () => {
     // The typed value now sits in the words as a value to press, and in the site's own line.
     expect(words.querySelector('[data-read-empty]')).toBeNull()
     expect(within(words).getByRole('button', { name: /Ridgeway Sample Holdings/ }).getAttribute('data-value')).toBe('changeable')
-    // Before the press: where the words come from, the level, and that no attorney has read this revision.
+    // Before the press: where the words come from and the level. The paper kept here is ticked Secrecy agreement, so
+    // the line says nothing of a read not given (punch list #457, call 8).
     const line = within(review).getByTestId('kept-paper-line')
-    expect(line.textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. Not yet read by an attorney.')
+    expect(line.textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard.')
     expect(line.getAttribute('data-read')).toBe('unread')
     // The review's own fine print agrees with it: the words are still placeholders.
     expect(screen.getByTestId('builder-review-fine').textContent).toBe('Placeholder words, for an attorney to set.')
@@ -149,7 +150,7 @@ describe('KeptPaperBuilderWindow', () => {
     fireEvent.click(within(words).getByRole('button', { name: 'Keep' }))
     expect(words.querySelector('[data-read-changed="true"]')?.textContent).toContain('Placeholder: ask the office before a photo.')
     expect(within(words).getByText('Changed by hand')).toBeTruthy()
-    expect(line().textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. 1 clause was changed by hand. Not yet read by an attorney.')
+    expect(line().textContent).toBe('Made from ZZ Test built paper, revision 3, at Standard. 1 clause was changed by hand.')
     expect(line().getAttribute('data-read')).toBe('unread')
     // Nothing is held for it.
     expect(keepPress().disabled).toBe(false)

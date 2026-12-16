@@ -120,6 +120,8 @@ type SortableCardProps = {
   /** When set, bid number opens preview (does not expand the row). */
   onOpenPreviewBid?: (bidId: string) => void
   notesContent: ReactNode
+  /** The bid's robot line (punch list #468, step 3), drawn under the address. */
+  robotLine?: ReactNode
   isDeepLinkHighlight?: boolean
   deepLinkHighlightGen?: number
 }
@@ -130,6 +132,7 @@ function SortableWorkingCard({
   onToggleExpand,
   onOpenPreviewBid,
   notesContent,
+  robotLine,
   isDeepLinkHighlight,
   deepLinkHighlightGen,
 }: SortableCardProps) {
@@ -187,7 +190,8 @@ function SortableWorkingCard({
           aria-expanded={expanded}
           aria-label="Expand bid notes"
           onClick={(e) => {
-            if (e.target instanceof Element && e.target.closest('[data-working-bid-preview]')) {
+            // A press on the bid's number or on its robot line is its own act, not the notes.
+            if (e.target instanceof Element && e.target.closest('[data-working-bid-preview], [data-robot-line]')) {
               return
             }
             onToggleExpand()
@@ -252,6 +256,7 @@ function SortableWorkingCard({
               </>
             ) : null}
           </div>
+          {robotLine ? <div style={{ marginTop: '0.3rem' }}>{robotLine}</div> : null}
         </div>
       </div>
       {expanded ? (
@@ -302,6 +307,8 @@ type BidsWorkingBoardProps = {
   tradeName?: string | null
   /** Opens the Bid Board, which lists every bid: the empty board's press. */
   onOpenBidBoard?: () => void
+  /** The robot line of a bid, by its id (punch list #468, step 3); null where the bid has none. */
+  robotLineFor?: (bidId: string) => ReactNode
 }
 
 export function BidsWorkingBoard({
@@ -316,6 +323,7 @@ export function BidsWorkingBoard({
   onDeepLinkHandled,
   tradeName = null,
   onOpenBidBoard,
+  robotLineFor,
 }: BidsWorkingBoardProps) {
   const [columns, setColumns] = useState<BidWorkingColumn[]>([])
   const [columnBidIds, setColumnBidIds] = useState<Record<string, string[]>>({})
@@ -827,6 +835,7 @@ export function BidsWorkingBoard({
                           onOpenPreviewBid={onOpenPreviewBid}
                           isDeepLinkHighlight={bid.id === deepLinkHighlightBidId}
                           deepLinkHighlightGen={deepLinkHighlightGen}
+                          robotLine={robotLineFor?.(bidId)}
                           notesContent={
                             <BidBoardNotesPanel
                               bid={bid}

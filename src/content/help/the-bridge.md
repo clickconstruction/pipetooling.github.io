@@ -2,7 +2,7 @@
 title: read the Bridge
 category: Billing & Money
 roles: dev, master_technician
-keywords: bridge, market worth, won rate, bids won, estimates sold, vectors, who moved the number, by the day, profitable day, red day, green day, truth check, paper vs bank, net position, cash forecast, cash on hand, cash floor, bills due, receipts expected, profit rate, overhead, earned revenue
+keywords: bridge, market worth, won rate, bids won, estimates sold, vectors, who moved the number, by the day, profitable day, red day, green day, truth check, paper vs bank, net position, cash forecast, cash on hand, cash floor, bills due, receipts expected, profit rate, overhead, earned revenue, row of tabs, tabs, punch list, sister pages
 order: 62
 ---
 1. Read the numbers at the top. The numbers are what the field made last week, the narrowest step, and your two balances.
@@ -11,13 +11,32 @@ order: 62
 
 **The Bridge** answers three questions on one page: where we stand, where cash is going, and what would change it. The Bridge runs on one clock: days.
 
-The line beside the page's name says today's date and the pay week. That line also says the window the page reads: the last 8 weeks, since the day it names.
+The first line under the tabs says today's date and the pay week. That line also says the window the page reads: the last 8 weeks, since the day it names.
 
 The line under it says [what the Bridge leaves out](#what-the-bridge-leaves-out).
 
-Press {{button:outline|Punch list}} at the top right of the page to open the [Punch list](/punch-list). On a phone the button sits under the page's name.
+A row of tabs sits at the top of the page. The row joins the Bridge to the [Scoreboard](/scoreboard) and the [Punch list](/punch-list). Read [The row of tabs](#the-row-of-tabs).
 
 The Bridge is for the owner and devs. A dev lands here when they open the app or sign in. Press **Dashboard** in the header to see your day. You can also open the Bridge from the compass icon in the header, or **Bridge** in the ☰ menu. The page’s address is `/bridge`.
+
+## The row of tabs
+
+The Bridge, the Scoreboard and the Punch list share one row of tabs. The row sits at the top left of each page.
+
+:::example The row with the Bridge open
+
+{{button:blue|The Bridge}} The Scoreboard The Punch list
+
+:::
+
+- The blue tab is the page you are on. The blue tab is also the page's name.
+- Press **The Scoreboard** to open the [Scoreboard](/scoreboard). That page is [our place among the plumbers](/help/see-our-place-among-the-plumbers).
+- Press **The Punch list** to open the [Punch list](/punch-list).
+- Press **The Bridge** on either page to come back.
+- Each tab is a page with its own address. The Back button of your browser returns to the tab before.
+- The compass icon in the header stays lit on every page of the row.
+- On a phone the tabs read **Bridge**, **Scoreboard** and **Punch list**.
+- You see a tab only for a page you can open.
 
 ## The first screen
 
@@ -119,7 +138,7 @@ Press a card to read it. The pressed card has the red border.
 
 ## What the Bridge leaves out
 
-A line under the page's name says what the Bridge leaves out. It reads *Leaves out Oak Hollow.* or *Nothing is left out.*
+A line under the date says what the Bridge leaves out. It reads *Leaves out Oak Hollow.* or *Nothing is left out.*
 
 The Bridge does not count the jobs, bids and estimates of anything on that list. The bank's cash and the overhead stay whole. [The weekly email](#the-weekly-email) leaves the same things out.
 
@@ -189,7 +208,7 @@ Three short lists follow, each named by what to do. Each row is one job with one
 
 A list shows its first rows. Press **Show all** under a list for the rest.
 
-Presses at the foot open the rest. **What moved** lists the jobs whose percent rose. **Waiting, with a reason** lists the jobs you marked as waiting, and shows only when one waits. **Every open job** holds the whole list, worst first, under its tiles. Press a row there to read why, with its doors. **How this is counted** gives the rules. **Open the Schedule ›** and **Open Stages ›** sit at the bottom.
+Presses at the foot open the rest. **What moved** lists the jobs whose percent rose. If the desk says “No jobs need action this week,” open **Waiting, with a reason** to see jobs on hold. This list appears only when a job is waiting. **Every open job** holds the whole list, worst first, under its tiles. Press a row there to read why, with its doors. **How this is counted** gives the rules. **Open the Schedule ›** and **Open Stages ›** sit at the bottom.
 
 Esc closes the window.
 
@@ -287,6 +306,8 @@ Behind **The flow**, the desk of the pressed stage sits under the three resource
 
 The red sits on the step the page reads as narrowest today. No step is held for the week.
 
+A step's **Break it down** window has an address of its own. Open the window and copy the address from the browser. The address opens the Bridge with that window up. Closing the window takes it off the address.
+
 ## Money owed and Crew hours, opened
 
 **Money owed** sits behind Money. The card reads owed to you, owed by you, finished work not yet billed, and the collections balance. Owed to you leaves collections out. The collections balance is written off for planning.
@@ -331,9 +352,9 @@ You keep money for bills in an account named Accounts Payable. Clear its box to 
 
 Bills still come off the forecast on the day they are due, whichever way you count.
 
-When the bank cannot be read, the row shows the reason. You then type today's balance in **Cash on hand today** and press {{button:outline|Set}}. The number is remembered with the date. On later days the page rolls it forward through the bank transactions since. Once the bank answers again, the typed figure steps aside. An amber line then says how far the typed figure drifted from the bank, if it did.
+When the bank cannot be read, the row shows the reason. You then type today's balance in **Cash on hand today** and press {{button:outline|Save cash}}. Commas appear as you type. The number is remembered with the date. On later days the page rolls it forward through the bank transactions since. Once the bank answers again, the typed figure steps aside. An amber line then says how far the typed figure drifted from the bank, if it did.
 
-You set the **Floor** the same way. The floor is the cash level you never want to go under. The floor starts at $5,000.
+Type the **Floor** and press {{button:outline|Save floor}}. Each button saves only the number beside it. The floor is the cash level you never want to go under. The floor starts at $5,000.
 
 ## The top line: contribution per week
 

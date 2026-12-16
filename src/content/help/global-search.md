@@ -2,7 +2,7 @@
 title: search for jobs, bids, customers, and estimates
 category: Getting Started
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent
-keywords: search, global search, find job, find bid, find customer, find estimate, address, job number, hcp number, c#, development, keyboard shortcut, cmd k, ctrl k, s key, magnifier, go anywhere, open a page, open a setting, find a setting, pages, settings, recent
+keywords: search, global search, find job, find bid, find customer, find estimate, address, job number, hcp number, c#, development, keyboard shortcut, cmd k, ctrl k, s key, magnifier, go anywhere, builder, builders on permits, company on a permit, find a builder, open a page, open a setting, find a setting, pages, settings, recent
 order: 10
 ---
 You click the magnifier in the header to open a search box. The box looks across jobs, bids, customers and estimates at once. The same box opens the app's pages, tabs, windows, Settings cards and guides by name.
@@ -63,6 +63,7 @@ Type the name of a page, a tab or a Settings card. The box lists it under your j
 - **Settings** holds the Settings tabs and their cards. Type *office hours* and the card is a row. The box opens Settings scrolled to that card.
 - **Guides** holds the how-do-I guides. Type your task in your own words, like *bill a customer*. A leading *how do I* is fine. Press **Go there** beside a guide to open the page it is about.
 - **Punch list** holds the to-dos, for the owner and the developers. Type {{chip:gray|#}} and a word or a number.
+- **Builders on permits** holds every company a city's permits name. Type the company's name and press its row. The row opens [the company's page](/help/research-permits-for-work-to-bid#open-a-company-s-page). The office and estimators see this group.
 - Each row says where it lives in small print. A window says *a window* on the right.
 - You only see doors your role can open. An assistant never sees the Punch list.
 - Each group shows three rows. Press **N more** to see that group whole. Press **All kinds** to come back.
@@ -85,7 +86,7 @@ Jobs, bids, estimates and customers come from the server. Pages, settings and gu
 
 ## If your box shows pages and guides only
 
-Estimators, primaries and superintendents get the same box without the jobs. Type the name of a page, a tab, a Settings card or a task. The box lists the pages, the cards and the guides your role can open. A number alone finds nothing here. Bids, jobs and customers keep their own search on their own pages.
+Estimators, primaries and superintendents get the same box without the jobs. Type the name of a page, a tab, a Settings card or a task. The box lists the pages, the cards and the guides your role can open. An estimator's box lists the builders on permits too. A number alone finds nothing here. Bids, jobs and customers keep their own search on their own pages.
 
 ## Keyboard navigation
 

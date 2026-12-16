@@ -307,14 +307,15 @@ describe('WalkedBuilder', () => {
     expect(screen.getByRole('checkbox', { name: SECRECY_PAPER_FIXTURE.notice.tick })).toBeTruthy()
   })
 
-  it('marks the published revision as read by an attorney', async () => {
-    const { io, onRecord } = draw()
-    fireEvent.click(screen.getByRole('button', { name: 'Not read by an attorney. Mark it read' }))
-    fireEvent.change(screen.getByLabelText('The attorney who read it'), { target: { value: 'Avery Stone' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Mark revision 2 as read' }))
-    await waitFor(() => expect(io.markBuilderRead).toHaveBeenCalledTimes(1))
-    expect(vi.mocked(io.markBuilderRead).mock.calls[0]?.slice(0, 3)).toEqual(['sub-nda', 2, 'Avery Stone'])
-    expect(onRecord).toHaveBeenCalledTimes(1)
+  it('draws no read mark on its bar: neither Not read by an attorney nor Mark it read (the owner’s word of 2026-11-30)', () => {
+    const { io } = draw()
+    expect(screen.queryByText(/Not read by an attorney/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Mark it read/ })).toBeNull()
+    expect(screen.queryByLabelText('The attorney who read it')).toBeNull()
+    expect(screen.queryByText(/^Read by /)).toBeNull()
+    // The bar's other chip and its press are as they were, and nothing is marked.
+    expect(screen.getByText('Published, revision 2')).toBeTruthy()
+    expect(io.markBuilderRead).not.toHaveBeenCalled()
   })
 
   it('offers revision 1 on a builder never published, with nothing marked as changed', () => {
@@ -324,7 +325,7 @@ describe('WalkedBuilder', () => {
     expect((screen.getByRole('button', { name: 'Publish revision 1' }) as HTMLButtonElement).disabled).toBe(false)
     expect(screen.getByText('Every word here is a draft. Publish to make revision 1.')).toBeTruthy()
     expect(document.querySelector('[data-mark="own"]')).toBeNull()
-    expect(screen.getByText('Not read by an attorney')).toBeTruthy()
+    expect(screen.queryByText('Not read by an attorney')).toBeNull()
   })
 
   it('reads the builder’s own link, with no sheet, and switches it on to the page that walks revision 2', async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LienNextUpRow } from './lienNextUp'
-import { groupLienNextUpByBin, isLienFoldRow, lienBinFolds, type LienBinFoldRule, type LienRowBin } from './lienNextUpByBin'
+import { isLienFoldRow, lienBinFolds, lienFoldPressWords, type LienBinFoldRule, type LienRowBin, foldLienRows, lienGroupPaper } from './lienNextUpByBin'
+import { plainSentence } from '../valuesInPlace'
 
 /** The Board's bins, in its order: the notices' column, then the affidavits'. */
 const BINS: Record<string, LienRowBin> = {
@@ -25,29 +26,10 @@ const binFor = (r: LienNextUpRow) => {
   const key = binOf.get(r.key)
   return key ? BINS[key]! : null
 }
-const amount = (r: Pick<LienNextUpRow, 'jobId'>) => (r.jobId ? Number(r.jobId) * 100 : null)
 
 const PRINT: LienBinFoldRule = { bin: 'affidavit:ready', action: 'file_affidavit', title: (n) => `${n} affidavits approved and ready to file`, sub: 'One stack for the notary, then the county clerk.', button: 'Print 3 for notarization ›', target: { open: 'affidavits', jobId: '' } }
 
-describe('groupLienNextUpByBin — the list in the Board’s order (punch list #362, step 4)', () => {
-  it('draws one group a bin, the notices’ column first, whatever order the rows came in', () => {
-    const rows = [
-      row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit' }),
-      row('notice:2', { bin: 'notice:to_send' }),
-      row('affidavit:4', { bin: 'affidavit:needs_property', action: 'fix_property' }),
-      row('notice:1', { bin: 'notice:needs_owner', action: 'find_owner' }),
-    ]
-    const g = groupLienNextUpByBin(rows, { binFor, amount })
-    expect(g.groups.map((x) => [x.key, x.label, x.countWords, x.total])).toEqual([
-      ['notice:needs_owner', 'Needs the owner', '1 notice', 100],
-      ['notice:to_send', 'To send for Master approval', '1 notice', 200],
-      ['affidavit:needs_property', 'Needs the property facts', '1 affidavit', 400],
-      ['affidavit:ready', 'Ready to file', '1 affidavit', 500],
-    ])
-    expect(g.groups.every((x) => x.part && x.bin === x.key)).toBe(true)
-    expect(g.now).toEqual({ label: 'Needs you now', papers: 4, total: 1200 })
-  })
-
+describe('foldLienRows — papers that share one act are one row (punch list #362, step 4)', () => {
   it('folds the papers that share one act into one row with their jobs behind it, where the desk gave a press', () => {
     const rows = [
       row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit', button: 'File the affidavit' }),
@@ -55,91 +37,35 @@ describe('groupLienNextUpByBin — the list in the Board’s order (punch list #
       row('affidavit:7', { bin: 'affidavit:ready', action: 'file_affidavit', button: 'File the affidavit', severity: 'amber' }),
       row('affidavit:8', { bin: 'affidavit:to_send', action: 'draft' }),
     ]
-    const g = groupLienNextUpByBin(rows, { binFor, amount, folds: [PRINT] })
-    const ready = g.groups.find((x) => x.key === 'affidavit:ready')!
-    expect(ready.rows).toHaveLength(1)
-    const fold = ready.rows[0]!
+    const out = foldLienRows(rows, binFor, [PRINT])
+    // The bins in the Board's order: the paper to send, then the stack ready to file.
+    expect(out.map((r) => r.key)).toEqual(['affidavit:8', 'fold:affidavit:ready:file_affidavit'])
+    const fold = out[1]!
     expect(isLienFoldRow(fold)).toBe(true)
     expect(fold).toMatchObject({ key: 'fold:affidavit:ready:file_affidavit', kind: 'affidavit', jobId: null, title: '3 affidavits approved and ready to file', sub: 'One stack for the notary, then the county clerk.', button: 'Print 3 for notarization ›', action: 'file_affidavit', dueOn: '2026-11-14', daysLeft: -1, severity: 'red' })
     expect(fold.jobs?.map((j) => j.jobId).sort()).toEqual(['5', '6', '7'])
-    // The head counts the papers, not the rows, and the money is every job's.
-    expect([ready.countWords, ready.papers, ready.total]).toEqual(['3 affidavits', 3, 1800])
+    // The fold says why it is here in its own sentence (`lienRowWhy.ts`): how many, and the first lien day among them.
+    expect(plainSentence(fold.why ?? '')).toBe('3 affidavits are approved and ready to file as one stack. The first lien day among them is Nov 14.')
     // One paper alone in its bin is never folded.
-    expect(g.groups.find((x) => x.key === 'affidavit:to_send')!.rows.map((r) => r.key)).toEqual(['affidavit:8'])
-    expect(g.now?.papers).toBe(4)
+    expect(isLienFoldRow(out[0]!)).toBe(false)
   })
 
   it('does not fold one paper, a bin with no rule, or a row of another act; a viewer with no press gets a fold with none', () => {
-    const one = groupLienNextUpByBin([row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit' })], { binFor, folds: [PRINT] })
-    expect(one.groups[0]!.rows.map((r) => r.key)).toEqual(['affidavit:5'])
-    const mixed = groupLienNextUpByBin([row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit' }), row('affidavit:6', { bin: 'affidavit:ready', action: 'review_hold' }), row('notice:1', { bin: 'notice:to_send' }), row('notice:2', { bin: 'notice:to_send' })], { binFor, folds: [PRINT] })
-    expect(mixed.groups.flatMap((x) => x.rows).some(isLienFoldRow)).toBe(false)
-    const reader = groupLienNextUpByBin([row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit', button: null }), row('affidavit:6', { bin: 'affidavit:ready', action: 'file_affidavit', button: null })], { binFor, folds: [PRINT] })
-    expect(reader.groups[0]!.rows[0]).toMatchObject({ key: 'fold:affidavit:ready:file_affidavit', button: null })
+    const one = foldLienRows([row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit' })], binFor, [PRINT])
+    expect(one.map((r) => r.key)).toEqual(['affidavit:5'])
+    const mixed = foldLienRows([row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit' }), row('affidavit:6', { bin: 'affidavit:ready', action: 'review_hold' }), row('notice:1', { bin: 'notice:to_send' }), row('notice:2', { bin: 'notice:to_send' })], binFor, [PRINT])
+    expect(mixed).toHaveLength(4)
+    expect(mixed.some(isLienFoldRow)).toBe(false)
+    const reader = foldLienRows([row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit', button: null }), row('affidavit:6', { bin: 'affidavit:ready', action: 'file_affidavit', button: null })], binFor, [PRINT])
+    expect(reader).toHaveLength(1)
+    expect(reader[0]).toMatchObject({ key: 'fold:affidavit:ready:file_affidavit', button: null })
   })
 
-  it('keeps the rows that will not make their day first inside their bin', () => {
-    const rows = [row('notice:1', { bin: 'notice:to_send' }), row('notice:2', { bin: 'notice:to_send' }), row('notice:3', { bin: 'notice:to_send' })]
-    const g = groupLienNextUpByBin(rows, { binFor, risk: (r) => (r.key === 'notice:3' ? 3 : null) })
-    expect(g.groups[0]!.rows.map((r) => r.key)).toEqual(['notice:3', 'notice:1', 'notice:2'])
-  })
-
-  it('a retainage notice that waits on the leader has no bin: its head carries the reminder press when no bin does, and never a second one (v2.7478)', () => {
-    const waitingRetainage = row('retainage:7', { bin: null, action: 'approve', button: null })
-    const alone = groupLienNextUpByBin([waitingRetainage, row('retainage:8', { bin: null })], { binFor, waitingOn: 'Malachi' })
-    expect(alone.groups.map((x) => [x.key, Boolean(x.remind)])).toEqual([['other', true]])
-    // A bin that holds a waiting paper keeps the press: one press reminds of every paper that waits.
-    const both = groupLienNextUpByBin([waitingRetainage, row('notice:1', { bin: 'notice:awaiting', action: 'approve', button: null })], { binFor, waitingOn: 'Malachi' })
-    expect(both.groups.map((x) => [x.key, Boolean(x.remind)])).toEqual([['notice:awaiting', true], ['other', false]])
-    // Nothing waits: no press.
-    expect(groupLienNextUpByBin([row('retainage:8', { bin: null })], { binFor }).groups.map((x) => Boolean(x.remind))).toEqual([false])
-  })
-
-  it('the leader’s own rows lead, the papers the office waits on sit in their bin with the reminder press on the first such head, and reminders keep their group', () => {
-    const rows = [
-      row('notice:1', { bin: 'notice:awaiting', action: 'approve', button: null }),
-      row('affidavit:2', { bin: 'affidavit:to_send', action: 'approve', button: null }),
-      row('notice:3', { bin: 'notice:awaiting', action: 'approve', button: 'Approve' }),
-      row('notice:4', { bin: 'notice:in_mail', action: 'sign', button: 'Sign' }),
-      row('notice:5', { bin: null, action: 'courtesy', dueOn: null, daysLeft: null }),
-    ]
-    const g = groupLienNextUpByBin(rows, { binFor, waitingOn: 'Malachi' })
-    expect(g.groups.map((x) => [x.key, x.group, Boolean(x.remind)])).toEqual([
-      ['sign', 'sign', false],
-      ['mine', 'mine', false],
-      ['notice:awaiting', 'waiting', true],
-      ['affidavit:to_send', 'waiting', false],
-      ['reminders', 'reminders', false],
-    ])
-    expect(g.groups.find((x) => x.key === 'mine')!.label).toBe('Only you can approve')
-    // A bin whose papers all wait on the leader names him on its head, as the day's list did.
-    expect(g.groups.find((x) => x.key === 'notice:awaiting')!.countWords).toBe('1 notice · waiting on Malachi')
-    expect(groupLienNextUpByBin([rows[0]!], { binFor }).groups[0]!.countWords).toBe('1 notice · waiting on the leader')
-  })
-
-  it('a row with no bin that needs someone now goes under Other lien papers, after the bins', () => {
-    const g = groupLienNextUpByBin([row('retainage:9', { bin: null, action: 'draft' }), row('notice:1', { bin: 'notice:to_send' })], { binFor })
-    expect(g.groups.map((x) => [x.key, x.label, x.countWords])).toEqual([['notice:to_send', 'To send for Master approval', '1 notice'], ['other', 'Other lien papers', '1 paper']])
-  })
-
-  it('everything due later waits under one line, in the Board’s order, with what each bin holds', () => {
-    const rows = [
-      row('affidavit:5', { bin: 'affidavit:ready', action: 'file_affidavit', group: 'coming', dueOn: '2026-12-15', daysLeft: 30, severity: 'quiet' }),
-      row('affidavit:6', { bin: 'affidavit:ready', action: 'file_affidavit', group: 'coming', dueOn: '2026-12-15', daysLeft: 30, severity: 'quiet' }),
-      row('notice:1', { bin: 'notice:needs_owner', group: 'coming', dueOn: '2026-12-15', daysLeft: 30, severity: 'quiet' }),
-      row('notice:2', { bin: 'notice:to_send' }),
-    ]
-    const g = groupLienNextUpByBin(rows, { binFor, amount, folds: [PRINT] })
-    const later = g.groups[g.groups.length - 1]!
-    expect(later).toMatchObject({ key: 'later', group: 'coming', label: 'Later', countWords: '3 papers', papers: 3, total: 1200, later: { line: 'Needs the owner, notices 1 · Ready to file, affidavits 2' } })
-    expect(later.part).toBeUndefined()
-    // Later rows are listed one a paper, in the Board's order and largest first inside a day: nothing later is folded.
-    expect(later.rows.map((r) => r.key)).toEqual(['notice:1', 'affidavit:6', 'affidavit:5'])
-    expect(g.now).toEqual({ label: 'Needs you now', papers: 1, total: 200 })
-  })
-
-  it('an empty list has no groups and no head', () => {
-    expect(groupLienNextUpByBin([], { binFor })).toEqual({ groups: [], now: null })
+  it('the folded row stands where the first of its papers stood, among the rows of its bin the rule leaves alone', () => {
+    const held = row('affidavit:9', { bin: 'affidavit:ready', action: 'review_hold' })
+    const ready = (id: string) => row(`affidavit:${id}`, { bin: 'affidavit:ready', action: 'file_affidavit' })
+    expect(foldLienRows([ready('5'), held, ready('6')], binFor, [PRINT]).map((r) => r.key)).toEqual(['fold:affidavit:ready:file_affidavit', 'affidavit:9'])
+    expect(foldLienRows([held, ready('5'), ready('6')], binFor, [PRINT]).map((r) => r.key)).toEqual(['affidavit:9', 'fold:affidavit:ready:file_affidavit'])
   })
 })
 
@@ -164,5 +90,46 @@ describe('lienBinFolds — the folds the desk has a press for', () => {
   it('gives none to a viewer who is not the lien office, and none for a press that would take fewer than two', () => {
     expect(lienBinFolds({ office: false, printReady: 10, printButton: 'x', sendReady: 3 })).toEqual([])
     expect(lienBinFolds({ office: true, printReady: 1, printButton: 'x', sendReady: 1 })).toEqual([])
+  })
+})
+
+describe('the press that opens a stack’s list (finding 1005)', () => {
+  it('counts jobs where each paper has its own, and papers on jobs where two share one', () => {
+    expect(lienFoldPressWords([{ jobId: 'a' }, { jobId: 'b' }, { jobId: 'c' }])).toBe('The 3 jobs')
+    expect(lienFoldPressWords([{ jobId: 'a' }, { jobId: 'a' }])).toBe('The 2 papers on 1 job')
+    expect(lienFoldPressWords([{ jobId: 'a' }, { jobId: 'a' }, { jobId: 'b' }])).toBe('The 3 papers on 2 jobs')
+  })
+})
+
+describe('the paper a group’s head says (punch list #460, step B)', () => {
+  it('names the one paper every row is of, in the desk’s own words', () => {
+    expect(lienGroupPaper([{ kind: 'notice' }, { kind: 'notice' }])).toEqual({ kind: 'notice', words: 'Monthly notices' })
+    expect(lienGroupPaper([{ kind: 'affidavit' }])).toEqual({ kind: 'affidavit', words: 'Lien affidavits' })
+    expect(lienGroupPaper([{ kind: 'retainage' }, { kind: 'retainage' }])).toEqual({ kind: 'retainage', words: 'Retainage' })
+  })
+
+  it('says none for a group of more than one paper, or of no rows: each row says its own', () => {
+    expect(lienGroupPaper([{ kind: 'notice' }, { kind: 'affidavit' }])).toBeNull()
+    expect(lienGroupPaper([])).toBeNull()
+  })
+})
+
+describe('the folds on a list that is not grouped by bin (punch list #460, step D)', () => {
+  const r = (key: string, over: Partial<LienNextUpRow> = {}): LienNextUpRow => ({ key, kind: 'affidavit', jobId: key.split(':')[1]!, gcId: null, title: key, sub: '', dueOn: '2026-12-15', daysLeft: 15, severity: 'amber', group: 'coming', action: 'file_affidavit', button: 'File the affidavit', target: { open: 'affidavits', jobId: key.split(':')[1]! }, ...over })
+  const READY: LienRowBin = { key: 'affidavit:ready', label: 'Ready to file', kind: 'affidavit', order: 10 }
+  const SEND: LienRowBin = { key: 'notice:to_send', label: 'To send for Master approval', kind: 'notice', order: 1 }
+  const rule: LienBinFoldRule = { bin: 'affidavit:ready', action: 'file_affidavit', title: (n) => `${n} affidavits approved and ready to file`, sub: 'One stack.', button: 'Print 3 for notarization ›', target: { open: 'affidavit_pile', pile: 'ready' } }
+
+  it('makes one row of the papers a rule takes, and passes every other row through', () => {
+    const rows = [r('affidavit:a'), r('notice:n', { kind: 'notice', action: 'draft', button: 'Open the notice' }), r('affidavit:b', { dueOn: '2026-12-10' }), r('affidavit:c'), r('retainage:x', { kind: 'retainage', action: 'record_retainage', button: 'Record the retainage' })]
+    const binFor = (row: LienNextUpRow) => (row.kind === 'affidavit' ? READY : row.kind === 'notice' ? SEND : null)
+    const out = foldLienRows(rows, binFor, [rule])
+    // The bins in the Board's order, then the row with none.
+    expect(out.map((x) => x.key)).toEqual(['notice:n', 'fold:affidavit:ready:file_affidavit', 'retainage:x'])
+    const fold = out[1]!
+    expect([fold.title, fold.button, fold.dueOn, fold.jobs?.map((j) => j.jobId)]).toEqual(['3 affidavits approved and ready to file', 'Print 3 for notarization ›', '2026-12-10', ['a', 'b', 'c']])
+    // No rule, or a single paper: the rows as they came.
+    expect(foldLienRows(rows, binFor).map((x) => x.key).sort()).toEqual(rows.map((x) => x.key).sort())
+    expect(foldLienRows([rows[0]!], binFor, [rule]).map((x) => x.key)).toEqual(['affidavit:a'])
   })
 })

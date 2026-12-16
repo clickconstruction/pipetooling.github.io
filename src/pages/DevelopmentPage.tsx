@@ -20,6 +20,12 @@ import { DevelopmentPaintedMapsStrip } from '../components/paintedMap/JobPainted
 import { SITE_SECRECY_ANCHOR, SITE_SECRECY_WORDS } from '../lib/addresses/siteSecrecy'
 import { DevelopmentJumpStrip, DEVELOPMENT_JUMP_ANCHOR, DEVELOPMENT_PHONE_QUERY, type DevelopmentJumpKey, type DevelopmentLook } from '../components/developments/DevelopmentJumpStrip'
 import { DevelopmentPieces } from '../components/developments/DevelopmentPieces'
+import { SiteChangeOrdersList } from '../components/developments/SiteChangeOrdersList'
+import { useChangeOrderRemind } from '../components/changeOrders/useChangeOrderRemind'
+import { useOpenJobOnBill } from '../hooks/useOpenJobOnBill'
+import { billItLineIds } from '../lib/changeOrders/changeOrderBilling'
+import type { ChangeOrderPress, ContractChangeOrderLine } from '../lib/changeOrders/contractChangeOrders'
+import { buildSiteChangeOrders, changeOrderCountCard, changeOrderHistoryLines, changeOrderTileWords, changeOrdersCardMeta, changeOrdersLookWords, pieceChangeOrderTags, siteGcDeskLines } from '../lib/developments/siteChangeOrders'
 import type { PairingProps } from '../components/developments/DevelopmentPairCells'
 import { DevelopmentBackfillSheet, type BackfillSheetValues } from '../components/developments/DevelopmentBackfillSheet'
 import { DevelopmentGcContactSheet } from '../components/developments/DevelopmentGcContactSheet'
@@ -36,6 +42,8 @@ import { useJobFormModal } from '../contexts/JobFormModalContext'
 import { useAuth } from '../hooks/useAuth'
 import { DevelopmentSitePapers } from '../components/developments/DevelopmentSitePapers'
 import { SiteAskPress } from '../components/developments/SiteAskPress'
+import { SigningCodePress } from '../components/contracts/SigningCodePress'
+import { PrintCodesSection } from '../components/contracts/PrintCodesSection'
 import { SiteSecrecy } from '../components/jobs/SiteSecrecy'
 import { DevelopmentPartsCard, type SitePlansWrites } from '../components/developments/DevelopmentPartsCard'
 import { DevelopmentPlansByDate } from '../components/developments/DevelopmentPlansByDate'
@@ -75,7 +83,7 @@ import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { useToastContext } from '../contexts/ToastContext'
 import { useMatchMedia } from '../hooks/useMatchMedia'
 import { fetchDevelopmentPage, readHistoryBodies, readHistoryBody, type DevelopmentPageData } from '../lib/developments/fetchDevelopmentPage'
-import { bidMoney, bidStatusWord, bidUndecided, headCounts, requestIsOpen, shadowBidIds, sharedAddressWords, sitePeople, withoutShadowBids, type MemberBid, type MemberJob, type MemberRequest, type Members } from '../lib/developments/overview'
+import { bidMoney, bidStatusWord, bidUndecided, headCounts, NOBODY_ON_SITE_WORDS, onSiteNames, requestIsOpen, shadowBidIds, sharedAddressWords, sitePeople, withoutShadowBids, type MemberBid, type MemberJob, type MemberRequest, type Members } from '../lib/developments/overview'
 import { buildPieceRows } from '../lib/developments/pieces'
 import { buildPlansView, plansAskOnRecord, type PlanCarrier } from '../lib/developments/plans'
 import { buildSitePlansView, sitePlansCountWords, sitePlansNeedWords } from '../lib/plans/sitePlans'
@@ -110,6 +118,7 @@ import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/
 import { telHrefFor } from '../lib/phoneContact'
 import { formatErrorMessage } from '../utils/errorHandling'
 import { canOpenMessages } from '../lib/gc/access'
+import { gcDeskChangeOrderLines, gcDeskSeatFor } from '../lib/changeOrders/gcDeskChangeOrders'
 import { changeOrdersHref } from '../lib/gc/changeOrdersLink'
 import { useBidPlanSetsByBid } from '../hooks/useBidPlanSetsByBid'
 import { threadHrefByKind } from '../lib/messages/customerThread'
@@ -194,11 +203,14 @@ export default function DevelopmentPage() {
   const bidPreview = useBidPreview()
   const jobDetail = useJobDetailModal()
   const jobForm = useJobFormModal()
+  const openJobOnBill = useOpenJobOnBill()
   const { user: authUser, role, loading: authLoading, profileName } = useAuth()
   // The reader's door (PR 6): the office reads every table and the money; an estimator reads the pieces through the definer read and sees no dollar and no Job window.
   const door = developmentDoorFor(role)
   // Who reads the mail tied to the site's bids and jobs, and gets its door: the roles that open Messages (v2.7479).
   const readsMail = canOpenMessages(role)
+  // The reader's place on the GC desk (punch list #491, PR 6): the money team reads its change orders with their price, the rest of the GC office without, anyone else none.
+  const gcDeskSeat = gcDeskSeatFor(role)
   // A set kept from a History line's window (punch list #368): the page reads again when the window closes, not under it.
   const [setsGen, setSetsGen] = useState(0)
   const keptFilesInWindow = useRef(false)
@@ -291,13 +303,13 @@ export default function DevelopmentPage() {
     setFailure(null)
     try {
       // The tied mail is read for the roles that open Messages, under the rows' own policies (v2.7479).
-      setData(await fetchDevelopmentPage(developmentId, includeAddress, door, { mail: readsMail }))
+      setData(await fetchDevelopmentPage(developmentId, includeAddress, door, { mail: readsMail, gcDesk: gcDeskSeat }))
     } catch (e) {
       setFailure(recoveryFailureFromError(e, 'The development could not be read.'))
     } finally {
       setLoading(false)
     }
-  }, [developmentId, includeAddress, authLoading, door, readsMail])
+  }, [developmentId, includeAddress, authLoading, door, readsMail, gcDeskSeat])
 
   useEffect(() => {
     void load()
@@ -636,6 +648,27 @@ export default function DevelopmentPage() {
   )
   // A trip's lines in History (punch list #379): the day it leaves and the day it is back, read from its days.
   const tripLines = useMemo(() => (data && siteTrips.records ? tripHistoryLines({ trips: siteTrips.records.map((record) => ({ record, trip: tripOfRecord(record, NO_TRIP_PEOPLE) })), siteName: data.development.name, todayYmd: todayYmdInAppTz() }) : []), [data, siteTrips.records])
+  // The site's change orders (punch list #491): one list for the card, the strip, the tile, the pieces' tags and History.
+  // A row on a job says where its money stands (PR 8). Bill it opens the Job window, so it shows by the office door alone.
+  const siteChangeOrders = useMemo(
+    () => buildSiteChangeOrders({ members: shown ?? { bids: [], jobs: [] }, rows: data?.changeOrders ?? [], billing: data?.changeOrderBilling ?? null, canBill: door === 'office', bidLabel, jobLabel }),
+    [shown, data, door, bidLabel, jobLabel],
+  )
+  // The amounts are for whoever reads the site's money: everyone else reads the row, its state and its days.
+  const changeOrderMoney = canSeeSiteCosts(role)
+  // The GC desk's change orders on the site's jobs (PR 6): a group of their own under the list, read only, each a door to the GC desk.
+  const siteGcDesk = useMemo(
+    () =>
+      siteGcDeskLines({
+        members: shown ?? { bids: [], jobs: [] },
+        lines: gcDeskChangeOrderLines({ projects: data?.gcDeskChangeOrders?.projects ?? [], rows: data?.gcDeskChangeOrders?.rows ?? [], money: gcDeskSeat === 'money' }),
+        jobLabel,
+      }),
+    [shown, data, jobLabel, gcDeskSeat],
+  )
+  const changeOrderLines = useMemo(() => changeOrderHistoryLines(siteChangeOrders, changeOrderMoney ? money : null), [siteChangeOrders, changeOrderMoney])
+  const changeOrderTags = useMemo(() => pieceChangeOrderTags(siteChangeOrders, pieces), [siteChangeOrders, pieces])
+  const changeOrderRemind = useChangeOrderRemind()
   const feed = useMemo<ChangeLine[]>(
     () =>
       shown && data
@@ -665,6 +698,7 @@ export default function DevelopmentPage() {
             ),
             photoLines,
             mailLines: [...tiedMailLines, ...newSetLines, ...tripLines],
+            changeOrderLines,
             customerContacts: data.customerContacts,
             customerNames: new Map(data.customers.map((c) => [c.id, c.name])),
             names: data.names,
@@ -677,7 +711,7 @@ export default function DevelopmentPage() {
             nowMs,
           })
         : [],
-    [shown, data, entries, photoLines, tiedMailLines, newSetLines, tripLines, bidLabel, jobLabel, nowMs],
+    [shown, data, entries, photoLines, tiedMailLines, newSetLines, tripLines, changeOrderLines, bidLabel, jobLabel, nowMs],
   )
   const since = useMemo(() => placeSinceLine(feed, lastLooked), [feed, lastLooked])
   // What shows a trip (punch list #379, PR 5): the day of each History line that is not a trip's own.
@@ -1251,7 +1285,7 @@ export default function DevelopmentPage() {
   // The strip's six looks: the plain count with its noun, and in amber what in it needs the leader.
   const activePieces = pieces.filter((r) => !r.done && !r.archived).length
   const archivedPieces = pieces.filter((r) => r.archived).length
-  const looks: Record<DevelopmentJumpKey, DevelopmentLook> & { trips?: DevelopmentLook; schedule?: DevelopmentLook } = {
+  const looks: Record<DevelopmentJumpKey, DevelopmentLook> & { changeOrders?: DevelopmentLook; trips?: DevelopmentLook; schedule?: DevelopmentLook } = {
     changed: { n: since.newCount, count: `${since.newCount} new`, need: since.newCount > 0 ? `${since.newCount} new` : null },
     pieces: { n: activePieces, count: String(activePieces), need: suggestions.length > 0 ? `${suggestions.length} likely ${suggestions.length === 1 ? 'pair' : 'pairs'}` : null },
     money: moneyShown ? { n: siteMoney.band.jobs, count: moneyWords.count, need: moneyWords.need } : { n: 0, count: OFFICE_READS_MONEY_CHIP, need: null },
@@ -1262,6 +1296,8 @@ export default function DevelopmentPage() {
       need: openQuestions > 0 ? `${openQuestions} waiting` : null,
     },
     photos: photosLookWords(sitePhotos.census, door),
+    // Change orders, only on a site with one (punch list #491): the strip draws it after Jobs & bids.
+    ...(siteChangeOrders.counts.total > 0 || siteGcDesk.lines.length > 0 ? { changeOrders: changeOrdersLookWords(siteChangeOrders.counts, siteGcDesk.lines.length) } : {}),
     // The seventh look, only on a site with a trip or far from the shop.
     ...(siteTrips.shows ? { trips: tripsStripWords(siteTrips.records ?? [], todayYmdInAppTz(), tripOffers) } : {}),
     // Schedule, only on a site with a stage line this person is on the desk of.
@@ -1278,9 +1314,10 @@ export default function DevelopmentPage() {
     jobs: buildCountCard('jobs', cardInputs),
     bidUndecided: buildCountCard('bidUndecided', cardInputs),
     openOnBills: buildCountCard('openOnBills', cardInputs),
+    changeOrders: changeOrderCountCard(siteChangeOrders, changeOrderMoney ? money : null),
   }
   // The office's five; the overview door's three, with no dollar in them (`countTiles.ts`, which the Development window reads too).
-  const tiles: CountTileSpec[] = buildCountTiles({ counts, unbilled, door, money })
+  const tiles: CountTileSpec[] = buildCountTiles({ counts, unbilled, door, money, changeOrders: changeOrderTileWords(siteChangeOrders.counts) })
   // Each look folds to one line that says what its strip chip says.
   const foldFor = (key: DevelopmentJumpKey, line: string) => ({ open: !isFolded(lookFolds, key, false), onToggle: () => toggleLook(key), line })
   const lineOf = (look: DevelopmentLook) => (look.need && look.need !== look.count ? `${look.count} · ${look.need}` : look.need ?? look.count)
@@ -1348,9 +1385,28 @@ export default function DevelopmentPage() {
       if (await siteWrites.buildFrom(a.partId, a.setId)) showToast('The part builds from that set now.', 'success')
     }
   }
+  // The Change orders look (punch list #491): a jump opens it when it is folded.
+  const goToChangeOrders = () => {
+    if (isFolded(lookFolds, 'changeOrders', false)) toggleLook('changeOrders')
+    window.setTimeout(() => document.getElementById(DEVELOPMENT_JUMP_ANCHOR.changeOrders)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
+  const openChangeOrder = (line: ContractChangeOrderLine) => {
+    if (line.row) navigate(`/estimates/${line.row.estimate_number}`)
+  }
+  // A row's one press goes where the Bids tab sends it: the change order's page finishes and sends it and puts it on its job.
+  // Bill it and the bill's door open the job on its Bill tab, the lines on no bill ticked, and the page reads again after a save.
+  const pressChangeOrder = (line: ContractChangeOrderLine, press: ChangeOrderPress) => {
+    if (!line.row) return
+    if (press.kind === 'remind') void changeOrderRemind.remind(line)
+    else if (press.kind === 'bill_it' || press.kind === 'open_bill') {
+      if (line.row.job_ledger_id) openJobOnBill(line.row.job_ledger_id, billItLineIds(line.billing), () => void load())
+    } else if (press.kind === 'put_on_job') navigate(`/estimates/${line.row.estimate_number}?createJob=1`)
+    else navigate(`/estimates/${line.row.estimate_number}`)
+  }
   const openCountRow = (door: CountDoor) => {
     if (door.kind === 'bid') openBid(door.id)
     else if (door.kind === 'job') openJob(door.id)
+    else if (door.kind === 'changeOrder') navigate(`/estimates/${door.estimateNumber}`)
     else goToQuestions()
   }
   // The presses on a card's kind rows: the two asks (PR 4's sheet), PR 3's one press.
@@ -1366,7 +1422,8 @@ export default function DevelopmentPage() {
     else if (foot === 'jobs' || foot === 'gcReview') {
       if (!moneyShown) goToPieces()
       else navigate(foot === 'jobs' ? '/jobs?tab=stages' : '/jobs?tab=stages&gcReview=1')
-    } else if (foot === 'pieces') {
+    } else if (foot === 'changeOrders') goToChangeOrders()
+    else if (foot === 'pieces') {
       // The chip card's foot: draw the at-address pieces in the table (the spike's toggle) and go there.
       if (!includeAddress) toggleInclude()
       window.setTimeout(() => document.getElementById(DEVELOPMENT_JUMP_ANCHOR.pieces)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
@@ -1426,12 +1483,13 @@ export default function DevelopmentPage() {
       <div style={{ marginBottom: '0.4rem', display: 'flex', gap: 12, fontSize: '0.8rem' }}>
         <LinkButton onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(moneyShown ? '/jobs?tab=stages' : '/bids'))}>← Back</LinkButton>
         {moneyShown ? (
-          <Link to="/jobs?tab=stages" style={{ color: 'var(--text-link)', textDecoration: 'none' }}>
-            Pipeline
+          <Link to={`/jobs?tab=stages&development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Pipeline filtered to ${dev.name}`}>
+            Site pipeline ›
           </Link>
         ) : null}
-        <Link to="/bids" style={{ color: 'var(--text-link)', textDecoration: 'none' }}>
-          Bid Board
+        {role === 'estimator' && <Link to={'/estimator-jobs?development=' + dev.id}>My jobs here</Link>}
+        <Link to={`/bids?development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Bid Board filtered to ${dev.name}`}>
+          Site bids ›
         </Link>
       </div>
 
@@ -1532,7 +1590,7 @@ export default function DevelopmentPage() {
           <span style={capStyle}>On site</span>{' '}
           {people.onSite ? (
             <>
-              <strong style={{ color: 'var(--text-strong)' }}>{people.onSite.names.length ? people.onSite.names.join(', ') : 'a crew'}</strong>
+              {onSiteNames(people.onSite) ? <strong style={{ color: 'var(--text-strong)' }}>{onSiteNames(people.onSite)}</strong> : <span data-testid="on-site-nobody" style={{ color: 'var(--text-faint)' }}>{NOBODY_ON_SITE_WORDS}</span>}
               <span style={{ color: 'var(--text-muted)' }}> on {people.onSite.jobWords}</span>
               {people.onSite.since ? <span style={{ color: 'var(--text-muted)' }}> · last work {shortDay(people.onSite.since)}</span> : null}
             </>
@@ -1729,12 +1787,12 @@ export default function DevelopmentPage() {
                   {pairMode ? 'Done pairing' : 'Pair bids with jobs'}
                 </SmallButton>
               ) : null}
-              <Link to="/bids" style={{ color: 'var(--text-link)', textDecoration: 'none' }} title="The Bid Board, its house filter set to this development (the filter comes next)">
-                Bid Board
+              <Link to={`/bids?development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Bid Board filtered to ${dev.name}`}>
+                Site bids ›
               </Link>
               {moneyShown ? (
-                <Link to="/jobs?tab=stages" style={{ color: 'var(--text-link)', textDecoration: 'none' }} title="The Pipeline, its house filter set to this development (the filter comes next)">
-                  Pipeline
+                <Link to={`/jobs?tab=stages&development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Pipeline filtered to ${dev.name}`}>
+                  Site pipeline ›
                 </Link>
               ) : null}
             </>
@@ -1743,9 +1801,33 @@ export default function DevelopmentPage() {
           {shown.bids.length + shown.jobs.length === 0 ? (
             <EmptyState main={`Nothing in ${dev.name} yet.`} next={{ label: 'Bid Board', to: '/bids' }} tail={`and the Pipeline have a Development picker on Edit Bid and Edit Job, and a saved record at a shared address offers Put it in ${dev.name}.`} compact />
           ) : (
-            <DevelopmentPieces rows={pieces} shadowBidIds={shadows} costsByJobId={costsByJobId} bidLabel={bidLabel} jobLabel={jobLabel} names={data.names} teamMembers={data.teamMembers} openBid={openBid} openJob={openJob} notInIt={includeAddress ? notInIt : new Set()} developmentName={dev.name} pairing={moneyShown ? pairing : undefined} onPutIn={doPutIn} onPutBackOnBoard={doPutBackOnBoard} onHistory={showPieceHistory} busy={busy} moneyShown={moneyShown} />
+            <DevelopmentPieces rows={pieces} shadowBidIds={shadows} costsByJobId={costsByJobId} bidLabel={bidLabel} jobLabel={jobLabel} names={data.names} teamMembers={data.teamMembers} openBid={openBid} openJob={openJob} notInIt={includeAddress ? notInIt : new Set()} developmentName={dev.name} pairing={moneyShown ? pairing : undefined} onPutIn={doPutIn} onPutBackOnBoard={doPutBackOnBoard} onHistory={showPieceHistory} busy={busy} moneyShown={moneyShown} changeOrderTags={changeOrderTags} onChangeOrders={goToChangeOrders} />
           )}
         </Card>
+
+        {/* The site's change orders in one list (punch list #491): what needs a person first, each row leading with its job. Drawn on a site that has one. */}
+        {looks.changeOrders ? (
+          <Card
+            id={DEVELOPMENT_JUMP_ANCHOR.changeOrders}
+            title="Change orders"
+            fold={{ open: !isFolded(lookFolds, 'changeOrders', false), onToggle: () => toggleLook('changeOrders'), line: lineOf(looks.changeOrders) }}
+            meta={changeOrdersCardMeta(siteChangeOrders.counts, siteGcDesk.lines.length)}
+          >
+            {/* The list runs to the card's edges, as it does on Bids. */}
+            <div style={{ margin: '-10px -14px' }} data-testid="development-change-orders">
+              <SiteChangeOrdersList site={siteChangeOrders} onRetryBilling={load} showMoney={changeOrderMoney} onPress={pressChangeOrder} onOpen={openChangeOrder} busyKey={changeOrderRemind.busyKey} gcDesk={siteGcDesk} onOpenGcDesk={(href) => navigate(href)} />
+            </div>
+          </Card>
+        ) : data.changeOrdersError ? (
+          <p role="status" data-testid="development-change-orders-failed" style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            The change orders on this site did not come: {data.changeOrdersError} Every other look is here.
+          </p>
+        ) : null}
+        {data.gcDeskChangeOrdersError ? (
+          <p role="status" data-testid="development-gc-desk-failed" style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            The GC desk’s change orders on this site did not come: {data.gcDeskChangeOrdersError}
+          </p>
+        ) : null}
 
         {moneyShown ? (
           <Card
@@ -1850,7 +1932,7 @@ export default function DevelopmentPage() {
         </Card>
 
         {/* Papers for this site (punch list #439): what outside companies were sent for this development or a job in it. Drawn only when there is one. */}
-        <DevelopmentSitePapers key={`site-papers-${papersLook}`} developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} siteName={dev.name} />
+        <DevelopmentSitePapers key={`site-papers-${papersLook}`} developmentId={dev.id} addresses={siteAddresses} clientName={whoIsThis} clientId={data.gcCustomer?.id ?? data.customer?.id ?? null} siteName={dev.name} />
 
         {/* Ask every outside company on this site (punch list #439): one press for the vendor's paper. The office's four roles. */}
         <SiteAskPress
@@ -1863,6 +1945,12 @@ export default function DevelopmentPage() {
           }}
           onAsked={() => setPapersLook((n) => n + 1)}
         />
+
+        {/* Show a signing code (punch list #458): one code for everyone at the table, for this development. The office's four roles. */}
+        <SigningCodePress role={role} site={{ kind: 'development', developmentId: dev.id, name: dev.name }} testId="development-signing-code" onChanged={() => setPapersLook((n) => n + 1)} />
+
+        {/* Printed signing codes (punch list #458, step 8): a code to print and hang up for this development, and the ones that still work. */}
+        <PrintCodesSection role={role} site={{ kind: 'development', developmentId: dev.id, name: dev.name }} testId="development-print-codes" />
 
         {/* Secrecy on this site (punch list #439, piece 4): one paper our own people sign before any job here opens. The office presses, the estimator reads. */}
         <SiteSecrecy

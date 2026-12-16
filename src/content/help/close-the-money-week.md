@@ -9,6 +9,8 @@ Every Monday the previous week gets closed. Moneyfill is the page for that close
 
 A closed week means every dollar that moved is on a job or a label. Every hour is approved and assigned. Only then does the week's profit report mean anything. **Moneyfill** is the money-bill icon next to the Quickfill heart in the header. It is for **the owner, devs and controllers**. Until someone holds the controller role, this is the owner's Monday job.
 
+Press a queue with a down arrow to jump to its work. The totals at the top cover the selected week. Some lists below also show older work.
+
 ## The week
 
 Moneyfill opens on the **close week**, the previous complete **Monday–Sunday**. Its header says so:
@@ -28,7 +30,7 @@ Work the queues top to bottom. Each row's button opens the place where the fix i
 ## The queues
 
 - **Bank transfers needing attribution** are money-out with no label yet. Attribution is that label. The rows are ACH, wire and check payments. ACH is a bank-to-bank transfer. Label each row **→ Office**, **Payroll**, **Card bill**, **Not an expense** or **Split across jobs…**. The guide *label bank transfers and wires* has the details. This is the one section whose **list is wider than the week**. It shows everything still unlabeled from the **last 90 days**, and says so in its heading. The chip above counts only the week's transfers. A line under the heading reconciles the two numbers. Older transfers belong to earlier weeks' closes. **Show older** reaches the rest. This queue needs the banking-attribution grant. If the section says to ask a dev, that is why.
-- **Card charges not split to jobs** are debit-card purchases posted in the week with no job splits. {{button:blue|Sort in Banking → User Sort}} opens Banking with the counterparty already searched. The counterparty is the store or vendor that was paid. Press **Link…** on the row to split it.
+- **Card charges not split to jobs** are debit-card purchases posted in the week with no job splits. {{button:blue|Sort in Banking → By spender}} opens Banking with the counterparty already searched. The counterparty is the store or vendor that was paid. Press **Link…** on the row to split it.
 - **Deposits not applied to jobs** are bank deposits still carrying balance. {{button:blue|Apply}} opens **Bank payments**, the Accounts Receivable desk. There you match the deposit to the bill it pays.
 - **Supply invoices not fully allocated** are supply-house invoices whose dollars are not all on jobs. {{button:blue|Allocate to jobs…}} opens Materials → Supply houses.
 - **Approved time with no job** is approved field hours that landed on no job or bid. Open People → Hours to assign the day.

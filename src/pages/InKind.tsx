@@ -165,7 +165,7 @@ export default function InKind({ io = REAL_IO }: { io?: InKindPageIo }) {
         <div style={cardBox} role="alert">
           <span style={redText}>{failed}</span>
           <button type="button" onClick={() => void load()} style={{ ...quietPress, alignSelf: 'flex-start' }}>
-            Read it again
+            Retry loading
           </button>
         </div>
       ) : deals == null ? (

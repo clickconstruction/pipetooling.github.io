@@ -5,9 +5,9 @@
 #   npm run test:pg:gc-award
 #
 # The same bed as scripts/pgtest-bid-changes.sh: the Supabase Postgres image with every file in
-# supabase/migrations applied in order (about a minute). Award's migration and the award guard's are then
-# applied a second time, in that order, which must change nothing (the guard's re-states gc_award with its
-# flag). The scenario levels quotes and awards as a dev through RLS, inside one transaction that rolls back:
+# supabase/migrations applied in order (about a minute). Award's migration, the award guard's and the three
+# parts' (punch list #499) are then applied a second time, in that order, which must change nothing (the guard's
+# re-states gc_award with its flag, and the three parts' re-states it last, so the scenario runs the newest). The scenario levels quotes and awards as a dev through RLS, inside one transaction that rolls back:
 # the leveled total leveledTotal gives, canAward's refusals, the statement of work sowFromBid draws, the
 # contract step, and the award guard's refusals. src/lib/gc/awardSql.test.ts holds the
 # kernels to the same numbers and words. It raises on its first failed assertion and ends with
@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55444}"
 NAME="pgtest-gc-award"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_gc_award_and_sow.sql supabase/migrations/*_gc_award_guard.sql)"
+WRITES="$(ls supabase/migrations/*_gc_award_and_sow.sql supabase/migrations/*_gc_award_guard.sql supabase/migrations/*_gc_award_three_parts.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }

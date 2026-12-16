@@ -1,3 +1,4 @@
+import { filterPartsByQuery } from '../../lib/bids/takeoffPipeSize'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
@@ -90,7 +91,11 @@ import { NumericEntryPad } from '../NumericEntryPad'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useBookPrices } from '../../hooks/useTakeoffPriceDrift'
+import { useQuotedAssemblies } from '../../hooks/useQuotedAssemblies'
+import { bundlePricesNotInUse, notInUseOutcome, notInUseReady, type NotInUsePrice, type NotInUseRow } from '../../lib/bids/bundlePriceNotInUse'
+import { TakeoffBundleNotInUse, type NotInUseFailure } from './TakeoffBundleNotInUse'
 import { roughCountMultiplier } from '../../lib/bids/bidTakeoffHelpers'
+import { BUNDLE_USE_UNSET, type BundleUseChoice } from '../../lib/bids/bundleUseChoice'
 import { formatSentDay, pricingLockState, readRevisedBids } from '../../lib/bids/pricingLock'
 import { gapWords, takeoffPriceDrift } from '../../lib/bids/takeoffPriceDrift'
 import { TakeoffPriceDriftLine } from './TakeoffPriceDrift'
@@ -304,8 +309,9 @@ export function BidsTakeoffTab({
   // row, this holds that count row id. On save, if a bundle price is selected below,
   // the row's individual part lines are collapsed into one bundle line at that price.
   const [saveAsAssemblyCountRowId, setSaveAsAssemblyCountRowId] = useState<string | null>(null)
-  // Index into takeoffNewTemplatePrices chosen to override the takeoff line (null = none).
-  const [takeoffNewTemplateApplyPriceIndex, setTakeoffNewTemplateApplyPriceIndex] = useState<number | null>(null)
+  // What the person chose with the window's "Use for takeoff" radios. No press yet leaves it to the rule in
+  // bundleUseChoice.ts: a lone bundle price is in use, two or more wait for her.
+  const [takeoffNewTemplateBundleUse, setTakeoffNewTemplateBundleUse] = useState<BundleUseChoice>(BUNDLE_USE_UNSET)
 
   type MaterialPartWithType = MaterialPart & { part_types?: PartType | null }
   // One at a time / Sheet (v2.2768; Old retired v2.3588, docs/TAKEOFFS_REFRESH_PLAN.md): per-device, default One at a time.
@@ -396,6 +402,8 @@ export function BidsTakeoffTab({
   const [editTemplateModalOpen, setEditTemplateModalOpen] = useState(false)
   const [editTemplateModalId, setEditTemplateModalId] = useState<string | null>(null)
   const [editTemplateModalName, setEditTemplateModalName] = useState<string | null>(null)
+  // The bundle line Edit Assembly was opened from, with its fixture's name (punch list #474). Null from any other door.
+  const [editTemplateLine, setEditTemplateLine] = useState<{ lineId: string; fixture: string } | null>(null)
   const [editTemplateNewItemPartId, setEditTemplateNewItemPartId] = useState('')
 
 
@@ -441,7 +449,7 @@ export function BidsTakeoffTab({
     removeTakeoffRoughPartLine,
     handleRoughPartLinesDragEnd,
     applyRoughAddAssemblyTemplate,
-    insertRoughBundleLine,
+    replaceRowLinesWithBundle,
     applyRoughAddAssemblyBundle,
     fillRowsFromAssemblies,
     copyLinesToRow,
@@ -628,6 +636,56 @@ export function BidsTakeoffTab({
     revised: readRevisedBids(typeof window !== 'undefined' ? window.sessionStorage : null),
   })
   const [refreshingTakeoffPrices, setRefreshingTakeoffPrices] = useState(false)
+  // Punch list #474, step 2: the fixtures whose part lines match an assembly a supply house has quoted whole.
+  const [quotedReloadKey, setQuotedReloadKey] = useState(0)
+  const quotedAssemblies = useQuotedAssemblies(materialTemplates, activeTab === 'takeoffs' && !!selectedBidForTakeoff?.id, quotedReloadKey)
+  const bundleNotInUse = useMemo(
+    () =>
+      bundlePricesNotInUse({
+        fixtures: takeoffCountRows.map((r) => ({ id: r.id, fixture: r.fixture, groupTag: (r as { group_tag?: string | null }).group_tag ?? null, count: Number(r.count) || 0 })),
+        lines: takeoffRoughPartLines,
+        assemblies: quotedAssemblies.assemblies,
+        prices: quotedAssemblies.prices,
+      }),
+    [takeoffCountRows, takeoffRoughPartLines, quotedAssemblies],
+  )
+  const [bundleNotInUseBusy, setBundleNotInUseBusy] = useState(false)
+  const [bundleNotInUseFailures, setBundleNotInUseFailures] = useState<NotInUseFailure[]>([])
+  const [bundleNotInUseHead, setBundleNotInUseHead] = useState<string | null>(null)
+  // A window that can add or remove a bundle price just closed: read the quoted assemblies again.
+  const quotedWindowOpen = editTemplateModalOpen || takeoffAddTemplateModalOpen
+  const prevQuotedWindowOpenRef = useRef(false)
+  useEffect(() => {
+    if (prevQuotedWindowOpenRef.current && !quotedWindowOpen) setQuotedReloadKey((k) => k + 1)
+    prevQuotedWindowOpenRef.current = quotedWindowOpen
+  }, [quotedWindowOpen])
+  // A batch's failures belong to the bid and version they ran on.
+  useEffect(() => {
+    setBundleNotInUseFailures([])
+    setBundleNotInUseHead(null)
+  }, [selectedBidForTakeoff?.id, selectedBidVersionId])
+  /** Put a bundle price in use on each fixture named: one bundle line in place of its part lines. Goes on past a fixture that fails and names it. */
+  async function putBundlePricesInUse(targets: ReadonlyArray<{ row: NotInUseRow; price: NotInUsePrice }>) {
+    if (bundleNotInUseBusy || targets.length === 0 || takeoffLock === 'locked') return
+    setBundleNotInUseBusy(true)
+    setBundleNotInUseFailures([])
+    setBundleNotInUseHead(null)
+    const failures: NotInUseFailure[] = []
+    let done = 0
+    try {
+      for (const t of targets) {
+        const res = await replaceRowLinesWithBundle(t.row.countRowId, t.row.assemblyId, t.price.price)
+        if (res.ok) done++
+        else failures.push({ countRowId: t.row.countRowId, reason: res.reason })
+      }
+    } finally {
+      setBundleNotInUseBusy(false)
+    }
+    const outcome = notInUseOutcome(done, failures.length)
+    setBundleNotInUseFailures(failures)
+    setBundleNotInUseHead(outcome.head)
+    showToast(outcome.line, outcome.tone)
+  }
   /** Refresh prices: every moved book-priced line to today's price from its own row, after a confirm. */
   async function refreshTakeoffPrices() {
     const plan = takeoffDrift.refresh
@@ -841,7 +899,7 @@ export function BidsTakeoffTab({
     setTakeoffNewTemplateItems(merged)
     setTakeoffNewTemplateName(saveAsAssemblyDefaultName(row.fixture, selectedBidForTakeoff?.project_name))
     setSaveAsAssemblyCountRowId(countRowId)
-    setTakeoffNewTemplateApplyPriceIndex(null)
+    setTakeoffNewTemplateBundleUse(BUNDLE_USE_UNSET)
     setTakeoffNewItemPartId('')
     // The cluster-internal fields (description, bundle-price drafts) are
     // guaranteed default here: every close path runs the cluster's
@@ -873,7 +931,9 @@ export function BidsTakeoffTab({
 
   // Edit Template Modal Functions (open pointer stays here; the reset + item/
   // price loads moved into TakeoffAssemblyAuthoringModals' open-edge effect)
-  function openEditTemplateModal(templateId: string, templateName: string) {
+  function openEditTemplateModal(templateId: string, templateName: string, lineId?: string) {
+    const line = lineId ? takeoffRoughPartLines.find((l) => l.id === lineId) : undefined
+    setEditTemplateLine(line ? { lineId: line.id, fixture: takeoffCountRows.find((r) => r.id === line.countRowId)?.fixture ?? '' } : null)
     setEditTemplateModalId(templateId)
     setEditTemplateModalName(templateName)
     setEditTemplateNewItemPartId('')
@@ -1214,6 +1274,11 @@ export function BidsTakeoffTab({
     showToast(`Applied ${supplyHouseName} bundle price ($${(Number(price) || 0).toFixed(2)}).`, 'success')
   }
 
+  /** Edit Assembly's radio (punch list #474): the breakdown's own write of a line's price, with the window left open and its own line of words as the answer. */
+  function putBundlePriceOnLine(lineId: string, price: number) {
+    updateTakeoffRoughPartLine(lineId, { unitPrice: Math.max(0, Number(price) || 0), sourceMaterialPartPriceId: null })
+  }
+
   /** v2.1638: the Prices modal's "Use" button — pin a supply house's catalog price on a part line (bid override; sticks even when it isn't the lowest). */
   function applyCatalogPriceToLine(lineId: string, price: number, supplyHouseName: string) {
     updateTakeoffRoughPartLine(lineId, { unitPrice: Math.max(0, Number(price) || 0), sourceMaterialPartPriceId: null })
@@ -1243,14 +1308,6 @@ export function BidsTakeoffTab({
     if (!q) return templates.slice(0, limit)
     return templates
       .filter((t) => [t.name, t.description].some((f) => (f || '').toLowerCase().includes(q)))
-      .slice(0, limit)
-  }
-
-  function filterPartsByQuery(parts: MaterialPartWithType[], query: string, limit = 50): MaterialPartWithType[] {
-    const q = (query || '').trim().toLowerCase()
-    if (!q) return parts.slice(0, limit)
-    return parts
-      .filter((p) => [p.name, p.manufacturer, p.part_types?.name, p.notes].some((f) => (f || '').toLowerCase().includes(q)))
       .slice(0, limit)
   }
 
@@ -1338,6 +1395,7 @@ export function BidsTakeoffTab({
                             }}
                           >
                             Unit price
+                            <small style={{ display: 'block', fontWeight: 400 }}>before tax</small>
                           </th>
                           <th
                             style={{
@@ -1358,6 +1416,7 @@ export function BidsTakeoffTab({
                             }}
                           >
                             Line total
+                            <small style={{ display: 'block', fontWeight: 400 }}>before tax</small>
                           </th>
                           <th style={{ padding: '0.75rem', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>Actions</th>
                         </tr>
@@ -1743,6 +1802,8 @@ export function BidsTakeoffTab({
                     onRowOffers={setSheetOffers}
                     placeRef={sheetPlaceRef}
                     onBookChanged={() => {
+                      // A sheet can file a bundle price: read the quoted assemblies again (punch list #474).
+                      setQuotedReloadKey((k) => k + 1)
                       // The book's prices may have moved: read the lowest again for the parts on this takeoff.
                       if (takeoffRoughCatalogLowestPartIdsKey) void refreshTakeoffRoughCatalogLowest(takeoffRoughCatalogLowestPartIdsKey.split(',').filter(Boolean))
                     }}
@@ -1788,6 +1849,16 @@ export function BidsTakeoffTab({
                 sentDay={selectedBidForTakeoff.bid_date_sent ? formatSentDay(selectedBidForTakeoff.bid_date_sent, new Date().getFullYear()) : null}
                 refreshing={refreshingTakeoffPrices}
                 onRefresh={() => void refreshTakeoffPrices()}
+              />
+              <TakeoffBundleNotInUse
+                rows={bundleNotInUse}
+                lock={takeoffLock}
+                sentDay={selectedBidForTakeoff.bid_date_sent ? formatSentDay(selectedBidForTakeoff.bid_date_sent, new Date().getFullYear()) : null}
+                busy={bundleNotInUseBusy}
+                failures={bundleNotInUseFailures}
+                headOverFailures={bundleNotInUseHead}
+                onUse={(row, price) => void putBundlePricesInUse([{ row, price }])}
+                onUseReady={() => void putBundlePricesInUse(notInUseReady(bundleNotInUse).map((row) => ({ row, price: row.only! })))}
               />
               {takeoffView === 'new1' ? (
                   <TakeoffFocusView
@@ -1959,24 +2030,8 @@ export function BidsTakeoffTab({
                     </li>
                   ) : (
                     filterTemplatesByQuery(roughAddAssemblyTemplates, roughAddAssemblySearchQuery, 50).map((t) => (
-                      <li key={t.id} style={{ display: 'flex', alignItems: 'stretch', borderBottom: '1px solid var(--border)' }}>
-                        <button
-                          type="button"
-                          disabled={roughAddAssemblyExpanding}
-                          title="Expand this assembly into individual part lines"
-                          onClick={() => {
-                            void applyRoughAddAssemblyTemplate(roughAddAssemblyModalCountRowId, t.id)
-                          }}
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            textAlign: 'left',
-                            padding: '0.5rem 0.75rem',
-                            border: 'none',
-                            background: roughAddAssemblyExpanding ? 'var(--bg-subtle)' : 'var(--surface)',
-                            cursor: roughAddAssemblyExpanding ? 'not-allowed' : 'pointer',
-                          }}
-                        >
+                      <li key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--border)', padding: '0.65rem 0.55rem' }}>
+                        <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                           <div style={{ fontWeight: 500 }}>{t.name}</div>
                           {t.description ? (
                             <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{t.description}</div>
@@ -1987,29 +2042,40 @@ export function BidsTakeoffTab({
                               {roughAddAssemblyFilterEntries.find((e) => e.templateId === t.id)?.quantity ?? 0}
                             </div>
                           ) : null}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={roughAddAssemblyExpanding}
-                          title="Add as one bundle line, priced at this assembly's supply-house price"
-                          onClick={() => {
-                            void applyRoughAddAssemblyBundle(roughAddAssemblyModalCountRowId, t.id)
-                          }}
-                          style={{
-                            flexShrink: 0,
-                            padding: '0.5rem 0.75rem',
-                            border: 'none',
-                            borderLeft: '1px solid var(--border)',
-                            background: roughAddAssemblyExpanding ? 'var(--bg-subtle)' : 'var(--bg-blue-tint)',
-                            color: 'var(--text-blue-700)',
-                            fontWeight: 600,
-                            fontSize: '0.8125rem',
-                            whiteSpace: 'nowrap',
-                            cursor: roughAddAssemblyExpanding ? 'not-allowed' : 'pointer',
-                          }}
-                        >
-                          Add as bundle
-                        </button>
+                        </div>
+                        <div role="group" aria-label={t.name} style={{ display: 'flex', gap: 6 }}>
+                          {(['parts', 'bundle'] as const).map((kind) => (
+                            <button
+                              type="button"
+                              key={kind}
+                              disabled={roughAddAssemblyExpanding}
+                              aria-label={kind === 'parts' ? 'Add individual parts for ' + t.name : 'Add as one bundle for ' + t.name}
+                              title={kind === 'parts' ? 'Add each part on its own line' : 'Add a single line at the assembly supply-house price'}
+                              onClick={() => {
+                                if (kind === 'parts') void applyRoughAddAssemblyTemplate(roughAddAssemblyModalCountRowId, t.id)
+                                else void applyRoughAddAssemblyBundle(roughAddAssemblyModalCountRowId, t.id)
+                              }}
+                              style={{
+                                display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 3,
+                                minWidth: 62, minHeight: 58, padding: '5px 6px', borderRadius: 7,
+                                fontSize: '0.75rem', fontWeight: 600, cursor: roughAddAssemblyExpanding ? 'not-allowed' : 'pointer',
+                                border: '1px solid ' + (kind === 'parts' ? 'var(--border-blue)' : 'var(--border-strong)'),
+                                color: kind === 'parts' ? 'var(--text-blue-700)' : 'var(--text-strong)',
+                                background: kind === 'parts' ? 'var(--bg-blue-tint)' : 'var(--bg-subtle)',
+                                opacity: roughAddAssemblyExpanding ? 0.6 : 1,
+                              }}
+                            >
+                              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                {kind === 'parts' ? (
+                                  <path d="M3 5h2M3 12h2M3 19h2M9 5h12M9 12h12M9 19h12" />
+                                ) : (
+                                  <path d="M12 2 2.8 7v10l9.2 5 9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5" />
+                                )}
+                              </svg>
+                              {kind === 'parts' ? 'Parts' : 'Bundle'}
+                            </button>
+                          ))}
+                        </div>
                       </li>
                     ))
                   )}
@@ -2101,11 +2167,10 @@ export function BidsTakeoffTab({
         setTakeoffNewItemPartId={setTakeoffNewItemPartId}
         saveAsAssemblyCountRowId={saveAsAssemblyCountRowId}
         setSaveAsAssemblyCountRowId={setSaveAsAssemblyCountRowId}
-        takeoffNewTemplateApplyPriceIndex={takeoffNewTemplateApplyPriceIndex}
-        setTakeoffNewTemplateApplyPriceIndex={setTakeoffNewTemplateApplyPriceIndex}
+        takeoffNewTemplateBundleUse={takeoffNewTemplateBundleUse}
+        setTakeoffNewTemplateBundleUse={setTakeoffNewTemplateBundleUse}
         takeoffRoughPartLines={takeoffRoughPartLines}
-        setTakeoffRoughPartLines={setTakeoffRoughPartLines}
-        insertRoughBundleLine={insertRoughBundleLine}
+        replaceRowLinesWithBundle={replaceRowLinesWithBundle}
         editTemplateModalOpen={editTemplateModalOpen}
         setEditTemplateModalOpen={setEditTemplateModalOpen}
         editTemplateModalId={editTemplateModalId}
@@ -2114,6 +2179,8 @@ export function BidsTakeoffTab({
         setEditTemplateModalName={setEditTemplateModalName}
         editTemplateNewItemPartId={editTemplateNewItemPartId}
         setEditTemplateNewItemPartId={setEditTemplateNewItemPartId}
+        editTemplateLine={editTemplateLine}
+        putBundlePriceOnLine={putBundlePriceOnLine}
       />
 
       {/* Bundle breakdown modal (parts-vs-bundle comparison for a rough Assembly line) */}

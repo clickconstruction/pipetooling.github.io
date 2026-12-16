@@ -29,9 +29,14 @@ describe('which paper takes reminders', () => {
     expect(paperTakesReminders({ doc_type: null, person_name: 'Dana Whitfield' })).toBe(true)
   })
 
-  it('is never a trade company’s paper, an outside party’s, an hours statement or a paper with no name', () => {
+  it('is an outside party’s agreement too: a vendor is reminded to sign (punch list #439)', () => {
+    expect(paperTakesReminders({ doc_type: 'agreement', person_name: 'party:5b0f1d1e-0000-4000-8000-000000000002' })).toBe(true)
+    // A party's W-9 or certificate is no agreement, and is never chased.
+    expect(paperTakesReminders({ doc_type: 'w9', person_name: 'party:5b0f1d1e-0000-4000-8000-000000000002' })).toBe(false)
+  })
+
+  it('is never a trade company’s own paper, an hours statement or a paper with no name', () => {
     expect(paperTakesReminders({ doc_type: 'agreement', person_name: 'gc-company:5b0f1d1e-0000-4000-8000-000000000001' })).toBe(false)
-    expect(paperTakesReminders({ doc_type: 'agreement', person_name: 'party:5b0f1d1e-0000-4000-8000-000000000002' })).toBe(false)
     expect(paperTakesReminders({ doc_type: 'hours_statement', person_name: 'Dana Whitfield' })).toBe(false)
     expect(paperTakesReminders({ doc_type: 'w9', person_name: 'Dana Whitfield' })).toBe(false)
     expect(paperTakesReminders({ doc_type: 'agreement', person_name: '  ' })).toBe(false)
@@ -76,8 +81,31 @@ describe('what a send writes', () => {
   })
 
   it('writes nothing on a paper that takes none', () => {
-    expect(send({ row: { doc_type: 'agreement', person_name: 'party:5b0f1d1e-0000-4000-8000-000000000002' } })).toEqual({})
+    expect(send({ row: { doc_type: 'agreement', person_name: 'gc-company:5b0f1d1e-0000-4000-8000-000000000001' } })).toEqual({})
     expect(send({ mode: 'link', row: { doc_type: 'hours_statement', person_name: 'Dana Whitfield' } })).toEqual({})
+  })
+})
+
+describe('a send to an outside party (punch list #439)', () => {
+  const party = { doc_type: 'agreement', person_name: 'party:5b0f1d1e-0000-4000-8000-000000000002' }
+
+  it('an emailed send sets the first reminder while the Settings switch is on, and none while it is off', () => {
+    expect(reminderPatchOnSend({ mode: 'email', switchOn: true, row: party, signerEmail: 'lena@tallgrass.example', nowMs: Date.parse('2026-11-20T15:00:00Z') })).toEqual({ reminder_count: 0, next_reminder_at: '2026-11-23T15:00:00.000Z' })
+    expect(reminderPatchOnSend({ mode: 'email', switchOn: false, row: party, signerEmail: 'lena@tallgrass.example', nowMs: 0 })).toEqual({ reminder_count: 0, next_reminder_at: null })
+  })
+
+  it('the paper’s own switch turned off, and a link handed over, set none', () => {
+    expect(reminderPatchOnSend({ mode: 'email', switchOn: true, row: { ...party, reminders_enabled: false }, signerEmail: 'lena@tallgrass.example', nowMs: 0 })).toEqual({ reminder_count: 0, next_reminder_at: null })
+    expect(reminderPatchOnSend({ mode: 'link', switchOn: true, row: party, signerEmail: null, nowMs: 0 })).toEqual({ next_reminder_at: null })
+  })
+
+  it('the timed function lets a due one go, and holds it for the same reasons as a person’s', () => {
+    const due = { ...party, status: 'sent', signer_email: 'lena@tallgrass.example', reminders_enabled: true, reminder_count: 0, next_reminder_at: '2026-11-20T00:00:00.000Z' }
+    expect(reminderHold(due)).toBeNull()
+    expect(reminderHold({ ...due, reminders_enabled: false })).toBe('off')
+    expect(reminderHold({ ...due, reminder_count: 3 })).toBe('all_sent')
+    expect(reminderHold({ ...due, signer_email: '' })).toBe('no_address')
+    expect(reminderHold({ ...due, status: 'signed' })).toBe('not_waiting')
   })
 })
 
@@ -131,7 +159,15 @@ describe('the line on Documents → Agreements', () => {
 
   it('says nothing for a signed paper or one that takes none', () => {
     expect(paperReminderLine({ ...waiting, status: 'signed', next_reminder_at: IN_THREE_DAYS }, true)).toEqual({ kind: 'none' })
-    expect(paperReminderLine({ ...waiting, person_name: 'party:5b0f1d1e-0000-4000-8000-000000000002', next_reminder_at: IN_THREE_DAYS }, true)).toEqual({ kind: 'none' })
+    expect(paperReminderLine({ ...waiting, person_name: 'gc-company:5b0f1d1e-0000-4000-8000-000000000001', next_reminder_at: IN_THREE_DAYS }, true)).toEqual({ kind: 'none' })
+  })
+
+  it('an outside party’s waiting paper reads as a person’s does: the count, the next day, and off when turned off', () => {
+    const party = { ...waiting, person_name: 'party:5b0f1d1e-0000-4000-8000-000000000002' }
+    expect(paperReminderLine({ ...party, next_reminder_at: IN_THREE_DAYS }, true)).toEqual({ kind: 'on', sent: 0, nextAt: IN_THREE_DAYS })
+    expect(paperReminderLine({ ...party, reminders_enabled: false, next_reminder_at: null }, true)).toMatchObject({ kind: 'off', canTurnOn: true })
+    // While the Settings switch is off and none was ever set, the office hears nothing of reminders, as for a person.
+    expect(paperReminderLine({ ...party, next_reminder_at: null }, false)).toEqual({ kind: 'none' })
   })
 
   it('counts what went and names the next day', () => {

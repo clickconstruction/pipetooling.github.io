@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import PeopleSubsTab from './PeopleSubsTab'
-import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { WE_OWE_NOTHING } from '../../lib/subWorkOrders/subPaymentsLedger'
 
 // The sub portal globe (sub-portal train) reads the office role via useAuth, and so do the papers' presses (#350).
@@ -40,19 +40,29 @@ const TABLE_ROWS: Record<string, unknown[]> = {
   person_contract_documents: [],
 }
 
+const payments = vi.hoisted(() => ({ roster: false, refuseLedgerReads: 0, attempts: 0, phone: false }))
+vi.mock('../../hooks/useIsNarrowScreen', () => ({ useIsNarrowScreen: () => payments.phone }))
+
 vi.mock('../../lib/supabase', () => {
-  function makeBuilder(rows: unknown[]): Record<string, unknown> {
+  function makeBuilder(rows: unknown[], table: string): Record<string, unknown> {
     const builder: Record<string, unknown> = {}
     for (const m of ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'is', 'in', 'or', 'order', 'range', 'limit']) {
       builder[m] = () => builder
     }
+    let refused = false
+    if (table === 'people_labor_job_payments') {
+      builder.select = (columns: string) => {
+        refused = columns.includes('hidden_from_sub') ? ++payments.attempts <= payments.refuseLedgerReads : payments.roster
+        return builder
+      }
+    }
     builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
-      Promise.resolve({ data: rows, error: null, count: rows.length }).then(onFulfilled, onRejected)
+      Promise.resolve(refused ? { data: null, error: { code: '42501', message: 'Payment read refused' } } : { data: rows, error: null, count: rows.length }).then(onFulfilled, onRejected)
     return builder
   }
   return {
     supabase: {
-      from: (table: string) => makeBuilder(TABLE_ROWS[table] ?? []),
+      from: (table: string) => makeBuilder(TABLE_ROWS[table] ?? [], table),
     },
   }
 })
@@ -92,36 +102,113 @@ describe('PeopleSubsTab unattributed panel', () => {
     expect(heading.closest('table')).toBeTruthy()
     expect(heading.closest('tr')?.previousElementSibling?.textContent).toContain('Jesse Ramos')
   })
+
+  it('names the press that files a document File a document, and the empty words name it too (finding 841)', async () => {
+    renderWithProviders(<PeopleSubsTab />)
+    fireEvent.click(await screen.findByRole('button', { name: /Documents \(0\)/ }))
+    const press = screen.getByRole('button', { name: '+ File a document' })
+    expect(screen.queryByRole('button', { name: /Add document/ })).toBeNull()
+    expect(screen.getByText('No documents yet. + File a document files a COI or a W-9. Send a contract from the Contracts tab.')).toBeTruthy()
+    // The press opens the shared form, which wears the same name.
+    fireEvent.click(press)
+    expect(screen.getByLabelText('File a document for Jesse Ramos')).toBeTruthy()
+  })
+})
+
+function loadMixedSheets() {
+  Object.assign(TABLE_ROWS, {
+    people: [
+      { id: 'p-core', name: 'Ridgeline Coring LLC', kind: 'sub', archived_at: null, account_user_id: null },
+      { id: 'p-helper', name: 'Dana Whitlock', kind: 'sub', archived_at: null, account_user_id: 'u-helper' },
+      { id: 'p-plumber', name: 'Owen Farris', kind: 'master_technician', archived_at: null, account_user_id: 'u-plumber' },
+    ],
+    users: [
+      { id: 'u-helper', name: 'Dana Whitlock', email: 'dana@example.com', role: 'superintendent' },
+      { id: 'u-plumber', name: 'Owen Farris', email: 'owen@example.com', role: 'master_technician' },
+    ],
+    people_labor_jobs: [
+      { id: 'mixed', assigned_to_name: 'Owen Farris | Dana Whitlock | Ridgeline Coring LLC', address: '12 Quarry Rd', job_number: '901', labor_rate: 0 },
+      { id: 'crew', assigned_to_name: 'Owen Farris', address: '40 Mill St', job_number: '902', labor_rate: 0 },
+    ],
+    people_labor_job_assignees: [
+      { labor_job_id: 'mixed', person_id: 'p-plumber' },
+      { labor_job_id: 'mixed', person_id: 'p-helper' },
+      { labor_job_id: 'mixed', person_id: 'p-core' },
+      { labor_job_id: 'crew', person_id: 'p-plumber' },
+    ],
+    people_labor_job_items: [
+      { job_id: 'mixed', fixture: 'Cutting', count: 1, hrs_per_unit: 0, is_fixed: true, direct_labor_amount: 2150 },
+      { job_id: 'crew', fixture: 'Rough In', count: 1, hrs_per_unit: 0, is_fixed: true, direct_labor_amount: 4000 },
+    ],
+  })
+}
+
+describe('PeopleSubsTab: payment reads (#346)', () => {
+  const route = '/people?tab=subs&owed=p-core'
+  const saved = { ...TABLE_ROWS }
+  afterEach(() => {
+    Object.assign(TABLE_ROWS, saved)
+    Object.assign(payments, { roster: false, refuseLedgerReads: 0, attempts: 0, phone: false })
+  })
+
+  it.each([
+    ['roster', true, 0],
+    ['ledger and all fallbacks', false, 4],
+    ['both', true, 4],
+    ['both on a phone', true, 4],
+  ] as const)('withholds unverified figures on refusal of %s, then retries both reads', async (source, roster, refuseLedgerReads) => {
+    loadMixedSheets()
+    TABLE_ROWS.people_labor_job_payments = [{ id: 'part', job_id: 'mixed', amount: 650, created_at: '2026-11-02T15:00:00Z' }]
+    Object.assign(payments, { roster, refuseLedgerReads, attempts: 0, phone: source === 'both on a phone' })
+    renderWithProviders(<PeopleSubsTab />, { route })
+    await settle()
+    expect(payments.attempts).toBe(refuseLedgerReads || 1)
+    expect(document.body.textContent).not.toMatch(/\$2,150|Every sheet is paid|settled/)
+    expect(screen.getByText(/Balances unavailable/)).toBeTruthy()
+    expect(screen.getByText(/Sheet details unavailable/)).toBeTruthy()
+    expect(screen.queryByTestId('subs-reach-tiles')).toBeNull()
+    expect(screen.queryByTestId('subs-owed-press-p-core')).toBeNull()
+    const row = screen.getByText('Ridgeline Coring LLC').closest(payments.phone ? 'div' : 'tr')
+    expect(row?.textContent).toContain('Unavailable')
+    expect(screen.queryByTestId('sub-owed-block')).toBeNull()
+    expect(screen.getByText(/Balances unavailable/).textContent).toBe("Balances unavailable. Could not read payments. You don't have access to this record.")
+    expect(screen.getByRole('button', { name: 'Export CSV' }).hasAttribute('disabled')).toBe(true)
+    if (payments.phone) {
+      payments.attempts = 0
+      fireEvent.click(screen.getByRole('button', { name: 'Retry balances' }))
+      await settle()
+      expect(payments.attempts).toBe(4)
+      expect(screen.queryByTestId('sub-owed-block')).toBeNull()
+      expect(screen.getByText(/Balances unavailable/).textContent).toBe("Balances unavailable. Could not read payments. You don't have access to this record.")
+    }
+    payments.roster = false
+    payments.refuseLedgerReads = 0
+    fireEvent.click(screen.getByRole('button', { name: 'Retry balances' }))
+    expect((await screen.findByTestId('subs-reach-tiles')).textContent).toContain('$5,500.00')
+    expect(screen.getByTestId('subs-owed-press-p-core').textContent).toContain('$1,500.00')
+    expect(screen.getByTestId('sub-owed-strip').textContent).toContain('$1,500.00')
+    expect(screen.queryByText(/Balances unavailable/)).toBeNull()
+  })
+
+  it('allows a successful legacy read to confirm a genuine zero in all three places', async () => {
+    loadMixedSheets()
+    TABLE_ROWS.people_labor_job_payments = ['mixed', 'crew'].map((job_id, i) => ({
+      id: job_id, job_id, amount: i ? 4000 : 2150, created_at: '2026-11-02T15:00:00Z',
+    }))
+    payments.attempts = 0
+    payments.refuseLedgerReads = 3
+    renderWithProviders(<PeopleSubsTab />, { route })
+    expect((await screen.findByTestId('subs-reach-tiles')).textContent).toContain('$0.00')
+    expect(payments.attempts).toBe(4)
+    expect(screen.getByTestId('subs-owed-press-p-core').textContent).toContain('settled')
+    expect(screen.getByTestId('sub-owed-block').textContent).toContain('Every sheet is paid.')
+  })
 })
 
 describe('PeopleSubsTab: a sheet with several names (v2.7169)', () => {
   it('puts a sheet with a sub and a teammate on the sub’s Balance due, and counts a teammate’s own sheet as owed to them', async () => {
     const saved = { ...TABLE_ROWS }
-    Object.assign(TABLE_ROWS, {
-      people: [
-        { id: 'p-core', name: 'Ridgeline Coring LLC', kind: 'sub', archived_at: null, account_user_id: null },
-        { id: 'p-helper', name: 'Dana Whitlock', kind: 'sub', archived_at: null, account_user_id: 'u-helper' },
-        { id: 'p-plumber', name: 'Owen Farris', kind: 'master_technician', archived_at: null, account_user_id: 'u-plumber' },
-      ],
-      users: [
-        { id: 'u-helper', name: 'Dana Whitlock', email: 'dana@example.com', role: 'superintendent' },
-        { id: 'u-plumber', name: 'Owen Farris', email: 'owen@example.com', role: 'master_technician' },
-      ],
-      people_labor_jobs: [
-        { id: 'mixed', assigned_to_name: 'Owen Farris | Dana Whitlock | Ridgeline Coring LLC', address: '12 Quarry Rd', job_number: '901', labor_rate: 0 },
-        { id: 'crew', assigned_to_name: 'Owen Farris', address: '40 Mill St', job_number: '902', labor_rate: 0 },
-      ],
-      people_labor_job_assignees: [
-        { labor_job_id: 'mixed', person_id: 'p-plumber' },
-        { labor_job_id: 'mixed', person_id: 'p-helper' },
-        { labor_job_id: 'mixed', person_id: 'p-core' },
-        { labor_job_id: 'crew', person_id: 'p-plumber' },
-      ],
-      people_labor_job_items: [
-        { job_id: 'mixed', fixture: 'Cutting', count: 1, hrs_per_unit: 0, is_fixed: true, direct_labor_amount: 2150 },
-        { job_id: 'crew', fixture: 'Rough In', count: 1, hrs_per_unit: 0, is_fixed: true, direct_labor_amount: 4000 },
-      ],
-    })
+    loadMixedSheets()
     try {
       renderWithProviders(<PeopleSubsTab />)
       const subRow = (await screen.findByText('Ridgeline Coring LLC')).closest('tr')

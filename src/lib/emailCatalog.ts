@@ -197,6 +197,17 @@ export const EMAIL_CATALOG: EmailCatalogEntry[] = [
     subjectExample: 'Your statement of account from Click Plumbing and Electrical',
   },
   {
+    id: 'site_proof_packet',
+    name: 'A site’s proof packet — who signed for the site, to its client',
+    group: 'estimates_contracts',
+    audience: 'customer',
+    attachment: 'the packet as one PDF: the list, then the signed copies',
+    builtWhere: 'server',
+    sender: 'send-site-proof-email',
+    editable: { kind: 'hardcoded' },
+    subjectExample: 'Who signed for Old Quarry Ranch, from Click Plumbing and Electrical',
+  },
+  {
     id: 'gc_trade_email',
     name: 'GC mode — an email to a trade partner (every kind, one sender)',
     group: 'bids',
@@ -205,6 +216,16 @@ export const EMAIL_CATALOG: EmailCatalogEntry[] = [
     sender: 'gc-trade-email',
     editable: { kind: 'hardcoded' },
     subjectExample: 'Click Construction asks you to quote Electrical on Sample Retail Shell',
+  },
+  {
+    id: 'site_vendor_link',
+    name: 'GC mode — a vendor who applied on our site is sent the link to their page',
+    group: 'bids',
+    audience: 'customer',
+    builtWhere: 'server',
+    sender: 'site-vendor',
+    editable: { kind: 'hardcoded' },
+    subjectExample: 'Your application to Click Construction',
   },
   {
     id: 'document_builder_email',
@@ -369,7 +390,7 @@ export const EMAIL_CATALOG: EmailCatalogEntry[] = [
   },
   {
     id: 'contract_signed_notice',
-    name: 'An outside company signed (to the sender)',
+    name: 'A paper was signed (to whoever sent it or made its link)',
     group: 'estimates_contracts',
     audience: 'internal',
     builtWhere: 'server',

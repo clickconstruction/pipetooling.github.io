@@ -8,7 +8,7 @@ import type { Tables } from '../types/database'
 import { formatErrorMessage, withRetry, withSupabaseRetry } from '../utils/errorHandling'
 import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../lib/bids/updateGuard'
 import { useToastContext } from '../contexts/ToastContext'
-import { pageTabStyle } from '../lib/pageTabStyle'
+import { DocumentsTabRows } from '../components/documents/DocumentsTabRows'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import { getBidServiceTypeTag } from '../utils/unifiedJobBidSearch'
 import CustomerAcceptanceRecordModal from '../components/estimates/CustomerAcceptanceRecordModal'
@@ -22,10 +22,14 @@ import DocumentsAddDriveLinkModal, {
   type DocumentsBidLinkColumn,
 } from '../components/documents/DocumentsAddDriveLinkModal'
 import { openInExternalBrowser } from '../lib/openInExternalBrowser'
-import { type DocumentsPageTab, parseDocumentsPageTabFromSearch, shownDocumentsPageTab } from '../lib/documentsPageTab'
+import { type DocumentsPageTab, documentsTabGroupsFor, parseDocumentsPageTabFromSearch, shownDocumentsPageTab } from '../lib/documentsPageTab'
 import { canReadSentCopies } from '../lib/sent/sentCopies'
 import { DocumentsAgreementsTab } from '../components/documents/DocumentsAgreementsTab'
-import { canSeeAgreements } from '../lib/documents/agreementsLedger'
+import { AGREEMENTS_KIND_PARAM, AGREEMENTS_STATE_PARAM, canSeeAgreements } from '../lib/documents/agreementsLedger'
+import { SITE_LINK_PARAM, siteLinkRefusedHere } from '../lib/documents/siteLinkAddress'
+import { SITE_LINK_WORDS } from '../lib/documents/siteLink'
+import { SiteLinkNotice } from '../components/documents/SiteLinkNotice'
+import { siteLinkPressStyle } from '../components/documents/siteLinkPressStyle'
 import { canUseDocumentBuilder } from '../lib/documentBuilder/access'
 import { BUILDER_PARAM } from '../lib/documentBuilder/builders'
 import { DocumentsSentLedger } from '../components/documents/DocumentsSentLedger'
@@ -67,11 +71,19 @@ import { DocumentsWhereFilesGo } from '../components/documents/DocumentsWhereFil
 import { DocumentsCompanyFolder } from '../components/documents/DocumentsCompanyFolder'
 import { canSetWhereFilesGo } from '../lib/documents/whereFilesGoTab'
 import { MoneyText } from '../components/Money'
+import { AddressBandRow, AddressSortControl, AddressSortSentence } from '../components/documents/DocumentsAddressSort'
+import { useAddressSort } from '../hooks/useAddressSort'
+import { bidRowAddresses, estimateRowAddresses, jobRowAddresses, ledgerRowId, supplyInvoiceRowAddresses } from '../lib/documents/ledgerRowAddresses'
+import { DocumentsAddressGather, FindByAddressPress } from '../components/documents/DocumentsByAddress'
+import type { PaperSite } from '../lib/addresses/paperSite'
 
 type LedgerEstimateRow = Tables<'estimates'> & {
   customers: { name: string | null; address: string | null; contact_info: unknown } | null
-  jobs_ledger?: { id: string; hcp_number: string; job_name: string } | null
+  jobs_ledger?: { id: string; hcp_number: string; job_name: string; job_address?: string | null } | null
 }
+
+/** The most rows a ledger reads: its newest. A list sorted by address says so when it was cut here (punch list #456). */
+const DOCUMENTS_LEDGER_CAP = 200
 
 function formatMoney(cents: number): string {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(cents / 100)
@@ -338,6 +350,8 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
     }
     return rows.filter((r) => documentsLedgerRowMatchesSearch(r, effectiveSearch))
   }, [rows, effectiveSearch, embedded])
+  // Sort by address (punch list #456, step 8).
+  const addressSort = useAddressSort({ rows: filteredRows, addressesOf: estimateRowAddresses, idOf: ledgerRowId, noun: 'estimate', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -347,10 +361,10 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
         async () =>
           await supabase
             .from('estimates')
-            .select('*, customers(name, address, contact_info), jobs_ledger(id, hcp_number, job_name)')
+            .select('*, customers(name, address, contact_info), jobs_ledger!estimates_job_ledger_id_fkey(id, hcp_number, job_name, job_address)')
             .in('status', ['draft', 'sent', 'declined', 'customer_accepted'])
             .order('updated_at', { ascending: false })
-            .limit(200),
+            .limit(DOCUMENTS_LEDGER_CAP),
         'load documents estimates ledger',
       )
       setRows((data ?? []) as LedgerEstimateRow[])
@@ -417,7 +431,7 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
         estimateId={sentPreviewEstimateId}
       />
       {!embedded && !loading && rows.length > 0 ? (
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.75rem', display: 'grid', gap: '0.6rem' }}>
           <input
             id="documents-estimates-search"
             type="search"
@@ -428,6 +442,8 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
             aria-label="Search estimates in ledger"
             style={documentsLedgerSearchInputStyle}
           />
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} />
         </div>
       ) : null}
       {loading ? (
@@ -451,33 +467,33 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((r) => {
+              {addressSort.lines.flatMap(({ row: r, id: lineId, band }) => {
                 const cx = ledgerCustomerColumnLines(r)
                 const linkedHcp = ledgerLinkedJobHcp(r)
                 const linkedJobName = (r.jobs_ledger?.job_name ?? '').trim()
                 const linkedJobWords = linkedHcp ? `Job #${linkedHcp}` : linkedJobName || 'Job linked'
                 const linkedJobTail = linkedJobName && !(linkedHcp && linkedJobName === linkedHcp) ? linkedJobName : null
-                return (
-                  <tr key={r.id}>
+                return [band ? <AddressBandRow key={`band:${lineId}`} group={band} noun='estimate' colSpan={5} /> : null, (
+                  <tr key={lineId}>
                     <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         {r.status === 'customer_accepted' ? (
                           <button
                             type="button"
-                            aria-label="View accepted estimate document"
-                            style={docsIconButtonStyle}
+                            aria-label="Acceptance record"
+                            style={{ ...docsIconButtonStyle, minHeight: 32, color: 'var(--text-link)', gap: '0.3rem', fontSize: '0.8125rem' }}
                             onClick={() => setAcceptanceRecordEstimateId(r.id)}
                           >
-                            <LedgerDocIconFilled />
+                            <LedgerDocIconFilled /> Acceptance record
                           </button>
                         ) : r.status === 'sent' ? (
                           <button
                             type="button"
-                            aria-label="View sent estimate document"
-                            style={docsIconButtonStyle}
+                            aria-label="Sent copy"
+                            style={{ ...docsIconButtonStyle, minHeight: 32, color: 'var(--text-link)', gap: '0.3rem', fontSize: '0.8125rem' }}
                             onClick={() => setSentPreviewEstimateId(r.id)}
                           >
-                            <LedgerDocIconOutline />
+                            <LedgerDocIconOutline /> Sent copy
                           </button>
                         ) : null}
                         {r.status === 'draft' ? (
@@ -529,7 +545,7 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
                       <MoneyText text={formatMoney(r.total_cents ?? 0)} />
                     </td>
                   </tr>
-                )
+                ), ]
               })}
             </tbody>
           </table>
@@ -719,6 +735,8 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
       documentsJobsRowMatchesSearch(r, effectiveSearch, invoicesByJobId.get(r.id) ?? [], testReportsByJobId.get(r.id) ?? []),
     )
   }, [rows, effectiveSearch, embedded, invoicesByJobId, testReportsByJobId])
+  // Sort by address (punch list #456, step 8): the jobs under their addresses, the ones with no address last.
+  const addressSort = useAddressSort({ rows: filteredRows, addressesOf: jobRowAddresses, idOf: ledgerRowId, noun: 'job', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -738,7 +756,7 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
             // Account Man for (RLS enforces it; stated here so the page filters on purpose).
             .match(role === 'primary' ? { account_manager_user_id: user.id } : {})
             .order('updated_at', { ascending: false, nullsFirst: false })
-            .limit(200),
+            .limit(DOCUMENTS_LEDGER_CAP),
         'load documents jobs ledger',
       )
       const jobList = (data ?? []) as LedgerJobRow[]
@@ -936,7 +954,7 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
         }}
       />
       {!embedded && !loading && rows.length > 0 ? (
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.75rem', display: 'grid', gap: '0.6rem' }}>
           <input
             id="documents-jobs-search"
             type="search"
@@ -947,6 +965,8 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
             aria-label="Search jobs in ledger"
             style={documentsLedgerSearchInputStyle}
           />
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} />
         </div>
       ) : null}
       {loading ? (
@@ -970,7 +990,7 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((r) => {
+              {addressSort.lines.map(({ row: r, id: lineId, band }) => {
                 const cx = jobLedgerCustomerLines(r)
                 const hcp = (r.hcp_number ?? '').trim()
                 const jn = (r.job_name ?? '').trim()
@@ -985,7 +1005,8 @@ function DocumentsJobsLedger({ embedSearch, onClearEmbedSearch }: DocumentsLedge
                 const jobContracts = contractsByJobId.get(r.id) ?? []
                 const jobTestReports = testReportsByJobId.get(r.id) ?? []
                 return (
-                  <Fragment key={r.id}>
+                  <Fragment key={lineId}>
+                    {band ? <AddressBandRow group={band} noun="job" colSpan={5} /> : null}
                     <tr>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -1224,7 +1245,7 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
               'id, project_name, address, bid_number, service_type_id, bid_value, bid_date_sent, outcome, updated_at, bid_submission_link, selected_bid_version_id, drive_link, customers(name, address), service_type:service_types(name)',
             )
             .order('updated_at', { ascending: false, nullsFirst: false })
-            .limit(200),
+            .limit(DOCUMENTS_LEDGER_CAP),
         'load documents bid proposals',
       )
       const list = (bidList ?? []) as LedgerBidRow[]
@@ -1266,6 +1287,8 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
     if (effectiveSearch.trim()) return filteredRows
     return filteredRows.filter((r) => r.outcome !== 'lost')
   }, [filteredRows, effectiveSearch])
+  // Sort by address (punch list #456, step 8).
+  const addressSort = useAddressSort({ rows: tableRows, addressesOf: bidRowAddresses, idOf: ledgerRowId, noun: 'bid', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   if (!user?.id) {
     return <p style={{ color: 'var(--text-muted)' }}>Sign in to view the ledger.</p>
@@ -1306,7 +1329,7 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
         }}
       />
       {!embedded && !loading && rows.length > 0 ? (
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.75rem', display: 'grid', gap: '0.6rem' }}>
           <input
             id="documents-bid-proposals-search"
             type="search"
@@ -1317,6 +1340,8 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
             aria-label="Search bid proposals"
             style={documentsLedgerSearchInputStyle}
           />
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} />
         </div>
       ) : null}
       {loading ? (
@@ -1344,7 +1369,7 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
               </tr>
             </thead>
             <tbody>
-              {tableRows.map((r) => {
+              {addressSort.lines.flatMap(({ row: r, id: lineId, band }) => {
                 const cx = bidProposalCustomerLines(r)
                 const coverHref = `/bids?bidId=${encodeURIComponent(r.id)}&tab=${COVER_LETTER_TAB}`
                 const submissionLink = (r.bid_submission_link ?? '').trim()
@@ -1359,8 +1384,8 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
                 const titleBase = (r.project_name ?? '').trim() || 'Untitled'
                 const titleText = bidNum ? `B${bidNum} · ${titleBase}` : titleBase
                 const serviceTag = getBidServiceTypeTag(r.service_type?.name)
-                return (
-                  <tr key={r.id}>
+                return [band ? <AddressBandRow key={`band:${lineId}`} group={band} noun='bid' colSpan={5} /> : null, (
+                  <tr key={lineId}>
                     <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         {hasBidSubmissionLink ? (
@@ -1444,7 +1469,7 @@ function DocumentsBidProposalsLedger({ embedSearch, onClearEmbedSearch }: Docume
                       {r.bid_value != null ? `$${Math.round(Number(r.bid_value)).toLocaleString('en-US')}` : '—'}
                     </td>
                   </tr>
-                )
+                ), ]
               })}
             </tbody>
           </table>
@@ -1476,6 +1501,8 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
     }
     return rows.filter((r) => documentsSupplyInvoiceRowMatchesSearch(r, effectiveSearch))
   }, [rows, effectiveSearch, embedded])
+  // Sort by address (punch list #456, step 8).
+  const addressSort = useAddressSort({ rows: filteredRows, addressesOf: supplyInvoiceRowAddresses, idOf: ledgerRowId, noun: 'supply invoice', cap: { read: rows.length, max: DOCUMENTS_LEDGER_CAP } })
 
   const load = useCallback(async () => {
     if (!user?.id) return
@@ -1495,7 +1522,7 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
               )`,
             )
             .order('invoice_date', { ascending: false })
-            .limit(200),
+            .limit(DOCUMENTS_LEDGER_CAP),
         'load documents supply house invoices',
       )
       setRows((data ?? []) as SupplyHouseInvoiceLedgerRow[])
@@ -1543,7 +1570,7 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
         }}
       />
       {!embedded && !loading && rows.length > 0 ? (
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.75rem', display: 'grid', gap: '0.6rem' }}>
           <input
             id="documents-supply-invoices-search"
             type="search"
@@ -1554,6 +1581,8 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
             aria-label="Search supply house invoices"
             style={documentsLedgerSearchInputStyle}
           />
+          <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+          <AddressSortSentence text={addressSort.sentence} />
         </div>
       ) : null}
       {loading ? (
@@ -1591,7 +1620,7 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((r) => {
+              {addressSort.lines.flatMap(({ row: r, id: lineId, band }) => {
                 const docLink = (r.link ?? '').trim()
                 const hasDocLink = !!docLink
                 const house = supplyHouseInvoiceLedgerHouseName(r)
@@ -1613,8 +1642,8 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
                     return ja ? `${line1} — ${ja}` : line1
                   })
                   .join('; ')
-                return (
-                  <tr key={r.id}>
+                return [band ? <AddressBandRow key={`band:${lineId}`} group={band} noun='supply invoice' colSpan={6} /> : null, (
+                  <tr key={lineId}>
                     <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                         {hasDocLink ? (
@@ -1705,7 +1734,7 @@ function DocumentsSupplyHouseInvoicesLedger({ embedSearch, onClearEmbedSearch }:
                       <MoneyText text={formatJobRevenueUsd(Number(r.amount))} />
                     </td>
                   </tr>
-                )
+                ), ]
               })}
             </tbody>
           </table>
@@ -1783,15 +1812,18 @@ const DocumentsBuilderTab = lazy(() => import('../components/documents/Documents
 export default function Documents() {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { role: documentsAuthRole } = useAuth()
+  const { role: documentsAuthRole, loading: documentsAuthLoading } = useAuth()
   /** Agreements (punch list #376) is the office's, and since punch list #403 an estimator's to read: each table's own row security decides the lines. Hide the tab for other roles. */
   const agreementsTabVisible = canSeeAgreements(documentsAuthRole)
   /** The Document builder (punch list #404) is a dev's for now: hide the tab for every other role. */
   const builderTabVisible = canUseDocumentBuilder(documentsAuthRole)
   // On a phone each of the page's tabs stands a thumb's 44 px (finding 463: Agreements was 126 by 42 at 375 px).
   const phoneTabs = useNarrowViewport640()
-  const tabStyle = (active: boolean) => pageTabStyle(active, phoneTabs)
   const documentsTab = shownDocumentsPageTab(parseDocumentsPageTabFromSearch(location.search), { agreements: agreementsTabVisible, builder: builderTabVisible })
+  // On the Agreements tab Find by address… stands in the tab's own header (v2.9296): an icon on its bar at a desk,
+  // a line under its More on a phone. Both open the page's own picker.
+  const findInAgreements = documentsTab === 'agreements' && agreementsTabVisible
+  const [findByAddressKey, setFindByAddressKey] = useState(0)
   /** Company docs are office-only (matches company_documents RLS) — hide the tab for other roles. */
   const companyTabVisible =
     documentsAuthRole === 'dev' ||
@@ -1805,13 +1837,42 @@ export default function Documents() {
   /** Where files go (punch list #211) is the office's to set: the four office roles, never the estimator. */
   const whereFilesGoVisible = canSetWhereFilesGo(documentsAuthRole)
 
+  /** Find by address… (punch list #456, step 8): while an address is picked, what is filed there stands in the lists' place. */
+  const [addressSite, setAddressSite] = useState<Extract<PaperSite, { kind: 'address' }> | null>(null)
+
   function setDocumentsTab(next: DocumentsPageTab) {
+    // A press on a tab or a pill goes back to that list.
+    setAddressSite(null)
     const nextParams = new URLSearchParams(searchParams)
     nextParams.set('tab', next)
     nextParams.delete('ledger')
+    // A link's pick of chips belongs to the Agreements tab it opened (finding 886).
+    nextParams.delete(AGREEMENTS_KIND_PARAM)
+    nextParams.delete(AGREEMENTS_STATE_PARAM)
+    // So does a site's link (punch list #439): the id leaves the address with the tab.
+    nextParams.delete(SITE_LINK_PARAM)
     // A builder left open belongs to the Document builder tab alone.
     nextParams.delete(BUILDER_PARAM)
     setSearchParams(nextParams, { replace: true })
+  }
+
+  // A site's link opened by a login without the Agreements tab (punch list #439): one page of words in place of the
+  // tabs, the same for every id. Before this such a login was shown Estimates with no word.
+  if (!documentsAuthLoading && siteLinkRefusedHere(location.search, agreementsTabVisible)) {
+    return (
+      <div style={{ padding: '0.35rem 1.25rem 1rem', maxWidth: 1200, margin: '0 auto', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+        <h1 style={documentsPageVisuallyHiddenH1Style}>Documents</h1>
+        <SiteLinkNotice
+          words={SITE_LINK_WORDS.notYours}
+          testId="site-link-not-yours"
+          press={
+            <Link to="/dashboard" style={siteLinkPressStyle('grey')}>
+              {SITE_LINK_WORDS.notYours.press}
+            </Link>
+          }
+        />
+      </div>
+    )
   }
 
   return (
@@ -1822,57 +1883,21 @@ export default function Documents() {
     <div style={{ position: 'relative', padding: '0.35rem 1.25rem 1rem', maxWidth: 1200, margin: '0 auto', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
       <h1 style={documentsPageVisuallyHiddenH1Style}>Documents</h1>
 
-      {/* Spike candidate — the tab row: Search first, the four ledgers in the order money moves, what went out and came
-          in, then the office's reference and setup tabs last. The address ids are unchanged, so old links still land. */}
-      <div style={{ display: 'flex', gap: '0.25rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-        <button type="button" style={tabStyle(documentsTab === 'search')} onClick={() => setDocumentsTab('search')}>
-          Search
-        </button>
-        <button type="button" style={tabStyle(documentsTab === 'estimates')} onClick={() => setDocumentsTab('estimates')}>
-          Estimates
-        </button>
-        <button type="button" style={tabStyle(documentsTab === 'bid-proposals')} onClick={() => setDocumentsTab('bid-proposals')}>
-          Bids
-        </button>
-        <button type="button" style={tabStyle(documentsTab === 'jobs')} onClick={() => setDocumentsTab('jobs')}>
-          Jobs
-        </button>
-        <button type="button" style={tabStyle(documentsTab === 'supply-invoices')} onClick={() => setDocumentsTab('supply-invoices')}>
-          Supply invoices
-        </button>
-        {sentTabVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'sent')} onClick={() => setDocumentsTab('sent')}>
-            Sent copies
-          </button>
-        ) : null}
-        {agreementsTabVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'agreements')} onClick={() => setDocumentsTab('agreements')}>
-            Agreements
-          </button>
-        ) : null}
-        <button type="button" style={tabStyle(documentsTab === 'photos')} onClick={() => setDocumentsTab('photos')}>
-          Photos
-        </button>
-        <button type="button" style={tabStyle(documentsTab === 'painted-maps')} onClick={() => setDocumentsTab('painted-maps')}>
-          Painted maps
-        </button>
-        {companyTabVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'company')} onClick={() => setDocumentsTab('company')}>
-            Company
-          </button>
-        ) : null}
-        {whereFilesGoVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'where-files-go')} onClick={() => setDocumentsTab('where-files-go')}>
-            Where files go
-          </button>
-        ) : null}
-        {builderTabVisible ? (
-          <button type="button" style={tabStyle(documentsTab === 'builder')} onClick={() => setDocumentsTab('builder')}>
-            Document builder
-          </button>
-        ) : null}
-      </div>
+      {/* Four tabs, each with its pills (the person's pick of 2026-11-30, design C): twelve tabs in one row read as
+          twelve pages. Every pill draws exactly what its old tab drew, and the ids in the address are unchanged, so
+          old links still land. The role gates are the page's own, read here and not moved. */}
+      <DocumentsTabRows
+        groups={documentsTabGroupsFor((id) =>
+          id === 'sent' ? sentTabVisible : id === 'agreements' ? agreementsTabVisible : id === 'company' ? companyTabVisible : id === 'where-files-go' ? whereFilesGoVisible : id === 'builder' ? builderTabVisible : true,
+        )}
+        tab={documentsTab}
+        phone={phoneTabs}
+        onPick={setDocumentsTab}
+      />
+      {/* On the Agreements tab this press stands in the tab's own header, which opens the same picker. */}
+      <FindByAddressPress hidden={findInAgreements} openKey={findByAddressKey} onPick={(site) => setAddressSite(site?.kind === 'address' ? site : null)} />
 
+      {addressSite ? <DocumentsAddressGather site={addressSite} onClear={() => setAddressSite(null)} /> : (<>
       {documentsTab === 'company' && companyTabVisible ? (
         <>
           <DocumentsCompanyFolder />
@@ -1892,7 +1917,7 @@ export default function Documents() {
       {documentsTab === 'jobs' ? <DocumentsJobsLedger /> : null}
       {documentsTab === 'supply-invoices' ? <DocumentsSupplyHouseInvoicesLedger /> : null}
       {documentsTab === 'sent' && sentTabVisible ? <DocumentsSentLedger /> : null}
-      {documentsTab === 'agreements' && agreementsTabVisible ? <DocumentsAgreementsTab /> : null}
+      {documentsTab === 'agreements' && agreementsTabVisible ? <DocumentsAgreementsTab onFindByAddress={() => setFindByAddressKey((n) => n + 1)} /> : null}
       {documentsTab === 'where-files-go' && whereFilesGoVisible ? <DocumentsWhereFilesGo /> : null}
       {documentsTab === 'photos' ? <DocumentsPhotosTab /> : null}
       {documentsTab === 'painted-maps' ? <DocumentsPaintedMapsTab /> : null}
@@ -1901,6 +1926,7 @@ export default function Documents() {
           <DocumentsBuilderTab />
         </Suspense>
       ) : null}
+      </>)}
     </div>
   )
 }

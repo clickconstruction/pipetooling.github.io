@@ -9,25 +9,21 @@
  * stood in the page so they run in the order they ran. The page keeps the trade that is
  * picked, its loading and error lines, and the role load's own effect.
  */
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { BID_LIST_SELECT } from '../lib/bids/bidListSelect'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { supabase } from '../lib/supabase'
 import { loadBidEntryRecency } from '../lib/bids/bidEntryRecency'
+import { BIDS_READ_FAILED } from '../lib/bids/bidBoardBody'
+import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import { fetchBidGcRecipientsMap, type BidGcRecipientsMap } from '../lib/bids/bidGcRecipients'
 import { canOpenBids, type BidsRole, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { filterActiveCustomersForPicker } from '../lib/customerArchive'
+import { defaultBidsTradeId, tradesForSeat } from '../lib/bids/bidsDefaultTrade'
 import type { BidWithBuilder, EstimatorUser } from '../types/bidWithBuilder'
 import type { Bid } from '../types/bids'
 import type { Database } from '../types/database'
 import { withSupabaseRetry } from '../utils/errorHandling'
 
-/**
- * The board's bid row with its joins. Typed as a plain string: the literal grew past what
- * supabase-js's select parser will walk ("Type instantiation is excessively deep", TS2589, on
- * CI's tsc once `development:development_id(id, name)` joined it); the rows are cast to `Raw`
- * below either way.
- */
-const BID_LIST_SELECT: string =
-  '*, customers(*), bids_gc_builders(*), estimator:users!bids_estimator_id_fkey(id, name, email), account_manager:users!bids_account_manager_id_fkey(id, name, email), service_type:service_types(id, name, color), development:development_id(id, name)'
 
 type GcBuilder = Database['public']['Tables']['bids_gc_builders']['Row']
 type Customer = Database['public']['Tables']['customers']['Row']
@@ -65,6 +61,13 @@ export function useBidsPageData(input: {
   const [bids, setBids] = useState<BidWithBuilder[]>([])
   /** False until the first `loadBids` settles (success or error) — the board's skeleton gate (J10-F8). */
   const [bidsLoaded, setBidsLoaded] = useState(false)
+  /**
+   * The last read of the bids, when it failed (finding 607): the board draws it with Retry in place of *No bids
+   * yet* while it has no rows to show. Null once a read answers.
+   */
+  const [bidsReadFailure, setBidsReadFailure] = useState<OfflineRecoveryLastError | null>(null)
+  const bidsHeld = useRef(0)
+  bidsHeld.current = bids.length
   const [customers, setCustomers] = useState<Customer[]>([])
   const [lastContactFromEntries, setLastContactFromEntries] = useState<Record<string, string>>({})
   // Method entries only (v2.2413: notes are not contacts) — feeds the chase lenses.
@@ -184,24 +187,9 @@ export function useBidsPageData(input: {
     const types = (data as unknown as ServiceType[]) ?? []
     setServiceTypes(types)
     
-    // For estimators/primaries/superintendents with restrictions, filter to allowed types
-    const visibleTypes = (estimatorServiceTypeIds && estimatorServiceTypeIds.length > 0)
-      ? types.filter((st) => estimatorServiceTypeIds.includes(st.id))
-      : (primaryServiceTypeIds && primaryServiceTypeIds.length > 0)
-        ? types.filter((st) => primaryServiceTypeIds.includes(st.id))
-        : (superintendentServiceTypeIds && superintendentServiceTypeIds.length > 0)
-          ? types.filter((st) => superintendentServiceTypeIds.includes(st.id))
-          : types
-    // Fallback: if filter yields no types (e.g. stale primary_service_type_ids), use all
-    const typesToUse = visibleTypes.length > 0 ? visibleTypes : types
-    const defaultId = (() => {
-      if (typesToUse.length === 1) return typesToUse[0]?.id
-      const plumbing = typesToUse.find((st) => st.name === 'Plumbing')
-      if (plumbing) return plumbing.id
-      const electrical = typesToUse.find((st) => st.name === 'Electrical')
-      if (electrical) return electrical.id
-      return typesToUse[0]?.id
-    })()
+    // A seat held to some trades sees those alone, and the pill starts on the page's own first pick (`bidsDefaultTrade.ts`).
+    const typesToUse = tradesForSeat(types, { estimator: estimatorServiceTypeIds, primary: primaryServiceTypeIds, superintendent: superintendentServiceTypeIds })
+    const defaultId = defaultBidsTradeId(typesToUse)
     if (defaultId) {
       setSelectedServiceTypeId((prev) => {
         if (!prev || !typesToUse.some((st) => st.id === prev)) return defaultId
@@ -238,10 +226,14 @@ export function useBidsPageData(input: {
     }
     const { data, error } = await q.order('bid_due_date', { ascending: false, nullsFirst: true })
     if (error) {
-      setError(`Failed to load bids: ${error.message}`)
+      // With no rows to show, the board itself says the read failed, with its reason and Retry. Over rows already
+      // drawn the rows stay, and the page's line says the read behind them failed, as it always did.
+      setBidsReadFailure(recoveryFailureFromError(error, BIDS_READ_FAILED))
+      if (bidsHeld.current > 0) setError(`Failed to load bids: ${error.message}`)
       setBidsLoaded(true)
       return []
     }
+    setBidsReadFailure(null)
     type Raw = Bid & {
       customers: Customer | Customer[] | null
       bids_gc_builders: GcBuilder | GcBuilder[] | null
@@ -312,6 +304,7 @@ export function useBidsPageData(input: {
     bids,
     setBids,
     bidsLoaded,
+    bidsReadFailure,
     customers,
     setCustomers,
     lastContactFromEntries,

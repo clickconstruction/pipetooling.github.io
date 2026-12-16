@@ -29,3 +29,5 @@ Deploy the client that reads the same rule first (`workingDayForClock`). The pus
 ## Test
 
 `npm run test:pg:working-hours` runs this migration twice more and plays `supabase/tests/working_hours/30_clock.sql`. The bed `salary-sync-open-punch` still plays the body it was written for.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

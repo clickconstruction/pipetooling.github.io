@@ -24,6 +24,7 @@ import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { useAuth } from '../../hooks/useAuth'
 import { fileContractInDriveQuietly } from '../../lib/jobs/jobContractDriveQuiet'
+import { loadJobSignedSourceEstimate } from '../../lib/jobs/jobSignedSourceEstimateIo'
 import { useToastContext } from '../../contexts/ToastContext'
 import { usePromptDialog } from '../../contexts/ConfirmDialogContext'
 import ResponsiveModalShell from '../ResponsiveModalShell'
@@ -34,7 +35,8 @@ import JobContractSignedRail from './JobContractSignedRail'
 import { RailGroup } from './ContractRailGroup'
 import { useJobContractRecordUrls } from './JobContractRecordModal'
 import { CustomerAcceptanceRecordBody, type EstimateRecordRow } from '../estimates/CustomerAcceptanceRecordBody'
-import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
+import { effectiveJobLedgerNumber, formatJobLedgerNumberLabel, resolveJobLedgerPrefix } from '../../lib/ledgerDisplayPrefixes'
+import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { normalizeEstimateLineItemsFromJson } from '../../lib/estimateLineItemNormalize'
 import { renderContractBodyToSafeHtml } from '../../lib/renderContractBodyToSafeHtml'
 import { openHtmlPreviewWindow } from '../../lib/jobsDocuments/printWindow'
@@ -159,6 +161,7 @@ type SignedView = { source: 'contract' | 'paper'; row: JobContractRow } | { sour
 export default function JobContractModal({ open, onClose, job, onChanged, onJobChanged, initialFilingOpen = false, onEditJob, coverage = null, initialRecordId = null }: JobContractModalProps) {
   const { user: authUser } = useAuth()
   const { showToast } = useToastContext()
+  const prefixes = useLedgerPrefixMap()
   const promptDialog = usePromptDialog()
   const narrow = useMatchMedia('(max-width: 820px)')
 
@@ -225,6 +228,8 @@ export default function JobContractModal({ open, onClose, job, onChanged, onJobC
   const prefillDoneRef = useRef(false)
 
   const jobNumber = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—' : '—'
+  // The window's title writes the number with its trade's letters, as the question that opens it does.
+  const jobNumberWords = formatJobLedgerNumberLabel(resolveJobLedgerPrefix(job?.service_type_id, prefixes), job?.hcp_number, job?.click_number)
   // #125 PR 5: the customer's contact, read once a usable number is typed and the link may go by text (Text it too, or no
   // email), so the chip under Mobile can say the number is not on the contact yet; the same read serves the one-press
   // send. A read that fails leaves the chip out, and the press opens the box, which says why itself.
@@ -366,21 +371,16 @@ export default function JobContractModal({ open, onClose, job, onChanged, onJobC
       let acceptedTotal: number | null = null
       let acceptedOn: string | null = null
       try {
-        const { data } = await supabase
-          .from('estimates')
-          .select('line_items_snapshot, total_cents, status, acceptor_consented_at')
-          .eq('job_ledger_id', job.id)
-          .eq('status', 'customer_accepted')
-          .limit(1)
-          .maybeSingle()
+        // The estimate the job was made from, never a signed change order that is on the job beside it.
+        const data = await loadJobSignedSourceEstimate(job.id)
         if (data) {
-          estimateLines = normalizeEstimateLineItemsFromJson((data as { line_items_snapshot: unknown }).line_items_snapshot).map((l) => ({
+          estimateLines = normalizeEstimateLineItemsFromJson(data.line_items_snapshot).map((l) => ({
             line_item: l.line_item,
             description: l.description,
             quantity: l.quantity,
           }))
-          acceptedTotal = (data as { total_cents: number }).total_cents
-          acceptedOn = (data as { acceptor_consented_at: string | null }).acceptor_consented_at
+          acceptedTotal = data.total_cents
+          acceptedOn = data.acceptor_consented_at
         }
       } catch {
         /* fall through to fixtures */
@@ -1153,7 +1153,7 @@ export default function JobContractModal({ open, onClose, job, onChanged, onJobC
 
   return (
     <ResponsiveModalShell
-      title={`${paperWords.Noun} · J${jobNumber}`}
+      title={`${paperWords.Noun} · ${jobNumberWords}`}
       onRequestClose={onClose}
       maxWidthDesktop={1000}
       fullScreenKey="job-contract"

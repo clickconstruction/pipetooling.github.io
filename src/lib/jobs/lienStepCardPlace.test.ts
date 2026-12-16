@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lienStepCardOver } from './lienStepCardPlace'
+import { lienStepCardOver, lienStepCardTakesPresses } from './lienStepCardPlace'
 
 describe('lienStepCardOver · a To do row’s step card opens where it can be read (v2.7425)', () => {
   it('opens under its row whenever it fits there', () => {
@@ -23,5 +23,15 @@ describe('lienStepCardOver · a To do row’s step card opens where it can be re
 
   it('before the card is measured it stays under its row', () => {
     expect(lienStepCardOver({ height: 0, under: 0, over: 500 })).toBe(false)
+  })
+})
+
+describe('lienStepCardTakesPresses · a card that opens by itself is words only (v2.9125, finding 742)', () => {
+  it('beside a row, where a pointer or a focus opens it, the card takes no press', () => {
+    expect(lienStepCardTakesPresses('beside')).toBe(false)
+  })
+
+  it('a phone’s sheet opens on a tap and takes its presses', () => {
+    expect(lienStepCardTakesPresses('sheet')).toBe(true)
   })
 })

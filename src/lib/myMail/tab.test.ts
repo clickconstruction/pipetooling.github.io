@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { gmailThreadHref, MESSAGES_TABS, MY_MAIL_GUIDE, MY_MAIL_GUIDE_READS, MY_MAIL_SETTINGS_HREF, MY_MAIL_TAB, MY_MAIL_VIEWS, tabOf, viewOf, withTab, withView } from './tab'
+import { gmailThreadHref, JOB_THREADS_TAB, MESSAGES_TABS, MY_MAIL_GUIDE, MY_MAIL_GUIDE_READS, MY_MAIL_SETTINGS_HREF, MY_MAIL_TAB, MY_MAIL_VIEWS, tabOf, viewOf, withTab, withView } from './tab'
 
 const at = (search: string) => new URLSearchParams(search)
 
@@ -13,7 +13,17 @@ describe('the tab in the URL', () => {
     expect(tabOf(at(''))).toBe('followUp')
     expect(tabOf(at('?tab=inbox'))).toBe('followUp')
     expect(tabOf(at('?kind=customer'))).toBe('followUp')
-    expect(MESSAGES_TABS.map((t) => t.label)).toEqual(['Follow up', 'My email'])
+    expect(MESSAGES_TABS.map((t) => t.label)).toEqual(['Follow up', 'Job threads', 'My email'])
+  })
+
+  it('reads Job threads for ?tab=jobs, and opens and leaves it as it does My email (punch list #498, PR 3)', () => {
+    expect(JOB_THREADS_TAB).toBe('jobs')
+    expect(tabOf(at('?tab=jobs'))).toBe('jobs')
+    expect(tabOf(at('?tab=jobs&view=by-crew'))).toBe('jobs')
+    expect(withTab(at('?kind=customer&q=pond&thread=c-1'), 'jobs').toString()).toBe('kind=customer&thread=c-1&tab=jobs')
+    expect(withTab(at('?tab=jobs&view=every-job'), 'followUp').toString()).toBe('')
+    expect(withTab(at('?tab=jobs&view=every-job'), 'myMail').toString()).toBe('tab=my-email')
+    expect(withTab(at('?tab=jobs&view=every-job'), 'jobs').toString()).toBe('tab=jobs&view=every-job')
   })
 
   it('opens My email clean: Follow up’s words go, the pill and an open thread stay', () => {

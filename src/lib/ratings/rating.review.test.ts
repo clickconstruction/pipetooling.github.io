@@ -60,7 +60,7 @@ describe('the review ask on the rating page (v2.5934, punch list #185)', () => {
 
   it('holds the Spanish behind the gate', () => {
     expect(rateWordsFor('es', false).rate).toBe(RATE_WORDS)
-    expect(rateWordsFor('es', true).review.googleButton).toBe('Publicarlo en Google')
+    expect(rateWordsFor('es', true).review.googleButton).toBe('Abrir las reseñas de Google')
     expect(titleFor('Dana', 'el calentador', 'es', true)).toBe('Dana, ¿cómo lo hicimos con el calentador?')
     expect(rateWordsFor('es', true).labels).toHaveLength(5)
   })

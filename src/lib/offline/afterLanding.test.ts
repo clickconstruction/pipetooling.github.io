@@ -136,6 +136,27 @@ describe('afterLanding, the photos', () => {
     expect(calls).toEqual(['drop:a,b', 'thread:j:u:Added 2 photos: Meter location'])
   })
 
+  // Punch list #497, PR 2: a marked copy that waited on the phone is a note of its own, under the copy's id.
+  it('a job photos press with a marked copy writes the copy’s note under its id, then the line for the rest', async () => {
+    const calls: string[] = []
+    const run: AfterLandingIo = {
+      invokeFunction: async () => undefined,
+      stampMovedLines: async () => undefined,
+      propagateReportPct: async () => undefined,
+      dropKeptPhotos: async (ids) => {
+        calls.push(`drop:${ids.join(',')}`)
+      },
+      postThreadLine: async (jobId, userId, body, noteId) => {
+        calls.push(`thread:${jobId}:${userId}:${body}:${noteId ?? 'no id'}`)
+        return true
+      },
+    }
+    const jp = (id: string, description: string, caption: string, markedOf?: string) => ({ id, sent: true, fixtureId: null, stageName: null, caption, description, questionId: null, questionWords: null, takenAt: '2026-11-02T20:41:00Z', bytes: 1, originalBytes: 1, width: 1, height: 1, byName: 'Carla Nguyen', ...(markedOf ? { markedOf } : null) })
+    const press = newPress({ id: 'jp', seq: 1, kind: 'job-photos', userId: 'u', pressedAt: T, payload: { jobLedgerId: 'j', photos: [jp('a', 'Leak at the tee', 'Leak at the tee'), jp('b', 'Leak at the tee', 'Leak at the tee marked', 'a'), jp('c', 'Meter location', 'Meter location')] } })
+    await afterLanding(press, { added: 3 }, run)
+    expect(calls).toEqual(['drop:a,b,c', 'thread:j:u:Added a marked photo: Leak at the tee:b', 'thread:j:u:Added 1 photo: Meter location:no id'])
+  })
+
   // Punch list #273, v2.6628: a landed task photo drops its bytes and tells the card's strip; nothing on a job's thread.
   // Punch list #306, PR 8: a bid photo writes no thread line; the board hears the landing itself.
   it('a landed bid photos press drops the sent shots’ bytes and does nothing else', async () => {

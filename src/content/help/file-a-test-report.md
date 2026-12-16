@@ -65,7 +65,7 @@ Once a report is sent it shows on the customer's or the GC's portal statement. I
 
 ## Where they are filed
 
-**Documents → Jobs** lists every test report under its job, next to the job's invoices and contracts. A row reads *Sewer Pre-Test Hydrostatic test report · tested Sep 10* with {{chip:green|PASS}} or {{chip:red|FAIL}}. It also shows {{chip:green|Sent Sep 11}} or {{chip:yellow|Draft}}. Click a sent one and the exact PDF the GC received opens. Click a draft and the Test report modal opens on it. The search box at the top finds them by "test report", "hydrostatic", "gas", "PASS" or the job.
+**Documents → Records → Jobs** lists every test report under its job, next to the job's invoices and contracts. A row reads *Sewer Pre-Test Hydrostatic test report · tested Sep 10* with {{chip:green|PASS}} or {{chip:red|FAIL}}. It also shows {{chip:green|Sent Sep 11}} or {{chip:yellow|Draft}}. Click a sent one and the exact PDF the GC received opens. Click a draft and the Test report modal opens on it. The search box at the top finds them by "test report", "hydrostatic", "gas", "PASS" or the job.
 
 ## The wording
 

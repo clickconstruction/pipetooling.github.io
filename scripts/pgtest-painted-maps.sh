@@ -37,6 +37,8 @@
 # card's later steps: a photo's point whole or not there, a place's count of opens raised by a reader and by nobody
 # else, its line and its other photos, and a job's list of places read from a job at the same customer address and
 # from no other; it ends with "photo_spot_ground PASSED".
+# Since punch list #496 (migration *_photo_taken_at_from) it also holds where a photo's time came from: the picture's
+# own record or the moment it reached the app, no third word, and nothing on a row from before the column.
 # A tenth, 97_thrown_away_copy.sql (v2.8678, punch list #443 row 15, migration *_test_painted_map_keeps_a_copy), holds
 # the copy a test map keeps: a dev throws a ZZ-named map away through throw_away_test_painted_map, the archive holds
 # the map and its lines, places, links and link opens under the map's id, restore_deleted_records puts each row back
@@ -51,7 +53,7 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55619}"
 NAME="pgtest-painted-maps"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_painted_maps.sql supabase/migrations/*_painted_map_links.sql supabase/migrations/*_task_painted_maps.sql supabase/migrations/*_painted_map_link_visits.sql supabase/migrations/*_painted_map_photos_after_the_map.sql supabase/migrations/*_painted_place_kind.sql supabase/migrations/*_painted_map_job_list.sql supabase/migrations/*_painted_place_words_room.sql supabase/migrations/*_photo_spot_ground.sql supabase/migrations/*_test_painted_map_keeps_a_copy.sql)"
+WRITES="$(ls supabase/migrations/*_painted_maps.sql supabase/migrations/*_painted_map_links.sql supabase/migrations/*_task_painted_maps.sql supabase/migrations/*_painted_map_link_visits.sql supabase/migrations/*_painted_map_photos_after_the_map.sql supabase/migrations/*_painted_place_kind.sql supabase/migrations/*_painted_map_job_list.sql supabase/migrations/*_painted_place_words_room.sql supabase/migrations/*_photo_spot_ground.sql supabase/migrations/*_test_painted_map_keeps_a_copy.sql supabase/migrations/*_photo_taken_at_from.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }

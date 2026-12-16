@@ -4,7 +4,7 @@ category: Bids & Estimating
 roles: dev, master_technician, assistant, controller, estimator
 keywords: robot, twin, scoreboard, shadow, sealed, job type, first drafts, audits, your part, practice, backtest
 ---
-Bids → 🤖 Robots → Scoreboard shows how close the robots are to our numbers by job type. It shows what is yours to do and every run they have made.
+Bids → 🤖 Robots → Robot scoreboard shows how close the robots are to our numbers by job type. It shows what is yours to do and every run they have made.
 
 Live bids come first. Practice on past bids sits under them.
 

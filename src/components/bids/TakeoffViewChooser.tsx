@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { TAKEOFF_VIEWS, viewForChooserKey, type TakeoffView } from '../../lib/bids/takeoffView'
 import { isTypingTarget } from '../../lib/bids/takeoffFocus'
+import './TakeoffViews.css'
 
 /**
  * The view chooser (v2.3082): the first time a Combined bid is opened on Takeoffs
@@ -21,7 +22,7 @@ const box: CSSProperties = { border: '1px solid var(--border)', borderRadius: 4,
 
 function Thumb({ children, hotkey }: { children: ReactNode; hotkey: string }) {
   return (
-    <div style={{ position: 'relative', aspectRatio: '16 / 10', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-subtle)', overflow: 'hidden', padding: 8, display: 'grid', gap: 5 }} aria-hidden="true">
+    <div style={{ position: 'relative', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-subtle)', overflow: 'hidden', padding: 8, display: 'grid', gap: 5 }} aria-hidden="true">
       <span style={{ position: 'absolute', top: 6, right: 6, fontSize: '0.68rem', fontWeight: 600, color: 'var(--text-muted)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 4, padding: '1px 6px', fontVariantNumeric: 'tabular-nums' }}>
         {hotkey}
       </span>
@@ -78,8 +79,8 @@ function SheetThumb() {
 }
 
 const COPY: Record<TakeoffView, { desc: string | null; thumb: () => ReactNode }> = {
-  new1: { desc: 'Walk the fixtures in order. Each one shows what the book and your last bids gave it, and Enter moves you on.', thumb: () => <OneThumb /> },
-  new2: { desc: 'The whole sheet you know, plus a side panel that shows what Pricing will see and what still needs a price.', thumb: () => <SheetThumb /> },
+  new1: { desc: 'Compare each fixture with your book and past bids. Press Enter to move on.', thumb: () => <OneThumb /> },
+  new2: { desc: 'See all fixtures together, what goes into Pricing and which costs are missing.', thumb: () => <SheetThumb /> },
 }
 
 export function TakeoffViewChooser({
@@ -111,11 +112,11 @@ export function TakeoffViewChooser({
     return () => window.removeEventListener('keydown', onKey)
   }, [onPick])
 
-  const card: CSSProperties = { textAlign: 'left', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)', color: 'inherit', padding: '12px 12px 14px', display: 'flex', flexDirection: 'column', gap: 10, cursor: 'pointer', font: 'inherit', minWidth: 0 }
+  const card: CSSProperties = { textAlign: 'left', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)', color: 'inherit', padding: '12px 12px 14px', cursor: 'pointer', font: 'inherit', minWidth: 0 }
 
   return (
-    <div data-testid="takeoff-view-chooser" style={{ position: 'fixed', inset: 0, zIndex: 760, background: 'rgba(0, 0, 0, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(24px + var(--app-top-chrome, 0px)) 24px 24px' }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="takeoff-view-chooser-title" style={{ width: 'min(960px, 100%)', maxHeight: '100%', overflowY: 'auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, boxShadow: '0 24px 60px rgba(0, 0, 0, 0.25)', padding: '22px 24px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div data-testid="takeoff-view-chooser" style={{ position: 'fixed', inset: 0, zIndex: 760, background: 'rgba(0, 0, 0, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(12px + var(--app-top-chrome, 0px)) clamp(10px, 3vw, 24px) 12px' }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="takeoff-view-chooser-title" aria-describedby="takeoff-view-chooser-hint" style={{ width: 'min(960px, 100%)', maxHeight: '100%', overflowY: 'auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, boxShadow: '0 24px 60px rgba(0, 0, 0, 0.25)', padding: 'clamp(14px, 3vw, 24px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
             Bids → Takeoffs · {bidLabel} · {fixtures} fixture{fixtures === 1 ? '' : 's'}, {costed} costed
@@ -123,9 +124,11 @@ export function TakeoffViewChooser({
           <h2 id="takeoff-view-chooser-title" style={{ margin: 0, fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-0.01em', textAlign: 'center', textWrap: 'balance' }}>
             How do you want to cost this takeoff?
           </h2>
-          <p style={{ margin: 0, color: 'var(--text-600)', textAlign: 'center' }}>You keep the fixture you're on when you switch.</p>
+          <p id="takeoff-view-chooser-hint" style={{ margin: 0, color: 'var(--text-600)', textAlign: 'center', textWrap: 'pretty', lineHeight: 1.45 }}>
+            You can switch views at any time without losing your work. We'll remember your preference.
+          </p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
+        <div className="takeoff-choices">
           {TAKEOFF_VIEWS.map((v, i) => {
             const c = COPY[v.id]
             return (
@@ -142,8 +145,8 @@ export function TakeoffViewChooser({
                 onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--border)' }}
               >
                 {c.thumb()}
-                <span id={`takeoff-view-card-${v.id}-name`} style={{ display: 'flex', flex: c.desc ? undefined : 1, alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '1.1rem', textAlign: 'center' }}>{v.label}</span>
-                {c.desc ? <span id={`takeoff-view-card-${v.id}-desc`} style={{ color: 'var(--text-600)', fontSize: '0.86rem', textAlign: 'center' }}>{c.desc}</span> : null}
+                <span id={`takeoff-view-card-${v.id}-name`} style={{ display: 'flex', flex: c.desc ? undefined : 1, alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '1.1rem' }}>{v.label}</span>
+                {c.desc ? <span id={`takeoff-view-card-${v.id}-desc`} style={{ color: 'var(--text-600)', fontSize: '0.86rem', lineHeight: 1.4 }}>{c.desc}</span> : null}
               </button>
             )
           })}

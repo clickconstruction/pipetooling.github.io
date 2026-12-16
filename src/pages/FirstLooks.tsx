@@ -196,7 +196,7 @@ export default function FirstLooks({ io = firstLookDeskIo }: { io?: FirstLookDes
                   {copied === 'link' ? 'Copied the link' : 'Copy the link'}
                 </button>
                 <button type="button" style={pressStyle} onClick={() => void copy('ask', firstLookAskLine({ customerFirst: null, me, url: linkOf(fresh.code) }))}>
-                  {copied === 'ask' ? 'Copied the ask' : 'Copy the ask'}
+                  {copied === 'ask' ? 'Copied message with link' : 'Copy message with link'}
                 </button>
                 <a href={showUsPath(fresh.code)} target="_blank" rel="noreferrer" style={{ ...pressStyle, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
                   Open the page ↗

@@ -19,8 +19,8 @@ describe('materialsTabsFor', () => {
     }
   })
 
-  it('gives estimators the books, the PO lanes, the Supply houses directory, What we buy and On site, never the AP ledgers', () => {
-    expect(materialsTabsFor('estimator')).toEqual(['parts-book', 'assembly-book', 'assemblies-po', 'purchase-orders', 'supply-houses', 'what-we-buy', 'on-site'])
+  it('gives estimators the books, the PO lanes, the Supply houses directory, What we buy, On site and Deliveries, never the AP ledgers', () => {
+    expect(materialsTabsFor('estimator')).toEqual(['parts-book', 'assembly-book', 'assemblies-po', 'purchase-orders', 'supply-houses', 'what-we-buy', 'on-site', 'deliveries'])
     expect(canOpenMaterialsTab('estimator', 'supply-houses')).toBe(true)
     expect(canOpenMaterialsTab('estimator', 'job-accounts')).toBe(false)
     expect(canOpenMaterialsTab('estimator', 'po-generator')).toBe(false)
@@ -36,10 +36,19 @@ describe('materialsTabsFor', () => {
     expect(materialsTabsFor('superintendent')).toEqual(['parts-book', 'assembly-book', 'on-site'])
   })
 
-  it('keeps the strip order: Plan, then Purchase, then On site last (punch list #304)', () => {
-    expect([...MATERIALS_TABS]).toEqual(['parts-book', 'assembly-book', 'assemblies-po', 'purchase-orders', 'po-generator', 'supply-houses', 'job-accounts', 'what-we-buy', 'on-site'])
+  it('keeps the strip order: Plan, then Purchase, then Track with On site and Deliveries (punch lists #304 and #502)', () => {
+    expect([...MATERIALS_TABS]).toEqual(['parts-book', 'assembly-book', 'assemblies-po', 'purchase-orders', 'po-generator', 'supply-houses', 'job-accounts', 'what-we-buy', 'on-site', 'deliveries'])
     expect(resolveMaterialsTab('primary', 'on-site')).toEqual({ tab: 'on-site', redirect: false })
     expect(resolveMaterialsTab('helpers', 'on-site')).toEqual({ tab: 'parts-book', redirect: true })
+  })
+
+  it('opens Deliveries to the office and an estimator, and to no primary, superintendent or field role (punch list #502)', () => {
+    for (const role of ['dev', 'master_technician', 'assistant', 'controller', 'estimator']) expect(canOpenMaterialsTab(role, 'deliveries')).toBe(true)
+    for (const role of ['primary', 'superintendent', 'subcontractor', 'helpers', null]) expect(canOpenMaterialsTab(role, 'deliveries')).toBe(false)
+    expect(resolveMaterialsTab('estimator', 'deliveries')).toEqual({ tab: 'deliveries', redirect: false })
+    expect(resolveMaterialsTab('primary', 'deliveries')).toEqual({ tab: 'parts-book', redirect: true })
+    // It is not one of the office's lanes before the strip's divider: an estimator opens it too.
+    expect(isOfficeMaterialsTab('deliveries')).toBe(false)
   })
 
   it('gives field roles and unknown roles nothing', () => {

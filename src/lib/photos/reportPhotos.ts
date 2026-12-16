@@ -34,6 +34,8 @@ export type ReportPhotoTile = {
   /** Where it waits in the bucket once sent. */
   storagePath: string | null
   takenAt: string
+  /** Where that time came from (punch list #496): the file's own, or the moment it was added. Null until the file is read. */
+  takenAtFrom?: 'file' | 'upload' | null
   /** Where the phone was when the shot was taken (punch list #413). Null with no good reading in time. */
   takenPoint?: { lat: number; lng: number; accuracyM: number | null } | null
   /** Why it did not send, for the tile's Retry. */

@@ -91,8 +91,10 @@ describe('what holds a filing’s copies', () => {
   it('names every reason, the filing’s own first, and what to do about each', () => {
     const holds = lienServeHolds(facts({ recordingNumber: '' }, { ownerAddress: '', originalContractorAddress: ' ' }), 'none')
     expect(holds.map((h) => h.key)).toEqual(['no_recording_number', 'no_saved_copy', 'no_owner_address', 'no_contractor_address'])
+    // Each act names its own thing (finding 1026): read in one line, no act leans on the one before it.
+    for (const h of holds) expect(h.act, h.key).not.toMatch(/\b[Ii]t\b/)
     expect(lienServeHoldWords(holds)).toBe('Held: no recording number yet, no stamped copy saved, no mailing address for the owner, no mailing address for the original contractor.')
-    expect(lienServeHoldActs(holds)).toBe('Type the number the clerk gave. Add the clerk’s stamped scan on the job’s Lien window. Add it on the property record. Add it on the GC’s customer record.')
+    expect(lienServeHoldActs(holds)).toBe('Type the number the clerk gave. Add the clerk’s stamped scan on the job’s Lien window. Add the owner’s mailing address on the property record. Add the GC’s mailing address on their customer record.')
   })
 
   it('does not ask for a contractor on a job contracted with the owner', () => {

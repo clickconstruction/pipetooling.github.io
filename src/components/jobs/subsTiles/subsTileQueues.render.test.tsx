@@ -132,6 +132,14 @@ describe('StagesQueue', () => {
     expect(screen.getByRole('button', { name: 'Move window and send offer' })).toBeTruthy()
     expect(screen.getByText('Pick the sub')).toBeTruthy()
   })
+
+  it('Crew does this one hands the board’s confirm the stage and its job’s line (finding 592)', async () => {
+    const acts = actions()
+    renderWithProviders(<StagesQueue groups={groups} jobs={jobs} subs={[]} contacts={new Map()} orders={orders} offDaysByPerson={new Map()} availabilityLoading={false} authUserId="u-1" todayYmd={TODAY} actions={acts} onClose={vi.fn()} />)
+    await settle()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Crew does this one' })[0] as HTMLElement)
+    expect(acts.removeWindow).toHaveBeenCalledWith(expect.objectContaining({ id: 'w-a' }), 'Trim & final', '#880 · Kestrin Contracting')
+  })
 })
 
 describe('OffersQueue', () => {

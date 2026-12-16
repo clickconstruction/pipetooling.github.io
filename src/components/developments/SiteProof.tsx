@@ -24,6 +24,8 @@ import { saveBlobAs } from '../../lib/storageSave'
 import { plainSentence } from '../../lib/valuesInPlace'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
+import { SEND_TO_CLIENT_LABEL } from '../../lib/addresses/siteProofSend'
+import { SiteProofSend, type SiteProofSendIo } from './SiteProofSend'
 
 /**
  * **The proof** for a site's client (punch list #439, piece 5, part 5a), under **Papers for this site** on a
@@ -41,7 +43,11 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
  * list and under the presses, and the rest are attached. The press names how many copies it goes for. A download
  * goes to the client as a print does, so it keeps a copy under Sent copies too, the file itself.
  *
- * Looking at the packet writes nothing. **Send to the client** and the client's own page are later parts.
+ * **Send to the client…** (the owner's pick of 2026-11-30) emails that same PDF to a person on file at the site's
+ * client, picked in the window and read back in a confirm before it goes (`SiteProofSend.tsx`). It is drawn for the
+ * roles that send a paper, where the host says so with `client`.
+ *
+ * Looking at the packet writes nothing. The client's own page is a later part.
  */
 
 const heading: CSSProperties = { margin: 0, fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-strong)' }
@@ -77,6 +83,13 @@ export interface SiteProofProps {
   file?: typeof fileSentCopy
   /** Told when the packet opens and closes: a window under it, as a job's, then leaves Escape to the packet. */
   onOpenChange?: (open: boolean) => void
+  /**
+   * Who the packet can be sent to, when the reader may send it: the site's client on file, or null when the page
+   * knows none. Left out, the window has no **Send to the client…**.
+   */
+  client?: { customerId: string | null } | null
+  /** The send's reads and its post. A smoke hands a fake. */
+  sendIo?: SiteProofSendIo
 }
 
 /** The count of our own people for the packet: secrecy off says nothing, a count that fails is said. */
@@ -109,8 +122,10 @@ function Lines({ lines, signerLabel, dayLabel }: { lines: ReadonlyArray<ProofLin
   )
 }
 
-export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = supabaseSiteSecrecyIo, fetchCopy = fetchSignedCopy, save = saveBlobAs, print = printAndFile, file = fileSentCopy, onOpenChange }: SiteProofProps) {
+export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = supabaseSiteSecrecyIo, fetchCopy = fetchSignedCopy, save = saveBlobAs, print = printAndFile, file = fileSentCopy, onOpenChange, client = null, sendIo }: SiteProofProps) {
   const [open, setOpen] = useState(false)
+  /** **Send to the client…** is open under the presses. */
+  const [sending, setSending] = useState(false)
   const [own, setOwn] = useState<ProofOwnPeople | null>(null)
   /** What the last press of Print did: a copy kept, or the window blocked. */
   const [printed, setPrinted] = useState<'kept' | 'blocked' | null>(null)
@@ -133,6 +148,7 @@ export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = su
     setOwn(null)
     setOutcome(null)
     setPrinted(null)
+    setSending(false)
     void readOwnPeople(io, site).then((o) => mine && setOwn(o))
     return () => {
       mine = false
@@ -224,11 +240,31 @@ export function SiteProof({ proof, clientName, siteName, site, todayYmd, io = su
                     <button type="button" onClick={printPacket} style={bluePress}>
                       {W.print}
                     </button>
+                    {client ? (
+                      // Dead until our own people are read, as Download is: the PDF it sends is the one Download makes.
+                      <button type="button" onClick={() => setSending(true)} disabled={sending || making || own == null} style={{ ...plainPress, ...(sending || making || own == null ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid var(--border-strong)', cursor: 'default' } : {}) }}>
+                        {SEND_TO_CLIENT_LABEL}
+                      </button>
+                    ) : null}
                   </div>
                   {printed ? (
                     <p role={printed === 'blocked' ? 'alert' : 'status'} data-testid="site-proof-print-outcome" style={{ ...muted, flexBasis: '100%', color: printed === 'blocked' ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
                       {printed === 'blocked' ? W.printBlocked : W.printKept}
                     </p>
+                  ) : null}
+                  {client && sending ? (
+                    <SiteProofSend
+                      customerId={client.customerId}
+                      clientName={clientName}
+                      siteName={siteName}
+                      developmentId={siteId}
+                      signed={proof.signed.length}
+                      title={filing.title}
+                      fileName={proofFileName(siteName)}
+                      makePacket={() => buildProofPacket({ proof, clientName, siteName, ownWords, todayYmd }, fetchCopy)}
+                      onClose={() => setSending(false)}
+                      {...(sendIo ? { io: sendIo } : {})}
+                    />
                   ) : null}
                   {outcome ? (
                     <p role={outcome.failed ? 'alert' : 'status'} data-testid="site-proof-download-outcome" style={{ ...muted, flexBasis: '100%', color: outcome.failed ? 'var(--text-red-700)' : 'var(--text-muted)' }}>

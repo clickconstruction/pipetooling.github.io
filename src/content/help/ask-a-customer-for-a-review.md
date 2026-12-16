@@ -37,7 +37,7 @@ The words live on the step. Open [the Review asked step](/settings?tab=settings-
 
 The page names the company and the job. The customer taps one to five stars. One tap saves the answer. They can tap again to change it, and add a sentence after.
 
-- At five stars, the page asks them to put it on Google. The button opens our Google page, and their words are copied for the paste.
+- At five stars, the page asks them to put it on Google. **Open Google reviews** opens our Google page and copies their words for them to paste. They finish and post their review there.
 - Below five stars, the page asks what we could have done better.
 - At three stars or fewer, the page says someone from the office will call.
 

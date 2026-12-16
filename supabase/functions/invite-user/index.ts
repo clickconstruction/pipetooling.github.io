@@ -23,6 +23,11 @@ interface InviteUserRequest {
   read_only?: boolean
   /** v2.3701 Hire: the employment start date (YYYY-MM-DD) written on the roster row the invite creates. */
   start_date?: string
+  /**
+   * Finding 988 (v2.9424): `false` makes the login and its link and sends no mail. The link comes back in the
+   * answer as `invite_link`, for the dev who pressed to hand over. Absent or `true` mails the link as before.
+   */
+  send_email?: boolean
 }
 
 const VALID_ROLES = ['dev', 'master_technician', 'assistant', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent', 'controller']
@@ -65,6 +70,42 @@ function unguessablePassword(): string {
   const bytes = new Uint8Array(24)
   crypto.getRandomValues(bytes)
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('') + 'aA1!'
+}
+
+/**
+ * What a failed invite leaves behind (finding 987, v2.9420). Deleting the login only detaches the `users` row
+ * (`on_auth_user_deleted`, v2.6511), so the row and its roster record stayed while the answer said nothing was
+ * created, and a second press met the no-login refusal above. When this call made the person, the app's own
+ * `delete_fresh_person` takes them back, called as the dev who pressed: it deletes only when nothing points at the
+ * person. `gone` means nothing is left. `stays` means the person is on the roster with no login. `login` means the
+ * login itself could not be deleted.
+ */
+// deno-lint-ignore no-explicit-any
+async function takeBackFailedInvite(caller: any, admin: any, args: { userId: string; madeHere: boolean }): Promise<'gone' | 'stays' | 'login'> {
+  const { error: deleteError } = await admin.auth.admin.deleteUser(args.userId)
+  if (deleteError) {
+    console.error('invite-user: the login of a failed invite was not deleted:', deleteError.message)
+    return 'login'
+  }
+  if (!args.madeHere) return 'stays'
+  try {
+    const { data, error } = await caller.rpc('delete_fresh_person', { p_user_id: args.userId })
+    if (error) {
+      console.error('invite-user: the person of a failed invite was not taken back:', error.message)
+      return 'stays'
+    }
+    return (data as { deleted?: boolean } | null)?.deleted === true ? 'gone' : 'stays'
+  } catch (e) {
+    console.error('invite-user: the person of a failed invite was not taken back:', e instanceof Error ? e.message : String(e))
+    return 'stays'
+  }
+}
+
+/** The answer after a failed invite, by what `takeBackFailedInvite` left. */
+function failedInviteWords(left: 'gone' | 'stays' | 'login', who: string, reason: string): string {
+  if (left === 'gone') return `The invite email did not go, and nothing was created. The mail service said: ${reason}`
+  if (left === 'login') return `The invite email did not go. ${who} has a login and no invite. Send a sign-in email from their desk. The mail service said: ${reason}`
+  return `The invite email did not go. ${who} is on the roster with no login. Attach a login from their desk. The mail service said: ${reason}`
 }
 
 serve(async (req) => {
@@ -113,7 +154,11 @@ serve(async (req) => {
     }
 
     // Parse request body
-    const { email, role, name, redirectTo, service_type_ids, read_only, start_date }: InviteUserRequest = await req.json()
+    const { email, role, name, redirectTo, service_type_ids, read_only, start_date, send_email }: InviteUserRequest = await req.json()
+    if (send_email !== undefined && typeof send_email !== 'boolean') {
+      return jsonResponse({ error: 'send_email must be true or false' }, 400)
+    }
+    const linkOnly = send_email === false
     if (start_date !== undefined && (typeof start_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(start_date))) {
       return jsonResponse({ error: 'start_date must be YYYY-MM-DD' }, 400)
     }
@@ -262,9 +307,12 @@ serve(async (req) => {
       .from('users')
       .upsert(userRecord, { onConflict: 'id' })
 
+    const who = trimmedName || 'This person'
     if (upsertError) {
-      await adminClient.auth.admin.deleteUser(invitedUserId)
-      return jsonResponse({ error: `Failed to create user record: ${upsertError.message}` }, 500)
+      // The trigger's own row stays when the login goes (v2.6511), so it is taken back like a failed send's.
+      const left = await takeBackFailedInvite(supabase, adminClient, { userId: invitedUserId, madeHere: reinviteUserId === null })
+      const leftWords = left === 'gone' ? 'Nothing was created.' : left === 'login' ? `${who} has a login and no invite. Send a sign-in email from their desk.` : `${who} is on the roster with no login. Attach a login from their desk.`
+      return jsonResponse({ error: `Failed to create user record: ${upsertError.message}. ${leftWords}` }, 500)
     }
 
     // Born linked (v2.3701): the roster row, created or linked now, owned by the inviting dev.
@@ -280,6 +328,24 @@ serve(async (req) => {
 
     // Load the editable invitation template (Settings → Templates); fall back to the
     // same defaults Settings seeds when the row has never been saved.
+    // Finding 988 (v2.9424): the dev asked for the link and no mail. The login stands, nothing is sent, and the link
+    // goes back to the dev alone. It is never logged.
+    if (linkOnly) {
+      return jsonResponse(
+        {
+          success: true,
+          message: `Login made for ${normalizedEmail}. No email was sent.`,
+          sent: false,
+          invite_link: actionLink,
+          read_only: startInTraining,
+          user_id: invitedUserId,
+          person_id: roster.personId,
+          roster_row: roster.linked,
+        },
+        200,
+      )
+    }
+
     const { data: template } = await adminClient
       .from('email_templates')
       .select('subject, body')
@@ -308,9 +374,11 @@ serve(async (req) => {
     const sendResult = await sendEmailViaResend(normalizedEmail, subject, textBody, htmlBody, resendApiKey)
 
     if (!sendResult.success) {
-      // Remove the half-created user (FK cascade cleans public.users) so a retry starts clean.
-      await adminClient.auth.admin.deleteUser(invitedUserId)
-      return jsonResponse({ error: `Failed to send invite email — nothing was created, please retry: ${sendResult.error}` }, 500)
+      // Finding 987 (v2.9420): the person this call made is taken back with the login, so a second press starts clean.
+      // A person who was here before the call (a re-invite, or a roster record this call only linked) stays.
+      const madeHere = reinviteUserId === null && roster.linked !== 'by_email' && roster.linked !== 'by_name'
+      const left = await takeBackFailedInvite(supabase, adminClient, { userId: invitedUserId, madeHere })
+      return jsonResponse({ error: failedInviteWords(left, who, sendResult.error ?? 'no reason given') }, 500)
     }
 
     return jsonResponse(

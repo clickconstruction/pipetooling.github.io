@@ -7,6 +7,7 @@ import { useMeasuredWidth } from '../../../hooks/useMeasuredWidth'
 import { useVisualViewportBox } from '../../../hooks/useVisualViewportBox'
 import { contactById, firstName, initials, isOptedOut, kindWord, unnamedWords, type Contact } from '../../../lib/contacts/kernel'
 import { boxForReply, lastWroteTo } from '../../../lib/messages/boxes'
+import { PhoneAttention } from '../../messages/PhoneAttention'
 import { CallButton } from '../../messages/CallButton'
 import type { MessagesView } from '../../../lib/messages/messagesIo'
 import { isSentLine } from '../../../lib/messages/sentLines'
@@ -60,6 +61,7 @@ export interface ThreadWindowProps {
   /** Who is this? joined the number to a person who already had a thread: show theirs. Since v2.6513 a press on a number or an address in a message's words too, with the box woken on the kind. */
   onShowContact?: (contactId: string, more?: OpenThreadMore) => void
   /** The sent copies' small print (R8 · 1): `sent_copy_stamps`'s read unless a smoke hands it a fake. */
+  onCallsChanged?: () => void
   stampsIo?: SentStampsIo
 }
 
@@ -84,7 +86,7 @@ const ONE_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'no
  * header slot (as its narrow form), ☎ and ⋯, the numbers and addresses wait under the arrow, the status row scrolls
  * sideways, and the jobs run in one sideways strip.
  */
-export function ThreadWindow({ contactId, at = null, onClose, slots: slotsGiven, view, problem = null, nowIso, writes, onOpenJob, onOpenRecord, onShowContact, stampsIo }: ThreadWindowProps) {
+export function ThreadWindow({ contactId, at = null, onClose, slots: slotsGiven, view, problem = null, nowIso, writes, onOpenJob, onOpenRecord, onShowContact, stampsIo, onCallsChanged }: ThreadWindowProps) {
   // Every cut's slots, read here and not by the page: under the page's providers (`useMessagesReread`), and only while a
   // thread is open.
   const cutSlots = useThreadSlots()
@@ -508,6 +510,7 @@ export function ThreadWindow({ contactId, at = null, onClose, slots: slotsGiven,
                     </div>
                   )}
                 </div>
+                {onCallsChanged && <div style={{maxHeight: '22dvh',overflowY:'auto'}}><PhoneAttention key={contact.id} contactId={contact.id} changed={onCallsChanged}/></div>}
                 {/* The rest of their numbers and addresses, behind the arrow (v2.6505); every one on a narrow column. */}
                 {header.reachOpen && (
                   <div data-thread-reach data-thread-tight-fold={tightFold} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.8rem' }}>

@@ -15,7 +15,7 @@ import { PersonOffsetFormModal } from '../../pay/PersonOffsetFormModal'
 import { SalaryWorkScheduleSettings } from '../../SalaryWorkScheduleSettings'
 import type { WeekDays } from '../../../lib/people/weekAvailability'
 import { PersonDeskWorkingHoursRow } from './PersonDeskWorkingHoursRow'
-import { BTN, BTN_BLUE, BTN_QUIET, BTN_RED, Chip, DESK_EDITOR_Z, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn, fmtDate } from '../personDeskShared'
+import { BTN, BTN_BLUE, BTN_QUIET, BTN_RED, Chip, DESK_EDITOR_Z, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn, fmtDate, DESK_LINK_PRESS } from '../personDeskShared'
 import { MoneyText } from '../../Money'
 
 type TimeOffRow = { id: string; start_date: string; end_date: string; kind: string | null; note: string | null }
@@ -496,11 +496,11 @@ export function PersonDeskPaySection({
             actions={
               <>
                 {viewer.isDev && payName ? (
-                  <a href={`/people?tab=pay_stubs&view=ledger&person=${encodeURIComponent(payName)}`} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
+                  <a href={`/people?tab=pay_stubs&view=ledger&person=${encodeURIComponent(payName)}`} {...DESK_LINK_PRESS} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
                     Ledger
                   </a>
                 ) : null}
-                <a href="/people?tab=pay_stubs" style={{ ...BTN_QUIET, textDecoration: 'none' }}>
+                <a href="/people?tab=pay_stubs" {...DESK_LINK_PRESS} style={{ ...BTN_QUIET, textDecoration: 'none' }}>
                   Payroll
                 </a>
                 {canEdit ? (

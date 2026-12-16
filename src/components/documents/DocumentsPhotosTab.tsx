@@ -6,8 +6,18 @@
  * job's name opens the job window; the source chip opens the report's card, the Tally's On site tab on that box, the
  * Messages thread, or Checklist → Today for a task card's shot (punch list #273, v2.6635), whose second line reads
  * where the card stood instead of a job. The rules are `lib/photos/uploadedPhotos.ts`; the reads `uploadedPhotosIo.ts`.
+ *
+ * A marked copy of a job photo says *marked* on its row and when opened, and the opened copy offers **See it as
+ * taken** (punch list #497, PR 3). The ties are read by the rows shown (`lib/photos/markedOnPage.ts`). The photo as
+ * taken is walked to when it is among those rows, and is read by its id and opened by itself when it is not.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
+import { useAddressSort } from '../../hooks/useAddressSort'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+import { addressBands } from '../../lib/addresses/byAddress'
+import { photoRowThings } from '../../lib/documents/ledgerRowAddresses'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
@@ -50,14 +60,20 @@ import {
 import { supabaseUploadedPhotosIo, type UploadedPhotosIo, type UploadedPhotosRead } from '../../lib/photos/uploadedPhotosIo'
 import { UploadedPhotoTile } from './UploadedPhotoTile'
 import { UploadedPhotoViewer } from './UploadedPhotoViewer'
+import { asTakenOnPage, isMarkedOnPage } from '../../lib/photos/markedOnPage'
+import type { MarkedOnPageIo } from '../../lib/photos/jobPhotoNotesIo'
+import { useMarkedOnPage } from '../../hooks/useMarkedOnPage'
+import { MARK_WORDS } from '../../lib/photos/photoMarks'
 
 /** Above the job window (1010) and the viewer (1100), so a report's card opened from the viewer reads on top. */
 const REPORT_Z_INDEX = 1150
 
-const chipStyle = (on: boolean): CSSProperties => ({
+/** `phone`: a Source or Where chip stands a fingertip tall, as the Sort presses under it do (finding 649: 28 px at 375). */
+const chipStyle = (on: boolean, phone: boolean): CSSProperties => ({
   ...documentsQuietButton,
   borderRadius: 999,
   ...(on ? { background: 'var(--bg-blue-tint)', border: '1px solid #3b82f6', color: 'var(--text-blue-700)', fontWeight: 600 } : {}),
+  ...(phone ? { minHeight: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' as const } : null),
 })
 const chipLabel: CSSProperties = { fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)', marginRight: '0.2rem' }
 const dayHead: CSSProperties = { fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)', padding: '0.6rem 0 0.15rem', borderBottom: '1px solid var(--border)', margin: 0 }
@@ -66,6 +82,8 @@ const nameBtn: CSSProperties = { border: 'none', background: 'transparent', padd
 const linkBtn: CSSProperties = { border: 'none', background: 'transparent', padding: 0, font: 'inherit', color: 'var(--text-link)', cursor: 'pointer', textAlign: 'left' }
 const srcChip: CSSProperties = { display: 'inline-flex', alignItems: 'center', padding: '0 0.45rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, border: '1px solid var(--border-strong)', color: 'var(--text-700)', background: 'var(--surface)', lineHeight: '18px', cursor: 'pointer' }
 const muted: CSSProperties = { fontSize: '0.8125rem', color: 'var(--text-muted)' }
+// The chip of a marked copy, as its tile in the job's photos and the opened photo draw it.
+const markedChip: CSSProperties = { display: 'inline-block', padding: '0.05rem 0.45rem', borderRadius: 999, background: 'var(--bg-blue-tint)', color: 'var(--text-blue-700)', fontWeight: 700, fontSize: '0.72rem' }
 
 /** A report's card from the job's own list, found by its id; null when the read refuses or the report is gone. */
 async function loadReportForView(jobId: string, reportId: string): Promise<ReportForView | null> {
@@ -75,7 +93,20 @@ async function loadReportForView(jobId: string, reportId: string): Promise<Repor
   return row ? reportForViewFromJobLedgerRow(row) : null
 }
 
-export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView }: { io?: UploadedPhotosIo; loadReport?: (jobId: string, reportId: string) => Promise<ReportForView | null> }) {
+/** A photo's key in the list, for the sort by address. */
+const photoRowId = (row: UploadedPhotoRow): string => row.id
+
+export function DocumentsPhotosTab({
+  io: givenIo,
+  loadReport = loadReportForView,
+  marks,
+}: {
+  io?: UploadedPhotosIo
+  loadReport?: (jobId: string, reportId: string) => Promise<ReportForView | null>
+  /** The reads behind the *marked* chip and **See it as taken** (punch list #497, PR 3). */
+  marks?: MarkedOnPageIo
+}) {
+  const phone = useNarrowViewport640()
   const io = useMemo(() => givenIo ?? supabaseUploadedPhotosIo(), [givenIo])
   const { role } = useAuth()
   const navigate = useNavigate()
@@ -91,6 +122,8 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
   const [waiting, setWaiting] = useState<number | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [report, setReport] = useState<ReportForView | null>(null)
+  // A photo as taken that is not among the rows, opened by itself from its marked copy.
+  const [asTaken, setAsTaken] = useState<UploadedPhotoRow | null>(null)
 
   // What was typed is asked for once the typing rests, so each key is not a read.
   useEffect(() => {
@@ -132,7 +165,14 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
   }, [io, read])
 
   const rows = useMemo(() => read?.rows ?? [], [read])
-  const groups = useMemo(() => dayGroups(rows, todayYmdInAppTz()), [rows])
+  // The marked copies among the rows shown, each with the photo it was drawn on, and those photos that are not
+  // among the rows, read by id (punch list #497, PR 3).
+  const { takenOf, offPage } = useMarkedOnPage(rows, marks)
+  // Sort by address (punch list #456, step 8): a photo is at its job's or its bid's address.
+  const addressSort = useAddressSort({ rows, thingsOf: photoRowThings, idOf: photoRowId, noun: 'photo' })
+  const groups = useMemo(() => (addressSort.groups ? addressBands(addressSort.groups).map((b) => ({ ymd: b.key, label: b.label, rows: b.rows })) : dayGroups(rows, todayYmdInAppTz())), [addressSort.groups, rows])
+  // From an opened marked copy, the photo it was drawn on: where **See it as taken** goes.
+  const takenDoor = useMemo(() => (open == null ? null : asTakenOnPage({ rows, open: rows[open], takenOf, offPage })), [open, rows, takenOf, offPage])
   const narrowed = photosNarrowed({ source, where, typed: asked })
   const empty = photosEmptyWords(narrowed)
   const chips = sourceChips(role)
@@ -141,6 +181,7 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
     (row: UploadedPhotoRow) => {
       if (!row.job_id) return
       setOpen(null)
+      setAsTaken(null)
       if (jobDetail) jobDetail.openJobDetail({ jobId: row.job_id })
       else navigate(jobWindowPath(row.job_id))
     },
@@ -233,7 +274,7 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
               setSource(c.key)
               setLimit(PHOTOS_PAGE)
             }}
-            style={chipStyle(source === c.key)}
+            style={chipStyle(source === c.key, phone)}
           >
             {c.label}
           </button>
@@ -250,12 +291,14 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
               setWhere(c.key)
               setLimit(PHOTOS_PAGE)
             }}
-            style={{ ...chipStyle(where === c.key), ...(c.key === 'waiting' && where !== 'waiting' && (waiting ?? 0) > 0 ? { color: 'var(--text-amber-800)', borderColor: 'var(--text-amber-800)', background: 'var(--bg-amber-100)' } : {}) }}
+            style={{ ...chipStyle(where === c.key, phone), ...(c.key === 'waiting' && where !== 'waiting' && (waiting ?? 0) > 0 ? { color: 'var(--text-amber-800)', borderColor: 'var(--text-amber-800)', background: 'var(--bg-amber-100)' } : {}) }}
           >
             {c.label}
           </button>
         ))}
       </div>
+      <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
+      <AddressSortSentence text={addressSort.sentence} failure={addressSort.failure} />
 
       {failure ? <OfflineRetryPanel failure={failure} onRetry={load} surface="documents-photos" idempotent busy={reading} /> : null}
       {read == null && !failure ? (
@@ -300,6 +343,11 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
                         ) : (
                           <span style={{ ...srcChip, cursor: 'default' }}>{sourceWords(row)}</span>
                         )}
+                        {isMarkedOnPage(row, takenOf) ? (
+                          <span style={markedChip} data-documents-photo-marked="">
+                            {MARK_WORDS.marked}
+                          </span>
+                        ) : null}
                         <span>{[whoWords(row), timeWords(row.taken_at), sizeWords(row)].filter(Boolean).join(' · ')}</span>
                       </div>
                     </div>
@@ -333,7 +381,22 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
         </>
       ) : null}
 
-      {open != null && rows[open] ? (
+      {asTaken ? (
+        // The photo as taken, read from off the page: it is no row of the list, so there is none to walk to.
+        <UploadedPhotoViewer
+          rows={[asTaken]}
+          index={0}
+          io={io}
+          onIndex={() => {}}
+          onClose={() => setAsTaken(null)}
+          onJob={openJob}
+          onSource={sourceDoor(asTaken)}
+          onPerson={(name) => {
+            setTyped(name)
+            setAsTaken(null)
+          }}
+        />
+      ) : open != null && rows[open] ? (
         <UploadedPhotoViewer
           rows={rows}
           index={open}
@@ -346,6 +409,25 @@ export function DocumentsPhotosTab({ io: givenIo, loadReport = loadReportForView
             setTyped(name)
             setOpen(null)
           }}
+          marked={isMarkedOnPage(rows[open], takenOf)}
+          onAsTaken={
+            takenDoor == null
+              ? null
+              : () => {
+                  if (takenDoor.kind === 'onPage') {
+                    setOpen(takenDoor.index)
+                    return
+                  }
+                  // The photo is not among the rows shown. It opens by itself, and a search that hid it is cleared
+                  // behind it, as the Job photos window clears its own.
+                  setAsTaken(takenDoor.row)
+                  setOpen(null)
+                  if (typed !== '') {
+                    setTyped('')
+                    setLimit(PHOTOS_PAGE)
+                  }
+                }
+          }
         />
       ) : null}
       <ReportViewModal open={report != null} report={report} onClose={() => setReport(null)} viewerRole={role} zIndex={REPORT_Z_INDEX} />

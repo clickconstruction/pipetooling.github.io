@@ -88,6 +88,18 @@ export function checkNumberWords(number: string | null | undefined): string | nu
   const n = (number ?? '').trim().replace(/^0+(?=.)/, '')
   return n || null
 }
+/** The shape of a row's or the bank's own id: 8-4-4-4-12 hex. No check carries one. */
+const ID_SHAPED = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * A payment's reference read as a check's number (finding 962): what was typed, trimmed. Null when nothing was typed,
+ * and null when the reference is an id. A payment applied from a bank deposit carries the bank's own id as its
+ * reference, 36 characters, and the chip read it out as *check #* and the id.
+ */
+export function paymentCheckNumber(reference: string | null | undefined): string | null {
+  const r = (reference ?? '').trim()
+  return r && !ID_SHAPED.test(r) ? r : null
+}
 /** Days a claimed online payment or bank transfer takes to land, when it was not a mailed check. */
 export const CLAIM_OTHER_ARRIVES_DAYS = 2
 
@@ -391,6 +403,7 @@ export function buildMoneyInWeek(input: MoneyInWeekInput): MoneyInWeekView {
     let day: string | null
     let tag: string
     let sub: string
+    const checkNumber = paymentCheckNumber(p.referenceNumber)
     if (isStripePayment(p)) {
       day = p.paidOnYmd
       tag = 'Landed · Stripe'
@@ -401,7 +414,7 @@ export function buildMoneyInWeek(input: MoneyInWeekInput): MoneyInWeekView {
       const typed = instrumentWord(p.paymentType)
       tag =
         isCheckPayment({ payment_type: p.paymentType }) || (typed == null && dep?.kind === 'checkDeposit')
-          ? `Landed · check${p.referenceNumber ? ` #${p.referenceNumber}` : ''}`
+          ? `Landed · check${checkNumber ? ` #${checkNumber}` : ''}`
           : `Landed · ${typed ? paymentWord(p.paymentType) : depositKindWord(dep?.kind ?? null)}`
       sub = day ? `posted ${word(day)}` : ''
     } else {
@@ -409,7 +422,7 @@ export function buildMoneyInWeek(input: MoneyInWeekInput): MoneyInWeekView {
       continue
     }
     if (!inThisWeek(day) || day > todayYmd) continue
-    landed({ key: `landed:${p.paymentId}`, tag, payerName: p.payerName, usd: p.usd, dayYmd: day, sub, reference: p.referenceNumber, eventYmd: day, jobId: p.jobId, door: p.jobId ? 'job' : 'deposits' })
+    landed({ key: `landed:${p.paymentId}`, tag, payerName: p.payerName, usd: p.usd, dayYmd: day, sub, reference: checkNumber, eventYmd: day, jobId: p.jobId, door: p.jobId ? 'job' : 'deposits' })
   }
 
   // ── Deposits meet what they pay ─────────────────────────────────────────
@@ -437,7 +450,8 @@ export function buildMoneyInWeek(input: MoneyInWeekInput): MoneyInWeekView {
     }
     const payerName = pay?.payerName ?? bill?.payerName ?? ((d.counterpartyName ?? '').trim() || capitalize(depositKindWord(d.kind)))
     // The check's number: the one typed on the payment, else the one the bank read off the check (#437, piece 2).
-    const reference = pay?.referenceNumber ?? (d.state === 'pending' ? checkNumberWords(d.checkNumber) : null)
+    // A reference that is an id is no check's number (finding 962), so the bank's reading is not hidden behind one.
+    const reference = paymentCheckNumber(pay?.referenceNumber) ?? (d.state === 'pending' ? checkNumberWords(d.checkNumber) : null)
     const what = reference ? `check #${reference}` : depositKindWord(d.kind)
     const jobId = pay?.jobId ?? bill?.jobId ?? null
     if (d.state === 'pending') {
@@ -481,6 +495,7 @@ export function buildMoneyInWeek(input: MoneyInWeekInput): MoneyInWeekView {
   const drawerFrom = ymdAddDays(todayYmd, -DRAWER_DAYS)
   for (const u of unlinked) {
     if (usedPayments.has(u.paymentId) || !u.paidOnYmd || u.paidOnYmd > todayYmd) continue
+    const checkNumber = paymentCheckNumber(u.referenceNumber)
     if (isCheckPayment({ payment_type: u.paymentType })) {
       if (u.paidOnYmd < drawerFrom) continue
       drawerRows.push({
@@ -491,8 +506,8 @@ export function buildMoneyInWeek(input: MoneyInWeekInput): MoneyInWeekView {
         payerName: u.payerName,
         usd: u.usd,
         dayYmd: null,
-        sub: `check${u.referenceNumber ? ` #${u.referenceNumber}` : ''} · recorded ${word(u.paidOnYmd)}`,
-        reference: u.referenceNumber,
+        sub: `check${checkNumber ? ` #${checkNumber}` : ''} · recorded ${word(u.paidOnYmd)}`,
+        reference: checkNumber,
         eventYmd: u.paidOnYmd,
         jobId: u.jobId,
         door: 'deposits',
@@ -505,7 +520,7 @@ export function buildMoneyInWeek(input: MoneyInWeekInput): MoneyInWeekView {
         usd: u.usd,
         dayYmd: u.paidOnYmd,
         sub: `recorded ${word(u.paidOnYmd)}`,
-        reference: u.referenceNumber,
+        reference: checkNumber,
         eventYmd: u.paidOnYmd,
         jobId: u.jobId,
         door: u.jobId ? 'job' : 'deposits',

@@ -2,6 +2,8 @@
 
 A copy of a paper names the wording it carries, and a copy that was out and is removed leaves a kept record (the contract editor's keeping design, pieces B and C). One nullable column, one table, two functions, two triggers, three indexes. Additive.
 
+**Applied** to prod on 2026-11-30 at 01:41 UTC with `supabase db push`, after #10395 merged, as the database lane's record of that day has it; `npm run check:migration-drift` read 1,537 versions applied against 1,537 files on `origin/main` at 03:10 UTC on 2026-11-30, this version among them (read in the docs pass after #10291).
+
 ## What was true before
 
 A copy sent to a person is a row of `person_contract_documents`. It holds its words (`signing_body_html`) and the library paper it came from (`applied_contract_template_document_id`). Nothing said which wording of that paper it carries, so a copy sent before an edit and one sent after it read alike.

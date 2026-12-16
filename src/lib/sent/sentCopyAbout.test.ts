@@ -51,6 +51,9 @@ describe('what a sent copy is about', () => {
     expect(sentKindWords('test_report')).toBe('Test report')
     expect(sentKindWords('gc_statement')).toBe('GC statement')
     expect(sentKindWords('estimate_pdf')).toBe('Estimate PDF')
+    // A kind whose made words would drop a word of the paper's title keeps words of its own (finding 1010).
+    expect(sentKindWords('materials_our_price')).toBe('Materials at our price')
+    expect(sentKindTag(' materials_our_price ').words).toBe('Materials at our price')
     expect(sentKindWords('rfq')).toBe('RFQ')
     expect(sentKindWords('')).toBe('')
   })

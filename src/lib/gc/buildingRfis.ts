@@ -12,7 +12,7 @@ import { daysUntil, money, shortDate, weekdayDate } from './words'
 export const RFI_NEEDED_DAYS = 3
 
 /** "RFI-003". */
-export function rfiLabel(rfi: Rfi): string {
+export function rfiLabel(rfi: Pick<Rfi, 'number'>): string {
   return `RFI-${String(rfi.number).padStart(3, '0')}`
 }
 

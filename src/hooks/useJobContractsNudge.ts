@@ -17,6 +17,38 @@ import { CONTRACT_NUDGE_STATUSES, summarizeContractNudge, type ContractNudgeJob,
 
 export type ContractNudge = Pick<ContractNudgeSummary, 'missing' | 'stale' | 'byStage' | 'liveTotal' | 'underFloor' | 'notNeeded' | 'floorCents'>
 
+/**
+ * The read behind the watch: three small scans and the floor setting, folded by the nudge kernel. It throws when the
+ * jobs cannot be read, so a caller that draws a count can say the read failed. The Console reads through it too.
+ */
+export async function loadContractNudgeSummary(hideZzTestJobs = false): Promise<ContractNudgeSummary> {
+  const [jobsRes, contractsRes, estimatesRes, floorCents] = await Promise.all([
+    supabase
+      .from('jobs_ledger')
+      .select('id, bid_id, status, revenue, collections_at, uncollectible_at, contract_not_needed_at, contract_not_needed_reason, job_name, customer_name')
+      .in('status', [...CONTRACT_NUDGE_STATUSES]),
+    supabase
+      .from('job_contracts')
+      .select(JOB_CONTRACT_COVERAGE_COLUMNS)
+      .is('voided_at', null),
+    supabase
+      .from('estimates')
+      .select('id, job_ledger_id, bid_id, doc_kind, status, acceptor_consented_at, acceptor_printed_name, estimate_number, total_cents')
+      .eq('status', 'customer_accepted')
+      .not('acceptor_consented_at', 'is', null),
+    fetchJobContractFloorCents(),
+  ])
+  if (jobsRes.error) throw jobsRes.error
+  return summarizeContractNudge(
+    (jobsRes.data ?? []) as ContractNudgeJob[],
+    // v2.6698 (punch list #173): their paper's own columns ride along for the rows whose kind says so.
+    await withTheirPaperColumns((contractsRes.error ? [] : (contractsRes.data ?? [])) as JobContractRowLike[]),
+    (estimatesRes.error ? [] : (estimatesRes.data ?? [])) as SignedEstimateLike[],
+    new Date(),
+    { floorCents, hideZzTestJobs },
+  )
+}
+
 export function useJobContractsNudge(enabled: boolean, hideZzTestJobs = false): { nudge: ContractNudge | null } {
   const [nudge, setNudge] = useState<ContractNudge | null>(null)
 
@@ -26,31 +58,7 @@ export function useJobContractsNudge(enabled: boolean, hideZzTestJobs = false): 
       return
     }
     try {
-      const [jobsRes, contractsRes, estimatesRes, floorCents] = await Promise.all([
-        supabase
-          .from('jobs_ledger')
-          .select('id, bid_id, status, revenue, collections_at, uncollectible_at, contract_not_needed_at, contract_not_needed_reason, job_name, customer_name')
-          .in('status', [...CONTRACT_NUDGE_STATUSES]),
-        supabase
-          .from('job_contracts')
-          .select(JOB_CONTRACT_COVERAGE_COLUMNS)
-          .is('voided_at', null),
-        supabase
-          .from('estimates')
-          .select('id, job_ledger_id, bid_id, doc_kind, status, acceptor_consented_at, acceptor_printed_name, estimate_number, total_cents')
-          .eq('status', 'customer_accepted')
-          .not('acceptor_consented_at', 'is', null),
-        fetchJobContractFloorCents(),
-      ])
-      if (jobsRes.error) throw jobsRes.error
-      const summary = summarizeContractNudge(
-        (jobsRes.data ?? []) as ContractNudgeJob[],
-        // v2.6698 (punch list #173): their paper's own columns ride along for the rows whose kind says so.
-        await withTheirPaperColumns((contractsRes.error ? [] : (contractsRes.data ?? [])) as JobContractRowLike[]),
-        (estimatesRes.error ? [] : (estimatesRes.data ?? [])) as SignedEstimateLike[],
-        new Date(),
-        { floorCents, hideZzTestJobs },
-      )
+      const summary = await loadContractNudgeSummary(hideZzTestJobs)
       setNudge({
         missing: summary.missing,
         stale: summary.stale,

@@ -947,7 +947,7 @@ export function BankingMercuryDragSortTab({
                 </span>{' '}
                 onto an Accounting Label to classify. Drag to <strong>Unlabeled</strong> to clear. Use{' '}
                 <strong>Hide labeled transactions</strong> to show only rows that still need an Accounting Label.
-                Accounting Labels and assignments are shared by everyone with Banking access on Drag Sort.
+                Accounting Labels and assignments are shared by everyone with Banking access on By category.
               </p>
             </div>
           ) : null}

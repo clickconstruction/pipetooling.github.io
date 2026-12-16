@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { REVIEW_PLACEHOLDER_WORDS, reviewFine, revisionRead } from './reviewFine'
+import { REVIEW_PLACEHOLDER_WORDS, reviewFine } from './reviewFine'
 
 describe('the fine print at the foot of the builder’s review', () => {
   it('says the words are placeholders until an attorney has read the revision', () => {
@@ -14,17 +14,5 @@ describe('the fine print at the foot of the builder’s review', () => {
 
   it('draws nothing when the revision is read and no disclaimer was ticked', () => {
     expect(reviewFine({ read: true, tickedAt: null })).toBeNull()
-  })
-})
-
-describe('whether an attorney has read the paper as it stands', () => {
-  it('is true only when the read mark is on the very revision', () => {
-    expect(revisionRead({ revision: 4, readRevision: 4 })).toBe(true)
-    expect(revisionRead({ revision: 4, readRevision: 3 })).toBe(false)
-    expect(revisionRead({ revision: 4, readRevision: null })).toBe(false)
-  })
-
-  it('a paper with no clause has no revision to read', () => {
-    expect(revisionRead({ revision: 0, readRevision: 0 })).toBe(false)
   })
 })

@@ -30,10 +30,13 @@ import {
   setRect,
   updateBox,
 } from '../../../lib/forms/formStudioState'
+import { publishAudienceOptions, publishStartOf } from '../../../lib/forms/formPublishStart'
 import { publishFormTemplate, replaceFormTemplatePdf, saveFormTemplate, type BookEntryLite, type FormTemplateRow } from '../../../lib/forms/formTemplateRepo'
 import { useHoldsUnsavedWork } from '../../../hooks/useHoldsUnsavedWork'
 import { useReloadDraft } from '../../../hooks/useReloadDraft'
 import { useNarrowViewport640 } from '../../../hooks/useNarrowViewport640'
+import { useConfirmDialog } from '../../../contexts/ConfirmDialogContext'
+import { CLOSE_UNSAVED_MARKS } from '../../../lib/documents/uploadedDocument'
 import { DRAFT_RESTORED_TOAST, draftStorageKey } from '../../../lib/reloadDraft'
 import { formatErrorMessage } from '../../../utils/errorHandling'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
@@ -85,6 +88,7 @@ export function FormStudioEditor({
   const [revision, setRevision] = useState(row.revision_label)
   const [docType, setDocType] = useState(row.doc_type)
   const [dirty, setDirty] = useState(false)
+  const confirmDialog = useConfirmDialog()
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [pageNo, setPageNo] = useState(1)
   const [zoomIdx, setZoomIdx] = useState(OPEN_ZOOM)
@@ -142,8 +146,12 @@ export function FormStudioEditor({
 
   useEffect(() => {
     if (myEntry) {
-      setPublishPacket(myEntry.template_id)
-      setPublishDocName(myEntry.document_name)
+      // Every value of the library entry is read back (finding 998): the window used to open on sub with no date.
+      const start = publishStartOf(myEntry)
+      setPublishPacket(start.packet)
+      setPublishDocName(start.name)
+      if (start.audience) setPublishAudience(start.audience)
+      setPublishVersionDate(start.versionDate)
     }
   }, [myEntry])
 
@@ -325,12 +333,22 @@ export function FormStudioEditor({
     setMergeOpen(false)
   }
 
+  // The uploads' marking page asks before it drops marks that are not saved (card #453). The Form Studio's own
+  // editor leaves as it did: its draft is kept in the tab and offered on the next open.
+  async function back() {
+    if (plain && dirty) {
+      if (!(await confirmDialog({ ...CLOSE_UNSAVED_MARKS, danger: true }))) return
+      draft.clear()
+    }
+    onBack()
+  }
+
   const canMerge = selectedKeys.length >= 2 && selectedKeys.every((k) => schema.boxes.find((b) => b.key === k)?.type === 'text')
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <button type="button" onClick={onBack} style={btn}>
+        <button type="button" onClick={() => void back()} style={btn}>
           {backLabel}
         </button>
         <input value={name} onChange={(e) => (setName(e.target.value), setDirty(true))} aria-label="Form name" style={{ ...inp, width: 220, fontWeight: 700 }} />
@@ -610,15 +628,15 @@ export function FormStudioEditor({
             </label>
             <label style={{ fontSize: '0.75rem' }}>
               Audience
-              <select style={inp} value={publishAudience} onChange={(e) => setPublishAudience(e.target.value)}>
-                <option value="sub">sub</option>
-                <option value="staff">staff</option>
-                <option value="customer">customer</option>
+              <select style={inp} aria-label="Audience" value={publishAudience} onChange={(e) => setPublishAudience(e.target.value)}>
+                {publishAudienceOptions(publishAudience).map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
               </select>
             </label>
             <label style={{ fontSize: '0.75rem' }}>
               Version date (optional)
-              <input style={inp} type="date" value={publishVersionDate} onChange={(e) => setPublishVersionDate(e.target.value)} />
+              <input style={inp} type="date" aria-label="Version date" value={publishVersionDate} onChange={(e) => setPublishVersionDate(e.target.value)} />
             </label>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', justifyContent: 'flex-end' }}>

@@ -8,6 +8,32 @@ import { canRoleUseArBankCount, canRoleSeeArBankUnallocatedOrgNudge, canRoleSeeA
 export { canRoleUseArBankCount, canRoleSeeArBankUnallocatedOrgNudge, canRoleSeeArBankUnallocatedDashboardBanner }
 
 /**
+ * The read behind the count: the reader's own bank filter, then the function's count. It throws when either cannot
+ * be read, so a caller that draws a count can say the read failed. The Console reads through it too. Call it only
+ * for a role `canRoleUseArBankCount` passes: the function refuses every other.
+ */
+export async function loadArBankUnallocatedCount(authUserId: string): Promise<number> {
+  const cfg = await resolveBankPaymentsSortingConfigForAr(authUserId)
+  const p_filter = {
+    v: BANKING_SORTING_CONFIG_VERSION,
+    kinds: cfg.kinds,
+    accountIds: cfg.accountIds,
+    debitCardIds: cfg.debitCardIds,
+    startDateYmd: cfg.startDateYmd,
+    excludeCounterpartyContains: cfg.excludeCounterpartyContains,
+    excludeNoteContains: cfg.excludeNoteContains,
+  }
+  const n = await withSupabaseRetry(
+    async () =>
+      supabase.rpc('count_mercury_transactions_for_bank_payments', {
+        p_filter,
+      }),
+    'count_mercury_transactions_for_bank_payments',
+  )
+  return typeof n === 'number' && Number.isFinite(n) ? n : 0
+}
+
+/**
  * Count of Mercury transactions with allocatable AR balance (same filter as Jobs Accounts Receivable modal).
  * Pass `bankPaymentsModalOpen` only from Jobs so count refetches when the modal closes.
  */
@@ -28,24 +54,7 @@ export function useArBankUnallocatedCount(options: {
       return
     }
     try {
-      const cfg = await resolveBankPaymentsSortingConfigForAr(authUserId)
-      const p_filter = {
-        v: BANKING_SORTING_CONFIG_VERSION,
-        kinds: cfg.kinds,
-        accountIds: cfg.accountIds,
-        debitCardIds: cfg.debitCardIds,
-        startDateYmd: cfg.startDateYmd,
-        excludeCounterpartyContains: cfg.excludeCounterpartyContains,
-        excludeNoteContains: cfg.excludeNoteContains,
-      }
-      const n = await withSupabaseRetry(
-        async () =>
-          supabase.rpc('count_mercury_transactions_for_bank_payments', {
-            p_filter,
-          }),
-        'count_mercury_transactions_for_bank_payments',
-      )
-      setCount(typeof n === 'number' && Number.isFinite(n) ? n : 0)
+      setCount(await loadArBankUnallocatedCount(authUserId))
     } catch {
       setCount(null)
     }

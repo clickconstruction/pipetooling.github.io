@@ -56,6 +56,9 @@ describe('siteWorth: the figure and its cover', () => {
   it('says so when nothing has a price, and never drops the cover', () => {
     expect(worthWords(siteWorth(sitePartRows(site, NOW), () => null))).toEqual({ big: 'No price yet', small: '0 of 6 lines have a price' })
     expect(worthWords({ known: 0, lines: 0, pricedLines: 0, staleLines: 0 }).small).toBe('no line on hand')
+    // While the boxes are read there is no line to count yet, and the tile says that (finding 800); a line read already is counted.
+    expect(worthWords({ known: 0, lines: 0, pricedLines: 0, staleLines: 0 }, true)).toEqual({ big: 'Reading…', small: 'the boxes are still being read' })
+    expect(worthWords({ known: 5, lines: 1, pricedLines: 1, staleLines: 0 }, true).small).toBe('1 of 1 line has a price')
     expect(worthWords({ known: 5, lines: 1, pricedLines: 1, staleLines: 0 }).small).toBe('1 of 1 line has a price')
   })
 })

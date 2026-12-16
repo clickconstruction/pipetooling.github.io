@@ -90,10 +90,16 @@ export type KeepInput = {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-/** A calendar day as a reason names it: Dec 8. */
-function dayWords(ymd: string): string {
+/**
+ * A calendar day as a reason names it, beside the day a person typed: Dec 8. The year is named only when the day
+ * typed sits in another year, Dec 8, 2026, so a person who typed last year by mistake reads which year is meant
+ * (punch list #481, finding 806: the owner's pick, the year only when it differs).
+ */
+function dayWords(ymd: string, typed: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd)
-  return m ? `${MONTHS[Number(m[2]) - 1] ?? ''} ${Number(m[3])}` : ymd
+  if (!m) return ymd
+  const day = `${MONTHS[Number(m[2]) - 1] ?? ''} ${Number(m[3])}`
+  return typed.slice(0, 4) === m[1] ? day : `${day}, ${m[1]}`
 }
 
 const EMPTY_WHY: Record<ValueFieldType, string> = {
@@ -114,8 +120,9 @@ export const KEEP_WHY = {
 /**
  * What Keep does with a draft. A draft that matches the value it opened on saves nothing. An empty draft is held
  * unless the value may be cleared. A date is held until it is a real day with its year typed in full, a number
- * until it is one, and either while it sits outside `min` and `max`. The screen's own `check` runs last, on a
- * draft that passed the rest.
+ * until it is one, and either while it sits outside `min` and `max`. A day's reason names the year only when the
+ * day typed is in another year than the first or last day. The screen's own `check` runs last, on a draft that
+ * passed the rest.
  */
 export function keepVerdict(input: KeepInput): KeepVerdict {
   const { type, value, min, max } = input
@@ -131,8 +138,8 @@ export function keepVerdict(input: KeepInput): KeepVerdict {
   let kept = draft
   if (type === 'date') {
     if (!isPlausibleDate(draft)) return { kind: 'hold', why: KEEP_WHY.unfinishedDate(input.thisYear) }
-    if (min && draft < min) return { kind: 'hold', why: `Pick ${dayWords(min)} or later.` }
-    if (max && draft > max) return { kind: 'hold', why: `Pick ${dayWords(max)} or earlier.` }
+    if (min && draft < min) return { kind: 'hold', why: `Pick ${dayWords(min, draft)} or later.` }
+    if (max && draft > max) return { kind: 'hold', why: `Pick ${dayWords(max, draft)} or earlier.` }
   } else if (type === 'number') {
     const n = Number(draft)
     if (!Number.isFinite(n)) return { kind: 'hold', why: KEEP_WHY.notANumber }

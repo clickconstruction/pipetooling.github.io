@@ -27,7 +27,7 @@ import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { fetchJobActivityEventsForJobLedger } from '../../lib/fetchJobActivityEventsForJobLedger'
 import type { JobActivityEventRpcRow } from '../../lib/jobActivityEventsFromRpc'
 import GcHardHatIcon from '../icons/GcHardHatIcon'
-import { telHrefFor } from '../../lib/phoneContact'
+import { CallButton } from '../messages/CallButton'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { readCustomerProfileView, writeCustomerProfileView, type CustomerProfileView } from '../../lib/customers/customerProfileView'
 import CustomerViewSwitch from './CustomerViewSwitch'
@@ -246,9 +246,7 @@ function CustomerProfilePanel({ customerId, onClose, onShowTimeline }: { custome
             {(contact.phone || contact.email || address || data.contactPersons.length > 0 || readsJobs) && (
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', padding: '10px 20px', borderBottom: '1px solid var(--border)', fontSize: '0.83rem', alignItems: 'center' }}>
                 {contact.phone && (
-                  <a href={telHrefFor(contact.phone)} style={{ color: 'var(--text-link)', textDecoration: 'none' }}>
-                    📞 {contact.phone}
-                  </a>
+                  <CallButton site="customer-profile" number={contact.phone} verb={contact.phone} style={{ color: 'var(--text-link)', textDecoration: 'none', background:'transparent',border:'none',cursor:'pointer' }} />
                 )}
                 {contact.email && (
                   <a href={`mailto:${contact.email}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }}>

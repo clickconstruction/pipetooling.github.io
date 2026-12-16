@@ -25,3 +25,19 @@ describe('JobFormPeoplePicker · onOverlayOpenChange', () => {
     expect(onOverlayOpenChange).toHaveBeenLastCalledWith(false)
   })
 })
+
+describe('JobFormPeoplePicker · the × beside each person (finding 593)', () => {
+  it('each × says whom it removes, so two people read two names', () => {
+    const setTeamMemberIds = vi.fn()
+    render(
+      <JobFormPeoplePicker users={[{ id: 'u1', name: 'Tech One' }, { id: 'u2', name: 'Tech Two' }]} teamMemberIds={['u1', 'u2']} setTeamMemberIds={setTeamMemberIds} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+    const one = screen.getByRole('button', { name: 'Remove Tech One from the team' })
+    expect(screen.getByRole('button', { name: 'Remove Tech Two from the team' })).toBeTruthy()
+    expect(one.textContent).toBe('×')
+    expect(one.getAttribute('title')).toBe('Remove Tech One from the team')
+    fireEvent.click(one)
+    expect(setTeamMemberIds).toHaveBeenCalledTimes(1)
+  })
+})

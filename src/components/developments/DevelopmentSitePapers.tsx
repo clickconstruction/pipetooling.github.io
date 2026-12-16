@@ -1,4 +1,5 @@
 import { useMemo, type CSSProperties } from 'react'
+import { canSendProof } from '../../lib/addresses/siteProofSend'
 import { useAuth } from '../../hooks/useAuth'
 import { useDevelopmentSitePapers } from '../../hooks/useSitePapers'
 import { siteProof } from '../../lib/addresses/siteProof'
@@ -28,12 +29,15 @@ export function DevelopmentSitePapers({
   developmentId,
   addresses,
   clientName,
+  clientId = null,
   siteName,
 }: {
   developmentId: string
   addresses: ReadonlyArray<string | null | undefined>
   /** The client the proof is for, when the page knows one. */
   clientName?: string | null
+  /** That client's record, for **Send to the client…**: its people on file are who the packet can go to. */
+  clientId?: string | null
   /** The development's name, for the packet's head. */
   siteName?: string | null
 }) {
@@ -54,7 +58,7 @@ export function DevelopmentSitePapers({
       </h3>
       {read.failure ? <OfflineRetryPanel failure={read.failure} onRetry={read.retry} surface="development-site-papers" idempotent busy={read.reading} /> : null}
       <SitePapersList lines={lines} lead={SITE_PAPERS_WORDS.developmentLead} testId="development-site-papers" opensRecords={canOpenSignedRecord(role, readOnly)} />
-      <SiteProof proof={proof} clientName={clientName} siteName={siteName} site={site} todayYmd={today} />
+      <SiteProof proof={proof} clientName={clientName} siteName={siteName} site={site} todayYmd={today} {...(canSendProof(role) && !readOnly ? { client: { customerId: clientId } } : {})} />
     </section>
   )
 }

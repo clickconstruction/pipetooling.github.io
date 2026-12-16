@@ -35,9 +35,9 @@ export function foldSearchWords(raw: string | null | undefined): string {
     .trim()
 }
 
-/** The search as the address carries it: the raw text trimmed, '' when the address has none. */
+/** The address feeds the field on every keystroke. Keep spaces between keystrokes, but clear a blank search. */
 export function parseSearch(raw: string | null | undefined): string {
-  return typeof raw === 'string' ? raw.trim() : ''
+  return raw?.trim() ? raw : ''
 }
 
 /** The search from a query string (`?q=…`), '' when it carries none. */

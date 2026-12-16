@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secrecy as three papers: the mock-up (punch list #457)</title>
+<style>
+body{margin:0;padding:24px 16px 64px;background:#dfe2e8;color:#111827;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:24px;margin:56px 0 4px}
+h3{font-size:15px;margin:28px 0 8px;color:#374151}
+.lead{max-width:860px;font-size:15px;line-height:1.5;color:#374151}
+.board{overflow-x:auto;padding-bottom:6px}
+.board>div{border-radius:6px}
+#b0 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-700:#b45309;--text-amber-800:#92400e;--text-amber-900:#78350f;--text-teal-700:#0f766e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--bg-teal-tint:#ccfbf1;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b0 .D{--bg-page:#111827;--surface:#1f2937;--bg-subtle:#18212f;--bg-muted:#374151;--text-strong:#f9fafb;--text-base:#f3f4f6;--text-700:#d1d5db;--text-muted:#9ca3af;--text-link:#60a5fa;--text-green-700:#4ade80;--text-amber-700:#fbbf24;--text-amber-800:#fcd34d;--text-amber-900:#fcd34d;--text-teal-700:#5eead4;--bg-blue-tint:#1e3358;--bg-amber-tint:#3a2f11;--bg-green-tint:#12301f;--bg-teal-tint:#11312e;--border:#374151;--border-strong:#4b5563;--border-amber:#92400e;--border-green:#166534;--border-blue:#1e40af}
+#b0 .ph{width:390px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:15px;line-height:1.45;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#b0 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px;box-sizing:border-box}
+#b0 .bar b{font-size:16px;color:var(--text-strong)}
+#b0 .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+#b0 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#b0 .btn{min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#b0 .blue{background:#2563eb;border-color:#2563eb;color:#ffffff}
+#b0 .x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--text-muted);font-size:22px;cursor:pointer}
+#b0 .mut{color:var(--text-muted);font-size:13px}
+#b0 .h{font-weight:700;color:var(--text-strong)}
+#b0 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border)}
+#b0 .amber{background:var(--bg-amber-tint);color:var(--text-amber-800);border-color:var(--border-amber)}
+#b0 .ok{background:var(--bg-green-tint);color:var(--text-green-700);border-color:var(--border-green)}
+#b0 .val{font-weight:700;color:var(--text-strong)}
+#b0 .cap{font-size:13px;color:#4b5563;max-width:812px;line-height:1.45}
+#b0 .door{font-size:12px;color:#4b5563;border:1px dashed #9ca3af;border-radius:8px;padding:8px 10px;line-height:1.4}
+#b1 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-700:#b45309;--text-amber-800:#92400e;--text-amber-900:#78350f;--text-teal-700:#0f766e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--bg-teal-tint:#ccfbf1;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b1 .D{--bg-page:#111827;--surface:#1f2937;--bg-subtle:#18212f;--bg-muted:#374151;--text-strong:#f9fafb;--text-base:#f3f4f6;--text-700:#d1d5db;--text-muted:#9ca3af;--text-link:#60a5fa;--text-green-700:#4ade80;--text-amber-700:#fbbf24;--text-amber-800:#fcd34d;--text-amber-900:#fcd34d;--text-teal-700:#5eead4;--bg-blue-tint:#1e3358;--bg-amber-tint:#3a2f11;--bg-green-tint:#12301f;--bg-teal-tint:#11312e;--border:#374151;--border-strong:#4b5563;--border-amber:#92400e;--border-green:#166534;--border-blue:#1e40af}
+#b1 .ph{width:390px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:15px;line-height:1.45;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#b1 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px;box-sizing:border-box}
+#b1 .bar b{font-size:16px;color:var(--text-strong)}
+#b1 .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+#b1 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#b1 .btn{min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#b1 .blue{background:#2563eb;border-color:#2563eb;color:#ffffff}
+#b1 .dead{background:var(--bg-muted);border-color:var(--border);color:var(--text-muted)}
+#b1 .x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--text-muted);font-size:22px;cursor:pointer}
+#b1 .mut{color:var(--text-muted);font-size:13px}
+#b1 .h{font-weight:700;color:var(--text-strong)}
+#b1 .in{min-height:44px;box-sizing:border-box;border:1px solid var(--border-strong);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:16px;width:100%}
+#b1 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border)}
+#b1 .teal{background:var(--bg-teal-tint);color:var(--text-teal-700);border-color:transparent}
+#b1 .val{font-weight:700;color:var(--text-strong)}
+#b1 .chg{font-weight:600;color:var(--text-link);text-decoration:underline;background:none;border:0;padding:0;font-family:inherit;font-size:inherit;min-height:44px;cursor:pointer;text-align:right}
+#b1 .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--border)}
+#b1 .miss{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(--text-amber-700);background:var(--bg-amber-tint);color:var(--text-amber-900);border-radius:4px;padding:0 6px;font-weight:600}
+#b1 .fill{border:1px solid var(--border);background:var(--bg-blue-tint);border-radius:4px;padding:0 6px}
+#b1 .bars{display:flex;flex-direction:column;gap:8px}
+#b1 .bars i{display:block;height:9px;border-radius:5px;background:var(--bg-muted)}
+#b1 .cap{font-size:13px;color:#4b5563;line-height:1.45;width:390px}
+#b1 .door{font-size:12px;color:#4b5563;border:1px dashed #9ca3af;border-radius:8px;padding:8px 10px;line-height:1.4;width:390px;box-sizing:border-box}
+#b2 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-700:#b45309;--text-amber-800:#92400e;--text-amber-900:#78350f;--text-teal-700:#0f766e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--bg-teal-tint:#ccfbf1;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b2 .D{--bg-page:#111827;--surface:#1f2937;--bg-subtle:#18212f;--bg-muted:#374151;--text-strong:#f9fafb;--text-base:#f3f4f6;--text-700:#d1d5db;--text-muted:#9ca3af;--text-link:#60a5fa;--text-green-700:#4ade80;--text-amber-700:#fbbf24;--text-amber-800:#fcd34d;--text-amber-900:#fcd34d;--text-teal-700:#5eead4;--bg-blue-tint:#1e3358;--bg-amber-tint:#3a2f11;--bg-green-tint:#12301f;--bg-teal-tint:#11312e;--border:#374151;--border-strong:#4b5563;--border-amber:#92400e;--border-green:#166534;--border-blue:#1e40af}
+#b2 .ph{width:390px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:15px;line-height:1.45;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#b2 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px;box-sizing:border-box}
+#b2 .bar b{font-size:16px;color:var(--text-strong)}
+#b2 .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+#b2 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#b2 .btn{min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#b2 .blue{background:#2563eb;border-color:#2563eb;color:#ffffff}
+#b2 .sel{border-color:#2563eb;background:var(--bg-blue-tint);color:var(--text-link)}
+#b2 .x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--text-muted);font-size:22px;cursor:pointer}
+#b2 .mut{color:var(--text-muted);font-size:13px}
+#b2 .h{font-weight:700;color:var(--text-strong)}
+#b2 .lab{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--text-700)}
+#b2 .in{min-height:44px;box-sizing:border-box;border:1px solid var(--border-strong);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:16px;width:100%}
+#b2 .val{font-weight:700;color:var(--text-strong)}
+#b2 .fill{border:1px solid var(--border);background:var(--bg-blue-tint);border-radius:4px;padding:0 6px}
+#b2 .sr{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--border)}
+#b2 .bars{display:flex;flex-direction:column;gap:8px}
+#b2 .bars i{display:block;height:9px;border-radius:5px;background:var(--bg-muted)}
+#b2 .cap{font-size:13px;color:#4b5563;line-height:1.45;width:390px}
+#b2 .door{font-size:12px;color:#4b5563;border:1px dashed #9ca3af;border-radius:8px;padding:8px 10px;line-height:1.4;width:390px;box-sizing:border-box}
+#b3 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-700:#b45309;--text-amber-800:#92400e;--text-amber-900:#78350f;--text-teal-700:#0f766e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--bg-teal-tint:#ccfbf1;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b3 .D{--bg-page:#111827;--surface:#1f2937;--bg-subtle:#18212f;--bg-muted:#374151;--text-strong:#f9fafb;--text-base:#f3f4f6;--text-700:#d1d5db;--text-muted:#9ca3af;--text-link:#60a5fa;--text-green-700:#4ade80;--text-amber-700:#fbbf24;--text-amber-800:#fcd34d;--text-amber-900:#fcd34d;--text-teal-700:#5eead4;--bg-blue-tint:#1e3358;--bg-amber-tint:#3a2f11;--bg-green-tint:#12301f;--bg-teal-tint:#11312e;--border:#374151;--border-strong:#4b5563;--border-amber:#92400e;--border-green:#166534;--border-blue:#1e40af}
+#b3 .ph{width:390px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:15px;line-height:1.45;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#b3 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px;box-sizing:border-box}
+#b3 .bar b{font-size:16px;color:var(--text-strong)}
+#b3 .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+#b3 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#b3 .btn{min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#b3 .blue{background:#2563eb;border-color:#2563eb;color:#ffffff}
+#b3 .x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--text-muted);font-size:22px;cursor:pointer}
+#b3 .mut{color:var(--text-muted);font-size:13px}
+#b3 .h{font-weight:700;color:var(--text-strong)}
+#b3 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border)}
+#b3 .amber{background:var(--bg-amber-tint);color:var(--text-amber-800);border-color:var(--border-amber)}
+#b3 .ok{background:var(--bg-green-tint);color:var(--text-green-700);border-color:var(--border-green)}
+#b3 .teal{background:var(--bg-teal-tint);color:var(--text-teal-700);border-color:transparent}
+#b3 .val{font-weight:700;color:var(--text-strong)}
+#b3 .row{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid var(--border)}
+#b3 .cap{font-size:13px;color:#4b5563;line-height:1.45;width:390px}
+#b3 .door{font-size:12px;color:#4b5563;border:1px dashed #9ca3af;border-radius:8px;padding:8px 10px;line-height:1.4;width:390px;box-sizing:border-box}
+#b4 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-700:#b45309;--text-amber-800:#92400e;--text-amber-900:#78350f;--text-teal-700:#0f766e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--bg-teal-tint:#ccfbf1;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b4 .D{--bg-page:#111827;--surface:#1f2937;--bg-subtle:#18212f;--bg-muted:#374151;--text-strong:#f9fafb;--text-base:#f3f4f6;--text-700:#d1d5db;--text-muted:#9ca3af;--text-link:#60a5fa;--text-green-700:#4ade80;--text-amber-700:#fbbf24;--text-amber-800:#fcd34d;--text-amber-900:#fcd34d;--text-teal-700:#5eead4;--bg-blue-tint:#1e3358;--bg-amber-tint:#3a2f11;--bg-green-tint:#12301f;--bg-teal-tint:#11312e;--border:#374151;--border-strong:#4b5563;--border-amber:#92400e;--border-green:#166534;--border-blue:#1e40af}
+#b4 .ph{width:390px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:15px;line-height:1.45;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#b4 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px;box-sizing:border-box}
+#b4 .bar b{font-size:16px;color:var(--text-strong)}
+#b4 .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+#b4 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#b4 .btn{min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#b4 .blue{background:#2563eb;border-color:#2563eb;color:#ffffff}
+#b4 .x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--text-muted);font-size:22px;cursor:pointer}
+#b4 .mut{color:var(--text-muted);font-size:13px}
+#b4 .h{font-weight:700;color:var(--text-strong)}
+#b4 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border)}
+#b4 .amber{background:var(--bg-amber-tint);color:var(--text-amber-800);border-color:var(--border-amber)}
+#b4 .ok{background:var(--bg-green-tint);color:var(--text-green-700);border-color:var(--border-green)}
+#b4 .sel{border-color:#2563eb;background:var(--bg-blue-tint);color:var(--text-link)}
+#b4 .val{font-weight:700;color:var(--text-strong)}
+#b4 .row{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid var(--border)}
+#b4 .cap{font-size:13px;color:#4b5563;line-height:1.45;width:390px}
+#b4 .door{font-size:12px;color:#4b5563;border:1px dashed #9ca3af;border-radius:8px;padding:8px 10px;line-height:1.4;width:390px;box-sizing:border-box}
+#b5 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-800:#92400e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b5 .ph{width:390px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:15px;line-height:1.45;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#b5 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px;box-sizing:border-box}
+#b5 .bar b{font-size:16px;color:var(--text-strong)}
+#b5 .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+#b5 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#b5 .btn{min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#b5 .blue{background:#2563eb;border-color:#2563eb;color:#ffffff}
+#b5 .dead{background:var(--bg-muted);border-color:var(--border);color:var(--text-muted)}
+#b5 .mut{color:var(--text-muted);font-size:13px}
+#b5 .h{font-weight:700;color:var(--text-strong)}
+#b5 .val{font-weight:700;color:var(--text-strong)}
+#b5 .n{width:26px;height:26px;border-radius:999px;background:var(--bg-blue-tint);color:var(--text-link);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+#b5 .cap{font-size:13px;color:#4b5563;line-height:1.45}
+#b5 .door{font-size:12px;color:#4b5563;border:1px dashed #9ca3af;border-radius:8px;padding:8px 10px;line-height:1.4}
+#b6 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-700:#b45309;--text-amber-800:#92400e;--text-amber-900:#78350f;--text-teal-700:#0f766e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--bg-teal-tint:#ccfbf1;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b6 .D{--bg-page:#111827;--surface:#1f2937;--bg-subtle:#18212f;--bg-muted:#374151;--text-strong:#f9fafb;--text-base:#f3f4f6;--text-700:#d1d5db;--text-muted:#9ca3af;--text-link:#60a5fa;--text-green-700:#4ade80;--text-amber-700:#fbbf24;--text-amber-800:#fcd34d;--text-amber-900:#fcd34d;--text-teal-700:#5eead4;--bg-blue-tint:#1e3358;--bg-amber-tint:#3a2f11;--bg-green-tint:#12301f;--bg-teal-tint:#11312e;--border:#374151;--border-strong:#4b5563;--border-amber:#92400e;--border-green:#166534;--border-blue:#1e40af}
+#b6 .ph{width:390px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:15px;line-height:1.45;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#b6 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px;box-sizing:border-box}
+#b6 .bar b{font-size:16px;color:var(--text-strong)}
+#b6 .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+#b6 .btn{min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#b6 .sel{border-color:#2563eb;background:var(--bg-blue-tint);color:var(--text-link)}
+#b6 .mut{color:var(--text-muted);font-size:13px}
+#b6 .h{font-weight:700;color:var(--text-strong)}
+#b6 .in{min-height:44px;box-sizing:border-box;border:1px solid var(--border-strong);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:16px;width:100%}
+#b6 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border)}
+#b6 .amber{background:var(--bg-amber-tint);color:var(--text-amber-800);border-color:var(--border-amber)}
+#b6 .ok{background:var(--bg-green-tint);color:var(--text-green-700);border-color:var(--border-green)}
+#b6 .val{font-weight:700;color:var(--text-strong)}
+#b6 .pick{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;min-height:44px;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-base);font-family:inherit;font-size:15px;cursor:pointer}
+#b6 .cap{font-size:13px;color:#4b5563;line-height:1.45;width:390px}
+#b6 .door{font-size:12px;color:#4b5563;border:1px dashed #9ca3af;border-radius:8px;padding:8px 10px;line-height:1.4;width:390px;box-sizing:border-box}
+#b7 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-700:#b45309;--text-amber-800:#92400e;--text-amber-900:#78350f;--text-teal-700:#0f766e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--bg-teal-tint:#ccfbf1;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b7 .D{--bg-page:#111827;--surface:#1f2937;--bg-subtle:#18212f;--bg-muted:#374151;--text-strong:#f9fafb;--text-base:#f3f4f6;--text-700:#d1d5db;--text-muted:#9ca3af;--text-link:#60a5fa;--text-green-700:#4ade80;--text-amber-700:#fbbf24;--text-amber-800:#fcd34d;--text-amber-900:#fcd34d;--text-teal-700:#5eead4;--bg-blue-tint:#1e3358;--bg-amber-tint:#3a2f11;--bg-green-tint:#12301f;--bg-teal-tint:#11312e;--border:#374151;--border-strong:#4b5563;--border-amber:#92400e;--border-green:#166534;--border-blue:#1e40af}
+#b7 .ph{width:390px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:15px;line-height:1.45;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+#b7 .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);min-height:44px;box-sizing:border-box}
+#b7 .bar b{font-size:16px;color:var(--text-strong)}
+#b7 .body{padding:14px;display:flex;flex-direction:column;gap:12px}
+#b7 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+#b7 .btn{min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#b7 .blue{background:#2563eb;border-color:#2563eb;color:#ffffff}
+#b7 .x{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--text-muted);font-size:22px;cursor:pointer}
+#b7 .mut{color:var(--text-muted);font-size:13px}
+#b7 .h{font-weight:700;color:var(--text-strong)}
+#b7 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border)}
+#b7 .amber{background:var(--bg-amber-tint);color:var(--text-amber-800);border-color:var(--border-amber)}
+#b7 .ok{background:var(--bg-green-tint);color:var(--text-green-700);border-color:var(--border-green)}
+#b7 .val{font-weight:700;color:var(--text-strong)}
+#b7 .chg{font-weight:600;color:var(--text-link);text-decoration:underline;background:none;border:0;padding:0;font-family:inherit;font-size:inherit;min-height:44px;cursor:pointer;text-align:right}
+#b7 .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--border)}
+#b7 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)}
+#b7 .row .btn{flex:none;white-space:nowrap}
+#b7 .miss{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(--text-amber-700);background:var(--bg-amber-tint);color:var(--text-amber-900);border-radius:4px;padding:0 6px;font-weight:600}
+#b7 .cap{font-size:13px;color:#4b5563;max-width:812px;line-height:1.45}
+#b7 .door{font-size:12px;color:#4b5563;border:1px dashed #9ca3af;border-radius:8px;padding:8px 10px;line-height:1.4}
+#b8 .L{--bg-page:#f0f2f5;--surface:#ffffff;--bg-subtle:#f9fafb;--bg-muted:#f3f4f6;--text-strong:#111827;--text-base:#1a1a1a;--text-700:#374151;--text-muted:#6b7280;--text-link:#2563eb;--text-green-700:#15803d;--text-amber-700:#b45309;--text-amber-800:#92400e;--text-amber-900:#78350f;--text-teal-700:#0f766e;--bg-blue-tint:#eff6ff;--bg-amber-tint:#fffbeb;--bg-green-tint:#f0fdf4;--bg-teal-tint:#ccfbf1;--border:#cfd4db;--border-strong:#aab2bd;--border-amber:#fcd34d;--border-green:#bbf7d0;--border-blue:#bfdbfe}
+#b8 .D{--bg-page:#111827;--surface:#1f2937;--bg-subtle:#18212f;--bg-muted:#374151;--text-strong:#f9fafb;--text-base:#f3f4f6;--text-700:#d1d5db;--text-muted:#9ca3af;--text-link:#60a5fa;--text-green-700:#4ade80;--text-amber-700:#fbbf24;--text-amber-800:#fcd34d;--text-amber-900:#fcd34d;--text-teal-700:#5eead4;--bg-blue-tint:#1e3358;--bg-amber-tint:#3a2f11;--bg-green-tint:#12301f;--bg-teal-tint:#11312e;--border:#374151;--border-strong:#4b5563;--border-amber:#92400e;--border-green:#166534;--border-blue:#1e40af}
+#b8 .dk{width:1112px;box-sizing:border-box;background:var(--bg-page);color:var(--text-base);font-size:14px;line-height:1.45;border-radius:14px;border:1px solid var(--border);padding:18px;display:flex;flex-direction:column;gap:14px}
+#b8 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+#b8 .btn{min-height:38px;box-sizing:border-box;padding:0 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#b8 .blue{background:#2563eb;border-color:#2563eb;color:#ffffff}
+#b8 .mut{color:var(--text-muted);font-size:13px}
+#b8 .h{font-weight:700;color:var(--text-strong)}
+#b8 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border)}
+#b8 .amber{background:var(--bg-amber-tint);color:var(--text-amber-800);border-color:var(--border-amber)}
+#b8 .ok{background:var(--bg-green-tint);color:var(--text-green-700);border-color:var(--border-green)}
+#b8 .val{font-weight:700;color:var(--text-strong)}
+#b8 .chg{font-weight:600;color:var(--text-link);text-decoration:underline;background:none;border:0;padding:0;font-family:inherit;font-size:inherit;min-height:38px;cursor:pointer;text-align:right}
+#b8 .ln{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px;border-top:1px solid var(--border)}
+#b8 .miss{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(--text-amber-700);background:var(--bg-amber-tint);color:var(--text-amber-900);border-radius:4px;padding:0 6px;font-weight:600}
+#b8 .g{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--border)}
+#b8 .gh{font-size:12px;font-weight:700;color:var(--text-muted);border-top:0}
+#b8 .cap{font-size:13px;color:#4b5563;max-width:1100px;line-height:1.45}
+</style>
+</head>
+<body>
+<h1>Secrecy as three papers</h1>
+<p class="lead">A static copy of the design canvas for punch list #457, one artboard under the next. Where an artboard shows one screen twice, it is light then dark. Where it shows two screens, the left is light and the right is dark. The signer's own page is light. Every name, company, address and number here is made up. A paper's own words are grey bars.</p>
+<h2>The site, its blanks and its sheet</h2>
+<h3>1 · The site's panel, first cut: three papers and who has signed each</h3>
+<div class="board" id="b0">
+<div style="width: 860px; height: 1100px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; flex-direction: column; gap: 14px">
+<div class="cap">The plain reading of the card: under <b>Secrecy on this site</b>, one card for each of the three papers, each with its count and its press. The code of card #458 sits on the vendor's card.</div>
+<div class="door"><b>Doors to this panel.</b> A job's Documents tab. The development's page. A pick on <b>Which job?</b> (artboard 7).</div>
+<div style="display: flex; gap: 32px; align-items: flex-start">
+
+<div class="L">
+<div class="ph">
+<div class="bar"><b style="flex: 1">J2418 · Documents</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="card" style="gap: 4px">
+<div class="h">Secrecy on this site</div>
+<div><span class="chip ok">On</span> since Nov 26 · 118 Old Quarry Trl</div>
+<button class="btn" style="margin-top: 6px">Turn secrecy off</button>
+</div>
+<div class="card">
+<div class="h">Read-in</div>
+<div class="mut">Our own people on this site sign it once.</div>
+<div><span class="val">3</span> of <span class="val">5</span> have signed</div>
+<button class="btn">See who has not signed</button>
+</div>
+<div class="card">
+<div class="h">Secrecy agreement, the base</div>
+<div class="mut">Everyone on the team signs it once, before any read-in.</div>
+<div><span class="val">4</span> of <span class="val">5</span> on this site have signed</div>
+<button class="btn">See who has not signed</button>
+</div>
+<div class="card">
+<div class="h">Vendor secrecy agreement</div>
+<div class="mut">Each outside company signs it for this site, with its handling sheet.</div>
+<div><span class="val">2</span> of <span class="val">4</span> have signed</div>
+<button class="btn blue">Send the vendor paper</button>
+<button class="btn">Show a signing code</button>
+<button class="btn">See who has not signed</button>
+</div>
+</div>
+</div>
+</div>
+
+
+<div class="D">
+<div class="ph">
+<div class="bar"><b style="flex: 1">J2418 · Documents</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="card" style="gap: 4px">
+<div class="h">Secrecy on this site</div>
+<div><span class="chip ok">On</span> since Nov 26 · 118 Old Quarry Trl</div>
+<button class="btn" style="margin-top: 6px">Turn secrecy off</button>
+</div>
+<div class="card">
+<div class="h">Read-in</div>
+<div class="mut">Our own people on this site sign it once.</div>
+<div><span class="val">3</span> of <span class="val">5</span> have signed</div>
+<button class="btn">See who has not signed</button>
+</div>
+<div class="card">
+<div class="h">Secrecy agreement, the base</div>
+<div class="mut">Everyone on the team signs it once, before any read-in.</div>
+<div><span class="val">4</span> of <span class="val">5</span> on this site have signed</div>
+<button class="btn">See who has not signed</button>
+</div>
+<div class="card">
+<div class="h">Vendor secrecy agreement</div>
+<div class="mut">Each outside company signs it for this site, with its handling sheet.</div>
+<div><span class="val">2</span> of <span class="val">4</span> have signed</div>
+<button class="btn blue">Send the vendor paper</button>
+<button class="btn">Show a signing code</button>
+<button class="btn">See who has not signed</button>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+<div class="cap">Three cards, three counts and five presses, and none of them says what this site waits on today. The base is counted here though it is not this site's paper. The refined cut (D1) turns the panel round.</div>
+</div>
+</div>
+<h3>2 · A site's blanks, changed where they sit, and a blank that holds a send</h3>
+<div class="board" id="b1">
+<div style="width: 860px; height: 1060px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; gap: 32px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>The site's blanks, changed where they sit.</b> No edit window. A press on a value turns it into its own box, with <b>Keep</b> and <b>Cancel</b>. A blank with no value is the amber dashed mark.</div>
+<div class="door"><b>Door.</b> The site's panel, on a job's Documents tab or the development's page.</div>
+<div class="L">
+<div class="ph">
+<div class="bar"><b style="flex: 1">J2418 · Documents</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="card" style="gap: 0; padding: 4px 14px 12px">
+<div class="h" style="padding: 10px 0 4px">What this site's papers say</div>
+<div class="ln"><span class="mut">Code name</span><button class="chg">Bluebird</button></div>
+<div class="ln"><span class="mut">Contact for the site</span><button class="chg">Marcus Hale</button></div>
+<div style="border-top: 1px solid var(--border); padding: 10px 0; display: flex; flex-direction: column; gap: 8px">
+<label class="mut" for="ph1">Contact's phone</label>
+<input id="ph1" class="in" value="512-555-0142">
+<div style="display: flex; gap: 8px"><button class="btn blue" style="flex: 1">Keep</button><button class="btn" style="flex: 1">Cancel</button></div>
+</div>
+<div class="ln"><span class="mut">The site's address</span><button class="chg">Not printed</button></div>
+<div class="ln"><span class="mut">The work ends</span><button class="chg" style="text-decoration: none"><span class="miss"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"></path></svg>The work ends · not set</span></button></div>
+<div class="mut" style="padding-top: 8px">The read-in and the vendor paper print these for this site. A copy already signed keeps what it was signed with.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>A blank with no value holds the send.</b> The window names each one and opens its door. The press is dead and says why. Nobody is sent a paper with a hole in it.</div>
+<div class="door"><b>Doors.</b> <b>Send the vendor paper</b> on the site's panel. <b>Send a paper</b> on Documents, Signatures, Agreements.</div>
+<div class="D">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Send for signature</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div><span class="chip teal">Supply house</span> <span class="h">Vendor secrecy agreement</span></div>
+<div class="mut">Lena Park, Branch manager, signing for Tallgrass Supply Co. For the site at 118 Old Quarry Trl.</div>
+<div class="card">
+<div class="mut">Read the paper, as it would go</div>
+<div class="bars"><i></i><i style="width: 70%"></i></div>
+<div><span class="fill">Lena Park</span> <span class="fill">Tallgrass Supply Co.</span></div>
+<div class="bars"><i></i></div>
+<div><span class="miss"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"></path></svg>Code name · not set</span></div>
+<div class="bars"><i style="width: 84%"></i></div>
+</div>
+<div class="card" style="background: var(--bg-amber-tint); border-color: var(--border-amber)">
+<div class="h"><span class="val">2</span> blanks have no value</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span>Code name</span><button class="btn">Open the site's details</button></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span>Contact for the site</span><button class="btn">Open the site's details</button></div>
+</div>
+<button class="btn dead">Send email</button>
+<div class="mut">Fill the 2 blanks first. Nothing is sent and nothing is saved until then.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h3>3 · The handling sheet at Send a paper</h3>
+<div class="board" id="b2">
+<div style="width: 860px; height: 1060px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; gap: 32px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>Four rows to fill, the rest fixed.</b> The sheet is one more part of the send window for a vendor paper that names a site. Its answers start on the last sheet sent for this site.</div>
+<div class="door"><b>Door.</b> The send window, once the paper is the vendor's and a site is named.</div>
+<div class="L">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Send for signature</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="h">Handling sheet for Tallgrass Supply Co.</div>
+<div class="mut">Started from the sheet Northgate Electric got for this site.</div>
+<label class="lab">Who at the vendor may know<input class="in" value="Lena Park and one counter lead"></label>
+<div class="lab">What they will receive
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn sel">A parts list</button><button class="btn">Drawings</button><button class="btn sel">A ship-to</button></div>
+</div>
+<div class="lab">Where to ship
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn sel">Our shop</button><button class="btn">The site</button><button class="btn">Will call</button></div>
+</div>
+<label class="lab">The last day of the work<input class="in" value="Mar 31, 2027"></label>
+<div class="card" style="gap: 6px; background: var(--bg-subtle)">
+<div><span class="val">9</span> more rows are fixed words.</div>
+<button class="btn">Show the fixed rows</button>
+</div>
+<button class="btn">Read the paper</button>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>Read the paper shows the sheet after it,</b> as it prints and as the signed copy keeps it. A value from a blank or a row is tinted for the office. The signer's page and the PDF show plain words.</div>
+<div class="door"><b>Door.</b> <b>Read the paper</b> in the send window.</div>
+<div class="D">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Read the paper</b><button class="x" aria-label="Close the paper">×</button></div>
+<div class="body">
+<div class="card">
+<div class="h">Vendor secrecy agreement</div>
+<div class="bars"><i></i><i style="width: 80%"></i><i></i><i style="width: 60%"></i></div>
+<div class="mut">Two pages of fixed words, drawn here as bars.</div>
+</div>
+<div class="card" style="gap: 0">
+<div class="h" style="padding-bottom: 8px">Handling sheet</div>
+<div class="sr"><span class="mut">Code name</span><span><span class="fill">Bluebird</span></span></div>
+<div class="sr"><span class="mut">The company's contact</span><span><span class="fill">Marcus Hale</span> <span class="fill">512-555-0142</span></span></div>
+<div class="sr"><span class="mut">Who at the vendor may know</span><span><span class="fill">Lena Park and one counter lead</span></span></div>
+<div class="sr"><span class="mut">What the vendor will receive</span><span><span class="fill">A parts list</span> <span class="fill">A ship-to</span></span></div>
+<div class="sr"><span class="mut">Where to ship</span><span><span class="fill">Our shop</span></span></div>
+<div class="sr"><span class="mut">When the work ends</span><span><span class="fill">Mar 31, 2027</span></span></div>
+<div class="sr"><span class="mut">Seven more rows</span><div class="bars"><i></i><i style="width: 72%"></i></div></div>
+</div>
+<button class="btn">Close the paper</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h2>Closing, and the base</h2>
+<h3>4 · The read-out, the sign-out, and the proof with its closing days</h3>
+<div class="board" id="b3">
+<div style="width: 860px; height: 1060px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; gap: 32px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>The office starts a closing with one press.</b> The app offers it and never insists. Nothing is held for it: not pay, not a removal, not an archive.</div>
+<div class="door"><b>Doors.</b> The site's panel. The note that follows taking a person off the site's team, turning secrecy off, or archiving someone. A signed paper's own line.</div>
+<div class="L">
+<div class="ph">
+<div class="bar"><b style="flex: 1">J2418 · Documents</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="card">
+<div class="h">To close on this site</div>
+<div class="row" style="border-top: 0; padding-top: 0">
+<div><span class="val">Omar Reyes</span> came off this site on <span class="val">Nov 30</span>.</div>
+<div class="mut">Read in Nov 27. No read-out asked yet.</div>
+<button class="btn blue">Ask Omar for a read-out</button>
+</div>
+<div class="row">
+<div><span class="chip teal">Supply house</span> <span class="val">Tallgrass Supply Co.</span></div>
+<div class="mut">Signed Nov 26. Its sheet says the work ends Mar 31, 2027.</div>
+<button class="btn">Ask for a sign-out</button>
+</div>
+<div class="mut">A closing is one more signature on a paper already signed. Nothing waits on it.</div>
+</div>
+<div class="card" style="background: var(--bg-subtle)">
+<div class="mut">After <b>Take off this site</b>, the note reads:</div>
+<div>Omar Reyes is off this site.</div>
+<div style="display: flex; gap: 8px"><button class="btn blue" style="flex: 1">Ask for a read-out</button><button class="btn" style="flex: 1">Not now</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>The proof says the closing day, or that the paper is still open.</b> A closing does not end the promise. It records the day the work ended.</div>
+<div class="door"><b>Doors.</b> <b>The proof</b> on the development's page or a lone job's Documents tab. Its packet and its <b>Download</b> carry the same days.</div>
+<div class="D">
+<div class="ph">
+<div class="bar"><b style="flex: 1">The proof for Ridgeway Builders</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="card" style="gap: 0">
+<div class="h" style="padding-bottom: 8px"><span class="val">3</span> outside companies and <span class="val">5</span> of our people are bound</div>
+<div class="row"><div><span class="chip teal">Supply house</span> <span class="val">Tallgrass Supply Co.</span></div><div>Signed <span class="val">Nov 26</span> · Signed out <span class="val">Mar 31</span></div></div>
+<div class="row"><div><span class="chip teal">Trade company</span> <span class="val">Northgate Electric</span></div><div>Signed <span class="val">Nov 27</span> · <span class="chip amber">Still open</span></div></div>
+<div class="row"><div><span class="chip">Ours</span> <span class="val">Omar Reyes</span></div><div>Read in <span class="val">Nov 27</span> · Read out <span class="val">Dec 2</span></div></div>
+<div class="row"><div><span class="chip">Ours</span> <span class="val">Priya Nair</span></div><div>Read in <span class="val">Nov 26</span> · <span class="chip amber">Still open</span></div></div>
+<div class="row"><div class="mut">4 more lines</div></div>
+</div>
+<button class="btn">Make the packet</button>
+<button class="btn">Download</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h3>5 · The base: on a person's own page, and who has not signed it</h3>
+<div class="board" id="b4">
+<div style="width: 860px; height: 1060px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; gap: 32px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>The base lives with the person, not with a site.</b> One line for the base, then one for each site they were read in to, with its closing day.</div>
+<div class="door"><b>Doors.</b> People, a person's row, their papers. A person's name on a site's panel.</div>
+<div class="L">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Priya Nair · Papers</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="card">
+<div class="h">Secrecy agreement, the base</div>
+<div><span class="chip ok">signed ✓</span> <span class="val">Nov 12</span></div>
+<div class="mut">Signed once. It covers every job, and every read-in adds to it.</div>
+<button class="btn">Open the signed copy</button>
+</div>
+<div class="card" style="gap: 0">
+<div class="h" style="padding-bottom: 8px">Sites Priya was read in to</div>
+<div class="row"><div class="val">Bluebird</div><div>Read in <span class="val">Nov 26</span> · <span class="chip amber">Still open</span></div><button class="btn">Ask for a read-out</button></div>
+<div class="row"><div class="val">Kestrel</div><div>Read in <span class="val">Sep 3</span> · Read out <span class="val">Oct 20</span></div></div>
+</div>
+<div class="card" style="background: var(--bg-subtle)">
+<div class="mut">When Priya's work for the company ends, the base gets its own closing: <b>Ask for a sign-out</b>, offered when she is archived.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>Who has not signed the base,</b> as one chip on Agreements with one press for the lot. A new hire gets it with their first papers. Someone already here is asked just before their first read-in.</div>
+<div class="door"><b>Doors.</b> Documents, Signatures, Agreements, the chip <b>The base</b>. The count beside a person's name on a site's panel.</div>
+<div class="D">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Agreements</b></div>
+<div class="body">
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn">All</button><button class="btn">Waiting on a signature</button><button class="btn sel">The base · 4 not signed</button></div>
+<div class="card" style="gap: 0">
+<div class="h" style="padding-bottom: 8px"><span class="val">15</span> of <span class="val">19</span> people have signed the base</div>
+<div class="row"><div class="val">Omar Reyes</div><div class="mut">Asked Nov 30, for his read-in at Bluebird. Not opened.</div></div>
+<div class="row"><div class="val">Lee Tran</div><div class="mut">Never asked. On no secret site.</div></div>
+<div class="row"><div class="val">Noor Haddad</div><div class="mut">Never asked. On no secret site.</div></div>
+<div class="row"><div class="val">Bryce Tolland</div><div class="mut">Never asked. An individual contractor.</div></div>
+</div>
+<button class="btn blue">Ask 3 people to sign the base</button>
+<div class="mut">Omar was asked already and is left out. Each person gets the paper in the app and by email.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h3>6 · What the person sees: the base first, and why</h3>
+<div class="board" id="b5">
+<div class="L" style="width: 438px; height: 1060px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>Nobody is locked out without being told why.</b> A person with no signed base is asked for it first, on the same card, and the card says what each paper is for.</div>
+<div class="door"><b>Door.</b> Opening a job on a secret site, or the line <b>Papers to sign</b> under Needs you. An individual contractor meets the same card.</div>
+<div class="ph">
+<div class="bar"><b style="flex: 1">J2418</b></div>
+<div class="body">
+<div class="card">
+<div class="h" style="font-size: 17px">This job is on a secret site.</div>
+<div>Two papers come before it opens. They take about five minutes.</div>
+</div>
+<div class="card">
+<div style="display: flex; gap: 10px; align-items: flex-start"><span class="n">1</span><div><div class="h">Secrecy agreement, the base</div><div class="mut">You sign it once for the company. You have not signed it yet.</div></div></div>
+<button class="btn blue">Read and sign: Secrecy agreement</button>
+</div>
+<div class="card">
+<div style="display: flex; gap: 10px; align-items: flex-start"><span class="n">2</span><div><div class="h">Read-in for this site</div><div class="mut">One page, for this site alone. It opens once the base is signed.</div></div></div>
+<button class="btn dead">Read and sign: Read-in</button>
+</div>
+<div class="mut">Until both are signed you see this job's number and nothing else of it. Your other jobs are open as before.</div>
+<button class="btn">Ask the office about this</button>
+</div>
+</div>
+</div>
+</div>
+<h2>Where Which job? leads</h2>
+<h3>7 · Where Which job? leads now: A on the dev's tab, B its own pill</h3>
+<div class="board" id="b6">
+<div style="width: 860px; height: 1060px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; gap: 32px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>A · on the dev's tab, as built tonight.</b> Document builder, Sub NDA, <b>Which job?</b> A pick opens the job's site and its papers. A line says where its site stands.</div>
+<div class="door"><b>Door.</b> Documents, Signatures, Document builder, <b>Open</b> on Sub NDA. A dev alone.</div>
+<div class="L">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Which job?</b></div>
+<div class="body">
+<div>Pick a job to open its site's papers.</div>
+<input class="in" value="" placeholder="Find a job by its address" aria-label="Find a job by its address">
+<button class="pick"><span><span class="chip amber">A vendor has not signed</span></span><span class="val">118 Old Quarry Trl</span><span class="mut">J2418 · Ridgeway Builders · Secrecy on since Nov 26 · 3 of 5 signed</span></button>
+<button class="pick"><span><span class="chip ok">Secrecy on</span></span><span class="val">118 Old Quarry Trl</span><span class="mut">J2431 · Ridgeway Builders · the same site as J2418</span></button>
+<button class="pick"><span><span class="chip">Secrecy off</span></span><span class="val">40 Stone Rd</span><span class="mut">J2440 · Cedar Ridge Homes</span></button>
+<button class="pick"><span><span class="chip">Secrecy off</span></span><span class="val">9 Mill Creek Ln</span><span class="mut">J2452 · Harlan Pierce</span></button>
+<div class="mut">Two lines went with the levels road: the note that no paper is built from settings, and the standard words press at the foot.</div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="cap"><b>B · its own pill, by site.</b> The office's four roles run secrecy, and none of them is on a dev's tab. The list is of sites, since two jobs at one address are one site.</div>
+<div class="door"><b>Door.</b> Documents, Signatures, the pill <b>Secret sites</b>. A dev, a Leader, an assistant and the controller.</div>
+<div class="D">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Documents · Signatures</b></div>
+<div class="body">
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn">Agreements</button><button class="btn sel">Secret sites</button><button class="btn">Document builder</button><button class="btn">Sent copies</button></div>
+<input class="in" value="" placeholder="Find a site by its address or a job" aria-label="Find a site">
+<button class="pick"><span><span class="chip amber">Waits on 2 people and 2 companies</span></span><span class="val">Bluebird · 118 Old Quarry Trl</span><span class="mut">Secrecy on since Nov 26 · 2 jobs · J2418, J2431</span></button>
+<button class="pick"><span><span class="chip ok">Everyone has signed</span></span><span class="val">Kestrel · Old Quarry Ranch</span><span class="mut">Secrecy on since Sep 3 · a development · 6 jobs</span></button>
+<div class="h" style="padding-top: 6px">Not secret</div>
+<button class="pick"><span class="val">40 Stone Rd</span><span class="mut">Secrecy off · 1 job · J2440</span></button>
+<button class="pick"><span class="val">9 Mill Creek Ln</span><span class="mut">Secrecy off · 1 job · J2452</span></button>
+<div class="mut">A pick opens the site's panel (D1). A site that is on comes first, the one that waits on someone above the rest.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<h2>D · the refined cut</h2>
+<h3>D1 · The site's panel, refined (phone)</h3>
+<div class="board" id="b7">
+<div style="width: 860px; height: 1330px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; flex-direction: column; gap: 14px">
+<div class="cap">The panel is turned round. It leads with who the site waits on, in two lists: our own people and outside companies. The three papers are what each line is missing. The base is a mark on a person's line, never a card of its own.</div>
+<div class="door"><b>Doors.</b> A job's Documents tab. The development's page. A pick on <b>Secret sites</b> or <b>Which job?</b> (artboard 7). <b>Show a signing code</b> is card #458's press, where the two cards meet.</div>
+<div style="display: flex; gap: 32px; align-items: flex-start">
+
+<div class="L">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Bluebird · 118 Old Quarry Trl</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="card" style="gap: 4px">
+<div><span class="chip ok">Secrecy on</span> since <span class="val">Nov 26</span> · <span class="val">2</span> jobs</div>
+<div class="h">This site waits on 2 people and 2 companies.</div>
+</div>
+<div class="card" style="gap: 0; padding: 4px 14px">
+<div class="ln" style="border-top: 0"><span class="mut">Code name</span><button class="chg">Bluebird</button></div>
+<div class="ln"><span class="mut">Contact</span><button class="chg">Marcus Hale · 512-555-0142</button></div>
+<div class="ln"><span class="mut">The work ends</span><button class="chg" style="text-decoration: none"><span class="miss"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"></path></svg>not set</span></button></div>
+</div>
+<div class="card">
+<div class="h">Our own people · <span class="val">3</span> of <span class="val">5</span> read in</div>
+<div class="row"><div><span class="val">Omar Reyes</span><div class="mut"><span class="chip amber">Needs the base first</span> asked Nov 30</div></div><button class="btn">Ask again</button></div>
+<div class="row"><div><span class="val">Lee Tran</span><div class="mut"><span class="chip amber">Read-in not signed</span> asked Nov 27</div></div><button class="btn">Ask again</button></div>
+<button class="btn">Show the 3 who signed</button>
+</div>
+<div class="card">
+<div class="h">Outside companies · <span class="val">2</span> of <span class="val">4</span> signed</div>
+<div class="row"><div><span class="val">Reyes Drywall</span><div class="mut"><span class="chip amber">never opened</span> sent Nov 27</div></div><button class="btn">Send again</button></div>
+<div class="row"><div><span class="val">Cedar Ridge Framing</span><div class="mut"><span class="chip">Not sent</span></div></div><button class="btn">Send</button></div>
+<button class="btn blue">Send the vendor paper</button>
+<button class="btn">Show a signing code</button>
+<div class="mut">For a company that is not on this list, or one standing with you.</div>
+</div>
+<div class="card" style="gap: 6px">
+<div class="row" style="border-top: 0"><div><span class="h">To close</span><div class="mut">1 read-out to ask</div></div><button class="btn">See what to close</button></div>
+<div class="row"><div><span class="h">The proof</span><div class="mut">5 bound, 1 closed</div></div><button class="btn">Open the proof</button></div>
+</div>
+<button class="btn">Turn secrecy off</button>
+</div>
+</div>
+</div>
+
+
+<div class="D">
+<div class="ph">
+<div class="bar"><b style="flex: 1">Bluebird · 118 Old Quarry Trl</b><button class="x" aria-label="Close">×</button></div>
+<div class="body">
+<div class="card" style="gap: 4px">
+<div><span class="chip ok">Secrecy on</span> since <span class="val">Nov 26</span> · <span class="val">2</span> jobs</div>
+<div class="h">This site waits on 2 people and 2 companies.</div>
+</div>
+<div class="card" style="gap: 0; padding: 4px 14px">
+<div class="ln" style="border-top: 0"><span class="mut">Code name</span><button class="chg">Bluebird</button></div>
+<div class="ln"><span class="mut">Contact</span><button class="chg">Marcus Hale · 512-555-0142</button></div>
+<div class="ln"><span class="mut">The work ends</span><button class="chg" style="text-decoration: none"><span class="miss"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"></path></svg>not set</span></button></div>
+</div>
+<div class="card">
+<div class="h">Our own people · <span class="val">3</span> of <span class="val">5</span> read in</div>
+<div class="row"><div><span class="val">Omar Reyes</span><div class="mut"><span class="chip amber">Needs the base first</span> asked Nov 30</div></div><button class="btn">Ask again</button></div>
+<div class="row"><div><span class="val">Lee Tran</span><div class="mut"><span class="chip amber">Read-in not signed</span> asked Nov 27</div></div><button class="btn">Ask again</button></div>
+<button class="btn">Show the 3 who signed</button>
+</div>
+<div class="card">
+<div class="h">Outside companies · <span class="val">2</span> of <span class="val">4</span> signed</div>
+<div class="row"><div><span class="val">Reyes Drywall</span><div class="mut"><span class="chip amber">never opened</span> sent Nov 27</div></div><button class="btn">Send again</button></div>
+<div class="row"><div><span class="val">Cedar Ridge Framing</span><div class="mut"><span class="chip">Not sent</span></div></div><button class="btn">Send</button></div>
+<button class="btn blue">Send the vendor paper</button>
+<button class="btn">Show a signing code</button>
+<div class="mut">For a company that is not on this list, or one standing with you.</div>
+</div>
+<div class="card" style="gap: 6px">
+<div class="row" style="border-top: 0"><div><span class="h">To close</span><div class="mut">1 read-out to ask</div></div><button class="btn">See what to close</button></div>
+<div class="row"><div><span class="h">The proof</span><div class="mut">5 bound, 1 closed</div></div><button class="btn">Open the proof</button></div>
+</div>
+<button class="btn">Turn secrecy off</button>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+<h3>D2 · The same at a desk</h3>
+<div class="board" id="b8">
+<div style="width: 1160px; height: 1500px; box-sizing: border-box; padding: 24px; background: #e7e9ee; display: flex; flex-direction: column; gap: 14px">
+<div class="cap">At a desk the two lists stand side by side, and the papers become their columns: <b>Base</b> and <b>Read-in</b> for our own people, <b>Vendor paper</b> and <b>Sheet</b> for an outside company. The same presses, the same words.</div>
+
+<div class="L">
+<div class="dk">
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<b class="h" style="font-size: 18px">Bluebird · 118 Old Quarry Trl</b>
+<span><span class="chip ok">Secrecy on</span> since <span class="val">Nov 26</span> · <span class="val">2</span> jobs</span>
+<span class="h" style="flex: 1">This site waits on 2 people and 2 companies.</span>
+<button class="btn">Turn secrecy off</button>
+</div>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<div style="width: 290px; display: flex; flex-direction: column; gap: 14px">
+<div class="card" style="gap: 0; padding: 4px 14px">
+<div class="h" style="padding: 8px 0 4px">What this site's papers say</div>
+<div class="ln"><span class="mut">Code name</span><button class="chg">Bluebird</button></div>
+<div class="ln"><span class="mut">Contact</span><button class="chg">Marcus Hale</button></div>
+<div class="ln"><span class="mut">Contact's phone</span><button class="chg">512-555-0142</button></div>
+<div class="ln"><span class="mut">The site's address</span><button class="chg">Not printed</button></div>
+<div class="ln"><span class="mut">The work ends</span><button class="chg" style="text-decoration: none"><span class="miss"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"></path></svg>not set</span></button></div>
+</div>
+<div class="card">
+<div class="h">To close</div>
+<div class="mut">Omar Reyes came off this site on Nov 30.</div>
+<button class="btn">Ask Omar for a read-out</button>
+</div>
+<div class="card">
+<div class="h">The proof</div>
+<div class="mut">5 bound, 1 closed</div>
+<button class="btn">Open the proof</button>
+</div>
+</div>
+<div class="card" style="flex: 1; min-width: 0; gap: 0">
+<div class="h" style="padding-bottom: 6px">Our own people · <span class="val">3</span> of <span class="val">5</span> read in</div>
+<div class="g gh"><span>Person</span><span>Base</span><span>Read-in</span><span></span></div>
+<div class="g"><span class="val">Omar Reyes</span><span><span class="chip amber">asked Nov 30</span></span><span class="mut">after the base</span><button class="btn">Ask again</button></div>
+<div class="g"><span class="val">Lee Tran</span><span><span class="chip ok">Nov 12</span></span><span><span class="chip amber">asked Nov 27</span></span><button class="btn">Ask again</button></div>
+<div class="g"><span class="val">Priya Nair</span><span><span class="chip ok">Nov 12</span></span><span><span class="chip ok">Nov 26</span></span><span></span></div>
+<div class="g"><span class="val">Bryce Tolland</span><span><span class="chip ok">Nov 14</span></span><span><span class="chip ok">Nov 27</span></span><span></span></div>
+<div class="g"><span class="val">Noor Haddad</span><span><span class="chip ok">Nov 12</span></span><span><span class="chip ok">Nov 27</span></span><span></span></div>
+</div>
+<div class="card" style="flex: 1; min-width: 0; gap: 0">
+<div class="h" style="padding-bottom: 6px">Outside companies · <span class="val">2</span> of <span class="val">4</span> signed</div>
+<div class="g gh"><span>Company</span><span>Vendor paper</span><span>Sheet</span><span></span></div>
+<div class="g"><span class="val">Reyes Drywall</span><span><span class="chip amber">never opened</span></span><span class="mut">filled</span><button class="btn">Send again</button></div>
+<div class="g"><span class="val">Cedar Ridge Framing</span><span><span class="chip">Not sent</span></span><span class="mut">not filled</span><button class="btn">Send</button></div>
+<div class="g"><span class="val">Tallgrass Supply Co.</span><span><span class="chip ok">Nov 26</span></span><span class="mut">kept</span><span></span></div>
+<div class="g"><span class="val">Northgate Electric</span><span><span class="chip ok">Nov 27</span></span><span class="mut">kept</span><span></span></div>
+<div style="display: flex; gap: 8px; padding-top: 10px"><button class="btn blue">Send the vendor paper</button><button class="btn">Show a signing code</button></div>
+</div>
+</div>
+</div>
+</div>
+
+
+<div class="D">
+<div class="dk">
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<b class="h" style="font-size: 18px">Bluebird · 118 Old Quarry Trl</b>
+<span><span class="chip ok">Secrecy on</span> since <span class="val">Nov 26</span> · <span class="val">2</span> jobs</span>
+<span class="h" style="flex: 1">This site waits on 2 people and 2 companies.</span>
+<button class="btn">Turn secrecy off</button>
+</div>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<div style="width: 290px; display: flex; flex-direction: column; gap: 14px">
+<div class="card" style="gap: 0; padding: 4px 14px">
+<div class="h" style="padding: 8px 0 4px">What this site's papers say</div>
+<div class="ln"><span class="mut">Code name</span><button class="chg">Bluebird</button></div>
+<div class="ln"><span class="mut">Contact</span><button class="chg">Marcus Hale</button></div>
+<div class="ln"><span class="mut">Contact's phone</span><button class="chg">512-555-0142</button></div>
+<div class="ln"><span class="mut">The site's address</span><button class="chg">Not printed</button></div>
+<div class="ln"><span class="mut">The work ends</span><button class="chg" style="text-decoration: none"><span class="miss"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"></path></svg>not set</span></button></div>
+</div>
+<div class="card">
+<div class="h">To close</div>
+<div class="mut">Omar Reyes came off this site on Nov 30.</div>
+<button class="btn">Ask Omar for a read-out</button>
+</div>
+<div class="card">
+<div class="h">The proof</div>
+<div class="mut">5 bound, 1 closed</div>
+<button class="btn">Open the proof</button>
+</div>
+</div>
+<div class="card" style="flex: 1; min-width: 0; gap: 0">
+<div class="h" style="padding-bottom: 6px">Our own people · <span class="val">3</span> of <span class="val">5</span> read in</div>
+<div class="g gh"><span>Person</span><span>Base</span><span>Read-in</span><span></span></div>
+<div class="g"><span class="val">Omar Reyes</span><span><span class="chip amber">asked Nov 30</span></span><span class="mut">after the base</span><button class="btn">Ask again</button></div>
+<div class="g"><span class="val">Lee Tran</span><span><span class="chip ok">Nov 12</span></span><span><span class="chip amber">asked Nov 27</span></span><button class="btn">Ask again</button></div>
+<div class="g"><span class="val">Priya Nair</span><span><span class="chip ok">Nov 12</span></span><span><span class="chip ok">Nov 26</span></span><span></span></div>
+<div class="g"><span class="val">Bryce Tolland</span><span><span class="chip ok">Nov 14</span></span><span><span class="chip ok">Nov 27</span></span><span></span></div>
+<div class="g"><span class="val">Noor Haddad</span><span><span class="chip ok">Nov 12</span></span><span><span class="chip ok">Nov 27</span></span><span></span></div>
+</div>
+<div class="card" style="flex: 1; min-width: 0; gap: 0">
+<div class="h" style="padding-bottom: 6px">Outside companies · <span class="val">2</span> of <span class="val">4</span> signed</div>
+<div class="g gh"><span>Company</span><span>Vendor paper</span><span>Sheet</span><span></span></div>
+<div class="g"><span class="val">Reyes Drywall</span><span><span class="chip amber">never opened</span></span><span class="mut">filled</span><button class="btn">Send again</button></div>
+<div class="g"><span class="val">Cedar Ridge Framing</span><span><span class="chip">Not sent</span></span><span class="mut">not filled</span><button class="btn">Send</button></div>
+<div class="g"><span class="val">Tallgrass Supply Co.</span><span><span class="chip ok">Nov 26</span></span><span class="mut">kept</span><span></span></div>
+<div class="g"><span class="val">Northgate Electric</span><span><span class="chip ok">Nov 27</span></span><span class="mut">kept</span><span></span></div>
+<div style="display: flex; gap: 8px; padding-top: 10px"><button class="btn blue">Send the vendor paper</button><button class="btn">Show a signing code</button></div>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</body>
+</html>

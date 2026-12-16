@@ -89,7 +89,7 @@ describe('JobCostsVerdict · the priced line (v2.5043)', () => {
   })
   it('says why a stamp reads high', () => {
     renderVerdict({ pct: 72, revenueUsd: 123_600, costUsd: 34_600, uncostedUsd: 1_200, rateSet: false, bidVersionId: null, at: null })
-    expect(screen.getByTestId('verdict-priced').textContent).toBe('The bid was priced at 72% direct · this job runs 57 pts under the price · it reads high: no labor rate, $1,200 on rows with no cost')
+    expect(screen.getByTestId('verdict-priced').textContent).toBe('The bid was priced at 72% direct · this job runs 57 pts under the price · it reads high: no labor rate, $1,200 on rows with no takeoff cost')
   })
   it('no stamp, no line', () => {
     renderVerdict(null)

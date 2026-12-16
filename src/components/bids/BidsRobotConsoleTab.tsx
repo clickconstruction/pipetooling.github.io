@@ -19,6 +19,7 @@ import { TwinOperatorQuestionsCard } from './TwinOperatorQuestionsCard'
 import { TwinOwnerMemoCard } from './TwinOwnerMemoCard'
 import { TwinRunsLedger } from './TwinRunsLedger'
 import { TwinRoundsCard } from './TwinRoundsCard'
+import { RobotsBesideCard } from './RobotsBesideCard'
 import { BTN, BTN_PRIMARY, CARD, CARD_TITLE, CHIP, MUTED, PROMPT_PRE, STEP_REF, TWIN_VIOLET } from './twinConsoleStyles'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 
@@ -325,6 +326,8 @@ export function BidsRobotConsoleTab({ bids, twinBidBySourceId, plumbingServiceTy
       ) : null}
 
       {/* v2.3232: pre-rule multi-decision asks wait for the owner here, split into taps or dismissed. */}
+      {/* Punch list #468, step 2: who is offered Beside me, a switch a person and one for live bids. */}
+      <RobotsBesideCard />
       <TwinOwnerMemoCard />
       <TwinOperatorQuestionsCard />
       {/* Price Matrix PR 5: the pricing robot's rulebook + undigested corrections. */}

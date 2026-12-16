@@ -18,11 +18,18 @@ export const TOP_BAR_WORDS = {
   week: '7 days',
   weekTip: 'Opens The last 7 days under the bar. It stays open on this browser until you close it.',
   weekCloseTip: 'Closes The last 7 days.',
-  /** The two tabs after the title (punch list #230 PR 3). */
-  tabs: 'Follow up or your own mail',
+  /** The tabs after the title (punch list #230 PR 3, and #498 PR 3 for Job threads). */
+  tabs: 'Follow up, the job threads or your own mail',
   followUpTip: 'Everyone waiting on us, and what went out.',
   myMailTip: 'Your own Inbox and Sent, to tag a conversation onto a job.',
+  /** Job threads (punch list #498, PR 3): every job's notes by job. The count beside the name is `jobsCountSaid`. */
+  jobsTip: 'Every job’s notes, by job.',
 } as const
+
+/** What a screen reader says for Job threads while it wears a count: *Job threads, 3 jobs with something new*. */
+export function jobsCountSaid(label: string, count: number): string {
+  return `${label}, ${count} ${count === 1 ? 'job' : 'jobs'} with something new`
+}
 
 /** What the picker's button reads: All kinds, or the pill's own label. */
 export function pickerLabel(pill: KindPill): string {

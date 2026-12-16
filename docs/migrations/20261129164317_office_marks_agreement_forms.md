@@ -2,7 +2,7 @@
 
 Punch list #453, PR 4. Seven policies and nothing else: three on `public.contract_form_templates` and four on `storage.objects` for the private bucket `contract-form-templates`. The person's pick of 2026-11-29: the office's four roles upload a document and mark it. Until this migration a form's row was written by a dev and the controller, and its file was stored by a dev alone.
 
-**Not applied yet.** It waits on its PR's merge, then the database lane's `supabase db push`.
+**Applied** to prod on 2026-11-29 with `supabase db push`, in the ledger by the database lane's read of 20:32 UTC that day; `npm run check:migration-drift` read 1,537 versions applied against 1,537 files on `origin/main` at 03:10 UTC on 2026-11-30, this version among them (read in the docs pass after #10291).
 
 ## What was true before, read on prod at 15:50 UTC on 2026-11-29
 

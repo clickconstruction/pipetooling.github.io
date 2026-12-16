@@ -61,6 +61,7 @@ const ALL_TYPES: JobActivityEventType[] = [
   'hazmat_notice_emailed',
   'build_wait_marked',
   'build_wait_lifted',
+  'job_change',
 ]
 
 describe('JOB_ACTIVITY_EVENT_RENDER', () => {

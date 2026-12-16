@@ -73,8 +73,8 @@ describe('lienStepCard', () => {
     expect(c.blocked).toBe('the property record')
   })
   it('a row beside the ladder gets its state as two rungs, a late day reads late and red', () => {
-    const c = lienStepCard(row({ action: 'note_missed', sub: 'A window closed with nothing recorded', dueOn: null, daysLeft: null, severity: 'red', button: 'Note it' }))
-    expect(c.items.map((i) => i.title)).toEqual(['The window closed', 'Note it'])
+    const c = lienStepCard(row({ action: 'note_missed', sub: 'A window closed with nothing recorded', dueOn: null, daysLeft: null, severity: 'red', button: 'Record it closed' }))
+    expect(c.items.map((i) => i.title)).toEqual(['The window closed', 'Record it closed'])
     expect(c.foot).toBe('Missed')
     expect(c.deadline).toBe('No day of its own')
     expect(c.tone).toBe('red')

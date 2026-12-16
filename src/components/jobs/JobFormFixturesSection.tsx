@@ -105,6 +105,8 @@ type JobFormFixturesSectionProps = {
    * *Open Trip 14*. A line with no entry has no door.
    */
   tripDoors?: ReadonlyMap<string, { label: string; onOpen: () => void }> | null
+  /** The change order a line came from (punch list #511), by line id: the line wears its number, a door to its page. */
+  changeOrderDoors?: ReadonlyMap<string, { label: string; title: string; onOpen: () => void }> | null
 }
 
 /**
@@ -145,6 +147,7 @@ export function JobFormFixturesSection({
   payerTags = null,
   isProject,
   tripDoors = null,
+  changeOrderDoors = null,
 }: JobFormFixturesSectionProps) {
   // Phone (v2.4312): under 640 px every line item stacks. The name takes the
   // row beside its badge and ▲▼, and the ×/$ boxes and the trash sit on a line
@@ -855,6 +858,14 @@ export function JobFormFixturesSection({
                             <div style={{ padding: scopeExpanded ? '0.25rem 0 0' : '0 0.75rem', fontSize: '0.78rem' }} data-testid="line-trip-door">
                               <button type="button" onClick={tripDoors.get(row.id)?.onOpen} title="Open the trip this line came from, on its site’s page" style={linkButtonStyle(true, true)}>
                                 {tripDoors.get(row.id)?.label} ›
+                              </button>
+                            </div>
+                          ) : null}
+                          {/* A line that came from a change order (punch list #511) wears its number: the door to that change order. */}
+                          {changeOrderDoors?.get(row.id) ? (
+                            <div style={{ padding: scopeExpanded ? '0.25rem 0 0' : '0 0.75rem', fontSize: '0.78rem' }} data-testid="line-change-order-door">
+                              <button type="button" onClick={changeOrderDoors.get(row.id)?.onOpen} title={changeOrderDoors.get(row.id)?.title} style={linkButtonStyle(true, true)}>
+                                {changeOrderDoors.get(row.id)?.label} ›
                               </button>
                             </div>
                           ) : null}

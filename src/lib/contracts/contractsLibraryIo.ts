@@ -8,6 +8,7 @@ import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { isCompanyPaperName } from '../../../supabase/functions/_shared/companyPaper'
 import { isPartyPaperName } from './paperParty'
+import { companyHoldersByPaper } from './libraryAddContract'
 import type { QuickSendPersonRow } from '../contractsQuickSend'
 
 /**
@@ -40,13 +41,15 @@ export const CONTRACT_BOOK_COLUMNS =
   'id, template_id, document_name, sequence_order, book_body_html, book_body_format, tags, canonical_document_url, updated_at, book_version_date, audience, form_template_id, settings_def'
 export const CONTRACT_ASSIGNMENT_COLUMNS = 'id, person_name, template_id'
 export const PERSON_PAPER_COLUMNS =
-  'id, person_name, document_name, url, signing_body_html, signing_body_format, canonical_document_url, status, signed_at, sent_at, signer_last_viewed_at, note, dashboard_prompt_after_clock_in, applied_contract_template_document_id, applied_version_date, contract_lineage_id, lineage_version, supersedes_person_contract_document_id, form_template_id, office_completed_at'
+  'id, person_name, document_name, url, signing_body_html, signing_body_format, canonical_document_url, status, signed_at, sent_at, signer_last_viewed_at, note, dashboard_prompt_after_clock_in, applied_contract_template_document_id, applied_text_version_id, applied_version_date, contract_lineage_id, lineage_version, supersedes_person_contract_document_id, form_template_id, office_completed_at'
 
 export type ContractsLibrary = {
   templates: ContractBookTemplate[]
   templateDocuments: ContractBookTemplateDocument[]
   assignments: Array<{ id: string; person_name: string; template_id: string }>
   personDocuments: Array<QuickSendPersonRow & { note: string | null }>
+  /** How many companies hold a copy of each paper, by its name: the copies `personDocuments` leaves out (finding 620). */
+  companyHoldersByDocName: Map<string, number>
 }
 
 /** The whole library, read together. Throws with the reason. */
@@ -57,12 +60,15 @@ export async function readContractsLibrary(): Promise<ContractsLibrary> {
     withSupabaseRetry(async () => supabase.from('person_contract_assignments').select(CONTRACT_ASSIGNMENT_COLUMNS), 'read who has each packet'),
     withSupabaseRetry(async () => supabase.from('person_contract_documents').select(PERSON_PAPER_COLUMNS), 'read the papers people hold'),
   ])
+  const everyCopy = (personDocuments ?? []) as unknown as ContractsLibrary['personDocuments']
   return {
     templates: (templates ?? []) as unknown as ContractBookTemplate[],
     templateDocuments: (templateDocuments ?? []) as unknown as ContractBookTemplateDocument[],
     assignments: (assignments ?? []) as unknown as ContractsLibrary['assignments'],
     // A trade partner company's papers and an outside party's (punch list #403) share the table and are no person's:
     // never listed, never counted.
-    personDocuments: ((personDocuments ?? []) as unknown as ContractsLibrary['personDocuments']).filter((d) => !isCompanyPaperName(d.person_name) && !isPartyPaperName(d.person_name)),
+    personDocuments: everyCopy.filter((d) => !isCompanyPaperName(d.person_name) && !isPartyPaperName(d.person_name)),
+    // The delete confirm alone is told of them, so it never says nobody holds a paper a company holds.
+    companyHoldersByDocName: companyHoldersByPaper(everyCopy),
   }
 }

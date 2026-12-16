@@ -25,7 +25,8 @@ import JobFormOwnerLookupBox from './JobFormOwnerLookupBox'
 import { useJobContractCoverage } from '../../hooks/useJobContractCoverage'
 import { fetchJobWithDetailsById } from '../../lib/fetchJobWithDetailsById'
 import { isAssistantLike } from '../../lib/subcontractorLikeRole'
-import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
+import { formatJobLedgerNumberLabel, resolveJobLedgerPrefix } from '../../lib/ledgerDisplayPrefixes'
+import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { CONTRACT_NOT_NEEDED_REASONS } from '../../lib/jobs/jobContractCoverage'
 import { fetchJobContractFloorCents, isUnderContractFloor } from '../../lib/jobs/jobContractFloor'
@@ -61,6 +62,7 @@ function contractPromptEligibleRole(role: string | null | undefined): boolean {
 export default function JobContractAfterCreatePrompt({ jobId, onClose }: { jobId: string | null; onClose: () => void }) {
   const { role, user: authUser } = useAuth()
   const { showToast } = useToastContext()
+  const prefixes = useLedgerPrefixMap()
   const eligible = contractPromptEligibleRole(role)
   const [job, setJob] = useState<JobWithDetails | null>(null)
   const [floorCents, setFloorCents] = useState(0)
@@ -117,7 +119,8 @@ export default function JobContractAfterCreatePrompt({ jobId, onClose }: { jobId
 
   if (!jobId || !job || coverage == null || skip) return null
 
-  const num = effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—'
+  // The job's number with its trade's letters, as the strip, the Pipeline and the job's own window write it.
+  const jobNumber = formatJobLedgerNumberLabel(resolveJobLedgerPrefix(job.service_type_id, prefixes), job.hcp_number, job.click_number)
   const gcName = (job.gcCustomer?.name ?? '').trim()
   const isGcJob = Boolean(job.gc_customer_id) && gcName !== (job.customer_name ?? '').trim()
   const customer = (job.customer_name ?? '').trim()
@@ -159,7 +162,7 @@ export default function JobContractAfterCreatePrompt({ jobId, onClose }: { jobId
       await withSupabaseRetry(async () => await supabase.from('jobs_ledger').update({ gc_customer_id: job.customer_id }).eq('id', job.id), 'set the builder as the GC')
       setJob({ ...job, gc_customer_id: job.customer_id, gcCustomer: { id: job.customer_id as string, name: job.customer_name ?? null } })
       setBuilderAnswered(true)
-      showToast(`${customer || 'The customer'} is the builder on J${num} — the owner of record is being looked up.`, 'success')
+      showToast(`${customer || 'The customer'} is the builder on ${jobNumber} — the owner of record is being looked up.`, 'success')
     } catch (e) {
       showToast(formatErrorMessage(e, 'Could not set the builder on the job.'), 'error')
     } finally {
@@ -193,7 +196,7 @@ export default function JobContractAfterCreatePrompt({ jobId, onClose }: { jobId
   )
 
   return (
-    <ResponsiveModalShell title={`Does J${num} need a contract?`} onRequestClose={onClose} maxWidthDesktop={520}>
+    <ResponsiveModalShell title={`Does ${jobNumber} need a contract?`} onRequestClose={onClose} maxWidthDesktop={520}>
       <div style={{ display: 'grid', gap: '0.6rem', fontSize: '0.85rem' }}>
         <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
           <b style={{ color: 'var(--text-strong)' }}>{(job.job_name ?? '').trim() || 'Job'}</b>

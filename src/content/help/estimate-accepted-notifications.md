@@ -13,7 +13,7 @@ When a customer accepts an estimate, ClickTooling emails the office. There are t
 ## Set the always-notify list
 
 1. Go to **Estimates**.
-2. Click the {{button:outline|⚙}} gear next to {{button:blue|New estimate}}. Hover it and it says who gets emailed. Dev, leader and controller roles see it.
+2. Press {{button:outline|⚙ Acceptance emails}} near {{button:blue|New estimate}}. Dev, leader and controller roles see it.
 3. Check everyone who should hear about every acceptance.
 4. Click {{button:outline|Save recipients}}.
 

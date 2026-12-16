@@ -71,6 +71,8 @@ export const KEPT_ADDRESS_SOURCES: ReadonlyArray<KeptAddressSource> = [
   { table: 'person_contract_documents', column: 'site_address', one: '1 paper’s site', many: '{n} papers’ sites' },
   // The site a removed paper named, kept with its record (v2.8981). A kept record keeps its address in the map's cache.
   { table: 'person_contract_documents_removed', column: 'site_address', one: '1 removed paper’s site', many: '{n} removed papers’ sites' },
+  // The site a signing code names, as written when the code was made (punch list #458). Its made key is left out below.
+  { table: 'signing_codes', column: 'site_address', one: '1 signing code’s site', many: '{n} signing codes’ sites' },
   // The site secrecy was turned on for, as written then (punch list #439, piece 4). Its made key is left out below.
   { table: 'site_secrecy', column: 'address', one: '1 site’s secrecy', many: '{n} sites’ secrecy' },
   // The address the state lists for a responsible master's company (punch list #411). No screen maps it yet, and a
@@ -82,8 +84,13 @@ export const KEPT_ADDRESS_SOURCES: ReadonlyArray<KeptAddressSource> = [
 
 /**
  * Columns with *address* in their name that hold no street address the map could key on, by `table.column`: an email
- * address, a second address line, a made key. Named here so the test that reads the generated types knows they were
- * looked at and left out, not missed.
+ * address, a second address line, a made key, the fingerprint of the address on the net a post came from (`site_asks`,
+ * punch list #499). Named here so the test that reads the generated types knows they were looked at and left out, not
+ * missed.
+ *
+ * `site_links.address` is a street address and is left out all the same (punch list #439, the link): the table
+ * grants a read to nobody, a dev included, so a count of it would be refused and the rule clears nothing on half an
+ * answer. No screen maps a link's address. Clearing a kept address it alone holds costs one more look-up.
  */
 export const KEPT_ADDRESS_NOT_SOURCES: ReadonlyArray<string> = [
   'company_bank_transfer_details.beneficiary_address',
@@ -94,6 +101,10 @@ export const KEPT_ADDRESS_NOT_SOURCES: ReadonlyArray<string> = [
   'mail_pieces.address2',
   'permits.address_key',
   'person_contract_documents.site_address_key',
+  'signing_codes.site_address_key',
+  'site_asks.address_hash',
+  'site_links.address',
+  'site_links.address_key',
   'site_secrecy.address_key',
 ]
 

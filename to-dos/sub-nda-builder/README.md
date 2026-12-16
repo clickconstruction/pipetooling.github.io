@@ -455,6 +455,7 @@ paper until an entry has a settings list, and the first one is a test entry.
    that day and passed: see *Step 7 on prod* under *Left to do and to walk*.
 8. **A second kind of paper (M).** The company's own secrecy paper to a vendor, partner or customer. It
    is one-way or mutual, tied to a relationship and not a job, and needs its own approved clause set.
+   Not built. [Card #457](../secrecy-three-papers.md) plans it as a fixed paper of plain words instead, and asks whether the levels above still face the office.
 
 Steps 1 and 2 touched only the Contract Book and are built. Step 3 is the ground under a job and is
 built too, since it could start before the look was settled. Step 4 started once its four calls were

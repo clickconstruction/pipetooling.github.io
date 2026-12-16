@@ -281,3 +281,52 @@ describe('the door on a development’s page', () => {
     }
   })
 })
+
+describe('whoever else holds the site’s paper (finding 531)', () => {
+  const others = (over: Partial<SiteAskIo> = {}) =>
+    fakeIo({
+      readBook: vi.fn(async () => ({ ...book(), personDocuments: [...book().personDocuments, doc('party:c-other', 'signed', { signed_at: '2026-11-21' }), doc('Pat Tallman', 'signed', { signed_at: '2026-11-22' })] }) as unknown as AgreementsSendBook),
+      otherHolders: vi.fn(async (ids: ReadonlyArray<string>) =>
+        ids.map((id) => ({ id, person_name: 'party:c-other', document_name: PAPER, status: 'signed', signed_at: '2026-11-21', sent_at: null, signer_last_viewed_at: null, party_name: 'Tallgrass Supply Co.', signer_printed_name: 'Lena Park' })),
+      ),
+      ...over,
+    })
+
+  it('lists a company that signed for the site and is on no job or bid here, and asks it nothing', async () => {
+    const io = others()
+    open(io)
+    const block = await screen.findByTestId('site-ask-others')
+    // Only the outside party's paper is asked about: our own person's paper for the site is never named.
+    expect(io.otherHolders).toHaveBeenCalledWith(['d-party:c-other'])
+    expect(within(block).getByText('Others with this paper for the site')).toBeTruthy()
+    expect(within(block).getByText('These are on no job or bid here. This window sends them nothing.')).toBeTruthy()
+    const row = block.querySelector('[data-site-ask-other]') as HTMLElement
+    expect(row.getAttribute('data-site-ask-other')).toBe('signed')
+    expect(row.textContent).toBe('Tallgrass Supply Co.signed Nov 21Lena Park')
+    // It is no row a press asks: the count of companies to ask is what it was.
+    expect(within(block).queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Ask 2 companies to sign' })).toBeTruthy()
+    expect(document.body.textContent).not.toContain('Pat Tallman')
+  })
+
+  it('with every paper held by a listed company the block is not drawn, and nothing more is read', async () => {
+    const io = fakeIo({ otherHolders: vi.fn(async () => []) })
+    open(io)
+    await screen.findByRole('button', { name: 'Ask 2 companies to sign' })
+    expect(screen.queryByTestId('site-ask-others')).toBeNull()
+    expect(io.otherHolders).not.toHaveBeenCalled()
+  })
+
+  it('a site with no company on a job or a bid still says who holds its paper', async () => {
+    open(others({ readCompanies: vi.fn(async () => []) }))
+    const block = await screen.findByTestId('site-ask-others')
+    expect(block.textContent).toContain('Tallgrass Supply Co.')
+  })
+
+  it('a read of them that fails says so, and the list above still asks', async () => {
+    open(others({ otherHolders: vi.fn(async () => Promise.reject(new Error('TypeError: Failed to fetch'))) }))
+    const block = await screen.findByTestId('site-ask-others')
+    expect(block.textContent).toContain('Who else holds this paper for the site did not read.')
+    expect(screen.getByRole('button', { name: 'Ask 2 companies to sign' })).toBeTruthy()
+  })
+})

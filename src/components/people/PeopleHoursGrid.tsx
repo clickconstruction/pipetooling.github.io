@@ -24,6 +24,8 @@ import { useIntervalNowMs } from '../../hooks/useIntervalNowMs'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { PeopleHoursGridLiveBox } from './PeopleHoursGridLiveBox'
 import { TYPED_PENCIL } from '../clock/TypedHoursStamp'
+import { PeopleHoursGridBidStrip } from './PeopleHoursGridBidStrip'
+import { bidWeekCount, bidWeekTitle, bidWeekWords, type BidDayStrip } from '../../lib/clock/bidDayStrip'
 import {
   type PeopleHoursPendingByCellMap,
   type PeopleHoursPendingCellEntry,
@@ -76,6 +78,11 @@ export interface PeopleHoursGridProps {
   toggleHoursDayCorrect: (workDate: string) => void
   saveHours: (personName: string, workDate: string, hours: number) => void | Promise<void>
   openManualHoursDraftFromBlur: (personName: string, workDate: string, hoursDecimal: number) => void
+  /**
+   * A day's bids as a strip in its cell (punch list #488): one block a kept bid, and a muted count in the week's
+   * total. Undefined for a day whose list was not kept, which draws as it always has. Left out, no cell has a strip.
+   */
+  bidStripForCell?: (personName: string, workDate: string) => BidDayStrip | undefined
 }
 
 /** Hours grid table: per-person daily-hours matrix with inline cell editing, pending badges, job
@@ -113,7 +120,10 @@ export function PeopleHoursGrid({
   toggleHoursDayCorrect,
   saveHours,
   openManualHoursDraftFromBlur,
+  bidStripForCell,
 }: PeopleHoursGridProps) {
+  // The strip whose words are showing, by person and day. One at a time.
+  const [bidWordsCell, setBidWordsCell] = useState<string | null>(null)
   const [editingHoursCell, setEditingHoursCell] = useState<{ personName: string; workDate: string } | null>(null)
   const [editingHoursValue, setEditingHoursValue] = useState('')
   // Escape routes through blur (the single commit path) but must not commit; a ref, not
@@ -347,6 +357,8 @@ export function PeopleHoursGrid({
                 const pendingEntry = peopleHoursPendingByCellMap.get(pendingByCellKey(personName, d))
                 const showPendingBadge = !!pendingEntry && (canAccessHours || canAccessPay)
                 const pendingHasTyped = !!pendingEntry && !!typedPendingSessionIds && pendingEntry.sessionIds.some((id) => typedPendingSessionIds.has(id))
+                const bidStrip = bidStripForCell?.(personName, d)
+                const bidStripKey = `${personName}|${d}`
                 return (
                   <td
                     key={d}
@@ -354,7 +366,7 @@ export function PeopleHoursGrid({
                     style={{
                       padding: '0.35rem 0.5rem',
                       textAlign: canEdit ? 'right' : 'center',
-                      ...(showMyTimeCorner || showPendingBadge ? { position: 'relative' } : {}),
+                      ...(showMyTimeCorner || showPendingBadge || bidStrip ? { position: 'relative' } : {}),
                       ...(missingJob && {
                         background: 'var(--bg-red-tint)',
                         boxShadow: 'inset 0 0 0 1px rgba(252, 165, 165, 0.45)',
@@ -398,7 +410,7 @@ export function PeopleHoursGrid({
                         return (
                           <button
                             type="button"
-                            aria-label={`Open day actions for ${personName} on ${d}`}
+                            aria-label={`Open day actions for ${personName} on ${d}${bidStrip ? `, ${bidStrip.words}` : ''}`}
                             onClick={(e) => {
                               e.stopPropagation()
                               setDaySheetCell({ personName, workDate: d })
@@ -633,6 +645,17 @@ export function PeopleHoursGrid({
                         {pendingHasTyped ? <span data-testid="pending-cell-typed" aria-hidden>{TYPED_PENCIL}</span> : null}
                       </button>
                     ) : null}
+                    {bidStrip ? (
+                      <PeopleHoursGridBidStrip
+                        strip={bidStrip}
+                        // Clear of the My Time corner: a 24 point triangle on a wide screen, a 7 point dot on a phone.
+                        leftInset={showMyTimeCorner ? (isNarrow ? 13 : 26) : 4}
+                        picture={isNarrow}
+                        open={bidWordsCell === bidStripKey}
+                        onToggle={() => setBidWordsCell((prev) => (prev === bidStripKey ? null : bidStripKey))}
+                        onClose={() => setBidWordsCell((prev) => (prev === bidStripKey ? null : prev))}
+                      />
+                    ) : null}
                   </td>
                 )
               })}
@@ -640,6 +663,7 @@ export function PeopleHoursGrid({
                 const personPendingHours = personPendingExcessHours(peopleHoursPendingByCellMap, personName)
                 const rowSettled = hoursDays.reduce((s, d) => s + getHoursGridDisplayHours(personName, d), 0)
                 const rowRunning = hoursDays.reduce((s, d) => s + liveAddedHours(personName, d), 0)
+                const rowBids = bidStripForCell ? bidWeekCount(hoursDays.map((d) => bidStripForCell(personName, d))) : 0
                 return (
                   <>
                     <td
@@ -669,6 +693,15 @@ export function PeopleHoursGrid({
                           title={`${personPendingHours.toFixed(2)} h on this row are pending and not yet in payroll`}
                         >
                           +{personPendingHours.toFixed(2)} pending
+                        </div>
+                      ) : null}
+                      {rowBids > 0 ? (
+                        <div
+                          data-hours-row-bids
+                          title={bidWeekTitle(rowBids)}
+                          style={{ fontSize: '0.7rem', fontWeight: 500, color: 'var(--text-muted)', lineHeight: 1.1, marginTop: 1, whiteSpace: 'nowrap' }}
+                        >
+                          {bidWeekWords(rowBids)}
                         </div>
                       ) : null}
                     </td>
@@ -827,6 +860,7 @@ export function PeopleHoursGrid({
       const sheetUser = users.find((x) => (x.name ?? '').trim() === personName.trim())
       // The person clocked in while this sheet was open: the hours box goes, as it has on the grid.
       const sheetLiveCell = liveByCell.get(hoursGridLiveCellKey(personName, workDate))
+      const sheetBidStrip = bidStripForCell?.(personName, workDate)
       const rowBtn = (tone: 'amber' | 'teal' | 'plain'): React.CSSProperties => ({
         width: '100%',
         minHeight: 52,
@@ -922,6 +956,16 @@ export function PeopleHoursGrid({
                 {decimalToHms(getHoursGridDisplayHours(personName, workDate)) || '-'} h
               </div>
             )}
+            {sheetBidStrip ? (
+              <div data-testid="day-sheet-bids" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
+                <b style={{ flex: 'none' }}>{sheetBidStrip.words}</b>
+                <span aria-hidden style={{ display: 'flex', gap: 3, height: 8, flex: 1, minWidth: 0, maxWidth: 220 }}>
+                  {sheetBidStrip.blocks.map((b) => (
+                    <span key={b.bidId} style={{ flex: 1, minWidth: 0, borderRadius: 3, background: b.color }} />
+                  ))}
+                </span>
+              </div>
+            ) : null}
             {missingJob ? (
               <div style={{ fontSize: '0.8125rem', color: 'var(--text-red-700)', background: 'var(--bg-red-tint)', border: '1px solid var(--bg-red-200)', borderRadius: 8, padding: '0.45rem 0.7rem', marginBottom: '0.5rem' }}>
                 Hours but no job assignment — assign in Crew Jobs / Bids.

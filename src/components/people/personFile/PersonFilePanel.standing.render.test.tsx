@@ -73,7 +73,8 @@ describe('PersonFilePanel · the standing press', () => {
     expect(screen.queryByTestId('person-standing-window')).toBeNull()
     fireEvent.click(chip)
     expect(screen.getByTestId('person-standing-window')).toBeTruthy()
-    expect(screen.getByTestId('person-standing-now').textContent).toBe('Employee · since Jun 1, 2026 · still engaged')
+    // The window's head answers for today, a fact a line; the strip keeps its one line.
+    expect([...screen.getByTestId('person-standing-now').querySelectorAll('[data-value-lines] > span')].map((c) => c.textContent)).toEqual(['Today', 'Employee', 'Since', 'Jun 1, 2026'])
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByTestId('person-standing-window')).toBeNull()
   })

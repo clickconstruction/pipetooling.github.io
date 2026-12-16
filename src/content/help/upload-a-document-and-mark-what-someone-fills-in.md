@@ -12,7 +12,7 @@ The app keeps the page as it is. The other side fills in the real page.
 ## Upload the document
 
 1. Open **Documents**, then **Agreements**.
-2. Press {{button:outline|Upload a document}}.
+2. Press {{button:outline|Upload a document}}. On a computer it is the icon of an arrow pointing up, beside **Send a paper**.
 3. Drop the file on the window, or press {{button:outline|Choose a file}}.
 4. Read what the window says. A PDF says how many pages it read. A photo is made into one page.
 5. Check the **Name**. The name starts as the file's name. A photo from a camera has no name, so type one.
@@ -90,7 +90,9 @@ Press {{button:blue|Keep it and send…}}. The app keeps the document as a paper
 
 Press {{button:outline|Save for later}} while you mark. The document is kept as a draft.
 
-The Agreements tab lists every document you uploaded. The list is named **Documents you uploaded**.
+**‹ Close** asks first when your marks are not saved. Press **Keep marking** to stay. **Close and lose the marks** drops them.
+
+The Agreements tab lists every document the office uploaded. It is one list for the whole office. The list is named **Uploaded documents**.
 
 Each line says where the document stands.
 

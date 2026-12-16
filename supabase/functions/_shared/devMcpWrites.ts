@@ -54,6 +54,7 @@ import { isLastWorkDayVerb, lastWorkDayInput } from './devMcpLastWorkDay.ts'
 import { isPaySetupVerb, paySetupInput } from './devMcpPaySetup.ts'
 import { isNoticeByHandVerb, noticeByHandInput } from './devMcpNoticeByHand.ts'
 import { affidavitDraftInput, isAffidavitDraftVerb } from './devMcpAffidavitDraft.ts'
+import { claimByHandInput, isClaimByHandVerb } from './devMcpClaimByHand.ts'
 import { isLienFilingVerb, lienFilingApplyInput, lienFilingPlanInput } from './devMcpLienFiling.ts'
 import { isLienServiceVerb, lienServiceApplyInput, lienServicePlanInput } from './devMcpLienService.ts'
 import { isLienReceiptOffVerb, lienReceiptOffApplyInput, lienReceiptOffPlanInput } from './devMcpLienReceiptOff.ts'
@@ -65,6 +66,8 @@ import { isTaskVerb, taskInput } from './devMcpTasks.ts'
 import { isTaskPlaceVerb, taskPlaceInput } from './devMcpTaskPlace.ts'
 import { isTaskPhotoVerb, taskPhotoInput } from './devMcpTaskPhoto.ts'
 import { isTaskCloseVerb, taskCloseInput } from './devMcpTaskClose.ts'
+import { isJobTeamVerb, jobTeamInput } from './devMcpJobTeam.ts'
+import { changeOrderInput, isChangeOrderVerb } from './devMcpChangeOrder.ts'
 import { isTripVerb, tripInput } from './devMcpTrips.ts'
 import { hasSmallEdits, sectionOpsForRpc } from './devMcpDocEdits.ts'
 import { isJobPaymentVerb, jobPaymentInput } from './devMcpJobPayment.ts'
@@ -238,6 +241,8 @@ export const WRITE_VERBS = {
   // in the modal's order (ensure_single_ready_to_bill_invoice_for_job, create-stripe-invoice, bill_pay_code,
   // update_job_status, quo-send, messages-email); rpc is null, the dry run the server's read (devMcpBill.ts), and the
   // shape is checked there since it needs the day.
+  plan_bill_consolidation: { rpc: null, step: 'plan' },
+  apply_bill_consolidation: { rpc: null, step: 'apply' },
   plan_bill: { rpc: null, step: 'plan' },
   apply_bill: { rpc: null, step: 'apply' },
   // v2.6795 / 0.53.0 (PR 4; numbered behind v2.6792's 0.50.0, which merged first): two marks on a job — the Collections flag through the Job window's own
@@ -268,6 +273,12 @@ export const WRITE_VERBS = {
   // desk's own queue (devMcpAffidavitDraft.ts). A draft alone: never sent for approval, approved or printed.
   plan_affidavit_draft: { rpc: null, step: 'plan' },
   apply_affidavit_draft: { rpc: null, step: 'apply' },
+  // v2.9736 / 0.145.0 (punch list #513, piece 1): a job's lien claim set by hand, or cleared, as the Lien desk's claim
+  // box saves it — the job's one job_lien_claim_corrections row, an amount off what the sent bills owe with its reason;
+  // rpc is null, the dry run the server's read of the desk's reader and the row that stands (devMcpClaimByHand.ts).
+  // Refused once the paper is sent for approval, approved, held, filed or missed. The claim alone: no paper is drafted.
+  plan_claim_by_hand: { rpc: null, step: 'plan' },
+  apply_claim_by_hand: { rpc: null, step: 'apply' },
   // v2.7511 (punch list #366's seat door): a filed lien affidavit recorded as the job's Lien window records it — one
   // job_lien_filings row, the scan into the job's Drive folder, the desk's item marked sent; rpc is null, the dry run
   // the server's read of the job, the desk's reader and the filings on record (devMcpLienFiling.ts). A plan takes one
@@ -463,6 +474,19 @@ export const WRITE_VERBS = {
   // not a wrapper's; the apply POSTs the function. Whoever gave the task is told, as the press tells them.
   plan_task_close: { rpc: null, step: 'plan' },
   apply_task_close: { rpc: null, step: 'apply' },
+  // v2.9444 / 0.141.0: a job's team — people added and taken off as the Edit Job form's Team row writes them: the rows
+  // of jobs_ledger_team_members, inserted and deleted one at a time as the dev under RLS, by the form's own diff
+  // (_shared/jobTeam.ts); rpc is null, the dry run the server's read of the job, its team, each account named and what
+  // the papers gate reads of each person added (devMcpJobTeam.ts). It sends nothing, as the form sends nothing.
+  plan_job_team: { rpc: null, step: 'plan' },
+  apply_job_team: { rpc: null, step: 'apply' },
+  // v2.9502 / 0.142.0: a change order draft as Bids → Change order → Send for signature → Create draft makes it: one
+  // estimates row, a change order linked to the bid, the net change its total and its one cost line, inserted as the
+  // dev under RLS, built by the tab's own kernel (_shared/changeOrderBridge.ts); rpc is null, the dry run the server's
+  // read of the bid, its customer, the change orders on it and the owner rule (devMcpChangeOrder.ts). A draft alone:
+  // it is never sent for signature.
+  plan_change_order: { rpc: null, step: 'plan' },
+  apply_change_order: { rpc: null, step: 'apply' },
   // v2.7687 / 0.99.0: the mail number of each envelope of a lien notice already on record, as the desk's add the
   // number › writes it — `sends` on the filing's own row through withTracking, and a number already there replaced or
   // taken off; rpc is null, the dry run the server's read of the job and its notices (devMcpNoticeNumbers.ts). One or
@@ -641,6 +665,12 @@ export function writeRpcBody(verb: WriteVerb, input: Json): WriteBody {
     if (!built.ok) return built
     return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash }
   }
+  if (isClaimByHandVerb(verb)) {
+    // v2.9736: the shape check is devMcpClaimByHand's; the dry run is the server's read of the desk's reader and the claim that stands.
+    const built = claimByHandInput(verb, input)
+    if (!built.ok) return built
+    return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash }
+  }
   if (isNoticeByHandVerb(verb)) {
     // v2.7229: the shape check is devMcpNoticeByHand's; the dry run is the server's read of the jobs, the desk and the notices on record.
     const built = noticeByHandInput(verb, input)
@@ -741,6 +771,19 @@ export function writeRpcBody(verb: WriteVerb, input: Json): WriteBody {
     const built = submittalInput(verb, input)
     if (!built.ok) return built
     return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash }
+  }
+  if (isJobTeamVerb(verb)) {
+    // v2.9444: the shape check is devMcpJobTeam's; the dry run is the server's read of the job, its team and the accounts named.
+    const built = jobTeamInput(verb, input)
+    if (!built.ok) return built
+    return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash: built.planHash }
+  }
+  if (isChangeOrderVerb(verb)) {
+    // v2.9502: the shape check is devMcpChangeOrder's, with the day (the form's response date starts a week out); the
+    // dry run is the server's read of the bid, its customer and the change orders on it.
+    const built = changeOrderInput(verb, input, todayYmd())
+    if (!built.ok) return built
+    return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash: built.planHash }
   }
   if (isTaskCloseVerb(verb)) {
     // v2.7823: the shape check is devMcpTaskClose's; the dry run is the server's read of the task and its day rows.
@@ -1765,9 +1808,15 @@ export function planReply(verb: WriteVerb, reply: unknown, hash: string): Json {
  * read before.
  * A task closed as no longer applying (v2.7823) is refused a second time by its day row, which is already done; the
  * log would only turn away a task closed, reopened in the app and closed again for the same reason.
+ * A job's team (v2.9444) commits to the team's rows as read, so an apply that landed moves the hash and its own plan
+ * is refused; the log would only turn away a person added, taken off in the app and added again.
+ * A change order draft (v2.9502) commits to the change orders the bid already holds, so a draft that landed moves the
+ * hash and its own plan is refused; the log would only turn away a draft made, deleted in Estimates and made again.
+ * A claim set by hand (v2.9736) commits to the claim that stands, so a set that landed is refused as changing nothing
+ * and a clear that landed finds nothing to clear; the log would only turn away a claim set, cleared and set again.
  */
 export function stateGuarded(verb: string): boolean {
-  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip'
+  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip' || verb === 'apply_job_team' || verb === 'apply_change_order' || verb === 'apply_claim_by_hand'
 }
 
 /**

@@ -558,7 +558,7 @@ export function FilledBuilder({ entry, rec, onBack, onRecord, io = IO }: Props) 
         {sheetBarChips(mode, jobState, rec, under).map((c) => (
           <Chip key={c.words} chip={c} />
         ))}
-        {read.read ? (
+        {!read ? null : read.read ? (
           <Chip chip={{ tone: 'ok', words: read.words }} />
         ) : read.canMark ? (
           <button type="button" aria-expanded={readOpen} onClick={() => setReadOpen((o) => !o)} style={{ ...CHIP, ...CHIP_TONES.warn, border: 0, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, minHeight: 24 }}>
@@ -576,7 +576,7 @@ export function FilledBuilder({ entry, rec, onBack, onRecord, io = IO }: Props) 
         </button>
       </Bar>
 
-      {readOpen && !read.read ? (
+      {read && readOpen && !read.read ? (
         <div style={{ ...CARD, background: 'var(--bg-amber-tint)', borderColor: 'var(--text-amber-700)' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 10px', alignItems: 'end' }}>
             <label style={{ ...LABEL, flex: '1 1 220px', maxWidth: 320 }}>

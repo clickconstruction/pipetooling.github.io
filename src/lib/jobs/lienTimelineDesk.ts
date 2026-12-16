@@ -1,3 +1,5 @@
+import { ownerGatePrompt } from './lienOwnerPrompt'
+import type { OwnerReview } from './lienOwnerReview'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import type { LienDeskEntry, LienDeskItemRow, LienDeskMonth, LienNoticeMonthRow } from './lienDesk'
 import { lienServeStage, type LienServePrinted } from './lienServeStage'
@@ -16,6 +18,8 @@ import type { JobWorkMonths } from './forecastWorkMonths'
 import { noticeDeadlineForMonth } from './lienDeadlines'
 import type { LienApprover } from './lienApprovalWait'
 import { earliestSendDay } from './lienSentAt'
+import { releaseHeldShort } from './lienPayoff'
+import { jobReleaseStanding, releasesHeldOffPath } from './lienReleaseStanding'
 
 /**
  * The Lien desk's view of a job, folded into the timeline kernel's input
@@ -48,13 +52,19 @@ export interface LienTimelineDeskSource {
    * job nobody clocked on is dated from. With them the last month is the months' line's (`lienLastWorkDay`), whatever a
    * past paper named. `invoices` must be the job's read bills: undefined means the caller did not read them.
    */
-  job?: { created_at?: string | null; lien_last_work_on?: string | null; invoices?: ReadonlyArray<LienBill> | null } | null
+  job?: { ownerReview?: OwnerReview | null; created_at?: string | null; lien_last_work_on?: string | null; invoices?: ReadonlyArray<LienBill> | null } | null
   openBalance: number
   todayYmd: string
   /** The job's demand letters (v2.3877), when the caller loaded them; the strip draws none otherwise. */
   demandLetters?: ReadonlyArray<JobDemandLetterRow> | null
   /** The leader a paper sent for approval waits on (punch list #335, `lienApprovalWait.ts`), when the caller knows him; absent reads *the leader*. */
   approver?: LienApprover | null
+  /**
+   * What holds the job's release, as Payoffs reads it (punch list #479 step 9, finding 818; `LienFlow.holds`): its last
+   * check has not cleared, or nothing is open and the job keeps no payment. Absent, a paid job's release is owed now,
+   * as before. The desk hands it in from the page's one read of Payoffs' facts.
+   */
+  releaseHold?: { waits?: { ymd: string | null }; noPayment?: boolean } | null
 }
 
 /**
@@ -108,6 +118,8 @@ export type LienWindowDeskAffidavit = {
   /** The gates still closed, by key, sorted: the header names the one fact that holds the paper. */
   missing: LienAffidavitGateKey[]
   holdUntil: string | null
+  /** A draft stands and is not sent yet (finding 1022); absent while nothing is drafted. */
+  drafted?: boolean
 }
 
 function affidavitStateOf(entry: Pick<LienAffidavitEntry, 'pile' | 'item'> | null | undefined): LienTimelineAffidavitState {
@@ -129,6 +141,15 @@ function affidavitStateOf(entry: Pick<LienAffidavitEntry, 'pile' | 'item'> | nul
 }
 
 /**
+ * A draft of the affidavit stands on the desk and is not sent yet (finding 1022): a live paper the pane saved, in the
+ * pile that is ready to send. The header then reads *Send the affidavit for approval*, the desk's own press, and
+ * *Draft the affidavit* only while nothing is drafted. A paper a fact holds keeps the fact's words, drafted or not.
+ */
+export function lienAffidavitDraftStands(entry: Pick<LienAffidavitEntry, 'pile' | 'item'> | null | undefined): boolean {
+  return entry?.pile === 'to_draft' && entry.item != null && entry.item.voided_at == null && entry.item.status === 'drafted'
+}
+
+/**
  * The desk's word on a job's affidavit for the Lien window (v2.7187, punch list #335, row 2), as `lienWindowDeskNotice` is
  * for its notice. The window builds its path from the job's filings and cannot see an affidavit that is not drafted,
  * waits on approval or is held by a fact, so its header read *File the affidavit* over a row that read *Draft the
@@ -140,7 +161,7 @@ export function lienWindowDeskAffidavit(entry: Pick<LienAffidavitEntry, 'pile' |
   const state = affidavitStateOf(entry)
   if (!entry || !state) return null
   const missing = state === 'needs_property' ? entry.gates.filter((g) => !g.ok).map((g) => g.key).sort() : []
-  return { state, missing, holdUntil: entry.item?.hold_until ?? null }
+  return { state, missing, holdUntil: entry.item?.hold_until ?? null, ...(state === 'to_draft' && lienAffidavitDraftStands(entry) ? { drafted: true } : null) }
 }
 
 export function lienTimelineMonthsFromDesk(jobId: string, rows: ReadonlyArray<LienNoticeMonthRow>, items: ReadonlyArray<LienDeskItemRow>, todayYmd: string, propertyKind = ''): LienTimelineMonth[] {
@@ -258,9 +279,11 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
   const live = src.filings.filter((f) => f.job_id === jobId && f.voided_at == null)
   // The notice stops read the notices on record too (punch list #415): a month a live record names is sent.
   const months = lienTimelineMonthsWithNoticeRecords(deskMonths, live, { propertyKind: src.propertyKind, standIn: lastMonthFromCreation && lastMonth ? { month: lastMonth, fromBill: lastMonthFromBill } : null })
-  const affidavitFiling = live.filter((f) => f.kind === 'affidavit' && f.filed_at).sort((a, b) => (b.filed_at ?? '').localeCompare(a.filed_at ?? ''))[0] ?? null
-  const releaseFiling = live.filter((f) => f.kind === 'release_of_record').sort((a, b) => (b.filed_at ?? b.created_at).localeCompare(a.filed_at ?? a.created_at))[0] ?? null
+  // Where the job's release stands (`lienReleaseStanding.ts`, finding 809): the lien the path is on, and its own release. Saved is not released.
+  const releaseStanding = jobReleaseStanding(live)
+  const affidavitFiling = releaseStanding.lien
 
+  const ownerPrompt = ownerGatePrompt(src.job?.ownerReview)
   const affidavit: LienTimelineInput['affidavit'] =
     src.affidavit || affidavitFiling
       ? {
@@ -272,9 +295,10 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
           // Where a filed lien's copies stand, so the band's press reads its stage's name (`lienServeStage.ts`).
           serveStage: affidavitFiling && !affidavitFiling.served_at ? lienServeStage(affidavitFiling, src.servePrinted) : null,
           serveDue: affidavitFiling?.serve_due ?? null,
-          missingGates: (src.affidavit?.gates ?? []).filter((g) => !g.ok).map((g) => GATE_SHORT[g.key] ?? g.key),
+          missingGates: (src.affidavit?.gates ?? []).filter((g) => !g.ok).map((g) => g.key === 'owner' && ownerPrompt ? ownerPrompt.gap : GATE_SHORT[g.key] ?? g.key),
           // Where the paper stands on the desk (v2.7187, punch list #335, row 2), so the desk's own timeline names the step too.
           state: affidavitFiling ? '' : affidavitStateOf(src.affidavit),
+          drafted: !affidavitFiling && affidavitStateOf(src.affidavit) === 'to_draft' && lienAffidavitDraftStands(src.affidavit),
           missingKeys: (src.affidavit?.gates ?? []).filter((g) => !g.ok).map((g) => g.key),
           // Where the job's notice stands while the notice gate is closed, so the band's press names what the notice still needs.
           noticeStanding: src.affidavit ? lienAffidavitNoticeStanding(src.affidavit, src.entry) : null,
@@ -292,13 +316,20 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
     lastMonthByHand,
     laterHoursDay: lastMonthByHand && fromLedger > lastMonth ? (src.lastWorkDate ?? '').slice(0, 10) : '',
     months,
+    ownerPrompt,
     noticeState: noticeStateOf(src.entry),
     holdUntil: src.entry?.item?.hold_until ?? null,
     retainage: src.retainage ?? null,
     affidavit,
     originalContractCompletedOn: src.originalContractCompletedOn ?? null,
-    releasedAt: releaseFiling ? (releaseFiling.filed_at ?? calendarYmdInAppTzFromIso(releaseFiling.created_at)) : null,
+    releasedAt: releaseStanding.recordedYmd || null,
+    releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
+    releaseHeld: releaseStanding.state === 'saved' && releaseHeldShort(src.openBalance, releaseStanding.release?.fields),
+    releasesHeldElsewhere: releasesHeldOffPath(live, releaseStanding, src.openBalance),
     paid: src.openBalance <= 0,
+    // The same two facts the Lien window's head reads, so the desk's path and the tab cannot disagree (finding 818).
+    releaseWaits: src.releaseHold?.waits ?? null,
+    releaseNoPayment: src.releaseHold?.noPayment === true,
     demandLetters: lienDemandLettersFromRows(src.demandLetters, src.openBalance),
     courtesy: lienCourtesyFromItems(src.items.filter((i) => i.job_id === jobId)),
     approver: src.approver ?? null,
@@ -372,7 +403,8 @@ export function lienWindowLastMonth(src: {
  * The Lien window's view of a job (v2.3781): it has no desk rows or items —
  * only the forecast's work months (approved sessions), the job's filings, the
  * job row and the property kind. Sent months come from the notice filings'
- * `months_covered`; a closed month with none reads *window closed* and
+ * `months_covered`, each on the day its record says it was mailed (`earliestSendDay`,
+ * else the day it was filed or recorded); a closed month with none reads *window closed* and
  * nothing about noting, because the window cannot see the desk's record. A
  * job with no sessions is dated from its creation month (v2.3747). An opener
  * that holds the desk's queue hands over where the notice stands (`deskNotice`,
@@ -398,10 +430,15 @@ export function buildLienTimelineFromWindow(src: {
   deskAffidavit?: LienWindowDeskAffidavit | null
   /** The leader a paper sent for approval waits on (punch list #335, `lienApprovalWait.ts`), from the same opener; absent, the header reads *the leader*. */
   approver?: LienApprover | null
+  /** The bills read paid by a check the bank has not cleared (v2.9092): the day it clears, or null when no day is named yet. Absent, a paid job's release is owed now. */
+  releaseWaits?: { ymd: string | null } | null
+  /** Nothing is open and the job keeps no payment (#477, finding 810): the release waits for a payment row. Absent, a paid job's release is owed now. */
+  releaseNoPayment?: boolean
 }): LienTimeline {
   const live = src.filings.filter((f) => f.job_id === src.job.id && f.voided_at == null)
   const sentMonths = new Map<string, string>()
-  for (const f of live) if (f.kind === 'notice_53_056') for (const m of f.months_covered ?? []) if (!sentMonths.has(m)) sentMonths.set(m, f.filed_at ?? calendarYmdInAppTzFromIso(f.created_at))
+  // A notice is sent on the day its record says it was mailed (finding 1036): one recorded by hand days later read the day of the typing.
+  for (const f of live) if (f.kind === 'notice_53_056') for (const m of f.months_covered ?? []) if (!sentMonths.has(m)) sentMonths.set(m, earliestSendDay(f.sends) ?? f.filed_at ?? calendarYmdInAppTzFromIso(f.created_at))
   let months: LienTimelineMonth[] = []
   // The last month and what named it: one rule with the affidavit's period (v2.6809).
   const { lastMonth, fromCreation: lastMonthFromCreation, fromBill: lastMonthFromBill, standInMonths, byHand: lastMonthByHand, laterHoursDay } = lienWindowLastMonth(src)
@@ -425,8 +462,9 @@ export function buildLienTimelineFromWindow(src: {
       return { key, deadline, fromCreation: lastMonthFromCreation, ...(lastMonthFromBill ? { fromBill: true } : {}), outcome, at: sentAt ?? '', noteUnknown: outcome === 'missed' }
     })
   }
-  const affidavitFiling = live.filter((f) => f.kind === 'affidavit' && f.filed_at).sort((a, b) => (b.filed_at ?? '').localeCompare(a.filed_at ?? ''))[0] ?? null
-  const releaseFiling = live.filter((f) => f.kind === 'release_of_record').sort((a, b) => (b.filed_at ?? b.created_at).localeCompare(a.filed_at ?? a.created_at))[0] ?? null
+  // Where the job's release stands (`lienReleaseStanding.ts`, finding 809): the lien the path is on, and its own release. Saved is not released.
+  const releaseStanding = jobReleaseStanding(live)
+  const affidavitFiling = releaseStanding.lien
   return buildLienTimeline({
     todayYmd: src.todayYmd,
     isSub: src.isSub,
@@ -444,11 +482,16 @@ export function buildLienTimelineFromWindow(src: {
       ? { deadline: '', filedAt: affidavitFiling.filed_at, recordingNumber: affidavitFiling.recording_number, county: affidavitFiling.county, servedAt: affidavitFiling.served_at, serveDue: affidavitFiling.serve_due, serveStage: affidavitFiling.served_at ? null : lienServeStage(affidavitFiling, src.servePrinted), missingGates: [] }
       : src.deskAffidavit?.state
         ? // No filing yet: the desk's word alone. The last day stays the window's own (`deadline: ''` reads the last month's).
-          { deadline: '', filedAt: null, recordingNumber: '', county: '', servedAt: null, serveDue: null, missingGates: src.deskAffidavit.missing.map((k) => GATE_SHORT[k] ?? k), state: src.deskAffidavit.state, missingKeys: src.deskAffidavit.missing, holdUntil: src.deskAffidavit.holdUntil, noticeStanding: src.deskAffidavit.missing.includes('notice') ? lienAffidavitNoticeStandingOnDesk(src.deskNotice?.state) : null }
+          { deadline: '', filedAt: null, recordingNumber: '', county: '', servedAt: null, serveDue: null, missingGates: src.deskAffidavit.missing.map((k) => GATE_SHORT[k] ?? k), state: src.deskAffidavit.state, drafted: src.deskAffidavit.drafted === true, missingKeys: src.deskAffidavit.missing, holdUntil: src.deskAffidavit.holdUntil, noticeStanding: src.deskAffidavit.missing.includes('notice') ? lienAffidavitNoticeStandingOnDesk(src.deskNotice?.state) : null }
         : null,
     originalContractCompletedOn: null,
-    releasedAt: releaseFiling ? (releaseFiling.filed_at ?? calendarYmdInAppTzFromIso(releaseFiling.created_at)) : null,
+    releasedAt: releaseStanding.recordedYmd || null,
+    releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
+    releaseHeld: releaseStanding.state === 'saved' && releaseHeldShort(src.openBalance, releaseStanding.release?.fields),
+    releasesHeldElsewhere: releasesHeldOffPath(live, releaseStanding, src.openBalance),
     paid: src.openBalance <= 0,
+    releaseWaits: src.releaseWaits ?? null,
+    releaseNoPayment: src.releaseNoPayment ?? false,
     demandLetters: lienDemandLettersFromRows(src.demandLetters, src.openBalance),
     courtesy: src.courtesy ?? undefined,
     approver: src.approver ?? null,

@@ -84,6 +84,12 @@ estimator's hours and her corpus, and every planned item optimizes one of the tw
   Archive (also `plan_twin_archive`, v2.7970), the calibration standard (set from the dev seat too,
   `plan_calibration_standard`, v2.7934); the fresh-key card carries **Copy Desktop
   setup command**. Running and watching moved to Bids → 🤖 Robots → **Console** (v2.3224).
+- **A run in steps (v2.9580, punch list #468 step 4, server 1.13.0)**: on a bid beside its estimator
+  the fixtures are the first write after the plans. `put_fixtures` answers `stop: true` and the
+  session ends. A later round's `next_shadow` hands the shell back once her check is in or the wait
+  ran out, and `get_fixtures_check` is then the first call. `ct_finish_takeoff`, `paste_counts` and
+  `lock_shadow` refuse until the run has gone on. The rounds Mac carries the new kickoff only after
+  **Set up on this Mac** is pressed again; the server holds the order either way.
 - **Robot fixtures, the ground (v2.6180, punch list #221, PR 1 of five)**: after `paste_counts` a
   round calls `put_fixtures` once — every fixture tag with its backing text, pins, check and the
   robot's price — landing in `bid_fixture_pulls` / `bid_fixture_pull_rows` under the human bid.
@@ -191,7 +197,7 @@ The working loops, in the order a day usually runs:
    robot** column has its kickoff (`kickoffs/pricing-operator.md`); Queue lens → **Price
    matrices** lists open requests with a per-request prompt. Its key is refused every bid verb.
    **Set up on this Mac** (v2.3277) is how a person connects Claude Desktop to it without ever
-   holding the key: Scoreboard → Pricing robot (estimators) or Console / Settings (devs) mints a
+   holding the key: Robot scoreboard → Pricing robot (estimators) or Console / Settings (devs) mints a
    10-minute one-time code wrapped in a Terminal command; the command redeems it at `twin-setup`,
    which mints the key server-side and the command writes it straight into Desktop's config,
    restarts Desktop, and puts the kickoff on the clipboard. Since v2.5742 the command brings its own

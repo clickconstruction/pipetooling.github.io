@@ -11,6 +11,8 @@
  * Pure: the address is the one `waitingReturnAddress` answers, already held to this site.
  */
 
+import { SITE_LINK_SIGN_IN_WORDS, addressIsASiteLink } from './documents/siteLinkAddress'
+
 export const GUIDE_WAITS_WORDS = 'A guide is waiting for you. Sign in and it opens.'
 
 /** True for a kept address that opens one help guide: `/help?g=<slug>` or `/help/<slug>`. The Help page alone is not one. */
@@ -27,7 +29,11 @@ export function addressIsAGuide(address: string | null | undefined): boolean {
   return /^\/help\/[^/]+$/.test(path)
 }
 
-/** The line above the sign-in boxes, or null when the page says nothing of where the person was going. */
+/**
+ * The line above the sign-in boxes, or null when the page says nothing of where the person was going. A site's link
+ * (punch list #439) gets one plain line that names no site and no page.
+ */
 export function signInWaitingLine(address: string | null | undefined): string | null {
-  return addressIsAGuide(address) ? GUIDE_WAITS_WORDS : null
+  if (addressIsAGuide(address)) return GUIDE_WAITS_WORDS
+  return addressIsASiteLink(address) ? SITE_LINK_SIGN_IN_WORDS : null
 }

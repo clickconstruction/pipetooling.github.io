@@ -424,7 +424,7 @@ export function whatIfRowOf(projectId: string, whatIf: ScheduleWhatIf, userId: s
     user_id: userId,
     made_on: whatIf.on,
     base_version: version,
-    base: whatIf.base as unknown as Json,
-    copy: whatIf.schedule as unknown as Json,
+    base: whatIf.base as unknown as NonNullable<Json>,
+    copy: whatIf.schedule as unknown as NonNullable<Json>,
   }
 }

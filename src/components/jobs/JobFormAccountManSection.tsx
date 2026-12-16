@@ -2,14 +2,16 @@ import AccountManIcon from '../icons/AccountManIcon'
 import {
   ACCOUNT_MAN_RELATIONSHIPS,
   ACCOUNT_MAN_RELATIONSHIP_LABELS,
+  accountManChoices,
   parseAccountManRelationship,
 } from '../../lib/jobs/accountMan'
 
 /**
  * Edit Job "Account Man" section (v2.1466): sits between Job Address and the
- * Team picker. The Who select lists ONLY the job's current team members —
- * the invariant the DB trigger also enforces (clearing the Account Man when
- * they leave the team). Relationship defaults to primary on pick.
+ * Team picker. The Who select lists the job's current team members — the
+ * invariant the DB trigger also enforces (clearing the Account Man when they
+ * leave the team) — and the job's own Account Man when they are not on the
+ * team, marked (finding 1042). Relationship defaults to primary on pick.
  */
 export function JobFormAccountManSection({
   users,
@@ -29,9 +31,8 @@ export function JobFormAccountManSection({
   /** Fact-rows mode (v2.1681): selects only — no box, no icon header (the row provides both). */
   bare?: boolean
 }) {
-  const teamUsers = users
-    .filter((u) => teamMemberIds.includes(u.id))
-    .sort((a, b) => a.name.localeCompare(b.name))
+  // The team, and the job's own Account Man when they are not on it (finding 1042).
+  const teamUsers = accountManChoices(users, teamMemberIds, accountManagerUserId)
   const relationship = parseAccountManRelationship(accountManagerRelationship) ?? 'primary'
 
   const selectStyle = {
@@ -73,7 +74,7 @@ export function JobFormAccountManSection({
               <option value="">— none —</option>
               {teamUsers.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.name}
+                  {u.label}
                 </option>
               ))}
             </select>

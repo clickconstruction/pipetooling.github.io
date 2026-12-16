@@ -17,6 +17,8 @@ import {
   portalFailureKind,
   type PortalAct,
   type PortalFailureKind,
+  deadLinkCall,
+  refusalPhone,
 } from './portalFailure'
 
 const KINDS: PortalFailureKind[] = ['network', 'gone', 'refused']
@@ -204,5 +206,25 @@ describe('the sentences our own functions write for the person reading (v2.5965)
   it('the Spanish keeps the plain-words rules (the English is the function’s, quoted as written)', () => {
     const failing = PORTAL_KNOWN_REFUSALS.flatMap((key) => plainWordsFailures(portalString(key).es).map((f) => `${key}: ${f}`))
     expect(failing).toEqual([])
+  })
+})
+
+describe('a dead link\u2019s own press (punch list #471, step 4)', () => {
+  it('reads the office\u2019s number off an answer that said no, and nothing else as one', () => {
+    expect(refusalPhone({ code: 'ended', phone: ` ${PHONE} ` })).toBe(PHONE)
+    for (const body of [null, undefined, 'x', 7, {}, { phone: '' }, { phone: '   ' }, { phone: 5125550100 }, { phone: null }, { office: { phone: PHONE } }]) {
+      expect(refusalPhone(body), JSON.stringify(body)).toBeNull()
+    }
+  })
+
+  it('offers Call the office with a number, and no Try again: reading a dead link again changes nothing', () => {
+    const call = deadLinkCall(PHONE, 'es')
+    expect(call?.kind).toBe('gone')
+    expect(call?.phone).toBe(PHONE)
+    expect(call?.tryAgain).toBe(false)
+  })
+
+  it('is nothing to draw with no number', () => {
+    for (const none of [null, undefined, '', '   ']) expect(deadLinkCall(none)).toBeNull()
   })
 })

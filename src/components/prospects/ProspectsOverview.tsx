@@ -14,7 +14,7 @@ import OfflineRetryPanel from '../OfflineRetryPanel'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { emptyWordsWithPress } from '../../lib/emptyWords'
 import { useFunnelCounts } from '../../hooks/useFunnelCounts'
-import { readFunnelPart, shownFunnelParts, type FunnelPartState } from '../../lib/prospects/funnelCountsStore'
+import { readFunnelBands, readFunnelPart, shownFunnelParts, type FunnelPartState } from '../../lib/prospects/funnelCountsStore'
 import {
   OVERVIEW_INTRO,
   STEP_NAMES,
@@ -121,6 +121,15 @@ function StepBox({ funnel, step, index, isMobile, ready, failed, ratio }: { funn
               </span>
               <span>{f.words}</span>
             </div>
+          ))}
+        </div>
+      )}
+      {step.also && step.also.length > 0 && (
+        <div style={{ margin: '0 0 8px', display: 'flex', flexWrap: 'wrap', columnGap: 14 }}>
+          {step.also.map((a) => (
+            <Link key={a.to} to={a.to} style={{ color: 'inherit', textDecoration: 'underline', fontSize: '0.8125rem', display: 'inline-flex', alignItems: 'center', minHeight: isMobile ? 44 : undefined }}>
+              {a.label}
+            </Link>
           ))}
         </div>
       )}
@@ -281,11 +290,15 @@ export function ProspectsOverview({ doors, hideZz, isMobile, userId }: { doors: 
   const read = useCallback((part: OverviewPart) => void readFunnelPart(part, { userId, hideZz }), [userId, hideZz])
 
   useEffect(() => {
-    if (doors.permits) read('permits')
+    if (doors.permits) {
+      read('permits')
+      // The skim's wait by band, read by itself: the three counts follow the one when they are in.
+      void readFunnelBands({ userId, hideZz })
+    }
     if (doors.deck) read('deck')
     if (doors.roll) read('roll')
     if (doors.hiring) read('hiring')
-  }, [doors.permits, doors.deck, doors.roll, doors.hiring, read])
+  }, [doors.permits, doors.deck, doors.roll, doors.hiring, read, userId, hideZz])
 
   const shownParts: Parts = useMemo(() => shownFunnelParts(snapshot), [snapshot])
 

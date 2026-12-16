@@ -74,6 +74,36 @@ describe('buildAgreementSummaries', () => {
     ])
   })
 
+  it('a template keeps its card and its packet’s name, and nobody is assigned it by the packet (punch list #459)', () => {
+    const summaries = buildAgreementSummaries({
+      templates: [{ id: 't1', name: 'New hire' }],
+      templateDocuments: [
+        { template_id: 't1', document_name: 'Handbook', tags: [] },
+        { template_id: 't1', document_name: 'Starting words', tags: ['shelf:template'] },
+      ],
+      assignments: [
+        { person_name: 'Darren', template_id: 't1' },
+        { person_name: 'Isiah', template_id: 't1' },
+      ],
+      // A copy made before the paper was put on the shelf is the person's own, and still counts.
+      personDocuments: [doc({ person_name: 'Isiah', document_name: 'Starting words', status: 'sent', sent_at: '2026-11-01' })],
+    })
+    const handbook = summaries.find((s) => s.documentName === 'Handbook')!
+    expect(handbook.rows.map((r) => r.personName)).toEqual(['Darren', 'Isiah'])
+    const words = summaries.find((s) => s.documentName === 'Starting words')!
+    expect(words.templateNames).toEqual(['New hire'])
+    expect(words.rows.map((r) => r.personName)).toEqual(['Isiah'])
+    // With no copy anywhere the template is a card nobody holds.
+    const bare = buildAgreementSummaries({
+      templates: [{ id: 't1', name: 'New hire' }],
+      templateDocuments: [{ template_id: 't1', document_name: 'Starting words', tags: ['shelf:template'] }],
+      assignments: [{ person_name: 'Darren', template_id: 't1' }],
+      personDocuments: [],
+    })
+    expect(bare).toHaveLength(1)
+    expect(agreementIsIdle(bare[0]!)).toBe(true)
+  })
+
   it('sorts incomplete agreements first and fully signed last', () => {
     const summaries = buildAgreementSummaries({
       templates,

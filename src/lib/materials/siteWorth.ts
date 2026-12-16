@@ -97,7 +97,9 @@ function dollars(n: number): string {
 }
 
 /** "$2,310.00 known" over "9 of 118 lines have a price · 2 on a price older than 90 days · 14 left out". The cover is never dropped. */
-export function worthWords(w: Pick<SiteWorth, 'known' | 'lines' | 'pricedLines' | 'staleLines'> & { leftOutLines?: number }): { big: string; small: string } {
+export function worthWords(w: Pick<SiteWorth, 'known' | 'lines' | 'pricedLines' | 'staleLines'> & { leftOutLines?: number }, reading = false): { big: string; small: string } {
+  // While the boxes are read there is no line to count yet: the tile says so, never "No price yet" (finding 800).
+  if (reading && w.lines === 0) return { big: 'Reading…', small: 'the boxes are still being read' }
   const cover = w.lines === 0 ? 'no line on hand' : `${w.pricedLines.toLocaleString('en-US')} of ${w.lines.toLocaleString('en-US')} ${w.lines === 1 ? 'line has' : 'lines have'} a price`
   const stale = w.staleLines > 0 ? ` · ${w.staleLines.toLocaleString('en-US')} on a price older than 90 days` : ''
   const out = (w.leftOutLines ?? 0) > 0 ? ` · ${(w.leftOutLines ?? 0).toLocaleString('en-US')} left out` : ''

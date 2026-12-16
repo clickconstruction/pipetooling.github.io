@@ -182,7 +182,7 @@ export function subPaperEmailDoor(canAdd: boolean = false): { words: string } {
 
 /** What the window says once the email went: how many, to whom and where, and where the copies are. */
 export function subPaperSentWords(i: { count: number; subName: string; to: string | null }): string {
-  return `Sent ${plural(i.count, 'paper', 'papers')} to ${i.subName}${i.to ? ` at ${i.to}` : ''}. ${i.count === 1 ? 'A copy is' : 'The copies are'} under Documents → Sent copies.`
+  return `Sent ${plural(i.count, 'paper', 'papers')} to ${i.subName}${i.to ? ` at ${i.to}` : ''}. ${i.count === 1 ? 'A copy is' : 'The copies are'} under Documents → Signatures → Sent copies.`
 }
 
 /**
@@ -190,7 +190,7 @@ export function subPaperSentWords(i: { count: number; subName: string; to: strin
  * before the line dropped. It claims neither, and says where to look before a second send.
  */
 export function subPaperSendUnknownWords(): string {
-  return 'No answer came back, so it is not known whether the email went. Look under Documents → Sent copies before you send again.'
+  return 'No answer came back, so it is not known whether the email went. Look under Documents → Signatures → Sent copies before you send again.'
 }
 
 /**

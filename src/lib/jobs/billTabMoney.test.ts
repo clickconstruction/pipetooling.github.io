@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FixtureRow } from './jobFormTypes'
 import { buildJobSegmentsBar, type JobDollarCoverage } from './jobSegmentsCoverage'
 import { stagePlanFromForm } from './stagePlanForm'
-import { billTabFigures, billTabLines, dollarWords, makeABillHeading, showBillTabLines, wholeRestAction, pickedLineIdsToSeed } from './billTabMoney'
+import { billTabFigures, billTabLines, dollarWords, makeABillHeading, showBillTabLines, wholeRestAction, pickedLineIdsAdded, pickedLineIdsToSeed } from './billTabMoney'
 
 const row = (over: Partial<FixtureRow> & { id: string; name: string }): FixtureRow => ({
   count: 1,
@@ -224,5 +224,42 @@ describe('pickedLineIdsToSeed: the Job window opened with lines already picked',
 
   it('ticks nothing when nothing is asked', () => {
     expect(pickedLineIdsToSeed([], lines)).toEqual([])
+  })
+})
+
+describe('pickedLineIdsAdded: a Bill it pressed inside the Job window adds to the ticks', () => {
+  const lines = [
+    { key: 'bid', selectable: true },
+    { key: 'co1', selectable: true },
+    { key: 'billed', selectable: false },
+    { key: 'co2a', selectable: true },
+    { key: 'co2b', selectable: true },
+  ]
+
+  it('adds the second change order’s lines to the first’s, in the list’s order', () => {
+    const first = pickedLineIdsAdded([], ['co1'], lines)
+    expect(first).toEqual(['co1'])
+    expect(pickedLineIdsAdded(first, ['co2b', 'co2a'], lines)).toEqual(['co1', 'co2a', 'co2b'])
+  })
+
+  it('keeps a line ticked by hand', () => {
+    expect(pickedLineIdsAdded(new Set(['bid']), ['co1'], lines)).toEqual(['bid', 'co1'])
+  })
+
+  it('answers the same ticks on a second press of the same row', () => {
+    const once = pickedLineIdsAdded(['bid'], ['co2a', 'co2b'], lines)
+    expect(pickedLineIdsAdded(once, ['co2a', 'co2b'], lines)).toEqual(once)
+  })
+
+  it('skips an asked line that cannot be ticked or is gone, and keeps the ticks already there', () => {
+    expect(pickedLineIdsAdded(['co1'], ['billed', 'gone'], lines)).toEqual(['co1'])
+  })
+
+  it('drops a tick whose line can no longer be ticked', () => {
+    expect(pickedLineIdsAdded(['billed', 'gone', 'bid'], ['co1'], lines)).toEqual(['bid', 'co1'])
+  })
+
+  it('ticks nothing when nothing is ticked and nothing asked can be', () => {
+    expect(pickedLineIdsAdded([], ['billed'], lines)).toEqual([])
   })
 })

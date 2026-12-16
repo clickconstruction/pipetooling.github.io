@@ -73,8 +73,12 @@ describe('the paperwork block (P5b-1)', () => {
   it('reads each paper where it stands, with a newer certificate to send (P5b-2)', async () => {
     open()
     const block = await paperwork()
-    expect(block.getByText('not sent yet')).toBeTruthy()
-    expect(block.getByRole('button', { name: 'Tell us about your company' })).toBeTruthy()
+    // Your application (punch list #499): the certificate on file is in, the license and the references are to add.
+    expect(block.getByText('Your application')).toBeTruthy()
+    expect(block.getByText('1 of 3 in')).toBeTruthy()
+    expect(block.getByRole('button', { name: 'Add it' })).toBeTruthy()
+    expect(block.getByRole('button', { name: 'Add them' })).toBeTruthy()
+    expect(block.queryByRole('button', { name: 'Add the file' })).toBeNull()
     expect(block.getByRole('button', { name: 'Read and sign' })).toBeTruthy()
     expect(block.getByText(/good to/)).toBeTruthy()
     expect(block.getByRole('button', { name: 'Send a newer one' })).toBeTruthy()
@@ -102,7 +106,8 @@ describe('the paperwork block (P5b-1)', () => {
     )
     open()
     const block = await paperwork()
-    fireEvent.click(block.getByRole('button', { name: 'Send your certificate' }))
+    // A company new to us with no certificate on file sends it from Your application (punch list #499).
+    fireEvent.click(block.getByRole('button', { name: 'Add the file' }))
     const send = block.getByRole('button', { name: 'Send it to Click' }) as HTMLButtonElement
     expect(send.disabled).toBe(true)
     fireEvent.change(block.getByLabelText('A photo or PDF of the certificate'), {
@@ -173,24 +178,50 @@ describe('the paperwork block (P5b-1)', () => {
     expect(goTo).not.toHaveBeenCalled()
   })
 
-  it('sends the vetting form with every line, its years a number, and reads it being checked', async () => {
+  it('adds the license alone, then the two references, and reads the application being checked once all three are in (punch list #499)', async () => {
     open()
     const block = await paperwork()
-    fireEvent.click(block.getByRole('button', { name: 'Tell us about your company' }))
+    fireEvent.click(block.getByRole('button', { name: 'Add it' }))
     const send = block.getByRole('button', { name: 'Send it to Click' }) as HTMLButtonElement
     expect(send.disabled).toBe(true)
     fireEvent.change(block.getByLabelText('Your license: its kind and number'), { target: { value: ' TECL 12345 ' } })
-    fireEvent.change(block.getByLabelText('Your insurance company and your limits'), { target: { value: 'Acme, $1M' } })
     fireEvent.change(block.getByLabelText('Years in business'), { target: { value: '5' } })
-    fireEvent.change(block.getByLabelText('Two or three people we can call, with their phone numbers'), { target: { value: 'Ann 555-0101' } })
-    fireEvent.change(block.getByLabelText('Jobs like this one you have done'), { target: { value: 'Two clinics' } })
-    slice = { ...slice, vettingForm: { company_id: ID.company, sent_on: TODAY } }
+    slice = { ...slice, vettingForm: { company_id: ID.company, sent_on: TODAY, license: 'TECL 12345', references_in: false } }
     fireEvent.click(send)
+    await waitFor(() => expect(posts).toEqual([{ token: TOKEN, kind: 'vetting_form', license: 'TECL 12345', years: 5, pastJobs: '' }]))
+    expect(await block.findByText('2 of 3 in')).toBeTruthy()
+    expect(block.getByText('TECL 12345')).toBeTruthy()
+    expect(block.getByRole('button', { name: 'Change it' })).toBeTruthy()
+
+    fireEvent.click(block.getByRole('button', { name: 'Add them' }))
+    const sendRefs = block.getByRole('button', { name: 'Send it to Click' }) as HTMLButtonElement
+    const names = block.getAllByLabelText('Name')
+    const phones = block.getAllByLabelText('Phone')
+    fireEvent.change(names[0]!, { target: { value: ' Ann Lee ' } })
+    fireEvent.change(phones[0]!, { target: { value: '512-555-0101' } })
+    fireEvent.change(names[1]!, { target: { value: 'Bo Diaz' } })
+    // A phone with no number in it is not a phone: the press stays dead.
+    fireEvent.change(phones[1]!, { target: { value: 'call me' } })
+    expect(sendRefs.disabled).toBe(true)
+    fireEvent.change(phones[1]!, { target: { value: '(512) 555-0102' } })
+    slice = { ...slice, vettingForm: { company_id: ID.company, sent_on: TODAY, license: 'TECL 12345', references_in: true } }
+    fireEvent.click(sendRefs)
     await waitFor(() =>
-      expect(posts).toEqual([{ token: TOKEN, kind: 'vetting_form', license: 'TECL 12345', insurance: 'Acme, $1M', years: 5, references: 'Ann 555-0101', pastJobs: 'Two clinics' }]),
+      expect(posts[1]).toEqual({ token: TOKEN, kind: 'vetting_form', referenceRows: [{ name: 'Ann Lee', phone: '512-555-0101' }, { name: 'Bo Diaz', phone: '(512) 555-0102' }] }),
     )
     expect(await block.findByText(/Click is checking it/)).toBeTruthy()
-    expect(block.queryByRole('button', { name: 'Tell us about your company' })).toBeNull()
+    expect(block.getByText('3 of 3 in')).toBeTruthy()
+    expect(block.queryByRole('button', { name: 'Add them' })).toBeNull()
+  })
+
+  it('asks for the certificate inside Your application while none is on file, and nowhere else (punch list #499)', async () => {
+    slice = { ...slice, papers: slice.papers?.filter((d) => d.doc_type !== 'coi') ?? [] }
+    open()
+    const block = await paperwork()
+    expect(block.getByText('0 of 3 in')).toBeTruthy()
+    expect(block.queryByRole('button', { name: 'Send your certificate' })).toBeNull()
+    fireEvent.click(block.getByRole('button', { name: 'Add the file' }))
+    expect(block.getAllByText(/policy runs out|runs out/i).length).toBeGreaterThan(0)
   })
 
   it('draws no line for a company we know', async () => {
@@ -206,7 +237,7 @@ describe('the paperwork block (P5b-1)', () => {
     const needs = within(await screen.findByRole('region', { name: /Needs you/ }))
     fireEvent.click(needs.getByRole('button', { name: /Fill in your W-9\./ }))
     expect(scrolled).toHaveBeenCalled()
-    fireEvent.click(needs.getByRole('button', { name: /about your company/ }))
+    fireEvent.click(needs.getByRole('button', { name: /Finish your application/ }))
     expect((await paperwork()).getByLabelText('Your license: its kind and number')).toBeTruthy()
   })
 

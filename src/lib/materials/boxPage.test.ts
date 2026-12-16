@@ -3,7 +3,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { APP_SETTINGS_KEY_PHYSICAL_INVOICE_ISSUER_V1 } from '../appSettingsKeys'
 import { BOX_PAGE_COMPANY_KEY, BOX_PAGE_LOCKED_WORDS, BOX_PAGE_BID_SUBJECT, BOX_PAGE_KNOW_LINE_ES, BOX_PAGE_SIGN_IN_ERROR, BOX_PAGE_WEBSITE, boxPageAsksInside, boxPageBidHref, boxPageBidWords, boxPageCallHref, boxPageCode, boxPageCodeWords, boxPageCompanyEmail, boxPageCompanyPhone, boxPageEmail, boxPageKnowLine, boxPageMailHref, boxPageNameWords, boxPageOursWords, boxPageSheet, boxPageDayWords, boxPageDialNumber, boxPageEarlyAnswer, boxPageNoun, boxPageOfficePhone, boxPagePath, boxPagePlate, boxPageStickerAnswer, boxPageTextHref, boxPageTextWords, boxPageView, boxPageWorkWords, buildBoxPagePayload, parseBoxPageResponse } from './boxPage'
-import { typedCodeWords } from './boxPageMemory'
+import { plainWordsFailures } from '../plainWords'
+import { addressCodeDetail, BOX_CODE_RULE_WORDS, FIND_BY_STENCIL_WORDS, NOT_A_BOX_CODE_TITLE, readAddressCode, readTypedCode, TYPED_CODE_NOT_A_CODE_WORDS, TYPED_CODE_SHORT_WORDS, typedCodeSlip, typedCodeWords } from './boxPageMemory'
 import { labelPlate } from './labels'
 
 const CONTAINER = { id: '4f2a9c18-1111-4222-8333-444455556666', label: 'B3', kind: 'cage', retired_at: null, code: '4F2A9C18' }
@@ -36,6 +37,60 @@ describe('the box page code', () => {
     expect(boxPageCodeWords('4F2A9C18')).toBe('4F2A-9C18')
     expect(boxPagePath('4F2A9C18')).toBe('/b/4f2a9c18')
     expect(typedCodeWords('4f2a9c')).toBe('4F2A-9C')
+  })
+
+  it('reads a letter typed for a digit as the digit, since no code holds an O, an I or an L (finding 897)', () => {
+    // The walker's code: a letter O where the label prints a zero.
+    expect(typedCodeWords('1a2b3c4o')).toBe('1A2B-3C40')
+    expect(readTypedCode('1A2B-3C4O')).toEqual({ kind: 'code', code: '1A2B3C40' })
+    expect(readTypedCode('la2b 3c4i')).toEqual({ kind: 'code', code: '1A2B3C41' })
+    expect(readTypedCode('OOOO-OOOO')).toEqual({ kind: 'code', code: '00000000' })
+    // What the page opens is a code by the function's own rule.
+    expect(boxPageCode('1A2B3C40')).toBe('1A2B3C40')
+  })
+
+  it('tells too few characters from a character no code uses, each with its own sentence (finding 897)', () => {
+    expect(readTypedCode('')).toEqual({ kind: 'empty' })
+    expect(readTypedCode('4f2a9c')).toEqual({ kind: 'short' })
+    expect(readTypedCode('4F2A9C1G')).toEqual({ kind: 'not_a_code' })
+    expect(readTypedCode('ZZNOCODE')).toEqual({ kind: 'not_a_code' })
+    expect(typedCodeSlip({ kind: 'short' })).toBe(TYPED_CODE_SHORT_WORDS)
+    expect(typedCodeSlip({ kind: 'empty' })).toBe(TYPED_CODE_SHORT_WORDS)
+    expect(typedCodeSlip({ kind: 'not_a_code' })).toBe(TYPED_CODE_NOT_A_CODE_WORDS)
+    expect(typedCodeSlip({ kind: 'code', code: '4F2A9C18' })).toBeNull()
+    // All eight typed is never told to type all eight.
+    expect(TYPED_CODE_NOT_A_CODE_WORDS).not.toContain('all eight')
+    for (const w of [TYPED_CODE_SHORT_WORDS, TYPED_CODE_NOT_A_CODE_WORDS]) expect(plainWordsFailures(w), w).toEqual([])
+  })
+})
+
+describe('a box’s address, signed in (finding 899)', () => {
+  it('reads a code with or without its dash, in either case, and keeps the first eight characters', () => {
+    expect(readAddressCode('4f2a-9c18')).toEqual({ kind: 'code', code: '4F2A9C18' })
+    expect(readAddressCode('4F2A9C18')).toEqual({ kind: 'code', code: '4F2A9C18' })
+    expect(readAddressCode('4F2A9C18extra')).toEqual({ kind: 'code', code: '4F2A9C18' })
+  })
+
+  it('agrees with the rule the page with no sign-in holds an address to', () => {
+    for (const raw of ['4F2A9C18', 'ZZNOCODE', '4F2A9C1G', '0000000O']) {
+      expect(readAddressCode(raw).kind === 'code', raw).toBe(boxPageCode(raw) != null)
+    }
+  })
+
+  it('says eight characters that no code holds are not a code, and fewer are short', () => {
+    expect(readAddressCode('ZZNOCODE')).toEqual({ kind: 'not_a_code' })
+    // An address is read as written: the O a typed field takes for a zero stays an O here.
+    expect(readAddressCode('0000000O')).toEqual({ kind: 'not_a_code' })
+    expect(readAddressCode('4F2A')).toEqual({ kind: 'short' })
+    expect(readAddressCode('')).toEqual({ kind: 'short' })
+  })
+
+  it('words the rule only when the rule was broken, and always the way to the box', () => {
+    expect(addressCodeDetail({ kind: 'not_a_code' })).toBe(`${BOX_CODE_RULE_WORDS} ${FIND_BY_STENCIL_WORDS}`)
+    expect(addressCodeDetail({ kind: 'short' })).toBe(FIND_BY_STENCIL_WORDS)
+    expect(TYPED_CODE_NOT_A_CODE_WORDS.startsWith(BOX_CODE_RULE_WORDS)).toBe(true)
+    expect(NOT_A_BOX_CODE_TITLE).toBe('That is not a box code')
+    for (const w of [BOX_CODE_RULE_WORDS, FIND_BY_STENCIL_WORDS]) expect(plainWordsFailures(w), w).toEqual([])
   })
 })
 

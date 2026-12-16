@@ -17,3 +17,6 @@ export function calendarMyDayEmptyWords(canOpenScheduleHub: boolean): EmptyState
 
 /** Upcoming with nothing dated ahead: the kinds of rows that fill it. */
 export const CALENDAR_UPCOMING_EMPTY: EmptyStateWords = { main: 'Nothing coming up.', tail: 'Your stage dates, bid due dates and callbacks land here.' }
+
+/** A day picked in the month grid on a phone with nothing on it (punch list #487). */
+export const CALENDAR_DAY_EMPTY: EmptyStateWords = { main: 'Nothing on this day.', tail: 'A stage date, a bid due date or a callback lands on its day.' }

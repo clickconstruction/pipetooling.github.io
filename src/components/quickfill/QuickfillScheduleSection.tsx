@@ -1,4 +1,4 @@
-import { buildDayPhoneGroups, dayPhoneDefaultGroup, dayPhoneVisibleSections, type DayPhoneGroupKey } from '../../lib/schedule/dayPhoneGroups'
+import { buildDayPhoneGroups, dayPhoneChipWords, dayPhoneDefaultGroup, dayPhoneVisibleSections, type DayPhoneGroupKey } from '../../lib/schedule/dayPhoneGroups'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SubsOnSiteForDay } from '../schedule/SubsOnSiteForDay'
 import { Link, useNavigate } from 'react-router-dom'
@@ -158,7 +158,7 @@ export function QuickfillScheduleSection({
    * Without it — Quickfill, Dispatch Mode's schedule — the tap goes to the job's week, as before.
    */
   onPhoneBlockTap?: (block: JobScheduleBlockRow) => void
-  onDaySettingsApiChange?: (api: { open: () => void; windowLabel: string | null; dispatchHref: string } | null) => void
+  onDaySettingsApiChange?: (api: { open: () => void; windowLabel: string | null; dispatchHref: string; workDate: string } | null) => void
 } = {}) {
   const navigate = useNavigate()
   // Phone agenda mode (v2.1350): per-person time-chip rows instead of proportional tracks.
@@ -786,9 +786,10 @@ export function QuickfillScheduleSection({
         ? `${formatDispatchQuickTimeLabel(dispatchMinutesToHHmm(dayRailWindow.startMin))}–${formatDispatchQuickTimeLabel(dispatchMinutesToHHmm(dayRailWindow.endMin))}`
         : null,
       dispatchHref: scheduleDispatchHref,
+      workDate,
     })
     return () => onDaySettingsApiChange(null)
-  }, [onDaySettingsApiChange, showDaySettings, openDaySettings, dayRailWindow, scheduleDispatchHref])
+  }, [onDaySettingsApiChange, showDaySettings, openDaySettings, dayRailWindow, scheduleDispatchHref, workDate])
 
   const openOccupiedBandOnScheduleDispatch = useCallback(
     (band: DispatchOccupiedBand) => {
@@ -1406,7 +1407,7 @@ export function QuickfillScheduleSection({
         onClick={() => setDayPhoneGroupPicked(key)}
         style={{ minHeight: 36, padding: '0 0.8rem', borderRadius: 999, border: active ? '1px solid var(--border-blue)' : '1px solid var(--border-strong)', background: active ? 'var(--bg-blue-tint)' : 'var(--surface)', color: active ? 'var(--text-blue-700)' : 'var(--text-700)', font: 'inherit', fontSize: '0.875rem', fontWeight: active ? 700 : 500, cursor: 'pointer', opacity: dayPhoneSearching ? 0.6 : 1 }}
       >
-        {label} {dayPhoneGroups.counts[key]}
+        {dayPhoneChipWords(label, dayPhoneGroups.counts[key], loading)}
       </button>
     )
   }

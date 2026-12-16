@@ -77,7 +77,9 @@ export function JobFormPeoplePicker({ users, teamMemberIds, setTeamMemberIds, ba
               <button
                 type="button"
                 onClick={() => setTeamMemberIds((prev) => prev.filter((x) => x !== id))}
-                title="Remove"
+                // Finding 593: every × read *Remove*, with no person in its name.
+                title={`Remove ${u?.name ?? 'this person'} from the team`}
+                aria-label={`Remove ${u?.name ?? 'this person'} from the team`}
                 style={{
                   padding: 0,
                   background: 'none',

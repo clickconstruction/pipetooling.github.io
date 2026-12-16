@@ -1,3 +1,4 @@
+import { CallButton } from '../messages/CallButton'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { JobFormLienContractRow } from './JobFormLienContractRow'
@@ -105,6 +106,8 @@ const fieldInputStyle = {
 }
 
 type JobFormEditFactRowsProps = {
+  /** Finding 879: a save that landed on *Our contract on this job*, which writes straight to the job. Edit Job passes it on as its own `onSaved`. */
+  onLienContractSaved?: () => void
   /** Contract Desk PR 3: when set, a read-only Contract row (chip + send / view record) follows the customer rows. */
   contractJob?: JobWithDetails | null
   /** Work Orders tab PR 3: a Sub work order row under Contract — chip + the door into the assembler. */
@@ -503,9 +506,10 @@ export function JobFormEditFactRows(props: JobFormEditFactRowsProps) {
    * address IS the link. stopPropagation so tapping it doesn't also open the
    * row's editor; no preventDefault — the tel:/mailto: proceeds natively.
    */
-  const contactLink = (kind: 'tel' | 'mailto', raw: string) => (
-    <a
-      href={kind === 'tel' ? `tel:${raw.replace(/[^+\d]/g, '')}` : `mailto:${raw.trim()}`}
+  const contactLink = (kind: 'tel' | 'mailto', raw: string) => kind === 'tel' ? (
+    <CallButton site="job-form" number={raw} verb={raw.trim()} style={{color:'var(--text-link)',background:'transparent',border:'none',cursor:'pointer'}} />
+  ) : (
+    <a href={'mailto:'+raw.trim()}
       onClick={(e) => e.stopPropagation()}
       style={{ color: 'var(--text-link)', textDecoration: 'none' }}
     >
@@ -884,7 +888,7 @@ export function JobFormEditFactRows(props: JobFormEditFactRowsProps) {
               linked ? (
                 <span>
                   {linked.address}
-                  {linkedReady ? <span style={{ color: 'var(--text-green-700)', fontWeight: 700 }}> ✓ lien-ready</span> : null}
+                  {linkedReady ? <span style={{ color: 'var(--text-green-700)', fontWeight: 700 }}> Property fields filled</span> : null}
                 </span>
               ) : customerAddressId ? (
                 '…'
@@ -1100,6 +1104,7 @@ export function JobFormEditFactRows(props: JobFormEditFactRowsProps) {
               onToggle={() => toggleRow('lien-contract')}
               flash={rowFlash === 'lien-contract'}
               anchorRef={focusRow === 'lien-contract' ? focusRowAnchorRef : undefined}
+              onSaved={props.onLienContractSaved}
             />
           ) : null}
           <JobFormOwnerLookupBox

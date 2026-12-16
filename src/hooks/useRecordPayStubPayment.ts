@@ -5,7 +5,7 @@ import { todayYmdInAppTz } from '../utils/dateUtils'
 import type { PayStubRow, PayStubsLoadSnapshot } from '../lib/pay/payStubsData'
 import type { PersonOffsetInitialDraft } from '../lib/pay/personOffsetDraft'
 import { isPaySourceDuplicateError, PAY_SOURCE_DUPLICATE_MESSAGE, paySourceWrite, type PaySourceKind } from '../lib/people/paySources'
-import { employeeCreditDraftFromPayment, payStubBalance, payStubPaymentAmountDefault, planPayStubPayment, type PayStubLineMaps } from '../lib/pay/recordPayStubPayment'
+import { overpaymentAdvanceDraftFromPayment, payStubBalance, payStubPaymentAmountDefault, planPayStubPayment, type PayStubLineMaps } from '../lib/pay/recordPayStubPayment'
 
 function paidAtIsoFromYyyyMmDd(ymd: string): string {
   return new Date(`${ymd}T12:00:00`).toISOString()
@@ -35,7 +35,7 @@ export type RecordPayStubPaymentApi = {
   setPayStubMarkPaidKind: Dispatch<SetStateAction<PaySourceKind | null>>
   openPayStubMarkPaidModal: (stub: PayStubRow) => void
   closePayStubMarkPaidModal: () => void
-  openEmployeeCreditFromRecordPayment: () => void
+  openAdvanceFromRecordPayment: () => void
   confirmPayStubMarkPaid: () => Promise<void>
   offsetFormOpen: boolean
   offsetFormInitialCreateDraft: PersonOffsetInitialDraft | null
@@ -60,7 +60,7 @@ export function useRecordPayStubPayment({ authUserId, payStubLineMaps, loadPaySt
   /** How the payment was sent (v2.3717) — written to source_kind / source_id and the memo's first words. */
   const [payStubMarkPaidKind, setPayStubMarkPaidKind] = useState<PaySourceKind | null>(null)
   /** After Add offset save from Record payment employee-credit path: reload stub row and reset amount to remaining. */
-  const recordPaymentRefreshAfterEmployeeCreditRef = useRef(false)
+  const recordPaymentRefreshAfterAdvanceRef = useRef(false)
   const [offsetFormOpen, setOffsetFormOpen] = useState(false)
   const [offsetFormInitialCreateDraft, setOffsetFormInitialCreateDraft] = useState<PersonOffsetInitialDraft | null>(null)
 
@@ -86,17 +86,17 @@ export function useRecordPayStubPayment({ authUserId, payStubLineMaps, loadPaySt
   }
 
   function closeOffsetForm() {
-    recordPaymentRefreshAfterEmployeeCreditRef.current = false
+    recordPaymentRefreshAfterAdvanceRef.current = false
     setOffsetFormOpen(false)
     setOffsetFormInitialCreateDraft(null)
   }
 
-  function openEmployeeCreditFromRecordPayment() {
+  function openAdvanceFromRecordPayment() {
     if (!payStubMarkPaidTarget) return
     const stub = payStubMarkPaidTarget
-    recordPaymentRefreshAfterEmployeeCreditRef.current = true
+    recordPaymentRefreshAfterAdvanceRef.current = true
     openOffsetFormWithDraft(
-      employeeCreditDraftFromPayment({
+      overpaymentAdvanceDraftFromPayment({
         stub,
         amountText: payStubMarkPaidAmount,
         remaining: payStubBalance(stub, payStubLineMaps).remaining,
@@ -159,8 +159,8 @@ export function useRecordPayStubPayment({ authUserId, payStubLineMaps, loadPaySt
   }
 
   async function onOffsetSaved() {
-    const shouldRefreshRecordPayment = recordPaymentRefreshAfterEmployeeCreditRef.current
-    recordPaymentRefreshAfterEmployeeCreditRef.current = false
+    const shouldRefreshRecordPayment = recordPaymentRefreshAfterAdvanceRef.current
+    recordPaymentRefreshAfterAdvanceRef.current = false
     const recordStubId = payStubMarkPaidTarget?.id ?? null
     setOffsetFormInitialCreateDraft(null)
     const fresh = await loadPayStubs()
@@ -190,7 +190,7 @@ export function useRecordPayStubPayment({ authUserId, payStubLineMaps, loadPaySt
     setPayStubMarkPaidKind,
     openPayStubMarkPaidModal,
     closePayStubMarkPaidModal,
-    openEmployeeCreditFromRecordPayment,
+    openAdvanceFromRecordPayment,
     confirmPayStubMarkPaid,
     offsetFormOpen,
     offsetFormInitialCreateDraft,

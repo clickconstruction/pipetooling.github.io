@@ -32,7 +32,8 @@ import { useTabTitle } from '../../hooks/useTabTitle'
 import { browserReturnAddressStore, keepReturnAddress } from '../../lib/signInReturnAddress'
 import { publicFunctionHeaders } from '../../lib/customerSampleMode'
 import { KIT_ASSET_PATHS } from '../../lib/brandKit/assets'
-import { BOX_PAGE_KNOW_LINE_ES, BOX_PAGE_WEBSITE, BOX_SCAN_PATH, boxPageBidHref, boxPageCallHref, boxPageCodeWords, boxPageDayWords, boxPageEmail, boxPageKnowLine, boxPageNameWords, boxPageNoun, boxPageOursWords, boxPagePath, boxPageSheet, boxPageTextHref, boxPageTextWords, boxPageView, type BoxPageSheet, type BoxPageSheetKind, type BoxPageView } from '../../lib/materials/boxPage'
+import { NOT_A_BOX_CODE_TITLE } from '../../lib/materials/boxPageMemory'
+import { BOX_PAGE_KNOW_LINE_ES, BOX_PAGE_WEBSITE, BOX_SCAN_PATH, boxPageBidHref, boxPageCallHref, boxPageCode, boxPageCodeWords, boxPageDayWords, boxPageEmail, boxPageKnowLine, boxPageNameWords, boxPageNoun, boxPageOursWords, boxPagePath, boxPageSheet, boxPageTextHref, boxPageTextWords, boxPageView, type BoxPageSheet, type BoxPageSheetKind, type BoxPageView } from '../../lib/materials/boxPage'
 import { ORANGE_UNDER_WORDS } from '../../lib/orangeUnderWords'
 import { BLANK_STICKER_PUBLIC_DETAIL, BLANK_STICKER_TITLE, LOST_STICKER_TITLE } from '../../lib/materials/stickers'
 import { CARD, COPPER, HAIR, INK, MUTED, PAPER, PORTAL_FONT } from '../../lib/portal/portalTheme'
@@ -58,12 +59,18 @@ function rememberBoxForSignIn(code: string): void {
 
 export function BoxPublicPage({ code }: { code: string }) {
   const navigate = useNavigate()
-  const [view, setView] = useState<BoxPageView>(code ? { kind: 'loading' } : { kind: 'not_found' })
+  // Eight characters that are not a code (an address typed by hand) are refused by the function with a 400 no retry
+  // mends, so the page says *That is not a box code* and asks nothing (finding 897's second face).
+  const isCode = boxPageCode(code) != null
+  const [view, setView] = useState<BoxPageView>(isCode ? { kind: 'loading' } : { kind: 'not_found' })
   const [reloadKey, setReloadKey] = useState(0)
-  const words = boxPageCodeWords(code)
+  const words = isCode ? boxPageCodeWords(code) : ''
 
   useEffect(() => {
-    if (!code) return
+    if (!isCode) {
+      setView({ kind: 'not_found' })
+      return
+    }
     let live = true
     ;(async () => {
       try {
@@ -78,7 +85,7 @@ export function BoxPublicPage({ code }: { code: string }) {
     return () => {
       live = false
     }
-  }, [code, reloadKey])
+  }, [code, isCode, reloadKey])
 
   const payload = view.kind === 'box' ? view.payload : null
   // The tab reads the box, and reads the app again once the page closes (v2.7630): until then the box's name stayed on
@@ -220,7 +227,7 @@ export function BoxPublicPage({ code }: { code: string }) {
 
         {view.kind === 'not_found' ? (
           <section data-testid="box-page-not-found">
-            <h1 style={h1}>{words ? `${words} is not a box on any job` : 'That is not a box code'}</h1>
+            <h1 style={h1}>{words ? `${words} is not a box on any job` : NOT_A_BOX_CODE_TITLE}</h1>
             <p style={para}>Check the eight characters under the QR code, or scan the label again.</p>
             <Link to={BOX_SCAN_PATH} style={{ ...press, marginTop: 14, textDecoration: 'none' }} data-testid="box-page-type-code">
               Type the code

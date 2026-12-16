@@ -12,7 +12,7 @@ const stamp = { pct: 31.42, revenueUsd: 48_700, costUsd: 33_400, uncostedUsd: 1_
 describe('PricedMarginLine', () => {
   it('an unsent bid: the margin kept on it, the inputs and why it reads high, and the day', () => {
     render(<PricedMarginLine stamp={stamp} sent={false} />)
-    expect(screen.getByTestId('pricing-priced-margin').textContent).toBe('Kept on the bid as its priced margin: 31% · $33,400 cost on $48,700 · $1,200 on rows with no cost · Oct 9')
+    expect(screen.getByTestId('pricing-priced-margin').textContent).toBe('Kept on the bid as its priced margin: 31% · $33,400 cost on $48,700 · $1,200 on rows with no takeoff cost · Oct 9')
   })
   it('a sent bid: the margin it went out at, kept at send', () => {
     render(<PricedMarginLine stamp={{ ...stamp, uncostedUsd: 0 }} sent />)

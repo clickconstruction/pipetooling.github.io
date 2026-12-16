@@ -4,7 +4,7 @@
  * sub-decomposition (see docs/BIDS_TAKEOFF_TAB_ARCHITECTURE.md). Pins
  * crash-on-mount for the main regions BEFORE extractions move code: the
  * no-bid picker and the two Combined views (Old retired v2.3588), which a bid
- * still flagged By Stage opens on too (By Stage retired v2.4389). NOT behavior tests.
+ * still flagged By Stage opens on too (By Stage retired v2.4389). The assembly picker also checks both destinations.
  *
  * The tab is a props component (its selection + engine live in Bids.tsx), so
  * this is a makeProps exercise over the ~53-prop seam; supabase is stubbed
@@ -28,6 +28,8 @@ vi.mock('../../lib/bids/materialsByStageIo', async (importOriginal) => ({
   loadStageSplitsForBid: (supabase: unknown, bidId: string) => loadStageSplits(supabase, bidId),
 }))
 
+import * as catalog from '../../lib/materials/partsCatalog'
+import * as lines from '../../hooks/useTakeoffRoughLines'
 import { BidsTakeoffTab } from './BidsTakeoffTab'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 
@@ -131,6 +133,7 @@ describe('BidsTakeoffTab render smoke', () => {
     await screen.findByTestId('takeoff-focus-view')
     const pills = screen.getByRole('tablist', { name: 'Takeoffs view' })
     const print = screen.getByRole('button', { name: 'Print' })
+    expect(pills.textContent).toContain('Switch view')
     expect(pills.parentElement).toBe(print.parentElement)
     expect(pills.compareDocumentPosition(print) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const header = document.getElementById('takeoff-header') as HTMLElement
@@ -191,10 +194,18 @@ describe('BidsTakeoffTab render smoke', () => {
       )
       const chooser = await screen.findByTestId('takeoff-view-chooser')
       expect(chooser.textContent).toContain('How do you want to cost this takeoff?')
+      expect(chooser.textContent).toContain("You can switch views at any time without losing your work. We'll remember your preference.")
       expect(chooser.textContent).toContain('BP101 Smoke Project')
       fireEvent.click(screen.getByRole('button', { name: /^Sheet$/ }))
       expect(await screen.findByTestId('takeoff-cost-rail-view')).toBeTruthy()
       expect(screen.queryByTestId('takeoff-view-chooser')).toBeNull()
+      expect(window.localStorage.getItem('bids_takeoff_view_v1')).toBe('new2')
+      fireEvent.click(screen.getByRole('tab', { name: 'One at a time' }))
+      expect(await screen.findByTestId('takeoff-focus-view')).toBeTruthy()
+      expect(window.localStorage.getItem('bids_takeoff_view_v1')).toBe('new1')
+      fireEvent.keyDown(screen.getByRole('tab', { name: 'One at a time', selected: true }), { key: 'ArrowRight' })
+      expect(await screen.findByTestId('takeoff-cost-rail-view')).toBeTruthy()
+      expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Sheet', selected: true }))
       expect(window.localStorage.getItem('bids_takeoff_view_v1')).toBe('new2')
     } finally {
       window.localStorage.removeItem('bids_takeoff_view_v1')
@@ -221,6 +232,40 @@ describe('BidsTakeoffTab render smoke', () => {
     }
   })
 
+  it('adds parts or one bundle only from the chosen action on a matching assembly', async () => {
+    window.localStorage.setItem('bids_takeoff_view_v1', 'new2')
+    const parts = vi.fn(async () => {})
+    const bundle = vi.fn(async () => {})
+    const useLines = lines.useTakeoffRoughLines
+    const hook = vi.spyOn(lines, 'useTakeoffRoughLines').mockImplementation(function useLocalLines(args) {
+      return { ...useLines(args), applyRoughAddAssemblyTemplate: parts, applyRoughAddAssemblyBundle: bundle }
+    })
+    try {
+      renderWithProviders(
+        <BidsTakeoffTab {...makeProps({
+          selectedBidForTakeoff: makeBid(),
+          takeoffCountRows: [{ id: 'row-1', bid_id: 'bid-1', fixture: 'LAV-1', count: 2, sequence_order: 1 } as unknown as Props['takeoffCountRows'][number]],
+          materialTemplates: [{ id: 'a', name: 'Lavatory kit' }, { id: 'b', name: 'Vanity kit' }] as unknown as Props['materialTemplates'],
+        })} />,
+      )
+      fireEvent.click(await screen.findByRole('button', { name: 'Add assembly' }))
+      fireEvent.click(screen.getByText('Lavatory kit'))
+      expect(parts).not.toHaveBeenCalled()
+      expect(bundle).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Add individual parts for Lavatory kit' }))
+      expect(parts).toHaveBeenCalledWith('row-1', 'a')
+      expect(bundle).not.toHaveBeenCalled()
+      fireEvent.change(screen.getByPlaceholderText(/Search assemblies by name/), { target: { value: 'vanity' } })
+      expect(screen.queryByText('Lavatory kit')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Add as one bundle for Vanity kit' }))
+      expect(bundle).toHaveBeenCalledWith('row-1', 'b')
+      expect(parts).toHaveBeenCalledTimes(1)
+    } finally {
+      hook.mockRestore()
+      window.localStorage.removeItem('bids_takeoff_view_v1')
+    }
+  })
+
   it('mounts Sheet (new2, the cost rail) on a Combined bid', async () => {
     window.localStorage.setItem('bids_takeoff_view_v1', 'new2')
     try {
@@ -236,6 +281,32 @@ describe('BidsTakeoffTab render smoke', () => {
       expect(screen.getByText('What Pricing sees')).toBeTruthy()
       expect(screen.queryByTestId('takeoff-view-chooser')).toBeNull()
     } finally {
+      window.localStorage.removeItem('bids_takeoff_view_v1')
+    }
+  })
+
+  it('shows a loose pipe size conflict and puts 2IN ahead of 1/2IN in search', async () => {
+    window.localStorage.setItem('bids_takeoff_view_v1', 'new2')
+    const read = vi.spyOn(catalog, 'loadPartsCatalog').mockResolvedValue([
+      { id: 'small', name: '1/2IN FEET OF COPPER' }, { id: 'large', name: '2IN COPPER' },
+    ])
+    try {
+      renderWithProviders(<BidsTakeoffTab {...makeProps({
+        selectedBidForTakeoff: makeBid(),
+        takeoffCountRows: [{ id: 'row-1', bid_id: 'bid-1', fixture: 'ft of 2" CW', count: 24, sequence_order: 1 } as Props['takeoffCountRows'][number]],
+        takeoffRoughPartLines: [
+          { id: 'line-1', countRowId: 'row-1', partId: 'small', quantity: 1, unitPrice: 5.85, sourceMaterialPartPriceId: null, sourceTemplateId: null, sequenceOrder: 1, isSaved: true },
+          { id: 'line-2', countRowId: 'row-1', partId: 'small', quantity: 1, unitPrice: 5.85, sourceMaterialPartPriceId: null, sourceTemplateId: 'assembly', sequenceOrder: 2, isSaved: true },
+        ],
+      })} />)
+      expect(await screen.findByText('Check size · 2″ run, 1/2″ part')).toBeTruthy()
+      expect(screen.getAllByText('before tax')).toHaveLength(2)
+      const search = screen.getAllByPlaceholderText('Search parts…')[0]!
+      fireEvent.focus(search)
+      fireEvent.change(search, { target: { value: '2IN' } })
+      expect(screen.getByText('2IN COPPER').closest('li')?.nextElementSibling?.textContent).toContain('1/2IN FEET OF COPPER')
+    } finally {
+      read.mockRestore()
       window.localStorage.removeItem('bids_takeoff_view_v1')
     }
   })

@@ -13,7 +13,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import DetailJobModal from './DetailJobModal'
 import { UpdateFocusOpenerBridgeProvider } from '../../contexts/UpdateFocusOpenerBridgeContext'
 import { CREW_FOLDS_KEY } from '../../lib/jobs/jobWindowCrewPhone'
-import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
+import { SMOKE_AUTH_USER_ID, renderWithProviders, settle } from '../../test/renderSmokeMocks'
 
 // The job's stages as `list_job_stage_progress` answers them; a test sets them before it renders.
 const stages = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>> }))
@@ -21,6 +21,10 @@ const stages = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>> })
 const lead = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>> }))
 // A sub's own sheets on the job as `my_sub_sheets_on_job` answers; null is a function prod does not have yet.
 const subPay = vi.hoisted(() => ({ answer: null as Record<string, unknown> | null }))
+// The reader's own rows of `job_change_receipts` (punch list #494, PR 3); none until a test tells them of a change.
+const changes = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>>, pressed: [] as string[] }))
+// The job's notes as a helper reads them, and the names function's rows (finding 1105); none until a test writes one.
+const thread = vi.hoisted(() => ({ notes: [] as Array<Record<string, unknown>>, names: [] as Array<Record<string, unknown>>, asked: [] as string[][] }))
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -53,16 +57,50 @@ vi.mock('../../lib/supabase', async () => {
     builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(onFulfilled, onRejected)
     return builder
   }
+  // The receipts answer the reader's rows, and an update is I saw it: the row is stamped and handed back.
+  const receipts = () => {
+    const builder: Record<string, unknown> = {}
+    let pressing = false
+    for (const m of ['select', 'is', 'order', 'limit']) builder[m] = () => builder
+    builder.update = () => {
+      pressing = true
+      return builder
+    }
+    builder.eq = (col: string, v: string) => {
+      if (pressing && col === 'id') {
+        changes.pressed.push(v)
+        changes.rows = changes.rows.map((r) => (r.id === v ? { ...r, seen_at: '2026-12-09T22:00:00Z' } : r))
+      }
+      return builder
+    }
+    builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
+      Promise.resolve({ data: pressing ? changes.rows.filter((r) => changes.pressed.includes(String(r.id))) : changes.rows, error: null }).then(onFulfilled, onRejected)
+    return builder
+  }
+  // The job's notes, as the window's own read asks for them.
+  const notes = () => {
+    const builder: Record<string, unknown> = {}
+    for (const m of ['select', 'eq', 'order', 'limit']) builder[m] = () => builder
+    builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) => Promise.resolve({ data: thread.notes, error: null }).then(onFulfilled, onRejected)
+    return builder
+  }
+  const names = (args?: { p_user_ids?: string[] }) => {
+    thread.asked.push(args?.p_user_ids ?? [])
+    return Promise.resolve({ data: thread.names, error: null })
+  }
   return {
     supabase: {
       ...stub,
-      from: (table: string) => (table === 'jobs_ledger' ? ledger() : stub.from()),
-      rpc: (fn: string) =>
+      from: (table: string) =>
+        table === 'jobs_ledger' ? ledger() : table === 'job_change_receipts' ? receipts() : table === 'jobs_ledger_thread_notes' && thread.notes.length > 0 ? notes() : stub.from(),
+      rpc: (fn: string, args?: { p_user_ids?: string[] }) =>
         fn === 'list_job_stage_progress' ? Promise.resolve({ data: stages.rows, error: null }) : fn === 'job_lead_contact'
           ? Promise.resolve({ data: lead.rows, error: null })
           : fn === 'my_sub_sheets_on_job'
             ? Promise.resolve(subPay.answer ? { data: subPay.answer, error: null } : { data: null, error: { message: 'Could not find the function public.my_sub_sheets_on_job' } })
-            : stub.rpc(),
+            : fn === 'get_user_display_names' && thread.notes.length > 0
+              ? names(args)
+              : stub.rpc(),
     },
   }
 })
@@ -94,10 +132,16 @@ beforeAll(() => {
   })) as typeof window.matchMedia
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   narrowMatches = false
   stages.rows = []
   lead.rows = []
+  changes.rows = []
+  changes.pressed = []
   subPay.answer = null
+  thread.notes = []
+  thread.names = []
+  thread.asked = []
   localStorage.removeItem(CREW_FOLDS_KEY)
 })
 
@@ -106,6 +150,7 @@ const block = { workDate: '2099-03-14', timeStart: '08:00:00', timeEnd: '12:00:0
 
 async function renderPlainWindow(input: { phone: boolean; role?: string; scheduled?: boolean }) {
   narrowMatches = input.phone
+  if (input.phone) vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
   const onClose = vi.fn()
   renderWithProviders(
     <UpdateFocusOpenerBridgeProvider>
@@ -295,5 +340,43 @@ describe('DetailJobModal · the crew’s window on a phone', () => {
     expect(screen.getByText('Payments and invoices are not shown in this view.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
     expect(screen.getByTestId('job-target-line')).toBeTruthy()
+  })
+
+  it('holds a change the reader was told of at the top of What’s happening until I saw it (punch list #494)', async () => {
+    changes.rows = [
+      { id: 'r1', job_id: 'job-1', change_kind: 'change_order_signed', change_id: 'co-1', user_id: SMOKE_AUTH_USER_ID, title: 'Whitfield water heater · the work changed', body: 'Add a floor drain. Signed by the customer.', told_at: '2026-12-09T20:13:00Z', push: 'sent', seen_at: null },
+    ]
+    await renderPlainWindow({ phone: true })
+    const row = await screen.findByTestId('job-change-held-r1')
+    expect(sections()).toContain("What's happening")
+    expect(row.textContent).toContain('The work changed')
+    expect(row.textContent).toContain('Add a floor drain. Signed by the customer.')
+    fireEvent.click(within(row).getByRole('button', { name: 'I saw it' }))
+    await waitFor(() => expect(screen.queryByTestId('job-change-held-r1')).toBeNull())
+    expect(changes.pressed).toEqual(['r1'])
+  })
+
+  it('draws no held change for a reader told of none', async () => {
+    await renderPlainWindow({ phone: true, scheduled: true })
+    expect(document.querySelector('[data-testid^="job-change-held-"]')).toBeNull()
+  })
+
+  it('Last note names a writer whose row the helper cannot read, by the names function (finding 1105)', async () => {
+    // As a helper reads it: the office's note comes back with its writer's id and no name.
+    thread.notes = [{ id: 'n1', body: 'The riser is in.', created_at: new Date().toISOString(), author_user_id: 'u-office', author: null }]
+    thread.names = [{ id: 'u-office', name: 'Rosa Office', role: 'assistant', archived: false }]
+    await renderPlainWindow({ phone: true })
+    const row = await screen.findByTestId('crew-window-last-note')
+    expect(row.textContent).toContain('The riser is in.')
+    expect(row.textContent).toContain('Rosa Office, ')
+    expect(row.textContent).not.toContain('Someone')
+    expect(thread.asked).toContainEqual(['u-office'])
+  })
+
+  it('Last note still reads Someone when the names function names nobody', async () => {
+    thread.notes = [{ id: 'n1', body: 'The riser is in.', created_at: new Date().toISOString(), author_user_id: 'u-office', author: null }]
+    await renderPlainWindow({ phone: true })
+    const row = await screen.findByTestId('crew-window-last-note')
+    expect(row.textContent).toContain('Someone, ')
   })
 })

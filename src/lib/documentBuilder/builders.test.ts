@@ -47,10 +47,10 @@ describe('the registry', () => {
   })
 
   it('names who reads each builder before it goes out', () => {
-    expect(documentBuilderById('sub-nda')?.reader).toMatchObject({ unread: 'Not read by an attorney', readBy: 'Read by', markIt: 'Mark it read', who: 'The attorney who read it' })
-    expect(documentBuilderById('sub-nda')?.reader.markPress(2)).toBe('Mark revision 2 as read')
+    // The Sub NDA draws no read mark since the owner's word of 2026-11-30: no chip and no press.
+    expect(documentBuilderById('sub-nda')?.reader).toBeNull()
     expect(documentBuilderById('insurance')?.reader).toMatchObject({ unread: 'Not checked by your insurance agent', readBy: 'Checked by', markIt: 'Mark it checked' })
-    expect(documentBuilderById('insurance')?.reader.markPress(1)).toBe('Mark your usual, revision 1, as checked')
+    expect(documentBuilderById('insurance')?.reader?.markPress(1)).toBe('Mark your usual, revision 1, as checked')
   })
 
   it('has a first draft for every builder, and a walked builder’s reads as a paper that keeps every rule', () => {
@@ -65,7 +65,7 @@ describe('the registry', () => {
 
   it('reads in plain words', () => {
     const texts: string[] = [...Object.values(DOCUMENT_BUILDER_WORDS)]
-    for (const b of DOCUMENT_BUILDERS) texts.push(b.name, b.says, b.reader.unread, b.reader.readBy, b.reader.markIt, b.reader.who, b.reader.markPress(3))
+    for (const b of DOCUMENT_BUILDERS) texts.push(b.name, b.says, ...(b.reader ? [b.reader.unread, b.reader.readBy, b.reader.markIt, b.reader.who, b.reader.markPress(3)] : []))
     expect(texts.flatMap((t) => plainWordsFailures(t))).toEqual([])
   })
 })

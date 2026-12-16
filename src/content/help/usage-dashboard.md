@@ -13,10 +13,10 @@ Usage sits in the System zone, for the owner and devs.
 
 - **Overview** has five panels:
   - *Where the time goes*: active minutes by page, with role filter chips. Past 8 pages, {{button:outline|Show all 23 pages →}} opens the rest, and **Show top 8 only** folds them again.
-  - *How people get around*: clicks by control, plus the dashboard dock tabs ranked. Under them, the error lines people saw, by family, code and what was being done.
+  - *What people pressed* ranks clicks. *What the app showed* counts automatic displays such as badges and errors. *Other events* keeps the rest separate. Each group has its own scale. The dashboard tabs and error details follow.
   - *Guides*: which guides were opened, how many times, and through which door. A door is the press that opened it. The Help list, its search, a link on a page and a walkthrough are doors. The line above the list counts how many of the guides nobody opened in the window. A link that points at a guide that no longer exists is listed in red.
   - *Customers*: portal statements and estimates opened, by week. Do they open what we send?
-  - *Quiet pages*: the pages everyone together used for under 30 minutes in the chosen days. Those are the pages worth merging into another page or removing. A page nobody opened at all is not listed. The Needs You engagement line sits beside them.
+  - *Under 30 active minutes* shows time and visitors for each page or tab across the company. A short visit can be useful. Pages without recorded activity are missing from this list.
 - **People**: the same time data by role, then by person. You tap a name to unfold their top pages.
 
 The **7 / 30 / 60 days** chips set the window for everything at once.

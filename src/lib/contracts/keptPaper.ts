@@ -11,11 +11,16 @@
  * The read mark is the built paper's: marked later, a paper kept from that revision reads as read from then on.
  *
  * No table is new and no column: the entry is a row of `contract_template_documents` like any written by hand.
+ *
+ * The Contract library's **Edit** can change a kept paper's words afterwards. A save that does marks the entry
+ * (`kept-edited:`), so the paper stops reading as read by an attorney: what was read is the built words, and never
+ * the ones typed over them (`tagsAfterLibraryEdit`).
  */
 import { assemblePaper, type AssembledPaper, type Clause, type ContractPaper } from './assemble'
 import { levelWords } from './paperSummary'
 import type { PaperPicks } from './paperSettings'
-import { SECRECY_TAG } from './secrecyTag'
+import { isSecrecyPaper, SECRECY_TAG } from './secrecyTag'
+import { wordingForCompare } from '../contractsSendWording'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -28,12 +33,14 @@ export interface KeptFrom {
   lang: 'en' | 'es'
   /** How many clauses were changed by hand before the keep (the final pass, punch list #451). Absent or 0: none. */
   changed?: number
+  /** Its words were changed in the Contract library after the keep. Absent: they stand as kept. */
+  edited?: boolean
 }
 
 /** Whether the revision a paper was kept from carries the attorney's read mark. `gone`: the built paper left the library. */
 export type KeptRead = 'read' | 'unread' | 'gone'
 
-const TAG = { from: 'kept-from:', revision: 'kept-revision:', level: 'kept-level:', lang: 'kept-lang:', changed: 'kept-changed:' } as const
+const TAG = { from: 'kept-from:', revision: 'kept-revision:', level: 'kept-level:', lang: 'kept-lang:', changed: 'kept-changed:', edited: 'kept-edited:' } as const
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** A tag's value holds no comma: the library's own form writes tags as one line, a comma between two. */
@@ -46,8 +53,12 @@ export function keptTags(from: KeptFrom): string[] {
   if (from.lang === 'es') tags.push(`${TAG.lang}es`)
   // A clause changed by hand is said on the paper itself, so every screen that reads it can say so.
   if ((from.changed ?? 0) > 0) tags.push(`${TAG.changed}${from.changed}`)
+  if (from.edited) tags.push(KEPT_EDITED_TAG)
   return tags
 }
+
+/** The tag a kept paper carries once the library's Edit changed its words. */
+const KEPT_EDITED_TAG = `${TAG.edited}1`
 
 /** A tag a kept paper wrote about where it came from: `kept-from:`, `kept-revision:`, `kept-level:`, `kept-lang:`. */
 const isKeptTag = (tag: string): boolean => /^kept-[a-z]+:/i.test(tag.trim())
@@ -74,6 +85,22 @@ export function withKeptTags(saved: ReadonlyArray<string>, before: ReadonlyArray
   return [...tagsWithoutKept(saved), ...keptTagsOf(before)]
 }
 
+/** A library entry's words, as far as the mark reads them. */
+export type KeptWords = { html: string | null | undefined; format: string | null | undefined }
+
+/**
+ * The tags the library's Edit saves, with the mark put on a kept paper whose words the save changes. The words are
+ * compared as a send compares them (`wordingForCompare`), so a save that changes a name, a tag or a date alone marks
+ * nothing, and neither does a space. A paper written by hand is never marked, and a marked one is not marked twice.
+ * The mark is never taken off here: words typed back to what they were are still words nobody read as typed.
+ */
+export function tagsAfterLibraryEdit(tags: ReadonlyArray<string>, before: KeptWords, after: KeptWords): string[] {
+  const from = keptFromTags(tags)
+  if (!from || from.edited) return [...tags]
+  const same = wordingForCompare(before.html) === wordingForCompare(after.html) && (before.format ?? '').trim() === (after.format ?? '').trim()
+  return same ? [...tags] : [...tags, KEPT_EDITED_TAG]
+}
+
 /** Where an entry came from, read back from its tags. Null for a paper written by hand, and for tags that do not hold. */
 export function keptFromTags(tags: ReadonlyArray<string> | null | undefined): KeptFrom | null {
   const value = (prefix: string): string | null => {
@@ -85,7 +112,14 @@ export function keptFromTags(tags: ReadonlyArray<string> | null | undefined): Ke
   const level = value(TAG.level)
   if (!sourceId || !UUID_RE.test(sourceId) || !Number.isInteger(revision) || revision < 1 || !level) return null
   const changed = Number(value(TAG.changed))
-  return { sourceId: sourceId.toLowerCase(), revision, level, lang: value(TAG.lang) === 'es' ? 'es' : 'en', ...(Number.isInteger(changed) && changed > 0 ? { changed } : {}) }
+  return {
+    sourceId: sourceId.toLowerCase(),
+    revision,
+    level,
+    lang: value(TAG.lang) === 'es' ? 'es' : 'en',
+    ...(Number.isInteger(changed) && changed > 0 ? { changed } : {}),
+    ...(value(TAG.edited) != null ? { edited: true } : {}),
+  }
 }
 
 /** The built paper as the read mark is asked of it. */
@@ -98,12 +132,13 @@ export interface KeptSource {
 }
 
 /**
- * Read, when the built paper's read mark is on the very revision the words were kept from, and no clause was changed
- * by hand after: an attorney read the built words, and never the changed ones.
+ * Read, when the built paper's read mark is on the very revision the words were kept from, no clause was changed by
+ * hand before the keep, and the library's Edit has not changed the words since: an attorney read the built words, and
+ * never the changed ones.
  */
-export function keptReadState(from: Pick<KeptFrom, 'revision' | 'changed'>, source: Pick<KeptSource, 'readRevision'> | null | undefined): KeptRead {
+export function keptReadState(from: Pick<KeptFrom, 'revision' | 'changed' | 'edited'>, source: Pick<KeptSource, 'readRevision'> | null | undefined): KeptRead {
   if (!source) return 'gone'
-  if ((from.changed ?? 0) > 0) return 'unread'
+  if ((from.changed ?? 0) > 0 || from.edited) return 'unread'
   return source.readRevision != null && source.readRevision === from.revision ? 'read' : 'unread'
 }
 
@@ -113,6 +148,13 @@ export function keptChangedWords(changed: number | null | undefined): string {
   if (n <= 0) return ''
   return n === 1 ? '1 clause was changed by hand.' : `${n} clauses were changed by hand.`
 }
+
+/** What a kept paper says once the library's Edit changed its words. '' when they stand as kept. */
+export function keptEditedWords(edited: boolean | null | undefined): string {
+  return edited ? KEPT_EDITED_WORDS : ''
+}
+
+export const KEPT_EDITED_WORDS = 'Its words were changed in the Contract library.'
 
 export const KEPT_WORDS = {
   read: 'Read by an attorney.',
@@ -125,11 +167,33 @@ export const KEPT_WORDS = {
 } as const
 
 /**
- * A kept paper's line: `Made from Job Secrecy Agreement, revision 3, at Elevated. Read by an attorney.` With the
- * built paper gone from the library it still says the revision and the level, and that the paper is gone.
+ * How a kept paper's line is coloured: green for words an attorney read, amber where the line warns, none where it
+ * says nothing of a read.
  */
-export function keptLine(from: KeptFrom, sourceName: string | null | undefined, read: KeptRead): string {
-  return [keptMadeFrom(from, sourceName), keptChangedWords(from.changed), KEPT_WORDS[read]].filter(Boolean).join(' ')
+export type KeptTone = 'read' | 'unread' | null
+
+/**
+ * A paper ticked **Secrecy agreement** never says *Not yet read by an attorney* (punch list #457, call 8: no lawyer
+ * reads the company's secrecy papers, so the line would stand for good). A read that was marked is still said, and
+ * so is a built paper that left the library. Every other paper says it as before.
+ */
+export function keptSaysUnread(read: KeptRead, secrecy: boolean): boolean {
+  return read === 'unread' && !secrecy
+}
+
+export function keptTone(read: KeptRead, secrecy: boolean): KeptTone {
+  if (read === 'read') return 'read'
+  return read === 'unread' && secrecy ? null : 'unread'
+}
+
+/**
+ * A kept paper's line: `Made from Job Secrecy Agreement, revision 3, at Elevated. Read by an attorney.` With the
+ * built paper gone from the library it still says the revision and the level, and that the paper is gone. `secrecy`
+ * is the paper's own tick: with it, an unread paper's line ends on where the words came from.
+ */
+export function keptLine(from: KeptFrom, sourceName: string | null | undefined, read: KeptRead, secrecy = false): string {
+  const tail = read === 'unread' && !keptSaysUnread(read, secrecy) ? '' : KEPT_WORDS[read]
+  return [keptMadeFrom(from, sourceName), keptChangedWords(from.changed), keptEditedWords(from.edited), tail].filter(Boolean).join(' ')
 }
 
 /** The first sentence of that line: `Made from Job Secrecy Agreement, revision 3, at Elevated.` */
@@ -187,7 +251,9 @@ export interface KeepPlan {
   level: string
   aligned: string
   read: KeptRead
-  /** The line a person reads before keeping: where the words come from and whether an attorney read them. */
+  /** The line's colour. A kept paper is ticked **Secrecy agreement** by itself, so an unread one has none (#457). */
+  tone: KeptTone
+  /** The line a person reads before keeping: where the words come from, and an attorney's read where one was marked. */
   line: string
   /** How many clauses the kept paper holds. */
   clauses: number
@@ -222,17 +288,19 @@ export function keepPlan(args: {
   const def = args.paper.settingsDef ?? null
   const words = def && args.picks ? levelWords(def, args.picks, lang) : { name: '', aligned: '' }
   const from: KeptFrom = { sourceId: args.paper.id, revision: args.paper.revision, level: words.name, lang }
-  if (!def) return { entry: null, level: '', aligned: '', read: keptReadState(from, { readRevision: args.readRevision }), line: '', clauses: 0, problem: `${args.paper.title} is not built from settings. It is a paper of plain words already.` }
+  if (!def) return { entry: null, level: '', aligned: '', read: keptReadState(from, { readRevision: args.readRevision }), tone: keptTone(keptReadState(from, { readRevision: args.readRevision }), true), line: '', clauses: 0, problem: `${args.paper.title} is not built from settings. It is a paper of plain words already.` }
   const built = assemblePaper(args.paper, args.clauses, { company: '', trades: [], job: null, lang, picks: args.picks, fields: args.fields ?? null })
   // The final pass: a clause whose words were changed by hand is kept as changed, and counted.
   const pass = withChangedClauses(built, args.changed)
   const assembled = pass.paper
   if (pass.changed > 0) from.changed = pass.changed
   const read = keptReadState(from, { readRevision: args.readRevision })
-  const line = words.name ? keptLine(from, args.paper.title, read) : ''
+  // The paper kept here carries the tick's own tag (`keptTags`), so its line says nothing of a read not given.
+  const tone = keptTone(read, true)
+  const line = words.name ? keptLine(from, args.paper.title, read, true) : ''
   const count = assembled.clauses.length + assembled.exhibit.length
   const problem = assembled.problem ?? (count === 0 ? `${args.paper.title} has no clause for these settings.` : null)
-  if (problem) return { entry: null, level: words.name, aligned: words.aligned, read, line, clauses: count, problem }
+  if (problem) return { entry: null, level: words.name, aligned: words.aligned, read, tone, line, clauses: count, problem }
   const typed = (args.name ?? '').trim()
   const document_name = typed || keptPaperName(args.paper.title, words.name, args.todayYmd, args.taken, lang)
   return {
@@ -240,6 +308,7 @@ export function keepPlan(args: {
     level: words.name,
     aligned: words.aligned,
     read,
+    tone,
     line,
     clauses: count,
     problem: null,
@@ -279,6 +348,8 @@ export interface KeptPaper {
   name: string
   from: KeptFrom
   read: KeptRead
+  /** The line's colour: none for an unread paper ticked **Secrecy agreement** (punch list #457, call 8). */
+  tone: KeptTone
   line: string
 }
 
@@ -288,7 +359,8 @@ export function keptPaperOf(row: KeptBookRow, book: ReadonlyArray<KeptBookRow>):
   if (!from) return null
   const source = book.find((b) => b.id.toLowerCase() === from.sourceId) ?? null
   const read = keptReadState(from, source ? { readRevision: source.read_revision ?? null } : null)
-  return { id: row.id, name: row.document_name, from, read, line: keptLine(from, source?.document_name ?? null, read) }
+  const secrecy = isSecrecyPaper(row.tags)
+  return { id: row.id, name: row.document_name, from, read, tone: keptTone(read, secrecy), line: keptLine(from, source?.document_name ?? null, read, secrecy) }
 }
 
 /**
@@ -314,5 +386,6 @@ export function keptRowWords(row: Pick<KeptBookRow, 'tags'>, book: ReadonlyArray
   if (!from) return null
   const source = book.find((b) => b.id.toLowerCase() === from.sourceId) ?? null
   // A clause changed by hand in the final pass is part of where the words came from, so the row says it too.
-  return [keptMadeFrom(from, source?.document_name ?? null), keptChangedWords(from.changed), source ? '' : KEPT_WORDS.gone].filter(Boolean).join(' ')
+  // So are words changed here in the library after the keep.
+  return [keptMadeFrom(from, source?.document_name ?? null), keptChangedWords(from.changed), keptEditedWords(from.edited), source ? '' : KEPT_WORDS.gone].filter(Boolean).join(' ')
 }

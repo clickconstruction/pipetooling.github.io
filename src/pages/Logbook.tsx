@@ -42,6 +42,7 @@ import {
 import LogbookPrint, { type PrintFace } from '../components/logbook/LogbookPrint'
 import LicenseEditWindow, { type LicenseEditTarget } from '../components/logbook/LicenseEditWindow'
 import LicenseTargetWindow from '../components/logbook/LicenseTargetWindow'
+import { MyPlacesSection } from '../components/logbook/MyPlacesSection'
 import { parseMyLogbook, shareStripWords, type LogbookShare } from '../lib/logbook/logbookShare'
 import { PORTAL_COMPANY } from '../../supabase/functions/_shared/portalCompany'
 
@@ -50,7 +51,6 @@ const TRADE_COLOR: Record<Trade, string> = { plumbing: '#2563eb', electrical: '#
 const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '0.9rem 1rem' }
 const eyebrow: CSSProperties = { fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 const btn: CSSProperties = { font: 'inherit', fontSize: '0.875rem', fontWeight: 700, padding: '0.45rem 0.9rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-base)', cursor: 'pointer' }
-const btnBlue: CSSProperties = { ...btn, background: '#2563eb', borderColor: '#2563eb', color: '#fff' }
 /** The small note beside a license's name: "top rung", or the next rung whose rule is not seeded yet. */
 const RUNG_NOTE: CSSProperties = { marginLeft: 6, fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }
 
@@ -227,10 +227,12 @@ export default function Logbook({ own = false }: { own?: boolean } = {}) {
 
   if (own && notShown && !loading) {
     return (
-      <div className="pageWrap" style={{ padding: '1rem' }}>
+      <div className="pageWrap" style={{ padding: '1rem', display: 'grid', gap: '1rem', maxWidth: 1000 }}>
         <div style={card} data-testid="logbook-not-shown">
-          Your logbook opens here once the office shows it to you. Ask the office to press Show on your logbook.
+          Your hours toward a license open here once the office shows them to you. Ask the office to press Show on your logbook.
         </div>
+        {/* A person's own places are theirs to read whether or not the logbook is shown (punch list #504, PR 4). */}
+        {userId ? <MyPlacesSection userId={userId} /> : null}
       </div>
     )
   }
@@ -255,7 +257,7 @@ export default function Logbook({ own = false }: { own?: boolean } = {}) {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" style={btn} onClick={() => setPrintFace('summary')} disabled={loading}>Print summary sheet</button>
-          <button type="button" style={btnBlue} onClick={() => setPrintFace('full')} disabled={loading}>Print full log</button>
+          <button type="button" style={btn} onClick={() => setPrintFace('full')} disabled={loading}>Print full log</button>
         </div>
       </header>
 
@@ -492,6 +494,9 @@ export default function Logbook({ own = false }: { own?: boolean } = {}) {
           }}
         />
       ) : null}
+
+      {/* Where the app knows I was (punch list #504, PR 4): the person's own clock presses, on their own logbook alone. */}
+      {own && userId ? <MyPlacesSection userId={userId} /> : null}
 
       {printFace ? (
         <LogbookPrint

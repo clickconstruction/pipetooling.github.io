@@ -44,6 +44,13 @@ describe('CustomerPortal render smoke', () => {
     mountAt('/portal?t=abcdef1234567890abcdef')
     await waitFor(() => expect(screen.getByText('Michael Hadwin')).toBeTruthy())
     expect(screen.getByText('Account statement')).toBeTruthy()
+    const visit = screen.getByRole('link', { name: 'Request a visit' })
+    expect(visit.getAttribute('href')).toBe('#visit-request')
+    expect(visit.hasAttribute('data-screen-only')).toBe(true)
+    expect(visit.style.minHeight).toBe('44px')
+    expect(visit.querySelector('br')).toBeTruthy()
+    expect(visit.querySelector('[aria-hidden="true"]')?.textContent).toBe('↓')
+    expect(document.getElementById('visit-request')?.textContent).toContain('Send request')
     // Share this bill (v2.3375): nothing shared → no card, no "billed to someone else" strip.
     expect(document.querySelector('[data-portal-shared-bills]')).toBeNull()
     expect(screen.queryByText(/billed to someone else/i)).toBeNull()

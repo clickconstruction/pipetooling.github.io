@@ -55,7 +55,7 @@ describe('packetSaveConsequence', () => {
         { person_name: 'Grace', document_name: 'Handbook' },
       ],
     })
-    expect(c.addedDocs).toEqual([{ documentName: 'Handbook', peopleNeedingCopy: 1 }])
+    expect(c.addedDocs).toEqual([{ documentName: 'Handbook', peopleNeedingCopy: 1, keptBack: false }])
     expect(c.removedDocs).toEqual(['B'])
     expect(c.assigneeCount).toBe(2)
   })
@@ -67,8 +67,22 @@ describe('packetSaveConsequence', () => {
       assignments,
       personDocuments: [],
     })
-    expect(c.addedDocs).toEqual([{ documentName: 'A', peopleNeedingCopy: 0 }])
+    expect(c.addedDocs).toEqual([{ documentName: 'A', peopleNeedingCopy: 0, keptBack: false }])
     expect(c.assigneeCount).toBe(0)
+  })
+  it('a template ticked into a packet people have is handed to nobody (punch list #459)', () => {
+    const c = packetSaveConsequence({
+      templateId: 't1',
+      checkedDocNames: ['A', 'Starting words', 'Handbook'],
+      currentDocNames: ['A'],
+      assignments,
+      personDocuments: [],
+      keptBackNames: ['Starting words'],
+    })
+    expect(c.addedDocs).toEqual([
+      { documentName: 'Starting words', peopleNeedingCopy: 0, keptBack: true },
+      { documentName: 'Handbook', peopleNeedingCopy: 2, keptBack: false },
+    ])
   })
 })
 

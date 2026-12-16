@@ -26,6 +26,7 @@ import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
+import { pickJobSourceEstimate } from '../../lib/jobs/jobSourceEstimate'
 import { quickSendJobContract, type QuickSendTemplate } from '../../lib/jobs/jobContractQuickSend'
 import { isContractGap, type JobContractCoverage } from '../../lib/jobs/jobContractCoverage'
 import { jobUncollectible } from '../../lib/jobsStagesBoard'
@@ -320,10 +321,18 @@ export default function JobsContractSweepModal({
       const drafts = new Map<string, number | null>()
       for (let i = 0; i < ids.length; i += 150) {
         const chunk = ids.slice(i, i + 150)
-        const { data } = await supabase.from('estimates').select('job_ledger_id, line_items_snapshot, total_cents, acceptor_consented_at').eq('status', 'customer_accepted').in('job_ledger_id', chunk)
-        for (const row of (data ?? []) as { job_ledger_id: string | null; line_items_snapshot: unknown; total_cents: number | null; acceptor_consented_at: string | null }[]) {
-          if (!row.job_ledger_id || next.has(row.job_ledger_id)) continue
-          next.set(row.job_ledger_id, {
+        const { data } = await supabase.from('estimates').select('job_ledger_id, line_items_snapshot, total_cents, acceptor_consented_at, doc_kind, created_at, estimate_number').eq('status', 'customer_accepted').in('job_ledger_id', chunk)
+        type SignedRow = { job_ledger_id: string | null; line_items_snapshot: unknown; total_cents: number | null; acceptor_consented_at: string | null; doc_kind: string | null; created_at: string | null; estimate_number: number | null }
+        // A job holds its estimate and any number of signed change orders (v2.9561): the agreement starts from the estimate.
+        const byJob = new Map<string, SignedRow[]>()
+        for (const row of (data ?? []) as SignedRow[]) {
+          if (!row.job_ledger_id) continue
+          byJob.set(row.job_ledger_id, [...(byJob.get(row.job_ledger_id) ?? []), row])
+        }
+        for (const [jobId, signed] of byJob) {
+          const row = pickJobSourceEstimate(signed)
+          if (!row || next.has(jobId)) continue
+          next.set(jobId, {
             lines: normalizeEstimateLineItemsFromJson(row.line_items_snapshot).map((l) => ({ line_item: l.line_item, description: l.description, quantity: l.quantity })),
             totalCents: row.total_cents,
             acceptedOn: row.acceptor_consented_at,

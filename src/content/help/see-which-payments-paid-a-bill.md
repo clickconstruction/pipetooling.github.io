@@ -44,3 +44,11 @@ A payment can sit on the job with no bill picked. The oldest open bill counts it
 ## Other money on the job
 
 The block under the bills is **③ Other money on the job**. It holds a payment that no bill needs, and a payment you are still typing. Press {{button:outline|+ Record a cash or check payment}} to add one. Type the amount and the day it came. The payment moves under its bill once it saves.
+
+## Collecting several open bills together
+
+Ask a developer to preview the balances with **plan_bill_consolidation**. It covers two to ten open Stripe bills for one job and one payer. Check the prior deposits, each remaining amount and the total. Confirm the customer has no payment in progress.
+
+Only approve **apply_bill_consolidation** if you want to permanently disable all the listed Stripe links. The developer receives one card payment link. No email goes out. Ask the payer to use only the new link. After payment the original bills show their shares of that payment.
+
+If the process stops, check the draft and each old link before continuing. Use the same developer, request and plan hash to resume. Never add another charge for this amount.

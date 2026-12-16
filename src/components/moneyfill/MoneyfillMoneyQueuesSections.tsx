@@ -83,7 +83,7 @@ export function MoneyfillSupplyInvoicesSection({ weekMonday }: { weekMonday: str
   }, [weekMonday])
   const gap = rows !== 'loading' && rows != null ? rows.reduce((s, r) => s + r.gapDollars, 0) : 0
   return (
-    <section aria-label="Supply invoices not fully allocated" style={sectionStyle}>
+    <section id="close-supply-invoices" tabIndex={-1} aria-label="Supply invoices not fully allocated" style={sectionStyle}>
       <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.25rem' }}>Supply invoices not fully allocated</h2>
       <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
         Invoices dated this week whose job allocations don’t cover the invoice amount.{' '}
@@ -159,7 +159,7 @@ export function MoneyfillDepositsSection({ weekMonday, authUserId }: { weekMonda
   }, [weekMonday, authUserId])
   const dollars = rows !== 'loading' && rows != null ? rows.reduce((s, r) => s + r.amount, 0) : 0
   return (
-    <section aria-label="Deposits not applied to jobs" style={sectionStyle}>
+    <section id="close-deposits-unapplied" tabIndex={-1} aria-label="Deposits not applied to jobs" style={sectionStyle}>
       <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.25rem' }}>Deposits not applied to jobs</h2>
       <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
         Money in this week not yet allocated to billed work (after the Accounts Receivable sorting exclusions) — until
@@ -256,7 +256,7 @@ export function MoneyfillJobFlagsSections({ weekMonday }: { weekMonday: string }
 
   return (
     <>
-      <section aria-label="Worked jobs with no percent report" style={sectionStyle}>
+      <section id="close-no-pct-report" tabIndex={-1} aria-label="Worked jobs with no percent report" style={sectionStyle}>
         <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.25rem' }}>Worked jobs with no % report</h2>
         <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
           Jobs with money out this week but no % complete movement — earned value is blind on these. Same flags as the
@@ -273,7 +273,7 @@ export function MoneyfillJobFlagsSections({ weekMonday }: { weekMonday: string }
         )}
       </section>
 
-      <section aria-label="Active jobs with no job total" style={sectionStyle}>
+      <section id="close-no-job-total" tabIndex={-1} aria-label="Active jobs with no job total" style={sectionStyle}>
         <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.25rem' }}>Active jobs with no job total</h2>
         <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
           Money moved on these this week but the job has no total — the report can’t say if they made or lost money.

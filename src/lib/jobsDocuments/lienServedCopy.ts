@@ -19,6 +19,7 @@
 import type { ServiceCopy } from '../jobs/lienServiceProof'
 import { demandDate, demandMoney } from './demandLetter'
 import type { FilingDocBlock, FilingDocExtras, LienAffidavitFields } from './lienFilingDocuments'
+import { countyBare } from '../jobs/countyWords'
 
 /** Counsel has not read the cover letter's words. The press stays live; the screen says so (the owner's pick, 2026-11-16). */
 export const LIEN_SERVE_LETTER_READ_BY_COUNSEL = false
@@ -71,13 +72,15 @@ export type LienServeHold = { key: LienServeHoldKey; words: string; act: string;
 
 type RowHoldKey = 'no_recording_number' | 'no_saved_copy' | 'copy_not_drive' | 'no_owner_address' | 'no_contractor' | 'no_contractor_address'
 
+// Each act names its own thing (finding 1026): the acts are read one after another in one line, so *it* in a later
+// act read as the thing the act before it named.
 const HOLD: Record<RowHoldKey, Omit<LienServeHold, 'key'>> = {
   no_recording_number: { words: 'no recording number yet', act: 'Type the number the clerk gave.', door: 'filing' },
   no_saved_copy: { words: 'no stamped copy saved', act: 'Add the clerk’s stamped scan on the job’s Lien window.', door: 'scan' },
   copy_not_drive: { words: 'the saved copy is a link the app cannot read', act: 'Upload the stamped scan itself on the job’s Lien window.', door: 'scan' },
-  no_owner_address: { words: 'no mailing address for the owner', act: 'Add it on the property record.', door: 'property' },
+  no_owner_address: { words: 'no mailing address for the owner', act: 'Add the owner’s mailing address on the property record.', door: 'property' },
   no_contractor: { words: 'no original contractor named', act: 'Add the GC on the job.', door: 'contractor' },
-  no_contractor_address: { words: 'no mailing address for the original contractor', act: 'Add it on the GC’s customer record.', door: 'contractor' },
+  no_contractor_address: { words: 'no mailing address for the original contractor', act: 'Add the GC’s mailing address on their customer record.', door: 'contractor' },
 }
 
 /**
@@ -129,7 +132,7 @@ function midSentence(s: string): string {
 
 /** "Hays" from "Hays", "Hays County" or " hays county ". */
 function countyName(f: Pick<LienServeFacts, 'county' | 'fields'>): string {
-  return (f.county.trim() || f.fields.county.trim()).replace(/\s+county$/i, '')
+  return countyBare(f.county.trim() || f.fields.county)
 }
 
 /** Where and when the affidavit was filed: "November 13, 2026, County Clerk of Hays County, Texas". */

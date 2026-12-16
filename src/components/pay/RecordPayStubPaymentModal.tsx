@@ -9,7 +9,7 @@ import { Money, MoneyText } from '../Money'
 
 /** Above the pay overlays it is opened from (Draft Payroll, Catch-up). */
 const Z_RECORD_PAYMENT = 1200
-/** Above Record payment: the Add offset form it opens for an employee credit. */
+/** Above Record payment: the Add offset form it opens for money sent past the report, an advance. */
 const Z_RECORD_PAYMENT_OFFSET_FORM = 1210
 
 export type RecordPayStubPaymentModalProps = {
@@ -20,7 +20,7 @@ export type RecordPayStubPaymentModalProps = {
   onOffsetError: (message: string) => void
 }
 
-/** People → Payroll → Record payment, and the Add offset form behind its "Record employee credit…". */
+/** People → Payroll → Record payment, and the Add offset form behind its "Record the extra as an advance…". */
 export function RecordPayStubPaymentModal({ recordPayment, personNameOptions, onOffsetError }: RecordPayStubPaymentModalProps) {
   const {
     payStubLineMaps,
@@ -37,7 +37,7 @@ export function RecordPayStubPaymentModal({ recordPayment, personNameOptions, on
     payStubMarkPaidKind,
     setPayStubMarkPaidKind,
     closePayStubMarkPaidModal,
-    openEmployeeCreditFromRecordPayment,
+    openAdvanceFromRecordPayment,
     confirmPayStubMarkPaid,
     offsetFormOpen,
     offsetFormInitialCreateDraft,
@@ -56,7 +56,7 @@ export function RecordPayStubPaymentModal({ recordPayment, personNameOptions, on
           </RecordPaymentSummary>
           <AmountPaidField value={payStubMarkPaidAmount} onChange={setPayStubMarkPaidAmount} />
           <RecordPaymentHelp>
-            <strong>Confirm</strong> records up to the <strong>remaining balance</strong> shown above from this amount (partial payments allowed). If you paid more than the remainder, use <strong>Record employee credit…</strong> below; it opens <strong>Add offset</strong> on top of this dialog so you can save the excess without leaving this flow.
+            <strong>Confirm</strong> records up to the <strong>remaining balance</strong> shown above from this amount (partial payments allowed). If you paid more than the remainder, use <strong>Record the extra as an advance…</strong> below. It opens <strong>Add offset</strong> on top of this dialog, so the extra comes off a later report.
           </RecordPaymentHelp>
           <PaidDateField value={payStubMarkPaidDate} onChange={setPayStubMarkPaidDate} />
             <PaySourcePicker kind={payStubMarkPaidKind} onKind={setPayStubMarkPaidKind} cashAppId={payStubMarkPaidCashAppId} onCashAppId={setPayStubMarkPaidCashAppId} disabled={markingPayStubId === payStubMarkPaidTarget.id} idPrefix="record-payment" />
@@ -79,11 +79,11 @@ export function RecordPayStubPaymentModal({ recordPayment, personNameOptions, on
                   <p style={{ margin: '0 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-slate-600)', lineHeight: 1.45 }}>
                     You entered <strong><Money amount={parsedPaid} /></strong>, which is more than the remaining balance (<strong><Money amount={rem} /></strong>).{' '}
                     <strong>Confirm</strong> will apply <strong><Money amount={rem} /></strong> to this pay report.{' '}
-                    <strong>Excess:</strong> <Money amount={excess} /> — use the button below to open <strong>Add offset</strong> (employee credit) on top of this dialog (optional; you can confirm the payment first).
+                    <strong>Extra:</strong> <Money amount={excess} />. It is pay sent ahead. The button below opens <strong>Add offset</strong> to record it as an advance, which comes off a later report. You can confirm the payment first.
                   </p>
                   <button
                     type="button"
-                    onClick={openEmployeeCreditFromRecordPayment}
+                    onClick={openAdvanceFromRecordPayment}
                     disabled={markingPayStubId === payStubMarkPaidTarget.id}
                     style={{
                       padding: '0.4rem 0.85rem',
@@ -96,7 +96,7 @@ export function RecordPayStubPaymentModal({ recordPayment, personNameOptions, on
                       fontWeight: 500,
                     }}
                   >
-                    Record employee credit…
+                    Record the extra as an advance…
                   </button>
                 </div>
               )

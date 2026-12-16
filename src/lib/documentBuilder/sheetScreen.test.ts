@@ -251,11 +251,17 @@ describe('the chips and the read mark', () => {
     expect(sheetBarChips('job', differs, published(), USUAL)).toEqual([{ tone: 'ok', words: 'Published, revision 1' }])
   })
 
+  it('a builder with no reader has no read press at all, whatever its record holds', () => {
+    const noReader = { ...INSURANCE, reader: null }
+    expect(readPress(noReader, rec())).toBeNull()
+    expect(readPress(noReader, published(2, { read_revision: 2, read_by_name: 'Jo Ferris', read_on: '2026-11-20' }))).toBeNull()
+  })
+
   it('offers the mark only on a published usual, and names who checked it once marked', () => {
     expect(readPress(INSURANCE, rec())).toEqual({ read: false, words: 'Not checked by your insurance agent', canMark: false, formLabel: 'The agent who checked your usual sheet', pressLabel: 'Mark your usual, revision 0, as checked' })
     expect(readPress(INSURANCE, published(2))).toMatchObject({ read: false, words: 'Not checked by your insurance agent. Mark it checked', canMark: true, pressLabel: 'Mark your usual, revision 2, as checked' })
     expect(readPress(INSURANCE, published(2, { read_revision: 2, read_by_name: 'Jo Ferris', read_on: '2026-11-20' }))).toEqual({ read: true, words: 'Checked by Jo Ferris, Nov 20' })
-    expect(readPress(INSURANCE, published(3, { read_revision: 2, read_by_name: 'Jo Ferris', read_on: '2026-11-20' })).read).toBe(false)
+    expect(readPress(INSURANCE, published(3, { read_revision: 2, read_by_name: 'Jo Ferris', read_on: '2026-11-20' }))?.read).toBe(false)
   })
 
   it('chips the list row', () => {
@@ -307,7 +313,7 @@ describe('the chips and the read mark', () => {
       sheetCaption('job', true),
       sheetCaption('job', false),
       sheetStamp('usual', null, 1),
-      readPress(INSURANCE, published(2)).words,
+      readPress(INSURANCE, published(2))?.words ?? '',
     ]
     expect(texts.flatMap((t) => plainWordsFailures(t))).toEqual([])
   })

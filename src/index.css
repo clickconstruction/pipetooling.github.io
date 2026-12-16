@@ -5,6 +5,9 @@
 :root {
   /* The iPhone status bar / notch (v2.4397): a window whose backdrop starts at the top of the screen pads by this, the twin of --app-bottom-chrome. */
   --app-top-chrome: env(safe-area-inset-top, 0px);
+  /* A notched phone turned on its side (run 23, finding 966): the island covers this much of the screen's left or right edge, and the shell's bars and the page pad their sides by at least it. 0px upright, in a browser tab and at a desk, where nothing moves. */
+  --app-safe-left: env(safe-area-inset-left, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
   /* The Job Mode press bar (punch list #189, PR 2): its height while it is pinned above the tab bar on a phone, set by the bar itself; Layout's <main> pads by it. */
   --job-mode-press-bar: 0px;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -12,6 +15,14 @@
   font-weight: 400;
   color: var(--text-base);
   background-color: var(--bg-page);
+}
+
+/* A phone turned on its side (run 24, finding 968): Safari on an iPhone blows up the words of the blocks it takes
+   for body text, about twice the size, and leaves the rest alone, so a strip's names ran into the marks beside
+   them. 100% keeps every size as written. A pinch still zooms and the phone's own text size setting still holds. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 html,
@@ -186,6 +197,136 @@ button:disabled {
 button:focus-visible {
   outline: 2px solid var(--text-link);
   outline-offset: 1px;
+}
+
+/* A press drawn as an icon (v2.9294, src/components/IconPress.tsx). At a desk it is a small outlined square,
+   and its name hangs under it on hover and on keyboard focus. Stacked, the icon stands over its word in a
+   press tall enough for a thumb, and fills its column. */
+.iconPress {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  color: var(--text-700);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.iconPress:disabled {
+  color: var(--text-faint);
+}
+.iconPress:disabled:hover {
+  background: var(--surface);
+}
+.iconPress[data-filled]:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.iconPress > svg {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+}
+/* On a bar of presses (v2.9296, the Agreements header): 38 px wide beside a find box and a press in words, and
+   as tall as the bar stretches it, 36 px at the least. No height of its own, which would stop the stretch. */
+.iconPress[data-size='bar'] {
+  width: 38px;
+  height: auto;
+  min-height: 36px;
+}
+.iconPress[data-stacked] {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  padding: 7px 1px 5px;
+  font-size: 0.6875rem;
+}
+.iconPress[data-stacked] > svg {
+  width: 19px;
+  height: 19px;
+}
+.iconPressWord {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* The hover label. Its fill is the words' own grey, so it turns light in dark mode with dark words on it. */
+.iconPressTip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 14rem;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--text-strong);
+  color: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+.iconPressTip::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--text-strong);
+}
+.iconPressTipHint {
+  display: block;
+  font-weight: 400;
+}
+.iconPress:focus-visible > .iconPressTip {
+  display: block;
+}
+/* A finger leaves hover stuck on the last press it touched, so only a pointer that hovers opens the label. */
+@media (hover: hover) {
+  .iconPress:hover > .iconPressTip {
+    display: block;
+  }
+}
+/* A press at a window's edge hangs its label from its own edge, so the window cannot clip it. */
+.iconPress[data-tip-side='start'] > .iconPressTip,
+.iconPress[data-stacked]:first-child > .iconPressTip {
+  left: -1px;
+  transform: none;
+}
+.iconPress[data-tip-side='end'] > .iconPressTip,
+.iconPress[data-stacked]:last-child > .iconPressTip {
+  left: auto;
+  right: -1px;
+  transform: none;
+}
+.iconPress[data-tip-side='start'] > .iconPressTip::before {
+  left: 16px;
+}
+.iconPress[data-tip-side='end'] > .iconPressTip::before {
+  left: auto;
+  right: 12px;
+  margin-left: 0;
+}
+.iconPress[data-stacked]:first-child > .iconPressTip::before,
+.iconPress[data-stacked]:last-child > .iconPressTip::before {
+  display: none;
 }
 
 /* App layout spacing (desktop defaults) */
@@ -510,6 +651,9 @@ button:focus-visible {
   padding: var(--app-nav-pad-y) var(--app-nav-pad-x);
   /* iOS: push nav below status bar / notch so menu & settings stay tappable */
   padding-top: max(var(--app-nav-pad-y), var(--app-nav-safe-top, env(safe-area-inset-top, 0px)));
+  /* A phone on its side: the menu press and Settings stay clear of the island (finding 966). */
+  padding-left: max(var(--app-nav-pad-x), var(--app-safe-left));
+  padding-right: max(var(--app-nav-pad-x), var(--app-safe-right));
 }
 
 /* The way back from View as, on a phone (v2.7782): one amber line above the header, where as the icon
@@ -532,6 +676,8 @@ button:focus-visible {
   min-height: 24px;
   margin: 0;
   padding: 3px var(--app-nav-pad-x);
+  padding-left: max(var(--app-nav-pad-x), var(--app-safe-left));
+  padding-right: max(var(--app-nav-pad-x), var(--app-safe-right));
   border: 0;
   border-radius: 0;
   background: var(--bg-amber-200);
@@ -567,6 +713,8 @@ button:focus-visible {
 .appTopBanner {
   padding: var(--app-top-banner-pad-y, 0.4rem) var(--app-top-banner-pad-x, 1rem);
   padding-top: calc(var(--app-top-banner-pad-y, 0.4rem) + env(safe-area-inset-top, 0px));
+  padding-left: max(var(--app-top-banner-pad-x, 1rem), var(--app-safe-left));
+  padding-right: max(var(--app-top-banner-pad-x, 1rem), var(--app-safe-right));
 }
 .appTopBanner ~ .appTopBanner {
   padding-top: var(--app-top-banner-pad-y, 0.4rem);
@@ -576,6 +724,18 @@ button:focus-visible {
 }
 .appTopBanner ~ .appNavChrome {
   --app-nav-safe-top: 0px;
+}
+/* The update line's presses (v2.9297, `UpdateLine`): a thumb's 44 px on a phone, 30 px past it. */
+.updateLinePress {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 641px) {
+  .updateLinePress {
+    min-height: 30px;
+  }
 }
 
 /* The mode row (punch list #425): Task Mode, Dashboard and Job Mode as three thirds above the header,
@@ -820,6 +980,8 @@ button:focus-visible {
   min-height: 28px;
   padding: 6px 14px;
   padding-top: max(6px, var(--app-nav-safe-top, env(safe-area-inset-top, 0px)));
+  padding-left: max(14px, var(--app-safe-left));
+  padding-right: max(14px, var(--app-safe-right));
   font-size: 13px;
   line-height: 1.35;
   background: var(--bg-amber-100);
@@ -1055,6 +1217,9 @@ button:focus-visible {
   /* While the Tell the dev pill floats (a desk, the switch on) the root carries its reach, and the foot pad is at
      least that tall, so a page's last line scrolls clear of the pill (finding 411). Unset, it is the page's own pad. */
   padding-bottom: max(var(--app-main-pad), var(--tell-the-dev-reach, 0px));
+  /* A phone on its side: nothing of the page sits behind the island (finding 966). */
+  padding-left: max(var(--app-main-pad), var(--app-safe-left));
+  padding-right: max(var(--app-main-pad), var(--app-safe-right));
 }
 /* The pill is not printed, so its ground is not either. */
 @media print {
@@ -2150,8 +2315,19 @@ button.myTimeDay:focus-visible, .myTimeWeek:focus-visible, .myTimeArrow:focus-vi
 
 
 
-/* Dashboard My Time day editor — vertical timeline (scroll + touch-friendly strip) */
-.myTimeDayTimelineScroll {
+/* Dashboard My Time day editor: the window is as tall as the screen allows and no taller (vh first, dvh where a
+   browser knows it, which an inline style cannot say twice), and its body is the one scroller. The title row, the
+   Visual and Form switch and the foot's presses stay in view around it. */
+.myTimeDayEditorPanel {
+  max-height: min(94vh, 100%);
+  max-height: min(94dvh, 100%);
+}
+.myTimeDayEditorScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
@@ -2360,6 +2536,11 @@ body.my-time-boundary-dragging {
 .lienLeaderPress { justify-self: end; display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); font: inherit; font-size: 0.78rem; font-weight: 600; color: var(--text-strong); white-space: nowrap; cursor: pointer; }
 .lienLeaderPress[data-primary='yes'] { border-color: transparent; background: #166534; color: #ffffff; font-weight: 700; }
 .lienLeaderPress:focus-visible, .lienLeaderMore:focus-visible, button.lienLeaderRow:focus-visible { outline: 2px solid var(--border-blue); outline-offset: -2px; }
+
+/* The one card of Needs you's Walk the list (NeedsYouSwipeDeck.tsx). The card takes the keyboard so the arrow keys
+   move between cards. Its ring is drawn inside the card, because the frame around it clips what slides past. */
+.needsYouDeckCard:focus { outline: none; }
+.needsYouDeckCard:focus-visible { outline: 2px solid var(--text-link); outline-offset: -2px; }
 .lienLeaderMore { display: block; width: 100%; padding: 0.5rem 0.875rem 0.55rem; border: none; border-top: 1px solid var(--border); border-radius: 0; background: transparent; font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--text-link); text-align: left; cursor: pointer; }
 /* A phone: the name and the claim on one line, the chips under them. Only the first notice has a button, 44px tall, and
    every other row is the press itself. */
@@ -3464,6 +3645,18 @@ body.my-time-boundary-dragging {
 .jobMoneyLine .words {
   font-size: 0.78125rem;
 }
+/* A line that came from a change order wears its number (punch list #511). */
+.jobMoneyLine .words .coTag {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-700);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .jobMoneyLine .words.tone-green {
   color: var(--text-green-800);
 }
@@ -3921,6 +4114,21 @@ body.my-time-boundary-dragging {
 }
 .jobInvoiceWords .mut {
   color: var(--text-muted);
+}
+/* Punch list #511: the bill a change order's door went to stays lit for a moment. */
+@keyframes jobInvoiceRowLanded {
+  0%, 100% { background: var(--bg-amber-tint); }
+  50% { background: transparent; }
+}
+.jobInvoiceRow[data-landed='yes'] {
+  background: var(--bg-amber-tint);
+  box-shadow: inset 4px 0 0 #f59e0b;
+  animation: jobInvoiceRowLanded 0.9s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jobInvoiceRow[data-landed='yes'] {
+    animation: none;
+  }
 }
 /* v2.4294: By date — bills and payments on one date line, a rail down the left with a dot per row. */
 .jobInvoiceLedger[data-view="date"] > .jobInvoiceRow,
@@ -4500,7 +4708,7 @@ body.my-time-boundary-dragging {
   }
 }
 
-/* Settings rail (v2.3539): the groups as one list beside the setting; a select on a phone. */
+/* Settings rail (v2.3539): the groups as one list beside the setting; one press and a sheet under 900 px. */
 .settingsShell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 @media (min-width: 900px) {
   .settingsShell { grid-template-columns: 224px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
@@ -4527,9 +4735,18 @@ body.my-time-boundary-dragging {
 .settingsRailNote { margin: 0.3rem 0 0 0.55rem; font-size: 0.76rem; color: var(--text-muted); }
 .settingsRailFooter { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
 .settingsRailFooter button { font: inherit; font-size: 0.8rem; padding: 0.3rem 0.65rem; }
-.settingsRailSelectWrap { display: flex; flex-direction: column; gap: 0.2rem; }
 .settingsRailSelectLabel { font-size: 0.72rem; color: var(--text-muted); }
-.settingsRailSelect { font: inherit; font-size: 0.95rem; padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-strong); max-width: 100%; }
+/* The narrow layout's section press and its sheet (SettingsSectionPick.tsx): the press reads as a field, a fingertip
+   tall, and the sheet draws the rail's own rows, each a fingertip tall. */
+.settingsRailPick { font: inherit; display: flex; flex-direction: column; gap: 0.2rem; align-items: stretch; text-align: left; width: 100%; padding: 0; border: none; background: transparent; color: inherit; cursor: pointer; }
+.settingsRailPickRow { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; box-sizing: border-box; min-height: 44px; padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-strong); font-size: 0.95rem; font-weight: 600; }
+.settingsRailPickValue { min-width: 0; overflow-wrap: anywhere; }
+.settingsRailPickMark { flex: none; font-size: 0.8rem; color: var(--text-muted); }
+.settingsRailPick:hover .settingsRailPickRow { background: var(--bg-muted); }
+.settingsRailPick:focus-visible { outline: none; }
+.settingsRailPick:focus-visible .settingsRailPickRow { outline: 2px solid var(--border-blue); outline-offset: -2px; }
+.settingsRailSheet { overflow-y: auto; min-height: 0; padding: 0.3rem 0.75rem 0.9rem; }
+.settingsRailSheet .settingsRailItem { box-sizing: border-box; min-height: 44px; }
 
 
 /* The kept read (#183 PR 2, v2.6031), the Pipeline's remembered board (v2.3610, load speed PR 4)
@@ -7197,6 +7414,14 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 /* A pick box takes a height, not a floor alone (finding 482): a phone's Safari gives a native pick box a least height of its own over ours. */
 [data-write-up-sheet] select.vipInput { height: 44px; }
 .vipChangeSample { cursor: default; }
+/* The day pay is counted from (punch list #467): while its field is open the rest of the sentence steps aside,
+   since the field's own hint says the same and the words would hang beside a block of three lines. */
+.payCountingStart:has(.vipField) .payCountingStartTail { display: none; }
+/* The open field takes the line, so the sentence that says what the change would do reads across, not down. */
+.payCountingStart > .vipField { display: flex; margin-top: 4px; }
+/* Its day is the one press in the sentence, and at the sentence's 13 px it stood 22 px tall (finding 794).
+   Here it keeps a 24 px box at a desk. A phone already gives every such press a 44 px reach. */
+.payCountingStart button.vipChange { min-height: 24px; }
 /* A bid photo's name under its tile (punch list #306): the press keeps to the tile's width and ends in dots, and its open field fills the tile. */
 .bidPhotoName { display: block; overflow: hidden; }
 .bidPhotoName .vipChange { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
@@ -7205,6 +7430,8 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 .vipWorked { font-weight: 700; color: var(--text-strong); }
 .vipWorked[data-tone='red'] { color: var(--text-red-700); }
 .vipWorked[data-tone='green'] { color: var(--text-green-700); }
+/* Materials → Deliveries (punch list #502): a load's standing is one tinted chip, and its values take the chip's colour. */
+.deliveryStanding .vipWorked { color: inherit; }
 /* The wait chip by a name on Messages (v2.8773, `OurMoveChip`): the number keeps the chip's own amber, and stands a step heavier than the chip's 600. */
 .waitChip .vipWorked { color: inherit; font-weight: 800; }
 /* The Lien desk's notice pane (punch list #399): a value inside a line whose colour is the message (a correction's amber, a hold's red, a promise's green, the letter chip's blue) keeps that colour. */
@@ -7238,6 +7465,10 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 /* The retainage pane's facts (punch list #399): an open field takes its line, so the words under it run across it, and a dollar figure has room to be read. */
 [data-lien-retainage-facts] .vipField { display: flex; flex: 1 1 100%; }
 [data-lien-retainage-facts] .vipInput[data-type='number'] { width: 8rem; }
+/* The sheet of what we want (punch list #464): an open field takes its cell's line, so the sentence that says what the
+   change would move reads across the cell and not down it. */
+[data-permit-sheet] .vipField { display: flex; margin: 2px 0; }
+[data-permit-sheet] .vipField ~ [data-sheet-tail] { display: none; }
 .vipLegend { margin: 8px 0 0; color: var(--text-muted); font-size: 0.78125rem; }
 /* Before we start (punch list #382): a stage's list (`StartCheckStage.tsx`). `.scBox` is a bullet's tick box,
    `.scChip` a small choice, `.scWord` a press that is words alone. Their hover, focus and phone sizes need a class. */
@@ -7494,21 +7725,6 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
 .help-guide-body .help-steps li { counter-increment: help-step; display: grid; grid-template-columns: 2rem 1fr; gap: 0.6rem; padding: 0.5rem 0; border-top: 1px solid var(--border); align-items: start; }
 .help-guide-body .help-steps li:last-child { border-bottom: 1px solid var(--border); }
 .help-guide-body .help-steps li::before { content: counter(help-step); font-weight: 800; font-size: 1.15rem; color: var(--text-violet-700); line-height: 1.3; }
-.help-guide-body .help-ring { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1rem; margin: 0.75rem 0 1rem; }
-.help-guide-body .help-ring svg { width: 96px; height: 96px; display: block; }
-.help-guide-body .help-ring-seg { stroke: var(--border); transition: stroke 0.3s ease; }
-.help-guide-body .help-ring-seg.on { stroke: var(--text-violet-700); }
-.help-guide-body .help-ring-word { font-weight: 700; font-size: 1.05rem; color: var(--text-strong); margin: 0 0 0.2rem; }
-.help-guide-body .help-ring-sub { margin: 0 0 0.6rem; color: var(--text-muted); font-size: 0.9em; }
-.help-guide-body .help-ring button { font: inherit; font-weight: 700; font-size: 0.85em; padding: 0.4rem 0.85rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-strong); cursor: pointer; margin-right: 0.4rem; }
-.help-guide-body .help-ring button[data-help-ring="next"] { background: #6d28d9; color: #fff; border-color: transparent; }
-.help-guide-body .help-ring button:disabled { opacity: 0.55; cursor: default; }
-.help-guide-body .help-ring-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0 0; padding: 0; }
-.help-guide-body .help-ring-steps li { font-size: 0.68rem; padding: 0.2rem 0.45rem; border-radius: 6px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg-page); }
-.help-guide-body .help-ring-steps li.on { background: var(--bg-violet-100); color: var(--text-strong); border-color: transparent; }
-.help-guide-body .help-ring-steps li.now { background: #6d28d9; color: #fff; border-color: transparent; }
-@media (max-width: 480px) { .help-guide-body .help-ring { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .help-guide-body .help-ring-seg { transition: none; } }
 /* Quickfill → Texts (v2.5816, punch list #157): the day's text ledger. A row is a person, their words and the time
    with the presses on the right; on a phone the presses drop under the words. A band is Messages' own lane band; its
    sentence stays on the band's line on a desk, cut short when it must, and on a phone takes its own line in full. */
@@ -8619,4 +8835,22 @@ button.lienBoardTile:hover, button.lienBoardTile:focus-visible { border-color: #
   outline: 3px solid #f97316 !important;
   outline-offset: -3px !important;
   box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.3) !important;
+}
+
+/*
+ * The robot line at the head of a bid's tabs (punch list #468, finding 1057). Its host is the title's own row,
+ * a wrapping flex row on every tab. The box takes a line of its own, last, under the title and what sits beside
+ * it. The cap is on the words inside: on the box it let the line sit beside the title, and the row grew past
+ * the page. A bid with no line draws an empty box, which takes no room.
+ */
+[data-bid-head-robot-line] {
+  flex-basis: 100%;
+  order: 1;
+  min-width: 0;
+}
+[data-bid-head-robot-line] > * {
+  max-width: 34rem;
+}
+[data-bid-head-robot-line]:empty {
+  display: none;
 }

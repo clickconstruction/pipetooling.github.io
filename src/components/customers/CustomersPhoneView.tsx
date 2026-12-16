@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MessagesButton } from '../messages/MessagesButton'
 import { supabase } from '../../lib/supabase'
-import { telHrefFor } from '../../lib/phoneContact'
+import { CallButton } from '../messages/CallButton'
 import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
 import InKindChip from '../inKind/InKindChip'
 import type { InKindStanding } from '../../lib/inKind/inKindChip'
@@ -133,9 +133,7 @@ export function CustomersPhoneView({
       </button>
       <MessagesButton customerId={c.id} customerName={c.name} size={18} style={iconBtn} />
       {c.phone.trim() ? (
-        <a href={telHrefFor(c.phone)} aria-label={`Call ${c.name}`} title={c.phone} style={iconBtn}>
-          ☎
-        </a>
+        <CallButton site="customers" number={c.phone} name={c.name} ariaLabel={'Call '+c.name} title={c.phone} style={iconBtn} compact glyph="☎" />
       ) : null}
       {c.email.trim() ? (
         <a href={`mailto:${c.email.trim()}`} aria-label={`Email ${c.name}`} title={c.email} style={iconBtn}>

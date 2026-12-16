@@ -1,3 +1,5 @@
+import { FieldCallback } from '../messages/PhoneAttention'
+import { CallButton } from '../messages/CallButton'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
@@ -14,6 +16,7 @@ import { ourLeadWords, showsOurLead } from '../../lib/jobs/jobWindowCrewPhone'
 import { useToastContext } from '../../contexts/ToastContext'
 import { usePromptDialog } from '../../contexts/ConfirmDialogContext'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
+import { JobHandoff } from '../jobHandoff/Handoff'
 import { useJobThreadNotesForModal } from '../../hooks/useJobThreadNotesForModal'
 import { JobThreadNotesPanel } from '../JobThreadNotesPanel'
 import { readsCustomerLinesInJobUpdates } from '../../lib/gc/access'
@@ -377,6 +380,9 @@ export default function JobModeDetailsSection({
 
   // The new phone layout: the same pieces, each once, in the order a thumb needs them. Every press opens what it
   // opens in the layout under this one, and nothing here reads or writes anything the old layout does not.
+  const fieldRequest = (role === 'primary' || role === 'helpers') && contact && authUser?.id ? (
+    <FieldCallback key={authUser.id + jobId} jobId={jobId} latest={customerLines?.slice().reverse().find(m => m.tied && m.direction === 'in' && m.channel === 'text')?.body} />
+  ) : null
   if (phoneCard) {
     const callNumber = phone || ourLead?.phone || ''
     const callAria = phone ? `Call customer at ${phone}` : ourLead?.phone ? `Call ${ourLead.name} at ${ourLead.phone}` : undefined
@@ -399,7 +405,9 @@ export default function JobModeDetailsSection({
       <div data-job-mode-details="phone" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', minWidth: 0 }}>
         {hasFirstRow ? (
           <div style={firstRow} data-testid="job-card-first-row">
-            {callNumber ? (
+            {phone ? (
+              <CallButton site="job-mode" number={phone} name={name} glyph={<span aria-hidden>📞</span>} ariaLabel={callAria} style={{ ...CARD_PRESS, flex: 1, minWidth: 0, height: 'auto', whiteSpace: 'normal' }} testId="job-customer-call" />
+            ) : callNumber ? (
               // The same call the number's link made: the number as it is kept, handed to the phone.
               <button type="button" style={CARD_PRESS} aria-label={callAria} onClick={() => openInExternalBrowser(`tel:${callNumber}`)} data-job-card-press="call">
                 <span aria-hidden>📞</span>
@@ -451,8 +459,10 @@ export default function JobModeDetailsSection({
             'This job has no phone number yet. Ask the office to add one.'
           )}
         </p>
+        {fieldRequest}
         {phoneCard.day}
         <JobModeArrivalCheck jobId={jobId} />
+        <JobHandoff job={jobId} label={jobAddress} onChange={reloadUpdates} />
         {startChecks}
         {/* One column no wider than the card: a row's one-line note is cut at the row's end, and never widens the rows. */}
         <div data-job-card-rows style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, minWidth: 0 }}>
@@ -575,6 +585,7 @@ export default function JobModeDetailsSection({
       {/* Is it as told? (punch list #382, PR 10): the look on arrival leads the job's details, since it is asked before
           anything is unloaded. Nothing when there is nothing to ask. The short page draws it above its fold instead. */}
       {arrivalAbove ? null : <JobModeArrivalCheck jobId={jobId} />}
+      {!arrivalAbove && <JobHandoff job={jobId} label={jobAddress} onChange={reloadUpdates} />}
       {startChecks}
       {/* Painted maps (punch list #345): the way in and what is where. The person standing on the site is the one who
           can mark it, so the press to paint one is here, beside the address and out of the day's press bar. */}
@@ -625,14 +636,7 @@ export default function JobModeDetailsSection({
                 </button>
               ) : null}
               {phone ? (
-                <button
-                  type="button"
-                  style={contactLinkBtn}
-                  aria-label={`Call customer at ${phone}`}
-                  onClick={() => openInExternalBrowser(`tel:${phone}`)}
-                >
-                  {phone}
-                </button>
+                <CallButton site="job-mode" number={phone} name={name} verb={phone} ariaLabel={'Call customer at ' + phone} style={contactLinkBtn} />
               ) : null}
               {email ? (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0, maxWidth: '100%' }}>
@@ -644,6 +648,7 @@ export default function JobModeDetailsSection({
                   </button>
                 </span>
               ) : null}
+              {fieldRequest}
               {onMessageCustomer ? (
                 <button type="button" style={messagePress} aria-label="Message the customer by text" onClick={onMessageCustomer} data-testid="job-mode-details-message-customer">
                   <span aria-hidden>💬</span>

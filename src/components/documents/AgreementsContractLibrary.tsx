@@ -71,6 +71,7 @@ export function AgreementsContractLibrary({
         templateDocuments={library.templateDocuments}
         assignments={library.assignments}
         personDocuments={library.personDocuments}
+        companyHoldersByDocName={library.companyHoldersByDocName}
         canDeletePeopleContracts={canDeleteFromContractLibrary(role)}
         canUseFormStudio={canUseContractFormStudio(role)}
         onSaved={() => {

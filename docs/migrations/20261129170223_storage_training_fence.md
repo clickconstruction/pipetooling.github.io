@@ -2,7 +2,7 @@
 
 Training mode reaches file storage. Finding 536, found while reading another migration's bucket policies before its push. Three restrictive policies on `storage.objects` and nothing else.
 
-**Not applied yet.** It waits on its PR's merge, then `supabase db push`.
+**Applied** to prod on 2026-11-29 with `supabase db push`, in the ledger by the database lane's read of 20:32 UTC that day; `npm run check:migration-drift` read 1,537 versions applied against 1,537 files on `origin/main` at 03:10 UTC on 2026-11-30, this version among them (read in the docs pass after #10291).
 
 ## Why
 

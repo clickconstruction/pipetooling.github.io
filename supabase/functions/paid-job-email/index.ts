@@ -61,6 +61,7 @@ import {
   type ReadyToBillPayload,
 } from './readyToBillRender.ts'
 import { REAL_ACCOUNT } from '../_shared/realAccount.ts'
+import { judgePaidQueueRows } from '../_shared/paidJobEmailSkip.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 
 const corsHeaders = {
@@ -314,27 +315,52 @@ async function loadRecipients(
  * payment fires both triggers in one transaction — one email, not two), and
  * multiple payment rows for one job (e.g. a Mercury deposit split across
  * invoices) coalesce into the newest row.
+ *
+ * Before that collapse each paid row is judged on its job's payload (finding 986, v2.9421,
+ * `_shared/paidJobEmailSkip.ts`): a paid_in_full row whose job no longer reads paid, and a
+ * payment row whose payment is gone, are stamped as skipped and mail nobody. A skipped
+ * paid_in_full row therefore no longer swallows a payment row that still holds.
  */
 async function runDispatch(admin: Admin, resendApiKey: string): Promise<Response> {
   const { data: pending, error: qErr } = await admin
     .from('paid_job_email_queue')
-    .select('id, job_ledger_id, attempts, kind')
+    .select('id, job_ledger_id, attempts, kind, queued_at')
     .is('sent_at', null)
     .lt('attempts', MAX_ATTEMPTS)
     .order('queued_at', { ascending: true })
     .limit(MAX_QUEUE_BATCH)
   if (qErr) return jsonResponse({ error: qErr.message }, 500)
 
-  const allRows = (pending ?? []) as Array<{
+  const pendingRows = (pending ?? []) as Array<{
     id: string
     job_ledger_id: string
     attempts: number
     kind?: QueueKind | null
+    queued_at?: string | null
   }>
-  if (allRows.length === 0) return jsonResponse({ ok: true, processed: 0, sent: 0, errors: [] })
+  if (pendingRows.length === 0) return jsonResponse({ ok: true, processed: 0, sent: 0, errors: [] })
 
   const kindOf = (r: { kind?: QueueKind | null }): QueueKind =>
     r.kind === 'payment' || r.kind === 'ready_to_bill' ? r.kind : 'paid_in_full'
+
+  // One payload read per job with a paid row, kept for the send below. A read that fails is
+  // left out: its row is kept, and the send loop meets the failure and counts the try.
+  const payloadByJob = new Map<string, PaidJobEmailPayload>()
+  for (const jobId of new Set(pendingRows.filter((r) => kindOf(r) !== 'ready_to_bill').map((r) => r.job_ledger_id))) {
+    try {
+      payloadByJob.set(jobId, await fetchPayload(admin, jobId))
+    } catch {
+      // judged by the send loop
+    }
+  }
+  const judged = judgePaidQueueRows(pendingRows, kindOf, payloadByJob)
+  for (const skip of judged.skipped) {
+    await admin
+      .from('paid_job_email_queue')
+      .update({ sent_at: new Date().toISOString(), error: skip.reason })
+      .eq('id', skip.id)
+  }
+  const allRows = judged.kept
 
   // Collapse same-job rows: paid_in_full wins over payment; else keep the
   // newest payment row. ready_to_bill rows are independent of the paid kinds
@@ -456,7 +482,7 @@ async function runDispatch(admin: Admin, resendApiKey: string): Promise<Response
         continue
       }
 
-      const payload = await fetchPayload(admin, row.job_ledger_id)
+      const payload = payloadByJob.get(row.job_ledger_id) ?? (await fetchPayload(admin, row.job_ledger_id))
       // Dev-saved wording (Settings -> Email templates, v2.2659).
       const wording = await resolveServerEmailWording('paid_job', {}, paidJobEmailSubject(payload))
       const subject = wording.subject
@@ -494,7 +520,7 @@ async function runDispatch(admin: Admin, resendApiKey: string): Promise<Response
     }
   }
 
-  return jsonResponse({ ok: true, processed: rows.length, sent, errors })
+  return jsonResponse({ ok: true, processed: rows.length, sent, skipped: judged.skipped.length, errors })
 }
 
 serve(async (req) => {

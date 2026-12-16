@@ -2,8 +2,10 @@
 /**
  * The job form's property-record candidates as a hook. Pins the seam — no customer and no GC
  * means no read, an empty list and a held link cleared; with either, the list is their saved
- * addresses and a link that is not among them is cleared; a failed read keeps the link; a link
- * that changes on its own never re-reads.
+ * addresses and a link that is not among them is cleared once its own row is read and belongs to
+ * another party; a link whose row the reader cannot read stays (finding 1040: a primary reads no
+ * address rows, and opening a job dropped its link); a failed read keeps the link; a link that
+ * changes on its own never re-reads.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
@@ -11,6 +13,9 @@ import { useJobPropertyCandidates, type PropertyCandidateRow } from './useJobPro
 
 const db = vi.hoisted(() => ({
   result: { data: [] as unknown, error: null as unknown },
+  /** The link's own row, read by id: null is a row the reader cannot read. */
+  linked: { data: null as unknown, error: null as unknown },
+  linkedReads: [] as string[],
   reads: [] as Array<{ table: string; ids: unknown }>,
 }))
 
@@ -28,6 +33,11 @@ vi.mock('../lib/supabase', () => ({
           db.reads.push(read)
           return Promise.resolve(db.result)
         },
+        eq: (_col: string, id: string) => {
+          db.linkedReads.push(id)
+          return builder
+        },
+        maybeSingle: () => Promise.resolve(db.linked),
       }
       return builder
     },
@@ -42,6 +52,8 @@ const mount = (params: Params) => renderHook((p: Params) => useJobPropertyCandid
 afterEach(() => {
   cleanup()
   db.result = { data: [], error: null }
+  db.linked = { data: null, error: null }
+  db.linkedReads.length = 0
   db.reads.length = 0
 })
 
@@ -64,16 +76,40 @@ describe('useJobPropertyCandidates', () => {
     const { result } = mount({ customerId: 'cust-1', gcCustomerId: 'gc-1', customerAddressId: 'addr-2', setCustomerAddressId })
     await waitFor(() => expect(result.current.propertyCandidates).toHaveLength(2))
     expect(db.reads).toEqual([{ table: 'customer_addresses', ids: ['cust-1', 'gc-1'] }])
+    expect(db.linkedReads).toEqual([])
     expect(setCustomerAddressId).not.toHaveBeenCalled()
   })
 
-  it('a link that is not among the loaded addresses is cleared', async () => {
+  it('a link that is not among the loaded addresses is cleared once its own row reads as another party’s', async () => {
     db.result = { data: [row('addr-1', 'cust-1')], error: null }
+    db.linked = { data: { id: 'addr-foreign', customer_id: 'cust-other' }, error: null }
     const setCustomerAddressId = vi.fn()
     const { result } = mount({ customerId: 'cust-1', gcCustomerId: null, customerAddressId: 'addr-foreign', setCustomerAddressId })
     await waitFor(() => expect(result.current.propertyCandidates).toHaveLength(1))
     expect(db.reads[0]?.ids).toEqual(['cust-1'])
-    expect(setCustomerAddressId).toHaveBeenCalledWith(null)
+    await waitFor(() => expect(setCustomerAddressId).toHaveBeenCalledWith(null))
+    expect(db.linkedReads).toEqual(['addr-foreign'])
+  })
+
+  it('a reader who can read no address rows keeps the link the job was given', async () => {
+    db.result = { data: [], error: null }
+    db.linked = { data: null, error: null }
+    const setCustomerAddressId = vi.fn()
+    const { result } = mount({ customerId: 'cust-1', gcCustomerId: null, customerAddressId: 'addr-1', setCustomerAddressId })
+    await waitFor(() => expect(db.linkedReads).toEqual(['addr-1']))
+    await act(async () => {})
+    expect(result.current.propertyCandidates).toEqual([])
+    expect(setCustomerAddressId).not.toHaveBeenCalled()
+  })
+
+  it('a link whose own row fails to read stays', async () => {
+    db.result = { data: [row('addr-2', 'cust-1')], error: null }
+    db.linked = { data: null, error: { message: 'boom' } }
+    const setCustomerAddressId = vi.fn()
+    mount({ customerId: 'cust-1', gcCustomerId: null, customerAddressId: 'addr-1', setCustomerAddressId })
+    await waitFor(() => expect(db.linkedReads).toEqual(['addr-1']))
+    await act(async () => {})
+    expect(setCustomerAddressId).not.toHaveBeenCalled()
   })
 
   it('a failed read keeps the link and leaves the list empty', async () => {
@@ -97,9 +133,10 @@ describe('useJobPropertyCandidates', () => {
     act(() => result.current.setPropertyCandidates((prev) => [...prev, row('addr-new', 'cust-1')]))
     expect(result.current.propertyCandidates.map((r) => r.id)).toEqual(['addr-1', 'addr-new'])
     db.result = { data: [row('addr-9', 'cust-2')], error: null }
+    db.linked = { data: { id: 'addr-1', customer_id: 'cust-1' }, error: null }
     rerender({ customerId: 'cust-2', gcCustomerId: null, customerAddressId: 'addr-1', setCustomerAddressId })
     await waitFor(() => expect(result.current.propertyCandidates.map((r) => r.id)).toEqual(['addr-9']))
     expect(db.reads).toHaveLength(2)
-    expect(setCustomerAddressId).toHaveBeenCalledWith(null)
+    await waitFor(() => expect(setCustomerAddressId).toHaveBeenCalledWith(null))
   })
 })

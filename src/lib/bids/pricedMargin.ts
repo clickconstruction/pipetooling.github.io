@@ -14,7 +14,11 @@ export type BidPricedMargin = {
   pct: number
   revenueUsd: number
   costUsd: number
-  /** Revenue on priced rows with no cost: the margin counts it as profit, so above 0 reads high. */
+  /**
+   * Revenue on priced rows with no takeoff cost: no materials are in their cost, so above 0 the
+   * margin reads high. A row may still show a cost per unit from its labor (finding 1068), which is
+   * why the words name the takeoff.
+   */
   uncostedUsd: number
   /** No labor rate means labor is $0 in the cost, so the margin reads high. */
   rateSet: boolean
@@ -118,6 +122,27 @@ export function pricedMarginStampDiffers(prev: BidPricedMargin | null, next: Pri
   )
 }
 
+/**
+ * History's put back and Undo write prices from outside the Pricing tab, and the page reads the bid
+ * again in its own time. For this long after one is heard on the open bid, a move in the strip's
+ * numbers is taken as that put back landing, and the stamp follows it (finding 1069: after Undo of a
+ * Back the prices went back and the line still read the margin of the price that was undone).
+ */
+export const PRICED_MARGIN_PUT_BACK_WINDOW_MS = 30_000
+
+/** Whether a put back heard at `heardAt` may still be landing at `now`. */
+export function putBackStillLanding(heardAt: number | null, now: number): boolean {
+  if (heardAt == null) return false
+  const since = now - heardAt
+  return since >= 0 && since <= PRICED_MARGIN_PUT_BACK_WINDOW_MS
+}
+
+/** The stamp's numbers on screen as one word, so the tab can tell when they move. Empty with none. */
+export function pricedMarginStampKey(input: PricedMarginStampInput | null | undefined, bidVersionId: string | null | undefined): string {
+  if (!input) return ''
+  return [input.revenueUsd, input.costUsd, input.uncostedUsd, input.rateSet ? 1 : 0, input.difficultyUsd ?? 0, bidVersionId ?? ''].join('|')
+}
+
 /** A `bids` row's `priced_*` columns → the stamp; null when the bid carries none. */
 export function parseBidPricedMargin(row: Record<string, unknown> | null | undefined): BidPricedMargin | null {
   if (!row) return null
@@ -143,11 +168,11 @@ export function pricedMarginPctWords(m: Pick<BidPricedMargin, 'pct'>): string {
   return `${Math.round(m.pct)}%`
 }
 
-/** What makes a stamp read high, in the order to fix it: no labor rate, then revenue on rows with no cost. */
+/** What makes a stamp read high, in the order to fix it: no labor rate, then revenue on rows with no takeoff cost. */
 export function pricedMarginPartialWords(m: Pick<BidPricedMargin, 'rateSet' | 'uncostedUsd'>): string[] {
   const out: string[] = []
   if (!m.rateSet) out.push('no labor rate')
-  if (m.uncostedUsd >= 0.5) out.push(`${usd0(m.uncostedUsd)} on rows with no cost`)
+  if (m.uncostedUsd >= 0.5) out.push(`${usd0(m.uncostedUsd)} on rows with no takeoff cost`)
   return out
 }
 

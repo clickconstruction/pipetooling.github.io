@@ -35,6 +35,8 @@ import {
   agreementsSiteAsked,
   agreementsSiteDevelopment,
   agreementsSiteOrFilter,
+  agreementsSiteJobs,
+  AGREEMENTS_SITE_JOBS_MAX,
   agreementsSiteSentence,
   agreementGroup,
   agreementJobTail,
@@ -44,6 +46,8 @@ import {
   agreementStateChip,
   agreementTag,
   agreementKindChips,
+  agreementsPickFromSearch,
+  agreementsPickHref,
   agreementsEmptyWords,
   agreementsReader,
   canActOnAgreements,
@@ -53,6 +57,14 @@ import {
   statesOfPick,
   waitingChipLabel,
   type AgreementRow,
+  EMAIL_DID_NOT_GO_FACT,
+  EMAIL_DID_NOT_GO_WORDS,
+  emailDidNotGoOnRow,
+  paperIdsToAskOfEmail,
+  withEmailDidNotGo,
+  LINK_MADE_BY_HAND_FACT,
+  linkMadeByHandOnRow,
+  withLinkMadeByHand,
 } from './agreementsLedger'
 
 /** Every name, job and date here is made up. */
@@ -240,6 +252,30 @@ describe('the chips', () => {
   })
 })
 
+describe('the chips a link picks (finding 886)', () => {
+  it('writes the address of the tab on a pair of chips, and reads it back', () => {
+    const href = agreementsPickHref({ kind: 'jobs', state: 'waiting' })
+    expect(href).toBe('/documents?tab=agreements&kind=jobs&state=waiting')
+    expect(agreementsPickFromSearch(href.slice(href.indexOf('?')))).toEqual({ kind: 'jobs', state: 'waiting' })
+  })
+
+  it('reads no pick from an address that names neither row', () => {
+    expect(agreementsPickFromSearch('?tab=agreements')).toBeNull()
+    expect(agreementsPickFromSearch('')).toBeNull()
+  })
+
+  it('reads the tab’s own pick for a row the address leaves out or misnames', () => {
+    expect(agreementsPickFromSearch('?state=signed')).toEqual({ kind: 'all', state: 'signed' })
+    expect(agreementsPickFromSearch('?kind=orders')).toEqual({ kind: 'orders', state: 'live' })
+    expect(agreementsPickFromSearch('?kind=nonsense&state=nonsense')).toEqual({ kind: 'all', state: 'live' })
+  })
+
+  it('gives a reader no chip their role lacks', () => {
+    expect(agreementsPickFromSearch('?kind=jobs&state=waiting', 'estimator')).toEqual({ kind: 'all', state: 'waiting' })
+    expect(agreementsPickFromSearch('?kind=orders&state=waiting', 'estimator')).toEqual({ kind: 'orders', state: 'waiting' })
+  })
+})
+
 describe('the find box', () => {
   it('asks nothing under two characters', () => {
     expect(agreementFindWords('')).toEqual([])
@@ -271,7 +307,13 @@ describe('the site (punch list #439)', () => {
     expect(agreementsSiteAsked({ keys: ['118 old quarry trail sampleton tx'] })).toBe(true)
     expect(agreementsNarrowed({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } })).toBe(true)
     expect(agreementsNarrowed({ kind: 'all', state: 'live', typed: '', site: null })).toBe(false)
-    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    // A site alone names the site and the press that undoes the pick: no filter was set by hand.
+    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } })).toEqual({ main: 'No paper is on file for this site.', next: 'Clear the site', tail: '' })
+    expect(plainWordsFailures('No paper is on file for this site. Clear the site')).toEqual([])
+    // A chip or a search beside the site keeps the filters' words: the press clears them all.
+    expect(agreementsEmptyWords({ kind: 'outside', state: 'live', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    expect(agreementsEmptyWords({ kind: 'all', state: 'ended', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: 'harbor', site: { keys: ['k'] } }).next).toBe('Clear the search')
   })
 
   it('reads the site’s three columns with every line', () => {
@@ -313,6 +355,22 @@ describe('the site (punch list #439)', () => {
     for (const none of [null, undefined, 'site_prints_address', 42703]) expect(agreementsViewLacksPrint(none)).toBe(false)
   })
 
+  it('an ask for everything at an address names its jobs too, since a job’s own contract names no site (punch list #456)', () => {
+    const DEV = '3F0C2A44-1111-4222-8333-444455556666'
+    const J1 = '11111111-1111-4111-8111-111111111111'
+    const J2 = '22222222-2222-4222-8222-222222222222'
+    expect(agreementsSiteJobs({ keys: [], jobIds: [J1, ` ${J2.toUpperCase()} `, J1, 'not-an-id', `${J1}),kind.eq.x`] })).toEqual([J1, J2])
+    expect(agreementsSiteOrFilter({ keys: ['k'], jobIds: [J1, J2] })).toBe(`site_address_key.in.("k"),job_id.in.(${J1},${J2})`)
+    expect(agreementsSiteOrFilter({ keys: ['k'], developmentId: DEV, jobIds: [J1] })).toBe(`site_address_key.in.("k"),site_development_id.eq.${DEV.toLowerCase()},job_id.in.(${J1})`)
+    expect(agreementsSiteOrFilter({ keys: [], jobIds: [J1] })).toBe(`job_id.in.(${J1})`)
+    expect(agreementsSiteAsked({ keys: [], jobIds: [J1] })).toBe(true)
+    // No job that is a real id leaves the ask as it was: the keys alone.
+    expect(agreementsSiteOrFilter({ keys: ['k'], jobIds: ['nope'] })).toBeNull()
+    expect(agreementsSiteAsked({ keys: [], jobIds: ['nope'] })).toBe(false)
+    const many = Array.from({ length: 80 }, (_, i) => `${String(i).padStart(8, '0')}-1111-4111-8111-111111111111`)
+    expect(agreementsSiteJobs({ keys: [], jobIds: many })).toHaveLength(AGREEMENTS_SITE_JOBS_MAX)
+  })
+
   it('an address in a development asks for the development’s papers too, and says so over the list (punch list #439)', () => {
     const DEV = '3F0C2A44-1111-4222-8333-444455556666'
     const ask = { keys: ['118 old quarry trail sampleton tx', '118 old quarry trail barn sampleton tx'], developmentId: DEV }
@@ -333,7 +391,7 @@ describe('the site (punch list #439)', () => {
   })
 
   it('passes the plain-words rules', () => {
-    for (const line of [AGREEMENTS_SITE_WORDS.lead, AGREEMENTS_SITE_WORDS.everyHint, plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX')), plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', 'Old Quarry Ranch'))]) expect(plainWordsFailures(line), line).toEqual([])
+    for (const line of [AGREEMENTS_SITE_WORDS.lead, AGREEMENTS_SITE_WORDS.hint, AGREEMENTS_SITE_WORDS.everyHint, plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX')), plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', 'Old Quarry Ranch'))]) expect(plainWordsFailures(line), line).toEqual([])
     expect(AGREEMENTS_SITE_KEYS_MAX).toBe(40)
   })
 })
@@ -724,5 +782,81 @@ describe('the business a paper names, on its line', () => {
     expect(agreementSigningForWords(row({ kind: 'person_agreement', with_name: 'Marco Ibarra', facts: { status: 'signed', signer_name: 'Marco Ibarra', signing_for: 'Juniper Mechanical LLC' } }))).toBe('signing for Juniper Mechanical LLC')
     expect(agreementSigningForWords(row({ kind: 'job_contract', facts: { status: 'signed', signing_for: 'Juniper Mechanical LLC' } }))).toBe('')
     expect(agreementSigningForWords(row({ kind: 'work_order', facts: { status: 'accepted', signing_for: 'Juniper Mechanical LLC' } }))).toBe('')
+  })
+})
+
+describe('a paper whose email did not go (punch list #439, finding 513)', () => {
+  const paper = (over: Partial<AgreementRow>): AgreementRow => row({ id: 'supply_house_agreement:p1', kind: 'supply_house_agreement', source_id: 'p1', state: 'waiting', job_id: null, at_day: '2026-11-29', facts: { status: 'sent' }, ...over })
+  const failed = (r: AgreementRow) => withEmailDidNotGo([r], new Set([r.source_id]))[0]!
+
+  it('asks only of the papers that wait on a signature, once each', () => {
+    const rows = [
+      paper({}),
+      paper({ id: 'person_agreement:p2', kind: 'person_agreement', source_id: 'p2' }),
+      paper({ id: 'company_agreement:p3', kind: 'company_agreement', source_id: 'p3' }),
+      paper({ id: 'x:p1', source_id: 'p1' }),
+      paper({ id: 'supply_house_agreement:p4', source_id: 'p4', state: 'signed' }),
+      paper({ id: 'supply_house_agreement:p5', source_id: 'p5', state: 'not_sent' }),
+      // A job's contract waits too, and is no row of the papers' table.
+      row({ id: 'job_contract:c9', kind: 'job_contract', source_id: 'c9', state: 'waiting' }),
+    ]
+    expect(paperIdsToAskOfEmail(rows)).toEqual(['p1', 'p2', 'p3'])
+    expect(paperIdsToAskOfEmail([])).toEqual([])
+  })
+
+  it('puts the fact on the marked papers alone, and hands the rest back as they are', () => {
+    const a = paper({})
+    const b = paper({ id: 'person_agreement:p2', kind: 'person_agreement', source_id: 'p2' })
+    const c = row({ id: 'job_contract:p1', kind: 'job_contract', source_id: 'p1', state: 'waiting' })
+    const out = withEmailDidNotGo([a, b, c], new Set(['p1']))
+    expect(out[0]!.facts).toEqual({ status: 'sent', [EMAIL_DID_NOT_GO_FACT]: true })
+    expect(out[1]).toBe(b)
+    // A job's contract that shares the id is no paper of that table.
+    expect(out[2]).toBe(c)
+    expect(withEmailDidNotGo([a, b], new Set())).toEqual([a, b])
+  })
+
+  it('the line reads Made and email did not go, in place of Sent and never opened', () => {
+    const r = failed(paper({}))
+    expect(emailDidNotGoOnRow(r)).toBe(true)
+    expect(agreementStateChip(r, TODAY)).toEqual({ words: EMAIL_DID_NOT_GO_WORDS, tone: 'waiting' })
+    expect(agreementDayWords(r, TODAY)).toBe('Made Nov 29')
+    // Unmarked, the same paper reads as it always did.
+    expect(agreementStateChip(paper({}), TODAY).words).toBe('never opened')
+    expect(agreementDayWords(paper({}), TODAY)).toBe('Sent Nov 29')
+  })
+
+  it('once the signer has opened the link it reached them, and the line says viewed', () => {
+    const r = failed(paper({ facts: { status: 'sent', signer_last_viewed_at: '2026-11-29T18:00:00Z' } }))
+    expect(emailDidNotGoOnRow(r)).toBe(false)
+    expect(agreementStateChip(r, TODAY).words).toBe('viewed, not signed')
+    expect(agreementDayWords(r, TODAY)).toBe('Sent Nov 29')
+  })
+
+  it('a waiting paper whose link was made by hand reads Made with its day, and its chip is as it was (finding 692)', () => {
+    const byHand = paper({ state: 'waiting', facts: { status: 'sent', [LINK_MADE_BY_HAND_FACT]: true } })
+    expect(linkMadeByHandOnRow(byHand)).toBe(true)
+    expect(agreementDayWords(byHand, TODAY)).toMatch(/^Made /)
+    // The same paper with no such mark was emailed: Sent.
+    expect(agreementDayWords(paper({ state: 'waiting', facts: { status: 'sent' } }), TODAY)).toMatch(/^Sent /)
+    expect(agreementStateChip(byHand, TODAY)).toEqual(agreementStateChip(paper({ state: 'waiting', facts: { status: 'sent' } }), TODAY))
+    // A signed paper says Signed, and a job's contract carries no such mark.
+    expect(agreementDayWords(paper({ state: 'signed', facts: { status: 'signed', [LINK_MADE_BY_HAND_FACT]: true } }), TODAY)).toMatch(/^Signed /)
+    expect(linkMadeByHandOnRow(row({ kind: 'job_contract', state: 'waiting', facts: { [LINK_MADE_BY_HAND_FACT]: true } }))).toBe(false)
+  })
+
+  it('puts that mark on the lines whose papers were answered, and on no other', () => {
+    const rows = [paper({ id: 'supply_house_agreement:p1', source_id: 'p1', state: 'waiting' }), paper({ id: 'supply_house_agreement:p2', source_id: 'p2', state: 'waiting' })]
+    const marked = withLinkMadeByHand(rows, new Set(['p2']))
+    expect(marked.map((r) => linkMadeByHandOnRow(r))).toEqual([false, true])
+    expect(withLinkMadeByHand(rows, new Set())).toEqual(rows)
+  })
+
+  it('a signed paper, one never sent and a job’s contract never say it, whatever fact they carry', () => {
+    const fact = { status: 'signed', [EMAIL_DID_NOT_GO_FACT]: true }
+    expect(agreementStateChip(paper({ state: 'signed', facts: fact }), TODAY).words).toBe('signed ✓')
+    expect(agreementDayWords(paper({ state: 'signed', facts: fact }), TODAY)).toBe('Signed Nov 29')
+    expect(agreementStateChip(paper({ state: 'not_sent', facts: { status: 'unsent', [EMAIL_DID_NOT_GO_FACT]: true } }), TODAY).words).toBe('not sent')
+    expect(emailDidNotGoOnRow(row({ kind: 'job_contract', state: 'waiting', facts: { [EMAIL_DID_NOT_GO_FACT]: true } }))).toBe(false)
   })
 })

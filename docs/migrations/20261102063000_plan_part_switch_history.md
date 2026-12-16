@@ -19,3 +19,5 @@ Idempotent (`CREATE OR REPLACE`, `DROP TRIGGER IF EXISTS`). No new table, so no 
 ## After the push
 
 Nothing to regenerate: no column or function the client calls. The live check: switch a ZZ Test part's set on a ZZ Test development with two jobs on it, then read the development's History for two lines, one per job; delete every ZZ Test row after.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

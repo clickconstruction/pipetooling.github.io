@@ -833,7 +833,7 @@ export function BankingMercuryVisualsTab() {
                 In <MoneyText text={formatSankeyUsd(flow.totalIn)} /> · out <MoneyText text={formatSankeyUsd(flow.totalOut)} />
                 {flow.kept > 0 ? <MoneyText text={` · kept ${formatSankeyUsd(flow.kept)}`} /> : ''}
                 {flow.fromReserves > 0 ? <MoneyText text={` · drawn from reserves ${formatSankeyUsd(flow.fromReserves)}`} /> : ''}
-                {flow.unlabeledOut > 0 ? <MoneyText text={` · unlabeled spend ${formatSankeyUsd(flow.unlabeledOut)} (label it in Drag Sort)`} /> : ''}
+                {flow.unlabeledOut > 0 ? <MoneyText text={` · unlabeled spend ${formatSankeyUsd(flow.unlabeledOut)} (label it in By category)`} /> : ''}
                 {' · click a family or label bar to zoom into its payees'}
               </p>
             </>

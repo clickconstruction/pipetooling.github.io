@@ -84,13 +84,7 @@ export function noticeReleaseFields(i: NoticeReleaseFieldsInput): LienWaiverFiel
   }
 }
 
-/**
- * The letter's paragraph (Stephen's words, 2026-10-06, with one sentence in front so the owner
- * knows what the extra page is). `amountWords` is the letter's own figure, "$17,585.00".
- */
-export function conditionalReleaseParagraph(amountWords: string): string {
-  return `A conditional release of lien is enclosed. This release is not effective today. It becomes effective only after ${amountWords} is received and the funds have cleared. Until then, the notice stands.`
-}
+export { conditionalReleaseParagraph } from './lienPacketContent'
 
 /** The enclosure line's tail: ", and a conditional release of lien" when one rides in the envelope. */
 export function noticeReleaseEnclosureWords(release: NoticeRelease | null | undefined): string {

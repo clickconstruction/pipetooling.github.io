@@ -11,8 +11,9 @@ import type { UploadedPhotoRow } from '../photos/uploadedPhotos'
 /**
  * `photos` (punch list #247, PR 2): a batch of the crews' photos on one piece by one person within an hour, with its thumbnails.
  * `mail` (v2.7479): an email tied to one of the site's bids or jobs in Messages, drawn from its own row at its own time.
+ * `change_order` (punch list #491): a change order written, sent to the customer or signed, read from its own row.
  */
-export type ChangeKind = 'asked' | 'answered' | 'sent' | 'contact' | 'won' | 'lost' | 'plans' | 'stage' | 'billed' | 'paid' | 'note' | 'new_bid' | 'new_job' | 'entry' | 'photos' | 'mail' | 'trip'
+export type ChangeKind = 'asked' | 'answered' | 'sent' | 'contact' | 'won' | 'lost' | 'plans' | 'stage' | 'billed' | 'paid' | 'note' | 'new_bid' | 'new_job' | 'entry' | 'photos' | 'mail' | 'trip' | 'change_order'
 
 /** Where a history entry came from (punch list #208, the History look): the badge and the verb. */
 export type HistorySource = 'email' | 'call' | 'text' | 'on_site' | 'letter' | 'note'
@@ -80,6 +81,8 @@ export type ChangeInputs = {
   photoLines?: ReadonlyArray<ChangeLine>
   /** The mail tied to the site's bids and jobs, already shaped as lines (`mailLines` in `history.ts`); absent on a reader with none. */
   mailLines?: ReadonlyArray<ChangeLine>
+  /** The site's change orders, already shaped as lines (`changeOrderHistoryLines` in `siteChangeOrders.ts`); absent on a site with none. */
+  changeOrderLines?: ReadonlyArray<ChangeLine>
   /** The customers' contact log (the Customers page's dated comments), with the customers' names. */
   customerContacts: ReadonlyArray<{ id: string; customer_id: string; contact_date: string; contact_method: string | null; details: string | null; created_by: string | null }>
   customerNames: ReadonlyMap<string, string>
@@ -185,6 +188,8 @@ export function buildWhatChanged(inp: ChangeInputs): ChangeLine[] {
   for (const l of inp.photoLines ?? []) lines.push(l)
   // The mail tied to a bid or a job in Messages, each at its own time (v2.7479).
   for (const l of inp.mailLines ?? []) lines.push(l)
+  // A change order written, sent and signed, each at its own time (punch list #491).
+  for (const l of inp.changeOrderLines ?? []) lines.push(l)
   for (const r of inp.requests) {
     const b = r.bid_id ? bidsById.get(r.bid_id) : null
     const j = r.job_ledger_id ? jobsById.get(r.job_ledger_id) : null

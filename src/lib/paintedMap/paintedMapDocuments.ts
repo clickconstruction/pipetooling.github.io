@@ -88,6 +88,8 @@ export type PaintedMapLibraryRow = {
   painted: string | null
   /** The map's own words, for the find box and a second line under the name. */
   words: string
+  /** The job the map is on, for the sort by address (punch list #456). Null for a development's map and for one on no job. */
+  jobId: string | null
 }
 
 export const PAINTED_MAP_LIBRARY_WORDS = {
@@ -130,6 +132,7 @@ export function paintedMapLibraryRows(
       holds: mapSummaryWords(w.lines, w.places.length) || PAINTED_MAP_DOCUMENT_WORDS.empty,
       painted: paintedByWords(nameOf(w.map.createdBy), dayOf(w.map.createdAt)),
       words: (w.map.words ?? '').trim(),
+      jobId: w.map.jobId ?? null,
     }
   })
 }

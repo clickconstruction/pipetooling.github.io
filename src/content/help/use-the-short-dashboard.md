@@ -2,7 +2,7 @@
 title: see only what waits on me on the dashboard
 category: Getting Started
 roles: dev, master_technician, assistant, superintendent
-keywords: short dashboard, dashboard view, short, full, waiting on you, leader, owner, superintendent, too much, overwhelmed, lien notices, sign, approve, decide, everything else, phone, people desk, office sets it
+keywords: short dashboard, dashboard view, short, full, waiting on you, my numbers, leader, owner, superintendent, too much, overwhelmed, lien notices, sign, approve, decide, everything else, phone, people desk, office sets it
 where: /dashboard
 order: 14
 ---
@@ -18,7 +18,8 @@ The full Dashboard holds every section the company has. The short one holds a li
 - A lien waiver that needs your name has {{button:amber|Sign it}}.
 - A job note that tagged you has {{button:amber|Open}}. A teammate is waiting on your answer.
 - The weekly look at the line budgets has {{button:outline|Review}}.
-- **My Schedule** shows your day under the list.
+- **My numbers** sits under the list. It holds the numbers you watch, each on a tile. See [My numbers](/help/read-my-numbers-on-the-dashboard).
+- **My Schedule** shows your day under your numbers.
 - One line says how many other things the office is handling. The line and the door's count wait until every read is in, so the numbers do not move once drawn.
 - **Everything else** opens the full Dashboard.
 

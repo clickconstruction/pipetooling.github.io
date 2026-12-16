@@ -64,9 +64,10 @@ const settingsIo = (): JobPaperSettingsIo => ({
   setGcView: vi.fn(async () => undefined),
 })
 
-async function openList(book: BookPaperRow[]) {
+// The builder's press is a dev's alone (punch list #457, step 9), so the list is opened as a dev unless a test says.
+async function openList(book: BookPaperRow[], role: string | null = 'dev') {
   const io = fakeIo(book)
-  renderWithProviders(<JobDocumentsRequiredPapers job={{ id: 'job-1' }} io={io} settingsIo={settingsIo()} />)
+  renderWithProviders(<JobDocumentsRequiredPapers job={{ id: 'job-1' }} role={role} io={io} settingsIo={settingsIo()} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Add a paper' }))
   await screen.findByRole('button', { name: /ZZ Test site rules/ })
   return io
@@ -80,6 +81,16 @@ describe('the two doors under a job’s list of papers', () => {
     await openList([plain])
     expect(doors().textContent).toContain('Is the paper not here?')
     for (const name of ['Open the Contract library', 'Build one from settings']) expect((within(doors()).getByRole('button', { name }) as HTMLElement).style.minHeight).toBe('44px')
+  })
+
+  it('offers the office’s other roles the library alone: the builder is a dev’s (punch list #457, step 9)', async () => {
+    for (const role of ['master_technician', 'assistant', 'controller', null]) {
+      await openList([plain, built('book-set', 'ZZ Test built paper')], role)
+      expect(doors().textContent).toContain('Is the paper not here?')
+      expect(within(doors()).getByRole('button', { name: 'Open the Contract library' })).toBeTruthy()
+      expect(within(doors()).queryByRole('button', { name: 'Build one from settings' })).toBeNull()
+      cleanup()
+    }
   })
 
   it('Open the Contract library opens it in place, and the list reads again when it closes', async () => {

@@ -12,6 +12,7 @@ import { makeJobDriveFolders } from '../../lib/jobs/jobDriveFoldersIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { type SentCopy, canReadSentCopies } from '../../lib/sent/sentCopies'
 import { loadSentCopiesForJob, openSentFile } from '../../lib/sent/sentCopiesIo'
+import { onSentCopyFiled } from '../../lib/sent/sentCopyEvents'
 import { useAuth } from '../../hooks/useAuth'
 import { useTakenDown } from '../../hooks/useTakenDown'
 import { isOfficeRole } from '../../lib/doorRoles'
@@ -27,10 +28,14 @@ import { normalizeAddressKey } from '../../lib/developments/notInIt'
 import { paperSiteOfEntry } from '../../lib/addresses/paperSite'
 import { readAddressReach } from '../../lib/addresses/addressReachIo'
 import { SiteAskPress } from '../developments/SiteAskPress'
+import { SigningCodePress } from '../contracts/SigningCodePress'
+import { canActOnAgreements } from '../../lib/documents/agreementsLedger'
+import { jobCodeSite } from '../../lib/contracts/signingCodeWindow'
 import { JobDocumentsLienPaper } from './JobDocumentsLienPaper'
 import { JobDocumentsSent } from './JobDocumentsSent'
 import { JobDocumentsTestReports } from './JobDocumentsTestReports'
 import { HoursStatementsSection } from './HoursStatementsSection'
+import { PrintCodesSection } from '../contracts/PrintCodesSection'
 import { StatementsOfChargesSection } from '../charges/StatementsOfChargesSection'
 import { JobDocumentsChecklists } from './JobDocumentsChecklists'
 import { JobDocumentsStartChecks } from './JobDocumentsStartChecks'
@@ -71,6 +76,8 @@ import { MoneyText } from '../Money'
 
 /** One step above the job window's overlay (1010) and its form's nested overlays. */
 const AIA_FROM_JOB_WINDOW_Z_INDEX = 1030
+/** The signing code's window, over this job's own (punch list #458). */
+const SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX = 1100
 
 const th: CSSProperties = { textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', padding: '0.3rem 0.5rem', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }
 const td: CSSProperties = { padding: '0.45rem 0.5rem', borderBottom: '1px solid var(--border)', fontSize: '0.875rem', verticalAlign: 'middle' }
@@ -107,6 +114,8 @@ export function JobWindowDocumentsTab({
   const loneSiteAddress = secrecyDoor?.mode === 'door' && 'address' in secrecyDoor.site ? secrecyDoor.site.address : ''
   const loneSite = useMemo(() => (loneSiteAddress ? paperSiteOfEntry({ key: normalizeAddressKey(loneSiteAddress), address: loneSiteAddress }) : null), [loneSiteAddress])
   const readLoneSiteReach = useCallback(() => readAddressReach(loneSiteAddress), [loneSiteAddress])
+  // The site a signing code shown from this job names (punch list #458): the job's own address, in a development or not.
+  const codeSite = useMemo(() => jobCodeSite({ job_address: job.job_address }), [job.job_address])
   // Raised when the ask window closes, so the site's papers read again with what it sent.
   const [sitePapersLook, setSitePapersLook] = useState(0)
   const [apps, setApps] = useState<SavedPayApplication[] | null>(null)
@@ -153,6 +162,22 @@ export function JobWindowDocumentsTab({
   const fileButton: CSSProperties = { border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', font: 'inherit', fontSize: '0.875rem', color: 'var(--text-blue-700)', textDecoration: 'underline' }
 
   useEffect(() => reload(), [reload])
+
+  // A copy filed about this job while the tab is open (a print or a send from the Lien window, a bill, a contract
+  // that stands over it) is read into the lists at once, with no fresh open of the job (finding 1020). The filing
+  // is the proof a row exists, so a read that answers none failed and the lists stand as they are.
+  useEffect(
+    () =>
+      onSentCopyFiled((jobIds) => {
+        if (!jobIds.includes(job.id)) return
+        void loadSentCopiesForJob(job.id)
+          .catch(() => [] as SentCopy[])
+          .then((list) => {
+            if (list.length > 0 && !takenDown()) setSent(list)
+          })
+      }),
+    [job.id, takenDown],
+  )
 
   /** Put a deleted application back on the job (#92); the table reads again. */
   const restore = async (app: SavedPayApplication) => {
@@ -209,6 +234,16 @@ export function JobWindowDocumentsTab({
 
   return (
     <div data-documents-phone="" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingTop: '0.5rem' }}>
+      {/* Show a signing code, at the top too (finding 719, the owner's yes of 2026-12-01): the Signing code section stands
+          about 1,770 px down this tab, beside the site's papers, which is a long scroll for a Leader standing at a table.
+          One small press here opens the same window. The section stays where it is and says why on a job with no address,
+          so no press is drawn here then. The office's four roles, as the section's own press. */}
+      {canActOnAgreements(role) && !codeSite.dead ? (
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }} data-testid="job-signing-code-top">
+          <SigningCodePress role={role} site={codeSite.site} bare testId="job-signing-code-top-press" zIndex={SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX} onOpenChange={onOverlayOpenChange} onChanged={() => setSitePapersLook((n) => n + 1)} />
+        </div>
+      ) : null}
+
       {/* Plans first (v2.6791, the owner's ask on job 879): what a person opens most from this tab sat below the papers, off the screen on most jobs. */}
       <JobPlansSection job={job} onPlansLinkChanged={(link) => onFoldersMade?.({ job_plans_link: link })} onLeave={onLeave} />
 
@@ -401,11 +436,19 @@ export function JobWindowDocumentsTab({
       ) : null}
 
       {/* Papers for this site (punch list #439): what outside companies were sent for the place this job is at. Drawn only when there is one. */}
-      <JobDocumentsSitePapers key={`site-papers-${sitePapersLook}`} job={job} clientName={job.gcCustomer?.name ?? job.customer_name ?? null} onOverlayOpenChange={onOverlayOpenChange} />
+      <JobDocumentsSitePapers key={`site-papers-${sitePapersLook}`} job={job} clientName={job.gcCustomer?.name ?? job.customer_name ?? null} clientId={job.gcCustomer?.id ?? job.customer_id ?? null} onOverlayOpenChange={onOverlayOpenChange} />
 
       {/* Ask every outside company on this site (punch list #439): a lone job's site is its address, and this tab is its door, as
           the development's page is for a job in one. The office's four roles. The site's jobs and bids are read when the window opens. */}
       {loneSite ? <SiteAskPress role={role} site={loneSite} readReach={readLoneSiteReach} boxed={false} testId="job-site-ask" onAsked={() => setSitePapersLook((n) => n + 1)} onOpenChange={onOverlayOpenChange} /> : null}
+
+      {/* Show a signing code (punch list #458): one code for everyone at the table, for the job's own address. The office's four
+          roles. A job with no address has a dead press that says why. The window stands above this job's own. */}
+      <SigningCodePress role={role} site={codeSite.site} dead={codeSite.dead} boxed={false} testId="job-signing-code" zIndex={SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX} onOpenChange={onOverlayOpenChange} onChanged={() => setSitePapersLook((n) => n + 1)} />
+
+      {/* Printed signing codes (punch list #458, step 8): a code to print and hang up, with the day it ends and its limit, and the ones
+          that still work for this job's address, each with End. The same four roles. */}
+      <PrintCodesSection role={role} site={codeSite.site} dead={codeSite.dead} boxed={false} testId="job-print-codes" zIndex={SIGNING_CODE_FROM_JOB_WINDOW_Z_INDEX} onOpenChange={onOverlayOpenChange} />
 
       <JobDocumentsTestReports job={job} />
 
@@ -485,7 +528,7 @@ export function JobWindowDocumentsTab({
       {/* Index this job's files into our own search index (punch list #240, PR 1); the office roles the folder press names. */}
       {canMakeJobDriveFolders(role) ? <JobDocumentsIndexFolder job={job} /> : null}
 
-      <JobDocumentsPhotos jobId={job.id} driveLink={job.google_drive_link} picturesLink={job.job_pictures_link} job={{ hcp_number: job.hcp_number, click_number: job.click_number, job_name: job.job_name, job_address: job.job_address }} />
+      <JobDocumentsPhotos onOverlayOpenChange={onOverlayOpenChange} jobId={job.id} driveLink={job.google_drive_link} picturesLink={job.job_pictures_link} job={{ hcp_number: job.hcp_number, click_number: job.click_number, job_name: job.job_name, job_address: job.job_address }} />
 
       <AiaG702G703Modal
         open={aia != null}

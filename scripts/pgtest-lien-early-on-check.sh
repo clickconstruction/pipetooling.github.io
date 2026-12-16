@@ -23,7 +23,7 @@ NAME="pgtest-lien-early-on-check"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
 # The guard's migration, applied a second time below.
 PRESSES=(
-  supabase/migrations/*_lien_early_on_check_three_roles.sql
+  supabase/migrations/*_lien_release_override_office.sql
 )
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }

@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "noEmit": true,
+    "types": ["node", "vite/client", "google.maps"]
+  },
+  "include": ["main.tsx", "ui.tsx", "Providers.tsx", "model.ts", "offline.ts", "../../src/**/*.d.ts"]
+}

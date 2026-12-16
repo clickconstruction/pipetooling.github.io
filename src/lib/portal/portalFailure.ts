@@ -105,6 +105,24 @@ export function portalFailureCause(status: number, body: unknown, act: PortalAct
   return known ? { kind, known } : kind
 }
 
+/**
+ * The office's number off an answer that said no: a top-level `phone`, as the box page's refusals, an ended signing
+ * code and a dead signing link send it. Null when the answer holds none.
+ */
+export function refusalPhone(body: unknown): string | null {
+  const phone = body != null && typeof body === 'object' ? (body as { phone?: unknown }).phone : null
+  return typeof phone === 'string' && phone.trim() !== '' ? phone.trim() : null
+}
+
+/**
+ * A dead link's own press: **Call the office**, when the answer gave the number. The page words the dead link itself,
+ * so this is drawn with `doorsOnly`. Null with no number: there is then no press to draw.
+ */
+export function deadLinkCall(phone: string | null | undefined, lang: PortalLang = 'en'): PortalFailure | null {
+  const failure = portalFailure('gone', 'open', lang, { phone })
+  return failure.phone ? failure : null
+}
+
 /** The words for a kept cause, an act and a language. */
 export function portalFailure(cause: PortalFailureCause, act: PortalAct, lang: PortalLang = 'en', opts: PortalFailureOptions = {}): PortalFailure {
   const kind = portalCauseKind(cause)

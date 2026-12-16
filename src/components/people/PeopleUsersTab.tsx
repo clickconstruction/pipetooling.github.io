@@ -15,6 +15,7 @@ import { useUsersTabSignals } from '../../hooks/useUsersTabSignals'
 import { useUsersTabRowSignals } from '../../hooks/useUsersTabRowSignals'
 import { buildRailRow, normaliseKind, type RailRow } from '../../lib/people/deskRailAttention'
 import { buildRowNeeds } from '../../lib/people/rowNeeds'
+import { inviteIsTheirDoor } from '../../lib/people/inviteWindow'
 import { UsersRailHeader } from './UsersTabStatusColumn'
 import { PeopleHoursApprovalsQueueModal } from './PeopleHoursApprovalsQueueModal'
 import { ClockSessionEditSplitModal } from '../ClockSessionEditSplitModal'
@@ -108,8 +109,7 @@ interface PeopleUsersTabProps {
   restorePerson: (id: string) => void
   restoringId: string | null
   isAlreadyUser: (email: string | null) => boolean
-  invitingId: string | null
-  /** The ⋯ menu's Invite as user on a roster record with no users row (a straggler): the page confirms and calls invite-user. */
+  /** The ⋯ menu's Invite as user on a roster record with no users row (a straggler): the page opens the invite window, which shows the email before it sends. */
   inviteAsUser: (person: Person) => void
   /** v2.6789: Delete… on a users row with no login, for the people who may archive; undefined hides the press. */
   deleteFreshPerson?: (row: { userId: string; name: string }) => void
@@ -150,7 +150,6 @@ export function PeopleUsersTab({
   restorePerson,
   restoringId,
   isAlreadyUser,
-  invitingId,
   inviteAsUser,
   deleteFreshPerson,
   reloadRoster,
@@ -448,12 +447,13 @@ export function PeopleUsersTab({
     const person = item as Person
     const owner = person.master_user_id === authUserId || isDev
     // Only a dev may make a login (`invite-user` refuses anyone else, ACCESS_CONTROL → Create users), so only a dev is offered it (v2.4877).
-    if (isDev && !isAlreadyUser(person.email)) {
+    // Finding 871 (v2.9293): a roster row whose account is archived lists here too, and it is already a person. An
+    // invite would make them a second one, so the press is for a row with no account behind it alone.
+    if (isDev && !isAlreadyUser(person.email) && inviteIsTheirDoor({ accountUserId: person.account_user_id })) {
       out.push({
         key: 'invite',
-        label: invitingId === person.id ? 'Sending…' : 'Invite as user',
-        disabled: !person.email?.trim() || invitingId === person.id,
-        title: !person.email?.trim() ? 'Add an email first' : 'Give them a login by email',
+        label: 'Invite as user',
+        title: 'Give them a login by email. You see the email before it goes, and you can change the address there.',
         onClick: () => inviteAsUser(person),
       })
     }

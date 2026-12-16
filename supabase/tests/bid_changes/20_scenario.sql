@@ -406,6 +406,25 @@ SELECT bct.same('the request tag: a press, the app, a bad tag, no tag',
 RESET ROLE;
 UPDATE mark SET id = bct.last();
 
+-- 16b · What a tab sets up by itself on a first open (finding 1031, 20261208002400): a write tagged
+--       open-setup reads as the app's own. The same write with no tag reads as nobody's, which the day
+--       list counts as the person's. Rolled back, so the sections after this one read the ledger as before.
+SAVEPOINT open_setup;
+SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000c7e1","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c7e1', true);
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.headers', '{"x-bid-action":"open-setup"}', true);
+UPDATE public.bids_count_rows SET count = 5 WHERE fixture = 'Tagged WC';
+SELECT set_config('request.headers', '', true);
+UPDATE public.bids_count_rows SET count = 6 WHERE fixture = 'Tagged WC';
+SELECT bct.same('open-setup is one of the app''s own', ('open-setup' = ANY (public.bid_changes_app_actions()))::text, 'true');
+SELECT bct.same('a first open''s setup: the app when tagged, nobody''s when not',
+  (SELECT string_agg(op || ' ' || COALESCE(action, '-') || ' ' || COALESCE(by_app::text, '-'), E'\n' ORDER BY id) FROM bct.rows_after((SELECT id FROM mark)) WHERE label = 'Tagged WC'),
+  E'update open-setup true\nupdate - -');
+ROLLBACK TO SAVEPOINT open_setup;
+RESET ROLE;
+UPDATE mark SET id = bct.last();
+
 -- 17 · The reader (PR 2, 20261009060000): list_bid_history runs under the caller's own policies.
 --      A bid adopted into B494 comes with it, each row carrying its bid number (the owner,
 --      2026-10-08). A removal the ledger never saw (from before its push) sits in the delete

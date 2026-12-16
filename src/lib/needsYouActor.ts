@@ -18,6 +18,7 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   // The office's chores: money to apply, paper to send, records to fill in, the lien desk's drafting.
   'ar-deposits': 'assistant',
   'returned-check': 'assistant',
+  'held-checks': 'assistant',
   'tally-team': 'assistant',
   'lost-bids': 'assistant',
   'statement-round': 'assistant',
@@ -30,6 +31,8 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'tagged-notes': 'anyone',
   // Papers before a job opens: the viewer's own signature, whoever they are.
   'job-papers': 'anyone',
+  // A signing code the viewer showed (punch list #458, step 7b): their own line.
+  'signing-code-after': 'anyone',
   // A GC's proposal for a job's paper (punch list #389, step 6): the office takes it or declines, whoever reads it first.
   'job-paper-proposals': 'anyone',
   // A GC's picks to read (punch list #404, step 10): the Document builder is a dev's alone today.
@@ -54,6 +57,7 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'in-kind-credit-due': 'assistant',
   'projects-no-baseline': 'assistant',
   'stages-done-not-billed': 'assistant',
+  'loads-to-call': 'assistant',
   'start-answers-owed': 'assistant',
   'receipts-to-chase': 'assistant',
   'jobs-stale-open': 'assistant',
@@ -67,9 +71,12 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'vehicle-records-missing': 'assistant',
   'test-reports-ready': 'assistant',
   'gc-follow-up': 'anyone',
+  // The GC money team's own: they get the signature or let the work start (punch list #507).
+  'gc-holds-stop-crew': 'anyone',
   'permits-to-skim': 'anyone',
   'permit-look-alikes': 'anyone',
   'customer-waiting': 'anyone',
+  'legal-actions': 'anyone',
   'legal-firm-activity': 'assistant',
   // The owner's calls: approvals, signatures, reviews, the alerts.
   'lien-notice-approve': 'owner',
@@ -96,6 +103,8 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'robot-locked': 'estimator',
   'robot-asleep': 'estimator',
   'robot-blocked': 'estimator',
+  'astra-review': 'estimator',
+  'robot-fixtures-wait': 'estimator',
   'robot-answered': 'estimator',
   'd22-uncoded': 'estimator',
   'price-matrix-ready': 'estimator',

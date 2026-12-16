@@ -549,7 +549,7 @@ export default function BidRoom() {
                     onClick={() => void submitDecline()}
                     style={{ font: 'inherit', fontSize: '0.82rem', fontWeight: 700, padding: '0.4rem 0.9rem', borderRadius: 7, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', cursor: submitting ? 'wait' : 'pointer' }}
                   >
-                    {submitting ? 'Sending…' : 'Send answer'}
+                    {submitting ? 'Sending…' : 'Decline proposal'}
                   </button>
                 </div>
               </div>

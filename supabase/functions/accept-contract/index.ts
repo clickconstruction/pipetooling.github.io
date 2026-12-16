@@ -8,6 +8,7 @@ import { buildFillPlan, hasOfficeBoxes, schemaForParty, splitFormValuesForStorag
 import { fillFormPdf, type FormPdfLibLike } from '../_shared/fillFormPdf.ts'
 import { formatYmdForContractEmail } from '../_shared/contractSigningEmail.ts'
 import { parseEsignConsent, recordEsignConsent } from '../_shared/esignConsent.ts'
+import { blanksShownAtSigning, paperBlanksFor } from '../_shared/paperBlankValues.ts'
 import { JOB_PAPER_NOT_READY, PAPER_CHANGED, SETTINGS_PAPER_BARE, clauseFreeze, clausePaperFor, isJobPaperNotReady, isSettingsPaperBare, type ClauseAdmin, type ClausePaperJson } from '../_shared/clausePaper.ts'
 import { statedByWords, statedDaysFromFormValues } from '../_shared/hoursStatementForm.ts'
 import { sendSignerCopy, SIGNED_PAPER_COLUMNS, type SignedPaperRow } from '../_shared/personPaperSignedCopy.ts'
@@ -15,6 +16,8 @@ import { signedCopyAnswer, type SignedCopyAnswer } from '../_shared/paperSignedN
 import { sendPaperSignedNotice } from '../_shared/paperSignedNoticeSend.ts'
 import type { PdfLibLike } from '../_shared/jobContractPdf.ts'
 import { siteShownAtSigning } from '../_shared/paperSitePrint.ts'
+import { paperAsksReach, signerReach, type SignerReach } from '../_shared/signingCode.ts'
+import { placeSignerReach } from '../_shared/signingCodeReach.ts'
 
 const SIGNATURE_BUCKET = 'contract-signer-signatures'
 // Contract Forms (v2.2797): the uploaded template lives here…
@@ -112,6 +115,11 @@ serve(async (req) => {
       inPerson?: unknown
       /** The site's address the page showed above the paper, when it showed one (punch list #439). */
       siteAddress?: unknown
+      /** What the page showed in a plain paper's blanks, as the signer's function sealed it (punch list #457, step 2d). */
+      blankSeal?: unknown
+      /** Where the signed copy goes, for a paper off a signing code that holds neither yet (punch list #471, step 3). */
+      signerEmail?: unknown
+      signerMobile?: unknown
     }
     const raw = body.token?.trim()
     const printedName = body.printedName?.trim() ?? ''
@@ -154,7 +162,7 @@ serve(async (req) => {
     const { data: row, error: fetchErr } = await admin
       .from('person_contract_documents')
       .select(
-        'id, status, public_token_expires_at, signer_printed_name, form_template_id, applied_contract_template_document_id, company_id, document_name, job_required_paper_id, site_address, site_prints_address',
+        'id, status, public_token_expires_at, signer_printed_name, form_template_id, applied_contract_template_document_id, company_id, document_name, job_required_paper_id, site_address, site_prints_address, signing_code_id, signer_email, signer_phone, signer_name, party_contact_id',
       )
       .eq('public_token_hash', tokenHash)
       .maybeSingle()
@@ -177,6 +185,11 @@ serve(async (req) => {
       job_required_paper_id: string | null
       site_address: string | null
       site_prints_address: boolean | null
+      signing_code_id: string | null
+      signer_email: string | null
+      signer_phone: string | null
+      signer_name: string | null
+      party_contact_id: string | null
     }
 
     if (doc.status === 'signed') {
@@ -199,6 +212,21 @@ serve(async (req) => {
         status: 410,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+
+    // A paper off a signing code holds no email and no mobile until now (punch list #471, step 3): the code's page
+    // asked a name alone, and the signing page asks where the signed copy goes. One of the two is needed and must read
+    // right. Checked before anything is stored, so a refusal leaves nothing behind. Any other paper is not asked.
+    let reach: SignerReach | null = null
+    if (paperAsksReach(doc)) {
+      const read = signerReach({ email: body.signerEmail, mobile: body.signerMobile })
+      if (!read.ok) {
+        return new Response(JSON.stringify({ error: read.error, code: 'bad_reach', box: read.box }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      reach = read.reach
     }
 
     // A paper that prints its site's address (punch list #439) signs only from a page that showed that address. A page
@@ -253,6 +281,30 @@ serve(async (req) => {
         })
       }
       clauseUpdate = freeze.update
+    }
+
+    // A plain paper's blanks (punch list #457, step 2d): what each read is kept with the signature. A blank with no
+    // value means the page had nothing to offer, so nothing is signed, and this says so before anything is stored.
+    let blankUpdate: Record<string, unknown> = {}
+    if (!doc.form_template_id && Object.keys(clauseUpdate).length === 0) {
+      const blanks = await paperBlanksFor(admin, doc.id)
+      if (blanks.missing.length > 0) {
+        console.error('paper blanks', doc.id, blanks.missing.map((b) => b.key).join(','))
+        return new Response(JSON.stringify({ error: JOB_PAPER_NOT_READY, code: 'paper_not_ready' }), {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      // The values are read again here, and a site's code name or contact may have changed since the page read them.
+      // A page that showed other values, or one too old to say what it showed, is told the paper changed and reads it
+      // again. So the copy keeps only values its signer read.
+      if (!blanksShownAtSigning(blanks, body.blankSeal)) {
+        return new Response(JSON.stringify({ error: PAPER_CHANGED, code: 'paper_changed' }), {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      if (blanks.held) blankUpdate = { blank_values: blanks.values }
     }
 
     let storagePath: string | null = null
@@ -335,6 +387,9 @@ serve(async (req) => {
     const todayYmd = todayYmdInAppTz()
 
     const inPerson = body.inPerson === true
+    // The link stays on the signed row (finding 698): its hash and its end are left as they stand. So the link opened
+    // again reads that the paper is signed, and a signature sent twice answers `alreadySigned`, where an emptied hash
+    // read as a dead link. Nothing signs twice: the write below takes only a row that is still out.
     const basePayload = hasSig
       ? {
           status: 'signed' as const,
@@ -344,8 +399,6 @@ serve(async (req) => {
           signer_user_agent: ua,
           signer_printed_name: printedName,
           signer_signature_storage_path: storagePath,
-          public_token_hash: null,
-          public_token_expires_at: null,
         }
       : {
           status: 'signed' as const,
@@ -355,10 +408,10 @@ serve(async (req) => {
           signer_user_agent: ua,
           signer_printed_name: printedName,
           signer_signature_storage_path: null,
-          public_token_hash: null,
-          public_token_expires_at: null,
         }
-    const updatePayload = { ...basePayload, ...formUpdate, ...clauseUpdate }
+    // Where the copy goes, written with the signature: the copy's own read below then finds the address.
+    const reachUpdate = reach ? { signer_email: reach.email, signer_phone: reach.mobile } : {}
+    const updatePayload = { ...basePayload, ...formUpdate, ...clauseUpdate, ...blankUpdate, ...reachUpdate }
 
     const { data: updatedRows, error: updErr } = await admin
       .from('person_contract_documents')
@@ -407,6 +460,17 @@ serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+
+    // The signer said where their copy goes (punch list #471, step 3): the paper is filed under the contact that
+    // address or number belongs to, as a code's page that asked it up front always filed it. Best effort after the
+    // signature commits: a failure is logged, and the paper stays under the contact it was started with.
+    if (reach) {
+      try {
+        await placeSignerReach(admin, { contactId: doc.party_contact_id, name: (doc.signer_name ?? '').trim() || printedName, reach })
+      } catch (e) {
+        console.error('signer reach', doc.id, e)
+      }
     }
 
     // A signed hours statement (punch list #212, v2.6411): the copy belongs to an `hours_statements` row, which now

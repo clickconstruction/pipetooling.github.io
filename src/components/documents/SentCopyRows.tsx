@@ -34,9 +34,14 @@ const kindChip: CSSProperties = {
   whiteSpace: 'nowrap',
 }
 const aboutLink: CSSProperties = { fontWeight: 600, color: 'var(--text-green-700)', textDecoration: 'none', fontSize: '0.8125rem' }
+/**
+ * A copy's file press: one line, and a long file name is cut with three dots, the whole name in its title.
+ * An inline block, not a flex box: three dots are drawn only on a block's own words, so as a flex box the name
+ * was never cut and one long hyphenated name stood 409 px wide (finding 702).
+ */
 const chip: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
+  display: 'inline-block',
+  verticalAlign: 'top',
   marginTop: '0.3rem',
   marginRight: '0.35rem',
   padding: '0.1rem 0.5rem',
@@ -78,7 +83,9 @@ export function SentCopyRows({
   }
 
   return (
-    <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+    // A fixed layout: the one column is the table's width whatever a row holds. Left to size itself, the table grew
+    // to its longest file name and the page slid sideways on a phone (finding 702).
+    <table style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'fixed' }}>
       <tbody>
         {lines.map((line) => {
           const kept = sentCopyDoor(line.row) !== 'none'

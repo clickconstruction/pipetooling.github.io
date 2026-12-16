@@ -21,9 +21,9 @@ export function developmentDoorFor(role: UserRole | null | undefined): Developme
   return isStaffFullJobLedgerDetailRole(role ?? null) ? 'office' : 'overview'
 }
 
-/** The tiles the head draws: the office's five, or the three with no dollar in them. */
+/** The tiles the head draws: the office's five, or the three with no dollar in them. The change orders' tile holds no dollar, so both doors draw it while one waits. */
 export function countKeysFor(door: DevelopmentDoor): CountKey[] {
-  return door === 'office' ? ['waiting', 'bids', 'jobs', 'bidUndecided', 'openOnBills'] : ['waiting', 'bids', 'jobs']
+  return door === 'office' ? ['waiting', 'changeOrders', 'bids', 'jobs', 'bidUndecided', 'openOnBills'] : ['waiting', 'changeOrders', 'bids', 'jobs']
 }
 
 /** What the Money look says, and the strip's chip, when the reader has no money. */

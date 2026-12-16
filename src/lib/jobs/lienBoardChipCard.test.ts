@@ -167,3 +167,19 @@ describe('lienBoardCardPlace', () => {
     expect(lienBoardCardPlace({ chip: toSend, hostWidth: 1232, roomBelow: 100, roomAbove: 100, cardHeight: 395 }).top).toBe(toSend.top - 100 + LIEN_BOARD_CARD_EDGE_PX)
   })
 })
+
+describe('a day in another year says its year (v2.9180, finding 776)', () => {
+  const b = buildLienBoard({ todayYmd: '2026-12-01', notices: [notice('j1', 'to_draft', { earliestDeadline: '2026-12-15', daysLeft: 14 })], affidavits: [], retainage: [], jobNumber: (id) => id.slice(1), jobName: () => '', gcName: () => '' })
+  const chip = lienBoardChipFor(b, 'j1', 'notice')!
+  const today = facts({ todayYmd: '2026-12-01' })
+
+  it('names the year of a suit day a year off, and of one that passed last year', () => {
+    expect(lienBoardChipCard({ ...chip, suitDay: true, dueYmd: '2027-12-15', daysLeft: 379 }, b, today).day).toMatch(/^Suit day \w+ Dec 15, 2027 · /)
+    expect(lienBoardChipCard({ ...chip, suitDay: true, dueYmd: '2025-12-15', daysLeft: -351 }, b, today).day).toMatch(/^The suit day was \w+ Dec 15, 2025 · /)
+  })
+
+  it('leaves a day of this year as it was', () => {
+    expect(lienBoardChipCard(chip, b, today).day).toMatch(/^Due \w+ Dec 15 · /)
+    expect(lienBoardChipCard({ ...chip, suitDay: true, dueYmd: '2026-12-15', daysLeft: 14 }, b, today).day).toMatch(/^Suit day \w+ Dec 15 · /)
+  })
+})

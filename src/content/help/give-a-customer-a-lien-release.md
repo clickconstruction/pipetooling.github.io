@@ -110,7 +110,7 @@ An amber line under the box says counsel has not read the release paragraph yet.
 
 Once a release is minted, that is made, the app keeps it in sight:
 
-- **Documents → Jobs** lists every release under its job, right beside the billed invoices. Each shows its lifecycle chips, {{chip:yellow|awaiting signature}} or {{chip:green|signed ✓}}. A click reopens the exact document, signature included. Voided releases stay listed with a {{chip:red|voided}} chip. Nothing ever disappears.
+- **Documents → Records → Jobs** lists every release under its job, right beside the billed invoices. Each shows its lifecycle chips, {{chip:yellow|awaiting signature}} or {{chip:green|signed ✓}}. A click reopens the exact document, signature included. Voided releases stay listed with a {{chip:red|voided}} chip. Nothing ever disappears.
 - The job's **activity feed** logs every step under a **Release** tag alongside billing events. The steps are issued, signature requested, signed, sent and voided.
 
 - The release button on the job's Pipeline row wears a **blue box** when the job has an issued release.

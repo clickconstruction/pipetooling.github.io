@@ -158,7 +158,7 @@ describe('People → Contracts, a sub’s company’s own papers', () => {
     expect(within(line).getByText('Signed')).toBeTruthy()
     expect(within(head).getByRole('button', { name: 'Send for signature' })).toBeTruthy()
     expect(within(head).getByRole('button', { name: 'Enter from paper' })).toBeTruthy()
-    expect(container.querySelector(`[data-sub-company-foot="${MECH.id}"]`)?.textContent).toBe('The same papers are on Documents → Agreements.')
+    expect(container.querySelector(`[data-sub-company-foot="${MECH.id}"]`)?.textContent).toBe('The same papers are on Documents → Signatures → Agreements.')
 
     // The company's paper is no worker's: Lee's row lists only Lee's own, with the company it is signed for.
     fireEvent.click(container.querySelector('[data-contracts-person-row="Lee Sample"]')!)

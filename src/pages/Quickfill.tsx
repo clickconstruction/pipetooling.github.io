@@ -67,7 +67,7 @@ import { useQuickfillPercentComplete } from '../hooks/useQuickfillPercentComplet
 import { useQuickfillMessages } from '../hooks/useQuickfillMessages'
 import { useQuickfillFieldPhotos } from '../hooks/useQuickfillFieldPhotos'
 import { useKeptRead } from '../hooks/useKeptRead'
-import { QUICKFILL_KEPT_SCOPES, buildQuickfillKeptRows, keptMarkedAtsBySection, quickfillDeckLoading, quickfillKeptCountLine, quickfillKeptDeckRows, quickfillKeptKey, quickfillKeptRowIsValid, quickfillStationReadsOn, type QuickfillKeptRow } from '../lib/quickfill/keptDeck'
+import { QUICKFILL_KEPT_SCOPES, QUICKFILL_ROUND_READING_WORDS, buildQuickfillKeptRows, keptMarkedAtsBySection, quickfillDeckLoading, quickfillKeptCountLine, quickfillKeptDeckRows, quickfillKeptKey, quickfillKeptRowIsValid, quickfillRoundListWaits, quickfillStationReadsOn, type QuickfillKeptRow } from '../lib/quickfill/keptDeck'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../components/OfflineRetryPanel'
 import { fieldPhotoAgeRows, fieldPhotosAgedNextLine, fieldPhotosMarkNote, fieldPhotosSince } from '../lib/quickfill/fieldPhotosAge'
@@ -336,6 +336,9 @@ function QuickfillMetricReporter({
 
 
 function QuickfillDevSectionSortableRow({
+  move,
+  first,
+  last,
   meta,
   sectionVisible,
   onToggleVisible,
@@ -345,6 +348,9 @@ function QuickfillDevSectionSortableRow({
   onBannerDraftChange,
   onBannerCommit,
 }: {
+  move: (direction: -1 | 1) => void
+  first: boolean
+  last: boolean
   meta: QuickfillSectionMeta
   sectionVisible: boolean
   onToggleVisible: (sectionId: string, visible: boolean) => void
@@ -387,6 +393,27 @@ function QuickfillDevSectionSortableRow({
         >
           ⋮⋮
         </button>
+        <span style={{ display: 'inline-flex', gap: 4 }}>
+          {([-1, 1] as const).map((direction) => {
+            const up = direction === -1
+            const disabled = up ? first : last
+            return (
+              <button
+                key={direction}
+                type="button"
+                aria-label={'Move ' + meta.label + (up ? ' up' : ' down')}
+                disabled={disabled}
+                onClick={() => move(direction)}
+                style={{
+                  minWidth: 36, minHeight: 36, fontSize: '1rem', border: '1px solid var(--border)',
+                  background: 'var(--surface)', color: 'var(--text-link)', borderRadius: 6, opacity: disabled ? 0.3 : 1,
+                }}
+              >
+                {up ? '↑' : '↓'}
+              </button>
+            )
+          })}
+        </span>
         <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}>
           <input
             type="checkbox"
@@ -965,12 +992,9 @@ function QuickfillPage() {
     [persistSectionBanners],
   )
 
-  const onQuickfillSectionDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const { active, over } = event
-      if (role !== 'dev' || !over || active.id === over.id) return
-      const a = String(active.id)
-      const o = String(over.id)
+  const moveSection = useCallback(
+    (a: string, o: string) => {
+      if (role !== 'dev' || a === o) return
       setSectionOrderIds((prev) => {
         const oldIndex = prev.indexOf(a)
         const newIndex = prev.indexOf(o)
@@ -984,6 +1008,10 @@ function QuickfillPage() {
     },
     [role, persistSectionOrder],
   )
+
+  const onQuickfillSectionDragEnd = (event: DragEndEvent) => {
+    if (event.over) moveSection(String(event.active.id), String(event.over.id))
+  }
 
   // The deck's two reads, said when they land or fail (punch list #183 PR 4): the kept deck's `loading` turns
   // false only once both have, and a failure keeps the kept deck up with *could not read again · Retry*.
@@ -2042,6 +2070,8 @@ function QuickfillPage() {
   const deckHas = (sectionId: string) => deckRows.some((r) => r.sectionId === sectionId)
   const deckReadBroken = deckReadError != null && !deckKept && !deckEverLanded
   const keptDeckProps = deckKept && keptDeck.readAt != null ? { readAt: keptDeck.readAt, failed: keptDeck.failed, onRetry: retryDeckRead } : null
+  // The phone's list waits for the deck's first read when nothing is kept: before the history lands every station reads *due today*.
+  const roundListWaits = quickfillRoundListWaits({ kept: deckKept, landed: deckEverLanded || (sectionMarksLoaded && roundEventsLoaded), broken: deckReadBroken })
   // A round screen's count line (punch list #156, v2.5826): the live count, and the *last look*
   // words apart, which QuickfillRoundScreen draws as a door to the station's Mark history. On a
   // kept deck (#183 PR 4) the count and the Next line are the kept row's, *3 open at 7:52 AM*.
@@ -2161,6 +2191,10 @@ function QuickfillPage() {
               {deckReadBroken && deckReadError ? (
                 // The round's read failed with nothing kept (#183 PR 4): the reason, and Retry when the signal was the trouble; never a list of never-marked stations.
                 <OfflineRetryPanel failure={deckReadError} onRetry={retryDeckRead} surface="quickfill-deck" idempotent style={{ marginBottom: '0.6rem' }} />
+              ) : roundListWaits ? (
+                <p role="status" data-testid="quickfill-round-reading" style={{ margin: '0 0 0.6rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                  {QUICKFILL_ROUND_READING_WORDS}
+                </p>
               ) : (
                 <QuickfillRoundList rows={deckRows} kept={keptDeckProps} search={roundSearch} onSearch={setRoundSearch} onOpen={(id) => goRound(id)} now={roundNow} hourNow={companyHour} closeSheet={roundCloseToday} />
               )}
@@ -2461,17 +2495,22 @@ function QuickfillPage() {
         {activeSectionsPanelOpen && (
           <div style={{ padding: '0 1rem 1rem 1rem' }}>
             <p style={{ margin: '0 0 1rem 0', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-              Uncheck a section to hide it from this page and from the jump buttons above for everyone. Drag the handle to
-              reorder sections for everyone. Optional per-section banners (amber callout) appear when a section is expanded.
+              Uncheck a section to hide it from this page and from the jump buttons above for everyone. Drag or use the arrows to reorder sections for everyone. Optional per-section banners (amber callout) appear when a section is expanded.
               Settings are stored in the database.
             </p>
             <DndContext sensors={quickfillSectionDragSensors} onDragEnd={onQuickfillSectionDragEnd}>
               <SortableContext items={sectionOrderIds} strategy={verticalListSortingStrategy}>
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {orderedSections.map((meta) => (
+                  {orderedSections.map((meta, i) => (
                     <QuickfillDevSectionSortableRow
                       key={meta.sectionId}
                       meta={meta}
+                      first={i === 0}
+                      last={i === orderedSections.length - 1}
+                      move={(direction) => {
+                        const other = orderedSections[i + direction]
+                        if (other) moveSection(meta.sectionId, other.sectionId)
+                      }}
                       sectionVisible={isSectionVisible(meta.sectionId)}
                       onToggleVisible={devSetSectionVisible}
                       jobsBillingMinHcp={jobsBillingMinHcp}

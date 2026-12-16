@@ -308,6 +308,9 @@ describe('LienLastWorkDayLine', () => {
       openField()
       keep('2026-12-01')
       expect(screen.getByRole('alert').textContent).toBe('Pick Oct 6 or earlier.')
+      // A day in the year after names the year of the last day (punch list #481, finding 806).
+      keep('2027-01-04')
+      expect(screen.getByRole('alert').textContent).toBe('Pick Oct 6, 2026 or earlier.')
       expect(screen.queryByTestId('lien-last-work-confirm')).toBeNull()
       // A good day, kept with Enter.
       fireEvent.change(screen.getByLabelText(FIELD), { target: { value: '2026-10-01' } })
@@ -333,6 +336,17 @@ describe('LienLastWorkDayLine', () => {
       fireEvent.click(within(screen.getByTestId('lien-last-work-confirm')).getByRole('button', { name: 'Cancel' }))
       await settle()
       expect(onCancel).toHaveBeenCalledTimes(1)
+      expect(update).not.toHaveBeenCalled()
+    })
+
+    it('over a day set by hand, Cancel leaves the line standing: its day has the press that takes the day off (finding 903)', async () => {
+      const onCancel = vi.fn()
+      renderWithProviders(<LienLastWorkDayLine jobId="j1" job={{ last_work_date: '2026-09-24', lien_last_work_on: '2026-09-30' }} todayYmd="2026-10-06" canEdit userId="u1" onSaved={() => {}} startEditing onCancel={onCancel} />)
+      fireEvent.click(within(screen.getByTestId('lien-last-work-confirm')).getByRole('button', { name: 'Cancel' }))
+      await settle()
+      expect(onCancel).not.toHaveBeenCalled()
+      expect(screen.queryByTestId('lien-last-work-confirm')).toBeNull()
+      expect(screen.getByTestId('lien-last-work').getAttribute('data-source')).toBe('hand')
       expect(update).not.toHaveBeenCalled()
     })
 

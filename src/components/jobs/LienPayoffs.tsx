@@ -11,9 +11,8 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { emptyWords } from '../../lib/emptyWords'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import type { BankCheck } from '../../lib/jobs/checkCleared'
-import { PAYOFF_CARD_WORDS, canConfirmFunds, lienPayoffCard, type PayoffStopState } from '../../lib/jobs/lienPayoffCard'
-import { PAYOFF_WRITE_FAILED, keepPayoffFields, type PayoffFieldsRow } from '../../lib/jobs/lienPayoffCardIo'
-import { fundsConfirmedNow } from '../../lib/jobs/lienPayoffFields'
+import { PAYOFF_CARD_WORDS, canConfirmFunds, fundsWrites, lienPayoffCard, type PayoffStopState } from '../../lib/jobs/lienPayoffCard'
+import { PAYOFF_WRITE_FAILED, keepPayoffFields, type PayoffFieldsOutcome, type PayoffFieldsRow } from '../../lib/jobs/lienPayoffCardIo'
 import { releaseByNow } from '../../lib/jobs/lienReleaseFacts'
 import { keepReleaseFacts } from '../../lib/jobs/lienReleaseRunIo'
 import {
@@ -34,6 +33,7 @@ import { readLienPayoffFacts } from '../../lib/jobs/lienPayoffIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { PAYOFF_CHECK_WORDS, checkBills, liensPayoffAmount } from '../../lib/jobs/lienPayoffCheck'
 import LienPayoffCheck from './LienPayoffCheck'
+import { countyWords } from '../../lib/jobs/countyWords'
 
 /**
  * Payoffs on the Lien desk (punch list #435, piece 1; the rule is `lienPayoff.ts`, the reads `lienPayoffIo.ts`).
@@ -61,7 +61,8 @@ type Props = {
   /** The job's Bill tab, where a payment is recorded. */
   onOpenBill: (jobId: string) => void
   /** The job's Lien window on its Release of record tab. */
-  onOpenRelease: (jobId: string) => void
+  /** The Lien window's Release of record tab for this job, on the lien whose row was pressed (finding 808). */
+  onOpenRelease: (jobId: string, affidavitId?: string) => void
   isMobile?: boolean
   /** Told once the check pane recorded a payment, so the desk reads again. */
   onChanged?: () => void
@@ -78,6 +79,8 @@ type Props = {
   who?: PayoffWho | null
   /** Open the window at once: the address's `?payoffs=1`. */
   initiallyOpen?: boolean
+  /** Opens the window when it changes to a number above zero (v2.9142): the Board's bins past the filing press it. */
+  openSignal?: number
   /**
    * A phone's home for the strip (punch list #428, the owner's answer of 2026-11-25: *It scrolls away with the list*):
    * the desk's list-top slot, inside whichever list is on the screen. Given an element, the strip is drawn into it.
@@ -151,7 +154,9 @@ function PayoffCardBlock({ place, todayYmd, isMobile, canConfirm, who, keep, kee
     if (!who || busy || !note.trim()) return
     setBusy(true)
     try {
-      const outcomes = await keep(fieldsRows(card.fundsRows), { funds: fundsConfirmedNow(who, note, new Date().toISOString()) })
+      // Each confirmation names the payment it is given for (finding 1007): one write for each payment the liens wait on.
+      const outcomes: PayoffFieldsOutcome[] = []
+      for (const w of fundsWrites(card.fundsRows, who, note, new Date().toISOString())) outcomes.push(...(await keep(fieldsRows(w.rows), { funds: w.funds })))
       const done = outcomes.filter((o) => o.ok).length
       const words = batchOutcomeWords({ verb: 'confirm', past: 'confirmed', done, failed: outcomes.length - done, noun: ['lien’s funds', 'liens’ funds'] })
       showToast(words.line, words.tone === 'success' ? 'success' : words.tone === 'warning' ? 'info' : 'error')
@@ -265,7 +270,7 @@ function StepRounds({ row }: { row: LienPayoffRow }) {
   )
 }
 
-function LienRow({ row, isMobile, onDoor }: { row: LienPayoffRow; isMobile: boolean; onDoor: (door: LienPayoffDoor, jobId: string) => void }) {
+function LienRow({ row, isMobile, onDoor }: { row: LienPayoffRow; isMobile: boolean; onDoor: (door: LienPayoffDoor, jobId: string, affidavitId?: string) => void }) {
   const done = row.step.step === 'done'
   return (
     <div data-lien-payoff-row={row.affidavitId} data-step={row.step.step} style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) auto', gap: '0.4rem 0.9rem', alignItems: 'center', padding: '0.55rem 0', borderTop: '1px solid var(--border)' }}>
@@ -276,7 +281,7 @@ function LienRow({ row, isMobile, onDoor }: { row: LienPayoffRow; isMobile: bool
           <Money amount={row.lienAmount} style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }} />
         </div>
         <div style={small}>
-          Filed lien{row.county ? `, ${row.county} County` : ''}
+          Filed lien{countyWords(row.county) ? `, ${countyWords(row.county)}` : ''}
           {row.instrument ? `, instrument ${row.instrument}` : ''}
           {row.filedYmd ? `, filed ${formatYmdMonthDay(row.filedYmd)}` : ''}
         </div>
@@ -293,7 +298,7 @@ function LienRow({ row, isMobile, onDoor }: { row: LienPayoffRow; isMobile: bool
         ) : null}
       </div>
       {row.step.press ? (
-        <button type="button" data-lien-payoff-press={row.step.press.door} onClick={() => onDoor(row.step.press!.door, row.jobId)} style={{ ...press, ...(isMobile ? { minHeight: 44 } : {}) }}>
+        <button type="button" data-lien-payoff-press={row.step.press.door} onClick={() => onDoor(row.step.press!.door, row.jobId, row.affidavitId)} style={{ ...press, ...(isMobile ? { minHeight: 44 } : {}) }}>
           {row.step.press.label}
         </button>
       ) : done ? (
@@ -310,7 +315,7 @@ function LienRow({ row, isMobile, onDoor }: { row: LienPayoffRow; isMobile: bool
   )
 }
 
-function PlaceCard({ place, isMobile, onDoor, onCheck, card }: { place: LienPayoffPlace; isMobile: boolean; onDoor: (door: LienPayoffDoor, jobId: string) => void; onCheck?: () => void; card?: ReactNode }) {
+function PlaceCard({ place, isMobile, onDoor, onCheck, card }: { place: LienPayoffPlace; isMobile: boolean; onDoor: (door: LienPayoffDoor, jobId: string, affidavitId?: string) => void; onCheck?: () => void; card?: ReactNode }) {
   const other = lienPayoffOtherLine(place.other)
   return (
     <section data-lien-payoff-place={place.key} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.6rem 0.85rem 0.15rem', background: 'var(--surface)' }}>
@@ -349,7 +354,7 @@ function PlaceCard({ place, isMobile, onDoor, onCheck, card }: { place: LienPayo
   )
 }
 
-function PayoffsWindow({ places, billsByJob, bankChecks, todayYmd, failure, loading, isMobile, onRetry, onClose, onDoor, onRecorded, record, keep, keepRelease, role, who }: { places: LienPayoffPlace[]; billsByJob: Readonly<Record<string, ReadonlyArray<LienPayoffBill>>>; bankChecks?: ReadonlyArray<BankCheck>; todayYmd: string; failure: string | null; loading: boolean; isMobile: boolean; onRetry: () => void; onClose: () => void; onDoor: (door: LienPayoffDoor, jobId: string) => void; onRecorded: () => void; record?: Parameters<typeof LienPayoffCheck>[0]['record']; keep: typeof keepPayoffFields; keepRelease: typeof keepReleaseFacts; role: UserRole | null; who: PayoffWho | null }) {
+function PayoffsWindow({ places, billsByJob, bankChecks, todayYmd, failure, loading, isMobile, onRetry, onClose, onDoor, onRecorded, record, keep, keepRelease, role, who }: { places: LienPayoffPlace[]; billsByJob: Readonly<Record<string, ReadonlyArray<LienPayoffBill>>>; bankChecks?: ReadonlyArray<BankCheck>; todayYmd: string; failure: string | null; loading: boolean; isMobile: boolean; onRetry: () => void; onClose: () => void; onDoor: (door: LienPayoffDoor, jobId: string, affidavitId?: string) => void; onRecorded: () => void; record?: Parameters<typeof LienPayoffCheck>[0]['record']; keep: typeof keepPayoffFields; keepRelease: typeof keepReleaseFacts; role: UserRole | null; who: PayoffWho | null }) {
   useModalStackEntry()
   const closeRef = useRef(onClose)
   closeRef.current = onClose
@@ -439,11 +444,14 @@ function PayoffsWindow({ places, billsByJob, bankChecks, todayYmd, failure, load
   )
 }
 
-export default function LienPayoffs({ todayYmd, refreshKey, onOpenBill, onOpenRelease, onChanged, isMobile = false, read = readLienPayoffFacts, record, keep = keepPayoffFields, keepRelease = keepReleaseFacts, role = null, who = null, initiallyOpen = false, stripHome }: Props) {
+export default function LienPayoffs({ todayYmd, refreshKey, onOpenBill, onOpenRelease, onChanged, isMobile = false, read = readLienPayoffFacts, record, keep = keepPayoffFields, keepRelease = keepReleaseFacts, role = null, who = null, initiallyOpen = false, stripHome, openSignal }: Props) {
   const [facts, setFacts] = useState<LienPayoffFacts | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(initiallyOpen)
+  useEffect(() => {
+    if (openSignal && openSignal > 0) setOpen(true)
+  }, [openSignal])
   const [again, setAgain] = useState(0)
   const readRef = useRef(read)
   readRef.current = read
@@ -471,7 +479,8 @@ export default function LienPayoffs({ todayYmd, refreshKey, onOpenBill, onOpenRe
 
   const places = useMemo(() => (facts ? lienPayoffPlaces(facts) : []), [facts])
   const words = useMemo(() => lienPayoffStrip(places), [places])
-  const onDoor = useCallback((door: LienPayoffDoor, jobId: string) => (door === 'bill' ? onOpenBill(jobId) : onOpenRelease(jobId)), [onOpenBill, onOpenRelease])
+  // A release's door carries the row's own lien (finding 808): on a job with two filed liens the tab opened on the first one found.
+  const onDoor = useCallback((door: LienPayoffDoor, jobId: string, affidavitId?: string) => (door === 'bill' ? onOpenBill(jobId) : onOpenRelease(jobId, affidavitId)), [onOpenBill, onOpenRelease])
 
   const stripNode =
     words.say || failure ? (

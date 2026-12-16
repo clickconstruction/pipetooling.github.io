@@ -37,6 +37,8 @@ const KIND_MARK: Record<Exclude<ChangeKind, 'entry'>, HistoryMark> = {
   mail: { glyph: '✉', tone: 'amber' },
   // A trip leaving for the site and coming back (punch list #379): read from the trip's days, never a kept row.
   trip: { glyph: '⇄', tone: 'blue' },
+  // A change order written, sent or signed (punch list #491): a move on a record, read from the change order's own row.
+  change_order: { glyph: '±', tone: 'blue' },
 }
 
 /** The mark a line wears: a kept entry wears its source's glyph, grey for a note and amber for what happened; every other kind its own, a tied mail the kept email's. */
@@ -66,6 +68,7 @@ export const HISTORY_LEGEND: ReadonlyArray<HistoryLegendRow> = [
   { key: 'sent', mark: historyMark('sent'), name: 'Sent or reached', words: 'A bid went out, or the customer was reached and the contact was logged.', chip: 'stages' },
   { key: 'won', mark: historyMark('won'), name: 'Won', words: 'The bid was won.', chip: 'stages' },
   { key: 'lost', mark: historyMark('lost'), name: 'Lost', words: 'The bid was lost.', chip: 'stages' },
+  { key: 'change_order', mark: historyMark('change_order'), name: 'A change order', words: 'A change order was written, sent to the customer or signed.', chip: 'stages' },
   { key: 'billed', mark: historyMark('billed'), name: 'Billed', words: 'A bill went out on a job.', chip: 'money' },
   { key: 'paid', mark: historyMark('paid'), name: 'Paid', words: 'A payment came in.', chip: 'money' },
   { key: 'asked', mark: historyMark('asked'), name: 'Asked', words: 'A question went to the estimators or to Dispatch.', chip: 'questions' },

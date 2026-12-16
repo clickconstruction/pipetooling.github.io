@@ -13,6 +13,7 @@ import { openHtmlPrintWindow, openHtmlWindowWhenReady } from '../jobsDocuments/p
 import { fileNameOf, openOrSaveFromStorage } from '../storageSave'
 import { type SentCopy, type SentCopyBody, type SentCopyStored, type SentFiling, type SentKindGroup, parseSentCopy, sentCopyDoor, sentCopyFrameHtml, sentCopyPath, sentDocumentInsert, sentKindGroupFilter, sentSearchFilter } from './sentCopies'
 import type { SentCopyAboutBid, SentCopyAboutJob, SentCopyAboutMaps } from './sentCopyAbout'
+import { announceSentCopy } from './sentCopyEvents'
 
 /** The private bucket the copies live in: `<sent_documents.id>/<file>`. */
 export const SENT_COPIES_BUCKET = 'sent-documents'
@@ -55,6 +56,7 @@ async function storeCopy(rowId: string, kind: string, body: SentCopyBody): Promi
 
 /**
  * File one send: keep the copy, then write the row. Resolves to whether the row was written.
+ * A written row is announced (`sentCopyEvents.ts`), so an open list about its job reads again.
  * Never throws. Call it without awaiting from a click that must stay quick.
  */
 export async function fileSentCopy(filing: SentFiling, body: SentCopyBody | null): Promise<boolean> {
@@ -64,12 +66,13 @@ export async function fileSentCopy(filing: SentFiling, body: SentCopyBody | null
     const stored = body ? await storeCopy(id, filing.kind, body).catch(() => null) : null
     const row = sentDocumentInsert(id, filing, stored)
     if (!row) return false
-    const { error } = await table().insert(row as never)
+    let { error } = await table().insert(row as never)
     if (error && isUnknownColumn(error.code) && 'source_snapshot' in row) {
       const { source_snapshot: _snapshot, ...without } = row
-      const retry = await table().insert(without as never)
-      return !retry.error
+      ;({ error } = await table().insert(without as never))
     }
+    // The row is written: an open list about one of its jobs reads again (finding 1020).
+    if (!error) announceSentCopy(Array.isArray(row.job_ids) ? (row.job_ids as string[]) : [])
     return !error
   } catch {
     return false

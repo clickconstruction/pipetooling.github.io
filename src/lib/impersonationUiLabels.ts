@@ -37,8 +37,14 @@ export function impersonationExitDisplayLabel(
   return who ? `${verb} (${who})` : verb
 }
 
-/** What a screen reader hears on the exit control, wherever it is drawn. */
-export const IMPERSONATION_EXIT_ARIA_LABEL = 'Back to your original signed-in account'
+/**
+ * What a screen reader hears on the exit control, wherever it is drawn (finding 593). The press was named *Back to
+ * your original signed-in account* alone while it drew *Exit impersonation (…)*, so a search by the words on it
+ * missed. The name now begins with the words drawn (finding 345's rule) and then says what the press does.
+ */
+export function impersonationExitPressName(drawn: string): string {
+  return `${drawn}: back to your original signed-in account`
+}
 
 /**
  * Where the exit control is drawn (v2.7782, the owner's ask of 2026-11-18). On a phone it was the

@@ -81,7 +81,7 @@ describe('One check for this place', () => {
     expect(write).not.toHaveBeenCalled()
     // Another check, typed by hand, is not the one the bank holds.
     type('[data-lien-payoff-check-number]', '2291')
-    expect(q('[data-lien-payoff-check-bank]').textContent).toBe('The bank shows no deposit of this check. A release then waits seven days.')
+    expect(q('[data-lien-payoff-check-bank]').textContent).toBe('The bank shows no deposit of this check. A release waits seven days from the day the bank shows it.')
     expect(q<HTMLButtonElement>('[data-lien-payoff-check-record]').disabled).toBe(false)
   })
 
@@ -201,9 +201,9 @@ describe('the written request, with the check (punch list #435, piece 4)', () =>
     const write = vi.fn<Record>(async (lines) => lines.map((l) => ({ invoiceId: l.invoiceId, ok: true, why: null })))
     renderWithProviders(<LienPayoffs todayYmd="2026-11-24" refreshKey={1} onOpenBill={() => {}} onOpenRelease={() => {}} read={() => Promise.resolve(facts())} record={write} keep={keep} initiallyOpen />)
     fireEvent.click(await screen.findByRole('button', { name: 'One check for this place ›' }))
-    // With no deposit at the bank, the check clears about seven days after the day received.
-    expect(q('[data-lien-payoff-check-days]').textContent).toContain('Check clears')
-    expect(q('[data-lien-payoff-check-days]').textContent).toContain('Dec 1')
+    // With no deposit at the bank, no day is named: the seven days start when the bank shows it (punch list #477).
+    expect(q('[data-lien-payoff-check-days]').textContent).toContain('Check clears Seven days after the bank shows the deposit.')
+    expect(q('[data-lien-payoff-check-days]').textContent).not.toContain('Dec 1')
     expect(q('[data-lien-payoff-check-days]').textContent).not.toContain('Release due')
     type('[data-lien-payoff-check-asked]', '2026-11-24')
     expect(q('[data-lien-payoff-check-days]').textContent).toContain('Release due')

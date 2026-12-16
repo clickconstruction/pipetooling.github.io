@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAstraSurface } from '../components/bids/useAstraSurface'
+import { AstraSurfaceContext } from '../components/bids/AstraSurface'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { canSeeBidBoardJobLinks } from '../lib/bids/bidBoardJobLinks'
 import { isOwnerOrDev } from '../lib/doorRoles'
@@ -63,6 +65,10 @@ import { envelopeParamBidNumber } from '../lib/bids/robotLayer'
 import { plumbingServiceTypeIdOf } from '../lib/bids/robotQueue'
 import { useBidRobotLayer } from '../hooks/useBidRobotLayer'
 import { BidsRobotOverlays } from '../components/bids/BidsRobotOverlays'
+import { BidRobotLine, type BidRobotLineDoors } from '../components/bids/BidRobotLine'
+import { BidRobotLineProvider } from '../contexts/BidRobotLineContext'
+import { SealedRobotCopyLine } from '../components/bids/SealedRobotCopyLine'
+import { SEALED_COPY_TABS } from '../lib/bids/robotCopySeal'
 import type { BidFlowDoor, BidFlowStep } from '../lib/bids/bidFlow'
 import { landOnBidFlowTarget, landOnElement, parseLandingParam } from '../lib/bids/bidFlowLanding'
 import { BidsRobotQueueTab } from '../components/bids/BidsRobotQueueTab'
@@ -76,6 +82,7 @@ import { RobotCheckedInLine } from '../components/bids/RobotCheckedInLine'
 import { BidPlansButton, BidPlansPanel } from '../components/bids/BidPlansPanel'
 
 /** The lenses under the one 🤖 Robots tab (v2.2527); `robot-shadows` is a redirect alias, `robot-queue` / `robot-console` are dev-only. */
+import { bidOpenOnBidsPage, setBidWindowInFront } from '../lib/bids/bidInFront'
 import { bidsClosedWords, bidsTabOpenFor, canOpenBids, isFollowupLens, isRobotLens, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { followupLensCaption, followupLenses, followupNeedsReasonChipShows, robotLensBarShows, robotLensCaption, robotLenses } from '../lib/bids/bidsLenses'
@@ -193,6 +200,7 @@ export default function Bids() {
     bids,
     setBids,
     bidsLoaded,
+    bidsReadFailure,
     customers,
     setCustomers,
     lastContactFromEntries,
@@ -330,6 +338,10 @@ export default function Bids() {
     [authUser?.id, bidsMarkedForMe],
   )
   // Bid Date Sent: the field, the checklist a new date needs, the note typed with it (hooks/useBidDateSentAttestation).
+  // A bid open in the Bid window is the bid in front (#469, call W1): the window keeps no bid in the address, so the
+  // page says so, and the bids of the day count the time. Shut, or the page gone, it says nothing.
+  // The page's word to the beat is said below, once the tabs' own bids are declared (finding 1034).
+  const bidWindowBidId = bidFormOpen ? (editingBid?.id ?? null) : null
   const attestation = useBidDateSentAttestation({ serverBidDateSent: editingBid?.bid_date_sent ?? null, userId: authUser?.id ?? null })
   const bidDateSent = attestation.bidDateSent
 
@@ -371,6 +383,7 @@ export default function Bids() {
     bidBoardPhotoCounts,
     bidBoardJobDoors,
     refreshBidPhotoCounts,
+    refreshBidJobDoors,
     refreshBidFiles,
     jobAccountStrips,
     jobAccountsMissingCount,
@@ -431,7 +444,7 @@ export default function Bids() {
     setRobotMirrorCount,
     referencePresence,
     setRobotGradeBid,
-    setRobotStatusBid,
+    setRobotStatusBid: openLegacyStatus,
     setRobotNeedsBid,
     setRobotNeedsBidId,
     robotRowInputFor,
@@ -441,6 +454,7 @@ export default function Bids() {
     robotProgressFor,
 
     robotProgressRowFor,
+    robotLineFor: legacyLineFor,
     setRobotComparePair,
     setRobotLeftBid,
     focusAuditId,
@@ -450,6 +464,22 @@ export default function Bids() {
     noteBestEffortGap,
     noteRobotReviewRevision,
   } = robot
+  const preview = useContext(AstraSurfaceContext)
+  const connected = useAstraSurface(authUser?.id, myRole, !preview, peopleBidById, estimatorUsers, openLegacyStatus)
+  const astra = preview ?? connected
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const id = params.get('astra')
+    if (!id || !astra?.row?.(id)?.mine || !peopleBidById.has(id)) return
+    astra.open(id)
+    params.delete('astra')
+    setSearchParams(params, { replace: true })
+  }, [astra, location.search, peopleBidById, setSearchParams])
+  const robotLineFor = useCallback((bid: BidWithBuilder) => astra?.line(bid.id) ?? legacyLineFor(bid), [astra, legacyLineFor])
+  const setRobotStatusBid = useCallback((bid: BidWithBuilder) => {
+    if (astra?.line(bid.id)) astra.open(bid.id)
+    else openLegacyStatus(bid)
+  }, [astra, openLegacyStatus])
   // Deep link from Standing rulings (v2.3212): /bids?tab=bid-board&bidId=…&robot=needs
   // opens that bid's robot needs sheet once the bid is in hand, then drops the flag.
   useEffect(() => {
@@ -564,6 +594,20 @@ export default function Bids() {
 
   // Pricing tab
   const [selectedBidForPricing, setSelectedBidForPricing] = useState<BidWithBuilder | null>(null)
+  // The bid in front, said to the beat (#469 call W1, finding 1034): the Bid window's bid, else the bid open on the
+  // tab in front. A press on a tab drops the bid from the address and the bid stays open, so the address alone lost
+  // the time on Takeoffs and Labor. No bid open, or the page gone, and it says nothing.
+  const bidPageFront = bidOpenOnBidsPage({
+    windowBidId: bidWindowBidId,
+    activeTab,
+    onTab: { counts: selectedBidForCounts?.id, takeoffs: selectedBidForTakeoff?.id, labor: selectedBidForCostEstimate?.id, pricing: selectedBidForPricing?.id },
+  })
+  const bidPageFrontId = bidPageFront?.bidId ?? null
+  useEffect(() => {
+    if (!bidPageFrontId) return
+    setBidWindowInFront({ bidId: bidPageFrontId, tab: activeTab })
+    return () => setBidWindowInFront(null)
+  }, [bidPageFrontId, activeTab])
   // Robot rounds PR 6 (v2.5736): the bid the active detail tab holds — the Plans panel opens on it.
   const plansBid: BidWithBuilder | null =
     activeTab === 'counts' || activeTab === 'takeoffs' || activeTab === 'labor'
@@ -673,6 +717,7 @@ export default function Bids() {
     activeTab,
     selectedServiceTypeId,
     authUser,
+    twinUserIds,
     setError,
     loadBids,
   })
@@ -1197,6 +1242,7 @@ export default function Bids() {
     saveBid,
     saveBidAndOpenCounts,
     deleteBid,
+    besideOffered,
   } = useBidEditController({
     bidWindow,
     bidForm,
@@ -1452,7 +1498,7 @@ export default function Bids() {
       >
         Bid Board
       </button>
-      {bidsTabOpenFor('robot-board', myRole) && (robotBids.length > 0 || auditGate.anyAudits) ? (
+      {bidsTabOpenFor('robot-board', myRole) && (astra || robotBids.length > 0 || auditGate.anyAudits) ? (
         /* Pending-audit count renders as the same red inbox pill as Unsent/Working
            (v2.2531) — same "needs you" semantic, same visual language. */
         <span
@@ -1774,8 +1820,24 @@ export default function Bids() {
     )
   }
 
+  // Punch list #468, step 3: the robot line of one of our bids, with its presses wired, for the Working board's
+  // cards and the head of the bid's tabs. A robot's own shell has no line.
+  const robotLineDoors: BidRobotLineDoors = {
+    twinBidBySourceId,
+    inputFor: robotRowInputFor,
+    lineFor: robotLineFor,
+    onOpenStatus: setRobotStatusBid,
+    onOpenNeeds: setRobotNeedsBid,
+    onOpenTwinBid: (twin, source) => setRobotComparePair({ source, twin }),
+    onOpenLeft: setRobotLeftBid,
+  }
+  const robotLineSlot = (bidId: string) => {
+    const bid = peopleBids.find((b) => b.id === bidId)
+    return bid ? <BidRobotLine bid={bid} doors={robotLineDoors} onOpenCounts={(b) => selectBidAndSyncUrl(b, 'counts')} thumb={narrowViewport640} /> : null
+  }
   return (
-    <>
+    <AstraSurfaceContext.Provider value={astra}>
+    <BidRobotLineProvider slot={robotLineSlot}>
       <style>{`
         @media (max-width: 768px) {
           .pageWrap {
@@ -1952,17 +2014,21 @@ export default function Bids() {
           lenses). Each lens keeps its own visibility gate; the bar only shows when
           there's more than one lens. The Shadows lens folded into the Scoreboard
           (v2.3221); its URL key still lands there. */}
-      {isRobotLens(activeTab) && robotLensBarShows({ robotBidCount: robotBids.length, anyAudits: auditGate.anyAudits, role: myRole }) && (
+      {isRobotLens(activeTab) && (astra || robotLensBarShows({ robotBidCount: robotBids.length, anyAudits: auditGate.anyAudits, role: myRole })) && (
         <BidsLensBar
-          lenses={robotLenses({ role: myRole, activeTab, mirrorCount: robotMirrorCount, auditsPending: auditGate.pending })}
+          lenses={robotLenses({ role: myRole, activeTab, mirrorCount: astra ? null : robotMirrorCount, auditsPending: auditGate.pending })}
           activeKey={activeTab}
           onSelect={selectBidsTab}
         >
           {/* v2.4256 (punch list #63): the one line that says what the open lens is for, like the Followup bar's. */}
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{robotLensCaption(activeTab)} <RobotCheckedInLine /></span>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{astra && activeTab === 'robot-board' ? 'Astra requests and robot comparisons' : robotLensCaption(activeTab)} <RobotCheckedInLine /></span>
         </BidsLensBar>
       )}
       {/* v2.4256: the group's header — the program in six numbers on every lens, each tile a door (was the Robot Board's alone). */}
+      {activeTab === 'bid-board' && astra?.summary}
+      {activeTab === 'robot-board' && astra?.board}
+      {activeTab === 'robot-console' && myRole === 'dev' && astra?.console}
+      {astra && (activeTab === 'robot-board' || activeTab === 'robot-console') && <h3>Other robot activity</h3>}
       {isRobotLens(activeTab) && (
         <RobotGroupStrip
           bids={peopleBids}
@@ -2030,6 +2096,7 @@ export default function Bids() {
           // v2.3225: the live bids with no run list too, from the icon's own kernel, with their doors.
           rowStateFor={robotRowStateFor}
           progressFor={robotProgressFor}
+          lineFor={robotLineFor}
           onOpenNeeds={setRobotNeedsBid}
           onPasteThePlans={(bid) => openEditBid(bid, { focus: 'plansLink' })}
           onOpenStatus={setRobotStatusBid}
@@ -2055,6 +2122,8 @@ export default function Bids() {
           bids={peopleBids}
           sentScope={sentScope}
           loading={!bidsLoaded}
+          readFailure={bidsReadFailure}
+          onRetryRead={() => loadBids()}
           onNewBid={newBidPress}
           authUser={authUser}
           isDev={myRole === 'dev'}
@@ -2068,6 +2137,7 @@ export default function Bids() {
           photoCountsByBid={bidBoardPhotoCounts}
           jobDoorsByBid={bidBoardJobDoors}
           onBidPhotosChanged={refreshBidPhotoCounts}
+          onJobPhotosChanged={refreshBidJobDoors}
           onBidFilesChanged={() => { refreshBidFiles(); void loadBids() }}
           onLinkJobToBid={canSeeBidBoardJobLinks(myRole) ? linkJobToBidFromBoard : undefined}
                 ledgerPrefixMap={ledgerPrefixMap}
@@ -2099,8 +2169,10 @@ export default function Bids() {
           recipientsByBidId={bidGcRecipientsByBidId}
           robotReadiness={{
             twinBidBySourceId,
+            offersManual: (b) => robot.robotWayChoiceFor(b)?.choices.includes('beside') ?? false,
+            progressFor: robotProgressRowFor,
             inputFor: robotRowInputFor,
-            progressFor: robotProgressFor,
+            lineFor: robotLineFor,
             onOpenStatus: setRobotStatusBid,
             onOpenNeeds: setRobotNeedsBid,
             onOpenTwinBid: (twin, source) => setRobotComparePair({ source, twin }),
@@ -2243,6 +2315,7 @@ export default function Bids() {
           onNewBid={newBidPress}
           onViewSubmissions={bidsTabOpenFor('submission-followup', myRole) ? handleLastContactClick : undefined}
           canOpenMap={isPathAllowedForRole(myRole, '/map', false)}
+          marginRole={myRole}
           onSetCustomers={setCustomers}
           newCustomerModal={newCustomerModal}
           editCustomerModal={editCustomerModal}
@@ -2270,6 +2343,7 @@ export default function Bids() {
             }}
             tradeName={serviceTypes.find((st) => st.id === selectedServiceTypeId)?.name ?? null}
             onOpenBidBoard={() => selectBidsTab('bid-board')}
+            robotLineFor={robotLineSlot}
           />
         </div>
       ) : null}
@@ -2309,6 +2383,11 @@ export default function Bids() {
           }}
         />
       )}
+
+      {/* Punch list #468, call 10: a robot's copy the server holds closed says why its tabs are empty. */}
+      {SEALED_COPY_TABS.has(activeTab) ? (
+        <SealedRobotCopyLine bid={plansBid} sourceBidNumber={plansBid?.twin_source_bid_id ? (bids.find((b) => b.id === plansBid.twin_source_bid_id)?.bid_number ?? null) : null} />
+      ) : null}
 
       {/* Bid history (punch list #73, PR 3): one read of the open bid's cell history, shared by the four tabs' cells while Past values is on. */}
       <BidCellHistoryProvider bidId={activeTab === 'counts' ? selectedBidForCounts?.id : activeTab === 'takeoffs' ? selectedBidForTakeoff?.id : activeTab === 'labor' ? selectedBidForCostEstimate?.id : activeTab === 'pricing' ? selectedBidForPricing?.id : null}>
@@ -2436,6 +2515,7 @@ export default function Bids() {
           costEstimateMaterialTotalTopOut={costEstimateMaterialTotalTopOut}
           costEstimateMaterialTotalTrimSet={costEstimateMaterialTotalTrimSet}
           teamLaborDataForBids={teamLaborDataForBids}
+          showLaborDollars={canSeeBidCostDollars(myRole)}
           laborRateInput={laborRateInput}
           setLaborRateInput={setLaborRateInput}
           drivingCostRate={drivingCostRate}
@@ -2760,6 +2840,7 @@ export default function Bids() {
             getGcBuilderPhone={getGcBuilderPhone}
             getGcBuilderEmail={getGcBuilderEmail}
             saveBidAndOpenCounts={saveBidAndOpenCounts}
+            besideOffered={besideOffered}
             savingBid={savingBid}
             autosave={
               editingBid
@@ -2943,7 +3024,8 @@ We saw some structural issues with your plans and I wanted to get clarity...
       )}
 
             </div>
-    </>
+    </BidRobotLineProvider>
+    </AstraSurfaceContext.Provider>
   )
 }
 

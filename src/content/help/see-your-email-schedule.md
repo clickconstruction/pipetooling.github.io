@@ -33,10 +33,10 @@ Below the week, this list shows **every** standing email stream in the app. Each
 - **Ready to Bill** is sent when a job moves to Ready to Bill, by email and push. Ready to Bill is managed from Jobs → Pipeline.
 - **Paid in Full** is sent when any job is fully paid. The Paid in Full list is the **Paid in Full notifications** bell on the Pipeline's Paid in Full header.
 - **Payment received** is sent whenever a payment lands on any job. The Payment received list is the **Paid notifications** bell on the Billed Awaiting Payment header.
-- **Estimate accepted** is sent on every customer acceptance if you're on the always-notify list. That list is under {{icon:gear}} on Estimates. Estimate accepted is also sent for any **specific estimates** whose Notify list names you. Those estimates show up with their names.
+- **Estimate accepted** is sent on every customer acceptance if you're on the always-notify list. On Estimates, open **Acceptance emails** for that list. Estimate accepted is also sent for any **specific estimates** whose Notify list names you. Those estimates show up with their names.
 
 A colored dot means you're subscribed. A hollow gray dot means you're not.
 
 ## Changing what you receive
 
-This page is a read-only view. Each email's list is managed on its own surface. Devs and leaders use the bell buttons on the Pipeline's section headers for the payment notifications. The bells are also in the ☰ Section tools menu. The Estimates list is a {{icon:gear}} gear on Estimates. Jobs → Reports → Email reports manages who gets digests and field reports. Assistants and controllers can set that one up too. Maybe you're getting something you don't want, or missing something you do. If so, you ask the office to adjust the list.
+This page is a read-only view. Each email's list is managed on its own surface. Devs and leaders use the bell buttons on the Pipeline's section headers for the payment notifications. The bells are also in the ☰ Section tools menu. The Estimates list is under **Acceptance emails** on Estimates. Jobs → Reports → Email reports manages who gets digests and field reports. Assistants and controllers can set that one up too. Maybe you're getting something you don't want, or missing something you do. If so, you ask the office to adjust the list.

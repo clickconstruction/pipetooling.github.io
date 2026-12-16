@@ -63,6 +63,19 @@ export type ClockSessionRow = {
   /** gps | ip — null for legacy rows or punches without coordinates */
   clock_in_location_source: string | null
   clock_out_location_source: string | null
+  /**
+   * What a row of People → Hours reads to say where the clock in was pressed (punch list #504). Present on rows
+   * read with CLOCK_SESSION_HOURS_SELECT. The phone's own error in meters, the answer to **Where are you?**,
+   * and the two presses that can come next: On my way (a time, no place) and I'm here.
+   */
+  clock_in_accuracy_m?: number | null
+  clock_in_away_answer?: string | null
+  travel_started_at?: string | null
+  arrived_at?: string | null
+  arrived_lat?: number | null
+  arrived_lng?: number | null
+  arrived_location_source?: string | null
+  arrived_accuracy_m?: number | null
   approved_at: string | null
   approved_by: string | null
   rejected_at: string | null

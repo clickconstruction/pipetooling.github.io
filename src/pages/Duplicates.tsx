@@ -152,6 +152,12 @@ export default function Duplicates() {
   }
 
   async function handleNotTheSame(group: MaterialPart[]) {
+    if (!(await confirmDialog({
+      title: `Mark all ${group.length} parts as different?`,
+      message: 'These parts will no longer be suggested as duplicates of each other. No parts will be deleted.',
+      confirmLabel: `Mark all ${group.length} different`,
+      cancelIsSafe: true,
+    }))) return
     setWorking(true)
     setError(null)
     const { error: why } = await callDistinct(supabase, group.map((p) => p.id))

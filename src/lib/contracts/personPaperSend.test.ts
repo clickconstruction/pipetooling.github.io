@@ -3,7 +3,7 @@
  * and what the app says once the send comes back. Every name and address here is made up.
  */
 import { describe, expect, it } from 'vitest'
-import { EMAIL_DID_NOT_GO_PRESSES, emailDidNotGo, emailDidNotGoWords, initialSignerName, onePersonIdForName, rosterEmailForName, sendWindowSender, sentToastWords, signerEmailRefusal, signerNameRefusal } from './personPaperSend'
+import { EMAIL_DID_NOT_GO_PRESSES, SHOW_CODE_WORDS, emailDidNotGo, emailDidNotGoWords, initialSignerName, onePersonIdForName, rosterEmailForName, sendAgainNoteWords, sendAgainPressLabel, sendWindowSender, sentToastWords, showCodeRefusal, signerEmailRefusal, signerNameRefusal } from './personPaperSend'
 import { plainWordsFailures } from '../plainWords'
 
 const people = [
@@ -116,3 +116,39 @@ describe('who signs', () => {
     expect(initialSignerName(undefined, 'party:3f2b7c1e-0a4d-4e8b-9c6f-1d2e3a4b5c6d')).toBe('')
   })
 })
+
+describe('Show a code to scan (punch list #458, step 3)', () => {
+  it('needs a signer name, as a send does', () => {
+    expect(showCodeRefusal({ signerName: '  ', email: 'lena@example.com', unlisted: false })).toBe(signerNameRefusal('  '))
+  })
+
+  it('needs no address for someone on file, and checks one that is typed', () => {
+    expect(showCodeRefusal({ signerName: 'Priya Nair', email: '', unlisted: false })).toBeNull()
+    expect(showCodeRefusal({ signerName: 'Priya Nair', email: 'priya@example.com', unlisted: false })).toBeNull()
+    expect(showCodeRefusal({ signerName: 'Priya Nair', email: 'not an address', unlisted: false })).toBe(signerEmailRefusal('not an address'))
+  })
+
+  it('needs an address for someone on no list: their record starts from it', () => {
+    expect(showCodeRefusal({ signerName: 'Lena Park', email: ' ', unlisted: true })).toBe('Type their email first. Their record starts from the address.')
+    expect(showCodeRefusal({ signerName: 'Lena Park', email: 'lena@example.com', unlisted: true })).toBeNull()
+  })
+
+  it('its words are plain', () => {
+    for (const line of [SHOW_CODE_WORDS.hint, SHOW_CODE_WORDS.needsEmail, SHOW_CODE_WORDS.signerNotKept]) expect(plainWordsFailures(line), line).toEqual([])
+  })
+})
+
+describe('the Send window on a paper that is already out (finding 695)', () => {
+  it('says the paper goes again when an email went before', () => {
+    expect(sendAgainNoteWords({ documentName: 'Vendor NDA', withName: 'Lena Park', firstEmail: false })).toBe('Vendor NDA goes to Lena Park again, with a new signing link. The link sent before stops working.')
+    expect(sendAgainPressLabel(false)).toBe('Send the email again')
+  })
+
+  it('says it is the first email when the paper’s link was only ever made by hand', () => {
+    const words = sendAgainNoteWords({ documentName: 'Vendor NDA', withName: 'Lena Park', firstEmail: true })
+    expect(words).toBe('Vendor NDA has not been emailed to Lena Park yet. This is the first email. The link made before stops working.')
+    expect(words).not.toMatch(/again|sent before/)
+    expect(sendAgainPressLabel(true)).toBe('Send email')
+  })
+})
+

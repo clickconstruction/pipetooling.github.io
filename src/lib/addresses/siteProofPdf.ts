@@ -7,12 +7,21 @@
  * It does what is ready. A copy that cannot be had (a paper with no words of its own, a refusal, a lost signal) is
  * left out, the list says so beside its company, and the others are still attached.
  *
+ * The packet is a file made to hand to a client, so three things are its own (findings 574 to 576):
+ * - A paper's copy is asked of `person-paper-pdf` *for a client*: the same paper without the signer's network
+ *   address, which stays on the office's own record.
+ * - A signed form's page is the form as it was filled, and says nothing of how it was signed. The list says it
+ *   beside that company, from the consent the signing kept.
+ * - Each attached copy numbers its own pages, so every page of the file carries the packet's own number too.
+ *
  * `proofPdfLines` is pure. `buildProofPacket` takes pdf-lib and the copies' fetch as arguments, so a test hands both.
  */
 import { countedLabel, pluralNoun } from '../batchWords'
 import { plainSentence } from '../valuesInPlace'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { pdfSafeText } from '../../../supabase/functions/_shared/hoursStatementPdf'
+import { paperAuditLine } from '../../../supabase/functions/_shared/personPaperPdf'
+import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import { type ProofLine, type SiteProof, SITE_PROOF_WORDS as W, asOfWords, proofCountSentence, proofHeading } from './siteProof'
 
 const COPY = ['signed copy', 'signed copies'] as const
@@ -71,10 +80,28 @@ const rowOf = (l: ProofLine, signerLabel: string, dayLabel: string, note: string
 })
 
 /**
- * The list page, line by line. Each signed line says its copy is attached, or why it is not. `held` is the copies
- * that could not be had. `attachedIds` is the ones that were.
+ * How a signed form was signed, in the words a paper's own page uses: *Signed electronically with a typed name on
+ * Nov 20, 2026, 9:14 AM CT. The signer agreed to sign electronically before signing.* Null for a form with no kept
+ * consent, as one filed by the office as received: nothing is said on a guess. The network address is never said here.
  */
-export function proofPdfLines(input: ProofPacketInput, attachedIds: ReadonlySet<string>, held: ReadonlyArray<ProofCopyHeld>): ProofPdfLine[] {
+export function formSignedWords(facts: { consentedAt: string | null | undefined; drawn: boolean }): string | null {
+  const at = facts.consentedAt ? new Date(facts.consentedAt) : null
+  if (!at || Number.isNaN(at.getTime())) return null
+  const when = `${new Intl.DateTimeFormat('en-US', { timeZone: APP_CALENDAR_TZ, dateStyle: 'medium', timeStyle: 'short' }).format(at)} CT`
+  return paperAuditLine({ drawn: facts.drawn, consentedLabel: when, ip: null })
+}
+
+/** *Page 2 of 3 of this packet*: the packet's own number, drawn on every page beside whatever number a copy carries. */
+export function packetPageWords(page: number, pages: number): string {
+  return `Page ${page} of ${pages} of this packet`
+}
+
+/**
+ * The list page, line by line. Each signed line says its copy is attached, or why it is not. `held` is the copies
+ * that could not be had. `attachedIds` is the ones that were. `signedHow` is what an attached form's line adds: how it
+ * was signed, which the form's own page does not say.
+ */
+export function proofPdfLines(input: ProofPacketInput, attachedIds: ReadonlySet<string>, held: ReadonlyArray<ProofCopyHeld>, signedHow: ReadonlyMap<string, string> = new Map()): ProofPdfLine[] {
   const { proof } = input
   const why = new Map(held.map((h) => [h.id, h.reason]))
   const out: ProofPdfLine[] = [{ kind: 'title', text: proofHeading(input.clientName) }]
@@ -84,7 +111,10 @@ export function proofPdfLines(input: ProofPacketInput, attachedIds: ReadonlySet<
   if (proof.signed.length === 0) out.push({ kind: 'muted', text: W.nobodySigned })
   for (const l of proof.signed) {
     const note = attachedIds.has(l.id) ? 'Signed copy attached.' : why.has(l.id) ? `Copy not attached. ${why.get(l.id)}` : ''
-    out.push({ kind: 'rule' }, rowOf(l, W.columns.signer, W.columns.signedDay, note))
+    const row = rowOf(l, W.columns.signer, W.columns.signedDay, note)
+    const how = attachedIds.has(l.id) ? signedHow.get(l.id) : undefined
+    if (how && row.kind === 'row') row.subs.push(how)
+    out.push({ kind: 'rule' }, row)
   }
   if (proof.asked.length > 0) {
     out.push({ kind: 'gap' }, { kind: 'part', text: W.asked })
@@ -98,9 +128,10 @@ export function proofPdfLines(input: ProofPacketInput, attachedIds: ReadonlySet<
 // ── Drawing ──────────────────────────────────────────────────────────────────────────
 
 type PdfFontLike = { widthOfTextAtSize(text: string, size: number): number }
-type PdfPageLike = { drawText(text: string, opts: Record<string, unknown>): void; drawLine(opts: Record<string, unknown>): void }
+type PdfPageLike = { drawText(text: string, opts: Record<string, unknown>): void; drawLine(opts: Record<string, unknown>): void; getSize(): { width: number; height: number } }
 type PdfDocLike = {
   addPage(page?: [number, number] | PdfPageLike): PdfPageLike
+  getPages(): PdfPageLike[]
   getPageIndices(): number[]
   copyPages(src: PdfDocLike, indices: number[]): Promise<PdfPageLike[]>
   embedFont(name: string): Promise<PdfFontLike>
@@ -176,8 +207,32 @@ async function drawList(lib: ProofPdfLib, doc: PdfDocLike, lines: ReadonlyArray<
   }
 }
 
+/**
+ * The packet's own page number on every page, the list's and each copy's: small and grey in the top right corner,
+ * clear of a paper's letterhead and of the number a copy prints at its own foot (finding 575: each copy said
+ * *Page 1 of 1* inside a longer file). A page that cannot be drawn on is left as it is: the packet still goes.
+ */
+async function numberPages(lib: ProofPdfLib, doc: PdfDocLike): Promise<void> {
+  const pages = doc.getPages()
+  if (pages.length < 2) return
+  const font = await doc.embedFont(lib.StandardFonts.Helvetica)
+  const grey = lib.rgb(0.4, 0.43, 0.49)
+  pages.forEach((page, i) => {
+    try {
+      const words = packetPageWords(i + 1, pages.length)
+      const { width, height } = page.getSize()
+      page.drawText(words, { x: width - 36 - font.widthOfTextAtSize(words, 7), y: height - 22, size: 7, font, color: grey })
+    } catch {
+      // The copy's page stays whole.
+    }
+  })
+}
+
+/** A signed copy with what the packet's list says beside it: how a form was signed. */
+export type ProofCopy = { blob: Blob; signedHow?: string | null }
+
 /** The copies' fetch: one signed paper's own PDF, or a throw whose message says why not. */
-export type ProofCopyFetch = (paperId: string) => Promise<Blob>
+export type ProofCopyFetch = (paperId: string) => Promise<Blob | ProofCopy>
 
 /**
  * The function that hands out a signed copy's link. A paper of words has its PDF made by `person-paper-pdf`, which
@@ -189,17 +244,40 @@ export function proofCopyFunction(isForm: boolean): ProofCopyFunction {
   return isForm ? 'open-contract-form-pdf' : 'person-paper-pdf'
 }
 
+/** What a function answered: a short-lived link to the file, or the file itself as base64 (a client's copy, kept nowhere). */
+export type ProofCopyOpened = string | { pdfBase64: string }
+
 /** What the copies' fetch asks of the world: whether the paper is a form, a link from a function, and the file behind a link. */
 export type ProofCopyDeps = {
   isForm: (paperId: string) => Promise<boolean>
-  /** Answers the link, or throws with the function's own refusal. */
-  openLink: (fn: ProofCopyFunction, paperId: string) => Promise<string>
+  /** Answers the link or the file, or throws with the function's own refusal. */
+  openLink: (fn: ProofCopyFunction, paperId: string) => Promise<ProofCopyOpened>
   readFile: (url: string) => Promise<Blob>
+  /** How a form was signed, in words, or null when its row kept no consent. Asked for a form alone. */
+  formSignedHow?: (paperId: string) => Promise<string | null>
 }
 
-/** The copies' fetch over those three: the form's own function for a form, the paper's for a paper of words. */
+/** A PDF handed over as base64, as a file. */
+export function pdfBlobOfBase64(base64: string): Blob {
+  const bin = atob(base64)
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return new Blob([bytes as BlobPart], { type: 'application/pdf' })
+}
+
+/**
+ * The copies' fetch over those: the form's own function for a form, the paper's for a paper of words. A form's copy
+ * comes with how it was signed, when its row says. A read of that which fails says nothing, and the copy still goes.
+ */
 export function makeProofCopyFetch(deps: ProofCopyDeps): ProofCopyFetch {
-  return async (paperId) => deps.readFile(await deps.openLink(proofCopyFunction(await deps.isForm(paperId)), paperId))
+  return async (paperId) => {
+    const form = await deps.isForm(paperId)
+    const opened = await deps.openLink(proofCopyFunction(form), paperId)
+    const blob = typeof opened === 'string' ? await deps.readFile(opened) : pdfBlobOfBase64(opened.pdfBase64)
+    if (!form || !deps.formSignedHow) return blob
+    const signedHow = await deps.formSignedHow(paperId).catch(() => null)
+    return signedHow ? { blob, signedHow } : blob
+  }
 }
 
 export type ProofPacket = { blob: Blob; attached: number; held: ProofCopyHeld[] }
@@ -221,19 +299,24 @@ export async function buildProofPacket(
   const lib = await loadPdfLib()
   const copies: Array<{ id: string; doc: PdfDocLike }> = []
   const held: ProofCopyHeld[] = []
+  const signedHow = new Map<string, string>()
   for (const l of input.proof.signed) {
     try {
-      const blob = await fetchCopy(l.id)
-      copies.push({ id: l.id, doc: await lib.PDFDocument.load(await blob.arrayBuffer(), { ignoreEncryption: true }) })
+      const got = await fetchCopy(l.id)
+      // Told apart by shape, never by `instanceof`: a file handed over by another realm's Blob is still a file.
+      const copy: ProofCopy = 'arrayBuffer' in got ? { blob: got } : got
+      copies.push({ id: l.id, doc: await lib.PDFDocument.load(await copy.blob.arrayBuffer(), { ignoreEncryption: true }) })
+      if (copy.signedHow) signedHow.set(l.id, copy.signedHow)
     } catch (e) {
       held.push({ id: l.id, company: l.company, paper: l.paper, reason: reasonOf(e) })
     }
   }
   const out = await lib.PDFDocument.create()
-  await drawList(lib, out, proofPdfLines(input, new Set(copies.map((c) => c.id)), held))
+  await drawList(lib, out, proofPdfLines(input, new Set(copies.map((c) => c.id)), held, signedHow))
   for (const c of copies) {
     for (const p of await out.copyPages(c.doc, c.doc.getPageIndices())) out.addPage(p)
   }
+  await numberPages(lib, out)
   const bytes = await out.save()
   return { blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }), attached: copies.length, held }
 }

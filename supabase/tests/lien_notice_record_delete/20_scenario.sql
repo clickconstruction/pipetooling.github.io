@@ -115,6 +115,20 @@ INSERT INTO public.jobs_ledger (id, master_user_id, service_type_id, hcp_number,
   (lnd.id('d1'), lnd.id('a3'), lnd.id('f0'), 'J44301', 'ZZ Test notice delete job', 'ZZ Test GC', 'gc', 1000, 0, 'billed'),
   (lnd.id('d2'), lnd.id('a3'), lnd.id('f0'), 'J44302', 'Harbor Row Lot 4', 'Harbor Row Builders', 'gc', 1000, 0, 'billed');
 
+-- A live notice requires a reviewed job and property, even in a release or void scenario.
+SELECT lnd.as_user(lnd.id('a3'));
+DO $$
+DECLARE customer uuid := gen_random_uuid(); site uuid := gen_random_uuid(); j uuid;
+BEGIN
+  INSERT INTO public.customers (id,name,master_user_id) VALUES (customer,'ZZ Test Birch',auth.uid());
+  INSERT INTO public.customer_addresses (id,customer_id,address,parcel_id,owner_company,owner_mailing_address)
+    VALUES (site,customer,'ZZ Test Site','P1','ZZ Test Birch','Box 9');
+  FOR j IN SELECT lnd.id('d1') LOOP
+    UPDATE public.jobs_ledger SET customer_id=customer, customer_address_id=site, job_address='ZZ Test Site' WHERE id=j;
+    PERFORM public.confirm_lien_owner(j,public.lien_owner_review(j)->'snapshot');
+  END LOOP;
+END $$;
+
 -- The records, every one made live so its insert writes its own line as on prod, then voided where the case asks.
 --   e1  ZZ job, by hand, voided: the one that goes.          e2  ZZ job, by hand, voided: its sibling, which stays.
 --   e3  ZZ job, by hand, live.                               e4  real job, by hand, voided.
@@ -122,17 +136,17 @@ INSERT INTO public.jobs_ledger (id, master_user_id, service_type_id, hcp_number,
 --   e7  ZZ job, by hand, voided, a desk paper tied to it.    e8  ZZ job, by hand, voided, a bill's pay offer names it.
 --   e9  ZZ job, by hand, voided, record ea applied from it.  eb  ZZ job, by hand, voided, two sent copies name it.
 --   ec  ZZ job, by hand, voided: deleted the old way below, straight off the table, so its line is left.
-INSERT INTO public.job_lien_filings (id, job_id, kind, amount, months_covered, by_hand, created_by) VALUES
-  (lnd.id('e1'), lnd.id('d1'), 'notice_53_056', 100, '{2026-08}', true, lnd.id('a2')),
-  (lnd.id('e2'), lnd.id('d1'), 'notice_53_056', 100, '{2026-09}', true, lnd.id('a2')),
-  (lnd.id('e3'), lnd.id('d1'), 'notice_53_056', 100, '{2026-10}', true, lnd.id('a2')),
-  (lnd.id('e4'), lnd.id('d2'), 'notice_53_056', 100, '{2026-08}', true, lnd.id('a2')),
-  (lnd.id('e5'), lnd.id('d1'), 'notice_53_056', 100, '{2026-07}', false, lnd.id('a2')),
-  (lnd.id('e7'), lnd.id('d1'), 'notice_53_056', 100, '{2026-06}', true, lnd.id('a2')),
-  (lnd.id('e8'), lnd.id('d1'), 'notice_53_056', 100, '{2026-05}', true, lnd.id('a2')),
-  (lnd.id('e9'), lnd.id('d1'), 'notice_53_056', 100, '{2026-04}', true, lnd.id('a2')),
-  (lnd.id('eb'), lnd.id('d1'), 'notice_53_056', 100, '{2026-03}', true, lnd.id('a2')),
-  (lnd.id('ec'), lnd.id('d1'), 'notice_53_056', 100, '{2026-02}', true, lnd.id('a2'));
+INSERT INTO public.job_lien_filings (id, job_id, kind, amount, months_covered, by_hand, sends, created_by) VALUES
+  (lnd.id('e1'), lnd.id('d1'), 'notice_53_056', 100, '{2026-08}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2')),
+  (lnd.id('e2'), lnd.id('d1'), 'notice_53_056', 100, '{2026-09}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2')),
+  (lnd.id('e3'), lnd.id('d1'), 'notice_53_056', 100, '{2026-10}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2')),
+  (lnd.id('e4'), lnd.id('d2'), 'notice_53_056', 100, '{2026-08}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2')),
+  (lnd.id('e5'), lnd.id('d1'), 'notice_53_056', 100, '{2026-07}', false, '[]', lnd.id('a2')),
+  (lnd.id('e7'), lnd.id('d1'), 'notice_53_056', 100, '{2026-06}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2')),
+  (lnd.id('e8'), lnd.id('d1'), 'notice_53_056', 100, '{2026-05}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2')),
+  (lnd.id('e9'), lnd.id('d1'), 'notice_53_056', 100, '{2026-04}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2')),
+  (lnd.id('eb'), lnd.id('d1'), 'notice_53_056', 100, '{2026-03}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2')),
+  (lnd.id('ec'), lnd.id('d1'), 'notice_53_056', 100, '{2026-02}', true, '[{"sent_on":"2026-11-10","recipient":"owner"}]', lnd.id('a2'));
 INSERT INTO public.job_lien_filings (id, job_id, kind, amount, filed_at, by_hand, created_by) VALUES
   (lnd.id('e6'), lnd.id('d1'), 'affidavit', 100, '2026-11-16', true, lnd.id('a2'));
 INSERT INTO public.job_lien_filings (id, job_id, kind, amount, months_covered, applied_from, created_by) VALUES

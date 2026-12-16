@@ -43,6 +43,7 @@ vi.mock('../../lib/fetchStreetViewPreview', () => ({
   fetchStreetViewImageBlob: () => Promise.reject(new Error('none')),
   googleStreetViewPanoUrl: () => '',
 }))
+vi.mock('../../hooks/useCallThrough', () => ({ useCallThrough: () => ({ status:'ready', seat:true, phone:true, kept:null, fromFor:()=>'+15125550144', keep:vi.fn() }) }))
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, role: 'primary', profileName: 'Luis Ortega' }) }))
 vi.mock('../../hooks/useJobThreadNotesForModal', () => ({
   useJobThreadNotesForModal: () => ({
@@ -85,7 +86,8 @@ describe('Job Mode details — the customer’s email through the company (#125 
     expect(onMessageCustomer).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Call customer at (512) 555-0100' }))
-    expect(opened).toEqual(['tel:(512) 555-0100'])
+    expect(opened).toEqual([])
+    expect(screen.getByTestId('call-way-quo').getAttribute('href')).toContain('from=%2B15125550144')
   })
 
   it('with no door (the next job’s card), the address stands alone and no Message the customer press draws', async () => {

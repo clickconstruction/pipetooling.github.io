@@ -4,6 +4,7 @@ import {
   answerInForce,
   buildUtilizationBoard,
   hoursOfWords,
+  lastFullWeeks,
   parseHoursPerWeek,
   payWeeksEndingAt,
   recordedSessionHours,
@@ -307,6 +308,32 @@ describe('a drawn week', () => {
     expect(last.hoursOff).toBe(8)
     expect(last.availableHours).toBe(34)
     expect(last.pct).toBe(100)
+  })
+})
+
+describe('lastFullWeeks', () => {
+  it('reads the last week that is over and the one before it, never the week under way', () => {
+    const board = buildUtilizationBoard({
+      todayYmd: TODAY,
+      nowMs: NOW,
+      weeks: 3,
+      people: [isiah],
+      sessions: [...week(isiah.id, '2026-10-25', [8, 8, 8, 8, 8]), ...week(isiah.id, '2026-11-01', [8, 8, 8, 8, 0])],
+      answers: [],
+    })
+    const { last, before } = lastFullWeeks(board.team)
+    expect(last?.week.start).toBe('2026-11-01')
+    expect(before?.week.start).toBe('2026-10-25')
+    expect(last?.partial).toBe(false)
+    expect([before?.workedHours, last?.workedHours]).toEqual([40, 32])
+  })
+
+  it('has no week before when the window holds one full week', () => {
+    const board = buildUtilizationBoard({ todayYmd: TODAY, nowMs: NOW, weeks: 2, people: [isiah], sessions: [], answers: [] })
+    const { last, before } = lastFullWeeks(board.team)
+    expect(last?.week.start).toBe('2026-11-01')
+    expect(before).toBeNull()
+    expect(lastFullWeeks([])).toEqual({ last: null, before: null })
   })
 })
 

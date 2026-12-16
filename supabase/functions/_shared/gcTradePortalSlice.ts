@@ -8,7 +8,9 @@
  * work (P4b-i) it reads its own award, statement of work and its lines (P2c-ii), charges and change requests,
  * and of a change order made of its request or sent to it only its part: never the customer's price. Of the job
  * (P5c-1) it reads, on the trades awarded to it, the submittals, RFIs, punch items, draws and reports, never who of ours
- * typed them or an RFI's cost.
+ * typed them or an RFI's cost. Of a change it was told of by Tell the trades (punch list #494, PR 5c) it reads what the
+ * email already said, until it presses We saw it: a change order's number and description, an RFI's number, question
+ * and answer.
  *
  * Pure, with no Deno or browser API: the edge function and `src/lib/gc/tradePortalSlice.test.ts` both
  * call it.
@@ -71,6 +73,13 @@ export interface TradePortalRows {
   changeSends?: Row[]
   /** Its uploads (`gc_trade_files` by `company_id`, punch list #205 PR 4), for Your files on this job. Optional, so a caller with none passes none. */
   files?: Row[]
+  /**
+   * The changes it was told of and has not pressed We saw it on (`gc_company_change_receipts` by `company_id`, punch
+   * list #494, PR 5c), and the answered RFIs those name (`changeRfis`, read by id: one may hold its work on a trade that
+   * is another company's). A change order one names rides in `changeOrders`. Optional, so a caller with none passes none.
+   */
+  changeReceipts?: Row[]
+  changeRfis?: Row[]
 }
 
 export type SliceRow = Record<string, unknown>
@@ -103,7 +112,11 @@ export interface TradePortalSlice {
   changeOrders?: SliceRow[]
   /** Its own papers (B6-b-ii). Absent from a slice the function sent before B6-b-ii was deployed: the page reads none. */
   papers?: SliceRow[]
-  /** Its vetting form's day (P5b-1), or null. Absent from a slice the function sent before P5b-1 was deployed. */
+  /**
+   * Its vetting form's day (P5b-1), or null. Absent from a slice the function sent before P5b-1 was deployed. Since punch
+   * list #499 (PR 2b) it carries the license it wrote and `references_in`; a slice sent before that carries neither,
+   * and the page reads such a form as whole, as it was when every line was needed.
+   */
   vettingForm?: SliceRow | null
   /**
    * The trades' cut-off for bill day (Messages cut 9): the days before the 25th a pay application is due. A day count, never
@@ -126,6 +139,11 @@ export interface TradePortalSlice {
    * slice the function sent before it was deployed: the page draws no block.
    */
   files?: SliceRow[]
+  /**
+   * The changes it was told of and has not pressed We saw it on (punch list #494, PR 5c), each with its number and its
+   * words. Absent from a slice the function sent before it was deployed: the page draws no block.
+   */
+  changeReceipts?: SliceRow[]
 }
 
 /** The fields that pass, table by table. Anything not named here never leaves the server. */
@@ -169,8 +187,10 @@ export const TRADE_PORTAL_FIELDS = {
   changeOrders: ['id', 'number', 'status', 'sent_on', 'answered_on', 'cost', 'package_id', 'reason'],
   // Where each of its papers stands, for its master agreement first (msaFirst): never the paper's link, body or values.
   papers: ['id', 'company_id', 'doc_type', 'status', 'sent_at', 'signed_at', 'expires_at'],
-  // That it sent its vetting form, and when (P5b-1): never its answers, which the office reads.
-  vettingForm: ['company_id', 'sent_on'],
+  // That it sent its vetting form, and when (P5b-1), and the license it wrote (punch list #499, PR 2b: Your application
+  // shows it back, as its company's own license already passes). Never its other answers, which the office reads:
+  // its references pass only as whether they are in (`references_in`, worked out in `tradePortalSlice`).
+  vettingForm: ['company_id', 'sent_on', 'license'],
   // The job's work (P5c-1), on the trades awarded to it. Never who of ours recorded, added, checked or took off a row,
   // the email that carried it, an RFI's cost or the change order it became, nor who asked an RFI (`mine` says whether
   // it did), nor a punch item taken off.
@@ -188,6 +208,9 @@ export const TRADE_PORTAL_FIELDS = {
   // Its own uploads on its jobs (punch list #205, PR 4): what each is, its name, its link and its day. Never the Drive
   // file's id, the record it is tied to, its bytes or its type.
   files: ['id', 'project_id', 'purpose', 'paper', 'name', 'drive_url', 'uploaded_at', 'made_by'],
+  // A change it was told of (punch list #494, PR 5c): which change and the day it was told. Never who of ours told it
+  // or the email's log row. Its number and words are added from the change itself (`changeReceipts`).
+  changeReceipts: ['id', 'project_id', 'change_kind', 'change_id', 'told_on'],
 } as const satisfies Record<string, readonly string[]>
 
 /**
@@ -220,6 +243,16 @@ function quoteRow(r: Row): SliceRow {
 function contactLine(r: Row): SliceRow {
   const line = pick(r, TRADE_PORTAL_FIELDS.contacts)
   return r.how === 'portal' ? { ...line, note: String(r.note ?? '') } : { ...line, note: '' }
+}
+
+/**
+ * Whether the two references of its application are in (punch list #499, PR 2b), which is all the portal reads of
+ * them: two rows of a name and a phone, or, on a form sent before the rows, references in words.
+ */
+function referencesIn(form: Row): boolean {
+  const rows = form.reference_rows
+  if (Array.isArray(rows)) return rows.length === 2
+  return typeof form.reference_list === 'string' && form.reference_list.trim() !== ''
 }
 
 /**
@@ -257,13 +290,42 @@ export function tradePortalSlice(rows: TradePortalRows, companyId: string): Requ
     messages: rows.messages.filter((m) => idOf(m, 'company_id') === companyId).map((m) => pick(m, TRADE_PORTAL_FIELDS.messages)),
     setSends: rows.setSends.filter((s) => idOf(s, 'company_id') === companyId && setIds.has(idOf(s, 'set_id'))).map((s) => pick(s, TRADE_PORTAL_FIELDS.setSends)),
     papers: (rows.papers ?? []).filter((d) => idOf(d, 'company_id') === companyId).map((d) => pick(d, TRADE_PORTAL_FIELDS.papers)),
-    vettingForm: rows.vettingForm && idOf(rows.vettingForm, 'company_id') === companyId ? pick(rows.vettingForm, TRADE_PORTAL_FIELDS.vettingForm) : null,
+    vettingForm: rows.vettingForm && idOf(rows.vettingForm, 'company_id') === companyId ? { ...pick(rows.vettingForm, TRADE_PORTAL_FIELDS.vettingForm), references_in: referencesIn(rows.vettingForm) } : null,
     billDayCutoffDays: typeof rows.billDayCutoffDays === 'number' ? rows.billDayCutoffDays : null,
     // Its files (punch list #205, PR 4): its own rows on its own projects. A certificate is on no job and shows with its papers.
     files: (rows.files ?? []).filter((f) => idOf(f, 'company_id') === companyId && projectIds.has(idOf(f, 'project_id'))).map((f) => pick(f, TRADE_PORTAL_FIELDS.files)),
+    changeReceipts: changeReceipts(rows, companyId, projectIds),
     ...ownWork(rows, companyId, packageIds),
     ...jobWork(rows, companyId, new Set(packages.filter((p) => inviteIds.has(idOf(p, 'awarded_invite_id'))).map((p) => idOf(p)))),
   }
+}
+
+const words = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
+
+/**
+ * The changes this company was told of and has not pressed We saw it on (punch list #494, PR 5c), on its own projects,
+ * each with what the email already told it: a change order's number and description, when it is one sent to this
+ * company on its own statement of work, or an answered RFI's number, question and answer. A receipt whose change is not
+ * read, is not this company's, or is an RFI with no answer is left out, so no other change's words pass.
+ */
+function changeReceipts(rows: TradePortalRows, companyId: string, projectIds: Set<string>): SliceRow[] {
+  const sowIds = new Set((rows.sows ?? []).filter((s) => idOf(s, 'company_id') === companyId && s.status !== 'cancelled').map((s) => idOf(s)))
+  const sentIds = new Set((rows.changeSends ?? []).filter((t) => sowIds.has(idOf(t, 'sow_id'))).map((t) => idOf(t, 'change_order_id')))
+  return (rows.changeReceipts ?? []).flatMap((r) => {
+    if (idOf(r, 'company_id') !== companyId || !projectIds.has(idOf(r, 'project_id')) || r.seen_at) return []
+    const base = pick(r, TRADE_PORTAL_FIELDS.changeReceipts)
+    const changeId = idOf(r, 'change_id')
+    if (r.change_kind === 'change_order_signed') {
+      const order = sentIds.has(changeId) ? (rows.changeOrders ?? []).find((o) => idOf(o) === changeId) : undefined
+      return order ? [{ ...base, number: order.number, text: words(order.description), answer: '' }] : []
+    }
+    if (r.change_kind === 'rfi_answered') {
+      const rfi = (rows.changeRfis ?? []).find((x) => idOf(x) === changeId && idOf(x, 'project_id') === idOf(r, 'project_id'))
+      const answer = rfi ? words(rfi.answer_text) : ''
+      return rfi && answer !== '' ? [{ ...base, number: rfi.number, text: words(rfi.question), answer }] : []
+    }
+    return []
+  })
 }
 
 /**

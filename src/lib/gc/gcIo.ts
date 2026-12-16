@@ -15,9 +15,10 @@ import { extractContactInfo } from '../bids/bidContactInfo'
 import { draftForRpc, type NewProjectDraft } from './newProjectDraft'
 import { issueDraftForRpc, type IssuePlanSetDraft } from './planSetDraft'
 import { inviteAsks, type AskOutcome, type NewAsk } from './askEmail'
-import type { BoardRows } from './boardRows'
+import { officeCompanies, type BoardRows } from './boardRows'
 import type { TradeEmailAnswer } from './tradeEmail'
 import type { ChangeOrderDraft, ChangeOrderRow, ChangeRequestDraft, ChangeRequestRow } from './changeOrderRows'
+import { COMPANY_CHANGE_RECEIPT_COLUMNS, companyChangeReceiptsFromRows, type CompanyChangeKind, type CompanyChangeReceipt } from './changesToTell'
 import { gcProjectFromRows, questionRowOf, type GcProjectRows, type GcProjectView } from './projectRows'
 import type { DeclineReason, GcLostWhy, OwnerRetainageStep, PromiseKind, ScopeBookEdit, ScopeBookStore, ScopeExclusion, TradeChangeRequest } from './types'
 import { scopeWordKey } from './scopeBook'
@@ -29,6 +30,8 @@ import { paymentRefusalWords } from './moneyIn'
 import { changeAskEmail, changeAskEmailKey, gcTradeEmailRefusal, tradeMailLang, type ChangeAskEmailStage } from './tradeEmail'
 import type { MoneyMondayRequestRow } from './moneyMondayEmail'
 import { sendGcTradeEmail } from './tradeEmailIo'
+import type { JobTold } from '../jobChanges/tellJob'
+import { tellJobOfChange } from '../jobChanges/tellJobIo'
 import {
   setEmailKey,
   setEmailWords,
@@ -410,7 +413,7 @@ export async function loadGcBoardRows(projects: GcProjectView[], today: string, 
       (from, to) =>
         supabase
           .from('gc_companies')
-          .select('id, name, trades, contact_name, phone, email, address, max_miles, license, lang, vetting_status, vetting_limit, vetting_decided_on, vetting_decided_by, vetting_note, contact_gets')
+          .select('id, name, trades, contact_name, phone, email, address, max_miles, license, lang, vetting_status, vetting_limit, vetting_decided_on, vetting_decided_by, vetting_note, contact_gets, applied_from_site_at')
           .order('name')
           .order('id')
           .range(from, to),
@@ -523,19 +526,23 @@ export async function loadGcBoardRows(projects: GcProjectView[], today: string, 
         'load our contract’s emails',
       ).map((e) => ({ source_id: e.source_id, sent_on: calendarYmdInAppTzFromIso(e.sent_at), recipient_name: e.recipient_name }))
     : []
+  // Whole, then seen (punch list #499, pick 499-R): a site applicant with a part missing is left out of the office's read.
+  const formRows = taken(forms, 'load the vetting forms')
+  const seen = officeCompanies({ companies: companyRows, vettingForms: formRows, papers })
   return {
     today,
     projects,
     boardDates: Object.fromEntries(dateRows.map((d) => [d.project_id, d])),
     customers: taken(customers, 'load the customers'),
-    companies: companyRows,
+    companies: seen.companies,
+    applicationsWaiting: seen.waiting,
     invites: inviteRows as BoardRows['invites'],
-    quotes: taken(quotes, 'load the quotes') as BoardRows['quotes'],
+    quotes: taken(quotes, 'load the quotes') as unknown as BoardRows['quotes'],
     contacts,
     promises: promiseRows,
     promiseMoves: taken(moves, 'load the promises’ earlier days'),
     userNames: Object.fromEntries(taken(users, 'load our team').map((u) => [u.id, u.name ?? ''])),
-    vettingForms: taken(forms, 'load the vetting forms'),
+    vettingForms: formRows,
     people: taken(people, 'load the people each company named'),
     money: taken(moneyRows, 'load our number'),
     moneyShown: money,
@@ -1156,6 +1163,34 @@ export async function loadGcChangeOrderEmails(changeOrderIds: string[]): Promise
 }
 
 /**
+ * The trade companies **Tell the trades** told of a change on these projects, and which pressed **We saw it** in its
+ * portal (punch list #494, PR 5c): `gc_company_change_receipts`, for the office's line on a change order's row and an
+ * RFI's. The receipts' own policy decides who reads, so anyone outside it reads none.
+ */
+export async function loadGcCompanyChangeReceipts(projectIds: string[]): Promise<CompanyChangeReceipt[]> {
+  if (projectIds.length === 0) return []
+  return companyChangeReceiptsFromRows(taken(await supabase.from('gc_company_change_receipts').select(COMPANY_CHANGE_RECEIPT_COLUMNS).in('project_id', projectIds), 'load who was told of the changes'))
+}
+
+/**
+ * The changes a company was told of (Tell the trades, punch list #494, PR 5b): once `gc-trade-email` has sent one company
+ * a change's email, or sent it before under the same key, its receipt with the send's log row. A row already there
+ * stays, so a press again records it once. A record: no version. Answers how many rows it added.
+ */
+export async function recordChangeTells(projectId: string, companyId: string, emailSendLogId: string | null, tells: { kind: CompanyChangeKind; changeId: string }[]): Promise<number> {
+  return taken(
+    await supabase.rpc('gc_record_change_tells', {
+      p_project_id: projectId,
+      p_company_id: companyId,
+      // Null when the send kept no log row: the column takes it.
+      p_email_send_log_id: emailSendLogId as unknown as string,
+      p_tells: tells as unknown as Json,
+    }),
+    'record who was told of the change',
+  )
+}
+
+/**
  * Ask for the days (G-141, the schedule's PR 16b-ii): a time extension drafted as a change order for the days the moves
  * put on the finish, with the moves it covers. The money team's (the change orders' policy). Nothing goes to the
  * customer. Returns the change order's id.
@@ -1177,9 +1212,14 @@ export async function sendChangeOrder(changeOrderId: string, on: string): Promis
   taken(await supabase.rpc('gc_send_change_order', { p_id: changeOrderId, p_on: on }), 'send the change order')
 }
 
-/** The customer's answer to a sent change order, as the office records it from their signed copy. */
-export async function answerChangeOrder(changeOrderId: string, signed: boolean, on: string): Promise<void> {
+/**
+ * The customer's answer to a sent change order, as the office records it from their signed copy. A signed one then tells
+ * the people of ours on the project's Pipeline job (punch list #494, 3c): the answer is what the tell said, null when
+ * they said no or the tell did not answer. The record is kept either way.
+ */
+export async function answerChangeOrder(changeOrderId: string, signed: boolean, on: string): Promise<JobTold | null> {
   taken(await supabase.rpc('gc_answer_change_order', { p_id: changeOrderId, p_signed: signed, p_on: on, p_how: 'office' }), 'record their answer')
+  return signed ? tellJobOfChange(supabase, { kind: 'gc_change_order_signed', id: changeOrderId }) : null
 }
 
 /** How much of a signed change order's work is done, for the customer's bill. */

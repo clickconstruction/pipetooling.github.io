@@ -433,7 +433,7 @@ export function BankingMercuryUserReviewTab({
         <div>
           <div style={{ fontSize: '0.875rem', color: 'var(--text-700)' }}>
             Rows = users (or persons) attributed to a Mercury transaction. Columns = accounting labels
-            from the Drag Sort / Accounting tabs. Read-only except Assign to. The Unassigned row includes
+            from the By category / Accounting tabs. Read-only except Assign to. The Unassigned row includes
             transfers and payouts until Kind is narrowed to card charges.
           </div>
           <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>

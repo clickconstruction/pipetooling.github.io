@@ -9,6 +9,11 @@ import { DashboardMyTimeDayEditorModal } from './DashboardMyTimeDayEditorModal'
 import { PersonalTimeOffModal } from './PersonalTimeOffModal'
 import { DashboardMyTimePicture } from './dashboard/DashboardMyTimePicture'
 import { MyTimeCanWorkLine } from './dashboard/MyTimeCanWorkLine'
+import { MyTimeBidDay } from './dashboard/MyTimeBidDay'
+import { MyTimeWeekBidLabels } from './dashboard/MyTimeWeekBidLabels'
+import { useMyTimeWeekBids } from '../hooks/useMyTimeWeekBids'
+import { worksOnBids } from '../lib/clock/bidDay'
+import { weekRowTypedNotes, type WeekOfficeRowBids } from '../lib/dashboard/myTimeWeekBids'
 import { MY_TIME_WEEKS, buildMyTimeWeeks, myTimeSessionSeconds, type MyTimeDay, type MyTimeWeek } from '../lib/dashboard/myTimeWeeks'
 import { payWeeksEndingAt } from '../lib/people/utilization'
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
@@ -23,13 +28,19 @@ function formatHours(seconds: number): string {
 function renderBreakdownList(
   items: BreakdownItem[],
   expandedKeys: Set<string>,
-  onToggleKey: (key: string) => void
+  onToggleKey: (key: string) => void,
+  /** The office job's row reading as its bids (punch list #469), or null to draw every row as its job. */
+  officeBids: WeekOfficeRowBids | null = null,
+  /** The bids as an old clock out's list named them, left out of that row's notes. */
+  listNames: readonly string[] = [],
 ) {
   return (
     <ul style={{ listStyle: 'none', padding: 0, margin: '0.5rem 0 0', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
       {items.map((item, idx) => {
         const hasChildren = item.children && item.children.length > 0
         const isExpanded = hasChildren && expandedKeys.has(item.key)
+        const bids = officeBids && item.type === 'job' && item.jobId === officeBids.jobId ? officeBids : null
+        const children = bids && item.children ? weekRowTypedNotes(item.children, listNames) : (item.children ?? [])
         const isLastItem = idx === items.length - 1
         const hasSubRows = hasChildren && isExpanded
         return (
@@ -59,14 +70,19 @@ function renderBreakdownList(
                   </span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flex: 1, minWidth: 0 }}>
                     <span aria-hidden style={{ flexShrink: 0 }}>{isExpanded ? '▼' : '▶'}</span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.label}>
-                      {item.label}
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={bids ? `${bids.label}, on ${item.label}` : item.label} data-week-row-bids={bids ? '' : undefined}>
+                      {bids ? bids.label : item.label}
                     </span>
                   </span>
                 </button>
                 {hasSubRows && (
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, background: 'var(--bg-page)' }}>
-                    {item.children!.map((sub, subIdx) => {
+                    {bids ? (
+                      <li>
+                        <MyTimeWeekBidLabels labels={bids.labels} />
+                      </li>
+                    ) : null}
+                    {children.map((sub, subIdx) => {
                       const truncated = sub.notes.length > 50 ? sub.notes.slice(0, 47) + '…' : sub.notes
                       return (
                         <li
@@ -78,7 +94,7 @@ function renderBreakdownList(
                             gap: '0.5rem',
                             padding: '0.3rem 0.75rem 0.3rem 1.25rem',
                             fontSize: '0.8125rem',
-                            borderBottom: subIdx < item.children!.length - 1 ? '1px solid var(--border)' : 'none',
+                            borderBottom: subIdx < children.length - 1 ? '1px solid var(--border)' : 'none',
                           }}
                         >
                           <span style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0, color: 'var(--text-faint)', minWidth: '5rem' }}>
@@ -155,7 +171,7 @@ type Props = {
 
 export default function DashboardMyTimeSection({ userId, hoursDaysCorrect, disableDayEditor = false, onWeekSeconds }: Props) {
   const prefixMap = useLedgerPrefixMap()
-  const { user: authUser } = useAuth()
+  const { user: authUser, role } = useAuth()
   const myTimeSubjectDisplayName = useMemo(() => {
     if (authUser?.id === userId) return displayNameFromAuthUser(authUser)?.trim() || 'You'
     return 'User'
@@ -188,6 +204,23 @@ export default function DashboardMyTimeSection({ userId, hoursDaysCorrect, disab
   const currentWeek = weeks.findIndex((w) => w.current)
   const selectedWeek = chosenWeek != null && chosenWeek >= 0 && chosenWeek < weeks.length ? chosenWeek : currentWeek
   const showsLastWeek = currentWeek > 0 && selectedWeek === currentWeek - 1
+
+  // The office job's row of this week and of last week reads as its bids where a day kept a list (punch list #469).
+  // On a person's own section the read is made only for a role that works on bids. On another's, row policies decide.
+  const detailWeeks = useMemo(() => {
+    if (!read) return []
+    const payWeeks = payWeeksEndingAt(read.todayYmd, MY_TIME_WEEKS)
+    return payWeeks.slice(-2).map((w) => ({ start: w.start, end: w.end }))
+  }, [read])
+  const weekBids = useMyTimeWeekBids({
+    enabled: authUser?.id === userId ? worksOnBids(role) : true,
+    userId,
+    sessions: read?.sessions ?? null,
+    weeks: detailWeeks,
+    prefixMap,
+  })
+  const thisWeekStart = detailWeeks[detailWeeks.length - 1]?.start ?? ''
+  const lastWeekStart = detailWeeks.length > 1 ? (detailWeeks[0]?.start ?? '') : ''
 
   const myTimeModalSessions = useMemo(() => (editorDate && read ? read.sessions.filter((s) => s.work_date === editorDate) : []), [editorDate, read])
 
@@ -547,6 +580,8 @@ export default function DashboardMyTimeSection({ userId, hoursDaysCorrect, disab
             answer, so the card still asks; a salaried person is not asked, their week is on pay. */}
         <MyTimeCanWorkLine userId={userId} displayName={myTimeSubjectDisplayName} asks={!disableDayEditor} />
       </DashboardMyTimePicture>
+      {/* The bids of today, for the person (punch list #469): drawn with this week, since the list is today's. */}
+      {selectedWeek === currentWeek ? <MyTimeBidDay userId={userId} /> : null}
       {/* The job-by-job fold follows the week chosen, for this week and last week. An older week shows its days only. */}
       {shownBreakdown.length > 0 && (
         <>
@@ -580,7 +615,7 @@ export default function DashboardMyTimeSection({ userId, hoursDaysCorrect, disab
                     else next.add(key)
                     return next
                   })
-                })
+                }, weekBids.rowOf(lastWeekStart), weekBids.listNames)
               : renderBreakdownList(breakdown, expandedKeys, (key) => {
                   setExpandedKeys((prev) => {
                     const next = new Set(prev)
@@ -588,7 +623,7 @@ export default function DashboardMyTimeSection({ userId, hoursDaysCorrect, disab
                     else next.add(key)
                     return next
                   })
-                }))}
+                }, weekBids.rowOf(thisWeekStart), weekBids.listNames))}
         </>
       )}
       <div

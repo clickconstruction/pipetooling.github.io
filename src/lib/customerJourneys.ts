@@ -21,10 +21,10 @@
 import { SAMPLE_TOKEN, SAMPLE_TOKEN_DONE, SAMPLE_TOKEN_GC, SAMPLE_TOKEN_LOW, SAMPLE_TOKEN_OWNER } from './customerSample'
 import type { PaperId } from './journeys/paperSamples'
 
-export type SampleEmailId = 'estimate' | 'bid-room' | 'bid-room-revised' | 'contract' | 'job-contract' | 'job-contract-paper' | 'job-contract-reminder' | 'job-contract-signed-copy' | 'test-report' | 'pricing-package' | 'gc-statement' | 'rfq-request' | 'job-account' | 'job-account-move' | 'legal-welcome' | 'legal-confirm' | 'legal-now' | 'legal-digest' | 'bill-email' | 'gc-plan-question' | 'gc-submittal' | 'gc-rfi' | 'gc-trade-email' | 'gc-pay-app' | 'gc-certify-ask' | 'gc-certify-reminder' | 'gc-certified' | 'gc-due-soon' | 'gc-change-order' | 'gc-reminder' | 'gc-interest-bill' | 'gc-weekly' | 'gc-schedule' | 'gc-contract' | 'gc-secrecy' | 'submittal-room-link' | 'messages-reply' | 'lien-courtesy-owner' | 'lien-courtesy-gc'
+export type SampleEmailId = 'estimate' | 'bid-room' | 'bid-room-revised' | 'contract' | 'job-contract' | 'job-contract-paper' | 'job-contract-reminder' | 'job-contract-signed-copy' | 'test-report' | 'pricing-package' | 'gc-statement' | 'rfq-request' | 'job-account' | 'job-account-move' | 'legal-welcome' | 'legal-confirm' | 'legal-now' | 'legal-digest' | 'bill-email' | 'gc-plan-question' | 'gc-submittal' | 'gc-rfi' | 'gc-trade-email' | 'gc-pay-app' | 'gc-certify-ask' | 'gc-certify-reminder' | 'gc-certified' | 'gc-due-soon' | 'gc-change-order' | 'gc-reminder' | 'gc-interest-bill' | 'gc-weekly' | 'gc-schedule' | 'gc-contract' | 'gc-secrecy' | 'gc-site-proof' | 'submittal-room-link' | 'messages-reply' | 'lien-courtesy-owner' | 'lien-courtesy-gc'
 
 /** Every email the tab builds in the browser — the order it builds them in. */
-export const SAMPLE_EMAIL_IDS: readonly SampleEmailId[] = ['estimate', 'bid-room', 'bid-room-revised', 'contract', 'job-contract', 'job-contract-paper', 'job-contract-reminder', 'job-contract-signed-copy', 'test-report', 'pricing-package', 'gc-statement', 'rfq-request', 'job-account', 'job-account-move', 'legal-welcome', 'legal-confirm', 'legal-now', 'legal-digest', 'bill-email', 'gc-plan-question', 'gc-submittal', 'gc-rfi', 'gc-trade-email', 'gc-pay-app', 'gc-certify-ask', 'gc-certify-reminder', 'gc-certified', 'gc-due-soon', 'gc-change-order', 'gc-reminder', 'gc-interest-bill', 'gc-weekly', 'gc-schedule', 'gc-contract', 'gc-secrecy', 'submittal-room-link', 'messages-reply', 'lien-courtesy-owner', 'lien-courtesy-gc']
+export const SAMPLE_EMAIL_IDS: readonly SampleEmailId[] = ['estimate', 'bid-room', 'bid-room-revised', 'contract', 'job-contract', 'job-contract-paper', 'job-contract-reminder', 'job-contract-signed-copy', 'test-report', 'pricing-package', 'gc-statement', 'rfq-request', 'job-account', 'job-account-move', 'legal-welcome', 'legal-confirm', 'legal-now', 'legal-digest', 'bill-email', 'gc-plan-question', 'gc-submittal', 'gc-rfi', 'gc-trade-email', 'gc-pay-app', 'gc-certify-ask', 'gc-certify-reminder', 'gc-certified', 'gc-due-soon', 'gc-change-order', 'gc-reminder', 'gc-interest-bill', 'gc-weekly', 'gc-schedule', 'gc-contract', 'gc-secrecy', 'gc-site-proof', 'submittal-room-link', 'messages-reply', 'lien-courtesy-owner', 'lien-courtesy-gc']
 
 /** Every text the tab builds from the kernels' own words (Messages cut 5, `journeys/sampleTexts.ts`). */
 export type SampleTextId = 'text-customer' | 'text-trade' | 'text-booked' | 'text-estimate' | 'text-rating' | 'text-first-look' | 'text-lien-courtesy-owner' | 'text-lien-courtesy-gc'
@@ -328,6 +328,16 @@ export function customerJourneys(): Journey[] {
           render: { kind: 'text', text: 'text-rating' },
         },
         {
+          id: 'job-photo-link',
+          label: 'A link to a few of the job’s photos',
+          sublabel: 'Job photos → Share a link to 2 photos, sent by a text or an email',
+          when: 'Each time someone on the job shares a link to photos',
+          customerCan: 'Open the link with no sign-in, see those photos with their words, and save each one. A link we turned off says so.',
+          guide: 'add-a-photo-to-a-job',
+          reflects: ['The job’s name and each photo’s own words, never the address or who took it', 'Whether the link was turned off, or it ended after 30 days'],
+          render: { kind: 'external', note: 'The link opens the shared photos themselves, so there is no sample to show. A link turned off reads “This link was turned off.”' },
+        },
+        {
           id: 'rating-ask',
           label: 'Review ask',
           sublabel: 'the {rate} link a quick reply carries, after the work',
@@ -342,7 +352,7 @@ export function customerJourneys(): Journey[] {
           label: 'Review: five stars',
           sublabel: 'the same page after a five',
           when: 'The moment after a five.',
-          customerCan: 'Press Post it on Google, with their words copied for the paste, when the company’s Google link is set.',
+          customerCan: 'Press Open Google reviews and finish their review on Google when the company’s link is set.',
           guide: 'ask-a-customer-for-a-review',
           reflects: ['The Google review link (Settings → What customers see → Reviews)', 'Company name and phone'],
           render: { kind: 'page', path: RATE_SAMPLE_DONE_PATH },
@@ -507,12 +517,22 @@ export function customerJourneys(): Journey[] {
         {
           id: 'gc-secrecy-email',
           label: 'Secrecy on their jobs: the email',
-          sublabel: 'Documents → Document builder → Sub NDA → Send it to a GC (devs only for now)',
+          sublabel: 'Documents → Signatures → Document builder → Sub NDA → Send it to a GC (devs only for now)',
           when: 'When the office sends them the Sub NDA builder, and with each reminder or new revision',
           customerCan: 'Read our note and where the builder sits on their page, then open their page with one press.',
           guide: 'use-the-document-builder',
           reflects: ['The note the office typed on the send', 'The job it is about, or all their jobs', 'The customer’s portal link, which the first send makes'],
           render: { kind: 'email', email: 'gc-secrecy' },
+        },
+        {
+          id: 'gc-site-proof-email',
+          label: 'Secrecy on their site: who signed',
+          sublabel: 'A development’s page or a job’s Documents tab → The proof → Make the packet → Send to the client…',
+          when: 'When the office sends them the site’s proof packet',
+          customerCan: 'Read which outside companies signed our secrecy agreement for their site, who signed and the day, and open each signed copy in the attached PDF.',
+          guide: 'see-everything-on-a-development',
+          reflects: ['The companies that signed a paper for the site, and the ones asked', 'The signed copies, without a signer’s network address', 'The person on file at the customer the office picked'],
+          render: { kind: 'email', email: 'gc-site-proof' },
         },
         {
           id: 'gc-portal-secrecy',
@@ -922,7 +942,7 @@ export function customerJourneys(): Journey[] {
         {
           id: 'insurance-sheet-link',
           label: 'GC mode: a job\'s insurance requirements, by link',
-          sublabel: 'Documents → Document builder → Insurance requirements for subs → This sheet\'s link (devs only for now)',
+          sublabel: 'Documents → Signatures → Document builder → Insurance requirements for subs → This sheet\'s link (devs only for now)',
           when: 'Before a trade starts on a job we run as the GC',
           customerCan: 'Read what the certificate of insurance must show on this job, and print the one page. A sub sends the link on to their insurance agent, who needs no login.',
           guide: 'use-the-document-builder',

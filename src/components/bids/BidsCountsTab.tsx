@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { BID_ACTIONS, withBidAction } from '../../lib/bids/bidActionHeader'
 import { countedLabel } from '../../lib/batchWords'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
@@ -18,12 +18,16 @@ import type { useBidPreview } from '../../contexts/BidPreviewModalContext'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { BidCountRow } from '../../types/bids'
 import { bidDisplayName, countsConfirmLabel } from '../../lib/bids/bidFormatting'
-import { SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE, bidDetailCloseXStyle, bidDetailCloseFloatMobileStyle } from '../../lib/bids/bidStyles'
+import { SAFETY_ORANGE_UNDER_WORDS, TEXT_ON_SAFETY_ORANGE, bidDetailCardStyle, bidDetailCardHeadStyle, bidDetailCloseXStyle, bidDetailCloseFloatMobileStyle } from '../../lib/bids/bidStyles'
 import { countSourceTokenOf, parseCountsImportText, type CountsImportScope } from '../../lib/bids/parseCountsImportText'
 import { countRowFrom, countSourceLabel, countSourceShortLabel, decideCountsImportMode, legacyAdoptionPatches, parseSourceShares, resolveShareKeys, type CountSourceShares, type CountsImportMode, type CountsImportModeDecision } from '../../lib/bids/countSources'
 import { useUserDisplayNames } from '../../hooks/useUserDisplayNames'
 import { loadCountRowTalliesByBid } from '../../lib/bids/countRowTallies'
 import { buildCountsCsv, sanitizeCsvFilenamePart } from '../../lib/bids/bidCsvExport'
+import { BidMarkRequestStrip } from './BidMarkControls'
+import { BidRobotLineSlot } from '../../contexts/BidRobotLineContext'
+import { AstraSurfaceContext } from './AstraSurface'
+import './CountsHeader.css'
 import { BidWorkflowTabTitleWithPreview } from './BidWorkflowTabTitleWithPreview'
 import { BidCellPast } from './BidCellPast'
 import { countCellKeys } from '../../lib/bids/bidCellHistory'
@@ -51,10 +55,18 @@ import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { useRobotProgress } from '../../hooks/useRobotProgress'
 import { useRobotFixtures } from '../../hooks/useRobotFixtures'
+import { useRobotFixturesCheck } from '../../hooks/useRobotFixturesCheck'
+import { useRobotFirstCheckDone } from '../../hooks/useRobotFirstCheckDone'
 import { buildRobotStage, type RobotStageRow } from '../../lib/bids/robotStage'
+import { robotLineTime } from '../../lib/bids/robotLine'
+import { robotSteps, robotStepsYou } from '../../lib/bids/robotSteps'
+import { checkStage, fixturesWindowOpen, type CheckAnswer, type CheckRow } from '../../lib/bids/robotFixturesCheck'
+import { robotWayOf } from '../../lib/bids/robotWay'
 import { fixturesAddedToast, fixturesUndoneToast, SET_ASIDE_REASON_WORDS, type FixtureReview, type FixtureTicks, type HerCountRow, type SetAsideReason } from '../../lib/bids/robotFixtures'
 import { isRobotRow, robotRowPill, robotSourceIds, setAsideFoldWords, SET_ASIDE_WORDS } from '../../lib/bids/robotFixtureShade'
 import { RobotFixturesWindow } from './RobotFixturesWindow'
+import { AstraCountsReview } from './AstraCountsReview'
+import { RobotFixturesCheck } from './RobotFixturesCheck'
 import { RobotStageStrip } from './RobotStageStrip'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 
@@ -216,9 +228,30 @@ export function BidsCountsTab({
     const row = robotProgress.rows.find((r) => r.bid_id === robotBidId) as RobotStageRow | undefined
     return row && selectedBidForCounts ? buildRobotStage(row, selectedBidForCounts, Date.now()) : null
   }, [robotProgress.rows, robotBidId, selectedBidForCounts])
-  const robotFixtures = useRobotFixtures(robotBidId, !!robotStage?.fixturesOpen)
+  // The fixtures check (punch list #468, step 2): on a bid set Beside me the window opens by her check of the
+  // robot's fixtures, from the moment it has written them, and no longer at its seal. Every other bid is as it was.
+  const robotBeside = !!selectedBidForCounts && robotWayOf(selectedBidForCounts as { robot_opt_out?: boolean | null; robot_way?: string | null }) === 'beside'
+  const robotHasPull = !!(robotProgress.rows.find((r) => r.bid_id === robotBidId) as RobotStageRow | undefined)?.fixtures_at
+  const robotCheckWanted = robotBeside && robotHasPull && !selectedBidForCounts?.bid_date_sent
+  const robotCheck = useRobotFixturesCheck(robotBidId, robotCheckWanted)
+  const robotCheckSettled = robotCheck.state.kind === 'ready' || robotCheck.state.kind === 'none' || robotCheck.state.kind === 'failed'
+  const robotCheckPull = robotCheck.state.kind === 'ready' ? robotCheck.state.pull : null
+  // The first time (punch list #468, step 3): the shut side explains itself until her first check is done. Read only where a shut check is drawn.
+  const robotFirstCheckDone = useRobotFirstCheckDone(robotCheckWanted && robotCheckSettled && !!robotCheckPull && !robotCheckPull.check_opened_at, authUser?.id)
+  const robotCheckStage = checkStage({
+    beside: robotBeside,
+    sent: !!selectedBidForCounts?.bid_date_sent,
+    hasPull: robotHasPull,
+    sealed: !!robotStage?.sealed,
+    touched: (robotStage?.fixturesTaken ?? 0) + (robotStage?.fixturesSetAside ?? 0),
+    pull: robotCheckPull,
+  })
+  // While the read of the check is still out, a bid beside her opens nothing: the window must not flash open at a seal.
+  const robotFixturesOpen = robotCheckWanted && !robotCheckSettled ? false : fixturesWindowOpen(robotCheckStage, !!robotStage?.fixturesOpen)
+  const robotFixtures = useRobotFixtures(robotBidId, robotFixturesOpen)
+  const [robotCheckError, setRobotCheckError] = useState<string | null>(null)
   const [robotWindowOpen, setRobotWindowOpen] = useState(false)
-  // The stage's seven stops unfold on a row of their own above the title, as the bid flow's do (v2.6237).
+  // The bid's steps with the robot under each unfold on a row of their own above the title, as the bid flow's do (v2.6237).
   const [robotStageOpen, setRobotStageOpen] = useState(false)
   const [robotBusy, setRobotBusy] = useState(false)
   const [robotError, setRobotError] = useState<string | null>(null)
@@ -232,6 +265,7 @@ export function BidsCountsTab({
   const robotRefresh = () => {
     refreshAfterCountsChange()
     robotFixtures.reload()
+    robotCheck.reload()
     // The take registers the robot as a count source server-side; re-read the sources so the rows shade at once (v2.6237).
     setCountSourcesRefresh((n) => n + 1)
     // And the stage's counts (taken, set aside), so its line says the new number now, not at the next minute's read.
@@ -268,6 +302,34 @@ export function BidsCountsTab({
       setRobotBusy(false)
     }
   }
+  // The check's five presses. Each reads the check again, so the bar and the line count what the database holds.
+  async function robotCheckDo(act: () => Promise<unknown>, after?: () => void) {
+    setRobotBusy(true)
+    setRobotCheckError(null)
+    try {
+      await act()
+      after?.()
+    } catch (e) {
+      setRobotCheckError(formatErrorMessage(e))
+    } finally {
+      setRobotBusy(false)
+      robotCheck.reload()
+    }
+  }
+  const robotCheckOpen = () => {
+    if (robotCheckPull) void robotCheckDo(() => robotCheck.open(robotCheckPull.id), () => robotProgress.reload())
+  }
+  const robotCheckAnswer = (row: CheckRow, answer: CheckAnswer, count: number | null, reason: string | null) =>
+    void robotCheckDo(() => robotCheck.answer(row.id, answer, count, reason), () => robotProgress.reload())
+  const robotCheckAddMissed = (name: string, count: number) => {
+    if (robotCheckPull) void robotCheckDo(() => robotCheck.addMissed(robotCheckPull.id, name, count))
+  }
+  const robotCheckRemoveMissed = (id: string) => void robotCheckDo(() => robotCheck.removeMissed(id))
+  const robotCheckTake = (rowIds: string[]) =>
+    void robotCheckDo(async () => {
+      const res = await robotFixtures.take(rowIds, activeBidVersionId, [])
+      showActionToast(fixturesAddedToast(res.added, res.updated), { label: 'Undo', onClick: () => void robotUntake(res.pull_id, rowIds) }, { durationMs: 10000 })
+    }, robotRefresh)
   async function robotSetAside(rowIds: string[], reason: SetAsideReason | null) {
     setRobotBusy(true)
     try {
@@ -295,16 +357,43 @@ export function BidsCountsTab({
   // The status sheet's door (PR 3b): the window opens once the bid is selected and its pull is read; each press once.
   const robotRequestHandled = useRef(0)
   useEffect(() => {
-    if (openRobotFixturesRequest > robotRequestHandled.current && robotStage?.fixturesOpen && robotPull) {
+    if (openRobotFixturesRequest > robotRequestHandled.current && robotFixturesOpen && robotPull) {
       robotRequestHandled.current = openRobotFixturesRequest
       setRobotWindowOpen(true)
     }
-  }, [openRobotFixturesRequest, robotStage?.fixturesOpen, robotPull])
-  // The stage (PR 4): one line beside the bid flow's pill, unfolding to the seven stops; folds with the flow's fold.
-  const robotStagePill = robotStage && !robotStage.void ? (
-    <RobotStageStrip stage={robotStage} variant="inline" detached expanded={robotStageOpen} onToggleExpanded={() => setRobotStageOpen((v) => !v)} />
+  }, [openRobotFixturesRequest, robotFixturesOpen, robotPull])
+  // The bid's steps (punch list #468, step 3): one line beside the bid flow's pill, unfolding to six boxes with
+  // her standing and the robot's under it. The robot's part of a box is the part the line's bar draws.
+  const robotStepsRow = (robotProgress.rows.find((r) => r.bid_id === robotBidId) as RobotStageRow | undefined) ?? null
+  const robotStepsBuilt =
+    robotStage && !robotStage.void && robotStepsRow && selectedBidForCounts
+      ? robotSteps({
+          row: robotStepsRow,
+          beside: robotBeside,
+          sent: !!selectedBidForCounts.bid_date_sent,
+          fixturesCheckedAt: robotCheckPull?.checked_at ?? null,
+          fixturesOpen: robotFixturesOpen && !!robotPull,
+          you: robotStepsYou(selectedBidForCounts, bidFlowFactsByBid[selectedBidForCounts.id]),
+          quiet: !!robotProgress.byBid.get(selectedBidForCounts.id)?.quiet,
+          nowMs: Date.now(),
+          fmtTime: (iso) => robotLineTime(iso, Date.now(), APP_CALENDAR_TZ),
+        })
+      : null
+  // An Astra run also has a shadow record. Its generic pill can still say Plans
+  // after Counts is ready. Keep independent fixture checks and their doors.
+  const astra = useContext(AstraSurfaceContext)
+  const astraRow = selectedBidForCounts && astra?.row?.(selectedBidForCounts.id)
+  const showStageStrip = !astraRow || astraRow.state === 'ready' || !!robotHasPull
+  const robotStagePill = showStageStrip && robotStepsBuilt ? (
+    <RobotStageStrip steps={robotStepsBuilt} assisted={!!robotStage?.assisted} variant="inline" detached expanded={robotStageOpen} onToggleExpanded={() => setRobotStageOpen((v) => !v)} thumb={narrowViewport640} />
   ) : null
-  const robotFixturesButton = robotStage?.fixturesOpen && robotPull ? (
+  // The press under the boxes: her check where it stands on this tab, or the window of the robot's fixtures.
+  const robotStepsNotePress = robotStepsBuilt?.waiting
+    ? () => document.getElementById('counts-robot-check')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    : robotFixturesOpen && robotPull
+      ? () => setRobotWindowOpen(true)
+      : null
+  const robotFixturesButton = robotFixturesOpen && robotPull ? (
     <button
       type="button"
       id="counts-robot-fixtures"
@@ -1145,32 +1234,64 @@ export function BidsCountsTab({
   return (
     <div>
       {selectedBidForCounts && (
-        <div
-          style={{
-            border: '1px solid var(--border)',
-            borderRadius: 8,
-            padding: '1.5rem 2rem',
-            background: 'var(--surface)',
-            marginBottom: '1.5rem',
-            ...(narrowViewport640 ? { position: 'relative' } : {}),
-          }}
-        >
-          {narrowViewport640 ? (
-            <button
-              type="button"
-              onClick={onClose}
-              title="Close"
-              aria-label="Close"
-              style={bidDetailCloseFloatMobileStyle}
-            >
+        <div style={bidDetailCardStyle(narrowViewport640, 'compact')}>
+          {narrowViewport640 && (
+            <button type="button" onClick={onClose} title="Close" aria-label="Close" style={bidDetailCloseFloatMobileStyle}>
               ×
             </button>
+          )}
+          <div className="counts-head">
+            <div className="counts-head-title" style={bidDetailCardHeadStyle(narrowViewport640)}>
+              <BidWorkflowTabTitleWithPreview
+                splitHeader
+                bid={selectedBidForCounts}
+                previewEnabled={bidPreview != null}
+                onOpenPreview={() => bidPreview?.openBidPreviewFromBid(selectedBidForCounts)}
+              />
+              {!narrowViewport640 && (
+                <button type="button" onClick={onClose} title="Close" aria-label="Close" style={bidDetailCloseXStyle}>
+                  ×
+                </button>
+              )}
+            </div>
+            <BidMarkRequestStrip bidId={selectedBidForCounts.id} />
+            <div className="counts-head-actions">
+              <BidFlowStrip
+                variant="inline"
+                expanded={flowFold.expanded}
+                onToggleExpanded={flowFold.toggle}
+                flow={deriveBidFlow(selectedBidForCounts, bidFlowFactsByBid[selectedBidForCounts.id])}
+                bidLabel={selectedBidForCounts.project_name ?? undefined}
+                canOpenDoor={(d) => d === 'review' || (onOpenBidFlowDoor != null && (bidFlowDoorAllowed ? bidFlowDoorAllowed(d) : d != null))}
+                onOpenDoor={(d, step) => {
+                  if (d === 'review') void bidFlowReview.markReviewed(selectedBidForCounts)
+                  else onOpenBidFlowDoor?.(selectedBidForCounts, d, step)
+                }}
+                reviewStamp={bidFlowReview.stampFor(selectedBidForCounts)}
+              />
+              <BidRobotLineSlot bidId={selectedBidForCounts.id} />
+              {robotStagePill}
+              {robotFixturesButton}
+              <button
+                type="button"
+                id="counts-import-tooling"
+                aria-label={countsImportBusy ? 'Importing…' : 'Import from /Tooling'}
+                onClick={handleCountsImportClick}
+                disabled={countsImportBusy}
+                aria-busy={countsImportBusy || undefined}
+                style={{ background: SAFETY_ORANGE_UNDER_WORDS, color: TEXT_ON_SAFETY_ORANGE }}
+                title="Import from clipboard or paste in dialog. Tab-delimited: Fixture, Count, Plan Page. A [Group] prefix becomes the group; CountTooling's Alternate heading marks the group as an alternate."
+              >
+                {countsImportBusy ? 'Importing…' : <>Import<span className="counts-import-source"> from /Tooling</span></>}
+              </button>
+            </div>
+            {gradeChipEl}
+          </div>
+          {/* The bid's steps with the robot under each (punch list #468), unfolded below the controls like the bid flow's. */}
+          {showStageStrip && robotStageOpen && robotStepsBuilt ? (
+            <RobotStageStrip steps={robotStepsBuilt} assisted={!!robotStage?.assisted} variant="full" onNotePress={robotStepsNotePress} thumb={narrowViewport640} />
           ) : null}
-          {/* Robot fixtures (punch list #221): the stage's seven stops, unfolded above the title like the bid flow's. */}
-          {robotStageOpen && robotStage && !robotStage.void ? (
-            <RobotStageStrip stage={robotStage} variant="full" onOpenFixtures={robotStage.fixturesOpen && robotPull ? () => setRobotWindowOpen(true) : null} />
-          ) : null}
-          {/* v2.3200: the bid flow strip above the bid title (Review is its one door here). */}
+          {/* v2.3200: the bid flow strip below the controls (Review is its one door here). */}
           {flowFold.expanded ? (
           <BidFlowStrip
             variant="full"
@@ -1185,99 +1306,30 @@ export function BidsCountsTab({
             reviewStamp={bidFlowReview.stampFor(selectedBidForCounts)}
           />
           ) : null}
-          {narrowViewport640 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '0.75rem', marginBottom: '1rem' }}>
-              {/* v2.2385 (Wendi): Import on the right, Edit Bid retired — the bid title link already opens the bid. Old/New pills retired v2.2707. */}
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-                <BidWorkflowTabTitleWithPreview
-                  bid={selectedBidForCounts}
-                  previewEnabled={bidPreview != null}
-                  onOpenPreview={() => bidPreview?.openBidPreviewFromBid(selectedBidForCounts)}
-                  h2Style={{ margin: 0 }}
-                />
-                <BidFlowStrip
-                  variant="inline"
-                  expanded={flowFold.expanded}
-                  onToggleExpanded={flowFold.toggle}
-                  flow={deriveBidFlow(selectedBidForCounts, bidFlowFactsByBid[selectedBidForCounts.id])}
-                  bidLabel={selectedBidForCounts.project_name ?? undefined}
-                  canOpenDoor={(d) => d === 'review' || (onOpenBidFlowDoor != null && (bidFlowDoorAllowed ? bidFlowDoorAllowed(d) : d != null))}
-                  onOpenDoor={(d, step) => {
-                  if (d === 'review') void bidFlowReview.markReviewed(selectedBidForCounts)
-                  else onOpenBidFlowDoor?.(selectedBidForCounts, d, step)
-                  }}
-                  reviewStamp={bidFlowReview.stampFor(selectedBidForCounts)}
-                />
-              </div>
-              {robotStagePill ? <div style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>{robotStagePill}</div> : null}
-              {gradeChipEl}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', justifyContent: 'flex-end' }}>
-                {robotFixturesButton}
-                <button
-                  type="button"
-                  id="counts-import-tooling"
-                  onClick={handleCountsImportClick}
-                  disabled={countsImportBusy}
-                  aria-busy={countsImportBusy || undefined}
-                  style={{ padding: '0.5rem 1rem', background: SAFETY_ORANGE_UNDER_WORDS, color: TEXT_ON_SAFETY_ORANGE, border: 'none', borderRadius: 4, cursor: countsImportBusy ? 'wait' : 'pointer', textAlign: 'center', opacity: countsImportBusy ? 0.7 : 1 }}
-                  title="Import from clipboard or paste in dialog. Tab-delimited: Fixture, Count, Plan Page. A [Group] prefix becomes the group; CountTooling's Alternate heading marks the group as an alternate."
-                >
-                  {countsImportBusy ? 'Importing…' : 'Import from /Tooling'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-              {/* v2.2385 (Wendi): Import on the right, Edit Bid retired — the bid title link already opens the bid. Old/New pills retired v2.2707. */}
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', flex: '0 0 auto' }}>
-                <BidWorkflowTabTitleWithPreview
-                  bid={selectedBidForCounts}
-                  previewEnabled={bidPreview != null}
-                  onOpenPreview={() => bidPreview?.openBidPreviewFromBid(selectedBidForCounts)}
-                  h2Style={{ margin: 0 }}
-                />
-                <BidFlowStrip
-                  variant="inline"
-                  expanded={flowFold.expanded}
-                  onToggleExpanded={flowFold.toggle}
-                  flow={deriveBidFlow(selectedBidForCounts, bidFlowFactsByBid[selectedBidForCounts.id])}
-                  bidLabel={selectedBidForCounts.project_name ?? undefined}
-                  canOpenDoor={(d) => d === 'review' || (onOpenBidFlowDoor != null && (bidFlowDoorAllowed ? bidFlowDoorAllowed(d) : d != null))}
-                  onOpenDoor={(d, step) => {
-                  if (d === 'review') void bidFlowReview.markReviewed(selectedBidForCounts)
-                  else onOpenBidFlowDoor?.(selectedBidForCounts, d, step)
-                  }}
-                  reviewStamp={bidFlowReview.stampFor(selectedBidForCounts)}
-                />
-                {gradeChipEl}
-              </div>
-              {/* Its own item so the line can shrink or wrap; inside the title group it ran off the card (v2.6237). */}
-              {robotStagePill ? <div style={{ flex: '0 1 auto', minWidth: 0, maxWidth: '100%' }}>{robotStagePill}</div> : null}
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', justifyContent: 'flex-end', flex: '0 0 auto' }}>
-                {robotFixturesButton}
-                <button
-                  type="button"
-                  id="counts-import-tooling"
-                  onClick={handleCountsImportClick}
-                  disabled={countsImportBusy}
-                  aria-busy={countsImportBusy || undefined}
-                  style={{ padding: '0.5rem 1rem', background: SAFETY_ORANGE_UNDER_WORDS, color: TEXT_ON_SAFETY_ORANGE, border: 'none', borderRadius: 4, cursor: countsImportBusy ? 'wait' : 'pointer', textAlign: 'center', opacity: countsImportBusy ? 0.7 : 1 }}
-                  title="Import from clipboard or paste in dialog. Tab-delimited: Fixture, Count, Plan Page. A [Group] prefix becomes the group; CountTooling's Alternate heading marks the group as an alternate."
-                >
-                  {countsImportBusy ? 'Importing…' : 'Import from /Tooling'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  title="Close"
-                  aria-label="Close"
-                  style={bidDetailCloseXStyle}
-                >
-                  ×
-                </button>
-              </div>
-            </div>
+          {selectedBidForCounts && !selectedBidForCounts.bid_date_sent && (
+            <AstraCountsReview bid={selectedBidForCounts.id} version={activeBidVersionId}
+              rows={countRows} reload={refreshAfterCountsChange} openPage={onOpenPlansAt} />
           )}
+          {robotCheckWanted && robotCheckSettled && robotCheckStage !== 'none' ? (
+            <div id="counts-robot-check">
+            <RobotFixturesCheck
+              stage={robotCheckStage}
+              found={robotStage?.fixturesFound ?? 0}
+              rows={robotCheck.state.kind === 'ready' ? robotCheck.state.rows : []}
+              missed={robotCheck.state.kind === 'ready' ? robotCheck.state.missed : []}
+              loading={robotCheck.state.kind === 'loading'}
+              busy={robotBusy || !robotCheckPull}
+              firstTime={robotFirstCheckDone === false}
+              error={robotCheckError ?? (robotCheck.state.kind === 'failed' ? robotCheck.state.message : null)}
+              onOpen={robotCheckOpen}
+              onAnswer={robotCheckAnswer}
+              onAddMissed={robotCheckAddMissed}
+              onRemoveMissed={robotCheckRemoveMissed}
+              onTake={robotCheckTake}
+              onOpenWindow={() => setRobotWindowOpen(true)}
+            />
+            </div>
+          ) : null}
           {(() => {
             const summary = countSheetSummary(countRows, altTags)
             const groups = buildCountSheetPageGroups(countRows)

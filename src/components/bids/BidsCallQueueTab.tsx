@@ -1076,7 +1076,7 @@ export function BidsCallQueueTab({
                         fontFamily: 'inherit',
                       }}
                     >
-                      {'📞'} {builder.hasWork ? 'Start call' : 'Call anyway'}
+                      Review &amp; call
                     </button>
                   ) : null}
                 </div>

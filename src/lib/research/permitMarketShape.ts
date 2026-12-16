@@ -8,11 +8,16 @@
  * `ValueSentence`. No React, no Supabase.
  */
 import { nameKey } from '../../../supabase/functions/_shared/permitLookup'
+import { plumberKey } from '../../../supabase/functions/_shared/scoreboardMonth'
 import { shortMoney, type ResearchPermitRow } from './permitResearch'
 import { builderNameOfPermit } from './permitBuilders'
 import { marketPermitsSince, type MarketPermit } from './permitMarket'
 import { valuesReliable } from './permitCallList'
 import { val } from '../valuesInPlace'
+import { TIE_MIN_JOBS, plumbersCounted, tieOf, type PlumberJobs } from './plumbersUsed'
+
+// The plumbers of a list of jobs and how tied a builder is to one live in a file of their own, so the edge reads them too (punch list #464, step 4).
+export { TIE_MIN_JOBS, plumbersCounted, tieOf, type BuilderTie, type PlumberJobs } from './plumbersUsed'
 
 // ---------- who holds the work ----------
 
@@ -24,54 +29,21 @@ function namedJobs<T extends NamedJob>(rows: readonly T[], todayYmd: string): T[
   return rows.filter((r) => (r.plumber ?? '').trim() !== '' && r.filed_on != null && r.filed_on >= since)
 }
 
-/** The spelling a name is written in most, the first seen on a tie. */
-function mostUsed(names: ReadonlyMap<string, number>): string {
-  let best = ''
-  let n = 0
-  for (const [name, count] of names) {
-    if (count > n) {
-      best = name
-      n = count
-    }
-  }
-  return best
-}
-
-export type PlumberJobs = { key: string; name: string; jobs: number }
-
 /** The plumbers by the jobs their names are on, the most first, with the rest as one line. */
 export type PlumberBoard = { jobs: number; top: PlumberJobs[]; others: { plumbers: number; jobs: number } }
+
+/** The key two spellings of one plumber share. Its home is under the edge functions since v2.9434, where the morning pull folds by it too (`scoreboardMonth.ts`). */
+export { plumberKey }
 
 /**
  * The plumbers a city's permits name, by jobs. Two spellings of one keyed name are one plumber.
  * `top` is how many are listed by name.
  */
 export function plumbersByJobs(rows: readonly NamedJob[], todayYmd: string, top = 5): PlumberBoard {
-  const byKey = new Map<string, { names: Map<string, number>; jobs: number }>()
   const named = namedJobs(rows, todayYmd)
-  for (const r of named) {
-    const plumber = (r.plumber ?? '').trim()
-    const key = nameKey(plumber) ?? plumber.toLowerCase()
-    const p = byKey.get(key) ?? { names: new Map<string, number>(), jobs: 0 }
-    byKey.set(key, p)
-    p.jobs += 1
-    p.names.set(plumber, (p.names.get(plumber) ?? 0) + 1)
-  }
-  const all = [...byKey.entries()].map(([key, p]) => ({ key, name: mostUsed(p.names), jobs: p.jobs })).sort((a, b) => b.jobs - a.jobs || a.name.localeCompare(b.name))
+  const all = plumbersCounted(named.map((r) => r.plumber))
   const rest = all.slice(top)
   return { jobs: named.length, top: all.slice(0, top), others: { plumbers: rest.length, jobs: rest.reduce((n, p) => n + p.jobs, 0) } }
-}
-
-/** How tied a builder is to one plumber. */
-export type BuilderTie = 'uses_one' | 'leans' | 'shops'
-
-/** A builder is judged from this many jobs with a named plumber. */
-export const TIE_MIN_JOBS = 3
-
-/** One plumber on three in four of a builder's named jobs uses one, on half leans, on fewer shops around. */
-export function tieOf(topJobs: number, namedJobCount: number): BuilderTie {
-  if (topJobs * 4 >= namedJobCount * 3) return 'uses_one'
-  return topJobs * 2 >= namedJobCount ? 'leans' : 'shops'
 }
 
 export type BuilderTies = {

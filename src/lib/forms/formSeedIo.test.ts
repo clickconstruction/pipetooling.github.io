@@ -26,7 +26,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 
-import { readPartyRecordFacts, readSentValues, writeSeedValues } from './formSeedIo'
+import { readPartyRecordFacts, readPersonRecordFacts, readSentValues, writeSeedValues } from './formSeedIo'
 
 beforeEach(() => {
   db.row = { status: 'unsent', form_values: null }
@@ -87,6 +87,14 @@ describe('readPartyRecordFacts', () => {
     db.house = null
     expect(await readPartyRecordFacts({ table: 'customers', id: 'c1' })).toEqual({ partyName: null, partyAddress: null, partyPhone: null, partyEmail: null })
   })
+
+  it('reads a trade company’s own record, and a line it left empty is nothing known (punch list #439)', async () => {
+    db.house = { name: 'Juniper Trenching', address: '88 Mill Road, Cedar Bend, TX 70012', phone: '5125550144', email: 'office@juniper.example' }
+    expect(await readPartyRecordFacts({ table: 'gc_companies', id: 't1' })).toEqual({ partyName: 'Juniper Trenching', partyAddress: '88 Mill Road, Cedar Bend, TX 70012', partyPhone: '5125550144', partyEmail: 'office@juniper.example' })
+    // The table keeps an empty line as '', which must never be filled in ahead as a value.
+    db.house = { name: 'Juniper Trenching', address: '', phone: '', email: '' }
+    expect(await readPartyRecordFacts({ table: 'gc_companies', id: 't1' })).toEqual({ partyName: 'Juniper Trenching', partyAddress: null, partyPhone: null, partyEmail: null })
+  })
 })
 
 describe('readSentValues', () => {
@@ -97,5 +105,27 @@ describe('readSentValues', () => {
     expect(await readSentValues('d1')).toBeNull()
     db.row = null
     expect(await readSentValues('d1')).toBeNull()
+  })
+})
+
+describe('readPersonRecordFacts', () => {
+  it('answers the person’s own phone and email when the company they are kept with does not read', async () => {
+    // The fake database here cannot answer the company read at all: the person's facts still come back.
+    db.house = { phone: '512-555-0142', email: 'ray@example.com' }
+    expect(await readPersonRecordFacts('p1')).toEqual({
+      partyName: null,
+      partyAddress: null,
+      partyPhone: '512-555-0142',
+      partyEmail: 'ray@example.com',
+      rosterHolds: { person_name: true, person_phone: true, person_email: true },
+    })
+  })
+
+  it('says what the person’s own row holds, for the boxes the signing page fills from it (finding 997)', async () => {
+    db.house = { phone: null, email: 'ray@example.com' }
+    expect((await readPersonRecordFacts('p1')).rosterHolds).toEqual({ person_name: true, person_phone: false, person_email: true })
+    // A person the read does not find says nothing of the roster: the lines keep their words.
+    db.house = null
+    expect((await readPersonRecordFacts('p1')).rosterHolds).toBeUndefined()
   })
 })

@@ -155,7 +155,7 @@ export function StagesQueue({ groups, jobs, subs, contacts, orders, offDaysByPer
                           </button>
                         </>
                       ) : null}
-                      <button type="button" style={btn('ghost', rowBusy)} disabled={rowBusy} title="Clear the window — this stage is not sub work" onClick={() => void actions.removeWindow(r.row.window, r.row.stage.name)}>
+                      <button type="button" style={btn('ghost', rowBusy)} disabled={rowBusy} title="Clear the window — this stage is not sub work" onClick={() => void actions.removeWindow(r.row.window, r.row.stage.name, r.group.jobId ? r.group.primary : null)}>
                         Crew does this one
                       </button>
                       {!isOpen ? (

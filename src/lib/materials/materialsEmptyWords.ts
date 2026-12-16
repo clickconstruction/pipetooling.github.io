@@ -38,6 +38,16 @@ export function assemblyListEmptyWords(s: {
     : emptyWordsWithPress(emptyWords({ kind: 'data', noun: 'assemblies', page: { label: 'Assembly Book', tail: 'makes the first.' } }), { to: materialsTabPath('assembly-book') })
 }
 
+/**
+ * The Parts Book's search as its box shows it (finding 1098). The book keeps two searches, one a mode: the paged
+ * list's, which the server answers, and Load all's, which filters what is loaded. Each mode applies its own and
+ * ignores the other. The empty words counted the other mode's leftover as a filter, so a typed search under Load
+ * all read *No parts match the filters* with no filter set, after any search typed before Load all went on.
+ */
+export function partsBookShownQuery(s: { loadAllMode: boolean; searchQuery: string; clientSearchQuery: string }): string {
+  return s.loadAllMode ? s.clientSearchQuery : s.searchQuery
+}
+
 /** The Parts Book: the search, Part Type or Manufacturer hides the parts, or there are none and Add Part makes the first. */
 export function partsBookEmptyWords(s: { query: string; typeOrMakerFiltered: boolean; clearFilters: () => void; addPart: () => void }): EmptyStateWords {
   if (s.query.trim() || s.typeOrMakerFiltered) return hidden('parts', s.query, s.typeOrMakerFiltered, s.clearFilters)

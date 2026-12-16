@@ -2,7 +2,7 @@
 title: research the permits a city issues and find work to bid
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: market, call list, call this week, who to call, ask for, who to ask for, looked up, not checked, checked, office phone, picking up, new and busy, never bid, not for us, who holds the work, how much is being built, who builds, companies we bid, tie a name, clock, application to permit, quiet, quiet since, newest permit day, stopped publishing, skim, find, search, look up, map of passed, city, austin, new braunfels, san marcos, seguin, second look, history, who moved, investigate, investigating, keep, pass, pursue, builders, good, avoid, put back, hand off, research, permits, permit ledger, san antonio, building permit, plumbing permit, gc lead, approach, prospects, owner of record, google, deeds, the building
+keywords: market, call list, call this week, who to call, ask for, who to ask for, looked up, not checked, checked, office phone, picking up, new and busy, never bid, not for us, who holds the work, how much is being built, who builds, companies we bid, tie a name, clock, application to permit, quiet, quiet since, newest permit day, stopped publishing, skim, bands, we want it, acceptable, likely not a fit, fits, missing, watch for, find, search, look up, map of passed, city, austin, new braunfels, san marcos, seguin, second look, history, who moved, investigate, investigating, keep, pass, pursue, builders, good, avoid, put back, hand off, research, permits, permit ledger, san antonio, building permit, plumbing permit, gc lead, approach, prospects, owner of record, google, deeds, the building
 where: /prospects?tab=permits
 order: 73
 ---
@@ -71,7 +71,66 @@ San Marcos and Seguin name no one on a permit. Open the building there and press
 
 Open **Prospects** and press **Jobs**. It opens on **1 Identify**, which is Permits on **Skim**. **2 Decide** holds Investigating, Pursuing and Closed. Estimators see both steps, with or without the Prospects flag.
 
-Skim shows one permit at a time. The best ones come first. A green line on the card says why it sits where it does.
+Skim shows one permit at a time. The best ones come first.
+
+Every permit sits in one of three bands. {{chip:green|We want it}} is the work we go after. {{chip:yellow|Acceptable}} is work we would take. {{chip:gray|Likely not a fit}} is work we would mostly pass. A permit lands in the lowest band any one rule puts it in.
+
+Three presses stand over the deck, one for each band. A press says how many permits its band holds. Press a band to see only its permits, best first. Press it again to see every permit.
+
+The card says its band beside the title. Three lines under it say why. **Fits** names what we want about it. **Missing** names where it falls short, and what the permit does not say. **Watch for** names a warning about the builder. A line reads *None* when it has nothing to say.
+
+:::example A card in Acceptable
+**Fits.** A new building. 12 miles out. Applied, not yet issued. No plumber yet.
+
+**Missing.** Under $250k. New to us. No bid on file.
+
+**Watch for.** None.
+:::
+
+The rules open on the ones that already set the order of the deck. We want a new building of $250k or 5,000 square feet. We want it within 15 miles, from a builder we won with or marked Good. A remodel or an addition is acceptable. A job from $25k is acceptable, and a drive within 50 miles. Site work is likely not a fit. A job under $25k, a longer drive, or a permit older than 45 days is likely not a fit. A builder marked Avoid is likely not a fit. A builder we priced three bids for and never won is likely not a fit.
+
+### Change what we want
+
+The rules are one sheet. The office and the estimators can change it. Press **What we want** over the deck to open the sheet.
+
+The sheet has a line for each subject and a column for each band. An underlined number is one you can change. A bold number follows from yours.
+
+:::steps
+
+1. Press an underlined number. It turns into a box with {{button:blue|Keep}} and **Cancel**.
+2. Type the new number. Dollars are typed in thousands, so 300 means $300k.
+3. Read the line under the box. It says how many permits on the skim would move, and between which bands.
+4. Press {{button:blue|Keep}}.
+
+:::
+
+The count covers the permits that wait in every city. The sheet refuses a number that makes no sense, and says why. *Acceptable* must reach farther than *We want it*.
+
+A kind of work is changed the same way. Press **a remodel** on the sheet and pick the band it belongs in. The line under the box says how many permits would move. Press {{button:blue|Keep}}. The sheet keeps one kind of work in We want it at all times.
+
+The **Never** line names what is never a fit, whatever else is true. Press **A name that only files permits for others** to switch the line off or on.
+
+A kept change shows under the sheet with **Undo**. **Changes** lists every change with who made it and when. Press **Undo** beside a change to put the number back.
+
+A change is for everyone. The deck, the three presses and the counts on the Overview all read the new number.
+
+### See where your answers and the sheet disagree
+
+The sheet counts its own misses. Look under the sheet, over **Changes**. One line says how many times the answers and the sheet disagreed in the last 30 days.
+
+A disagreement is one of two things. Someone passed a permit the sheet put in *We want it*. Or someone kept a permit the sheet put in *Likely not a fit*. An answer on a permit in *Acceptable* is never one.
+
+Each kind of miss has a paragraph with its count. A pass is sorted by the reason that was pressed. The paragraph says what those permits had in common, like their miles or their declared value. A keep is sorted by the line of the sheet that put the permit in the last band.
+
+The count covers everyone's answers in every city. It reads the sheet as it stands now. Change a number on the sheet and the count follows at once.
+
+Five misses of one kind are a handful. Past a handful, the sheet offers the number that would have agreed with them. The offer says what the sheet holds now and what the answers say. It also says how many permits on the skim would move.
+
+Press the blue press named for the change, like **Set Acceptable to $10k**, to keep that number. It is kept like any number on the sheet. **Undo** shows under the sheet, and **Changes** lists it.
+
+Press **Leave it** to turn the offer down. It stays turned down on your device until one more answer joins that kind of miss.
+
+A kind of miss with fewer than five says no change is offered. Some kinds never get an offer, because the sheet has no single number for them. A builder passed by name is one.
 
 Two pictures sit at the top of the card. One is a street view of the address, with the month it was taken. The other is a map with the miles from the office. Press either one to open it in Google.
 
@@ -82,6 +141,63 @@ Nothing is typed. After a pass a dark bar offers four reasons. Tap one if you li
 Press the name beside **Who** to see who pulled it. Press the line beside **Property** to see the building. Both have **Investigate** and **Pass** at the foot.
 
 The count says how many are left. A permit stays in the deck until someone answers it. The Dashboard's **Needs you** card says when permits wait. It counts every city and names each one that has some. The Leader is asked first. The rest of the team is asked once a permit has waited two days. When none are left the card says so. Press **Dig in** to open the ones marked to investigate.
+
+### Pass the last band in one press
+
+Most permits in {{chip:gray|Likely not a fit}} are ones nobody would pursue. One press passes them together.
+
+:::steps
+
+1. Press the **Likely not a fit** band over the deck.
+2. Read the box under the three bands. It says how many permits the band holds.
+3. Read **Held back for a look**. Each permit there says why it is held.
+4. Press {{button:blue|Pass 11 of 13}}. The numbers on the press are your own.
+
+:::
+
+The press holds back a permit when another rule argues for it. A builder we won with is held. So is a builder marked Good. A size the sheet reads as We want it is held too. A held permit stays on the deck, and you answer it by hand.
+
+Each passed permit says *Passed on the skim: likely not a fit*, with the rule that put it there. Press **Undo** in the box to put them all back. A permit that could not be saved is named with the reason. The rest still pass.
+
+A teammate still sees each passed permit on a [second look](#take-a-second-look-at-what-someone-else-passed).
+
+### Read what the robot found
+
+A robot reads the best permits each morning, before you open them. It reads every permit in {{chip:green|We want it}} first. Then it reads {{chip:yellow|Acceptable}}. It never reads {{chip:gray|Likely not a fit}}.
+
+A card the robot read has a {{chip:purple|Read by a robot}} chip beside its band. The chip says the time it was read. An older note says the day.
+
+One line under **Watch for** starts with *The robot's read*. It is the short form of what was found.
+
+Lower on the card, **The robot's read** lists each fact. Small grey words after a fact say where it came from.
+
+:::example The robot's read on a card
+**The builder** 14 permits in the last year, in 3 cities. *the cities' permit feeds*
+
+**Who plumbs for them** 3 plumbers on their last 9 jobs. They shop around. *plumbing permits on their own permit numbers*
+
+**Us and them** 4 bids in two years, 1 won. 3 lost: 2 the GC lost the project, 1 on price. *our bids*
+
+**How they pay** They pay in about 41 days, over 3 payments. All our payers together pay in about 30 days. *the Collect desk*
+
+**Could not find** Who to ask for, and an office phone.
+:::
+
+**The builder** counts the permits the name pulled in the last year. **Who plumbs for them** names the plumbers on their jobs. **Us and them** counts our bids with them and how many we won. It also says why the lost ones were lost. **How they pay** says how many days they take to pay a bill. **Who to call** gives the person and the office phone that were looked up. **The lot** names the owner of record at the county.
+
+The reasons are the ones the office picks when a bid is marked lost. A lost bid with no reason reads *with no reason kept*. A bid lost because the GC lost the project is no mark against the builder.
+
+**How they pay** counts only payments the builder made to us. A builder tied to one of our customers on **Builders** reads with that customer's pace. A builder who never paid us has no such line. **Could not find** says so only for a builder we have bid with or billed.
+
+The robot asks the county for the lot before it writes. It asks the lots nobody has opened, with {{chip:green|We want it}} first. It asks each lot once, and up to 60 lots a morning. A lot you opened yourself is not asked again.
+
+**Could not find** is the last line. It names what the robot looked for and the app does not hold. A lot the county does not hold reads *The county holds no parcel at this address*. A lot the robot has not reached yet reads *Nobody has opened it at the county yet*.
+
+The robot asks one thing outside the app. It is the county's public record of the lot. Everything else it reads is what the app already holds. It sends nothing to anyone.
+
+A line under the three bands says how many permits the robot read. It counts every city, so its numbers can be larger than the presses over it. It also says how many wait for the next run. It ends with how many lots were read at the county, and how many lots still wait.
+
+The note does not answer the permit. You still press **Investigate** or **Pass**.
 
 ## Work the ones you are investigating
 
@@ -137,11 +253,93 @@ Press **Builders**. The list shows every name on a commercial permit we can see.
 
 Press **3 or more permits and never bid** to see who to get to know.
 
+### See each builder's share of the work
+
+Builders opens on **All five cities**. A company's whole book is on one row. Pick a city in the picker to see that city alone.
+
+Each name has two bars. The dark bar is its share of the dollars declared on the permits we hold. The light bar is its share of the permits. A long dark bar beside a short light bar means a few big jobs.
+
+A green bar is a name that is ours. A grey bar is a name that is not ours yet. A name is ours when we priced a job for it in the last two years. A name someone tied to one of our customers is ours too.
+
+Press **Ours** or **Not ours yet** to see one side. Press **Everyone** to see both.
+
+Press a heading to sort by that column. Press the same heading again to turn the order round. The list opens with the most dollars on top. **Open now** counts the permits with no plumbing permit yet.
+
+The dollars are what each filer wrote on the permit. Some filers leave the value blank. Such a name reads *none declared* and has the light bar alone. A share is a part of the permits we hold. No share here is a share of the whole market.
+
+Over every city the list leaves out **Looks like a customer** and **Read back to**. Pick a city to get them back. A line under the list names each city whose records start less than a year ago.
+
 Press **Looks like a customer** to see names that may be one of our customers. Each row says why. A name that shares a phone or a web domain with a customer is on the list too. Press **Same company** or **Not them**. Nothing is tied until you press.
 
 The Dashboard's **Needs you** card says how many names wait on that answer. The line adds up the number on the chip in every city. Press **Answer them** there to open this list. That line goes away once every name is answered.
 
-Press a builder's name. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.
+### See the people who file the permits
+
+Press **People** over the list. The list turns to the people who file the permits. Press **Companies** to turn it back.
+
+Each row is one person. The row counts the permits that name them. It shows the same two bars as a company's row. **Files for** names the company they file for. A person who files for several companies gets a count there.
+
+**Our bids** shows our bids with those companies. A green bar means one of those companies is ours.
+
+Press a heading to sort. Press **Ours** or **Not ours yet** to see one side. Type a person's name or a company's name to find a row.
+
+Press a person's name. Their page opens in place of the list. The page lists every company they file for. Each company has its permits, its open jobs and its newest permit. Press a company's name to open the company's page.
+
+A person is on the list when a permit names them with a company. A name alone on a permit stays on the Companies side.
+
+The page holds only what the permits say. Nothing about a private person is looked up.
+
+The side you are on is part of the address. So is a person's page. Copy the address to send either one to a teammate. Press **Back to People** to return to the list.
+
+The app's search finds a person too. Press ⌘K or Ctrl+K and type the person's name. The person is a row under **Builders on permits**. The row says who they file for. Press the row to open their page.
+
+### Open a company's page
+
+Press a builder's name on the list. Its page opens in place of the list. The page covers every city the company files in.
+
+The top line has the name and its chips. It also names the other spellings the company files under.
+
+Four numbers come next. The first counts the jobs open now. The second is its share of the dollars, with its rank. The third counts the plumbers its permits name. The fourth counts our bids in two years.
+
+A city can write one job's value on each of its permits. The same value at the same address counts once for a company. So does the same value filed on one day at a site's buildings and units.
+
+**Working on now** lists every job with no plumbing permit yet. Each job has a chip that says where it stands with us. A job we passed stays on the list. Its chip says why we passed.
+
+**Who to ask for** shows what a lookup found about the company. It also names who files their permits. A person there may file for other companies too. The line under their name then says **Also files for 2 other companies**. Press the line to open the person's page. **Who they use** names their plumbers. Where no permit names one, it counts the jobs with a plumbing permit. That count agrees with the list. **Us and them** has our bids and our mark. It says when we last called them and how the call went. A company with no call logged reads **Never called**. It also names each customer a person tied the company to. Press a customer's name there to open its **Permits** tab.
+
+**Filed under** lists every spelling of the name on the company's permits. Each spelling has the number of permits under it. The numbers count the permits this page reads. The box says so when Builders counts more. The page's own name is marked.
+
+A name that is missing there has a page of its own. Press {{button:outline|Fold in another name}} to bring it onto this page. The box offers the names that look like this company. Press **Same company** beside the right one. Press **Not them** beside a wrong one, and it is not offered again. The search finds any other name on the list.
+
+A name you fold in counts on this page and on the Builders list as one company. Market's call list offers that company once. The box says who folded it in and when. Press **Take back** beside the name to set it apart again.
+
+The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
+
+Other presses open the page too. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders. On a customer's **Permits** tab, a name with a permit opens its page. On the calling deck, a lead that came from a permit has the same press.
+
+The app's search finds a company too. Press ⌘K or Ctrl+K and type the company's name. The company is a row under **Builders on permits**. Press the row to open its page.
+
+### Log one call about every job
+
+Open the company's page and press **Call about all 5 jobs**. The number on the press counts their open jobs. A card opens with every open job as a row.
+
+Each job has four answers. Press **Open to us**, **Has a plumber**, **Not out to bid yet** or **Did not come up**. Press a lit answer again to take it off. Leave a job alone when you did not ask about it.
+
+The line beside the save says what the save will do. Read it before you press.
+
+Press **Save the call and 2 answers**. The number counts the answers you pressed. One call is logged on the company's lead. A job that is open to us goes to **Pursuing**. A job that has a plumber is closed. A job that is not out to bid yet goes to **Investigating**. Its day to look again is two weeks out. A job with no answer stays where it is.
+
+A job that is open to us does one more thing. It takes the company off Market's call list, as **Pursuing**. The card says so before you save. Market may offer the company again in three months. A call with no job open to us leaves that list alone.
+
+**They are** says what kind of company this is. It picks the deck the lead is on. A lead of the same name is used again. One is made when there is none.
+
+Did an answer fail to save? It stays lit, with the reason in red. Press **Keep 1 answer** to try again. The call is not logged twice.
+
+Press **Close the call** to put the card away.
+
+### Mark a builder
+
+Open the company's page and press **Mark, kind and ties**. The builder's sheet opens. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.
 
 Pick **Files for others** under what kind of company for a name that pulls permits for other people. Its cards then lead with the county's owner.
 
@@ -169,7 +367,7 @@ Five names show, so one person can call them all. A name with a building word co
 
 {{chip:gray|May file for others}} marks a name that reads like a permit service or a design firm. {{chip:gray|Could be a person}} marks a name with no company in it. Those names wait behind the builders. Say what a name is on its builder's sheet to settle it.
 
-Press an address after **Open now** to open the building. Press **Open builder** to open the builder's sheet.
+Press an address after **Open now** to open the building. Press **Open builder** to open the builder's sheet. On the sheet, press **Everything they are working on** to open [the company's page](#open-a-company-s-page).
 
 Press {{button:blue|Pursue}} to go after a builder. Say what for, who follows up and what they are. The lead goes on a calling deck, as a pursue on the skim does. Press **Not for us** to pass on the name. Say why in one press, or leave it unsaid.
 
@@ -245,6 +443,16 @@ The line under the bars says how tied the builders are to one plumber. A builder
 The builders that shop around are the open doors. The names of those builders sit under the line. Press one to open the builder.
 
 San Antonio's permits never name a plumber. The box is not drawn there.
+
+### See which companies hold the work
+
+**Who holds the work, by company** sits under the clock on **Market**. The box lists the ten companies with the most dollars declared on their permits. It counts all five cities at once, whichever city is picked.
+
+Each company has two bars. The dark bar is its share of the dollars declared. The light bar is its share of the permits. A green pair is a company that is ours. A grey pair is one that is not ours yet.
+
+The line over the bars adds them up. It says what part the companies that are ours hold. It says what part the others hold. It says how many smaller names hold the rest.
+
+Press a company's name to open the builder. A share is a part of the permits we hold. It is not a share of the whole market.
 
 ## See how much is being built
 
@@ -336,7 +544,7 @@ Press **Google the address** to search Google for it. Press the name beside **Pu
 
 ## Find out who pulled it
 
-Press the name under **Who pulled it**. A card opens with six parts.
+Press the name under **Who pulled it**. A card opens with six parts. Under the name, **Everything they are working on** opens [the company's page](#open-a-company-s-page).
 
 :::cards
 

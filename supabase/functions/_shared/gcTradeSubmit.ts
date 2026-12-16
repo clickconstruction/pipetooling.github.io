@@ -75,6 +75,8 @@ export const TRADE_SUBMIT_KINDS = [
   // Punch list #205, PR 5: a line from the portal's Messages tab onto the company's thread (gcTradeThread.ts); the
   // function writes it, with no verb, under the thread's own hourly cap.
   'portal_message',
+  // Punch list #494, PR 5c: We saw it on a change Tell the trades told the company of (PR 5a's verb).
+  'saw_change',
 ] as const
 
 export type TradeSubmitKind = (typeof TRADE_SUBMIT_KINDS)[number]
@@ -161,6 +163,8 @@ export const TRADE_SQL_ERRORS = {
   // P5b-m's gc_trade_vetting_form and gc_trade_paper_open (P5b-1), and gc_trade_coi (its kind lands in P5b-2).
   vetDecided: 409,
   formIncomplete: 400,
+  // Punch list #499 (PR 2b): the two references of Your application, each a name and a phone.
+  refsNeeded: 400,
   msaNotSent: 409,
   noW9Form: 409,
   coiDayNeeded: 400,
@@ -283,6 +287,21 @@ function text(v: unknown, max: number): string {
   if (v === undefined || v === null) return ''
   if (typeof v !== 'string' || v.trim().length > max) throw new Bad()
   return v.trim()
+}
+
+/**
+ * The two references of Your application (punch list #499, PR 2b): the rows as the page sent them, a name and a phone
+ * each. Not sent is null, which the SQL reads as no references in this send. A list of anything but two rows of words
+ * still reaches the SQL, which says refsNeeded in the company's language.
+ */
+function referenceRows(v: unknown): { name: string; phone: string }[] | null {
+  if (v === undefined || v === null) return null
+  if (!Array.isArray(v) || v.length > 4) throw new Bad()
+  return v.map((r) => {
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) throw new Bad()
+    const row = r as Record<string, unknown>
+    return { name: text(row.name, 200), phone: text(row.phone, 200) }
+  })
 }
 
 /** A week's Monday, as the look-ahead and the crew counts key a week. */
@@ -494,7 +513,8 @@ function callOf(kind: TradeSubmitKind, b: Record<string, unknown>): TradeCall {
       // Read by parseTradeFile and messageOf before callOf; never reached.
       throw new Bad()
     case 'vetting_form': {
-      // A blank line or no years reaches the SQL, which says formIncomplete; years in part is not the form's.
+      // A piece at a time (punch list #499, PR 2b): a piece that is blank is not sent, and the SQL leaves what is
+      // there. A send of nothing reaches the SQL, which says formIncomplete; years in part is not the form's.
       const years = num(b.years)
       if (years !== null && !Number.isInteger(years)) throw new Bad()
       return {
@@ -505,6 +525,7 @@ function callOf(kind: TradeSubmitKind, b: Record<string, unknown>): TradeCall {
           p_years: years,
           p_references: text(b.references, 2000),
           p_past_jobs: text(b.pastJobs, 2000),
+          p_reference_rows: referenceRows(b.referenceRows),
         },
       }
     }
@@ -517,6 +538,9 @@ function callOf(kind: TradeSubmitKind, b: Record<string, unknown>): TradeCall {
       // The function adds the token's hash and expiry it mints (gcTradePaper.ts) before the verb.
       if (b.paper !== 'msa' && b.paper !== 'w9') throw new Bad()
       return { rpc: 'gc_trade_paper_open', params: { p_paper: b.paper } }
+    case 'saw_change':
+      // The first press stands. A receipt of another company is the SQL's to refuse (notYours).
+      return { rpc: 'gc_trade_saw_change', params: { p_receipt_id: uuid(b.receiptId) } }
     case 'answer_dates':
       // The dates work, or another day: the SQL says dayNeeded for none and dayPassed for one gone.
       if (typeof b.ok !== 'boolean') throw new Bad()

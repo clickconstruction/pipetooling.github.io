@@ -317,9 +317,32 @@ describe('useBidsPageData — loadBids', () => {
     let rows: unknown[] = [1]
     await act(async () => { rows = await result.current.data.loadBids() })
     expect(rows).toEqual([])
-    expect(setError).toHaveBeenCalledWith('Failed to load bids: timeout')
+    // Finding 607: with no rows to show, the board itself draws the failure, so the page's line stays clear.
+    expect(setError).not.toHaveBeenCalled()
+    expect(result.current.data.bidsReadFailure?.message).toContain('timeout')
     expect(result.current.data.bidsLoaded).toBe(true)
     expect(queriesOn('bids_submission_entries')).toEqual([])
+  })
+
+  it('a read that answers after a failed one clears the failure (finding 607)', async () => {
+    db.answers.bids = { data: null, error: { message: 'timeout' } }
+    const { result } = setup({ trade: 'st-p' })
+    await act(async () => { await result.current.data.loadBids() })
+    expect(result.current.data.bidsReadFailure).not.toBeNull()
+    db.answers.bids = { data: [{ id: 'bid-1', customers: null, bids_gc_builders: null }], error: null }
+    await act(async () => { await result.current.data.loadBids() })
+    expect(result.current.data.bidsReadFailure).toBeNull()
+    expect(result.current.data.bids.map((b) => b.id)).toEqual(['bid-1'])
+  })
+
+  it('a later read that fails over rows already drawn keeps the rows and says so on the page’s line', async () => {
+    db.answers.bids = { data: [{ id: 'bid-1', customers: null, bids_gc_builders: null }], error: null }
+    const { result, setError } = setup({ trade: 'st-p' })
+    await act(async () => { await result.current.data.loadBids() })
+    db.answers.bids = { data: null, error: { message: 'timeout' } }
+    await act(async () => { await result.current.data.loadBids() })
+    expect(result.current.data.bids.map((b) => b.id)).toEqual(['bid-1'])
+    expect(setError).toHaveBeenCalledWith('Failed to load bids: timeout')
   })
 })
 

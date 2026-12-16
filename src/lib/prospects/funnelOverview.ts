@@ -8,6 +8,7 @@
  * person. A value inside a sentence is marked with `val`, so the screen draws it apart from its words.
  */
 import { emptyWords, type EmptyWords } from '../emptyWords'
+import { BANDS, BAND_WORDS, type BandCounts } from '../research/permitBand'
 import { isZzTestName } from '../jobs/zzTestJobSweep'
 import { val } from '../valuesInPlace'
 import { STEP_HOMES } from './funnelPlace'
@@ -53,6 +54,8 @@ export type HiringCounts = { screen: number; interview: number; tryout: number; 
 /** Everything the page read. A part is null when the viewer's doors do not open it. */
 export type OverviewCounts = {
   permits: PermitCounts | null
+  /** The skim's wait by band, every city summed (punch list #464). Null or absent until it is read, and when it cannot be. */
+  bands?: BandCounts | null
   deck: DeckCounts | null
   subs: SubsCounts | null
   week: WeekCounts | null
@@ -224,6 +227,8 @@ export type OverviewStep = {
   empty: EmptyWords | null
   facts: Array<{ value: string; words: string }>
   press: OverviewPress | null
+  /** Quieter presses under the facts: the Identify box opens the sheet the three counts are read against, and Builders, who is building (punch list #465). */
+  also?: readonly OverviewPress[]
   /** The step's own address, which the step row over a funnel's tabs opens. */
   home: string
   /** What carries a row to the next step. */
@@ -282,6 +287,10 @@ const step = (funnel: FunnelKey, part: OverviewPart, open: boolean, closedWords:
 /** The addresses the presses open. They are today's tabs, so each is an address the page already serves. */
 export const OVERVIEW_DOORS = {
   skim: '/prospects?tab=permits',
+  /** The skim with the sheet of what we want open over it (punch list #464, step 2). */
+  sheet: '/prospects?tab=permits&sheet=1',
+  /** Builders: every company on the permits, each a press from its page (punch list #465, step 2). */
+  builders: '/prospects?tab=permits&view=builders',
   deck: '/prospects?tab=follow-up',
   convert: '/prospects?tab=convert',
   roll: '/prospects?tab=roll&roll=everyone',
@@ -295,6 +304,17 @@ export const OVERVIEW_DOORS = {
   report: '/prospects?tab=activity',
 } as const
 
+/**
+ * What the Identify box says under its count (punch list #464, step 1): the three bands of what waits on the
+ * skim, in the skim's own names, where it said one count. The three are drawn only when they add up to the
+ * count that waits. Until the bands are read, and when the two reads were taken a moment apart and disagree,
+ * the box says the one count it always said.
+ */
+export function identifyFacts(waiting: number, bands: BandCounts | null): OverviewStep['facts'] {
+  if (bands && waiting > 0 && bands.want + bands.acceptable + bands.not_fit === waiting) return BANDS.map((b) => ({ value: n(bands[b]), words: BAND_WORDS[b] }))
+  return [{ value: n(waiting), words: s(waiting, 'waits on the skim', 'wait on the skim') }]
+}
+
 function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): OverviewFunnel {
   const p = c.permits
   const d = c.deck
@@ -305,8 +325,12 @@ function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ove
       unit: s(p?.onFile ?? 0, 'permit on file', 'permits on file'),
       line: 'The cities send their building permits. Pick the ones worth a look.',
       empty: p && p.onFile === 0 ? emptyWords({ kind: 'data', noun: 'permits on file', page: { label: 'Permits', tail: 'reads the cities each morning.' } }) : null,
-      facts: p ? [{ value: n(p.waiting), words: s(p.waiting, 'waits on the skim', 'wait on the skim') }] : [],
+      facts: p ? identifyFacts(p.waiting, c.bands ?? null) : [],
       press: { label: 'Skim permits', to: OVERVIEW_DOORS.skim },
+      also: [
+        { label: 'What we want', to: OVERVIEW_DOORS.sheet },
+        { label: 'See who is building', to: OVERVIEW_DOORS.builders },
+      ],
       then: `Then: Investigate keeps one. ${val('n', n(p?.skimmed ?? 0))} skimmed so far.`,
     }),
     step('jobs', 'permits', doors.permits, 'The office and the estimators decide on the permits kept.', {

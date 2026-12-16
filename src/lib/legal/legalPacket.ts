@@ -41,7 +41,7 @@ function demandSnapshotExhibits(fields: unknown): number {
   const f = fields && typeof fields === 'object' ? (fields as { enclosures?: unknown }) : null
   return Array.isArray(f?.enclosures) ? f.enclosures.length : 0
 }
-import { computeJobLienClock, type JobLienFilingRow, liveFilings, suitDeadlineFor, LIEN_SUIT_COUNSEL_LEAD_DAYS } from '../jobs/lienDeadlines'
+import { computeJobLienClock, type JobLienFilingRow, liveFilings, isRecordedRelease, suitDeadlineFor, LIEN_SUIT_COUNSEL_LEAD_DAYS } from '../jobs/lienDeadlines'
 import type { CustomerAddressRow } from '../jobs/lienProperty'
 import { NO_PROPERTY_RECORD_GAP, resolveLegalJobProperties, type LegalJobOwnerRow, type LegalPropertyLine } from './legalProperty'
 import { SUSPECTED_SUB_JOB_DETAIL, suspectedSubJob, suspectedSubJobLabel } from './suspectedSubJob'
@@ -949,7 +949,8 @@ export function buildLegalPacket(input: LegalPacketInput): LegalPacket {
   }))
   const filedJobIds = new Set(lienFilingsLive.filter((f) => f.kind === 'affidavit' && f.filed_at).map((f) => f.job_id))
   const servedJobIds = new Set(lienFilingsLive.filter((f) => f.kind === 'affidavit' && f.filed_at && f.served_at).map((f) => f.job_id))
-  const releasedJobIds = new Set(lienFilingsLive.filter((f) => f.kind === 'release_of_record').map((f) => f.job_id))
+  // Released means the county recorded it (v2.9213, finding 831): a release saved with no county day leaves the lien standing.
+  const releasedJobIds = new Set(lienFilingsLive.filter(isRecordedRelease).map((f) => f.job_id))
 
   const lienClock: LegalLienClockLine[] = jobs.map((j) => {
     const { ymd: lastWorkYmd, source: lastWorkSource } = lastWorkByJob.get(j.id) ?? { ymd: null, source: 'none' as const }

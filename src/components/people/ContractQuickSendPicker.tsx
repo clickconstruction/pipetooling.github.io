@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { quickSendRosterSplit, type QuickSendPersonRow } from '../../lib/contractsQuickSend'
 
 /**
@@ -25,6 +26,17 @@ export function ContractQuickSendPicker({
   onClose: () => void
 }) {
   const [query, setQuery] = useState('')
+  // The window on top while it is open: Escape closes it alone, never the Contract library under it (finding 595).
+  const isTopmost = useModalStackEntry()
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || busy || !isTopmost()) return
+      e.preventDefault()
+      onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [busy, isTopmost, onClose])
   const split = useMemo(
     () => quickSendRosterSplit({ documentName, rosterNames, personDocuments }),
     [documentName, rosterNames, personDocuments],

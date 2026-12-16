@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildHeadline, cashLight, netPositionLight, shortK } from './headline'
+import { buildHeadline, cashLight, headlineAverages, netPositionLight, shortK } from './headline'
 import { buildVectorGrid } from './vectorDays'
 import type { VectorSession } from './vectors'
 
@@ -66,6 +66,38 @@ describe('buildHeadline', () => {
     const h = buildHeadline(grids([]))
     expect(h.trend).toBe('thin')
     expect(h.verdict).toMatch(/No field hours on record/)
+  })
+})
+
+describe('headlineAverages', () => {
+  // Eight closed weeks before this one: Aug 9 … Sep 27, 10h each at $60 contribution/h, the last four at 20h.
+  const starts = ['2026-08-09', '2026-08-16', '2026-08-23', '2026-08-30', '2026-09-06', '2026-09-13', '2026-09-20', '2026-09-27']
+  const eightWeeks = (pendingLast = false): VectorSession[] => [
+    ...starts.map((start, i) => s('u1', start.slice(0, 8) + String(Number(start.slice(8)) + 2).padStart(2, '0'), i >= 4 ? 20 : 10, pendingLast && i === 7)),
+    s('u1', '2026-10-06', 5, pendingLast),
+  ]
+
+  it('over the page’s eight weeks: the verdict’s average, and no four before', () => {
+    const h = buildHeadline(grids(eightWeeks()))
+    expect(headlineAverages(h.weeks)).toEqual({ recentUsd: 1200, beforeUsd: null, waitingHours: 0 })
+    expect(h.verdict).toContain(`average ${shortK(1200)} a week`)
+  })
+
+  it('over nine weeks of the same grid: the same four, set against the four before', () => {
+    const h = buildHeadline({ ...grids(eightWeeks()), weeks: 9 })
+    expect(h.weeks).toHaveLength(9)
+    expect(headlineAverages(h.weeks)).toEqual({ recentUsd: 1200, beforeUsd: 600, waitingHours: 0 })
+  })
+
+  it('says the hours that wait when a closed week reads as waiting', () => {
+    const h = buildHeadline({ ...grids(eightWeeks(true)), weeks: 9 })
+    expect(h.trend).toBe('waiting')
+    // The week under way and the closed week before it both wait: 5 and 20 hours.
+    expect(headlineAverages(h.weeks)).toMatchObject({ recentUsd: 1200, waitingHours: 25 })
+  })
+
+  it('reads nothing with no field hours', () => {
+    expect(headlineAverages(buildHeadline({ ...grids([]), weeks: 9 }).weeks)).toEqual({ recentUsd: null, beforeUsd: null, waitingHours: 0 })
   })
 })
 

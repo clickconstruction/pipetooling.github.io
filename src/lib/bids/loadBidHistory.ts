@@ -5,6 +5,9 @@ import { BID_ACTIONS, withBidAction } from './bidActionHeader'
 import { BID_HISTORY_PAGE, bidHistoryRowFromRpc, type BidHistoryRow, type BidHistoryRpcRow } from './bidHistory'
 import { bidRemovedRowFromRpc, type BidPutBackResult, type BidRemovedRow, type BidRemovedRpcRow, type BidRestoreResult } from './bidHistoryPutBack'
 import { BID_UNDO_UNSEEN_NONE, BID_UNDO_UNSEEN_TABLES, type BidUndoUnseen } from './bidHistoryUndo'
+import type { BidOnTheClockRow } from './bidOnTheClock'
+import { readBidHours, type BidHoursRow } from './bidHours'
+import { fetchUserDisplayNames } from '../userDisplayNames'
 
 /**
  * One page of a bid's history (punch list #73, PR 2; paged since the row-cap fix):
@@ -118,4 +121,48 @@ export async function loadBidUndoUnseen(countRowIds: ReadonlyArray<string>, clie
     }
   }
   return out
+}
+
+/** The most kept days of one bid the window reads: the newest, which is every one for years at a row a person a day. */
+const BID_ON_THE_CLOCK_MOST = 1000
+
+/**
+ * The kept days of one bid (punch list #469, step 5): the rows of `bid_day_entries` for this bid that a person let
+ * stand at clock out, the newest day first, with each person's name. A bid taken off a list is not read. The row
+ * policies decide whose rows come back: the person's own, the office's read of everyone, and whoever can read the bid
+ * once `bid_day_entries_select_by_bid` is on the database. Names come from `get_user_display_names`, which answers
+ * for a person who has left. Throws the read's error.
+ */
+export async function loadBidOnTheClock(
+  bidId: string,
+  client: SupabaseClient<Database> = supabase,
+  loadNames: (ids: string[]) => Promise<ReadonlyArray<{ id: string; name: string }>> = fetchUserDisplayNames,
+): Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string>; hours: BidHoursRow[] }> {
+  // The hours are read beside the kept days, and a failed read of them leaves the days as they were.
+  const hoursRead = client.rpc('list_bid_hours', { p_bid_ids: [bidId] }).then(
+    (res) => (res.error ? [] : readBidHours(res.data)),
+    () => [] as BidHoursRow[],
+  )
+  const { data, error } = await client
+    .from('bid_day_entries')
+    .select('user_id, work_date, source, seen_seconds, tabs, changes')
+    .eq('bid_id', bidId)
+    .eq('state', 'kept')
+    .order('work_date', { ascending: false })
+    .order('user_id', { ascending: true })
+    .range(0, BID_ON_THE_CLOCK_MOST - 1)
+  if (error) throw new Error(error.message)
+  const rows: BidOnTheClockRow[] = (data ?? []).map((r) => ({
+    userId: r.user_id,
+    workDate: r.work_date,
+    source: r.source,
+    seenSeconds: r.seen_seconds,
+    tabs: r.tabs,
+    changes: r.changes,
+  }))
+  const hours = await hoursRead
+  const ids = [...new Set([...rows.map((r) => r.userId), ...hours.map((h) => h.userId ?? '')].filter(Boolean))]
+  const names: Record<string, string> = {}
+  if (ids.length > 0) for (const n of await loadNames(ids)) names[n.id] = n.name
+  return { rows, names, hours }
 }

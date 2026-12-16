@@ -32,6 +32,7 @@ import { insertPercentCountRow, PERCENT_RULE_NOT_PUSHED, savePercentRule } from 
 import { rowKindOf, type RowMarksByRowId } from '../lib/bids/rowKinds'
 import { supabase } from '../lib/supabase'
 import { formatErrorMessage } from '../utils/errorHandling'
+import { useTakenDown } from './useTakenDown'
 
 /** A grid row as the Workbench derives it over saved prices: the few fields the rule reads. */
 export type PercentDerivedRow = {
@@ -138,6 +139,17 @@ export function usePercentRows(args: PercentRowsArgs) {
   const latest = useRef({ wanted, writePrice: args.writePrice, afterPriceWrites: args.afterPriceWrites })
   latest.current = { wanted, writePrice: args.writePrice, afterPriceWrites: args.afterPriceWrites }
   const [, setRetick] = useState(0)
+  // A price that lands after the tab is gone draws nothing, and the mark's timer goes with the tab:
+  // a set once the page is gone throws in a test run and fails the whole build.
+  const takenDown = useTakenDown()
+  const followedTimers = useRef<Set<number>>(new Set())
+  useEffect(() => {
+    const timers = followedTimers.current
+    return () => {
+      for (const t of timers) window.clearTimeout(t)
+      timers.clear()
+    }
+  }, [])
 
   useEffect(() => {
     attemptedRef.current = new Map()
@@ -162,12 +174,17 @@ export function usePercentRows(args: PercentRowsArgs) {
       } finally {
         writingRef.current = false
       }
+      if (takenDown()) return
       if (landed.length > 0) {
         setAskedPrices((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !landed.includes(id))))
         const rulesLanded = todo.filter((w) => w.rule && landed.includes(w.rowId)).map((w) => w.rowId)
         if (rulesLanded.length > 0) {
           setFollowed((prev) => ({ ...prev, ...Object.fromEntries(rulesLanded.map((id) => [id, true as const])) }))
-          window.setTimeout(() => setFollowed((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !rulesLanded.includes(id)))), 2500)
+          const timer = window.setTimeout(() => {
+            followedTimers.current.delete(timer)
+            setFollowed((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !rulesLanded.includes(id))))
+          }, 2500)
+          followedTimers.current.add(timer)
         }
       }
       // What was wanted may have moved while these wrote: look again.

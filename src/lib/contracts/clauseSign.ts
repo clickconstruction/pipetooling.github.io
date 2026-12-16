@@ -30,12 +30,14 @@ export interface ClausePaperPayload {
 
 /** The sign page's words around a paper built from clauses. */
 export const CLAUSE_SIGN_WORDS = {
-  en: { full: 'The full agreement', noun: 'this agreement', language: 'Language', changed: 'The paper changed since you opened it. Reload to read the new version.' },
+  // `reload` names the press under `changed` (finding 714), so the sentence says the press's own word.
+  en: { full: 'The full agreement', noun: 'this agreement', language: 'Language', changed: 'The paper changed since you opened it. Reload to read the new version.', reload: 'Reload' },
   es: {
     full: 'El acuerdo completo',
     noun: 'este acuerdo',
     language: 'Idioma',
     changed: 'El documento cambió desde que lo abrió. Vuelva a cargar la página para leer la versión nueva.',
+    reload: 'Volver a cargar',
     heading: 'Firme el acuerdo',
     disclosure: 'Al firmar, usted reconoce que leyó este acuerdo y que está de acuerdo con él.',
     agree: 'Leí este acuerdo y estoy de acuerdo con él.',

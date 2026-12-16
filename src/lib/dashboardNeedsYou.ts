@@ -1,3 +1,4 @@
+import { CODE_NEEDS_YOU_PRESS } from './contracts/codeNeedsYou'
 import type { UserRole } from '../types/userRole'
 import type { SubmittalNudge } from './submittals/submittalNeedsYou'
 import type { InKindCreditsDue } from './inKind/inKindCreditsDue'
@@ -6,6 +7,7 @@ import { isOfficeRole } from './doorRoles'
 import { lowRatingsWords } from './ratings/ratingsOffice'
 import { describeBacklogAge } from './bids/robotBacklog'
 import { robotAsleepWords, robotBlockedWords } from './bids/robotSilence'
+import { ROBOT_FIXTURES_WAIT_ACTION, robotFixturesWaitWords } from './bids/robotFixturesNeedsYou'
 import { questionMinutesEstimate } from './bids/standingRulings'
 import { formatLostBidNudgeValue, type LostBidNudge } from './dashboardLostBidNudge'
 import { withScopeLabel } from './bids/bidSentCounts'
@@ -57,9 +59,12 @@ import { STALE_COUNT_DAYS } from './materials/onSite'
 import { nudgeWords } from './research/permitBuilders'
 import { lookAlikeNudgeWords } from './research/lookAlikeWorklist'
 import { STAGES_DONE_ACTION, stagesDoneDetail, stagesDoneTitle, type StagesDone } from './needsYou/stagesDone'
+import { LOADS_TO_CALL_ACTION, loadsToCallDetail, loadsToCallSeverity, loadsToCallTitle, type LoadsToCall } from './needsYou/loadsToCall'
 import { PAPER_PROPOSALS_ACTION, paperProposalsDetail, paperProposalsTitle, type PaperProposalsWaiting } from './needsYou/paperProposals'
+import { GC_HOLDS_STOP_CREW_ACTION, gcHoldsStopCrewDetail, gcHoldsStopCrewTitle, type GcHoldsStopCrew } from './needsYou/gcHoldsStopCrew'
 import { GC_PICKS_UNREAD_ACTION, gcPicksUnreadDetail, gcPicksUnreadTitle, type GcPicksUnread } from './needsYou/gcPicksUnread'
 import { START_OWED_ACTION, startOwedDetail, startOwedTitle, type StartAnswersOwed } from './needsYou/startAnswersOwed'
+import type { HeldChecksNeedsYouLine } from './jobs/heldCheck'
 
 /**
  * The Dashboard's "N test reports ready to send" (v2.3301, dial A): every
@@ -100,14 +105,18 @@ export const CUSTOMER_MESSAGES_LINE_ON = true
 /** Where the Customers line's press goes: Messages, its customers only. */
 export const CUSTOMER_MESSAGES_HREF = '/messages?kind=customer'
 
-/** "3 need a reply, 1 we owe, 2 to sort.": each count that is not zero, in that order. Empty when all three are. */
-export function customerMessagesLine(c: CustomerMessagesCounts): string {
-  const parts = [
-    c.needReply > 0 ? `${c.needReply} ${c.needReply === 1 ? 'needs' : 'need'} a reply` : null,
-    c.weOwe > 0 ? `${c.weOwe} we owe` : null,
-    c.toSort > 0 ? `${c.toSort} to sort` : null,
-  ].filter((p): p is string => p !== null)
-  return parts.length ? `${parts.join(', ')}.` : ''
+/* The headline and figure always count the same group. One person can need more than one action. */
+export function customerMessagesLine({ needReply, weOwe, toSort }: CustomerMessagesCounts) {
+  const n = needReply || weOwe || toSort
+  const people = n === 1 ? '1 customer' : `${n} customers`
+  const needs = n === 1 ? 'needs' : 'need'
+  const title = needReply ? `${people} ${needs} a reply` : weOwe ? `${people} ${needs} follow-up` : `${people} to sort`
+  const parts = []
+  if (needReply && weOwe) parts.push(`${weOwe} follow-up${weOwe === 1 ? '' : 's'} owed`)
+  if ((needReply || weOwe) && toSort) parts.push(`${toSort} to sort by job or teammate`)
+  const detail = parts.length ? parts.join('. ') + '.' : needReply ? 'Review the messages waiting for you.' : weOwe
+    ? 'Check what we promised or who needs a call.' : 'Choose the job or the teammate who will handle it.'
+  return { title, detail, figure: n > 99 ? '99+' : String(n) }
 }
 
 /** Whole days from today (the company calendar) to a 'YYYY-MM-DD' — the Lien desk cards' urgency. */
@@ -138,6 +147,7 @@ export type NeedsYouItem = {
   key:
     | 'ar-deposits'
     | 'returned-check'
+    | 'held-checks'
     | 'tally-self'
     | 'tally-team'
     | 'lost-bids'
@@ -153,6 +163,7 @@ export type NeedsYouItem = {
     | 'while-off'
     | 'tagged-notes'
     | 'job-papers'
+    | 'signing-code-after'
     | 'job-paper-proposals'
     | 'gc-picks-unread'
     | 'rating-low'
@@ -164,6 +175,8 @@ export type NeedsYouItem = {
     | 'robot-locked'
     | 'robot-asleep'
     | 'robot-blocked'
+    | 'astra-review'
+    | 'robot-fixtures-wait'
     | 'robot-answered'
     | 'lien-unconditional'
     | 'lien-waivers-to-sign'
@@ -190,6 +203,7 @@ export type NeedsYouItem = {
     | 'in-kind-credit-due'
     | 'projects-no-baseline'
     | 'stages-done-not-billed'
+    | 'loads-to-call'
     | 'start-answers-owed'
     | 'receipts-to-chase'
     | 'line-budgets-review'
@@ -208,12 +222,14 @@ export type NeedsYouItem = {
     | 'price-matrix-ready'
     | 'price-requests-late'
     | 'gc-follow-up'
+    | 'gc-holds-stop-crew'
     | 'permits-to-skim'
     | 'permit-look-alikes'
     | 'contract-clauses'
     | 'robot-backlog'
     | 'test-reports-ready'
     | 'legal-review'
+    | 'legal-actions'
     | 'legal-firm-activity'
     | 'submittal-not-started'
     | 'submittal-unopened'
@@ -293,6 +309,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'money-on-my-bids': 14,
   // Money tier: a returned check still counted as paid overstates the job, the Pipeline and the lien claim.
   'returned-check': 10,
+  // Money tier: a check at the bank that nobody has held for its bills, or one the bank has answered (punch list #437).
+  'held-checks': 10,
   'lien-unconditional': 20,
   // The leader's own signatures on waivers going to GCs (v2.4276): a bill is waiting on it.
   'lien-waivers-to-sign': 20,
@@ -310,6 +328,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'tagged-notes': 40,
   // Papers before a job opens: a job stays shut to the viewer until they sign, so it sits above the chasing tier.
   'job-papers': 30,
+  // What happened after a signing code ended (punch list #458, step 7b): news for whoever showed it, with nobody waiting on them.
+  'signing-code-after': 60,
   // A GC waits on the office's answer to a proposal for a job's paper (punch list #389, step 6), beside the customers who wait.
   'job-paper-proposals': 40,
   // A GC's picks to read (punch list #404, step 10): a read, not a wait. The picks set nothing, so it sits with the hygiene lines.
@@ -340,6 +360,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'robot-locked': 50,
   'robot-asleep': 50,
   'robot-blocked': 50,
+  'astra-review': 50,
+  'robot-fixtures-wait': 50,
   'robot-answered': 50,
   'hours-approvals': 50,
   'typed-hours': 50,
@@ -355,6 +377,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'projects-no-baseline': 60,
   // Billing tier: a stage the crew put at 100% that sits on no bill (punch list #397, PR 7). Money earned and not asked for.
   'stages-done-not-billed': 40,
+  // Scheduling: a load whose day passed or that holds work about to start (punch list #502). A crew waits on these.
+  'loads-to-call': 40,
   // Scheduling: a customer owes us answers before a stage whose day to decide is near (punch list #382, PR 6). A crew goes on these.
   'start-answers-owed': 40,
   // Billing accuracy, a step under the charges themselves: a charge with no paper that no text can ask for (punch list #299).
@@ -385,6 +409,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'price-requests-late': 40,
   // Revenue chasing tier: a trade partner's quote we need for our own bid (GC mode, Follow up).
   'gc-follow-up': 40,
+  // An unsigned change order three days or fewer from stopping a crew (punch list #507, decision 7): red, with the dated money.
+  'gc-holds-stop-crew': 20,
   // Revenue chasing tier: permits nobody has answered are work nobody has looked at (punch list #302).
   'permits-to-skim': 40,
   // Hygiene tier: a name answered once teaches the app whose permits are whose (punch list #307).
@@ -393,6 +419,7 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'contract-clauses': 40,
   'robot-backlog': 60,
   'legal-review': 40,
+  'legal-actions': 2,
   'legal-firm-activity': 20,
   // Revenue chasing tier: a test report is what the GC pays against.
   'test-reports-ready': 40,
@@ -502,6 +529,8 @@ export type NeedsYouInputs = {
    */
   bankReturnedEnabled?: boolean
   bankReturned?: BankReturnedPayments | null
+  /** Held checks (punch list #437, piece 3): the one line `heldChecksNeedsYou` worked out, or null with nothing to press. */
+  heldChecks?: HeldChecksNeedsYouLine | null
   /** v2.4325: the open cases of checks that came back (on a job or not); preferred over bankReturned when present. */
   bankReturnCases?: ArReturnCaseRow[] | null
   /** Today on the company calendar, for the cases' words. */
@@ -583,6 +612,9 @@ export type NeedsYouInputs = {
   /** Stages the crew put at 100% that sit on no bill, the most money first (punch list #397, PR 7). */
   stagesDoneEnabled?: boolean
   stagesDone?: Pick<StagesDone, 'rows' | 'usd'> | null
+  /** Loads that need a call, what holds the next work first (punch list #502, decision 10). */
+  loadsToCallEnabled?: boolean
+  loadsToCall?: LoadsToCall | null
   /** What customers owe us before a stage starts, site by site (punch list #382, PR 6). */
   startAnswersOwedEnabled?: boolean
   startAnswersOwed?: StartAnswersOwed | null
@@ -849,6 +881,9 @@ export type NeedsYouInputs = {
    */
   gcFollowUpEnabled?: boolean
   gcFollowUp?: GcNeedsYou | null
+  /** The unsigned change orders about to stop a crew (punch list #507, decision 7). The GC money team's. */
+  gcHoldsStopCrewEnabled?: boolean
+  gcHoldsStopCrew?: GcHoldsStopCrew | null
   /**
    * The Permits skim (punch list #302): how many permits wait on a keep or a pass and how long the oldest has, from
    * `usePermitSkimNudge` over `permit_skim_wait`. The hook asks the Leader first and the team after two days.
@@ -888,6 +923,9 @@ export type NeedsYouInputs = {
   /** Papers before a job opens: the jobs that wait on the viewer's own signature, worded by `jobPapersNeedsYou`. */
   jobPapersEnabled?: boolean
   jobPapers?: { title: string; detail: string; figure: string } | null
+  /** A signing code the viewer showed and walked off from: who signed after it ended and who has not, worded by `codeNeedsYouItem` (punch list #458, step 7b). */
+  signingCodeAfterEnabled?: boolean
+  signingCodeAfter?: { title: string; detail: string; figure: string } | null
   /** A GC's proposals of stricter settings that wait on the office, the longest wait first (punch list #389, step 6). */
   jobPaperProposalsEnabled?: boolean
   jobPaperProposals?: Pick<PaperProposalsWaiting, 'rows'> | null
@@ -922,6 +960,10 @@ export type NeedsYouInputs = {
   /** The robot blocked on a bid's plans — the bid roles'; the needs sheet is the door. */
   robotBlockedEnabled?: boolean
   robotBlocked?: import('./bids/robotSilence').RobotBlocked | null
+  /** The robot's fixtures on a bid of hers set Beside me, found and not yet checked (punch list #468, step 3); null when none waits. */
+  astraCount?: number
+  robotFixturesWaitEnabled?: boolean
+  robotFixturesWait?: import('./bids/robotFixturesNeedsYou').RobotFixturesWaiting | null
   /** The clock for the silence item's words; Date.now() when absent. */
   nowMs?: number
   /** Robot rounds PR 7 (v2.5737): the robot answered the viewer's own plan question(s); null with none fresh. */
@@ -930,6 +972,7 @@ export type NeedsYouInputs = {
   legalReviewEnabled?: boolean
   legalReview?: import('./legal/legalMatters').LegalReviewSummary | null
   /** Legal portal PR 4: the firm's unacknowledged portal acts — office roles. */
+  legalActions?: import('./legal/legalActions').ActionSummary | 'unavailable' | null
   legalFirmActivityEnabled?: boolean
   legalFirmActivity?: import('./legal/legalMatters').LegalFirmActivity | null
   /** Test reports drafted on jobs and not yet sent (v2.3301) — office roles; null while loading. */
@@ -1286,6 +1329,20 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
     })
   }
 
+  // A load arriving pushes no phone; one that needs a call is the office's line, and its press opens the list (punch list #502).
+  if (inputs.loadsToCallEnabled && (inputs.loadsToCall?.rows.length ?? 0) > 0) {
+    const d = inputs.loadsToCall!
+    items.push({
+      key: 'loads-to-call',
+      severity: loadsToCallSeverity(d),
+      kicker: 'Deliveries',
+      title: loadsToCallTitle(d.rows.length),
+      detail: loadsToCallDetail(d),
+      figure: String(d.rows.length),
+      actionLabel: LOADS_TO_CALL_ACTION,
+    })
+  }
+
   if (inputs.lineBudgetsReviewEnabled && (inputs.lineBudgetsReview?.lines ?? 0) > 0) {
     const r = inputs.lineBudgetsReview!
     const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
@@ -1481,6 +1538,23 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
     })
   }
 
+  // A held check (punch list #437, piece 3): one check says itself and carries its own press, more than one says how
+  // many and opens the Checks card. The same card sits inside Money in.
+  if (inputs.heldChecks) {
+    const h = inputs.heldChecks
+    items.push({
+      key: 'held-checks',
+      severity: h.tone === 'red' ? 'red' : h.tone === 'amber' ? 'amber' : 'blue',
+      kicker: 'Checks',
+      title: h.title,
+      detail: h.detail,
+      figure: h.figure,
+      actionLabel: h.press.label,
+      ...(h.links.length > 0 ? { secondary: h.links.map((l) => ({ key: `held-${l.act}`, label: l.label })) } : {}),
+      shown: { title: h.title, names: h.shown, peek: null, chips: [] },
+    })
+  }
+
   if (inputs.arBankEnabled && (inputs.arBankUnallocatedCount ?? 0) > 0) {
     const n = inputs.arBankUnallocatedCount as number
     items.push({
@@ -1648,16 +1722,13 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
 
   if (inputs.customerMessagesEnabled && inputs.customerMessages) {
     const c = inputs.customerMessages
-    const n = c.needReply + c.weOwe + c.toSort
-    if (n > 0) {
+    if (c.needReply || c.weOwe || c.toSort) {
       items.push({
         key: 'customer-messages',
         severity: 'amber',
-        kicker: 'Messages',
-        title: 'Customers',
-        detail: customerMessagesLine(c),
-        figure: n > 99 ? '99+' : String(n),
-        actionLabel: 'Messages',
+        kicker: 'Customers',
+        ...customerMessagesLine(c),
+        actionLabel: 'Review messages',
       })
     }
   }
@@ -1673,6 +1744,21 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: j.detail,
       figure: j.figure,
       actionLabel: 'Sign',
+    })
+  }
+
+  // A signing code the viewer showed has ended, and someone signed after it or has not signed (punch list #458,
+  // step 7b): blue, since nobody waits on the viewer. The press opens Agreements. It leaves by itself in three days.
+  if (inputs.signingCodeAfterEnabled && inputs.signingCodeAfter) {
+    const c = inputs.signingCodeAfter
+    items.push({
+      key: 'signing-code-after',
+      severity: 'blue',
+      kicker: 'Signing code',
+      title: c.title,
+      detail: c.detail,
+      figure: c.figure,
+      actionLabel: CODE_NEEDS_YOU_PRESS,
     })
   }
 
@@ -2273,6 +2359,20 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
     })
   }
 
+  if (inputs.gcHoldsStopCrewEnabled && (inputs.gcHoldsStopCrew?.rows.length ?? 0) > 0) {
+    const rows = inputs.gcHoldsStopCrew!.rows
+    const n = rows.length
+    items.push({
+      key: 'gc-holds-stop-crew',
+      severity: 'red',
+      kicker: 'GC projects',
+      title: gcHoldsStopCrewTitle(rows.map((r) => r.daysLeft)),
+      detail: gcHoldsStopCrewDetail(rows[0]!.daysLeft),
+      figure: n > 99 ? '99+' : String(n),
+      actionLabel: GC_HOLDS_STOP_CREW_ACTION,
+    })
+  }
+
   if (inputs.permitSkimEnabled && inputs.permitSkim && inputs.permitSkim.waiting > 0) {
     const words = nudgeWords(inputs.permitSkim.waiting, inputs.permitSkim.oldestDays, inputs.permitSkim.byCity ?? [])
     if (words) {
@@ -2314,6 +2414,21 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: 'The next paper sent carries a change once you approve it. Decline one with a why for the person who made it.',
       figure: String(n),
       actionLabel: 'Review',
+    })
+  }
+
+  const actions = inputs.legalActions
+  if (actions === 'unavailable') {
+    items.push({ key: 'legal-actions', severity: 'amber', kicker: 'Legal', title: 'Check legal reminders', figure: '!',
+      detail: 'The latest deadlines could not be loaded. Open Actions and refresh.', actionLabel: 'Open actions' })
+  } else if (actions && actions.count > 0) {
+    items.push({
+      key: 'legal-actions', severity: actions.overdue || actions.todayCount ? 'red' : 'amber',
+      kicker: 'Legal', title: 'Upcoming legal actions', figure: String(actions.count),
+      detail: [actions.overdue + ' overdue', actions.todayCount + ' due today',
+        (actions.count - actions.overdue - actions.todayCount) + ' coming up',
+        actions.unassigned + ' need an owner'].join(' · '),
+      actionLabel: 'Open actions',
     })
   }
 
@@ -2373,6 +2488,26 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: w.detail,
       figure: String(inputs.robotBlocked.count),
       actionLabel: 'Open the needs sheet',
+    })
+  }
+  if (inputs.astraCount) {
+    items.push({
+      key: 'astra-review', severity: 'amber', kicker: 'Astra',
+      title: inputs.astraCount === 1 ? 'A test bid needs you' : 'Test bids need you',
+      detail: 'Answer a question, review a count or check an interrupted request.',
+      figure: String(inputs.astraCount), actionLabel: 'Open test bid',
+    })
+  }
+  if (inputs.robotFixturesWaitEnabled && inputs.robotFixturesWait && inputs.robotFixturesWait.count > 0) {
+    const w = robotFixturesWaitWords(inputs.robotFixturesWait)
+    items.push({
+      key: 'robot-fixtures-wait',
+      severity: 'amber',
+      kicker: 'Robots',
+      title: w.title,
+      detail: w.detail,
+      figure: String(inputs.robotFixturesWait.count),
+      actionLabel: ROBOT_FIXTURES_WAIT_ACTION,
     })
   }
   if (inputs.robotSilenceEnabled && inputs.robotSilence?.asleep && inputs.robotSilence.lastSeenAt) {

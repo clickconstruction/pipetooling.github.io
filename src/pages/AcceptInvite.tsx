@@ -13,7 +13,7 @@ import {
 import { recordNavClick } from '../lib/navClickTelemetry'
 
 const INVALID_LINK =
-  'This invite link is invalid or expired. Ask a dev to run Invite via email again for your address — that replaces this link with a fresh one.'
+  'Ask the office to resend your invitation. Open the link in the newest email you receive.'
 
 /**
  * Landing page for invite-user email links (type=invite). The Supabase client's
@@ -146,8 +146,8 @@ export default function AcceptInvite() {
   if (view === 'invalid-link') {
     return (
       <div style={{ maxWidth: 360, margin: '4rem auto', padding: '0 1rem' }}>
-        <h1 style={{ marginBottom: '1rem' }}>Accept invitation</h1>
-        <p style={{ color: 'var(--text-red-700)' }}>{INVALID_LINK}</p>
+        <h1 style={{ marginBottom: '1rem' }}>This invitation no longer works</h1>
+        <p role="alert" style={{ color: 'var(--text-700)' }}>{INVALID_LINK}</p>
       </div>
     )
   }

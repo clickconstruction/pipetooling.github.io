@@ -139,6 +139,20 @@ export function onFileMatches(list: ReadonlyArray<AddressOnFile>, typed: string,
   return hits.slice(0, Math.max(0, max)).map(({ entry }) => ({ ...entry, matchEnd: entry.address.toLowerCase().startsWith(lower) ? trimmed.length : 0 }))
 }
 
+/**
+ * True when what a person typed finds this address: the typed words stand in a row in its cleaned key, the last one
+ * as far as it was typed, so `118 old q`, `quarry tr` and `Quarry Trail` all find `118 Old Quarry Trl`. It is the
+ * dropdown's own rule (`onFileMatches`) for one address, for a list that finds a job or a paper by where it is
+ * (punch list #456). Nothing until three characters are typed, and never for a blank address.
+ */
+export function typedFindsAddress(address: string | null | undefined, typed: string): boolean {
+  const trimmed = typed.trim()
+  if (trimmed.replace(/\s/g, '').length < ADDRESS_ON_FILE_MIN_CHARS) return false
+  const key = normalizeAddressKey(address)
+  const words = typedWords(trimmed)
+  return key !== '' && words.length > 0 && foundAt(key.split(' '), words) >= 0
+}
+
 /** The entry an address is on file as, by its cleaned key. Null for an address the company does not have. */
 export function onFileEntry(list: ReadonlyArray<AddressOnFile>, address: string): AddressOnFile | null {
   const key = normalizeAddressKey(address)

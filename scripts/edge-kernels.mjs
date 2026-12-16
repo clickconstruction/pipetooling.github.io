@@ -42,6 +42,8 @@ export const OUT_DIR = 'supabase/functions/_shared/gcKernels'
  * importer's bundle whenever one more joined.
  */
 export const IMPORTERS = [
+  'accept-contract',
+  'accept-estimate',
   'ar-returned-checks',
   'box-read',
   'bridge-weekly-sheet',
@@ -63,10 +65,12 @@ export const IMPORTERS = [
   'notify-dispatch-request',
   'notify-estimator-request',
   'notify-help-feedback',
+  'notify-job-change',
   'notify-lien-approval',
   'notify-note-tag',
   'notify-team-lead-clock',
   'paid-job-email',
+  'permit-research',
   'photo-save',
   'quo-send',
   'quo-webhook',
@@ -78,6 +82,7 @@ export const IMPORTERS = [
   'send-report-notification',
   'send-scheduled-reminders',
   'send-workflow-notification',
+  'site-vendor',
   'stripe-webhook',
   'submit-portal-request',
   'team-scores',
@@ -110,6 +115,9 @@ export const ENTRIES = {
   'lib/gc/schedule/customerSchedule.ts': { values: ['customerSchedulePicture', 'customerBarWords'], types: ['CustomerSchedulePicture', 'CustomerStage'] },
   'lib/gc/lateFinish.ts': { values: ['lateFinish'], types: [] },
   'lib/gc/changeOrderOfficeRows.ts': { values: ['withOfficeChangeOrders'], types: ['ChangeOrderOfficeRow'] },
+  // Punch list #507, PR 3a: what an unsigned change order holds, laid on the board, and the hold a trade's look-ahead
+  // is told. Read by path (`gcTradePortalSchedule.ts`), so the index does not change and no other portal redeploys.
+  'lib/gc/changeOrderHolds.ts': { values: [], types: [] },
   // Messages, cut 6: the bids@ reader (gmail-sync) reads each email into a line with these.
   'lib/emailIn/gmailMessage.ts': { values: [], types: [] },
   'lib/emailIn/forwarded.ts': { values: [], types: [] },
@@ -164,6 +172,10 @@ export const ENTRIES = {
   'lib/submittals/procurementLog.ts': { values: [], types: [] },
   'lib/submittals/procurementBoard.ts': { values: [], types: [] },
   'lib/submittals/productStatus.ts': { values: [], types: [] },
+  // Change orders through the dev seat (punch list #491, PR 9): get_bid and get_job answer a contract's change orders
+  // through the list's own kernel, so where one stands on the seat is where it stands on Bids → Change Order.
+  'lib/changeOrders/contractChangeOrders.ts': { values: [], types: [] },
+  'lib/changeOrders/jobChangeOrders.ts': { values: [], types: [] },
   // v2.6406's way back from a retire: read_on_site lists a job's retired boxes with the screens' own Bring back verdict.
   'lib/materials/unretire.ts': { values: [], types: [] },
   // Messages, cut 5 (v2.5261 to v2.5268 and this): the Quo link's webhook and send. The thread is here for its types,
@@ -201,6 +213,13 @@ export const ENTRIES = {
   // holds a reply's push for whoever is off, the planner splitting each push with pushDecision.
   'lib/messages/handedPush.ts': { values: [], types: [] },
   'lib/messages/pushHours.ts': { values: [], types: [] },
+  // A change on a job reaches its people (punch list #494, PR 2): who is on the job and the words of the push, read by
+  // `_shared/jobChangeNotify.ts`, so the sender tells the people the screens will count.
+  'lib/jobChanges/onTheJob.ts': { values: [], types: [] },
+  'lib/jobChanges/changePushWords.ts': { values: [], types: [] },
+  'lib/jobChanges/quietHours.ts': { values: [], types: [] },
+  // The receipt of a change (punch list #494, PR 3): the rows the sender keeps, one a person a push was built for.
+  'lib/jobChanges/changeReceipts.ts': { values: [], types: [] },
   'lib/messages/notifyPlan.ts': { values: [], types: [] },
   // The texts switch, Settings → Phone and texts → Send texts (v2.5440).
   'lib/quo/textsSwitch.ts': { values: [], types: [] },
@@ -238,6 +257,15 @@ export const ENTRIES = {
   // desk item marked sent after the fact says it went, the nine values a notice's record keeps and who signs it.
   'lib/jobs/lienNoticeByHand.ts': { values: [], types: [] },
   'lib/jobs/lienSentAt.ts': { values: [], types: [] },
+  // Notice review uses the desk's actual destinations, letters and invoice selection.
+  'lib/jobs/lienPacketContent.ts': { values: [], types: [] },
+  'lib/jobs/lienDestinations.ts': { values: [], types: [] },
+  'lib/jobsDocuments/homesteadNotice.ts': { values: [], types: [] },
+  'lib/materials/payments/supplyPayment.ts': { values: [], types: [] },
+  'lib/jobs/ownerConfirm.ts': { values: [], types: [] },
+  'lib/jobs/lienPayOffer.ts': { values: [], types: [] },
+  'lib/jobs/lienNoticeParted.ts': { values: [], types: [] },
+  'lib/jobs/lienNoticeSignature.ts': { values: [], types: [] },
   'lib/jobs/lienNoticeJobFields.ts': { values: [], types: [] },
   'lib/jobs/lienSigner.ts': { values: [], types: [] },
   // The dev seat's plan_affidavit_draft (v2.7247): the desk's affidavit queue and gates, the paper's months and sends,
@@ -339,6 +367,15 @@ export const ENTRIES = {
   // Working hours (punch list #429): the dev seat's pay plan reads a person's set week and plans a new one with the
   // row's own kernel, so the lines, the hours and the seven pay numbers on the seat are the sheet's.
   'lib/people/workingHours.ts': { values: [], types: [] },
+  // The research note (punch list #464, step 4): `permit-research` reads every waiting permit into the skim's own
+  // three bands and writes the note of each one a robot reads, with the kernel the browser draws it with.
+  'lib/research/researchNote.ts': { values: [], types: [] },
+  // The lots read ahead at the county (punch list #464): which lots a run asks, and its three counts.
+  'lib/research/lotsAhead.ts': { values: [], types: [] },
+  // The sheet of what we want as the office has changed it, folded for the same read.
+  'lib/research/permitSheet.ts': { values: [], types: [] },
+  // What was looked up about a name, folded as Builders folds it, for the note's *Who to call*.
+  'lib/research/builderLookups.ts': { values: [], types: [] },
 }
 
 /** Types the readers name that no entry exports: from the files they live in, erased on the edge. */

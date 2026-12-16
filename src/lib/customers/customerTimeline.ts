@@ -943,7 +943,7 @@ export function buildCustomerTimeline(input: CustomerTimelineInput, todayYmd: st
   // v2.5946 (punch list #185): a review the customer left, on the day they answered, with their words and what followed.
   for (const rv of own(input.reviews ?? [])) {
     const lines: string[] = []
-    if (rv.googlePressedAt) lines.push('pressed Post it on Google')
+    if (rv.googlePressedAt) lines.push('pressed Open Google reviews')
     if (rv.calledAt) lines.push(`the office called ${timelineDayWords(timelineDayOfInstant(rv.calledAt))}`)
     add({
       key: `review:${rv.id}`,

@@ -9,7 +9,7 @@ import { portalAsks, portalTodos } from './portal'
 import { PORTAL_SPANISH_ON, portalShownLang, portalString } from './portalI18n'
 import { WAIVER_SIGN_LIVE } from './drawEmail'
 import { gcTradePortalSampleThread } from '../../../supabase/functions/_shared/gcTradePortalSample'
-import { askChips, askWhen, paperworkLineOf, pastWords, portalHomeGroups, portalHomeTodos, readTradePortalAnswer, sentMessages, setDriveUrl, todoWaitsOnWaivers, TRADE_ERROR_WORDS, tradeErrorWords, tradePortalPath, tradePortalUrl } from './tradePortalPage'
+import { askChips, askWhen, changedTodos, paperworkLineOf, pastWords, portalHomeGroups, portalHomeTodos, readTradePortalAnswer, sentMessages, setDriveUrl, todoWaitsOnWaivers, TRADE_ERROR_WORDS, tradeChangesByProject, tradeErrorWords, tradePortalPath, tradePortalUrl } from './tradePortalPage'
 import { tradePortalState } from './tradePortalState'
 
 const TODAY = '2026-10-08'
@@ -161,5 +161,36 @@ describe('the home’s to-dos whose press is a waiver (P5c-3c-i, the owner’s c
 describe('a paperwork to-do opens its line (P5b-1)', () => {
   it('reads the line from the to-do’s key, the certificate’s soon as the certificate', () => {
     expect(['msa', 'coi', 'coi:soon', 'w9', 'vet', 'sow:pkg-1', 'quote:inv-1'].map(paperworkLineOf)).toEqual(['msa', 'coi', 'coi', 'w9', 'vet', null, null])
+  })
+})
+
+describe('Changed since you last opened, by job (punch list #494, PR 5c)', () => {
+  const slice = (changeReceipts: Record<string, unknown>[]) => ({ ...gcTradePortalSample('2026-10-08'), changeReceipts })
+  const rows = [
+    { id: 'rc-1', project_id: ID.job, change_kind: 'change_order_signed', change_id: 'co-4', told_on: '2026-10-06', number: 4, text: ' Two outlets in exam room 4. ', answer: '' },
+    { id: 'rc-2', project_id: ID.job, change_kind: 'rfi_answered', change_id: 'rfi-9', told_on: '2026-10-07', number: 9, text: 'Which finish?', answer: 'Satin.' },
+    { id: 'rc-3', project_id: ID.job, change_kind: 'rfi_answered', change_id: 'rfi-7', told_on: '2026-10-07', number: 7, text: 'Does the soffit drop?', answer: 'Yes.' },
+    { id: 'rc-4', project_id: ID.job, change_kind: 'change_order_signed', change_id: 'co-5', told_on: '2026-10-07', number: 5, text: 'A floor drain.', answer: '' },
+  ]
+
+  it('groups them by job, the newest tell first, then change orders before RFIs, each by its number', () => {
+    const byJob = tradeChangesByProject(slice(rows))
+    expect(Object.keys(byJob)).toEqual([ID.job])
+    expect(byJob[ID.job]?.map((r) => r.receiptId)).toEqual(['rc-4', 'rc-3', 'rc-2', 'rc-1'])
+    expect(byJob[ID.job]?.[3]).toEqual({ receiptId: 'rc-1', kind: 'change_order_signed', number: 4, text: 'Two outlets in exam room 4.', answer: '', toldOn: '2026-10-06' })
+  })
+
+  it('leaves out a row it cannot name, and reads an older function’s slice as none', () => {
+    expect(tradeChangesByProject(slice([{ ...rows[0], change_kind: 'a new kind' }, { ...rows[1], number: null }, { ...rows[2], project_id: '' }, { ...rows[3], id: '' }]))).toEqual({})
+    expect(tradeChangesByProject(gcTradePortalSample('2026-10-08'))).toEqual({})
+  })
+
+  it('writes one Needs you line a job with its count, landing on the block', () => {
+    const projects = [{ id: ID.job, name: 'Sample Dental Office' }, { id: 'other', name: 'Another Job' }]
+    expect(changedTodos(tradeChangesByProject(slice(rows)), projects, 'en')).toEqual([
+      { key: `changed:${ID.job}`, projectId: ID.job, text: '4 changes on Sample Dental Office. Open each one and press We saw it.', tone: 'amber', by: null, anchor: 'changed' },
+    ])
+    expect(changedTodos(tradeChangesByProject(slice(rows.slice(0, 1))), projects, 'en')[0]?.text).toBe('1 change on Sample Dental Office. Open it and press We saw it.')
+    expect(changedTodos({}, projects, 'en')).toEqual([])
   })
 })

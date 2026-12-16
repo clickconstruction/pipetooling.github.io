@@ -49,6 +49,7 @@ import { JobPaperProposalCard } from './JobPaperProposalCard'
 import { JobPaperSettingsWindow, type JobPaperSettingsTarget } from './JobPaperSettingsWindow'
 import { JobBuildDoorWindow } from './JobBuildDoorWindow'
 import { JOB_BUILD_DOOR_WORDS, jobBuildDoor, type JobBuildDoor } from '../../lib/jobs/jobBuildDoor'
+import { canStartBuiltPaper } from '../../lib/contracts/levelsRoad'
 import { JOB_PICK_WORDS, jobPaperPick, type JobPickGroupKey } from '../../lib/jobs/jobPaperPick'
 import { SECRECY_TICK_WORDS } from '../../lib/contracts/secrecyTag'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
@@ -103,7 +104,7 @@ export function JobDocumentsRequiredPapers({
 }: {
   /** The job's names say whether it is a ZZ test job. A caller that knows only the id hands only the id. */
   job: { id: string; job_name?: string | null; customer_name?: string | null }
-  /** The viewer's role, for the dev's fold of taken-off papers. Left out, the fold is not drawn. */
+  /** The viewer's role, for the dev's fold of taken-off papers and the dev's press to the builder. Left out, neither is drawn. */
   role?: string | null
   /** The read and the delete of a test job's taken-off papers. */
   removedIo?: JobPaperRemovedDeleteIo
@@ -556,17 +557,20 @@ export function JobDocumentsRequiredPapers({
                       <button type="button" style={{ ...linkPress, minHeight: 44 }} onClick={() => setLibraryOpen(true)}>
                         {OPEN_LIBRARY}
                       </button>
-                      <button
-                        type="button"
-                        style={{ ...linkPress, minHeight: 44 }}
-                        onClick={() => {
-                          const door = jobBuildDoor(book, pickable)
-                          if (door.kind === 'open') openSettings({ kind: 'first', bookDocumentId: door.paper.bookDocumentId, paperName: door.paper.paperName })
-                          else setBuildDoor(door)
-                        }}
-                      >
-                        {JOB_BUILD_DOOR_WORDS.open}
-                      </button>
+                      {/* The builder is a dev's alone: the office's secrecy papers are the library's three (punch list #457, step 9). */}
+                      {canStartBuiltPaper(role) ? (
+                        <button
+                          type="button"
+                          style={{ ...linkPress, minHeight: 44 }}
+                          onClick={() => {
+                            const door = jobBuildDoor(book, pickable)
+                            if (door.kind === 'open') openSettings({ kind: 'first', bookDocumentId: door.paper.bookDocumentId, paperName: door.paper.paperName })
+                            else setBuildDoor(door)
+                          }}
+                        >
+                          {JOB_BUILD_DOOR_WORDS.open}
+                        </button>
+                      ) : null}
                     </p>
                   ) : null}
                 </div>

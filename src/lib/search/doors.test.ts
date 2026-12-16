@@ -268,6 +268,7 @@ describe('the index agrees with the app — a door cannot rot silently', () => {
     expect(open('assistant', 'page:/jobs?tab=teams-summary')).toBe(false)
     expect(open('master_technician', 'page:/bridge')).toBe(true)
     expect(open('master_technician', 'page:/templates')).toBe(true)
+    for (const r of ROLES) expect(open(r, 'page:/estimator-jobs'), r).toBe(r === 'estimator')
     expect(open('estimator', 'page:/duplicates')).toBe(true)
     expect(open('assistant', 'page:/duplicates')).toBe(false)
     expect(open('assistant', 'page:/jobs?tab=combined-labor')).toBe(false)

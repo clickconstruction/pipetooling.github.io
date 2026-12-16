@@ -6,7 +6,8 @@
  * in the database, which keeps who pressed it. Nothing is blocked: a crew can be scheduled with no Go.
  */
 import { useState, type CSSProperties } from 'react'
-import { DECIDE_WORDS, addDays, goWords, holdText, monthDay, openBullets, openWords, weekDay, type Site, type Stage } from '../../lib/startChecks/startChecks'
+import { DECIDE_WORDS, addDays, holdText, monthDay, openBullets, openWords, weekDay, type Site, type Stage } from '../../lib/startChecks/startChecks'
+import { goWordsOn, stageForMessage } from '../../lib/startChecks/messageStage'
 import type { StartChecksIo } from '../../lib/startChecks/startChecksIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 
@@ -22,10 +23,13 @@ export function StartCheckDecidePanel({
   press,
   onClose,
   onHeld,
+  nameJob,
 }: {
   stage: Stage
   site: Site
   today: string
+  /** The stages whose messages name their job too: those another card shares its part and its stage with (finding 590). */
+  nameJob?: ReadonlySet<string>
   press: (write: (io: StartChecksIo) => Promise<void>) => Promise<void>
   onClose: () => void
   /** After a hold lands: the note for the contact, written for the day our start moved to. */
@@ -41,7 +45,7 @@ export function StartCheckDecidePanel({
     setBusy(kind)
     setWhy(null)
     // The note is written from the stage as it stands before the hold moves its days.
-    const note = kind === 'hold' ? holdText(site, stage, newStart) : ''
+    const note = kind === 'hold' ? holdText(site, stageForMessage(stage, nameJob), newStart) : ''
     try {
       await press((io) => io.decide(stage.id, kind, open.map((b) => b.words), kind === 'hold' ? newStart : null))
       if (kind === 'hold') onHeld(note)
@@ -73,7 +77,7 @@ export function StartCheckDecidePanel({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginTop: 10 }}>
         <div style={{ ...box, borderColor: '#15803d' }} data-decide="go">
           <b style={{ color: 'var(--text-strong)' }}>{DECIDE_WORDS.go}</b>
-          <p style={{ margin: '4px 0 8px' }}>{goWords(stage)}</p>
+          <p style={{ margin: '4px 0 8px' }}>{goWordsOn(stage, today)}</p>
           <button type="button" className="scPress" style={greenPress} disabled={!!busy} aria-busy={busy === 'go' || undefined} onClick={() => void decide('go')}>
             {open.length ? DECIDE_WORDS.goOnPromise : DECIDE_WORDS.go}
           </button>

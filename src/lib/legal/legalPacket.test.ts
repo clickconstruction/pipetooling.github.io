@@ -405,7 +405,7 @@ describe('buildLegalPacket', () => {
   })
 
   it('a sent demand with a passed deadline shows on Paper; an open deadline warns; voided letters never count', () => {
-    const sent: JobDemandLetterRow = { id: 'd1', job_id: 'job-a', amount: 7502, created_at: '2026-08-12T00:00:00Z', created_by: null, deadline_date: '2026-08-26', fields: {}, invoice_ids: ['inv-a'], exhibits: [], debtor_party: '', recipient_address: '', recipient_email: 'aaron@tle.test', recipient_name: 'The Rowan Corner', sent_at: '2026-08-12T16:00:00Z', sent_method: 'certified_mail', tracking_number: '9407 1118 9922', voided_at: null }
+    const sent: JobDemandLetterRow = { id: 'd1', job_id: 'job-a', amount: 7502, created_at: '2026-08-12T00:00:00Z', created_by: null, deadline_date: '2026-08-26', fields: {}, invoice_ids: ['inv-a'], exhibits: [], debtor_party: '', recipient_address: '', recipient_email: 'aaron@tle.test', recipient_name: 'The Rowan Corner', sent_at: '2026-08-12T16:00:00Z', sent_method: 'certified_mail', tracking_number: '9407 1118 9922', voided_at: null, job_activity_line_demand_letter: null }
     const packet = buildLegalPacket(baseInput(account, { demandLetters: [sent] }))
     expect(packet.paper.demandLetters).toEqual([expect.objectContaining({ jobLabel: '717', method: 'Certified mail', deadlinePassed: true, sentYmd: '2026-08-12' })])
     expect(packet.gaps.map((g) => g.key)).not.toContain('demand')
@@ -434,5 +434,10 @@ describe('buildLegalPacket', () => {
     expect(legalLienClockWords({ ...a, suitLeft: -3 })).toEqual({ text: 'filed · served · year to sue ran out', tone: 'bad' })
     expect(legalLienClockWords({ ...a, served: false, suitLeft: 200 })).toEqual({ text: 'filed · not served · suit in 200d', tone: 'warn' })
     expect(legalLienClockWords({ ...a, released: true })).toEqual({ text: 'filed · released', tone: 'ok' })
+    // v2.9213, finding 831: a release saved with no county day leaves the lien standing; the county's day releases it.
+    const release = { ...(filed as Record<string, unknown>), id: 'rel', kind: 'release_of_record', filed_at: null as string | null, served_at: null, serve_due: null }
+    const withRelease = (r: typeof release) => buildLegalPacket(baseInput(onCommercialSite, { jobAddresses: [addr({})], clockSessions: [gpsSession('job-a', '2026-06-12')], lienFilings: [filed, r as never] })).paper.lienClock.find((c) => c.jobId === 'job-a')!
+    expect(withRelease(release).released).toBe(false)
+    expect(withRelease({ ...release, filed_at: '2027-01-08' }).released).toBe(true)
   })
 })

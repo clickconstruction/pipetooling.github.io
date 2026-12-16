@@ -9,6 +9,7 @@
  */
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import type { CountCard, CountDoor, CountFootDoor, CountKey, CountPress } from '../../lib/developments/countCards'
+import { PHONE_THUMB_PRESS } from '../../lib/phonePressFloor'
 import { capStyle, LinkButton, SmallButton } from './developmentPageBits'
 import { JobChip } from './JobChip'
 import { useHoverCards } from './useHoverCards'
@@ -17,14 +18,16 @@ export type CountTileSpec = { key: CountKey; cap: string; value: ReactNode; sub:
 
 /** The card's body: the head, the groups with their state, the rows (a door, or a kind with its press), the foot. `bare` draws the groups alone, for the Questions card's empty state. */
 export function CountCardBody({ card, sheet, bare, onRow, onFoot, onPress, onClose }: { card: CountCard; sheet: boolean; bare?: boolean; onRow: (door: CountDoor) => void; onFoot: (door: CountFootDoor) => void; onPress: (action: CountPress) => void; onClose: () => void }) {
-  const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'baseline', padding: '3px 12px', fontSize: '0.78rem', minWidth: 0 }
+  // On a phone's sheet every press stands a fingertip (finding 1059), so a row, the head and the foot are each as
+  // tall as their press and give up their own padding over and under it. At a desk the card is as it was drawn.
+  const row: CSSProperties = { display: 'flex', gap: 8, alignItems: sheet ? 'center' : 'baseline', padding: sheet ? '0 12px' : '3px 12px', fontSize: '0.78rem', minWidth: 0 }
   return (
     <div className={bare ? undefined : 'developmentCountCard'} data-testid="development-count-card" role={bare ? undefined : 'dialog'} aria-label={bare ? undefined : card.head}>
       {bare ? null : (
-      <div style={{ padding: '8px 12px 6px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+      <div style={{ padding: sheet ? '0 0 0 12px' : '8px 12px 6px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: sheet ? 'center' : 'baseline' }}>
         <strong style={{ color: 'var(--text-strong)', fontSize: '0.84rem' }}>{card.head}</strong>
         {sheet ? (
-          <button type="button" onClick={onClose} aria-label="Close" title="Close" style={{ border: 'none', background: 'none', color: 'var(--text-muted)', cursor: 'pointer', font: 'inherit', fontSize: '1rem', lineHeight: 1, padding: '0 2px' }}>
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" style={{ ...PHONE_THUMB_PRESS, flex: 'none', justifyContent: 'center', border: 'none', background: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '1rem', lineHeight: 1, padding: 0 }}>
             ×
           </button>
         ) : card.headMeta ? (
@@ -46,19 +49,19 @@ export function CountCardBody({ card, sheet, bare, onRow, onFoot, onPress, onClo
               </div>
               {g.rows.map((r) =>
                 r.press ? (
-                  <div key={r.key} className="developmentCountRow" style={{ ...row, alignItems: 'center' }}>
+                  <div key={r.key} className="developmentCountRow" style={{ ...row, alignItems: 'center', padding: '3px 12px' }}>
                     <strong style={{ color: 'var(--text-strong)', flex: 'none' }}>{r.number}</strong>
                     <span style={{ flex: '1 1 auto', minWidth: 0, color: 'var(--text-muted)', fontSize: '0.74rem' }}>{r.name}</span>
-                    <SmallButton onClick={() => onPress(r.press!.action)}>{r.press.label}</SmallButton>
+                    <SmallButton thumb={sheet} onClick={() => onPress(r.press!.action)}>{r.press.label}</SmallButton>
                   </div>
                 ) : (
                   <div key={r.key} className="developmentCountRow" style={row}>
                     {r.door?.kind === 'job' ? (
-                      <JobChip jobId={r.door.id} onOpen={() => onRow(r.door!)} strong nowrap>
+                      <JobChip jobId={r.door.id} onOpen={() => onRow(r.door!)} strong nowrap thumb={sheet}>
                         {r.number}
                       </JobChip>
                     ) : r.door ? (
-                      <LinkButton onClick={() => onRow(r.door!)} strong nowrap>
+                      <LinkButton onClick={() => onRow(r.door!)} strong nowrap thumb={sheet}>
                         {r.number}
                       </LinkButton>
                     ) : (
@@ -77,8 +80,8 @@ export function CountCardBody({ card, sheet, bare, onRow, onFoot, onPress, onClo
         </div>
       )}
       {bare ? null : (
-        <div style={{ padding: '7px 12px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline', fontSize: '0.78rem' }}>
-          <LinkButton onClick={() => onFoot(card.foot.door)} strong nowrap>
+        <div style={{ padding: sheet ? '0 12px' : '7px 12px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: sheet ? 'center' : 'baseline', fontSize: '0.78rem' }}>
+          <LinkButton onClick={() => onFoot(card.foot.door)} strong nowrap thumb={sheet}>
             {card.foot.label}
           </LinkButton>
           {card.foot.note ? <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', textAlign: 'right' }}>{card.foot.note}</span> : null}

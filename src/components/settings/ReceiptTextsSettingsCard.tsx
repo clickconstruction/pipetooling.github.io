@@ -10,6 +10,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
+import { phoneTall } from '../../lib/phonePressFloor'
 import { RECEIPT_TEXTS_WORDS as W, receiptTextsOnWords, type ReceiptTextsSetting } from '../../lib/tickets/receiptText'
 import { supabaseReceiptTextsIo, type ReceiptTextsIo } from '../../lib/tickets/receiptTextsIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -99,6 +100,8 @@ export function ReceiptTextsSettingsCard({ io = DEFAULT_IO }: { io?: ReceiptText
             style={{
               border: '1px solid var(--border-strong)',
               borderRadius: 999,
+              minWidth: phoneTall(0),
+              minHeight: phoneTall(0),
               padding: '0.15rem 0.7rem',
               fontSize: '0.85rem',
               fontWeight: 600,

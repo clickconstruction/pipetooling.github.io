@@ -24,7 +24,7 @@ The person with the newest message is on top. People with no message yet come la
 
 - Press **Customers**, **Trades** or **Who is this?** to see one kind of person. Trades also holds the architects.
 - Press **All** to see everyone again.
-- Type in the search box to find a name, a company, a number or any words in their messages.
+- Type in the search box to find a name, a company, a number or any words in their messages. A group name above matching lines means you are searching only that group.
 - Press {{button:outline|‹}} to fold the list into a row of faces. This browser keeps your choice.
 - Press {{button:outline|›}} to open the list again.
 
@@ -55,7 +55,7 @@ A lead is a person who wrote to us and has no record yet. Their thread offers {{
 Type `/show` in the reply box to text a person a link for photos and a short video. What they send shows on a First look card above their messages. [Ask a customer to show you the problem before you go out](/help/ask-a-customer-to-show-you-the-problem) shows how.
 
 
-Our estimate emails carry a button in the thread. Press {{button:outline|Open estimate #166}} to leave the thread and open that estimate. A change order's email opens the change order the same way. A text that carried the estimate's link carries the same button under its words.
+Our estimate emails carry a button in the thread. Press {{button:outline|Open estimate #166}} to leave the thread and open that estimate. A change order's email opens the change order the same way. A text that carried the estimate's link carries the same button under its words. The button shows while that link still works.
 
 ## See what they did with an estimate
 

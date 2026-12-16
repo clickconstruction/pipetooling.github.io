@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LienTimelineNext } from './lienTimeline'
-import { lienNextStepDaysWords, lienWindowNextStep } from './lienWindowNextStep'
+import { LIEN_AFFIDAVIT_TAB_HELD_SELECTOR, LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR, LIEN_RELEASE_TAB_SPOT_SELECTOR, LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES, lienNextStepDaysWords, lienReleaseTabSpot, lienWindowNextPress, lienWindowNextStep } from './lienWindowNextStep'
 
 const next = (over: Partial<LienTimelineNext>): LienTimelineNext => ({ kind: 'notice', words: 'Send the § 53.056 notice by Oct 15.', aside: '', date: '2026-10-15', daysLeft: 10, tone: 'amber', act: { kind: 'footer', label: 'Send for approval ›' }, ...over })
 
@@ -51,3 +51,43 @@ describe('lienWindowNextStep', () => {
     expect([lienNextStepDaysWords(-4), lienNextStepDaysWords(-1), lienNextStepDaysWords(0), lienNextStepDaysWords(1), lienNextStepDaysWords(12), lienNextStepDaysWords(null)]).toEqual(['4 days late', '1 day late', 'today', '1 day left', '12 days left', ''])
   })
 })
+
+describe('where the release step’s press lands on the Release of record tab (finding 804)', () => {
+  it('lands on the print and save presses of a release that can go', () => {
+    expect(lienReleaseTabSpot({ saved: false, held: false })).toBe('actions')
+    expect(LIEN_RELEASE_TAB_SPOT_SELECTOR.actions).toBe('[data-lien-release-actions]')
+    // The affidavit step lands on the paper's own presses (v2.9230, finding 820).
+    expect(LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR).toBe('[data-lien-paper-actions]')
+    // A held paper draws none of them, so the step lands on the first check that is not met (finding 891).
+    expect(LIEN_AFFIDAVIT_TAB_HELD_SELECTOR).toBe('[data-lien-affidavit-check="unmet"]')
+  })
+
+  it('lands on what holds it while money or a check holds the release', () => {
+    expect(lienReleaseTabSpot({ saved: false, held: true })).toBe('money')
+    expect(LIEN_RELEASE_TAB_SPOT_SELECTOR.money).toBe('[data-lien-release-money]')
+  })
+
+  it('lands on the county’s stamp once a release is saved, held or not', () => {
+    expect(lienReleaseTabSpot({ saved: true, held: false })).toBe('stamp')
+    expect(lienReleaseTabSpot({ saved: true, held: true })).toBe('stamp')
+    expect(LIEN_RELEASE_TAB_SPOT_SELECTOR.stamp).toBe('[data-lien-release-stamp]')
+  })
+})
+
+describe('what the band draws beside the step (finding 1003)', () => {
+  const desk = { button: { label: 'Open it on the Lien desk', door: { to: 'desk', kind: 'notice' } } } as const
+  const tab = { button: { label: 'Go to the affidavit', door: { to: 'tab', tab: 'affidavit' } } } as const
+
+  it('a desk step has its press for a role the desk lets in, and says it is the office’s for anyone else', () => {
+    expect(lienWindowNextPress(desk, true)).toBe('press')
+    expect(lienWindowNextPress(desk, false)).toBe('office')
+    expect(LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES).toBe('The office does this step on the Lien desk.')
+  })
+
+  it('a step worked in the window keeps its press for everyone, and a step with no press draws nothing', () => {
+    expect(lienWindowNextPress(tab, false)).toBe('press')
+    expect(lienWindowNextPress({ button: null }, true)).toBe('none')
+    expect(lienWindowNextPress(null, false)).toBe('none')
+  })
+})
+

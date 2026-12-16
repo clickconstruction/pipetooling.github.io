@@ -1,8 +1,8 @@
 ---
 name: "Messages and the estimator's own mailbox: an answer the app never saw, the email's shape, the noreply sender and the Sent folder (Wendi's findings, 2026-10-27)"
 number: 207
-group: gated
-status: proposed 2026-10-27 from Wendi's five findings on the Messages page · finding 5 built as its own PR the same day · findings 1 to 4 read against the code, the email's shape mocked up, six calls at the foot with a recommendation each · PR 1, the shape and the words, built 2026-10-28 as v2.6038 (calls 3 and 4 at their recommendation) · the owner answered calls 1, 5 and 6 on 2026-11-08 · PR 2, the sender through Gmail as the box, built 2026-11-08 as v2.6702 · PR 3, the boxes' own Sent read as ours, built 2026-11-08 as v2.6731 · the thread's *Answered from my own mailbox* press, in place of PR 4, built 2026-11-08 as v2.6745
+group: close
+status: proposed 2026-10-27 from Wendi's five findings on the Messages page · finding 5 built as its own PR the same day · findings 1 to 4 read against the code, the email's shape mocked up, six calls at the foot with a recommendation each · PR 1, the shape and the words, built 2026-10-28 as v2.6038 (calls 3 and 4 at their recommendation) · the owner answered calls 1, 5 and 6 on 2026-11-08 · PR 2, the sender through Gmail as the box, built 2026-11-08 as v2.6702 · PR 3, the boxes' own Sent read as ours, built 2026-11-08 as v2.6731 · the thread's *Answered from my own mailbox* press, in place of PR 4, built 2026-11-08 as v2.6745 · 2026-12-13 owner review — The owner had verified neither path and requested both checks
 summary: >
   Wendi tested Messages on 2026-10-27, emailing herself from the app and replying from her own
   mailbox. She found four things the code confirms. A bid request she already answered from
@@ -14,14 +14,19 @@ summary: >
   reply box's email through Gmail as the box the answer comes back to, the way the walk kit
   already replies. The rest is the shape of the email and how the app learns of an answer sent
   from a teammate's own mailbox.
-next: BUILT. PR 3 (v2.6731) merged 2026-11-08; the lead deploys `gmail-sync --no-verify-jwt`. The press (v2.6745) merged as #7376 and its migration `20261108224500_answered_from_own_mailbox.sql` is on prod (read 2026-11-09). Then Wendi's live checks: one bid request answered from bids@ in Apple Mail, read on the thread a minute later; one answered from wendi@, then **Find my sent mail** → **Tag it** on the thread. `messages-email` was redeployed after PR 2 (`check:edge-drift` on 2026-11-08 named it current).
+next: On controlled test threads, check the shared Sent import and Find my sent mail → Tag it separately. Verify one reply on the correct thread and Our move clearing before later activity.
+ask: dev · walk · Does each mailbox path put one reply on the intended thread and clear Our move before another message arrives?
 size: M (four PRs, S to M; one small migration for the signature's two lines; a second migration only if call 1 picks reading each estimator's own Sent)
-blocker: None in the build. The owner answered calls 1, 5 and 6 on 2026-11-08, calls 3 and 4 were built at their recommendation, and all four PRs are built. The live checks in `next` are what is left. Finding 5 is already its own PR.
+blocker: A controlled walkthrough is still needed to confirm the two user actions.
 ver: v2.5496 · 5504 · 5541 · 5686 · 5699 · 5707 · 5722 · 5739 · 6038 · 6702 · 6731 · 6745
-opinion: build — every door it needs exists (the Gmail send the walk kit uses, the boxes' tokens, the signature columns, the Message-ID fence); what is missing is the decision on the sender and the shape, and the reader looking one label further
+opinion: your call — Confirm both actions in the interface before retiring the card.
 ---
 
 # Messages and the estimator's own mailbox (#207)
+
+**Owner review · 2026-12-13.** The owner had verified neither path and requested both checks. Automated tests and read-only checks support both paths. A personal outbound line does not establish which button was used. Later activity prevents confirming the shared thread state immediately after the reply.
+
+**Verification · 2026-12-13.** Local tests cover the shared Sent import and manual tagging. With fictional messages in an isolated database, the actual mail write and state trigger cleared waiting for both paths, ignored retries by either message identifier and kept a newer incoming message open. The read-only check found a matching user tag for the personal examples and no repeated Message-ID in either sample. Later activity on the shared examples prevents proving their state immediately after import.
 
 **Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 2, what *took* means for the clock: nothing changes. *Took* says who, and the clock says since when. Each pick can still be changed.
 

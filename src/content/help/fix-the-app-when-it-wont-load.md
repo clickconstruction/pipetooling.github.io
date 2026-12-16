@@ -25,5 +25,6 @@ If that address doesn't open the repair page on your device, use the long form: 
 
 ## Notes
 
+- Is the app slow, not stuck? Do not run the repair page. Read [check your connection](/help/know-what-to-do-when-the-app-is-slow#check-your-connection) instead.
 - The repair page never touches job data. Everything lives on the server. You only re-enter your sign-in.
 - Still stuck after all three steps? Tell the office or dev team **what you see and the time it happened**. That makes it fast to find in the server logs.

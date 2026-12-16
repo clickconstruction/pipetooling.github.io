@@ -48,7 +48,7 @@ describe('WorkbenchHelpCard', () => {
   it('the solver line names the controls by their exact names', () => {
     renderWithProviders(<WorkbenchHelpCard {...props()} />)
     const solve = screen.getByRole('dialog').querySelector('[data-help-line="Solve"]')?.textContent ?? ''
-    for (const control of ['Solver ›', 'Apply', 'Discard']) expect(solve).toContain(control)
+    for (const control of ['Solver ›', 'Apply', '↩ Back']) expect(solve).toContain(control)
   })
 
   it('the guide link points at the Workbench guide', () => {

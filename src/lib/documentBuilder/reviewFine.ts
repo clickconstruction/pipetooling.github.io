@@ -5,15 +5,13 @@
  * built paper, the line right under it can read *Read by an attorney.*, and the two said opposite things. A host that
  * knows an attorney has read the very revision the words are built from says so (`FlowHost.read`), and the review then
  * leaves the placeholder line out. A walk with no host, a builder's link and the sample walks say it as before.
+ *
+ * A job's settings walk leaves the line out always (punch list #456, the owner's answer 15): its words are the
+ * Contract library's own clauses, and nothing on that road asks whether an attorney read them.
  */
 
 /** The line the review leaves out once an attorney has read the revision. */
 export const REVIEW_PLACEHOLDER_WORDS = 'Placeholder words, for an attorney to set.'
-
-/** True when the read mark is on the revision the paper stands at. A paper with no clause yet has no revision to read. */
-export function revisionRead(paper: { revision: number; readRevision: number | null }): boolean {
-  return paper.revision >= 1 && paper.readRevision === paper.revision
-}
 
 /**
  * The review's fine print, or null when there is none to draw. `tickedAt` is when the walker ticked the disclaimer, as

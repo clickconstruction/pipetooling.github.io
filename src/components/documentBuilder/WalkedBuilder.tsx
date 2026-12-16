@@ -47,6 +47,8 @@ type Props = {
   /** The draft, shaped like a paper. It may break a rule of the paper: the Publish press lists that. The tab draws what is wrong with a draft that has no such shape. */
   def: PaperDef
   onBack: () => void
+  /** Where the way back goes, when it is not the list of builders: *Which job?* for a builder that opens on the job. */
+  backLabel?: string
   onRecord: (rec: BuilderRecord) => void
   /** What sits under the link on the left: the send, as a later step adds it. */
   share?: ReactNode
@@ -88,7 +90,7 @@ function Chip({ chip }: { chip: BuilderChip }) {
   return <span style={{ ...CHIP, ...CHIP_TONES[chip.tone] }}>{chip.words}</span>
 }
 
-export function WalkedBuilder({ entry, rec, def, onBack, onRecord, share, io = defaultIo, linkIo = BUILDER_LINK_CARD_IO }: Props) {
+export function WalkedBuilder({ entry, rec, def, onBack, backLabel = WORDS.back, onRecord, share, io = defaultIo, linkIo = BUILDER_LINK_CARD_IO }: Props) {
   const confirmDialog = useConfirmDialog()
   const [draft, setDraft] = useState<PaperDef>(def)
   const draftRef = useRef(draft)
@@ -273,12 +275,13 @@ export function WalkedBuilder({ entry, rec, def, onBack, onRecord, share, io = d
     <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'center' }}>
         <button type="button" style={SMALL_PRESS} onClick={onBack}>
-          {`‹ ${WORDS.back}`}
+          {`‹ ${backLabel}`}
         </button>
         <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-strong)' }}>{entry.name}</span>
         <Chip chip={rec.revision > 0 ? { tone: 'ok', words: `Published, revision ${rec.revision}` } : { tone: 'wait', words: 'Draft, not published' }} />
         {changed.length > 0 ? <Chip chip={{ tone: 'warn', words: 'Changes not published' }} /> : null}
-        {read.read ? (
+        {/* A builder with no reader draws no read mark: neither the chip nor its press. */}
+        {!read ? null : read.read ? (
           <Chip chip={{ tone: 'ok', words: read.words }} />
         ) : read.canMark ? (
           <button type="button" aria-expanded={readOpen} onClick={() => setReadOpen((o) => !o)} style={{ ...CHIP, ...CHIP_TONES.warn, border: 0, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, minHeight: 24 }}>
@@ -297,7 +300,7 @@ export function WalkedBuilder({ entry, rec, def, onBack, onRecord, share, io = d
       </div>
       <span style={MUTED}>{walkedNote(rec, changed.length)}</span>
 
-      {readOpen && !read.read ? (
+      {read && readOpen && !read.read ? (
         <div style={{ ...CARD, background: 'var(--bg-amber-tint)', borderColor: 'var(--text-amber-700)' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 10px', alignItems: 'end' }}>
             <label style={{ ...LABEL, flex: '1 1 220px', maxWidth: 320 }}>
@@ -462,7 +465,7 @@ export function WalkedBuilder({ entry, rec, def, onBack, onRecord, share, io = d
             </button>
           </div>
           <DocumentBuilderFlow def={draft} edit={marks ? edit : undefined} open={open} onShown={setShown} style={{ height: 'min(780px, calc(100dvh - 96px))' }} />
-          <p style={FINE}>Placeholder words. No attorney has read them. A clause is drawn as grey bars, and its wording is not typed here.</p>
+          <p style={FINE}>Placeholder words. A clause is drawn as grey bars, and its wording is not typed here.</p>
         </div>
       </div>
     </div>

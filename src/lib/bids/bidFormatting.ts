@@ -105,6 +105,16 @@ export function bidDisplayName(b: Bid): string {
   return b.project_name || ''
 }
 
+/**
+ * The Bid Board row's Edit press, named with its bid (finding 622): every row's press read *Edit bid* alone, 93 on
+ * one page. The name begins with the words of the press (finding 345's rule), then the bid's number and its name:
+ * *Edit bid 403 Kingsbury Clinic*. A bid with neither keeps the plain words.
+ */
+export function bidEditPressName(b: Pick<Bid, 'bid_number' | 'project_name'>): string {
+  const which = [(b.bid_number ?? '').trim(), (b.project_name ?? '').trim()].filter(Boolean).join(' ')
+  return which ? `Edit bid ${which}` : 'Edit bid'
+}
+
 export function formatBidNameWithValue(bid: BidWithBuilder, prefixMap?: LedgerPrefixMap): string {
   const baseName = bidDisplayName(bid) || bid.customers?.name || bid.bids_gc_builders?.name || bid.id.slice(0, 8)
   // Standard identity: lead with the configured bid number (these rows carry no

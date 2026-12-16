@@ -5,7 +5,8 @@ import { loadCardChargeExclusions } from '../lib/jobs/loadCardChargeExclusions'
 import { EMPTY_CARD_CHARGE_EXCLUSIONS } from '../lib/jobs/cardChargeAllocationFilter'
 import { DRIVE_SETTING_KEYS } from '../../supabase/functions/_shared/jobSubLaborInputs'
 import { formatErrorMessage } from '../utils/errorHandling'
-import { jobCostsFromRows, type SiteCostRows, type SiteCostsRead } from '../lib/developments/siteCosts'
+import { recoveryFailureFromError } from '../lib/offlineRecoveryState'
+import { SITE_COSTS_FAILED_WORDS, jobCostsFromRows, type SiteCostRows, type SiteCostsRead } from '../lib/developments/siteCosts'
 
 /**
  * The costs on a site's jobs for the Development page's Jobs & bids table (v2.6215): one batched read
@@ -15,10 +16,13 @@ import { jobCostsFromRows, type SiteCostRows, type SiteCostsRead } from '../lib/
  * (v2.6463): PostgREST cuts an unpaged answer at 1,000 rows, and a busy site's card lines near that.
  * `enabled` false (a role that does not read costs, or no jobs) reads nothing and gives `undefined`;
  * while reading, `null`.
+ *
+ * `attempt` reads again (finding 951): a caller with a Retry press counts it up, and the same jobs are read
+ * once more. A failed read carries its `{ kind, message }` failure for the retry panel beside its reason.
  */
-export function useSiteCosts(jobIds: ReadonlyArray<string>, enabled: boolean): SiteCostsRead | undefined {
+export function useSiteCosts(jobIds: ReadonlyArray<string>, enabled: boolean, attempt = 0): SiteCostsRead | undefined {
   const key = useMemo(() => (enabled && jobIds.length ? [...jobIds].sort().join(',') : ''), [jobIds, enabled])
-  const [state, setState] = useState<{ key: string; read: SiteCostsRead } | null>(null)
+  const [state, setState] = useState<{ key: string; attempt: number; read: SiteCostsRead } | null>(null)
 
   useEffect(() => {
     if (!key) return
@@ -66,17 +70,17 @@ export function useSiteCosts(jobIds: ReadonlyArray<string>, enabled: boolean): S
           supplyAlloc: supply as unknown as NonNullable<SiteCostRows['supplyAlloc']>,
         }
         // The rows ride with the totals (v2.6493): the Money look's Timeline draws its events from them, so it ends on the column's figure.
-        if (!cancelled) setState({ key, read: { state: 'read', byJobId: jobCostsFromRows(rows), rows } })
+        if (!cancelled) setState({ key, attempt, read: { state: 'read', byJobId: jobCostsFromRows(rows), rows } })
       } catch (e) {
         // A cost source that will not read: the cells say so, never a false zero; the table stands without them.
-        if (!cancelled) setState({ key, read: { state: 'failed', reason: formatErrorMessage(e, 'the read did not finish') } })
+        if (!cancelled) setState({ key, attempt, read: { state: 'failed', reason: formatErrorMessage(e, 'the read did not finish'), failure: recoveryFailureFromError(e, SITE_COSTS_FAILED_WORDS) } })
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [key])
+  }, [key, attempt])
 
   if (!key) return undefined
-  return state && state.key === key ? state.read : { state: 'reading' }
+  return state && state.key === key && state.attempt === attempt ? state.read : { state: 'reading' }
 }

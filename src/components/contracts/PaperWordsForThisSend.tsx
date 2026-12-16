@@ -4,9 +4,11 @@
  * `words` (null while the copy goes with the library's words) and hands them to its send through
  * `sourceWithWordsForThisSend`. The rules and the words are `src/lib/contracts/wordsForThisSend.ts`.
  */
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { type ContractBodyFormat } from '../../lib/contractBodyFormat'
 import { WORDS_FOR_THIS_SEND, wordsForThisSendRefusal, wordsKeptForThisSend } from '../../lib/contracts/wordsForThisSend'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 
 const quietPress: CSSProperties = {
   padding: '0.3rem 0.6rem',
@@ -38,9 +40,16 @@ export function PaperWordsForThisSend({
   onChange: (words: string | null) => void
   disabled?: boolean
 }) {
+  /** A phone: each press stands a fingertip tall, as the send window's own do (finding 636: this one stood 28 px beside presses of 44). */
+  const pressFloor = paperPressFloor(useNarrowViewport640())
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [refusal, setRefusal] = useState<string | null>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
+  // The box is why the press was made: the cursor goes into it (a walk of 2026-11-29).
+  useEffect(() => {
+    if (editing) box.current?.focus()
+  }, [editing])
 
   const start = () => {
     setDraft(words ?? libraryWords)
@@ -67,6 +76,7 @@ export function PaperWordsForThisSend({
           {WORDS_FOR_THIS_SEND.lead} {documentName.trim() ? `${documentName.trim()} is written as ${FORMAT_WORDS[format]}.` : null}
         </p>
         <textarea
+          ref={box}
           id="words-for-this-send-box"
           value={draft}
           onChange={(e) => {
@@ -87,10 +97,10 @@ export function PaperWordsForThisSend({
           </p>
         ) : null}
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.5rem' }}>
-          <button type="button" onClick={() => setEditing(false)} disabled={disabled} style={quietPress}>
+          <button type="button" onClick={() => setEditing(false)} disabled={disabled} style={{ ...quietPress, ...pressFloor }}>
             {WORDS_FOR_THIS_SEND.cancel}
           </button>
-          <button type="button" onClick={keep} disabled={disabled} style={{ ...quietPress, border: 'none', background: '#2563eb', color: '#fff' }}>
+          <button type="button" onClick={keep} disabled={disabled} style={{ ...quietPress, border: 'none', background: '#2563eb', color: '#fff', ...pressFloor }}>
             {WORDS_FOR_THIS_SEND.keep}
           </button>
         </div>
@@ -104,10 +114,10 @@ export function PaperWordsForThisSend({
         <span data-words-changed style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-strong)' }}>
           {WORDS_FOR_THIS_SEND.changedLine}
         </span>
-        <button type="button" onClick={start} disabled={disabled} style={quietPress}>
+        <button type="button" onClick={start} disabled={disabled} style={{ ...quietPress, ...pressFloor }}>
           {WORDS_FOR_THIS_SEND.again}
         </button>
-        <button type="button" onClick={() => onChange(null)} disabled={disabled} style={quietPress}>
+        <button type="button" onClick={() => onChange(null)} disabled={disabled} style={{ ...quietPress, ...pressFloor }}>
           {WORDS_FOR_THIS_SEND.putBack}
         </button>
       </div>
@@ -116,7 +126,7 @@ export function PaperWordsForThisSend({
 
   return (
     <div data-testid="words-for-this-send">
-      <button type="button" onClick={start} disabled={disabled} style={quietPress}>
+      <button type="button" onClick={start} disabled={disabled} style={{ ...quietPress, ...pressFloor }}>
         {WORDS_FOR_THIS_SEND.press}
       </button>
     </div>

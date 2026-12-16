@@ -3,6 +3,7 @@ import { ON_MY_WAY_WORDS } from './onMyWay'
 import {
   buildJobModePressBar,
   clockOutOffered,
+  jobModeBreakOffered,
   JOB_MODE_PRESS_WORDS,
   oneLine,
   pctDoneOffered,
@@ -142,5 +143,43 @@ describe('buildJobModePressBar — the rows', () => {
     expect(ids(rows.top)).toEqual(['turnaway', 'pct-done'])
     expect(rows.bottom[1]).toEqual({ id: 'day-press', label: 'Last job of the day', disabled: true })
     expect(rows.bottom[0]!.disabled).toBe(false)
+  })
+})
+
+describe('Break on Job Mode (punch list #473, step 3)', () => {
+  it('Break is the clock bar’s rule, once the bar is there to take the press, and never on the way to a job', () => {
+    const on = { doorOpen: true, sessionOpen: true, canClockOut: true, leg: 'on-site' as const }
+    expect(jobModeBreakOffered(on)).toBe(true)
+    expect(jobModeBreakOffered({ ...on, leg: 'unmarked' })).toBe(true)
+    expect(jobModeBreakOffered({ ...on, leg: 'on-the-way' })).toBe(false)
+    expect(jobModeBreakOffered({ ...on, doorOpen: false })).toBe(false)
+    expect(jobModeBreakOffered({ ...on, sessionOpen: false })).toBe(false)
+    // A salaried person has no Clock out, and no Break.
+    expect(jobModeBreakOffered({ ...on, canClockOut: false })).toBe(false)
+  })
+
+  it('the small row holds Break before Clock out, in the clock bar’s own word', () => {
+    const rows = buildJobModePressBar({ dayPress: onMyWay(), role: 'helpers', sessionOpen: true, canClockOut: true, hasCurrentJob: true, breakOffered: true })
+    expect(ids(rows.top)).toEqual(['turnaway', 'pct-done', 'break', 'clock-out'])
+    expect(rows.top[2]).toEqual({ id: 'break', label: 'Break', disabled: false })
+    expect(PRESS_BAR_WORDS.break).toBe('Break')
+  })
+
+  it('Break stays while Wrap Up Day is the day’s press, where the quiet Clock out steps aside', () => {
+    const last = pickJobModeDayPress({ leg: 'on-site', state: 'on-scheduled-job-last', hasNextBlock: false, canClockOut: true })
+    const rows = buildJobModePressBar({ dayPress: last, role: 'master_technician', sessionOpen: true, canClockOut: true, hasCurrentJob: true, breakOffered: true })
+    expect(ids(rows.top)).toEqual(['turnaway', 'break'])
+  })
+
+  it('on a break the small row is Back to work alone, and the day’s press is what it was', () => {
+    const first = pickJobModeDayPress({ leg: 'unmarked', state: 'not-clocked-in-with-schedule', hasNextBlock: true, canClockOut: true })
+    const rows = buildJobModePressBar({ dayPress: first, role: 'helpers', sessionOpen: false, canClockOut: true, hasCurrentJob: false, onBreak: true })
+    expect(rows.top).toEqual([{ id: 'back-to-work', label: 'Back to work', disabled: false }])
+    expect(ids(rows.bottom)).toEqual(['leave-report', 'day-press'])
+  })
+
+  it('with nothing said of a break the bar is the bar it was', () => {
+    const rows = buildJobModePressBar({ dayPress: onMyWay(), role: 'helpers', sessionOpen: true, canClockOut: true, hasCurrentJob: true })
+    expect(ids(rows.top)).toEqual(['turnaway', 'pct-done', 'clock-out'])
   })
 })

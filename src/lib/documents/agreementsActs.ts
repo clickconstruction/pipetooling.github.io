@@ -1,8 +1,9 @@
 /**
  * Documents → Agreements, what a line can do where it sits (punch list #376, the second train). The list began as a
  * read with doors: every act lived in the window a line opened. A paper that waits on a signature is the one the
- * office chases, so its two acts sit on its line: **Send again** emails the person a new signing link, and **Copy the
- * signing link** hands the link to the office to text. Both go through `send-contract-for-signature`, the sender
+ * office chases, so its two acts sit on its line: **Send again** emails the person a new signing link, and **Show the
+ * signing link** (**Copy the signing link** until punch list #458) hands the link to the office, to text or to show as
+ * a code the signer scans. Both go through `send-contract-for-signature`, the sender
  * People → Contracts uses. A job's contract that waits opens its real Contract window, where Resend email, Void & redo
  * and File the signed copy already are.
  *
@@ -10,18 +11,18 @@
  * `contracts/personPaperSendIo.ts`.
  */
 import type { AgreementRow } from './agreementsLedger'
-import { PERSON_PAPER_LINK_DAYS } from '../contracts/personPaperSend'
-import { isPartyAgreementKind } from '../contracts/paperParty'
+import { isPartyAgreementKind, paperSignerFromFacts } from '../contracts/paperParty'
 
 export const SEND_AGAIN_LABEL = 'Send again'
 /** The press on a paper that was made and never sent (punch list #403): it opens the same Send window, for a first send. */
 export const SEND_LABEL = 'Send'
-export const COPY_SIGNING_LINK_LABEL = 'Copy the signing link'
+/** The press that makes a new link and shows it, as a link to copy and a code to scan (punch list #458, step 1). */
+export const SHOW_SIGNING_LINK_LABEL = 'Show the signing link'
 
 /**
- * A line's press, named with its paper and who it is with (finding 529, the NDA road's walk): *Copy the signing
+ * A line's press, named with its paper and who it is with (finding 529, the NDA road's walk): *Show the signing
  * link, Vendor NDA with Tallgrass Supply Co.* The press shows its act alone and the line beside it says the rest, so
- * three papers that waited read *Copy the signing link* three times with nothing to tell them apart. Finding 345's
+ * three papers that waited read the same press three times with nothing to tell them apart. Finding 345's
  * rule: the name begins with the words on the press, so saying what is seen still finds it. Who it is with is in the
  * name because one paper goes to many people. A line with neither keeps the act alone.
  */
@@ -38,7 +39,7 @@ function factOf(row: Pick<AgreementRow, 'facts'>, key: string): unknown {
 }
 
 /**
- * Whether a line carries Send again and Copy the signing link: a staff, sub or partner paper, or an outside party's
+ * Whether a line carries Send again and Show the signing link: a staff, sub or partner paper, or an outside party's
  * (punch list #403), that is out and not signed, and that no newer copy replaced. A trade company's `company_id` paper
  * goes out from its company's row on People → Contracts, or with its trade email in GC mode, so its line opens that row
  * and carries neither.
@@ -62,10 +63,11 @@ export function agreementCanBeSent(row: Pick<AgreementRow, 'kind' | 'state' | 'j
 
 /**
  * Whether a waiting line may carry reminders by email (punch list #376): a staff, sub or partner paper that can be
- * sent again. An outside party's paper carries none: that chase is the office's own.
+ * sent again, and since punch list #439 an outside party's too (the owner's answer of 2026-11-30: a vendor is
+ * reminded to sign, up to three times). A trade company's own paper carries none: its trade email is its chase.
  */
 export function agreementMayHaveReminders(row: Pick<AgreementRow, 'kind' | 'state' | 'facts'>): boolean {
-  return (row.kind === 'person_agreement' || row.kind === 'partner_agreement') && agreementCanBeSentAgain(row)
+  return (row.kind === 'person_agreement' || row.kind === 'partner_agreement' || isPartyAgreementKind(row.kind)) && agreementCanBeSentAgain(row)
 }
 
 /**
@@ -86,23 +88,27 @@ function who(withName: string | null | undefined): string {
 }
 
 /**
- * The confirm before a new link is made: any new link ends the one before it, so the office hears that before the
- * email already in the signer's inbox stops working. The button names the act.
+ * Who the **Signing link** window names for a line: the signer the paper keeps, else who the paper is with (finding
+ * 694). The window made from the Send window names the person who signs, so the one made from a line names them too,
+ * and never the company in one place and the person in the other.
  */
-export function copySigningLinkConfirm(row: Pick<AgreementRow, 'with_name'>): { title: string; message: string; confirmLabel: string } {
+export function linkWindowName(row: Pick<AgreementRow, 'with_name' | 'facts'>): string | null {
+  return paperSignerFromFacts(row.facts).name || (row.with_name ?? '').trim() || null
+}
+
+/**
+ * The confirm before a new link is made: any new link ends the one before it, so the office hears that before the
+ * email already in the signer's inbox stops working. The button names the act. The link is then shown in its own
+ * window, as a link to copy and a code to scan (punch list #458, step 1).
+ */
+export function showSigningLinkConfirm(row: Pick<AgreementRow, 'with_name'> & Partial<Pick<AgreementRow, 'paper_name'>>): { title: string; message: string; confirmLabel: string } {
+  // The paper is named as well as who it is with (finding 678): one company can hold two copies that wait.
+  const paper = (row.paper_name ?? '').trim()
+  const whose = paper ? `${paper} with ${who(row.with_name)}` : who(row.with_name)
   return {
-    title: COPY_SIGNING_LINK_LABEL,
-    message: `This makes a new signing link for ${who(row.with_name)}. The link sent before stops working. Nothing is emailed.`,
-    confirmLabel: 'Make and copy the link',
+    title: SHOW_SIGNING_LINK_LABEL,
+    // *Made before*, not *sent before* (finding 693): the link it ends may have been shown as a code and never sent.
+    message: `This makes a new signing link for ${whose}, to copy or to show as a code. The link made before stops working. Nothing is emailed.`,
+    confirmLabel: 'Make the link',
   }
-}
-
-/** The toast once the link is on the clipboard: what to do with it and how long it works. */
-export function signingLinkCopiedWords(row: Pick<AgreementRow, 'with_name'>): string {
-  return `Signing link copied. Send it to ${who(row.with_name)}. It works for ${PERSON_PAPER_LINK_DAYS} days.`
-}
-
-/** The window that shows the link when the clipboard is closed to the app. */
-export function signingLinkByHandPrompt(url: string): { title: string; message: string; defaultValue: string; confirmLabel: string } {
-  return { title: COPY_SIGNING_LINK_LABEL, message: 'The app could not reach the clipboard. Select the link below and copy it.', defaultValue: url, confirmLabel: 'I copied it' }
 }

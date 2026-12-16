@@ -79,7 +79,7 @@ describe('InKind page', () => {
     renderWithProviders(<InKind io={makeIo({ load })} />)
     await settle()
     expect((await screen.findByRole('alert')).textContent).toContain('permission denied')
-    fireEvent.click(screen.getByText('Read it again'))
+    fireEvent.click(screen.getByText('Retry loading'))
     await settle()
     expect(await screen.findAllByTestId('in-kind-row')).toHaveLength(1)
   })

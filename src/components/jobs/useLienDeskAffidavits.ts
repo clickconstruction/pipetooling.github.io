@@ -1,3 +1,4 @@
+import { reviewedOnly } from '../../lib/jobs/lienPaperReviewIo'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -222,9 +223,11 @@ export function useLienDeskAffidavits({ data, todayYmd, authUserId, issuer, sign
   // The batch's print as the press prints it, built with no window: the one document and the copy each job files. Null
   // when the press is dead. The checklist's one print stacks it behind the notices (punch list #362, step 6), and hands
   // in `run`: the jobs whose paper it prints, whatever a find on By paper hides, and what its help sheet names as left out.
-  const readyAffidavitsRun = (run?: { jobIds: ReadonlySet<string>; leftOut: ReadonlyArray<LienHelpLeftOut> }) => {
+  const readyAffidavitsRun = async (run?: { jobIds: ReadonlySet<string>; leftOut: ReadonlyArray<LienHelpLeftOut> }) => {
     if (!data) return null
-    const papers = run ? affPapersAll.filter((p) => run.jobIds.has(p.jobId)) : affPrintPapers
+    const candidates = run ? affPapersAll.filter((p) => run.jobIds.has(p.jobId)) : affPrintPapers
+    const papers = await reviewedOnly(candidates, text => showToast(text, 'error'))
+    if (!papers.length) return null
     if (run ? papers.length === 0 : affPrintWords.dead) return null
     // The help sheet prints first (punch list #314): the blanks, when to stop, and a row for each paper. It is in no job's filed copy.
     const helpSheet = affHelpSheet
@@ -245,8 +248,8 @@ export function useLienDeskAffidavits({ data, todayYmd, authUserId, issuer, sign
     const noticeCopies = affNoticeCopies ? lienAffidavitBatchNoticeCopies(papers, filingLetterheadFromIssuer(issuer), todayYmd) : ''
     return lienAffidavitPrintRun(papers, helpSheet, affNoticeRecord ? lienAffidavitBatchNoticeRecords(papers, demandDate(todayYmd), Boolean(noticeCopies)) : null, noticeCopies)
   }
-  const printReadyAffidavits = () => {
-    const run = readyAffidavitsRun()
+  const printReadyAffidavits = async () => {
+    const run = await readyAffidavitsRun()
     if (!run) return
     if (!openHtmlPrintWindow(run.html)) {
       showToast('Popup blocked — allow popups to print.', 'error')

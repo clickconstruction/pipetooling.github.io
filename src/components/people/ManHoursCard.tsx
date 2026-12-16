@@ -16,6 +16,8 @@ import {
 } from '../../lib/manHours/manHoursByPeriod'
 import { manHoursHeadlineWords, pickManHoursHeadline } from '../../lib/manHours/manHoursChart'
 import { buildManHoursNames, buildManHoursWho } from '../../lib/manHours/manHoursWho'
+import { moveSplitInManHours } from '../../lib/overheadBidSplit'
+import type { BidHoursRow } from '../../lib/bids/bidHours'
 import { ManHoursChart } from './ManHoursChart'
 import { ManHoursWho } from './ManHoursWho'
 
@@ -139,10 +141,13 @@ function PeriodRow({
 export function ManHoursCard({
   officeJobLedgerId,
   officeJobLoading,
+  bidSplit,
   onShowWeek,
 }: {
   officeJobLedgerId: string | null
   officeJobLoading: boolean
+  /** The office hours that were split onto bids (punch list #475): they count on the bid side here, as on the week table. */
+  bidSplit?: ReadonlyArray<BidHoursRow>
   /** Moves the tab's day table to the week starting on this day. */
   onShowWeek?: (weekStartYmd: string) => void
 }) {
@@ -172,7 +177,10 @@ export function ManHoursCard({
     }
   }, [reloadTick])
 
-  const entries = useMemo(() => (sessions ? buildManHoursEntries(sessions, officeJobLedgerId) : null), [sessions, officeJobLedgerId])
+  const entries = useMemo(
+    () => (sessions ? moveSplitInManHours(buildManHoursEntries(sessions, officeJobLedgerId), bidSplit ?? []) : null),
+    [sessions, officeJobLedgerId, bidSplit],
+  )
   const view = useMemo(() => {
     if (!entries) return null
     const periods = MAN_HOURS_ZOOMS.find((z) => z.key === zoom)?.periods ?? null

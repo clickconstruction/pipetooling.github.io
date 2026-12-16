@@ -266,7 +266,7 @@ export function SubPapersWindow({ open, subKey, name, laborJobs, assigneesByJobI
             const fileName = subPaperAttachmentName(made)
             saveBlobAs(blob, fileName)
             const filed = await fileSentCopy({ ...filingOf(made), how: 'download' }, { blob, fileName, contentType: 'application/pdf' })
-            setSaid(filed ? { tone: 'ok', words: `${fileName} is downloaded, and a copy is filed under Documents → Sent copies.` } : { tone: 'bad', words: `${fileName} is downloaded. The copy could not be filed under Documents → Sent copies.` })
+            setSaid(filed ? { tone: 'ok', words: `${fileName} is downloaded, and a copy is filed under Documents → Signatures → Sent copies.` } : { tone: 'bad', words: `${fileName} is downloaded. The copy could not be filed under Documents → Signatures → Sent copies.` })
           } catch (e) {
             setSaid({ tone: 'bad', words: `The PDF could not be made: ${formatErrorMessage(e, 'no reason was given')}` })
           } finally {

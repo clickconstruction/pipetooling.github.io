@@ -12,10 +12,14 @@ import { lookAlikesHref } from './research/permitsLink'
 import { materialsNeedsHref } from './needsYou/materialsOnSite'
 import { RECEIPT_CHASE_TEAM_HREF } from './needsYou/fillInReceipts'
 import { stagesDoneHref } from './needsYou/stagesDone'
+import { LOADS_TO_CALL_HREF } from './needsYou/loadsToCall'
 import { paperProposalsHref } from './needsYou/paperProposals'
+import { gcHoldsStopCrewHref } from './needsYou/gcHoldsStopCrew'
 import { gcPicksUnreadHref } from './needsYou/gcPicksUnread'
+import { CODE_NEEDS_YOU_HREF } from './contracts/codeNeedsYou'
 import { startOwedHref } from './needsYou/startAnswersOwed'
 import type { UserRole } from '../types/userRole'
+import type { HeldCheckDoorAct } from './jobs/heldCheck'
 
 /**
  * Where a Needs You line's button goes (v2.5771, punch list #146): one table for both hosts.
@@ -30,14 +34,18 @@ export type NeedsYouDoor =
   /** `navigate(href)`. */
   | { kind: 'href'; href: string }
   /** A window the host mounts over the card. Since v2.6096 (punch list #178) the statement round (GC Review) and a returned check's case (the Accounts receivable window on that deposit) open in place too. */
-  | { kind: 'window'; window: 'ar-deposits' | 'tally-team' | 'lien-unconditional' | 'lien-waivers-to-sign' | 'todays-sends' | 'statement-round' | 'returned-check' | 'line-budgets-review' | 'job-papers' | 'tagged-notes'; depositId?: string | null }
+  | { kind: 'window'; window: 'ar-deposits' | 'tally-team' | 'lien-unconditional' | 'lien-waivers-to-sign' | 'todays-sends' | 'statement-round' | 'returned-check' | 'held-checks' | 'line-budgets-review' | 'job-papers' | 'tagged-notes'; depositId?: string | null }
   /** The first draft test report in the Test report modal; `href` when there is none or no modal. */
   | { kind: 'test-report'; first: { jobId: string; reportId: string } | null; href: string }
+  /** A held check's own press (punch list #437, piece 3): the host holds it, opens its hold or its case, or opens the Checks card (`all`). */
+  | { kind: 'held-check'; act: HeldCheckDoorAct }
   /** A station on the Quickfill page, or the Teams Inbox card on the Dashboard; `href` when the host cannot show it. */
   | { kind: 'station'; station: 'dispatch-inbox' | 'people-hours-new'; href: string }
 
 export type NeedsYouSecondaryDoor =
   | { kind: 'href'; href: string }
+  /** A held check's two links, *See its bills* and *It is for something else*: the host opens the hold. */
+  | { kind: 'held-check'; act: 'see' | 'else' }
   /** A nudge hook's own snooze or dismiss; the host owns the hook. */
   | { kind: 'nudge'; nudge: 'bulk-delete' | 'bulk-hours' | 'claim-dev' | 'robot-backlog' | 'robot-asleep'; action: 'snooze' | 'dismiss' }
   | null
@@ -49,6 +57,8 @@ export type NeedsYouDoorData = {
   submittalFirstBidId?: Partial<Record<'submittal-lead-time' | 'submittal-sent-back' | 'submittal-unopened' | 'submittal-not-started', string | null>>
   returnedCheckIds?: string[] | null
   returnedCheckFirstJobId?: string | null
+  /** Held checks (punch list #437, piece 3): what the line's press does, as `heldChecksNeedsYou` worked it out. */
+  heldCheckAct?: HeldCheckDoorAct | null
   testReportFirst?: { jobId: string; reportId: string } | null
   priceRequestsLateBidId?: string | null
   priceMatrixReadyBidId?: string | null
@@ -57,6 +67,8 @@ export type NeedsYouDoorData = {
   roadmapFirstId?: string | null
   robotAnsweredBidId?: string | null
   robotBlockedBidId?: string | null
+  astraBidId?: string
+  robotFixturesWaitBidId?: string | null
   legalReviewKey?: string | null
   legalFirmActivityKey?: string | null
   demandDeadlineJobId?: string | null
@@ -84,6 +96,8 @@ export type NeedsYouDoorData = {
   paperProposalFirstJobId?: string | null
   /** The builder whose unread picks have waited longest (punch list #404, step 10): its name in the address. */
   gcPicksFirstBuilderId?: string | null
+  /** The jobs of the unsigned change orders about to stop a crew (punch list #507): one job opens its Change orders window. */
+  gcHoldsStopCrewProjectIds?: readonly string[]
   /** The first site that owes us answers before a stage (punch list #382, PR 6): its site, or its job when it is on none. */
   startOwedFirst?: { developmentId: string | null; jobId: string } | null
 }
@@ -103,6 +117,9 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       return { kind: 'window', window: 'tally-team' }
     case 'todays-sends':
       return { kind: 'window', window: 'todays-sends' }
+    case 'signing-code-after':
+      // A signing code that ended (punch list #458, step 7b): the papers are on Agreements.
+      return href(CODE_NEEDS_YOU_HREF)
     case 'job-papers':
       // Papers before a job opens: the job's prompt in place, on any page and for any role.
       return { kind: 'window', window: 'job-papers' }
@@ -149,6 +166,9 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
     case 'start-answers-owed':
       // The first site's Schedule look, or the job's window for a job on no site (punch list #382, PR 6). It asks nobody.
       return href(startOwedHref(d.startOwedFirst))
+    case 'loads-to-call':
+      // Materials → Deliveries, whose first section is Needs a call (punch list #502). It calls nobody.
+      return href(LOADS_TO_CALL_HREF)
     case 'stages-done-not-billed':
       // The job that holds the first finished stage, its window open (punch list #397, PR 7). It bills nothing.
       return href(stagesDoneHref(d.stagesDoneFirstJobId))
@@ -189,6 +209,9 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       if (ids.length >= 1) return { kind: 'window', window: 'returned-check', depositId: ids.length === 1 ? ids[0]! : null }
       return href(d.returnedCheckFirstJobId ? `/jobs?tab=stages&edit=${encodeURIComponent(d.returnedCheckFirstJobId)}&editFocus=payments` : STAGES)
     }
+    case 'held-checks':
+      // The line's own press when it speaks for one check; the Checks card when it speaks for several, or before the read lands.
+      return { kind: 'held-check', act: d.heldCheckAct ?? 'all' }
     case 'test-reports-ready':
       return { kind: 'test-report', first: d.testReportFirst ?? null, href: STAGES }
     case 'price-requests-late':
@@ -197,6 +220,8 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       return href(d.priceMatrixReadyBidId ? `/bids?tab=pricing&bidId=${d.priceMatrixReadyBidId}` : '/bids?tab=pricing')
     case 'gc-follow-up':
       return href(GC_FOLLOW_UP_HREF)
+    case 'gc-holds-stop-crew':
+      return href(gcHoldsStopCrewHref(d.gcHoldsStopCrewProjectIds ?? []))
     case 'permits-to-skim':
       return href('/prospects?tab=permits')
     case 'permit-look-alikes':
@@ -228,10 +253,17 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       return href('/bids?tab=robot-console')
     case 'robot-answered':
       return href(d.robotAnsweredBidId ? `/bids?tab=submission-followup&bidId=${d.robotAnsweredBidId}&plans=1` : '/bids?tab=bid-board')
+    case 'astra-review':
+      return href(d.astraBidId ? '/bids?tab=robot-board&astra=' + encodeURIComponent(d.astraBidId) : '/bids?tab=robot-board')
+    case 'robot-fixtures-wait':
+      // The bid on Counts, where the check is.
+      return href(d.robotFixturesWaitBidId ? `/bids?tab=counts&bidId=${d.robotFixturesWaitBidId}` : '/bids?tab=bid-board')
     case 'robot-blocked':
       return href(d.robotBlockedBidId ? `/bids?tab=bid-board&bidId=${d.robotBlockedBidId}&robot=needs` : '/bids?tab=robot-board')
     case 'legal-review':
       return href(legalDeskHref({ account: d.legalReviewKey ?? null }))
+    case 'legal-actions':
+      return href(legalDeskHref({ view: 'actions' }))
     case 'legal-firm-activity':
       return href(legalDeskHref({ account: d.legalFirmActivityKey ?? null, tab: 'fees_steps' }))
     case 'd22-uncoded':
@@ -292,6 +324,7 @@ export function needsYouSecondaryDoor(item: Pick<NeedsYouItem, 'key'>, key: stri
   if (item.key === 'bulk-delete' || item.key === 'bulk-hours' || item.key === 'claim-dev' || item.key === 'robot-backlog' || item.key === 'robot-asleep') {
     return action ? { kind: 'nudge', nudge: item.key, action } : null
   }
+  if (item.key === 'held-checks') return key === 'held-see' ? { kind: 'held-check', act: 'see' } : key === 'held-else' ? { kind: 'held-check', act: 'else' } : null
   if (item.key === 'lien-notice-draft' && key === 'missed') return { kind: 'href', href: lienDeskHref({ kind: 'notice', pile: 'missed' }) }
   // The late-notice line (v2.7273) opens the same Missed lens: the desk drafts the late notice from the closed month's row.
   if (item.key === 'lien-notice-draft' && key === 'late-notice') return { kind: 'href', href: lienDeskHref({ kind: 'notice', pile: 'missed' }) }

@@ -49,7 +49,7 @@ A Code session often sits in a checkout of the app with other connectors attache
 
 ## What you see on the board
 
-A shell is the robot's own separate bid for the same job, never a copy of ours. Each shell the robot locks shows up on the Bid Board's robot icon. It shows as a lock badge on the human bid it shadows. It also shows as a sealed row on the Robot Board. Nobody sees the sealed number until the estimator sends. The score lands then. The robot's sign-ins, heartbeats and reports scroll past under *Recent runs* on the Console. Anything the machine blocked it on lands under *Operator questions* there.
+A shell is the robot's own separate bid for the same job, never a copy of ours. Each shell the robot locks shows up on the Bid Board. The human bid it shadows reads *Sealed*, with the time, in its robot line. It also shows as a sealed row on the Robot Board. Nobody sees the sealed number until the estimator sends. The score lands then. The robot's sign-ins, heartbeats and reports scroll past under *Recent runs* on the Console. Anything the machine blocked it on lands under *Operator questions* there.
 
 ## From a chat — claude.ai, the phone, or a Mac without Code
 

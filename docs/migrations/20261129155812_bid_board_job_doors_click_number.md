@@ -2,6 +2,8 @@
 
 The job a bid became also answers its Click number. Punch list #306, findings 501 and 502 of run 11's first walk. No table, no client change in this PR.
 
+**Applied** to prod on 2026-11-29 with `supabase db push`, in the ledger by the database lane's read of 20:32 UTC that day; `npm run check:migration-drift` read 1,537 versions applied against 1,537 files on `origin/main` at 03:10 UTC on 2026-11-30, this version among them (read in the docs pass after #10291).
+
 ## Why
 
 [`20261129052954`](./20261129052954_bid_board_job_doors.md) gave the Bid Board one narrow door to the job a bid became. It answers the job's id, its HCP number, its Drive folder link and its photo count.

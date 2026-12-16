@@ -108,7 +108,7 @@ export function uploadMarkOf(schema: FormSchema | null | undefined): UploadMark 
   return { file: o.file, kind: o.kind === 'photo' ? 'photo' : 'pdf' }
 }
 
-export const UPLOADED_LIST_TITLE = 'Documents you uploaded'
+export const UPLOADED_LIST_TITLE = 'Uploaded documents'
 export const SEND_TO_LABEL = 'Send to…'
 export const DELETE_DRAFT_LABEL = 'Delete…'
 
@@ -180,3 +180,15 @@ export function uploadedListOpens(lines: readonly UploadedLine[]): boolean {
 export function deleteDraftConfirm(name: string): { title: string; message: string; confirmLabel: string } {
   return { title: `Delete ${name}?`, message: 'The uploaded file and its marked places are removed. Nobody was sent this document. This cannot be undone.', confirmLabel: 'Delete document' }
 }
+
+/**
+ * The ask when ‹ Close is pressed on the marking page with marks that are not saved (card #453's question of run 24).
+ * The page once closed without a word and the list then read *0 places*.
+ */
+export const CLOSE_UNSAVED_MARKS = {
+  title: 'Close and lose your marks?',
+  message: 'This document holds marks that are not saved. Closing drops them. Save for later keeps them.',
+  confirmLabel: 'Close and lose the marks',
+  cancelLabel: 'Keep marking',
+} as const
+

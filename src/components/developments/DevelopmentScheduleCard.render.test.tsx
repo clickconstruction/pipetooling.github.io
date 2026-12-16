@@ -201,6 +201,37 @@ describe('the Schedule look', () => {
     expect(['under', 'rough', 'trim'].map(head)).toEqual(['Bunkhouse · Underground', 'Bunkhouse · Rough In', 'Lodge · Trim Set'])
   })
 
+  it('finding 590 · the ask names the job where two jobs on one part share a stage, and keeps the short name elsewhere', async () => {
+    const ask = () => (within(card('top')).getByLabelText('The ask') as HTMLTextAreaElement).value
+    // One job a part: the message names the part and the stage.
+    await mount(seeded())
+    await waitFor(() => expect(cards().length).toBe(4))
+    fireEvent.click(within(card('top')).getByRole('button', { name: 'Ask Ray' }))
+    expect(ask()).toContain('Lodge top out, we plan Tue Dec 1')
+    cleanup()
+    // A third job on the Lodge has a Top Out too: the message says which one it means.
+    const base = seeded()
+    const db = memoryStart({ lines: [...base.lines, line('top3', 'j3', 'Top Out', ['2026-12-15', '2026-12-19'])], rows: base.rows })
+    await mount(db, true, [...JOBS, { id: 'j3', label: 'J2103', part: 'Lodge' }])
+    await waitFor(() => expect(cards().length).toBe(5))
+    fireEvent.click(within(card('top')).getByRole('button', { name: 'Ask Ray' }))
+    expect(ask()).toContain('Lodge J2101 top out, we plan Tue Dec 1')
+  })
+
+  it('finding 591 · Go on a stage whose first day has passed says so, with no crew sent for that day', async () => {
+    const base = seeded()
+    const db = memoryStart({ lines: base.lines.map((l) => (l.fixtureId === 'top' ? { ...l, window: ['2026-11-10', '2026-11-14'] as [string, string] } : l)), rows: base.rows })
+    await mount(db)
+    await waitFor(() => expect(card('top')).toBeTruthy())
+    // Whatever the card's one press reads, the stage opens to its foot.
+    fireEvent.click(within(card('top')).getAllByRole('button').find((b) => b.getAttribute('aria-expanded') !== null) as HTMLElement)
+    if (!card('top').querySelector('[data-start-check-decide]')) fireEvent.click(within(card('top')).getByRole('button', { name: 'Go or hold' }))
+    const panel = card('top').querySelector('[data-start-check-decide]') as HTMLElement
+    expect(panel.textContent).toContain('Our first day was Tue Nov 10. That day has passed. A Go now is a record for that day. Hold moves our start to a new day.')
+    expect(panel.textContent).not.toContain('Send the crew for')
+    expect(panel.textContent).not.toContain('It comes back to you')
+  })
+
   it('names the one press by what comes next', async () => {
     await mount(seeded())
     await waitFor(() => expect(cards().length).toBe(4))

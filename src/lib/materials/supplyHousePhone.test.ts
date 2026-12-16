@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openSupplyBook, ordinalDay, sumOpenSupplyBills, summarizeSupplyHouseBalances, supplyBookTotal, supplyHouseCardMoney, supplyHouseInvoiceTabCounts, supplyHousePhoneInvoiceRows, type SupplyHousePhoneInvoice } from './supplyHousePhone'
+import { SUPPLY_HOUSE_PHONE_SCREEN_Z, supplyHouseEditWindowZ, openSupplyBook, ordinalDay, sumOpenSupplyBills, summarizeSupplyHouseBalances, supplyBookTotal, supplyHouseCardMoney, supplyHouseInvoiceTabCounts, supplyHousePhoneInvoiceRows, type SupplyHousePhoneInvoice } from './supplyHousePhone'
 import { buildSupplyHouseAgingMatrix } from '../supplyHouseAging'
 
 const houses = [
@@ -135,3 +135,14 @@ describe('openSupplyBook', () => {
     expect(sumOpenSupplyBills([])).toBe(0)
   })
 })
+
+describe('the Edit Supply House window’s layer (finding 983)', () => {
+  it('sits above the phone screen it is opened from', () => {
+    expect(supplyHouseEditWindowZ(true)).toBeGreaterThan(SUPPLY_HOUSE_PHONE_SCREEN_Z)
+  })
+
+  it('keeps the desk’s layer at desk width, below the app’s top bar', () => {
+    expect(supplyHouseEditWindowZ(false)).toBe(800)
+  })
+})
+

@@ -72,6 +72,10 @@ const HELD_KINDS: Readonly<Record<string, string>> = {
   note_tag: 'tagged job note',
   task_note_tag: 'tagged task note',
   note_tag_answer: 'answer to your tag',
+  job_change_order_signed: 'change on a job',
+  job_rfi_answered: 'answered question',
+  job_day_moved: 'moved day',
+  delivery_short: 'short delivery',
   help_feedback: 'help note',
   lien_approval_ask: 'lien notice',
   lien_affidavit_approval_ask: 'lien affidavit',
@@ -89,6 +93,7 @@ const HELD_KINDS: Readonly<Record<string, string>> = {
   scheduled_reminder: 'task reminder',
   report_submitted: 'report',
   clause_proposal: 'clause change',
+  paper_signed: 'signed paper',
 }
 
 /** What a held push was for, in a word or two: a reply, one of the other senders' kinds, or a push for one not named. */

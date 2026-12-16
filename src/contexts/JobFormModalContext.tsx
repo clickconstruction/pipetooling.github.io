@@ -5,8 +5,7 @@ import type { JobFormFocusRow } from '../lib/jobs/jobFormFocusRow'
 import { WindowLoadBoundary } from '../components/WindowLoadBoundary'
 import { WindowOpening } from '../components/WindowOpening'
 import { lazyWindow } from '../lib/lazyWindow'
-import { WINDOW_NAMES } from '../lib/windowLoad'
-import JobContractAfterCreatePrompt from '../components/jobs/JobContractAfterCreatePrompt'
+import { CONTRACT_QUESTION_INSTEAD, WINDOW_NAMES } from '../lib/windowLoad'
 import JobAccountsAfterCreatePrompt from '../components/jobs/JobAccountsAfterCreatePrompt'
 import JobSubmittalsAfterCreatePrompt from '../components/jobs/JobSubmittalsAfterCreatePrompt'
 import type { JobWithDetails } from '../types/jobWithDetails'
@@ -95,6 +94,10 @@ const JobFormModalContext = createContext<JobFormModalContextValue | null>(null)
 // warm-up `JobDetailModalProvider` runs for the window brings the form with it.
 const JobFormModal = lazyWindow(() => import('../components/jobs/JobFormModal'))
 const JOB_FORM_OPENING = <WindowOpening words="Opening the job form…" />
+// The contract question is a chunk of its own too (v2.9303). It opens once, after a job is saved, and importing it
+// here kept the contract window and all it reads in the entry's chunk.
+const JobContractAfterCreatePrompt = lazyWindow(() => import('../components/jobs/JobContractAfterCreatePrompt'))
+const CONTRACT_QUESTION_OPENING = <WindowOpening />
 
 /** Incremented so JobFormModal remounts on each open with clean internal state. */
 let jobFormModalInstanceSeed = 0
@@ -177,6 +180,12 @@ export function JobFormModalProvider({ children }: { children: React.ReactNode }
     openJobAccountsPrompt: setJobAccountsPromptJobId,
   }
 
+  const passContractQuestion = () => {
+    const next = contractPromptJobId
+    setContractPromptJobId(null)
+    if (next) setJobAccountsPromptJobId(next)
+  }
+
   return (
     <JobFormModalContext.Provider value={value}>
       {children}
@@ -224,14 +233,20 @@ export function JobFormModalProvider({ children }: { children: React.ReactNode }
       ) : null}
       </Suspense>
       </WindowLoadBoundary>
-      <JobContractAfterCreatePrompt
-        jobId={contractPromptJobId}
-        onClose={() => {
-          const next = contractPromptJobId
-          setContractPromptJobId(null)
-          if (next) setJobAccountsPromptJobId(next)
-        }}
-      />
+      {contractPromptJobId ? (
+        // Drawn only while it has a job to ask about, so its code is fetched at the first job saved. A chunk that
+        // does not come passes on to the next question, as closing it does.
+        <WindowLoadBoundary
+          what={WINDOW_NAMES.contractQuestion}
+          instead={CONTRACT_QUESTION_INSTEAD}
+          onGaveUp={passContractQuestion}
+          resetKey={contractPromptJobId}
+        >
+          <Suspense fallback={CONTRACT_QUESTION_OPENING}>
+            <JobContractAfterCreatePrompt jobId={contractPromptJobId} onClose={passContractQuestion} />
+          </Suspense>
+        </WindowLoadBoundary>
+      ) : null}
       <JobAccountsAfterCreatePrompt
         jobId={jobAccountsPromptJobId}
         onClose={() => {

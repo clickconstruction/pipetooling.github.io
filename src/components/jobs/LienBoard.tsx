@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { lienBoardBinCount, lienBoardBinsShown, lienBoardDoorWords, lienBoardHoldWords, lienBoardUnreadWords, type LienBoard as LienBoardModel, type LienBoardArrow, type LienBoardBin, type LienBoardBinKey, type LienBoardChip, type LienBoardPick, type LienBoardTile, type LienBoardTileDestination, type LienBoardUrgency, lienBoardPickWords } from '../../lib/jobs/lienBoard'
+import { lienBoardBinCount, lienBoardBinsShown, lienBoardColumns, type LienBoardColumn, lienBoardDoorWords, lienBoardHoldWords, lienBoardUnreadWords, type LienBoard as LienBoardModel, type LienBoardArrow, type LienBoardBin, type LienBoardBinKey, type LienBoardChip, type LienBoardPick, type LienBoardTile, type LienBoardTileDestination, type LienBoardUrgency, lienBoardPickWords } from '../../lib/jobs/lienBoard'
 import type { LienBoardPrintSide } from '../../lib/jobs/lienBoardPrints'
 import { LIEN_BOARD_RETAINAGE_DOOR_HINT, lienBoardRetainageDoor } from '../../lib/jobs/lienBoardRetainageDoor'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
@@ -9,6 +9,8 @@ import { LIEN_BOARD_CARD_WIDTH_PX, lienBoardCardHeight, lienBoardCardPlace, type
 import { lienBoardTileDoorWords, lienBoardTilePicked } from '../../lib/jobs/lienBoardTileDoor'
 import { lienBoardDayLabelParts, lienBoardTileLabelSplits } from '../../lib/jobs/lienBoardPhoneTile'
 import { lienFlowDayLine, lienFlowPickedStage, lienFlowRail, readLienFlowView, writeLienFlowView, type LienFlowView } from '../../lib/jobs/lienBoardFlow'
+import { LIEN_BOARD_FOLD_HINT, LIEN_BOARD_FOLD_PRESS, LIEN_BOARD_UNFOLD_HINT, LIEN_BOARD_UNFOLD_PRESS, lienBoardFoldedLine, readLienBoardFolded, writeLienBoardFolded } from '../../lib/jobs/lienBoardFold'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { LienBoardFlowDayLine, LienBoardFlowGrid, LienBoardFlowRail, LienBoardFlowSwitch } from './LienBoardPhoneFlow'
 
 /**
@@ -20,7 +22,7 @@ import { LienBoardFlowDayLine, LienBoardFlowGrid, LienBoardFlowRail, LienBoardFl
  * a closed end at each column's foot only while a job is in it; retainage one line under the notices.
  *
  * A closed end at the foot of each column (the owner's pick of 2026-11-18, `lienClosedEnd.ts`): under Sent, *Window
- * closed · no notice*, and under Served, *Lien day passed · not filed*. No arrow runs into either, the bin is dashed
+ * closed · no notice*, and under Lien in place, *Lien day passed · not filed*. No arrow runs into either, the bin is dashed
  * and its chips are grey, since nothing there can be rushed. A chip a late notice can still save is amber. Each is
  * drawn only while a job is in it. Missed stood on the heading line from v2.7714 until then.
  *
@@ -95,6 +97,16 @@ export const LIEN_BOARD_COLUMN_HEAD_COLOR = 'var(--text-muted)'
 /** The columns stand side by side from this width; under it they stack and the crossing arrow is not drawn. */
 export const LIEN_BOARD_STACK_UNDER_PX = 760
 
+/**
+ * From this width of the grid the Board draws three columns (v2.9244, punch list #483): the bins after the filing stand
+ * in *Liens on record*, so the Board is shorter than a laptop's screen. Under it three columns crowd a bin's title line,
+ * and the Board keeps two. At 1,100 px a column is 329 px, near the 352 px a column has where two begin.
+ */
+export const LIEN_BOARD_THREE_COLUMNS_FROM_PX = 1100
+
+/** The room between two bins of a flow, which is the length of the arrow between them: 12 px (22 px until v2.9244). */
+export const LIEN_BOARD_BIN_GAP_PX = 12
+
 /** The urgency's one-word legend, for the chip's hover and a screen reader. */
 export function lienBoardUrgencyWords(u: LienBoardUrgency): string {
   switch (u) {
@@ -113,34 +125,39 @@ type Line = { key: string; kind: LienBoardArrow['kind']; d: string }
 
 /**
  * The arrows as SVG paths from the bins' measured boxes, relative to the grid. A down arrow runs from the bottom
- * middle of one bin to the top middle of the next; the crossing one leaves Sent's right edge, runs up the gutter
- * between the two columns (`col:notice` and `col:affidavit` boxes when measured) and enters Waiting on its notice's left edge. Pure over the measurements.
+ * middle of one bin to the top middle of the next; a crossing one leaves its bin's right edge, runs along the gutter
+ * between the two bins' columns (the `col:` boxes when measured) and enters the next bin's left edge. Sent crosses to
+ * Waiting on its notice by the kernel's word. A down arrow whose next bin stands in the column to the right crosses
+ * too (v2.9244): Filed · copies to mail into Lien in place, where the Board draws three columns. Pure over the measurements.
  */
 export function lienBoardArrowPaths(arrows: ReadonlyArray<LienBoardArrow>, boxes: Readonly<Record<string, { left: number; top: number; width: number; height: number } | undefined>>, stacked: boolean): Line[] {
   const out: Line[] = []
+  const columns = Object.entries(boxes).flatMap(([key, box]) => (key.startsWith('col:') && box ? [box] : []))
+  const columnOf = (bin: { left: number }) => columns.find((c) => c.left <= bin.left && bin.left < c.left + c.width)
   for (const a of arrows) {
     const from = boxes[a.from]
     const to = boxes[a.to]
     if (!from || !to) continue
-    if (a.kind === 'down') {
+    const beside = to.left >= from.left + from.width
+    if (a.kind === 'down' && !beside) {
       const x1 = from.left + from.width / 2
       const y1 = from.top + from.height
       const x2 = to.left + to.width / 2
       const y2 = to.top
       if (y2 <= y1) continue
-      out.push({ key: `${a.from}>${a.to}`, kind: a.kind, d: `M ${x1} ${y1} L ${x2} ${y2 - 1}` })
+      out.push({ key: `${a.from}>${a.to}`, kind: 'down', d: `M ${x1} ${y1} L ${x2} ${y2 - 1}` })
     } else if (!stacked) {
       const x1 = from.left + from.width
       const y1 = from.top + from.height / 2
       const x2 = to.left
       const y2 = to.top + to.height / 2
       if (x2 <= x1) continue
-      const colLeft = boxes['col:notice']
-      const colRight = boxes['col:affidavit']
+      const colLeft = columnOf(from)
+      const colRight = columnOf(to)
       const gutterFrom = colLeft ? colLeft.left + colLeft.width : x1
       const gutterTo = colRight ? colRight.left : x2
       const xm = gutterTo > gutterFrom ? (gutterFrom + gutterTo) / 2 : (x1 + x2) / 2
-      out.push({ key: `${a.from}>${a.to}`, kind: a.kind, d: `M ${x1} ${y1} H ${xm} V ${y2} L ${x2 - 1} ${y2}` })
+      out.push({ key: `${a.from}>${a.to}`, kind: 'cross', d: `M ${x1} ${y1} H ${xm} V ${y2} L ${x2 - 1} ${y2}` })
     }
   }
   return out
@@ -149,9 +166,9 @@ export function lienBoardArrowPaths(arrows: ReadonlyArray<LienBoardArrow>, boxes
 function Chip({ chip, lit, apart, onChip, onHover, onCard }: { chip: LienBoardChip; lit: boolean; /** The first held chip after the ones that can move: a little air before it. */ apart?: boolean; onChip?: (chip: LienBoardChip) => void; onHover: (pairKey: string | null) => void; onCard?: (chip: LienBoardChip, el: HTMLElement | null) => void }) {
   const tone = TONE[chip.urgency]
   // A chip at a closed end is quiet, dashed and grey. One a late notice can still save is amber.
-  const closed = chip.stage === 'missed'
+  const closed = chip.stage === 'missed' || chip.stage === 'lapsed'
   // The hover: the job's name, its GC and its money, how soon its day is, the risk, and where the press goes (v2.7333).
-  const title = [chip.tip, lienBoardHoldWords(chip), lienBoardUnreadWords(chip), closed ? (chip.lateNotice ? 'the notice window closed, a late notice can still go' : chip.kind === 'notice' ? 'the notice window closed' : 'the lien day passed') : chip.publicMark ? 'public property, no paper until the property is answered' : lienBoardUrgencyWords(chip.urgency), chip.atRisk ? 'will not make its day as it stands' : '', onChip ? lienBoardDoorWords(chip.destination) : ''].filter(Boolean).join(' · ')
+  const title = [chip.tip, lienBoardHoldWords(chip), lienBoardUnreadWords(chip), closed ? (chip.lateNotice ? 'the notice window closed, a late notice can still go' : chip.kind === 'notice' ? 'the notice window closed' : chip.stage === 'lapsed' ? 'the day to file suit passed' : 'the lien day passed') : chip.publicMark ? 'public property, no paper until the property is answered' : lienBoardUrgencyWords(chip.urgency), chip.atRisk ? 'will not make its day as it stands' : '', onChip ? lienBoardDoorWords(chip.destination) : ''].filter(Boolean).join(' · ')
   // A held chip keeps its day's colour: the hold is its dashed edge and its mark, never a colour of its own. An affidavit nobody has read (v2.7852) is drawn the same way with its own mark. A closed chip is grey with no fill.
   const style: CSSProperties = closed
     ? { color: chip.lateNotice ? 'var(--text-amber-800)' : 'var(--text-muted)', background: 'transparent', borderColor: chip.lateNotice ? 'var(--text-amber-800)' : 'var(--border-strong)', borderStyle: 'dashed', ...(apart ? { marginLeft: 8 } : null) }
@@ -171,6 +188,8 @@ function Chip({ chip, lit, apart, onChip, onHover, onCard }: { chip: LienBoardCh
   const body = (
     <>
       {chip.label}
+      {/* Past the filing (v2.9141) a chip says one thing after its number: the days left to the suit day, or where the release stands. */}
+      {chip.note ? <span data-lien-board-chip-note style={{ marginLeft: 4, fontWeight: 600 }}>· {chip.note}</span> : null}
       {chip.atRisk ? <span aria-hidden="true" data-lien-board-risk style={{ marginLeft: 3, fontWeight: 800 }}>!</span> : null}
       {chip.publicMark ? <span aria-hidden="true" data-lien-board-public-mark style={{ marginLeft: 4, color: 'var(--text-amber-800)', fontWeight: 700 }}>⊘</span> : null}
       {chip.held ? <span aria-hidden="true" data-lien-board-held-mark style={{ marginLeft: 4, fontWeight: 800 }}>‖</span> : null}
@@ -210,7 +229,7 @@ export type LienBoardBinPress = { label: string; onPress: () => void; title?: st
 
 const LINE_DOOR: CSSProperties = { border: 'none', background: 'none', padding: 0, margin: 0, font: 'inherit', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', borderRadius: 3 }
 
-function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, press }: { bin: LienBoardBin; picked: boolean; isMobile: boolean; press?: LienBoardBinPress | null; onPick?: (key: LienBoardBinKey) => void; onChip?: (chip: LienBoardChip) => void; pairLit: string | null; onHover: (pairKey: string | null) => void; onCard?: (chip: LienBoardChip, el: HTMLElement | null) => void }) {
+function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, press, onFootDoor, footDoorKeys }: { bin: LienBoardBin; picked: boolean; isMobile: boolean; press?: LienBoardBinPress | null; onFootDoor?: (key: LienBoardBinKey) => void; footDoorKeys?: ReadonlyArray<LienBoardBinKey>; onPick?: (key: LienBoardBinKey) => void; onChip?: (chip: LienBoardChip) => void; pairLit: string | null; onHover: (pairKey: string | null) => void; onCard?: (chip: LienBoardChip, el: HTMLElement | null) => void }) {
   // What the bin counts is what can move (v2.7783): a held paper stands here with its mark and is left out, so the count is the press's own number.
   const n = lienBoardBinCount(bin)
   const all = bin.chips.length
@@ -220,7 +239,9 @@ function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, 
   // Something to do now (v2.7714): the bin's own press is live, and the act is the viewer's.
   const edge = Boolean(act && !act.dead && !act.quiet)
   // A bin with no paper and no press folds to one quiet line.
-  const folded = all === 0 && !act
+  // A door on the bin's line (v2.9159, *Show all ›* on Lien released) keeps the bin open, so an empty bin's door can be reached.
+  const footDoor = bin.footDoor && onFootDoor && (!footDoorKeys || footDoorKeys.includes(bin.key)) ? bin.footDoor : null
+  const folded = all === 0 && !act && !footDoor
   // A folded bin's name and count go quiet with its edge (v2.7845), from the one flag, so the dashed edge and the grey name cannot disagree.
   const quiet = folded ? LIEN_BOARD_QUIET_HEAD : null
   const head = (
@@ -286,6 +307,18 @@ function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, 
           {all === 0 ? <span data-lien-board-empty style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>none</span> : chips}
         </div>
       )}
+      {/* One line under the chips (v2.9141): the next suit day under Lien in place, the days kept under Lien released. */}
+      {bin.foot && !folded ? (
+        <div data-lien-board-bin-foot={bin.key} style={{ fontSize: '0.74rem', lineHeight: 1.35, color: 'var(--text-muted)', minWidth: 0 }}>
+          {bin.foot}
+          {footDoor ? (
+            <>
+              {' · '}
+              <button type="button" data-lien-board-bin-foot-door={bin.key} onClick={() => onFootDoor?.(bin.key)} style={LINE_DOOR}>{footDoor}</button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -447,11 +480,14 @@ export default function LienBoard({
   over,
   underAffidavits,
   binPress,
+  onFootDoor,
+  footDoorKeys,
   onLayout,
   cardFor,
   prints,
   onRetainage,
   onPinned,
+  foldFor,
 }: {
   board: LienBoardModel
   isMobile: boolean
@@ -475,6 +511,12 @@ export default function LienBoard({
   underAffidavits?: ReactNode
   /** A press on a bin's title line, by the bin's key: *Print 12 liens’ copies ›* or *Enter mail numbers · 12 ›* on *Filed · copies to mail* (punch list #366, by stage since v2.7798), *Enter mail numbers · 6* on *Approved · to mail*, the leader's *Approve 2 affidavits* on his *Awaiting Master approval*, on *Approved · to sign* (v2.7712) the office's reminder or the leader's *Sign 7 notices ›*, and *Send 5 for approval ›* on the affidavits' *To send for Master approval* (v2.7714). */
   binPress?: Partial<Record<LienBoardBinKey, LienBoardBinPress>>
+  /** The login the Board's fold is kept for on this device (v2.9275, punch list #483 step 2). Absent, the Board draws no **Fold ▴** and is never folded. A phone's Board never folds. */
+  foldFor?: string | null
+  /** The door at the end of a bin's line (v2.9159): *Show all ›* on *Lien released*. Absent, no bin draws one. */
+  onFootDoor?: (key: LienBoardBinKey) => void
+  /** The bins whose line's door this caller can open (v2.9201). Absent, every bin with a door. A bin left out draws its line with no door. */
+  footDoorKeys?: ReadonlyArray<LienBoardBinKey>
   /** Told when the columns stack or stand side by side, so the desk can make To do one page while the Board is taller than the screen. */
   onLayout?: (stacked: boolean) => void
   /** What a chip says when it is pointed at (v2.7381): the job and where its paper stands. Absent, a chip keeps the browser's one-line tip. */
@@ -503,12 +545,26 @@ export default function LienBoard({
 }) {
   const gridRef = useRef<HTMLDivElement | null>(null)
   const [stacked, setStacked] = useState<boolean>(isMobile)
+  // Three columns where the grid is wide enough for them (v2.9244): measured with the arrows, two until then.
+  const [three, setThree] = useState<boolean>(false)
   const [lines, setLines] = useState<Line[]>([])
   const [pairLit, setPairLit] = useState<string | null>(null)
   // The card of the chip under the pointer (v2.7381), placed in the Board's own box. A short wait before it goes lets
   // the pointer cross to the next chip without a blink.
   const boardRef = useRef<HTMLElement | null>(null)
   const [cardShown, setCardShown] = useState<{ key: string; card: LienBoardChipCard; at: ChipCardAt } | null>(null)
+  // The Board folded to its tiles (v2.9275): open until a person folds it, then as that login left it on this device.
+  const canFold = !isMobile && Boolean(foldFor)
+  const [folded, setFolded] = useState<boolean>(() => canFold && readLienBoardFolded(flowViewStore(), foldFor))
+  useEffect(() => {
+    setFolded(canFold && readLienBoardFolded(flowViewStore(), foldFor))
+  }, [canFold, foldFor])
+  const fold = (next: boolean) => {
+    setFolded(next)
+    writeLienBoardFolded(flowViewStore(), foldFor, next)
+    // A chip's card has no chip to stand by once the bins are gone.
+    if (next) setCardShown(null)
+  }
   const hideTimer = useRef<number | null>(null)
   const cancelHide = () => {
     if (hideTimer.current != null) window.clearTimeout(hideTimer.current)
@@ -583,6 +639,8 @@ export default function LienBoard({
   }, [onPinned, railOn, stageKey])
   useEffect(() => () => onPinned?.(0), [onPinned])
   const layout = columnsOnly ? false : stacked
+  // The columns as the kernel splits them: three where the grid holds them, with the bins after the filing in Liens on record.
+  const columns = lienBoardColumns({ notices, affidavits }, three && !layout)
   useEffect(() => {
     onLayout?.(layout)
   }, [layout, onLayout])
@@ -595,6 +653,7 @@ export default function LienBoard({
       const width = grid.getBoundingClientRect().width
       const nowStacked = columnsOnly ? false : isMobile || (width > 0 && width < LIEN_BOARD_STACK_UNDER_PX)
       setStacked(nowStacked)
+      setThree(!nowStacked && width >= LIEN_BOARD_THREE_COLUMNS_FROM_PX)
       const origin = grid.getBoundingClientRect()
       const boxes: Record<string, { left: number; top: number; width: number; height: number }> = {}
       const box = (el: HTMLElement) => {
@@ -614,7 +673,7 @@ export default function LienBoard({
     const ro = new ResizeObserver(() => measure())
     ro.observe(grid)
     return () => ro.disconnect()
-  }, [board, isMobile, columnsOnly, notices.length, affidavits.length, binsOpen])
+  }, [board, isMobile, columnsOnly, notices.length, affidavits.length, binsOpen, three, folded])
 
   // A phone has no hover: its chips keep their press and draw no card.
   const cardHandler = cardFor && !isMobile ? onCard : undefined
@@ -635,23 +694,30 @@ export default function LienBoard({
   }
   // A phone's row over the fold: the two prints in their short words, side by side.
   const phonePrints = isMobile && printSides.length > 0
-  const column = (kind: 'notice' | 'affidavit', title: string, bins: LienBoardBin[], under: ReactNode) => {
+  const foldHead = layout ? columns[0]?.key : columns[columns.length - 1]?.key
+  const column = ({ key: kind, title, bins }: LienBoardColumn, under: ReactNode) => {
     const flow = bins.filter((b) => !b.closed)
     const closed = bins.filter((b) => b.closed)
     return (
-      <div data-lien-board-column={kind} style={{ display: 'grid', gap: 10, alignContent: 'start', minWidth: 0 }}>
+      <div key={kind} data-lien-board-column={kind} style={{ display: 'grid', gap: 10, alignContent: 'start', minWidth: 0 }}>
         {/* No bin stands on the heading line: Held is drawn where its paper stopped (v2.7783) and Missed is the closed end at the column's foot. */}
         <div data-lien-board-heading={kind} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 10px', minHeight: 24 }}>
           {/* Both headings are the muted grey (the owner's pick of 2026-11-18): blue and red until then, and red on the Board now only means late. */}
           <h3 style={{ margin: 0, flex: '1 1 auto', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: LIEN_BOARD_COLUMN_HEAD_COLOR }}>{title}</h3>
+          {/* The fold's press ends the line that names the columns (v2.9275): the last head side by side, the first where they stack. No line is added between the tiles and the bins. */}
+          {canFold && kind === foldHead ? (
+            <button type="button" className="lienJobDoor" data-lien-board-fold aria-expanded="true" onClick={() => fold(true)} title={LIEN_BOARD_FOLD_HINT} style={{ ...LINE_DOOR, fontSize: '0.78rem' }}>
+              {LIEN_BOARD_FOLD_PRESS}
+            </button>
+          ) : null}
         </div>
-        <div data-lien-board-flow={kind} style={{ display: 'grid', gap: 22 }}>
-          {flow.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} />)}
+        <div data-lien-board-flow={kind} style={{ display: 'grid', gap: LIEN_BOARD_BIN_GAP_PX }}>
+          {flow.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} footDoorKeys={footDoorKeys} />)}
         </div>
         {/* The closed end, at the foot and apart from the flow: no arrow runs into it. */}
         {closed.length > 0 ? (
           <div data-lien-board-closed={kind} style={{ display: 'grid', gap: 10, marginTop: 8 }}>
-            {closed.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} />)}
+            {closed.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} footDoorKeys={footDoorKeys} />)}
           </div>
         ) : null}
         {under}
@@ -698,7 +764,7 @@ export default function LienBoard({
   ) : null
   const emptyWords = board.empty ? (
         <div data-lien-board-empty-board style={{ fontSize: '0.875rem', color: 'var(--text-muted)', padding: '0.4rem 0' }}>
-          Nothing is on the desk. Every lien paper is sent, filed or waiting on its day.
+          Nothing in these bins. Check the period and outstanding work below.
         </div>
   ) : null
   const pickLine = pickWords && onPick ? (
@@ -753,12 +819,24 @@ export default function LienBoard({
   }
 
   return (
-    <section ref={boardRef} aria-label="The Board" data-lien-board data-lien-board-layout={layout ? 'stacked' : 'columns'} style={{ position: 'relative', display: 'grid', gap: isMobile ? 10 : 12, padding: isMobile ? '0.6rem 0.75rem 0.4rem' : '0.75rem 1.25rem 0.5rem' }}>
+    <section ref={boardRef} aria-label="The Board" data-lien-board data-lien-board-layout={layout ? 'stacked' : 'columns'} data-lien-board-columns={layout ? 1 : columns.length} style={{ position: 'relative', display: 'grid', gap: isMobile ? 10 : 12, padding: isMobile ? '0.6rem 0.75rem 0.4rem' : '0.75rem 1.25rem 0.5rem' }}>
       {tilesNode}
       {printsRow}
       {over}
       {emptyWords}
-      <div ref={gridRef} data-lien-board-grid style={{ position: 'relative', display: binsOpen ? 'grid' : 'none', gridTemplateColumns: layout ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)', columnGap: 56, rowGap: 22, alignItems: 'start' }}>
+      {/* Folded, the grid keeps its place and its measure and holds one line: what the flow holds, and the press that opens it. */}
+      <div ref={gridRef} data-lien-board-grid data-folded={folded ? 'yes' : undefined} style={{ position: 'relative', display: binsOpen ? 'grid' : 'none', gridTemplateColumns: layout || folded ? '1fr' : `repeat(${columns.length}, minmax(0, 1fr))`, columnGap: 56, rowGap: 22, alignItems: 'start' }}>
+        {folded ? (
+          <div data-lien-board-folded style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px', fontSize: '0.8125rem', color: 'var(--text-muted)', padding: '2px 4px' }}>
+            <span data-lien-board-folded-words>
+              <ValueSentence text={lienBoardFoldedLine([...notices, ...affidavits])} />
+            </span>
+            <button type="button" className="lienJobDoor" data-lien-board-unfold aria-expanded="false" onClick={() => fold(false)} title={LIEN_BOARD_UNFOLD_HINT} style={LINE_DOOR}>
+              {LIEN_BOARD_UNFOLD_PRESS}
+            </button>
+          </div>
+        ) : null}
+        {folded ? null : (
         <svg aria-hidden="true" data-lien-board-arrows style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}>
           <defs>
             <marker id="lienBoardArrowHead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -767,8 +845,8 @@ export default function LienBoard({
           </defs>
           {lines.map((l) => <path key={l.key} data-lien-board-arrow={l.key} data-kind={l.kind} d={l.d} fill="none" stroke={ARROW} strokeWidth="1.3" strokeDasharray={l.kind === 'cross' ? '4 3' : undefined} markerEnd="url(#lienBoardArrowHead)" />)}
         </svg>
-        {column('notice', 'Monthly notices', notices, retainage)}
-        {column('affidavit', 'Lien affidavits', affidavits, underAffidavits ?? null)}
+        )}
+        {folded ? null : columns.map((c) => column(c, c.key === 'notice' ? retainage : c.key === 'affidavit' ? (underAffidavits ?? null) : null))}
       </div>
       {pickLine}
       {foot}

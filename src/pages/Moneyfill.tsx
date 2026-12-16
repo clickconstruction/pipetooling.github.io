@@ -28,6 +28,7 @@ import {
 import { closeWeekStillRunning, MONEYFILL_WEEK_PARAM, parseCloseWeekParam } from '../lib/closeWeekAnchor'
 import { WEEK_CLOSE_OPENED_CONTROL, weekCloseOpenedTarget } from '../lib/quickfill/closeWeekChip'
 import { recordNavClick } from '../lib/navClickTelemetry'
+import { MONEYFILL_WEEK_ARROW } from '../lib/moneyfillWeekArrows'
 import {
   NONCARD_QUEUE_WINDOW_DAYS,
   noncardQueueTotalOutflow,
@@ -105,6 +106,8 @@ export default function Moneyfill() {
     color: 'var(--text-700)',
     fontSize: '0.8125rem',
   }
+  // The two week arrows grow to a fingertip on a phone (finding 961).
+  const weekArrowStyle: React.CSSProperties = { ...navBtnStyle, ...MONEYFILL_WEEK_ARROW }
 
   return (
     <div style={{ padding: '1.5rem', maxWidth: 1200, margin: '0 auto', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
@@ -123,10 +126,10 @@ export default function Moneyfill() {
               </span>
             ) : null}
           </h2>
-          <button type="button" aria-label="Previous week" style={navBtnStyle} onClick={() => setWeekMonday((m) => addDaysYmd(m, -7))}>
+          <button type="button" aria-label="Previous week" style={weekArrowStyle} onClick={() => setWeekMonday((m) => addDaysYmd(m, -7))}>
             ‹
           </button>
-          <button type="button" aria-label="Next week" style={navBtnStyle} onClick={() => setWeekMonday((m) => addDaysYmd(m, 7))}>
+          <button type="button" aria-label="Next week" style={weekArrowStyle} onClick={() => setWeekMonday((m) => addDaysYmd(m, 7))}>
             ›
           </button>
           <span style={{ marginLeft: 'auto', fontSize: '0.8125rem', color: 'var(--text-muted)' }} role="status">
@@ -167,8 +170,16 @@ export default function Moneyfill() {
         {counts && counts.length > 0 ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.7rem' }}>
             {counts.map((c) => (
-              <span
+              <button
+                type="button"
                 key={c.key}
+                disabled={!c.count}
+                aria-controls={'close-' + c.key}
+                onClick={() => {
+                  const panel = document.getElementById('close-' + c.key)
+                  panel?.scrollIntoView({ block: 'center' })
+                  panel?.focus({ preventScroll: true })
+                }}
                 title={`${c.label} — week of ${weekLabel(weekMonday)} only`}
                 style={{
                   display: 'inline-flex',
@@ -179,7 +190,10 @@ export default function Moneyfill() {
                   border: '1px solid var(--border-strong)',
                   borderRadius: 999,
                   padding: '0.15rem 0.6rem',
-                  color: 'var(--text-muted)',
+                  color: c.count ? 'var(--text-link)' : 'var(--text-muted)',
+                  cursor: c.count ? 'pointer' : 'default',
+                  minHeight: 36,
+                  fontFamily: 'inherit',
                   background: 'var(--surface)',
                 }}
               >
@@ -191,7 +205,8 @@ export default function Moneyfill() {
                       ? `$${Math.abs(c.dollars).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
                       : c.count}
                 </b>
-              </span>
+                {c.count ? <span aria-hidden="true">↓</span> : null}
+              </button>
             ))}
           </div>
         ) : null}
@@ -228,7 +243,7 @@ export default function Moneyfill() {
       <MoneyfillJobFlagsSections weekMonday={weekMonday} />
 
       <section
-        aria-label="Bank transfers needing attribution"
+        id="close-bank-transfers" tabIndex={-1} aria-label="Bank transfers needing attribution"
         style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '1rem 1.25rem' }}
       >
         <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.75rem' }}>

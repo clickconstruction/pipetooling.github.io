@@ -11,7 +11,7 @@
  * Pure: no React, no supabase.
  */
 import { formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
-import type { BuilderChip, DocumentBuilderEntry, DocumentBuilderKind } from './builders'
+import { documentBuilderById, type BuilderChip, type DocumentBuilderEntry, type DocumentBuilderKind } from './builders'
 
 export const DOCUMENT_BUILDERS_TABLE = 'document_builders'
 export const DOCUMENT_BUILDER_SELECT = 'key, kind, draft, published, revision, draft_no, published_at, read_revision, read_by_name, read_on, updated_at'
@@ -88,10 +88,15 @@ export function isBuilderRead(rec: BuilderRecord | null): boolean {
 /**
  * Why a builder's send asks for the box *Send it anyway*, or an empty string once its published revision is read. A
  * builder goes out as its newest published revision, so the mark is read on that one.
+ *
+ * A builder with no reader has no mark to wait on, so its send asks for nothing (punch list #456, the owner's answer
+ * 15: every prompt about an attorney's read comes off the Sub NDA's road). Before, the Sub NDA's send said *No
+ * attorney has read revision N.* and asked for the tick, and since its **Mark it read** left nothing could clear it.
  */
 export function builderUnreadWords(rec: BuilderRecord | null): string {
   if (!rec || rec.revision < 1 || isBuilderRead(rec)) return ''
-  return `No attorney has read revision ${rec.revision}.`
+  if (!documentBuilderById(rec.key)?.reader) return ''
+  return `Nobody has marked revision ${rec.revision} as read.`
 }
 
 /**
@@ -123,7 +128,7 @@ export function hasUnpublishedChanges(rec: BuilderRecord | null): boolean {
 /**
  * Where a builder stands, as the chips on its row and on its open bar. Each says only what is so: nothing reads
  * *Published* before a publish, and the read chip names who read it and the day only while the mark is on the
- * published revision.
+ * published revision. A builder with no reader draws no read chip at all.
  */
 export function builderStandingChips(entry: DocumentBuilderEntry, rec: BuilderRecord | null): BuilderChip[] {
   const standing = builderStanding(rec)
@@ -134,6 +139,8 @@ export function builderStandingChips(entry: DocumentBuilderEntry, rec: BuilderRe
     chips.push({ tone: 'ok', words: `Published, revision ${rec.revision}` })
     if (hasUnpublishedChanges(rec)) chips.push({ tone: 'warn', words: 'Changes not published' })
   }
+  // A builder that draws no read mark says nothing of one: no chip while unread, and none once read.
+  if (!entry.reader) return chips
   if (isBuilderRead(rec) && rec.read) chips.push({ tone: 'ok', words: `${entry.reader.readBy} ${rec.read.byName}, ${formatWorkDateYmdMonthDayShort(rec.read.on)}` })
   else chips.push({ tone: 'warn', words: entry.reader.unread })
   return chips

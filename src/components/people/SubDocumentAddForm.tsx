@@ -14,7 +14,7 @@ import {
 } from '../../lib/people/subDocumentDraft'
 
 /**
- * "Add document" for a sub — the one front door COI / W-9 / license rows have
+ * "File a document" for a sub (named Add document until finding 841) — the one front door COI / W-9 / license rows have
  * (journey-map Tier-2 #33). Mounted inline by the Subs row Documents expander
  * and by Person Desk → Paperwork so both doors share the same draft, the same
  * validity rule and the same insert. Nothing is written until Save
@@ -73,7 +73,7 @@ export function SubDocumentAddForm({
         e.preventDefault()
         void save()
       }}
-      aria-label={`Add a document for ${personName}`}
+      aria-label={`File a document for ${personName}`}
       style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '0.5rem 0.6rem', padding: '0.5rem 0.6rem', border: '1px dashed var(--border)', borderRadius: 6, background: 'var(--surface)', fontSize: '0.8125rem' }}
     >
       <Field label="What is it">

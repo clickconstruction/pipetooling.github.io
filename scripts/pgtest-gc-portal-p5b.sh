@@ -24,6 +24,9 @@ WRITES="$(ls supabase/migrations/*_gc_portal_p5b_papers.sql)"
 # P5b-2m redefines gc_trade_coi (received, the owner's "Office looks first"): it is applied again after P5b-m's second
 # run, so the bed's schema is main's (HELPERS.md: a bed that re-applies an older migration re-applies the newest after it).
 RECEIVED="$(ls supabase/migrations/*_gc_portal_p5b_coi_received.sql)"
+# Punch list #499 (PR 2b) redefines gc_trade_vetting_form (a piece at a time, the two references as rows) and drops the
+# six-value one P5b-m's second run puts back: it is applied again last, by the same rule.
+PIECES="$(ls supabase/migrations/*_gc_trade_application_pieces.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -43,6 +46,7 @@ pgtest_migrate
 # A second run must change nothing: the CHECKs are swapped as they were, the functions replaced, the grants the same.
 psql_as postgres -f - < "$WRITES" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $WRITES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 psql_as postgres -f - < "$RECEIVED" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $RECEIVED"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
+psql_as postgres -f - < "$PIECES" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $PIECES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 out="$(psql_as postgres -f - < supabase/tests/gc_portal_p5b/20_scenario.sql 2>&1 || true)"
 if ! grep -q "gc_portal_p5b PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"

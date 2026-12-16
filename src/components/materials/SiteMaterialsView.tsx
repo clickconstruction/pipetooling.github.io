@@ -17,6 +17,16 @@ import SitePeopleView from './SitePeopleView'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { useToastContext } from '../../contexts/ToastContext'
 import { usePartTies } from '../../hooks/usePartTies'
+import { useSiteMultiplier } from '../../hooks/useSiteMultiplier'
+import SiteLedgerValueTile from './SiteLedgerValueTile'
+import SiteRunningLow from './SiteRunningLow'
+import { useAuth } from '../../hooks/useAuth'
+import { useLowMarks } from '../../hooks/useLowMarks'
+import { useRunningLowDays } from '../../hooks/useRunningLowDays'
+import { marksByKey } from '../../lib/materials/lowMark'
+import { RUNNING_LOW, lowByMarkCount, paceWindowWhole, runningLowRows, runningLowTile, useByRow } from '../../lib/materials/runningLow'
+import OurPricePaperModal from './OurPricePaperModal'
+import { buildOurPricePaper, OUR_PRICE_DOOR_LABEL, OUR_PRICE_DOOR_TITLE, ourPriceBlockedWords } from '../../lib/materials/ourPricePaper'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { recoveryFailureFromError } from '../../lib/offlineRecoveryState'
 import { TIES_NOT_LOADED_WORDS } from '../../lib/materials/onSiteReadFailed'
@@ -61,6 +71,8 @@ type Props = {
   canTie?: boolean
   /** Who an answer is recorded under. */
   byName?: string
+  /** The viewer may set the site's ledger value multiplier (v2.9127): a dev or a controller. Everyone else who reads the money reads the tile and changes nothing. */
+  canSetLedgerValue?: boolean
   /** The viewer reads the site's presses by person: the office's roles, never a crew's. */
   canSeePeople?: boolean
   /** The viewer answers presses on the By person look: a dev. */
@@ -113,7 +125,7 @@ function Tile({ label, big, small, tone, on, onPress }: { label: string; big: Re
   )
 }
 
-export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backLabel, boxHref, developmentHref, loading, canTie = false, byName = '', canSeePeople = false, canAnswerPresses = false, searchBook = searchBookParts }: Props) {
+export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backLabel, boxHref, developmentHref, loading, canTie = false, byName = '', canSeePeople = false, canAnswerPresses = false, canSetLedgerValue = false, searchBook = searchBookParts }: Props) {
   const now = new Date()
   /** By part or by place, as the device remembers it; By person is the office's and is never remembered. */
   const [view, setView] = useState<SiteView | 'person'>(() => readSiteView())
@@ -129,6 +141,11 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
   const [pricing, setPricing] = useState<'none' | 'old' | null>(null)
   const { showToast } = useToastContext()
   const ties = usePartTies({ developmentId: site.id })
+  // Running low (punch list #503): the one Settings number, which a dev changes where it sits.
+  const { role } = useAuth()
+  const lowDays = useRunningLowDays()
+  // The office's own marks (call 2): a marked part is low at or under its mark, whatever the pace.
+  const lowMarks = useLowMarks()
 
   // The store's own rows, job by job. A job past the ledger cap reads its lines from the database's summary.
   const rollup: SiteRollupJob[] = jobs.map((j) => {
@@ -158,6 +175,11 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
   }, [showMoney, tiedPartIds])
   const canon = tieCanon(ties.ties)
   const rows = sitePartRows(rollup, now, canon, bookNames)
+  // What needs an order (punch list #503): each row's pace from the Used rows of the last two weeks, soonest first.
+  // A job past the ledger cap holds its newest rows alone, so its pace is a floor when they stop inside the window.
+  const lowRows = runningLowRows({ rows, use: useByRow(movements, now, canon), marks: marksByKey(lowMarks.parts, canon), lowUnderDays: lowDays.days })
+  const paceWhole = jobs.every((j) => paceWindowWhole(listMovements(j.id), serverSummary(j.id) != null, now))
+  const lowTile = runningLowTile(lowRows.length, lowDays.days, lowByMarkCount(lowRows))
   // A price on this site (punch list #342): the one rule with the site's own answers and its ties in it.
   const scope = useMemo(() => ({ developmentId: site.id }), [site.id])
   const scopeKey = `d:${site.id}`
@@ -170,7 +192,12 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
     if (ties.available) setScopeTies(scope, ties.ties)
   }, [scope, ties.available, ties.ties])
   const worth = showMoney ? siteWorth(rows, priceFor, (r) => isLeftOut(r, sitePrices)) : null
+  // The ledger value (v2.9127): Worth times the site's multiplier. Read only for the readers Worth is drawn for.
+  const multiplier = useSiteMultiplier(showMoney ? scope : null)
   const today = todayYmdInAppTz()
+  // The paper a customer sees (punch list #461, step 2): the same rows, prices and multiplier the tile reads, so the paper adds up to it.
+  const [ourPriceOpen, setOurPriceOpen] = useState(false)
+  const ourPricePaper = ourPriceOpen && worth ? buildOurPricePaper(rows, priceFor, multiplier.current?.multiplier, (r) => isLeftOut(r, sitePrices)) : null
   // Same part? is asked of the roles that may answer, and only once the answers so far were read.
   const asks = canTie && ties.available ? samePartAsks(rows, ties.ties, sameWordsKey) : []
   const askOf = new Map(asks.map((a) => [a.row.key, a] as const))
@@ -320,6 +347,21 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
           </span>
         </div>
         {developmentHref ? <Link to={`${developmentHref}?report=materials`} style={{ ...btn, fontWeight: 500 }} title="One Letter paper of every cage and box on the site, by job, by location or by part. It opens on the site’s Development page.">Print the material location report</Link> : null}
+        {/* For the readers of the money alone, once the multiplier is read: the paper is drawn from it. */}
+        {showMoney && worth && multiplier.available ? (
+          <button type="button" style={{ ...btn, fontWeight: 500 }} title={OUR_PRICE_DOOR_TITLE} onClick={() => setOurPriceOpen(true)} data-testid="site-our-price-door">
+            {OUR_PRICE_DOOR_LABEL}
+          </button>
+        ) : null}
+        {ourPriceOpen && worth ? (
+          <OurPricePaperModal
+            site={site}
+            paper={ourPricePaper}
+            blocked={ourPriceBlockedWords({ hasMultiplier: multiplier.current != null, pricedLines: worth.pricedLines })}
+            todayYmd={today}
+            onClose={() => setOurPriceOpen(false)}
+          />
+        ) : null}
       </div>
 
       {/* The names joined here did not load (v2.7175): the rows still add up, each spelling apart, and the screen says so. */}
@@ -333,12 +375,13 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
         <Tile label="Can't find" big={glance.cannotFindLines.toLocaleString('en-US')} small={glance.cannotFindLines === 1 ? 'line since its count' : 'lines since their count'} tone={glance.cannotFindLines > 0 ? 'amber' : undefined} on={filter === 'cannot'} onPress={() => toggleFilter('cannot')} />
         <Tile label="Short at a count" big={glance.shortLines.toLocaleString('en-US')} small={glance.shortLines === 1 ? 'line at its last count' : 'lines at their last count'} tone={glance.shortLines > 0 ? 'amber' : undefined} on={filter === 'short'} onPress={() => toggleFilter('short')} />
         <Tile label="Missing this week" big={showMoney ? money(week.money) : week.lines.toLocaleString('en-US')} small={showMoney ? missingWeekNote(week.lines, week.unpriced) || count(week.lines, 'line', 'lines') : week.lines === 1 ? 'line' : 'lines'} tone={showMoney && missingWeekIsPartial(week.lines, week.unpriced) ? 'amber' : undefined} />
+        <Tile label={RUNNING_LOW} big={lowTile.big} small={lowTile.small} tone={lowRows.length > 0 ? 'amber' : undefined} />
         <Tile label="This week" big={`${flow.cameIn.toLocaleString('en-US')} in`} small={`${flow.used.toLocaleString('en-US')} used${flow.invoices > 0 ? ` · ${count(flow.invoices, 'invoice', 'invoices')}` : ''}`} />
         {worth ? (
           <Tile
             label="Worth"
-            big={worthWords(worth).big}
-            small={[worthWords(worth).small, offerRowsWords(offerRows)].filter(Boolean).join(' · ')}
+            big={worthWords(worth, loading).big}
+            small={[worthWords(worth, loading).small, offerRowsWords(offerRows)].filter(Boolean).join(' · ')}
             on={lens != null}
             onPress={() => {
               setLens((cur) => (cur ? null : 'none'))
@@ -346,7 +389,10 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
             }}
           />
         ) : null}
+        {worth ? <SiteLedgerValueTile worth={worth} state={multiplier} canSet={canSetLedgerValue} byName={byName} reading={Boolean(loading) && worth.lines === 0} /> : null}
       </div>
+
+      <SiteRunningLow rows={lowRows} lowUnderDays={lowDays.days} whole={paceWhole} marksRead={!lowMarks.failed} canSet={role === 'dev'} onKeepDays={lowDays.keep} boxHref={boxHref} />
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <span role="group" aria-label="How the list reads" style={{ display: 'inline-flex', gap: '0.35rem' }}>

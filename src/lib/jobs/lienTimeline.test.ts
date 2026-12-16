@@ -26,6 +26,34 @@ function base(over: Partial<LienTimelineInput> = {}): LienTimelineInput {
 
 const kinds = (t: ReturnType<typeof buildLienTimeline>) => t.steps.map((s) => `${s.kind}${s.monthKey ? ':' + s.monthKey : ''}=${s.state}`)
 
+describe('a notice whose month is still running (finding 1011)', () => {
+  // Work in September, read on Sep 23: the month's notice opens Oct 1 and the desk lists the job from that day.
+  const running = base({ lastMonth: '2026-09', months: [{ key: '2026-09', deadline: '2026-12-15', fromCreation: false, outcome: 'open', at: '' }], noticeState: '' })
+  it('says when it opens and offers no press to a list that does not hold the job yet', () => {
+    const t = buildLienTimeline(running)
+    expect(t.next).toMatchObject({ kind: 'none', tone: 'quiet', words: 'Nothing due yet.', aside: 'The Sep notice opens Oct 1. Mail it by Dec 15.', date: '2026-12-15' })
+    expect(t.next.act.kind).toBe('none')
+    expect(t.waitingOn).toBeNull()
+    // The stop itself still says its day and when it opens.
+    expect(t.steps.find((s) => s.key === 'notice:2026-09')).toMatchObject({ state: 'due', opensWords: 'opens Oct 1' })
+  })
+  it('a retainage notice that is due leads, since its list holds the job now', () => {
+    const t = buildLienTimeline({ ...running, retainage: { contractEndedOn: '2026-09-10', deadline: '2026-10-12', noticed: false } })
+    expect(t.next).toMatchObject({ kind: 'retainage', aside: 'The Sep notice opens Oct 1.' })
+    expect(t.next.words).toMatch(/^Send the § 53\.057 retainage notice — /)
+    expect(t.next.act).toEqual({ kind: 'retainage', label: 'Send the retainage notice ›' })
+  })
+  it('reads as before once the month is over, while an earlier month is open, and when the desk hands its step', () => {
+    // Oct 1: the window is open.
+    expect(buildLienTimeline({ ...running, todayYmd: '2026-10-01' }).next).toMatchObject({ kind: 'notice', words: 'Draft the Sep notice — 75 days.' })
+    // August is open already: the notice is the desk's now, and September rides on it.
+    const two = buildLienTimeline({ ...running, months: [{ key: '2026-08', deadline: '2026-11-16', fromCreation: false, outcome: 'open', at: '' }, ...running.months] })
+    expect(two.next.kind).toBe('notice')
+    // The desk says where its paper stands: its word wins.
+    expect(buildLienTimeline({ ...running, noticeState: 'to_draft' }).next.kind).toBe('notice')
+  })
+})
+
 describe('suitDeadlineFor / lienDateWords', () => {
   it('is one year after the filing deadline, weekend-rolled', () => {
     expect(suitDeadlineFor('2026-12-15')).toBe('2027-12-15') // Wednesday
@@ -186,6 +214,11 @@ describe('buildLienTimeline — the tail after filing', () => {
     noticeState: '',
     affidavit: { deadline: '2026-07-15', filedAt: '2026-07-14', recordingNumber: '2026-0412', county: 'Comal', servedAt: null, serveDue: '2026-07-20', missingGates: [] },
   })
+  it('names the filing’s county once, however it was typed (finding 877)', () => {
+    const words = (county: string) => buildLienTimeline({ ...filed, affidavit: { ...filed.affidavit!, county } }).steps.find((st) => st.kind === 'affidavit')?.words
+    expect(words('Comal')).toBe('#2026-0412 · Comal County')
+    expect(words('Comal County')).toBe('#2026-0412 · Comal County')
+  })
   it('asks for service first when the copy has not gone', () => {
     const t = buildLienTimeline(filed)
     expect(kinds(t)).toEqual(['last_work=done', 'notice:2026-02=done', 'notice:2026-03=done', 'affidavit=done', 'serve=missed', 'hold=undated', 'suit=later', 'release=later'])
@@ -210,6 +243,66 @@ describe('buildLienTimeline — the tail after filing', () => {
     expect(t.steps.find((s) => s.kind === 'suit')?.state).toBe('due')
     expect(t.next.tone).toBe('amber')
   })
+  it('past the suit day the path leads with the lapse, served or not (finding 1008)', () => {
+    // The suit day is Jul 15, 2027. The copies were never recorded as served.
+    const unserved = buildLienTimeline({ ...filed, todayYmd: '2027-07-20' })
+    expect(unserved.steps.find((s) => s.kind === 'suit')?.state).toBe('missed')
+    expect(unserved.next).toMatchObject({ kind: 'suit', tone: 'red', date: '2027-07-15', words: 'The year to sue has run — talk to counsel.', aside: 'Its copies were never recorded as served. The office says what happened to it on the Lien desk, under Suit day passed.' })
+    // No press for a mailing, and nobody is told the copies are what we wait on.
+    expect(unserved.next.act.kind).toBe('none')
+    expect(unserved.waitingOn).toEqual({ who: 'counsel', words: 'the suit · the year has run' })
+    expect(JSON.stringify(unserved.next)).not.toContain('Serve the filed affidavit')
+    // Served: the same lead, with the door's words and no word on the copies.
+    const served = buildLienTimeline({ ...filed, todayYmd: '2027-07-20', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
+    expect(served.next).toMatchObject({ kind: 'suit', words: 'The year to sue has run — talk to counsel.', aside: 'The office says what happened to it on the Lien desk, under Suit day passed.' })
+    // The day before the suit day runs out, an unserved lien still asks for its copies.
+    expect(buildLienTimeline({ ...filed, todayYmd: '2027-07-15' }).next.kind).toBe('serve')
+    // Paid wins over the lapse: the release is what the path owes.
+    expect(buildLienTimeline({ ...filed, todayYmd: '2027-07-20', paid: true }).next.kind).toBe('release')
+  })
+  it('paid by a check the bank has not cleared: the path says the release waits and for whom, and does not say to file it (v2.9092)', () => {
+    const served = { ...filed, paid: true, todayYmd: '2026-11-30', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
+    const waits = buildLienTimeline({ ...served, releaseWaits: { ymd: '2026-12-02' } })
+    expect(waits.next).toMatchObject({ kind: 'release', words: 'Paid. The release waits for the check to clear Dec 2.', tone: 'amber', date: '2026-12-02', daysLeft: 2 })
+    expect(waits.next.aside).toBe('A check can still come back until the bank clears it. A leader, a controller or a dev can release it sooner.')
+    expect(waits.waitingOn).toEqual({ who: 'bank', words: 'the check to clear' })
+    const stop = waits.steps.find((s) => s.kind === 'release')!
+    expect([stop.state, stop.date, stop.words, stop.move]).toEqual(['later', '2026-12-02', 'paid · waits for the check to clear', 'bank'])
+    // No day yet: the bank is still being asked, or it has not posted the check.
+    const noDay = buildLienTimeline({ ...served, releaseWaits: { ymd: null } })
+    expect(noDay.next.words).toBe('Paid. The release waits for the check to clear.')
+    expect(noDay.steps.find((s) => s.kind === 'release')!.dateWords).toBe('when the check clears')
+    // Nothing waits: as before.
+    const owed = buildLienTimeline({ ...served, releaseWaits: null })
+    expect(owed.next.words).toBe('Paid — file the release of record.')
+    expect(owed.waitingOn).toEqual({ who: 'ours', words: 'the release of record to be filed' })
+    // Unpaid, the fact is not read.
+    expect(buildLienTimeline({ ...served, paid: false, releaseWaits: { ymd: '2026-12-02' } }).next.kind).not.toBe('release')
+  })
+  it('nothing open and no payment on the job: the path asks for the payment, and does not say to file the release (punch list #477, finding 810)', () => {
+    const served = { ...filed, paid: true, todayYmd: '2026-11-30', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
+    const none = buildLienTimeline({ ...served, releaseNoPayment: true })
+    expect(none.next).toMatchObject({ kind: 'release', words: 'No payment is recorded on this job. Record the payment first.', tone: 'amber', date: '', daysLeft: null })
+    expect(none.next.act).toEqual({ kind: 'release', label: 'Open the release of record ›' })
+    expect(none.waitingOn).toEqual({ who: 'ours', words: 'the payment to be recorded' })
+    const stop = none.steps.find((s) => s.kind === 'release')!
+    expect([stop.state, stop.dateWords, stop.words, stop.move]).toEqual(['later', 'when a payment is recorded', 'no payment recorded', 'ours'])
+    // A saved release is the county's to stamp, and money still open reads unpaid: the fact is not read for either.
+    expect(buildLienTimeline({ ...served, releaseNoPayment: true, releaseSavedAt: '2026-11-28' }).next.act).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
+    expect(buildLienTimeline({ ...served, paid: false, releaseNoPayment: true }).next.kind).not.toBe('release')
+  })
+  it('nothing open, no payment and the copies not served: the copies come first, with their day (card #479, run 24)', () => {
+    const owed = buildLienTimeline({ ...filed, paid: true, releaseNoPayment: true })
+    const serve = owed.steps.find((s) => s.kind === 'serve')!
+    expect(owed.next.kind).toBe('serve')
+    expect(owed.next.words).toBe(`Serve the filed affidavit — ${serve.state === 'missed' ? 'overdue' : `by ${serve.dateWords}`}.`)
+    expect(owed.next.date).toBe(serve.date)
+    expect(owed.next.aside).toBe('A copy to the owner and the GC within five days of filing (§ 53.055). No payment is recorded on this job, so the release waits on one.')
+    expect(owed.waitingOn).toEqual({ who: 'ours', words: 'the filed affidavit to be served' })
+    // Served, the line asks for the payment, as before.
+    const served = buildLienTimeline({ ...filed, paid: true, releaseNoPayment: true, affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
+    expect(served.next.words).toBe('No payment is recorded on this job. Record the payment first.')
+  })
   it('paid and filed asks for the release; released stops the clock', () => {
     const paid = buildLienTimeline({ ...filed, paid: true, affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
     expect(paid.next.kind).toBe('release')
@@ -217,6 +310,50 @@ describe('buildLienTimeline — the tail after filing', () => {
     const released = buildLienTimeline({ ...filed, paid: true, releasedAt: '2026-09-01', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
     expect(released.next.words).toBe('Released Sep 1 — the clock stopped.')
     expect(released.steps.find((s) => s.kind === 'suit')?.state).toBe('done')
+  })
+  it('a release that is saved and not recorded is not released (finding 809)', () => {
+    const saved = buildLienTimeline({ ...filed, paid: true, releaseSavedAt: '2026-08-28', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
+    expect(saved.next).toMatchObject({ kind: 'release', tone: 'green', words: 'The release was made Aug 28. Sign it before a notary. Then record it at the county.' })
+    expect(saved.next.act).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
+    expect(saved.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'due', words: 'saved Aug 28 · record it at the county', move: 'ours' })
+    // The lien stands on the county's record: the suit stop keeps counting.
+    expect(saved.steps.find((s) => s.kind === 'suit')?.words).not.toContain('released')
+    expect(saved.waitingOn).toEqual({ who: 'ours', words: 'the release to be recorded at the county' })
+    // Money open again, or a release let go with money open: the path says so and points at Payoffs.
+    const owing = buildLienTimeline({ ...filed, paid: false, releaseSavedAt: '2026-08-28', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
+    expect(owing.next).toMatchObject({ kind: 'release', tone: 'amber', words: 'The release was made Aug 28. The bills show money still open.' })
+    // The county's day wins over the saved day.
+    expect(buildLienTimeline({ ...filed, paid: true, releasedAt: '2026-09-01', releaseSavedAt: '2026-08-28' }).next.words).toBe('Released Sep 1 — the clock stopped.')
+  })
+  it('a held release on another lien is counted on the Release stop of the lien the path follows (finding 1013)', () => {
+    const unpaid = { ...filed, paid: false, affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
+    // This lien has no release and the bills owe: the stop says when paid, the owner's move.
+    expect(buildLienTimeline(unpaid).steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', dateWords: 'when paid', words: 'release of record' })
+    const one = buildLienTimeline({ ...unpaid, releasesHeldElsewhere: 1 }).steps.find((s) => s.kind === 'release')
+    expect(one).toMatchObject({ state: 'later', dateWords: 'when the payment is recorded', words: '1 saved on another lien · held', move: 'ours', daysLeft: null })
+    expect(buildLienTimeline({ ...unpaid, releasesHeldElsewhere: 2 }).steps.find((s) => s.kind === 'release')?.words).toBe('2 saved on other liens · held')
+    // The head still follows this lien: the count changes the stop alone.
+    expect(buildLienTimeline({ ...unpaid, releasesHeldElsewhere: 1 }).next).toEqual(buildLienTimeline(unpaid).next)
+    // This lien's own release speaks for itself, and a paid job holds nothing.
+    expect(buildLienTimeline({ ...unpaid, releaseSavedAt: '2026-08-28', releaseHeld: true, releasesHeldElsewhere: 1 }).steps.find((s) => s.kind === 'release')?.words).toBe('saved Aug 28 · held')
+    expect(buildLienTimeline({ ...unpaid, paid: true, releasesHeldElsewhere: 1 }).steps.find((s) => s.kind === 'release')?.words).toBe('paid · file the release of record')
+  })
+  it('a saved release that is held says the hold on the stop, the wait line and the press (finding 1006)', () => {
+    const base = { ...filed, paid: false, releaseSavedAt: '2026-08-28', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
+    const held = buildLienTimeline({ ...base, releaseHeld: true })
+    // The tab's and Payoffs' own words: nothing on the path says to sign it or record it.
+    expect(held.next).toMatchObject({ kind: 'release', tone: 'amber', words: 'The release was made Aug 28. It is held. Do not sign it or record it yet.', aside: 'Money is open on this job’s bills again. Record the payment first.' })
+    expect(held.next.act).toEqual({ kind: 'release', label: 'Open the release of record ›' })
+    expect(held.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', dateWords: 'when the payment is recorded', words: 'saved Aug 28 · held', daysLeft: null })
+    expect(held.waitingOn).toEqual({ who: 'ours', words: 'the payment to be recorded' })
+    expect(JSON.stringify(held)).not.toContain('record it at the county')
+    expect(JSON.stringify(held)).not.toContain('to be recorded at the county')
+    // Let go with money open on a reason: not held, so the county's day is still what the path owes.
+    const letGo = buildLienTimeline(base)
+    expect(letGo.steps.find((s) => s.kind === 'release')?.words).toBe('saved Aug 28 · record it at the county')
+    expect(letGo.next.act).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
+    // The county's day wins over a hold: a recorded release is never held.
+    expect(buildLienTimeline({ ...base, releaseHeld: true, releasedAt: '2026-09-01' }).next.words).toBe('Released Sep 1 — the clock stopped.')
   })
   it('the § 53.101 hold dates from the original contract’s completion once known', () => {
     const t = buildLienTimeline({ ...filed, originalContractCompletedOn: '2026-08-31', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })

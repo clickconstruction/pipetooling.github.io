@@ -18,6 +18,7 @@ import { LockedJobText } from '../jobs/JobPapersGate'
 import { useToastContext } from '../../contexts/ToastContext'
 import { CAN_USE_SCHEDULE_DISPATCH_EDIT_ROLES } from '../../lib/scheduleDispatchEditRoles'
 import { saveEditedScheduleBlockTimes } from '../../lib/scheduleDispatchAddBlockSave'
+import { sayDayMoved } from '../../lib/jobChanges/tellJob'
 import { deleteJobScheduleBlock, type JobScheduleBlockRow } from '../../lib/jobScheduleBlocks'
 import { supabase } from '../../lib/supabase'
 import { moveScheduleDispatchBlockTo } from '../../lib/scheduleDispatchDragEnd'
@@ -44,6 +45,9 @@ import {
   type DispatchModeAgendaBlock,
 } from '../../lib/dispatchModeSchedule'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { useScheduleBidDays } from '../../hooks/useScheduleBidDays'
+import type { ScheduleBidDay } from '../../lib/schedule/scheduleBidDays'
+import { ScheduleBidDayWindow } from '../schedule/ScheduleBidDayWindow'
 
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
@@ -68,7 +72,7 @@ const headerBtn: CSSProperties = {
 }
 
 /** Dispatch Mode → Schedule tab: month mini-calendar + all-people day agenda. */
-export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: string } = {}) {
+export default function DispatchModeSchedule({ selfUserId, initialDay }: { selfUserId?: string; initialDay?: string } = {}) {
   const jobDetailModal = useJobDetailModal()
 
   const { role } = useAuth()
@@ -83,10 +87,15 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
   const [deleteBlockId, setDeleteBlockId] = useState<string | null>(null)
   const [deleteBlockBusy, setDeleteBlockBusy] = useState(false)
   const todayYmd = denverCalendarDayKey(Date.now())
-  const [selectedYmd, setSelectedYmd] = useState<string>(todayYmd)
+  const [selectedYmd, setSelectedYmd] = useState<string>(initialDay ?? todayYmd)
   /** Anchor for the visible two-week window; ‹ › shift it ±14 days across months. */
-  const [anchorYmd, setAnchorYmd] = useState<string>(todayYmd)
+  const [anchorYmd, setAnchorYmd] = useState<string>(initialDay ?? todayYmd)
   const isMobile = useIsMobile()
+  // An office block on a day whose bids were kept reads *Bids · 9*, and a press shows the labels (punch list #469,
+  // step 6). One read for the day shown, for the roles the Schedule opens for. Job Mode's own schedule reads none.
+  const bidDayOf = useScheduleBidDays(selectedYmd, selectedYmd, canQuickAssign)
+  const [bidDayOpen, setBidDayOpen] = useState<{ day: ScheduleBidDay; block: DispatchModeAgendaBlock } | null>(null)
+  const blockBidDay = (b: DispatchModeAgendaBlock) => bidDayOf({ userId: b.assigneeUserId, workDate: selectedYmd, jobId: b.jobId })
 
   /** Anchor's week + the next (Sunday-first) — the visible strip. */
   const weeks = useMemo(() => dispatchModeTwoWeekGrid(anchorYmd), [anchorYmd])
@@ -317,6 +326,7 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
       setEditError(res.error)
       return
     }
+    sayDayMoved(res.told, showToast)
     // A moved block leaves the day on screen, so name where it went.
     showToast(
       movedTo ? `Moved to ${scheduleFormatWeekdayLong(movedTo)}.` : 'Block updated.',
@@ -625,6 +635,7 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
               timeInputToMinutesSafe(b.timeEnd) - timeInputToMinutesSafe(b.timeStart),
             )
             const num = effectiveJobLedgerNumber(b.hcpNumber, b.clickNumber) || '—'
+            const bidDay = blockBidDay(b)
             const pill = buildServiceTypeTradePill(b.serviceTypeName)
             const timeColumn = (
               <span style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 2, width: 74 }}>
@@ -633,6 +644,7 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
                 </span>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--text-faint)' }}>
                   {formatBlockDurationMinutes(durationMin)}
+                  {canEditBlocks ? <span style={{ display: 'block', color: 'var(--text-link)', fontWeight: 600 }}>Edit time</span> : null}
                 </span>
               </span>
             )
@@ -664,7 +676,7 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {closedJobs.has(b.jobId) ? <LockedJobText jobId={b.jobId} /> : `${num} · ${b.jobName}`}
+                    {closedJobs.has(b.jobId) ? <LockedJobText jobId={b.jobId} /> : bidDay ? <span title={`${num} · ${b.jobName}`}>{bidDay.title}</span> : `${num} · ${b.jobName}`}
                   </span>
                 </span>
                 {b.customerName ? (
@@ -768,8 +780,8 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
                   <div style={{ display: 'flex', width: '100%', alignItems: 'stretch', background: 'var(--surface)' }}>
                     <button
                       type="button"
-                      onClick={() => jobDetailModal?.openJobDetail({ jobId: b.jobId })}
-                      aria-label={`Open job detail for ${num} · ${b.jobName}`}
+                      onClick={() => (bidDay ? setBidDayOpen({ day: bidDay, block: b }) : jobDetailModal?.openJobDetail({ jobId: b.jobId }))}
+                      aria-label={bidDay ? `Show the bids of the day, ${bidDay.title}` : `Open job detail for ${num} · ${b.jobName}`}
                       style={{
                         display: 'flex',
                         flex: 1,
@@ -857,16 +869,31 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
           +
         </button>
       ) : null}
+      {bidDayOpen ? (
+        <ScheduleBidDayWindow
+          day={bidDayOpen.day}
+          who={bidDayOpen.block.assigneeName}
+          officeJobTitle={jobTitleByJobId.get(bidDayOpen.block.jobId) ?? bidDayOpen.block.jobName}
+          onOpenJob={() => {
+            const b = bidDayOpen.block
+            setBidDayOpen(null)
+            jobDetailModal?.openJobDetail({ jobId: b.jobId })
+          }}
+          onClose={() => setBidDayOpen(null)}
+        />
+      ) : null}
       {sheetBlock ? (
         <ScheduleBlockSheet
-          title={jobTitleByJobId.get(sheetBlock.jobId) ?? sheetBlock.jobName}
+          title={blockBidDay(sheetBlock)?.title ?? jobTitleByJobId.get(sheetBlock.jobId) ?? sheetBlock.jobName}
           subtitle={[scheduleFormatWindow(sheetBlock.timeStart, sheetBlock.timeEnd), sheetBlock.assigneeName, sheetBlock.jobAddress].filter(Boolean).join(' · ')}
           note={sheetBlock.note ?? ''}
           onClose={() => setSheetBlock(null)}
           onOpenJob={() => {
             const b = sheetBlock
+            const day = blockBidDay(b)
             setSheetBlock(null)
-            jobDetailModal?.openJobDetail({ jobId: b.jobId })
+            if (day) setBidDayOpen({ day, block: b })
+            else jobDetailModal?.openJobDetail({ jobId: b.jobId })
           }}
           onEditNote={() => {
             const b = sheetBlock

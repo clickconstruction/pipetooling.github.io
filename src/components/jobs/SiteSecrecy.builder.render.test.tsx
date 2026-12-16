@@ -62,7 +62,7 @@ describe('SiteSecrecy, the builder’s door', () => {
   it('offers Build one from settings when the library holds a built paper, and picks the paper the window kept', async () => {
     const readBook = vi.fn<SiteSecrecyIo['readBook']>(async () => [hand, built()])
     const io = fakeIo({ readBook })
-    renderWithProviders(<SiteSecrecy site={SITE} role="controller" io={io} />)
+    renderWithProviders(<SiteSecrecy site={SITE} role="dev" io={io} />)
     const panel = await openPanel()
     await within(panel).findByRole('radio', { name: /Written by hand/ })
     // The built paper is not in the list: a site cannot take one. Its words can be kept as one that is.
@@ -77,11 +77,12 @@ describe('SiteSecrecy, the builder’s door', () => {
     const row = await within(panel).findByRole('radio', { name: /ZZ Test kept paper/ })
     await waitFor(() => expect(row.getAttribute('aria-checked')).toBe('true'))
     expect((within(panel).getByRole('button', { name: 'Turn it on and ask 12 people to sign' }) as HTMLButtonElement).disabled).toBe(false)
-    // Its row says where its words came from and that no attorney has read them.
-    expect(within(row).getByText('Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.')).toBeTruthy()
+    // Its row says where its words came from, and nothing of a read not given (punch list #457, call 8).
+    expect(within(row).getByText('Made from ZZ Test built paper, revision 3, at Strict.')).toBeTruthy()
+    expect(row.textContent).not.toMatch(/attorney/i)
   })
 
-  it('a kept paper says whether an attorney read it, before it is picked; a paper written by hand says nothing', async () => {
+  it('a kept paper says a read that was marked, in green, and never that one is missing; a paper written by hand says nothing', async () => {
     const io = fakeIo({ readBook: vi.fn(async () => [hand, built(2), kept('k-read', 'Kept from revision 2', 2), kept('k-unread', 'Kept from revision 3', 3)]) })
     renderWithProviders(<SiteSecrecy site={SITE} role="assistant" io={io} />)
     const panel = await openPanel()
@@ -89,7 +90,9 @@ describe('SiteSecrecy, the builder’s door', () => {
     expect(read.querySelector('[data-kept-read]')?.getAttribute('data-kept-read')).toBe('read')
     expect(within(read).getByText('Made from ZZ Test built paper, revision 2, at Strict. Read by an attorney.')).toBeTruthy()
     const unread = within(panel).getByRole('radio', { name: /Kept from revision 3/ })
-    expect(unread.querySelector('[data-kept-read]')?.getAttribute('data-kept-read')).toBe('unread')
+    expect(unread.querySelector('[data-kept-read]')?.getAttribute('data-kept-read')).toBe('')
+    expect(within(unread).getByText('Made from ZZ Test built paper, revision 3, at Strict.')).toBeTruthy()
+    expect(unread.textContent).not.toMatch(/Not yet read/)
     // Not refused: it can be picked like any other.
     expect((unread as HTMLButtonElement).disabled).toBe(false)
     expect(within(panel).getByRole('radio', { name: /Written by hand/ }).querySelector('[data-kept-read]')).toBeNull()
@@ -97,7 +100,7 @@ describe('SiteSecrecy, the builder’s door', () => {
 
   it('with nothing to pick, the empty line offers the library or the builder', async () => {
     const io = fakeIo({ readBook: vi.fn(async () => [built()]) })
-    renderWithProviders(<SiteSecrecy site={SITE} role="controller" io={io} />)
+    renderWithProviders(<SiteSecrecy site={SITE} role="dev" io={io} />)
     const panel = await openPanel()
     expect(await within(panel).findByText('Nothing in the Contract library is marked as a secrecy agreement yet.')).toBeTruthy()
     expect(within(panel).getByRole('button', { name: 'Open the Contract library' })).toBeTruthy()
@@ -107,9 +110,21 @@ describe('SiteSecrecy, the builder’s door', () => {
     await waitFor(() => expect(screen.queryByTestId('builder-window')).toBeNull())
   })
 
+  it('offers the office’s other three roles the library alone: the builder is a dev’s (punch list #457, step 9)', async () => {
+    for (const role of ['master_technician', 'assistant', 'controller']) {
+      const io = fakeIo({ readBook: vi.fn(async () => [hand, built()]) })
+      renderWithProviders(<SiteSecrecy site={SITE} role={role} io={io} />)
+      const panel = await openPanel()
+      await within(panel).findByRole('radio', { name: /Written by hand/ })
+      expect(within(panel).getByRole('button', { name: 'Open the Contract library' })).toBeTruthy()
+      expect(within(panel).queryByRole('button', { name: 'Build one from settings' })).toBeNull()
+      cleanup()
+    }
+  })
+
   it('offers Build one from settings whatever the library holds, and opens the window with no built paper in it', async () => {
     const io = fakeIo()
-    renderWithProviders(<SiteSecrecy site={SITE} role="controller" io={io} />)
+    renderWithProviders(<SiteSecrecy site={SITE} role="dev" io={io} />)
     const panel = await openPanel()
     await within(panel).findByRole('radio', { name: /Written by hand/ })
     // The press is there with no paper built from settings: on the live site nobody had a way to the builder.

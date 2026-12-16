@@ -26,6 +26,7 @@ import {
   rewriteEstimateAcceptUrl,
 } from '../_shared/estimateLinkResend.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
+import { ESTIMATE_EMAIL_REFUSED_CODE, estimateEmailRefusedWords } from '../_shared/estimateEmailRefused.ts'
 
 async function sha256HexFromString(value: string): Promise<string> {
   const data = new TextEncoder().encode(value)
@@ -333,6 +334,12 @@ serve(async (req) => {
     // waiting since then, and the Sent chip's age keeps telling the truth. Overwriting
     // `public_token_hash` is what retires the old link (lookup is by hash → 404).
     // Remail: nothing moves but the address, when the office gave another.
+    // The row as it stood before this send, kept apart so a refused first send can put it back (finding 1078).
+    const beforeSend = {
+      sent_at: (est as { sent_at?: string | null }).sent_at ?? null,
+      customer_email: (est as { customer_email?: string | null }).customer_email ?? null,
+      customer_experience_sent: (est as { customer_experience_sent?: unknown }).customer_experience_sent ?? null,
+    }
     const { error: upErr } = isRemail
       ? await admin.from('estimates').update({ customer_email }).eq('id', estimate_id).eq('status', 'sent')
       : isResend
@@ -374,7 +381,10 @@ serve(async (req) => {
     // A field write-up (Quick Estimate, v2.2293) files a Dispatch request for the office to finish the
     // draft; the office sending it to the customer is that request done (v2.4094). Best-effort — a
     // miss here leaves the request for Dismiss, never the send unsent. Resends and remails change nothing.
-    if (!again) {
+    // Called once the send stands (finding 1078): a first send the mail service refuses is put back to a
+    // draft below, and its request stays open.
+    const closeFieldRequest = async () => {
+      if (again) return
       const { error: closeErr } = await admin
         .from('dispatch_requests')
         .update({
@@ -391,6 +401,7 @@ serve(async (req) => {
 
     const resendApiKey = Deno.env.get('RESEND_API_KEY')
     if (!resendApiKey) {
+      await closeFieldRequest()
       return new Response(
         JSON.stringify({
           ok: true,
@@ -427,6 +438,34 @@ serve(async (req) => {
         senderName: who.name,
       })
     }
+    // A first send the mail service refused (finding 1078): no email left, so the estimate must not read as sent.
+    // The row goes back to the draft it was: the link off, the address and the sent copy as they stood. The match on
+    // this send's own link keeps the put-back off a row anything else has moved since. A put-back that fails leaves
+    // the link on, and the old answer below says so. A resend and a remail keep their answer: that estimate did go
+    // once, and the page says the fresh link is ready with no email.
+    if (!sent.success && !again && tokenHash) {
+      const { error: backErr } = await admin
+        .from('estimates')
+        .update({
+          status: 'draft',
+          sent_at: beforeSend.sent_at,
+          customer_email: beforeSend.customer_email,
+          public_token_hash: null,
+          public_token_expires_at: null,
+          customer_experience_sent: beforeSend.customer_experience_sent,
+        })
+        .eq('id', estimate_id)
+        .eq('status', 'sent')
+        .eq('public_token_hash', tokenHash)
+      if (!backErr) {
+        return new Response(
+          JSON.stringify({ error: estimateEmailRefusedWords(customer_email, sent.error), code: ESTIMATE_EMAIL_REFUSED_CODE, email_error: sent.error }),
+          { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+        )
+      }
+      console.error('estimate not put back to a draft after a refused email', backErr)
+    }
+    await closeFieldRequest()
     if (!sent.success) {
       return new Response(
         JSON.stringify({

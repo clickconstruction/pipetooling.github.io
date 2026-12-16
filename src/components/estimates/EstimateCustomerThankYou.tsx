@@ -8,6 +8,11 @@ export type EstimateCustomerThankYouProps = {
   body?: string
   /** Defaults to chick.png */
   footerImageSrc?: string
+  /**
+   * The card around it already keeps its own padding over the heading, so this adds none at the top (the page
+   * after a paper is signed, v2.9539). Left out, the 2rem at the top stands, for a page that draws it bare.
+   */
+  flushTop?: boolean
 }
 
 export default function EstimateCustomerThankYou({
@@ -15,10 +20,11 @@ export default function EstimateCustomerThankYou({
   title = 'Thank you',
   body = DEFAULT_THANK_YOU_BODY,
   footerImageSrc = `${import.meta.env.BASE_URL}chick.png`,
+  flushTop = false,
 }: EstimateCustomerThankYouProps) {
   const showBody = (body ?? '').trim().length > 0
   return (
-    <div style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem', maxWidth: 640, margin: '0 auto' }}>
+    <div data-testid="customer-thank-you" style={{ fontFamily: 'system-ui, sans-serif', padding: flushTop ? '0 2rem 2rem' : '2rem', maxWidth: 640, margin: '0 auto' }}>
       {previewBanner ? (
         <p
           style={{

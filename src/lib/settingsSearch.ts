@@ -126,6 +126,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
   { label: 'Test reports', keywords: ['certifier', 'hydrostatic', 'pinpoint', 'gas test', 'test report words'], tabId: 'settings-jobs', anchorId: 'settings-jobs-test-reports' },
   { label: 'Manage developments', keywords: ['developments', 'default gc', 'archive development'], tabId: 'settings-jobs', anchorId: 'settings-jobs-developments' },
   { label: 'Trips: miles from the shop', keywords: ['trips', 'trip', 'far site', 'miles from the shop', '150 miles', 'out of town'], tabId: 'settings-jobs', anchorId: 'settings-jobs-trips', seenBy: (role) => role === 'dev' },
+  { label: 'Clock in away from the job: miles from the job', keywords: ['clock in', 'away from the job', 'on the lot', 'off the lot', 'miles from the job', 'quarter mile', 'where are you', 'location', 'gps'], tabId: 'settings-jobs', anchorId: 'settings-jobs-clock-away', seenBy: (role) => role === 'dev' },
   { label: 'Job address city line breaks', keywords: ['city names', 'address parser', 'localities'], tabId: 'settings-jobs', anchorId: 'settings-jobs-city-lines' },
   { label: 'Property county suggestions', keywords: ['county suggestions', 'city county pairs'], tabId: 'settings-jobs', anchorId: 'settings-jobs-county-suggestions' },
   { label: 'Owner of record from the roll', keywords: ['owner of record', 'appraisal roll', 'save owners'], tabId: 'settings-jobs', anchorId: 'settings-jobs-owner-of-record' },
@@ -152,6 +153,8 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
   { label: 'Office address', keywords: ['company address', 'shop address'], tabId: 'settings-company' },
   // Punch list #307: the names a city lists on a plumbing permit that are us.
   { label: 'Our names on plumbing permits', keywords: ['ours', 'our permit', 'our name', 'names that are us', 'plumbing permit name', 'another name', 'master plumber name', 'permit news'], tabId: 'settings-company', anchorId: 'settings-company-our-permit-names' },
+  // Punch list #457: the company's own two values a secrecy paper prints.
+  { label: 'The company on our secrecy papers', keywords: ['legal name', 'company legal name', 'secrecy', 'nda', 'outside secrecy paper', 'who signs for the company', 'blank', 'company name on a paper'], tabId: 'settings-company', anchorId: 'settings-company-secrecy-company-values' },
   { label: 'Map default view', keywords: ['map center', 'map zoom'], tabId: 'settings-company' },
   // Jobs, bills and liens (moved from Templates in v2.2088; anchored since punch list #261)
   { label: 'Invoice footers & issuer', keywords: ['stripe footer', 'paper invoice', 'invoice identity', 'billing footer', 'signs for the company'], tabId: 'settings-jobs', anchorId: 'settings-jobs-invoice-issuer' },
@@ -167,6 +170,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
   { label: 'Team review cadence', keywords: ['reviews', 'feedback schedule'], tabId: 'settings-people' },
   // Advanced
   { label: 'Claim code', keywords: ['redeem code', 'advanced tools', 'dev code', 'probe'], tabId: 'settings-advanced-tools', anchorId: 'settings-claim-code' },
+  { label: 'Check my connection', keywords: ['slow', 'network', 'speed test', 'diagnostics', 'wifi', 'report'], tabId: 'settings-advanced-tools', anchorId: 'settings-connection-check' },
   // Guides
   { label: 'Help guides', keywords: ['how do i', 'help', 'documentation', 'manual'], tabId: 'settings-guides' },
   // The finder finds itself (v2.2902, J28-F4): "search" lands on the global-search guide.

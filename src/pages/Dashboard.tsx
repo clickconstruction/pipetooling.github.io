@@ -13,6 +13,8 @@ import { supabase } from '../lib/supabase'
 import { isOwnerOrDev } from '../lib/doorRoles'
 import { useRealtimeChannel } from '../hooks/useRealtimeChannel'
 import { getCurrentUserName as getCurrentUserNameById } from '../lib/getCurrentUserName'
+import { PhoneAttention } from '../components/messages/PhoneAttention'
+import { canOpenMessages } from '../lib/gc/access'
 import { useAuth } from '../hooks/useAuth'
 import { useDocumentVisibility } from '../hooks/useDocumentVisibility'
 import { isAssistantLike, isSubcontractorLikeRole } from '../lib/subcontractorLikeRole'
@@ -28,10 +30,12 @@ import { useTrainingCoursesOwed } from '../hooks/useTrainingCoursesOwed'
 import DashboardYourRecordCard from '../components/dashboard/DashboardYourRecordCard'
 import { DashboardCustomerWordsStrip } from '../components/dashboard/DashboardCustomerWordsStrip'
 import { DashboardYourWeekCard } from '../components/dashboard/DashboardYourWeekCard'
+import { clockStripDraws } from '../lib/dashboard/clockStripDraws'
 import { MissedClockInDoor } from '../components/clock/MissedClockInDoor'
 import TurnawayModal from '../components/jobMode/TurnawayModal'
 import JobReportsModal from '../components/JobReportsModal'
 import AdditionalReportModal from '../components/AdditionalReportModal'
+import OfflineRetryPanel from '../components/OfflineRetryPanel'
 import {
   DASHBOARD_CLOCK_STRIP_SCOPE_KEY,
   readClockStripScopeFromStorage,
@@ -63,6 +67,7 @@ import { useNewPhoneLayout } from '../hooks/useNewPhoneLayout'
 import { canHaveShortDashboard, isShortDashboardHomePress, SHORT_DASHBOARD_WORDS } from '../lib/dashboard/shortDashboard'
 import { useDashboardView } from '../hooks/useDashboardView'
 import DashboardShortHome from '../components/dashboard/DashboardShortView'
+import { DashboardMyNumbers } from '../components/dashboard/DashboardMyNumbers'
 import { billingPipelineFoldHeadline, crewDayFoldHeadline, myTimeFoldHeadline, recentReportsFoldHeadline, hideEmptyMySchedule, myInboxFoldHeadline, teamsInboxFoldHeadline, whosInFoldHeadline } from '../lib/dashboard/phoneFolds'
 import { todayYmdInAppTz } from '../utils/dateUtils'
 import { useFirstAssistantDispatchPhone } from '../hooks/useFirstAssistantDispatchPhone'
@@ -144,6 +149,7 @@ const DashboardMyTeamSection = lazy(() => import('../components/DashboardMyTeamS
 /** Supervision, PR 3 (v2.3613): the job-days the viewer supervised — reports owed, the crew's hours read-only. Self-gates. */
 const DashboardSupervisorSection = lazy(() => import('../components/dashboard/DashboardSupervisorSection'))
 const DashboardTrialVerdictSection = lazy(() => import('../components/dashboard/DashboardTrialVerdictSection'))
+const DashboardProjectChanges = lazy(() => import('../components/dashboard/DashboardProjectChanges'))
 import type { Database } from '../types/database'
 import type { ClockSessionRow, DashboardStripSession } from '../types/clockSessions'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
@@ -264,9 +270,16 @@ export default function Dashboard() {
     return myTeam.hoursTodayByUserId
   }, [showClockStripScopeToggle, clockStripScope, myTeam.hoursTodayByUserIdOrg, myTeam.hoursTodayByUserId])
 
+  // Finding 1092: on My Team with nobody in, the bar keeps drawing, so its switch stays in reach.
   const showClockActivityStrip = useMemo(
-    () => sessionsForStrip.length > 0 || myTeam.clockedInTodayStripRows.length > 0,
-    [sessionsForStrip, myTeam.clockedInTodayStripRows],
+    () =>
+      clockStripDraws({
+        openSessions: sessionsForStrip.length,
+        clockedInToday: myTeam.clockedInTodayStripRows.length,
+        hasScopeSwitch: showClockStripScopeToggle,
+        scope: clockStripScope,
+      }),
+    [sessionsForStrip, myTeam.clockedInTodayStripRows, showClockStripScopeToggle, clockStripScope],
   )
 
   const stripPayGateUserIds = useMemo(() => {
@@ -377,9 +390,13 @@ export default function Dashboard() {
     userNames,
     userName,
     loadAssignedSteps,
+    bootFailure,
+    readBootAgain,
   } = useDashboardBoot({ authUserId: authUser?.id })
   /** Mirrors DashboardMyInboxCard’s render gate (reported via onVisibleChange) for the SectionDock entry. */
   const [myInboxDockVisible, setMyInboxDockVisible] = useState(true)
+  /** Mirrors DashboardMyNumbers' render gate (punch list #506): a chip only while the section has a tile. */
+  const [myNumbersDockVisible, setMyNumbersDockVisible] = useState(false)
   /** Your people (#273, PR 3c): the office's read of the people's open cards, under My Inbox; the dock chip follows it. */
   const [yourPeopleDockVisible, setYourPeopleDockVisible] = useState(false)
   // Training (punch list #111): the card reports whether it drew, so the dock lists it only when there is a course to show.
@@ -1275,6 +1292,8 @@ export default function Dashboard() {
         ) : null}
         {/* Try-out loop: a trial helper this person led today — on top until answered; self-gated. */}
         <Suspense fallback={null}>
+          {/* A change on a GC project, held for the project's own people until I saw it (punch list #494); self-gated. */}
+          <DashboardProjectChanges userId={authUser?.id} />
           <DashboardTrialVerdictSection authUserId={authUser?.id} role={role} />
         </Suspense>
         {/* The customer's words, the day they land (v2.6584, punch list #255): a four or five star answer on a job this person clocked onto. */}
@@ -1397,6 +1416,24 @@ export default function Dashboard() {
           canClockOut={!dashboardSelfIsSalary}
           knownJobs={jobsForVisitLabels}
         />
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.75rem' }}>
+          <button
+            type="button"
+            onClick={() => setJobModeShowFullDashboard(true)}
+            style={{
+              padding: '0.5rem 0.9rem', minHeight: 44,
+              borderRadius: 8,
+              border: '1px solid var(--border-strong)',
+              background: 'var(--surface)',
+              color: 'var(--text-link)',
+              fontSize: '0.875rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Show full dashboard
+          </button>
+        </div>
         {/* Your week (v2.6589, punch list #255): the one progress signal the office picked for this person, and how far it moved this week. */}
         <DashboardYourWeekCard userId={authUser.id} />
         {/* Your record (v2.3368): the three things only this person can put right, no money on it. */}
@@ -1410,27 +1447,6 @@ export default function Dashboard() {
             Job Mode meets the course too. Renders nothing while nothing is required of the role. */}
         <div style={{ marginTop: '0.75rem' }} data-job-mode-training>
           <DashboardTrainingSection userId={authUser.id} role={role} />
-        </div>
-        {/* The way to the full Dashboard, at the foot of the page at every width. A phone hid it while the mode row
-            stood above the header (punch list #425). Since #433 the row shows only when the app opens, and the way
-            back is otherwise two presses into the gear menu's list, so this press stands here on a phone too. */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.75rem' }}>
-          <button
-            type="button"
-            onClick={() => setJobModeShowFullDashboard(true)}
-            style={{
-              padding: '0.5rem 0.9rem',
-              borderRadius: 8,
-              border: '1px solid var(--border-strong)',
-              background: 'var(--surface)',
-              color: 'var(--text-gray-800)',
-              fontSize: '0.875rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            Show full dashboard
-          </button>
         </div>
         {jobModeWindows}
       </div>
@@ -1449,6 +1465,8 @@ export default function Dashboard() {
           onRateCrew={teamFeedbackHomeEnabled ? () => setTeamFeedbackWizardOpen(true) : undefined}
           top={
             <Suspense fallback={null}>
+              {authUser?.id && canOpenMessages(role) && <PhoneAttention key={authUser.id} dashboard />}
+              <DashboardProjectChanges userId={authUser.id} />
               <DashboardTrialVerdictSection authUserId={authUser.id} role={role} />
             </Suspense>
           }
@@ -1457,6 +1475,8 @@ export default function Dashboard() {
             // since v2.8507: under the list, every line that waited pushed it further down the page.
             <WriteSomeoneUpDoor userId={authUser.id} role={role} surface="short-dashboard" style={{ margin: '0 0 0.9rem' }} />
           }
+          // My numbers (punch list #506, PR 4): the same card as the full page's, under what waits on him.
+          numbers={<DashboardMyNumbers userId={authUser.id} role={role} under={SHORT_DASHBOARD_WORDS.title} />}
           schedule={myScheduleSection}
           foot={<DashboardTrainingSection userId={authUser.id} role={role} />}
           onEverythingElse={() => {
@@ -1490,6 +1510,7 @@ export default function Dashboard() {
   /** Sections offered by the floating bottom dock; mirrors each section's render gate. */
   const dockSections = [
     { id: 'dash-my-schedule', label: 'My Schedule', visible: Boolean(authUser?.id) },
+    { id: 'dash-my-numbers', label: 'My numbers', visible: myNumbersDockVisible },
     { id: 'dash-notifications', label: 'Notifications', visible: showFinancials },
     { id: 'dash-clocked-in', label: 'ClockedIn', visible: Boolean(authUser?.id && showClockActivityStrip) },
     { id: 'dash-crew-day', label: 'Who worked', visible: Boolean(authUser?.id) && isCrewDayRole(role) },
@@ -1639,10 +1660,12 @@ export default function Dashboard() {
       )}
       {/* Try-out loop: a trial helper this person led today — on top until answered; self-gated. */}
       <Suspense fallback={null}>
+        <DashboardProjectChanges userId={authUser?.id} />
         <DashboardTrialVerdictSection authUserId={authUser?.id} role={role} />
       </Suspense>
       <DashboardPinnedQuickRow
         {...pinnedQuickRowSharedProps}
+        onMyNumbersVisibleChange={setMyNumbersDockVisible}
         renderModals
         jobReportFirst
         clockSlot={
@@ -1664,6 +1687,7 @@ export default function Dashboard() {
         quietSquares={phoneOffice}
         afterJobReportRow={
           <>
+            {authUser?.id && canOpenMessages(role) && <PhoneAttention key={authUser.id} dashboard />}
             {/* Write someone up (punch list #410): the one press, right under the row of squares, for a leader or a superintendent. */}
             <WriteSomeoneUpDoor userId={authUser?.id} role={role} surface="dashboard" style={{ marginBottom: '0.75rem' }} />
             {authUser?.id ? <DashboardCustomerWordsStrip userId={authUser.id} /> : null}
@@ -1881,6 +1905,8 @@ export default function Dashboard() {
           onCounts={setRecentReportCounts}
         />
       </PhoneFold>
+      {/* The boot read's failure says its reason and offers Retry where one helps (finding 950). It was one raw red line. */}
+      <OfflineRetryPanel failure={bootFailure} onRetry={readBootAgain} surface="dashboard-boot" idempotent style={{ marginBottom: '1rem' }} />
       {userError && <p style={{ color: 'var(--text-red-700)', marginBottom: '1rem' }}>{userError}</p>}
 
       {zzTestJobsReadFailed ? (

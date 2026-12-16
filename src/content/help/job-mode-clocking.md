@@ -2,7 +2,7 @@
 title: clock in and out with Job Mode
 category: Field Work
 roles: subcontractor, helpers, superintendent, master_technician
-keywords: row at the top, five seconds, timer, row went away, row disappeared, swipe up, gear menu list, modes at open, shrinks into the gear, when the app opens, computer, tablet, switch, dashboard, task mode, top row, squares, directions, job details, photo, my spend, paint a map, this week, tomorrow, on site, short job mode, short page, open this job, everything else, too much, overwhelmed, write up a change, change order, clock in, clock out, job mode, time tracking, leave report, next job, on my way, i'm here, drive, arrive, text the customer, bio, edit bio, first time, my requests, dispatch answered, training, course, press bar, percent done, turnaway, thumb, no signal, kept on the phone, waiting to send
+keywords: row at the top, five seconds, timer, row went away, row disappeared, swipe up, gear menu list, modes at open, shrinks into the gear, when the app opens, computer, tablet, switch, dashboard, task mode, top row, squares, directions, job details, photo, my spend, paint a map, this week, tomorrow, on site, short job mode, short page, open this job, everything else, too much, overwhelmed, write up a change, change order, clock in, clock out, job mode, time tracking, leave report, next job, on my way, i'm here, drive, arrive, text the customer, bio, edit bio, first time, my requests, dispatch answered, training, course, press bar, percent done, turnaway, thumb, no signal, kept on the phone, waiting to send, where are you, away from the job, supply house, at the shop, how far, quarter mile
 where: /dashboard
 order: 10
 ---
@@ -123,6 +123,7 @@ On a phone the day's presses sit in a bar at the bottom of the screen, above the
 - {{button:outline|Clock out}} is for lunch, a parts run, or leaving early. See Clocking out below.
 - On a computer or a tablet the same buttons sit inside the card, under the day's list.
 - Under the card, each stage with a checklist is a press. A job whose stages have no questions shows no checklist rows there. The job window still lists them.
+- Do you work on bids? On the office job the card's top line reads {{chip:gray|Bids · 3}} once you change a bid. Press it to open your list. See [Keep the list without clocking out](/help/clock-out-with-the-bids-of-the-day#keep-the-list-without-clocking-out).
 
 ## Your day on the card
 
@@ -208,6 +209,22 @@ Your new helper taps {{button:green|Clock In}}. No jobs appear, so the sheet say
 - Switching jobs from the full Dashboard uses {{button:blue|Update Focus}}. The job you are clocked into is listed first with a {{chip:green|You are here}} tag. You tap any other job to switch. The same tag shows on the clock-out review.
 - Moving on? You tap {{button:green|On my way}}. The sheet shows **where you can go**. Your suggested next job is preselected. You can pick any open job instead. The app writes the note for you. Or you choose **Done for the day** at the bottom. See the next two sections.
 - Your location is captured when you punch. Your hours flow to the office automatically for approval.
+
+### When you clock in away from the job
+
+Sometimes you clock in before you reach the job. The app measures your phone's place against the job's address. More than a quarter mile away, a sheet opens. It tells you how far you are and asks **Where are you?**
+
+You tap one of four answers. They are **At the supply house**, **At the shop**, **On my way** and **Somewhere else**. Your answer is kept with that clock in.
+
+You are already clocked in when the sheet opens. Your clock runs whatever you answer. You can close the sheet with no answer.
+
+The sheet does not open when you are on the lot. It does not open when your phone gives no place, or only a rough one. The app keeps a place when you press. Nobody is followed between presses.
+
+:::example Clocking in from the supply house
+
+You tap {{button:green|Clock In}} at the supply house on your way to a job. A few seconds later the sheet reads **You are 4 miles from the job. Where are you?** You tap **At the supply house**. A line reads **Saved. Your clock in says at the supply house.**
+
+:::
 
 ### When you have no signal
 
@@ -299,7 +316,7 @@ Salaried teammates do not clock out manually. Their hours are handled automatica
 
 The details section also shows for your **Ready to start** job before you clock in. That is the customer contact, Street View, and updates. You review the visit before you head out.
 
-Below the card, **My Schedule** shows your upcoming visits. That section is the same one the full Dashboard shows. So you can see what is next without leaving Job Mode. {{button:outline|Show full dashboard}} sits just under it.
+Below the card, **My Schedule** shows your upcoming visits. That section is the same one the full Dashboard shows. So you can see what is next without leaving Job Mode. Press {{button:outline|Show full dashboard}} under the job card to switch views before reading the other cards.
 
 ## The Job Mode tab bar
 
@@ -307,7 +324,7 @@ With Job Mode on, a tab bar pins to the bottom of the screen. Everything on it i
 
 - **Dashboard** is the Job Mode card you know.
 - **Schedule** is a two-week strip plus your own day agenda. It lists your visits with times, customer, and address. You tap one to open the job.
-- **Inbox** starts with any notification banners meant for you, like stale tally transactions. Then come your **My Inbox** tasks. Then comes **My requests**. That is everything you have sent to Dispatch. A red phone tap, a red photos tap, or a note to Dispatch all land there. They split into **Waiting on Dispatch** and **Answered**. An answered one shows the office's note as {{chip:green|Office answered: "Added — it's 555-0100"}}. You also get a push, **Dispatch answered**, the moment they close it.
+- **Inbox** starts with any notification banners meant for you, like stale tally transactions. Then come your **My Inbox** tasks. When that card appears, press **My requests** or **My jobs** beside **Inbox** to jump there. Then comes **My requests**. That is everything you have sent to Dispatch. A red phone tap, a red photos tap, or a note to Dispatch all land there. They split into **Waiting on Dispatch** and **Answered**. An answered one shows the office's note as {{chip:green|Office answered: "Added — it's 555-0100"}}. You also get a push, **Dispatch answered**, the moment they close it.
 - **Customers** is just the customers whose jobs have been on your schedule. You tap one for its full interaction summary.
 
 ## Good habits

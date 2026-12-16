@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The clock: a break in one press (mock-up)</title>
+<style>
+/* A one-press break on the Dashboard clock bar. Every person, bid, time and length is made up. */
+*{box-sizing:border-box}
+body{margin:0}
+.pg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#f3f4f6;padding:24px 20px 60px;font-size:14px;line-height:1.45}
+.in{max-width:980px;margin:0 auto}
+h1{margin:0 0 6px;font-size:24px}
+h2{margin:36px 0 4px;font-size:18px}
+p{margin:6px 0}
+.mu{color:#5b6472}
+.sm{font-size:12.5px}
+.note{background:#fff;border:1px solid #e5e7eb;border-left:4px solid #2563eb;border-radius:8px;padding:10px 14px;margin:12px 0}
+.wh{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:10px}
+.cap{font-size:12px;color:#5b6472;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+/* the bar */
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.b{min-height:48px;border-radius:8px;font:600 16px/1 inherit;font-family:inherit;padding:0 16px;border:2px solid;cursor:pointer;white-space:nowrap}
+.b.out{flex:1 1 200px;background:#dc2626;border-color:#dc2626;color:#fff;font-variant-numeric:tabular-nums}
+.b.brk{flex:0 1 150px;background:#fff;border-color:#b45309;color:#92400e}
+.b.foc{flex:1 1 200px;background:#2563eb;border-color:#2563eb;color:#fff}
+.b.back{flex:1 1 320px;background:#15803d;border-color:#15803d;color:#fff}
+.b.in{flex:0 1 150px;background:#fff;border-color:#d1d5db;color:#374151}
+.on{display:flex;align-items:baseline;gap:8px;margin:0 0 8px}
+.on b{font-size:15px}
+.on .t{font-variant-numeric:tabular-nums}
+.q{font-size:12.5px;color:#5b6472;margin:8px 0 0}
+.q a{color:#1d4ed8;text-decoration:underline;cursor:pointer}
+.hid{display:none}
+/* a phone */
+.ph{width:375px;max-width:100%;border:1px solid #d1d5db;border-radius:18px;padding:12px;background:#fff}
+.row{display:flex;align-items:center;gap:8px}
+.row .w{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.s{min-height:40px;border-radius:8px;font:600 14px/1 inherit;font-family:inherit;padding:0 12px;background:#fff;border:1px solid #d1d5db;color:#374151;white-space:nowrap}
+.s.r{border-color:#dc2626;color:#b91c1c}
+.s.a{border-color:#b45309;color:#92400e}
+.s.g{background:#15803d;border-color:#15803d;color:#fff;flex:1}
+/* today, as a list of presses */
+ol.steps{margin:6px 0 0;padding-left:20px}
+ol.steps li{margin:2px 0}
+.cnt{display:inline-block;background:#fee2e2;color:#991b1b;border-radius:999px;font-weight:700;font-size:12px;padding:1px 9px}
+.cnt.ok{background:#dcfce7;color:#166534}
+/* hours */
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-size:11.5px;text-align:left;color:#5b6472;font-weight:600;padding:4px 8px;border-bottom:1px solid #e5e7eb}
+td{padding:7px 8px;border-bottom:1px solid #eef0f2;font-variant-numeric:tabular-nums}
+td.job{color:#1d4ed8}
+tr.gap td{border-bottom:1px solid #eef0f2;color:#5b6472;font-size:12.5px;padding:3px 8px 3px 28px;background:#fafafa}
+tr.gap b{color:#374151;font-weight:600}
+.tick{display:inline-flex;width:16px;height:16px;border-radius:3px;background:#15803d;color:#fff;font-size:11px;align-items:center;justify-content:center;margin-right:6px}
+.pend{display:inline-flex;width:16px;height:16px;border-radius:3px;border:1.5px solid #9ca3af;margin-right:6px;vertical-align:-3px}
+/* my time */
+.day{position:relative;height:16px;border-radius:4px;background:#e5e7eb;overflow:hidden;margin:8px 0 2px}
+.day i{position:absolute;top:0;bottom:0;background:#2563eb}
+.day i.off{background:repeating-linear-gradient(45deg,#fff,#fff 3px,#e5e7eb 3px,#e5e7eb 6px)}
+.hrs{display:flex;justify-content:space-between;font-size:10.5px;color:#6b7280}
+</style>
+</head>
+<body>
+<div class="pg"><div class="in">
+
+<h1>The clock: a break in one press</h1>
+<p class="mu">Punch-list mock-up. An estimator asked: <em>"CAN WE ADD A BREAK BUTTON THAT STOPS MY TIME THROUGHOUT THE SHIFT SO THAT ITS ONE CLICK"</em>. Every person, bid, time and length here is made up.</p>
+<div class="note"><b>The pick, decided 2026-12-02.</b> Break is a quick clock out with no window. Back to work is a quick clock in on the same job or bid, with the same plan. The time between is not on the clock, so it is not paid. Nothing new is stored: a break is the gap between two sessions.</div>
+
+<h2>1 · What a lunch costs today, and what it costs after</h2>
+<div class="two">
+  <div class="wh">
+    <p class="cap">Today <span class="cnt">8 presses, 2 things typed</span></p>
+    <ol class="steps">
+      <li>Press <b>Clock Out</b>. The app checks the card charges.</li>
+      <li>The review window opens. Tick the day's bids, or type a note.</li>
+      <li>Press <b>Clock out</b> in the window.</li>
+      <li>Some days a crew review or the week's sheet opens. Close it.</li>
+      <li>After lunch, press <b>Clock In</b>.</li>
+      <li>Pick the job or the bid again.</li>
+      <li>Type the plan for the day again.</li>
+      <li>Press <b>Clock In</b> in the window.</li>
+    </ol>
+  </div>
+  <div class="wh">
+    <p class="cap">After <span class="cnt ok">2 presses, nothing typed</span></p>
+    <ol class="steps">
+      <li>Press <b>Break</b>. The time stops. No window.</li>
+      <li>After lunch, press <b>Back to work</b>. Same bid, same plan.</li>
+    </ol>
+    <p class="q">The review, the card check and the day's bids still come once, at the real <b>Clock Out</b> that ends the day.</p>
+  </div>
+</div>
+
+<h2>2 · The clock bar on the Dashboard, on a computer</h2>
+<p class="mu sm">Press <b>Break</b> and <b>Back to work</b> here to see both states.</p>
+<div class="wh">
+  <div id="onclock">
+    <p class="cap">On the clock</p>
+    <div class="bar">
+      <button class="b out" type="button">3:12:40 Clock Out</button>
+      <button class="b brk" type="button" onclick="flip(true)">Break</button>
+      <button class="b foc" type="button">Update Focus</button>
+    </div>
+    <p class="q">Break sits between the two presses that are there today. It shows for everyone who has Clock Out. A salaried person has neither.</p>
+  </div>
+  <div id="onbreak" class="hid">
+    <p class="cap">On a break</p>
+    <p class="on"><b>On a break</b> <span class="mu">since 12:00 PM ·</span> <span class="t">0:14</span> <span class="mu">· not on the clock</span></p>
+    <div class="bar">
+      <button class="b back" type="button" onclick="flip(false)">Back to work · B204 Maple Clinic</button>
+      <button class="b in" type="button">Clock In…</button>
+    </div>
+    <p class="q">Back to work starts a session on the bid she left, with the plan she typed this morning. <b>Clock In…</b> is today's window, for a different job or bid. <a>Done for the day</a> puts the bar back to plain Clock In.</p>
+  </div>
+</div>
+
+<h2>3 · The same bar on a phone</h2>
+<div class="two">
+  <div class="ph">
+    <p class="cap">On the clock, 375 px</p>
+    <div class="row">
+      <span class="w"><b>Clocked in</b> <span class="mu">· 3:12:40</span></span>
+      <button class="s a" type="button">Break</button>
+      <button class="s" type="button">Focus</button>
+      <button class="s r" type="button">Clock out</button>
+    </div>
+  </div>
+  <div class="ph">
+    <p class="cap">On a break, 375 px</p>
+    <div class="row">
+      <span class="w"><b>On a break</b> <span class="mu">· 0:14</span></span>
+      <button class="s g" type="button">Back to work</button>
+      <button class="s" type="button">Clock In…</button>
+    </div>
+  </div>
+</div>
+
+<h2>4 · What the office reads on People → Hours</h2>
+<div class="wh">
+  <p style="font-weight:600;margin:0 0 6px">Dana Whitlow <span class="mu" style="font-weight:400">· Tue, Dec 1</span></p>
+  <table>
+    <tr><th>In</th><th>Out</th><th>Length</th><th>Job or bid</th><th>Note</th></tr>
+    <tr><td><span class="tick">✓</span>8:00 AM</td><td>12:00 PM</td><td>4.00 h</td><td class="job">B204 · Maple Clinic</td><td>Takeoff, fixtures and carriers</td></tr>
+    <tr class="gap"><td colspan="5">off the clock <b>12:00 PM</b> to <b>12:30 PM</b> · <b>30 min</b></td></tr>
+    <tr><td><span class="pend"></span>12:30 PM</td><td>4:30 PM</td><td>4.00 h</td><td class="job">B204 · Maple Clinic</td><td>Takeoff, fixtures and carriers</td></tr>
+  </table>
+  <p class="q">Two sessions, each approved by itself, as a lunch is today. The quiet line between them is new. It is drawn for any gap between two sessions of a day, whoever made it, and never for a change of focus, which leaves no gap. The day's total is the two lengths, 8.00 h. The gap is not in it.</p>
+</div>
+
+<h2>5 · What she reads on My time</h2>
+<div class="wh" style="max-width:520px">
+  <p style="font-weight:600;margin:0">Tue, Dec 1 <span class="mu" style="font-weight:400">· 8.00 h on the clock</span></p>
+  <div class="day"><i style="left:0;width:47.06%"></i><i class="off" style="left:47.06%;width:5.88%"></i><i style="left:52.94%;width:47.06%"></i></div>
+  <div class="hrs"><span>8 AM</span><span>10</span><span>12 PM</span><span>2</span><span>4:30</span></div>
+  <p class="q">8:00 AM to 12:00 PM · 4.00 h<br>off the clock 12:00 PM to 12:30 PM · 30 min<br>12:30 PM to 4:30 PM · 4.00 h</p>
+</div>
+
+<h2>The other way, not picked: a pause inside one session</h2>
+<div class="wh">
+  <p>The session stays open and the break is a stretch held inside it. Hours shows one row, <em>8:00 AM to 4:30 PM · 8.00 h · break 30 min taken out</em>.</p>
+  <p class="mu">It needs a new table and a new press. Every place that reads a session's length would have to take the break out: pay, job cost, the approvals, the crew's split of a day, about fifteen readers. A miss in any one pays the break. The quick clock out and in needs none of that, because every reader already knows what two sessions are.</p>
+</div>
+
+</div></div>
+<script>
+function flip(onBreak){
+  document.getElementById('onclock').className = onBreak ? 'hid' : ''
+  document.getElementById('onbreak').className = onBreak ? '' : 'hid'
+}
+</script>
+</body>
+</html>

@@ -190,7 +190,7 @@ The customer's page has an **Agreements** card. It lists each signed paper with 
 
 - **Bill Customer** and **View bill**: a strip at the top says whether an agreement is behind the bill. With nothing on file it offers {{button:outline|Add the contract}} and {{button:blue|Send one to sign}}. A signed job shows {{button:outline|View record}} instead. Billing is when the office most often notices a missing contract.
 - **Job window → Edit**: a *Contract* row under the customer block.
-- **Documents → Jobs**: sent, signed and voided contracts list under each job. Click a signed one to open the Contract window on that record. Click an unsigned one to preview it.
+- **Documents → Records → Jobs**: sent, signed and voided contracts list under each job. Click a signed one to open the Contract window on that record. Click an unsigned one to preview it.
 
 ## Two kinds of terms
 

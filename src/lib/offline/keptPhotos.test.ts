@@ -106,6 +106,17 @@ describe('keptPhotos', () => {
     expect(withPhoto(press, 'b', { lost: true }).payload).toMatchObject({ jobLedgerId: 'j1', photos: [{ id: 'a' }] })
   })
 
+  it('a kept shot says where its time came from, and one an older copy of the app kept says nothing (punch list #496)', async () => {
+    const jp = (id: string, from?: 'file' | 'upload'): KeptJobPhoto => ({ ...photo(id), description: '', ...(from ? { takenAtFrom: from } : null) })
+    const press = newPress({ id: 'p-from', seq: 1, kind: 'job-photos', userId: 'u1', pressedAt: T, payload: { jobLedgerId: 'j1', photos: [jp('a', 'file'), jp('b', 'upload'), jp('c')] } })
+    const bytes = memory()
+    for (const id of ['a', 'b', 'c']) await bytes.keep(id, new Blob([new Uint8Array(3)], { type: 'image/jpeg' }), T)
+    const sent: Array<[string, unknown, boolean]> = []
+    const out = await sendKeptPhotos(press, store([press]), { bytes, send: async (input) => void sent.push([input.id, input.takenAtFrom, 'takenAtFrom' in input]) })
+    expect(out).toEqual({ ok: true })
+    expect(sent).toEqual([['a', 'file', true], ['b', 'upload', true], ['c', undefined, false]])
+  })
+
   // Punch list #273, v2.6628: a task photo press carries one shot and sends it to the card's own io, every fact kept.
   it('a task photo press carries its shot, and the replay sends it to the card under the kept id with its kind and line', async () => {
     const tp: KeptTaskPhoto = { id: 'tp-1', sent: false, kind: 'finish', percentAt: null, criterionId: 'c2', lineBody: 'Fittings are in labeled bins', takenAt: '2026-11-07T13:00:00Z', bytes: 310_000, originalBytes: 4_200_000, width: 1600, height: 1200, byName: 'Mateo Ruiz' }

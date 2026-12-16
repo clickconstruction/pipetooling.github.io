@@ -24,7 +24,7 @@ import { OPEN_WITHIN_DAYS, askPromise } from './followUp'
 import { questionState, questionsFor, quotesWantedOn } from './planQuestions'
 import { preBidInvited } from './preBid'
 import type { QuestionState } from './questions'
-import { vettingOf } from './vetting'
+import { applicationParts, vettingOf } from './vetting'
 import { SOV_STAGES, theirSovGap } from './theirSov'
 import { punchItems, punchState } from './buildingPunch'
 import { submittalRowsOn } from './buildingSubmittals'
@@ -883,12 +883,32 @@ export function portalAsks(state: GcState, partnerId: string): PortalAsk[] {
   return out
 }
 
+/** One of the three lines of Your application (punch list #499, pick 499-M). */
+export type PortalApplicationPart = 'license' | 'certificate' | 'references'
+
+/**
+ * Your application on the portal of a company new to us (punch list #499, pick 499-M): the portal's own form and its
+ * certificate upload, as three lines. The license and the two references are the form's. The certificate is in once
+ * the company sent one, waiting for the office's look or on file. `count` is how many of the three are in.
+ */
+export function portalApplication(partner: Partner): { license: { in: boolean; value: string }; certificate: { in: boolean }; references: { in: boolean }; count: number; whole: boolean; next: PortalApplicationPart | null } {
+  const form = vettingOf(partner).form
+  // The office reads the same three (`applicationParts`), so the page and Trade partners never disagree on whole.
+  const parts = applicationParts(partner)
+  const next: PortalApplicationPart | null = !parts.license ? 'license' : !parts.certificate ? 'certificate' : !parts.references ? 'references' : null
+  return { license: { in: parts.license, value: form?.license.trim() ?? '' }, certificate: { in: parts.certificate }, references: { in: parts.references }, count: parts.count, whole: parts.whole, next }
+}
+
 export function portalVetting(partner: Partner, lang: PortalLang = 'en'): { state: PortalVettingState; words: string | null } {
   if (!partner.vetting) return { state: 'known', words: null }
   const v = vettingOf(partner)
   const gc = GC_COMPANY.shortName
   if (v.status === 'new') {
-    return v.form ? { state: 'checking', words: pt(lang, 'vetChecking', { gc, date: pDate(lang, v.form.sentOn) }) } : { state: 'send', words: pt(lang, 'vetNotSent') }
+    // Being checked once all three parts are in (punch list #499, pick 499-M); until then it is the company's to add.
+    const app = portalApplication(partner)
+    return app.whole && v.form
+      ? { state: 'checking', words: pt(lang, 'vetChecking', { gc, date: pDate(lang, v.form.sentOn) }) }
+      : { state: 'send', words: pt(lang, 'appCount', { n: app.count }) }
   }
   if (v.status === 'declined') return { state: 'declined', words: pt(lang, 'vetDeclined', { gc }) }
   return { state: 'approved', words: v.limit !== undefined ? pt(lang, 'vetApprovedUpTo', { amount: money(v.limit) }) : pt(lang, 'vetApproved') }

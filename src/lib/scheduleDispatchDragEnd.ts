@@ -1,5 +1,6 @@
 import type { DragEndEvent } from '@dnd-kit/core'
 import { offerRescheduledVisit } from './tellCustomer/rescheduledOffer'
+import { sayDayMoved } from './jobChanges/tellJob'
 import {
   fetchScheduleBlocksForAssigneesOnDay,
   moveJobScheduleBlockGroupViaRpc,
@@ -104,21 +105,24 @@ export async function moveScheduleDispatchBlockTo(
         deps.showToast('That time overlaps another block for this person on this day.', 'error')
         return false
       }
-      const { error: upErr } = await updateJobScheduleBlock(blockId, {
+      const { error: upErr, told } = await updateJobScheduleBlock(blockId, {
         assignee_user_id: target.assigneeUserId,
       })
       if (upErr) {
         deps.showToast(upErr, 'error')
         return false
       }
+      // The people whose own days changed are told (#494, PR 4), and the notice says how many when the tell answers.
+      sayDayMoved(told, deps.showToast)
       await deps.onSuccess()
       return true
     }
-    const { error: rpcErr } = await moveJobScheduleBlockGroupViaRpc(block.job_id, gid, target.workDate)
+    const { error: rpcErr, told } = await moveJobScheduleBlockGroupViaRpc(block.job_id, gid, target.workDate)
     if (rpcErr) {
       deps.showToast(rpcErr, 'error')
       return false
     }
+    sayDayMoved(told, deps.showToast)
     // A moved first visit becomes a Rescheduled text on Today's sends (v2.5597); never in the way of the move.
     if (block.job_id) void offerRescheduledVisit({ jobId: block.job_id, groupId: gid, workDate: target.workDate, timeStart: block.time_start, timeEnd: block.time_end, assigneeUserId: block.assignee_user_id })
     await deps.onSuccess()
@@ -150,11 +154,12 @@ export async function moveScheduleDispatchBlockTo(
     deps.showToast('That time overlaps another block for this person on this day.', 'error')
     return false
   }
-  const { error: upErr } = await updateJobScheduleBlock(blockId, patch)
+  const { error: upErr, told } = await updateJobScheduleBlock(blockId, patch)
   if (upErr) {
     deps.showToast(upErr, 'error')
     return false
   }
+  sayDayMoved(told, deps.showToast)
   // A moved first visit becomes a Rescheduled text on Today's sends (v2.5597); never in the way of the move.
   if (patch.work_date && block.job_id) void offerRescheduledVisit({ jobId: block.job_id, groupId: null, blockId, workDate: target.workDate, timeStart: block.time_start, timeEnd: block.time_end, assigneeUserId: target.assigneeUserId })
   await deps.onSuccess()

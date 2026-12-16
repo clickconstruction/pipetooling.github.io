@@ -178,8 +178,8 @@ describe('subPaperSendParts: a pick as the emails it takes', () => {
 
 describe('what the window says after the press', () => {
   it('names how many went, to whom and where the copies are', () => {
-    expect(subPaperSentWords({ count: 1, subName: 'Harlan Mechanical', to: 'harlan@harlanmechanical.example' })).toBe('Sent 1 paper to Harlan Mechanical at harlan@harlanmechanical.example. A copy is under Documents → Sent copies.')
-    expect(subPaperSentWords({ count: 3, subName: 'Harlan Mechanical', to: null })).toBe('Sent 3 papers to Harlan Mechanical. The copies are under Documents → Sent copies.')
+    expect(subPaperSentWords({ count: 1, subName: 'Harlan Mechanical', to: 'harlan@harlanmechanical.example' })).toBe('Sent 1 paper to Harlan Mechanical at harlan@harlanmechanical.example. A copy is under Documents → Signatures → Sent copies.')
+    expect(subPaperSentWords({ count: 3, subName: 'Harlan Mechanical', to: null })).toBe('Sent 3 papers to Harlan Mechanical. The copies are under Documents → Signatures → Sent copies.')
   })
 
   it('a send that did not go says why, and names a statement of account that took a number for nothing', () => {

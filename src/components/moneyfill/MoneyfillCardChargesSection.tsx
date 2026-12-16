@@ -46,13 +46,13 @@ export function MoneyfillCardChargesSection({ weekMonday }: { weekMonday: string
 
   return (
     <section
-      aria-label="Card charges not split to jobs"
+      id="close-card-charges" tabIndex={-1} aria-label="Card charges not split to jobs"
       style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '1rem 1.25rem', marginBottom: '1rem' }}
     >
       <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.25rem' }}>Card charges not split to jobs</h2>
       <p style={{ margin: '0 0 0.75rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
         Mercury debit-card purchases posted this week with no job allocations — every dollar lands on some job or the
-        office. Split each one in Banking → User Sort (Link…).{' '}
+        office. Split each one in Banking → By spender (Link…).{' '}
         {rows !== 'loading' && rows != null ? (
           <b style={{ color: 'var(--text-700)' }}>
             <MoneyText text={`$${dollars.toLocaleString('en-US', { minimumFractionDigits: 2 })}`} /> · {rows.length} charge{rows.length === 1 ? '' : 's'}
@@ -99,10 +99,10 @@ export function MoneyfillCardChargesSection({ weekMonday }: { weekMonday: string
                     <button
                       type="button"
                       onClick={() => openInUserSort(r)}
-                      title={`Opens Banking → User Sort${r.counterparty ? ` searched for “${r.counterparty}”` : ''}; press Link… on the row to split it to jobs`}
+                      title={`Opens Banking → By spender${r.counterparty ? ` searched for “${r.counterparty}”` : ''}; press Link… on the row to split it to jobs`}
                       style={{ padding: '0.2rem 0.65rem', fontSize: '0.75rem', fontWeight: 600, border: 'none', borderRadius: 5, background: '#2563eb', color: 'white', cursor: 'pointer', whiteSpace: 'nowrap' }}
                     >
-                      Sort in Banking → User Sort
+                      Sort in Banking → By spender
                     </button>
                   </td>
                 </tr>

@@ -88,7 +88,14 @@ export default function Roadmap() {
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap', margin: '0.35rem 0 0.5rem' }}>
         <h1 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-strong)' }}>Roadmap</h1>
         <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-          Plan the stages here; tasks in unlocked stages land on people's <strong>Today</strong> lists.
+          Tasks in unlocked stages appear on each person’s Today list.{' '}
+          <button
+            type="button"
+            onClick={onOpenTodayTab}
+            style={{ font: 'inherit', fontWeight: 600, background: 'none', border: 0, padding: '4px 0', cursor: 'pointer', color: 'var(--text-link)', textDecoration: 'underline' }}
+          >
+            Open my Today list
+          </button>
         </span>
       </div>
       {/* GOALS: moved here from Checklist → Review (Tier-2 #41). Scrolls within itself so an unfolded ledger never crushes the canvas below. */}

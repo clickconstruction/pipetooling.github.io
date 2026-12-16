@@ -61,3 +61,37 @@ export function applyHeadingAnchors(root: ParentNode): string[] {
   }
   return ids
 }
+
+/**
+ * The heading of a drawn guide that carries this anchor, after {@link applyHeadingAnchors} stamped the ids. Found by
+ * its id and not by a selector, so an anchor needs no escaping and a browser with no `CSS.escape` still finds it.
+ */
+export function headingWithAnchor(root: ParentNode, anchor: string): HTMLElement | null {
+  if (!anchor) return null
+  for (const h of root.querySelectorAll<HTMLElement>('h2, h3')) if (h.id === anchor) return h
+  return null
+}
+
+/** Where the page goes when the guide browser draws a guide: to a heading, to the guide's top, or nowhere. */
+export type GuideLanding = 'heading' | 'top' | 'stay'
+
+/**
+ * Where a drawn guide puts the page (finding 1091 and what followed it). A heading the address names wins. A guide
+ * opened from the list or from another guide starts at its top when the reader is below it, since nothing else moves
+ * the page and a long list or a long guide left the reader partway down the new one. The first guide a page draws
+ * stays where the browser put it, and so does a redraw of the guide already open.
+ */
+export function guideLanding(input: {
+  /** The address names a heading and the guide has it. */
+  heading: boolean
+  /** Nothing was drawn before this: the page has just opened. */
+  firstDraw: boolean
+  /** The guide drawn is the one that was already open. */
+  sameGuide: boolean
+  /** The top of the guide is above the view, so the reader would start partway down. */
+  topAboveView: boolean
+}): GuideLanding {
+  if (input.heading) return 'heading'
+  if (input.firstDraw || input.sameGuide) return 'stay'
+  return input.topAboveView ? 'top' : 'stay'
+}

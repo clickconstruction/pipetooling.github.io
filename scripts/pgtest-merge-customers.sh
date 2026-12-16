@@ -44,6 +44,9 @@ psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql
 pgtest_migrate
 # A second run must change nothing: every statement in it is CREATE OR REPLACE, a comment or a grant.
 psql_as postgres -f - < "$WRITES" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $WRITES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
+# Restore the current comparison after replaying its original definition.
+REVIEW="supabase/migrations/20261215064406_lien_owner_review.sql"
+psql_as postgres -f - < "$REVIEW" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $REVIEW"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 out="$(psql_as postgres -f - < supabase/tests/merge_customers/20_scenario.sql 2>&1 || true)"
 if ! grep -q "merge_customers PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"

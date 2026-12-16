@@ -4,16 +4,19 @@
  * pressed. It reads and writes nothing: the rules and the words are `src/lib/contracts/paperHistory.ts`, the reads
  * `paperHistoryIo.ts`.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { formatErrorMessage } from '@/utils/errorHandling'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { COPY_FROM_VERSION_PRESS } from '../../lib/contracts/libraryCopy'
-import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperTodayNotKept, paperVersionLines, type PaperToday } from '../../lib/contracts/paperHistory'
+import { WORDING_CHANGE_WORDS } from '../../lib/contracts/wordingChange'
+import { PAPER_HISTORY_WORDS, paperCopyCounts, paperCopyLines, paperEarlierSigners, paperNoWordsNote, paperTodayNotKept, paperVersionLines, paperVersionSigning, type PaperToday } from '../../lib/contracts/paperHistory'
 import { readPaperHistory, type PaperHistoryRead } from '../../lib/contracts/paperHistoryIo'
 import { handPaperCopyPdf, readPaperCopyPdf } from '../../lib/contracts/paperCopyPdfIo'
+import { PDF_WINDOW_WORDS, holdPdfWindow } from '../../lib/contracts/pdfWindow'
 import { EmptyState } from '../EmptyState'
 import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { ContractBodyDisplay } from './ContractBodyDisplay'
+import { WordingChangePanel } from './WordingChangePanel'
 
 const quietPress: CSSProperties = {
   padding: '0.25rem 0.55rem',
@@ -51,18 +54,35 @@ export function ContractPaperHistory({
   const [read, setRead] = useState<PaperHistoryRead | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
+  /** The version whose change from the one before it is open. */
+  const [changeId, setChangeId] = useState<string | null>(null)
   /** The copy whose own words, as it went, are open. */
   const [openCopyId, setOpenCopyId] = useState<string | null>(null)
   /** The copy whose PDF is being asked for, and why the last ask for a copy's PDF was refused. */
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null)
   const [pdfRefusal, setPdfRefusal] = useState<{ id: string; why: string } | null>(null)
+  /** What the last PDF press did, said under its copy: a press that worked said nothing (a walk of 2026-11-29). */
+  const [pdfDone, setPdfDone] = useState<{ id: string; words: string; link?: string } | null>(null)
+  /** Where the last PDF press was made, so its answer is said there and once: a copy's line, or a version's signers. */
+  const [pdfPlace, setPdfPlace] = useState<'copies' | 'signers'>('copies')
+  /** The version whose signers are open, and whether the signers of earlier versions are listed at the head. */
+  const [signersId, setSignersId] = useState<string | null>(null)
+  const [earlierOpen, setEarlierOpen] = useState(false)
 
-  const openPdf = async (copyId: string) => {
+  const openPdf = async (copyId: string, waits: boolean, place: 'copies' | 'signers' = 'copies') => {
+    setPdfPlace(place)
+    // A signed copy answers a link, and its tab is opened here, in the press: a browser holds back one opened after
+    // the answer (finding 624). A copy that waits answers a file, which needs no tab.
+    const held = waits ? null : holdPdfWindow()
     setPdfBusyId(copyId)
     setPdfRefusal(null)
+    setPdfDone(null)
     try {
-      handPaperCopyPdf(await readPaperCopyPdf(copyId))
+      const handed = handPaperCopyPdf(await readPaperCopyPdf(copyId), held)
+      if (handed.kind === 'held-back') setPdfDone({ id: copyId, words: PDF_WINDOW_WORDS.heldBack, link: handed.url })
+      else setPdfDone({ id: copyId, words: handed.kind === 'opened' ? PDF_WINDOW_WORDS.opened : `The PDF was saved as ${handed.fileName}.` })
     } catch (e) {
+      held?.close()
       setPdfRefusal({ id: copyId, why: formatErrorMessage(e, 'Its PDF could not be opened.') })
     } finally {
       setPdfBusyId(null)
@@ -83,7 +103,10 @@ export function ContractPaperHistory({
   useEffect(() => {
     setRead(null)
     setOpenId(null)
+    setChangeId(null)
     setOpenCopyId(null)
+    setSignersId(null)
+    setEarlierOpen(false)
     void load()
   }, [load])
 
@@ -91,15 +114,25 @@ export function ContractPaperHistory({
     if (!read) return null
     const versions = paperVersionLines(read.versions, paper, (id) => (id ? (read.names.get(id) ?? null) : null))
     const lines = paperCopyLines({ paper, versions, copies: read.copies, removed: read.removed })
-    return { versions: lines.versions, copies: lines.copies, counts: paperCopyCounts(lines.copies), todayNotKept: paperTodayNotKept(lines.versions, paper) }
+    return { versions: lines.versions, copies: lines.copies, counts: paperCopyCounts(lines.copies), todayNotKept: paperTodayNotKept(lines.versions, paper), earlier: paperEarlierSigners(lines.versions, lines.copies) }
   }, [read, paper])
 
   const stands = page?.versions.find((v) => v.standsToday) ?? null
+  const pageTitle = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    // The page stands where the list stood, so it opened scrolled to where the list was (finding 635). The heading
+    // comes to the top, and takes the cursor without a second scroll of its own.
+    pageTitle.current?.scrollIntoView?.({ block: 'start' })
+    pageTitle.current?.focus({ preventScroll: true })
+  }, [])
 
   return (
     <div data-testid="contract-paper-history">
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-        <h4 style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>{paper.document_name}</h4>
+        {/* The page's own heading takes the cursor when the page opens, so a keyboard reader starts on the page (finding 608), and the page opens at its head (finding 635). */}
+        <h4 ref={pageTitle} tabIndex={-1} style={{ margin: 0, fontSize: '1.05rem', overflowWrap: 'anywhere', outline: 'none' }}>
+          {paper.document_name}
+        </h4>
         <button type="button" onClick={onBack} style={quietPress}>
           {PAPER_HISTORY_WORDS.back}
         </button>
@@ -143,6 +176,40 @@ export function ContractPaperHistory({
             </ValueLine>
           </ValueLines>
 
+          {/* The wording is newer than what some people signed (punch list #459, step 1): how many, and who, a press away. */}
+          {page.earlier ? (
+            <div role="note" data-testid="contract-paper-history-earlier" style={{ margin: '0.75rem 0 0', padding: '0.6rem 0.75rem', borderRadius: 6, border: '1px solid var(--bg-amber-100)', background: 'var(--bg-amber-tint)', fontSize: '0.875rem', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontWeight: 700, color: 'var(--text-amber-900)' }}>
+                The wording is newer than what {page.earlier.earlier.length} {page.earlier.earlier.length === 1 ? 'signer' : 'signers'} signed.
+              </p>
+              <p style={{ margin: '0.2rem 0 0' }}>
+                <WorkedOutValue>{String(page.earlier.current)}</WorkedOutValue> signed <WorkedOutValue>{page.earlier.stands}</WorkedOutValue>, the words that stand today. <WorkedOutValue>{String(page.earlier.earlier.length)}</WorkedOutValue> signed an earlier version.
+              </p>
+              <button type="button" aria-expanded={earlierOpen} onClick={() => setEarlierOpen((o) => !o)} style={{ ...quietPress, marginTop: '0.4rem' }}>
+                {earlierOpen ? 'Hide who signed earlier' : 'See who signed earlier'}
+              </button>
+              {earlierOpen ? (
+                <ul data-testid="contract-paper-history-earlier-list" style={{ listStyle: 'none', margin: '0.5rem 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                  {page.earlier.earlier.map((e) => (
+                    <li key={e.copyId} style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      <strong style={{ overflowWrap: 'anywhere' }}>{e.who}</strong>
+                      {e.signer ? <span style={muted}>{e.signer} signs</span> : null}
+                      <span style={{ marginLeft: 'auto' }}>
+                        {e.received ? 'received' : 'signed'} <WorkedOutValue>{e.version}</WorkedOutValue>
+                        {e.signedOn ? (
+                          <>
+                            {' '}
+                            on <WorkedOutValue>{e.signedOn}</WorkedOutValue>
+                          </>
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
           <h5 style={heading}>{PAPER_HISTORY_WORDS.versions}</h5>
           {page.todayNotKept && page.versions.length > 0 ? <p style={{ ...muted, margin: '0 0 0.5rem' }}>{PAPER_HISTORY_WORDS.todayNotKept}</p> : null}
           {page.versions.length === 0 ? (
@@ -156,6 +223,8 @@ export function ContractPaperHistory({
               {page.versions.map((v) => {
                 const open = openId === v.id
                 const hasWords = v.body.trim() !== ''
+                const signing = paperVersionSigning(page.copies, v.id)
+                const signersOpen = signersId === v.id
                 return (
                   <li key={v.id} style={card}>
                     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
@@ -190,16 +259,97 @@ export function ContractPaperHistory({
                     {v.kind !== 'deleted' ? (
                       <p style={{ ...muted, margin: '0.25rem 0 0' }}>
                         <WorkedOutValue>{String(v.copies)}</WorkedOutValue> {v.copies === 1 ? 'copy sent carries it' : 'copies sent carry it'}
+                        {/* Of them: who signed, who has yet to, and what was taken back (punch list #459, step 1). */}
+                        {v.copies > 0 ? (
+                          <>
+                            : <WorkedOutValue>{String(signing.signed)}</WorkedOutValue> signed, <WorkedOutValue>{String(signing.waiting)}</WorkedOutValue> waiting
+                            {signing.removed > 0 ? (
+                              <>
+                                , <WorkedOutValue>{String(signing.removed)}</WorkedOutValue> taken back or deleted
+                              </>
+                            ) : null}
+                          </>
+                        ) : null}
                       </p>
                     ) : null}
-                    {/* A new paper from this wording, with the paper and its history left as they are. */}
-                    {onCopyVersion && hasWords && v.kind !== 'deleted' ? (
-                      <div style={{ marginTop: '0.4rem' }}>
-                        <button type="button" aria-label={`Make a copy from ${v.title}`} onClick={() => onCopyVersion({ title: v.title, body: v.body, format: v.format })} style={quietPress}>
-                          {COPY_FROM_VERSION_PRESS}
-                        </button>
+                    {/* A new paper from this wording, and what this save changed, paragraph by paragraph. */}
+                    {(onCopyVersion && hasWords && v.kind !== 'deleted') || v.before || signing.signed > 0 ? (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.4rem' }}>
+                        {signing.signed > 0 ? (
+                          <button
+                            type="button"
+                            aria-expanded={signersOpen}
+                            aria-label={`${signersOpen ? PAPER_HISTORY_WORDS.closeWhoSigned : PAPER_HISTORY_WORDS.whoSigned} ${v.title}`}
+                            onClick={() => setSignersId(signersOpen ? null : v.id)}
+                            style={quietPress}
+                          >
+                            {signersOpen ? PAPER_HISTORY_WORDS.closeWhoSigned : PAPER_HISTORY_WORDS.whoSigned}
+                          </button>
+                        ) : null}
+                        {v.before ? (
+                          <button
+                            type="button"
+                            aria-expanded={changeId === v.id}
+                            aria-label={`${changeId === v.id ? WORDING_CHANGE_WORDS.close : WORDING_CHANGE_WORDS.press} in ${v.title}`}
+                            onClick={() => setChangeId(changeId === v.id ? null : v.id)}
+                            style={quietPress}
+                          >
+                            {changeId === v.id ? WORDING_CHANGE_WORDS.close : WORDING_CHANGE_WORDS.press}
+                          </button>
+                        ) : null}
+                        {onCopyVersion && hasWords && v.kind !== 'deleted' ? (
+                          <button type="button" aria-label={`Make a copy from ${v.title}`} onClick={() => onCopyVersion({ title: v.title, body: v.body, format: v.format })} style={quietPress}>
+                            {COPY_FROM_VERSION_PRESS}
+                          </button>
+                        ) : null}
                       </div>
                     ) : null}
+                    {/* Who signed this version, by name, with the day and each one's signed PDF. */}
+                    {signersOpen && signing.signed > 0 ? (
+                      <ul data-testid="contract-paper-history-signers" style={{ listStyle: 'none', margin: '0.6rem 0 0', padding: '0.5rem 0 0', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.875rem' }}>
+                        {signing.signers.map((c) => (
+                          <li key={c.id}>
+                            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                              <strong style={{ overflowWrap: 'anywhere' }}>{c.who}</strong>
+                              {c.signer ? <span style={muted}>{c.signer} signs</span> : null}
+                              <span style={{ marginLeft: 'auto' }}>
+                                {c.state === 'received' ? 'received' : 'signed'}
+                                {c.signedOn ? (
+                                  <>
+                                    {' '}
+                                    <WorkedOutValue>{c.signedOn}</WorkedOutValue>
+                                  </>
+                                ) : null}
+                              </span>
+                              {c.hasPdf ? (
+                                <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} signed by ${c.pressWho}`} onClick={() => void openPdf(c.id, false, 'signers')} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
+                                  {pdfBusyId === c.id ? 'Opening…' : PAPER_HISTORY_WORDS.openPdf}
+                                </button>
+                              ) : null}
+                            </div>
+                            {pdfPlace === 'signers' && pdfDone?.id === c.id ? (
+                              <p role="status" style={{ ...muted, margin: '0.3rem 0 0' }}>
+                                {pdfDone.words}
+                                {pdfDone.link ? (
+                                  <>
+                                    {' '}
+                                    <a href={pdfDone.link} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+                                      {PDF_WINDOW_WORDS.openHere}
+                                    </a>
+                                  </>
+                                ) : null}
+                              </p>
+                            ) : null}
+                            {pdfPlace === 'signers' && pdfRefusal?.id === c.id ? (
+                              <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem', margin: '0.3rem 0 0' }}>
+                                {pdfRefusal.why}
+                              </p>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {v.before && changeId === v.id ? <WordingChangePanel before={v.before} after={{ title: v.title, body: v.body, format: v.format }} /> : null}
                     {open && hasWords ? (
                       <div style={{ marginTop: '0.6rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.875rem', lineHeight: 1.5 }}>
                         <ContractBodyDisplay format={v.format} bodyHtml={v.body} scrollStyles={{ maxHeight: 320 }} />
@@ -210,6 +360,12 @@ export function ContractPaperHistory({
               })}
             </ul>
           )}
+          {/* A form's copy carries no words, so no version counts it: said here, or the counts above read as nobody's. */}
+          {paperNoWordsNote(page.copies) ? (
+            <p data-testid="contract-paper-history-no-words" style={{ ...muted, margin: '0.5rem 0 0' }}>
+              {paperNoWordsNote(page.copies)}
+            </p>
+          ) : null}
 
           <h5 style={heading}>{PAPER_HISTORY_WORDS.copies}</h5>
           {read?.removedFailure ? (
@@ -271,7 +427,7 @@ export function ContractPaperHistory({
                       <button
                         type="button"
                         aria-expanded={openCopyId === c.id}
-                        aria-label={`${openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords} sent to ${c.who}`}
+                        aria-label={`${openCopyId === c.id ? PAPER_HISTORY_WORDS.closeWords : PAPER_HISTORY_WORDS.openWords} sent to ${c.pressWho}`}
                         onClick={() => setOpenCopyId(openCopyId === c.id ? null : c.id)}
                         style={quietPress}
                       >
@@ -279,12 +435,26 @@ export function ContractPaperHistory({
                       </button>
                       {/* A signed copy's PDF is the one kept for it. A copy that waits is drawn as it went. */}
                       {c.hasPdf ? (
-                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.who}`} onClick={() => void openPdf(c.id)} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
+                        <button type="button" aria-label={`${PAPER_HISTORY_WORDS.openPdf} sent to ${c.pressWho}`} onClick={() => void openPdf(c.id, c.state === 'waiting')} disabled={pdfBusyId != null} style={{ ...quietPress, cursor: pdfBusyId != null ? 'not-allowed' : 'pointer' }}>
                           {pdfBusyId === c.id ? 'Opening…' : PAPER_HISTORY_WORDS.openPdf}
                         </button>
                       ) : null}
                       </div>
-                      {pdfRefusal?.id === c.id ? (
+                      {pdfPlace === 'copies' && pdfDone?.id === c.id ? (
+                        <p role="status" style={{ ...muted, margin: '0.4rem 0 0' }}>
+                          {pdfDone.words}
+                          {/* The link as a press of its own: a browser never holds that back. */}
+                          {pdfDone.link ? (
+                            <>
+                              {' '}
+                              <a href={pdfDone.link} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+                                {PDF_WINDOW_WORDS.openHere}
+                              </a>
+                            </>
+                          ) : null}
+                        </p>
+                      ) : null}
+                      {pdfPlace === 'copies' && pdfRefusal?.id === c.id ? (
                         <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem', margin: '0.4rem 0 0' }}>
                           {pdfRefusal.why}
                         </p>

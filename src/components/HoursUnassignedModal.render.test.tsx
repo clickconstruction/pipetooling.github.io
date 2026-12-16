@@ -91,6 +91,7 @@ import { renderWithProviders } from '../test/renderSmokeMocks'
 afterEach(() => {
   cleanup()
   updateCalls.length = 0
+  vi.unstubAllEnvs()
 })
 
 async function renderModal() {
@@ -116,6 +117,17 @@ describe('HoursUnassignedModal (v2.2966 — no split without a clock session)', 
     // Gone: the percent boxes and the Accept button.
     expect(document.querySelector('input[type="number"]')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
+  })
+
+  it("draws a session's clock in and clock out on the company's clock, on a device in another zone (finding 888)", async () => {
+    // 13:33Z in September is 8:33 AM in the company's zone and 10:33 PM in Tokyo.
+    vi.stubEnv('TZ', 'Asia/Tokyo')
+    expect(new Date('2026-09-05T13:33:00Z').toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })).toBe('10:33 PM')
+    await renderModal()
+    await screen.findByText(/1 session \(0\.72 h\) with no job or bid/)
+    const page = document.body.textContent ?? ''
+    expect(page).toContain('8:33 AM → 9:16 AM')
+    expect(page).not.toContain('10:33 PM')
   })
 
   it('a search pick links the day\'s unlinked sessions with one clock_sessions update, then reloads', async () => {

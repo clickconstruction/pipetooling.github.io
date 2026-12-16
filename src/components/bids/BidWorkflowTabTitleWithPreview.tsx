@@ -5,12 +5,15 @@ import { formatBidLedgerNumberLabel, resolveBidLedgerPrefix } from '../../lib/le
 import { bidDisplayName, bidWorkflowTabHeading } from '../../lib/bids/bidFormatting'
 import { BidMarkRequestStrip, BidMarkSentStatus, BidMarkTitlePair } from './BidMarkControls'
 import { BidHistoryDoor } from './BidHistoryDoor'
+import { BidRobotLineSlot } from '../../contexts/BidRobotLineContext'
 
 type BidWorkflowTabTitleWithPreviewProps = {
   bid: Bid
   previewEnabled: boolean
   onOpenPreview: () => void
   h2Style?: CSSProperties
+  /** Counts lays out the tools, received notes and robot status separately. */
+  splitHeader?: boolean
 }
 
 /**
@@ -22,7 +25,7 @@ type BidWorkflowTabTitleWithPreviewProps = {
  * you, their note sits under the title on its own line with Done and Not for me — a sibling
  * of the heading, full width, so it wraps under the title in the host's header row.
  */
-export function BidWorkflowTabTitleWithPreview({ bid, previewEnabled, onOpenPreview, h2Style }: BidWorkflowTabTitleWithPreviewProps) {
+export function BidWorkflowTabTitleWithPreview({ bid, previewEnabled, onOpenPreview, h2Style, splitHeader }: BidWorkflowTabTitleWithPreviewProps) {
   const prefixMap = useLedgerPrefixMap()
   const mergedH2Style: CSSProperties = h2Style ?? { margin: 0 }
   const name = bidDisplayName(bid).trim()
@@ -36,23 +39,10 @@ export function BidWorkflowTabTitleWithPreview({ bid, previewEnabled, onOpenPrev
       <BidHistoryDoor bid={{ id: bid.id, label: label + (num ? ` · ${num}` : ''), bidNumber: num || null }} />
     </>
   )
-  const strip = <BidMarkRequestStrip bidId={bid.id} />
-  if (!previewEnabled || !num) {
-    return (
-      <>
-        <h2 style={mergedH2Style}>
-          {bidWorkflowTabHeading(bid, prefixMap)}
-          {mark}
-        </h2>
-        {strip}
-      </>
-    )
-  }
-  const numLabel = formatBidLedgerNumberLabel(resolveBidLedgerPrefix(bid.service_type_id, prefixMap), num)
+  const numLabel = num ? formatBidLedgerNumberLabel(resolveBidLedgerPrefix(bid.service_type_id, prefixMap), num) : ''
   const previewA11y = `Preview bid ${numLabel}`
-  return (
+  const heading = !previewEnabled || !num ? bidWorkflowTabHeading(bid, prefixMap) : (
     <>
-      <h2 style={mergedH2Style}>
         <button
           type="button"
           onClick={onOpenPreview}
@@ -73,9 +63,17 @@ export function BidWorkflowTabTitleWithPreview({ bid, previewEnabled, onOpenPrev
         </button>
         {' '}
         {label}
-        {mark}
-      </h2>
-      {strip}
+    </>
+  )
+  if (splitHeader) return <>
+    <h2 style={mergedH2Style}>{heading}</h2>
+    <div className="bid-title-tools">{mark}</div>
+  </>
+  return (
+    <>
+      <h2 style={mergedH2Style}>{heading}{mark}</h2>
+      <BidMarkRequestStrip bidId={bid.id} />
+      <BidRobotLineSlot bidId={bid.id} />
     </>
   )
 }

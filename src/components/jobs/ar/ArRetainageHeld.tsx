@@ -14,6 +14,7 @@ import type { RetainageJobFacts } from '../../../lib/ar/retainageHeldRows'
 import { formatYmdMonthDay } from '../../../lib/jobs/billedExpectedPay'
 import { formatCurrency } from '../../../lib/jobs/jobFormatting'
 import { MoneyText } from '../../Money'
+import { RETAINAGE_CARD, RETAINAGE_CARD_DOORS_ROW, RETAINAGE_CARD_LIST } from '../../../lib/ar/arPhoneLayout'
 
 /**
  * The Retainage held band in the Accounts Receivable window (punch list #165, PR 2 — show A):
@@ -162,21 +163,21 @@ export function ArRetainageHeld({
       ) : lines.length === 0 ? (
         <EmptyState compact main={emptyWords({ kind: 'waiting', who: 'retainage a GC holds' }).main} />
       ) : narrow ? (
-        <ul style={{ listStyle: 'none', margin: '0.5rem 0 0', padding: 0, display: 'grid', gap: '0.5rem' }}>
+        <ul style={{ listStyle: 'none', margin: '0.5rem 0 0', padding: 0, display: 'grid', gap: '0.5rem', ...RETAINAGE_CARD_LIST }}>
           {lines.map((line) => {
             const f = facts.get(line.jobId)
             return (
-              <li key={line.jobId} data-testid="ar-retainage-line" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.5rem 0.6rem', fontSize: '0.8125rem', display: 'grid', gap: '0.2rem' }}>
+              <li key={line.jobId} data-testid="ar-retainage-line" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.5rem 0.6rem', fontSize: '0.8125rem', display: 'grid', gap: '0.2rem', ...RETAINAGE_CARD }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'baseline' }}>
                   <span style={{ minWidth: 0 }}>
                     <JobCell line={line} facts={f} />
                   </span>
-                  <span style={{ textAlign: 'right' }}>
+                  <span style={{ textAlign: 'right', flexShrink: 0 }}>
                     <Figure line={line} />
                   </span>
                 </div>
                 {f?.heldBy ? <span style={muted}>held by {f.heldBy}</span> : null}
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'center' }}>
+                <div data-testid="ar-retainage-doors-row" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'center', ...RETAINAGE_CARD_DOORS_ROW }}>
                   <AgeCell line={line} />
                   <Doors line={line} onOpenJob={onOpenJob} onDraftRelease={draft} busy={drafting === line.jobId} />
                 </div>

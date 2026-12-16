@@ -1,0 +1,286 @@
+"""Run with python3 -B -m unittest discover -s scripts/astra. Never calls the network or real Codex."""
+import base64
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import tempfile
+import subprocess
+import unittest
+from unittest.mock import Mock, patch
+import uuid
+
+import rounds
+
+
+def uid():
+    return str(uuid.uuid4())
+
+
+def sample_pdf():
+    # One blank sheet for a real Poppler render without customer data.
+    pdf = b"%PDF-1.4\n"
+    offsets = []
+    for n, body in enumerate(["/Type /Catalog /Pages 2 0 R", "/Type /Pages /Count 1 /Kids [3 0 R]",
+                              "/Type /Page /Parent 2 0 R /MediaBox [0 0 72 36] /Resources <<>>"], 1):
+        offsets.append(len(pdf))
+        pdf += f"{n} 0 obj\n<<{body}>>\nendobj\n".encode()
+    start = len(pdf)
+    pdf += b"xref\n0 4\n0000000000 65535 f \n"
+    for offset in offsets:
+        pdf += f"{offset:010d} 00000 n \n".encode()
+    return pdf + f"trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode()
+
+
+PDF = sample_pdf()
+DRAFT = {"kind": "draft", "lines": [{"name": "Lav", "source": "P1 west", "page": 1, "count": 2}],
+         "assumptions": "New only", "exclusions": "Alternates", "uncertainty": "Check labels"}
+
+
+class Runner(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.thread = uid()
+        self.ticket = dict(state="claimed", run=uid(), event=uid(), lease=uid(),
+                           thread=None, digest=None, history=[])
+        self.ops = []
+        self.launch = Mock(return_value=(self.thread, DRAFT))
+        self.login = Mock(return_value=True)
+        self.pulse = "active"
+        self.lost = 0
+
+    def edge(self, op, **data):
+        self.ops.append((op, data))
+        if op == "claim":
+            return self.ticket
+        self.assertEqual(data["event"], self.ticket["event"])
+        if op == "inputs":
+            return {"state": "inputs", "names": ["Lav"], "pdf": base64.b64encode(PDF).decode()}
+        if op == "pulse":
+            return {"state": self.pulse}
+        if op == "finish" and self.lost:
+            self.lost -= 1
+            raise TimeoutError()
+        return {"state": "saved", "event": data["event"]}
+
+    def once(self):
+        return rounds.run_once(self.edge, self.root, "fake", "fake", login=self.login,
+                               model=self.launch, raster=lambda *_: ["one.png"])
+
+    def resume(self):
+        self.ticket.update(thread=self.thread, digest=hashlib.sha256(PDF).hexdigest(),
+                           history=[{"question": {"question": "Which?"}, "answer": "base"}])
+
+    def test_full_bid_uses_own_thread_and_book(self):
+        self.ticket.update(full=True,thread=self.thread,digest=hashlib.sha256(PDF).hexdigest(),counts=DRAFT)
+        def bridge(op, **data):
+            reply=self.edge(op,**data)
+            if op == 'inputs':
+                reply['names']={'entries':['Lav',rounds.TRAVEL],'miles':22,'labor':{'Lav':2}}
+            return reply
+        self.launch.return_value=(self.thread,{'kind':'estimate','sheets':['P1 fixture scope'],
+            'items':[{'ref':1,'section':'fixture','page':1,'book':1,'hours':4,'qty':2}]})
+        self.assertEqual(rounds.run_once(bridge,self.root,'fake','fake',login=self.login,
+                         model=self.launch,raster=lambda *_:['one.png']),'saved')
+        self.assertEqual(self.ops[-1][1]['result']['items'][0]['entry'],'Lav')
+        self.assertEqual([d['step'] for op,d in self.ops if op=='pulse'],['reading','takeoff','pricing'])
+        self.assertEqual(self.launch.call_args.args[2],self.thread)
+        self.assertNotIn('rate',self.launch.call_args.args[4]['fixtures'][0])
+
+    def test_reject_partial_bid(self):
+        ev=rounds.bid_evidence(DRAFT,{'entries':['Lav',rounds.TRAVEL],'miles':10},1)
+        row={'ref':1,'section':'fixture','page':1,'book':1,'hours':4,'qty':2}
+        for items in [[dict(row,book=2)],[dict(row,qty=1)],[dict(row),dict(row)],[],[dict(row,page=2)]]:
+            with self.assertRaises(rounds.Hold):
+                rounds.prepare_bid({'kind':'estimate','sheets':['P1'],'items':items},ev,10)
+        with self.assertRaisesRegex(rounds.Hold,'pricing'):
+            rounds.bid_evidence(DRAFT,{'entries':['Lav'],'miles':10},1)
+        self.assertEqual(rounds.prepare_bid({'kind':'question','question':'Which tier?'},ev,10)['kind'],'question')
+
+    def test_no_idle_cli(self):
+        for state in ("idle", "busy", "stopped", "stale"):
+            self.ticket["state"] = state
+            self.assertEqual(self.once(), state)
+        self.login.assert_not_called()
+        self.launch.assert_not_called()
+
+    def test_no_fallback_on_auth_failure(self):
+        self.login.return_value = False
+        self.assertEqual(self.once(), "held")
+        self.launch.assert_not_called()
+        self.assertEqual(self.ops[-1][1]["reason"], "login")
+
+    def test_lost_receipt_retries_only_commit(self):
+        self.lost = 1
+        self.assertEqual(self.once(), "saved")
+        self.assertEqual(self.ops[-1], self.ops[-2])
+        self.launch.assert_called_once()
+        self.assertIsNone(self.launch.call_args.args[2])
+        self.assertFalse(list(self.root.iterdir()))
+
+    def test_ambiguous_double_loss(self):
+        self.lost = 2
+        self.assertEqual(self.once(), "unconfirmed")
+        self.launch.assert_called_once()
+        self.assertNotIn("fail", [x[0] for x in self.ops])
+
+    def test_resume_exact_thread(self):
+        self.resume()
+        self.assertEqual(self.once(), "saved")
+        self.assertEqual(self.launch.call_args.args[2], self.thread)
+        self.assertEqual(self.launch.call_args.args[4]["decisions"][0]["answer"], "base")
+
+    def test_wrong_thread_and_invalid_page(self):
+        self.resume()
+        for session, body in ((uid(), DRAFT), (self.thread, dict(DRAFT, lines=[dict(DRAFT["lines"][0], page=2)]))):
+            self.launch.return_value = (session, body)
+            self.assertEqual(self.once(), "held")
+        self.assertNotIn("finish", [x[0] for x in self.ops])
+
+    def test_changed_or_missing_checkpoint(self):
+        self.resume()
+        self.ticket["digest"] = "changed"
+        self.assertEqual(self.once(), "held")
+        self.ticket["thread"] = None
+        self.assertEqual(self.once(), "held")
+        self.launch.assert_not_called()
+
+    def test_heartbeat_loss(self):
+        def delayed(op, **data):
+            if op == "pulse" and not any(x[0]=="pulse" for x in self.ops):
+                self.ops.append((op,data))
+                raise TimeoutError()
+            return self.edge(op, **data)
+        self.assertEqual(rounds.run_once(delayed,self.root,"fake","fake",login=self.login,
+            model=self.launch,raster=lambda *_:["p1.png"]),"saved")
+        self.launch.assert_called_once()
+        self.assertEqual(self.ops[2], self.ops[3])
+
+    def test_heartbeat_outage_is_bounded(self):
+        def delayed(op, **data):
+            if op == "pulse":
+                self.ops.append((op,data))
+                raise TimeoutError()
+            return self.edge(op, **data)
+        self.assertEqual(rounds.run_once(delayed,self.root,"fake","fake",login=self.login,
+            model=self.launch,raster=lambda *_:["p1.png"]),"held")
+        self.launch.assert_not_called()
+        self.assertEqual(sum(x[0]=="pulse" for x in self.ops),2)
+        self.assertEqual(self.ops[-1][1]["reason"],"interrupted")
+
+    def test_stop_before_launch(self):
+        self.pulse = "lost"
+        self.assertEqual(self.once(), "held")
+        self.launch.assert_not_called()
+
+    def test_single_flight(self):
+        (self.root / "seat").touch(mode=0o600)
+        with (self.root / "busy").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assertEqual(rounds.tick(self.root, "fake", "fake"), "busy")
+
+    def test_offline_setup_does_not_poll_or_replace_a_key(self):
+        with patch.object(rounds.sys.stdin, "isatty", return_value=True), \
+                patch.object(rounds, "logged_in", return_value=True), \
+                patch.object(rounds.getpass, "getpass", return_value="ptt_" + "a" * 64), \
+                patch.object(rounds, "Edge") as edge:
+            previous = os.umask(0o077)
+            try:
+                rounds.configure(self.root, "fake")
+                self.assertEqual((self.root / "seat").stat().st_mode & 0o777, 0o600)
+                with self.assertRaises(FileExistsError):
+                    rounds.configure(self.root, "fake")
+                edge.assert_not_called()
+            finally:
+                os.umask(previous)
+
+    def test_plist_and_no_secret_in_subprocess(self):
+        agent = plistlib.loads(plistlib.dumps(rounds.agent("/codex", "/poppler")))
+        self.assertEqual(agent["StartInterval"], 60)
+        self.assertIn("--once", agent["ProgramArguments"])
+        with patch.dict(os.environ, OPENAI_API_KEY="dummy", CODEX_API_KEY="dummy", TWIN_TOKEN="dummy"):
+            self.assertNotIn("dummy", rounds.cli_env("/fake").values())
+
+    @unittest.skipUnless(shutil.which("pdftoppm"), "Poppler absent")
+    def test_render(self):
+        images = rounds.render(PDF, self.root, shutil.which("pdftoppm"))
+        self.assertEqual(len(images), 1)
+        self.assertTrue(images[0].read_bytes().startswith(b"\x89PNG"))
+
+    def stub(self, slow=False):
+        path = self.root / "fake"
+        path.write_text("#!" + os.sys.executable + "\n" + """
+import sys, json, pathlib, time
+args = sys.argv
+assert '--last' not in args
+assert args[args.index('-m')+1] == 'gpt-6.3-astra'
+assert args[-1] == '-'
+assert 'base-only' in sys.stdin.read() and 'base-only' not in args
+if 'resume' in args:
+    assert args[-2] == 'THREAD'
+pathlib.Path(args[args.index('-o')+1]).write_text(json.dumps({'kind':'question','question':'Which option?'}))
+print(json.dumps({'type':'thread.started','thread_id':'THREAD'}))
+time.sleep(DELAY)
+print(json.dumps({'type':'turn.completed'}))
+""".replace("THREAD", self.thread).replace("DELAY", "5" if slow else "0"))
+        path.chmod(0o700)
+        return str(path)
+
+    def test_subprocess_start_and_resume(self):
+        for thread in (None, self.thread):
+            session, body = rounds.invoke(self.stub(), self.root, thread, ["p.png"], ["base-only"], lambda _: None)
+            self.assertEqual(session, self.thread)
+            self.assertEqual(rounds.validate(body, 1)["kind"], "question")
+
+    def test_interrupt_process(self):
+        with patch.object(rounds, "PULSE", 0.05), patch.object(rounds, "TIMEOUT", 0.01):
+            with self.assertRaisesRegex(rounds.Hold, "timeout"):
+                rounds.invoke(self.stub(True), self.root, None, ["p.png"], ["base-only"], lambda _: None)
+
+
+@unittest.skipUnless(shutil.which("pdftoppm") and shutil.which("pdfinfo"), "Poppler absent")
+class Drawings(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.pdf = PDF
+        self.exe = shutil.which("pdftoppm")
+        self.pulse = Mock()
+
+    def test_real_render_renews(self):
+        with patch.object(rounds, "PULSE", 0.005):
+            files = rounds.render(self.pdf, self.base, self.exe, self.pulse)
+        self.assertEqual(len(files), 1)
+        self.assertTrue(files[0].read_bytes().startswith(b"\x89PNG"))
+        self.pulse.assert_called_with("reading")
+
+    def test_stopped_render(self):
+        self.pulse.side_effect = rounds.Hold("lost")
+        with patch.object(rounds, "PULSE", 0.001):
+            with self.assertRaisesRegex(rounds.Hold, "lost"):
+                rounds.render(self.pdf, self.base, self.exe, self.pulse)
+
+    def test_over_limit(self):
+        with patch.object(rounds, "PAGES", 0):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe)
+        self.assertFalse(list(self.base.glob("*.png")))
+
+    def test_incomplete(self):
+        with patch.object(subprocess, "run", return_value=Mock(stdout=b"Pages: 2\n")):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe)
+
+    def test_deadline(self):
+        with patch.object(rounds,"PULSE",0.001), patch("rounds.time.monotonic",side_effect=[0,301]):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe, self.pulse)
+
+if __name__ == "__main__":
+    unittest.main()

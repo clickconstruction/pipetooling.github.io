@@ -9,6 +9,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { GcAddOwnWork, GcBaseline, GcInspectionCheck, GcMilestones, GcOwnWorkButtons, GcWaits } from './GcScheduleCards'
+import { ConfirmDialogProvider } from '../../contexts/ConfirmDialogContext'
+import type { WaitArrivals } from '../../lib/gc/schedule/waitTakeOff'
 import { nextBaselineName } from '../../lib/gc/schedule/baseline'
 import { waitRows } from '../../lib/gc/schedule/waits'
 import { addDays } from '../../lib/gc/building'
@@ -170,8 +172,13 @@ describe('what the work waits on (PR 9b)', () => {
     const onAdd = vi.fn((_wait: ScheduleWait) => Promise.resolve())
     const onStep = vi.fn((_id: string, _step: string, _on: string, _note?: string) => Promise.resolve())
     const onRemove = vi.fn((_id: string) => Promise.resolve())
-    render(<GcWaits state={s} project={fairOaks} rows={waitRows(s, fairOaks)} items={items} onAdd={onAdd} onStep={onStep} onRemove={onRemove} />)
-    return { onAdd, onStep, onRemove }
+    const arrivalsOf = vi.fn((_id: string): Promise<WaitArrivals> => Promise.resolve({ count: 1, newest: { answer: 'short', by: 'Ana Reyes' } }))
+    render(
+      <ConfirmDialogProvider>
+        <GcWaits state={s} project={fairOaks} rows={waitRows(s, fairOaks)} items={items} onAdd={onAdd} onStep={onStep} onRemove={onRemove} arrivalsOf={arrivalsOf} />
+      </ConfirmDialogProvider>,
+    )
+    return { onAdd, onStep, onRemove, arrivalsOf }
   }
 
   it('adds a permit with its name, its day and the work it holds, a record', async () => {
@@ -200,7 +207,16 @@ describe('what the work waits on (PR 9b)', () => {
     fireEvent.click(within(units).getByRole('button', { name: 'Save the day' }))
     await waitFor(() => expect(onStep).toHaveBeenLastCalledWith('fairoaksd-wait-1', 'expected', '2026-10-27', 'Carrier, on the phone'))
     await waitFor(() => expect((within(units).getByRole('button', { name: 'Take it off' }) as HTMLButtonElement).disabled).toBe(false))
+    // Finding 1097: the press asks first, says the arrival goes with it, and Cancel takes nothing off.
     fireEvent.click(within(units).getByRole('button', { name: 'Take it off' }))
+    const asked = await screen.findByRole('alertdialog')
+    expect(asked.textContent).toContain('Ana Reyes said some of it is missing. That goes with it')
+    expect(asked.textContent).toContain('It cannot be put back.')
+    fireEvent.click(within(asked).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(onRemove).not.toHaveBeenCalled()
+    fireEvent.click(within(units).getByRole('button', { name: 'Take it off' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take it off' }))
     await waitFor(() => expect(onRemove).toHaveBeenCalledWith('fairoaksd-wait-1'))
   })
 })

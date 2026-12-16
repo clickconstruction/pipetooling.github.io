@@ -30,7 +30,12 @@ import { GcChangeOrdersWindow, type FromMessageLink } from '../components/gc/GcC
 import { fromMessageLine } from '../lib/changeOrders/fromMessage'
 import { loadSourceMessages, priceChangeOrder } from '../lib/changeOrders/fromMessageIo'
 import { GcScheduleWindow } from '../components/gc/GcScheduleWindow'
+import { LET_IT_START_WORDS, NO_CHANGE_ORDER_HOLDS, changeOrderReminderStart, remindCustomerConfirm, withChangeOrderHolds, type ChangeOrderHoldTables } from '../lib/gc/changeOrderHolds'
+import { LET_IT_START_REASON_LABEL } from '../lib/gc/letItStartWindow'
+import { letChangeOrderStart, loadGcChangeOrderHoldsSoft, setChangeOrderHolds } from '../lib/gc/changeOrderHoldsIo'
+import { useConfirmDialog, usePromptDialog } from '../contexts/ConfirmDialogContext'
 import { withChangeOrders, withChangeRequests, type ChangeOrderRow, type ChangeRequestRow } from '../lib/gc/changeOrderRows'
+import type { CompanyChangeReceipt } from '../lib/gc/changesToTell'
 import { GcDailyLogWindow } from '../components/gc/GcDailyLog'
 import { dailyLogPayload, withCrewClockIns, withDailyLogs, type CrewOnSiteRow, type DailyLogRow } from '../lib/gc/dailyLogRows'
 import { loadGcCrewOnSite, loadGcDailyLogs, saveGcDailyLog } from '../lib/gc/dailyLogIo'
@@ -43,6 +48,7 @@ import { addSubmittal, answerSubmittal, loadGcSubmittals, markSubmittalSent, sen
 import { GcRfisWindow } from '../components/gc/GcRfisWindow'
 import { rfiExtras, withRfis, type RfiTables } from '../lib/gc/rfiRows'
 import { addRfi, answerRfi, loadGcRfis, markRfiSent, sendRfiToArchitect, startRfiChangeOrder } from '../lib/gc/rfisIo'
+import { toldOnJobWords } from '../lib/jobChanges/tellJob'
 import { GcDrawsWindow } from '../components/gc/GcDrawsWindow'
 import { drawExtras, NO_DRAWS, withDraws, withTradeChanges, type DrawTables } from '../lib/gc/drawRows'
 import { NO_WAIVER_FILES, waiverFilesByDraw, type WaiverFile } from '../lib/gc/tradeFiles'
@@ -94,9 +100,10 @@ import {
   certifyAskMail,
   changeOrderMail,
   changeOrderMailFacts,
+  changeOrderReminderMail,
   contractMail,
   contractMailFacts,
-  gcCustomerEmailRefusal,
+  gcCustomerEmailRefusalWords,
   interestBillMail,
   interestBillMailFacts,
   payAppMail,
@@ -137,6 +144,11 @@ import { GcFollowUpSheet, type FollowUpFromCompany } from '../components/gc/GcFo
 import { FollowUpPanel } from '../components/followUp/FollowUpPanel'
 import { ClauseNeedRows } from '../components/contracts/ClauseNeedRows'
 import { useClauseNeeds } from '../hooks/useClauseNeeds'
+import { useFinishCallsForJobs } from '../hooks/useFinishCallsForJobs'
+import { useTradeRecord } from '../hooks/useTradeRecord'
+import type { LikelyFinish } from '../lib/gc/schedule/likelyFinish'
+import { likelyFinishFor, newestFinishWord, type LikelyReads } from '../lib/gc/schedule/likelyFinishReads'
+import { barCaller } from '../lib/gc/schedule/callList'
 import type { ClauseNeedRow } from '../lib/contracts/approval'
 import { NudgesFromTheFlow } from '../components/followUp/NudgesFromTheFlow'
 import { useFlowNudges } from '../hooks/useFlowNudges'
@@ -186,6 +198,7 @@ import {
   emailChangeAsk,
   loadGcChangeOrders,
   loadGcChangeOrderEmails,
+  loadGcCompanyChangeReceipts,
   loadGcChangeRequestEmails,
   loadGcChangeRequests,
   sendChangeOrder,
@@ -320,7 +333,7 @@ const FOLLOW_UP_IO = supabaseFollowUpIo()
 
 export default function GcProjects() {
   const { user, role, profileName, loading: authLoading } = useAuth()
-  // New here? opens itself on a first visit, once per browser; a blocked storage means no auto open. Only where the
+  // Tour GC projects opens itself on a first visit, once per browser; a blocked storage means no auto open. Only where the
   // page stands on its first view: over a link to one view, one thread or one card it stays shut and the seen mark
   // is not set, so it opens on the next plain visit (finding 423, `gcNewHereOpensItself`).
   const cameIn = useLocation()
@@ -335,6 +348,8 @@ export default function GcProjects() {
   const tourFurthest = useRef(0)
   const { showToast } = useToastContext()
   const [params, setParams] = useSearchParams()
+  const confirmDialog = useConfirmDialog()
+  const promptDialog = usePromptDialog()
   const [wordProjectId, setWordWindow] = useState<string | null>(null)
   // The call script's new tab (v2.5556): `?script=1` is read once on mount, before any write to the URL drops it.
   const [scriptAtStart] = useState(() => params.get('script') === '1')
@@ -824,7 +839,7 @@ export default function GcProjects() {
               const answer = await sendGcCustomerEmail({ projectId, kind: 'contract', sourceId: sendId, subject: mail.subject, lines: mail.lines, pdf: null })
               if (answer.ok) outcome = { words: `On record, and sent to ${answer.to || answer.email}.` }
               else {
-                const why = gcCustomerEmailRefusal(answer.key)
+                const why = gcCustomerEmailRefusalWords(answer)
                 outcome = { words: `On record. The email did not go: ${why}`, notEmailed: why }
               }
             } catch (e) {
@@ -1030,7 +1045,7 @@ export default function GcProjects() {
   // says what will show there.
   const tourShowing = tourOpen !== null && loaded !== null
   const [tourSteps, setTourSteps] = useState<SpotlightTourStep[] | null>(null)
-  // The ? and its card (punch list #187 PR 4): what each part of the page holds, beside New here?.
+  // The ? and its card (punch list #187 PR 4): what each part of the page holds, beside Tour GC projects.
   const [legendOpen, setLegendOpen] = useState(false)
   useEffect(() => {
     if (!tourShowing || !tourOpen) {
@@ -1105,6 +1120,9 @@ export default function GcProjects() {
   // the board's projects (boardProjectFromView maps the rest), and opened at `changes=<projectId>`.
   const changesProjectId = changeOrdersFromSearch(params)
   const [changeOrderRows, setChangeOrderRows] = useState<ChangeOrderRow[]>([])
+  // The scope lines each holds until the customer signs, and the ones let start (punch list #507). A soft read: a
+  // failure leaves the change orders whole, and the window says the holds are not on its rows.
+  const [changeHolds, setChangeHolds] = useState<{ tables: ChangeOrderHoldTables; problem: string | null }>({ tables: NO_CHANGE_ORDER_HOLDS, problem: null })
   const [changeEmails, setChangeEmails] = useState<{ source_id: string; recipient_name: string | null; sent_at: string }[]>([])
   // The trades' asks for a change (O3b), and the day each email about one went to its company, by key.
   const [changeRequestRows, setChangeRequestRows] = useState<ChangeRequestRow[]>([])
@@ -1116,7 +1134,10 @@ export default function GcProjects() {
     if (!board || !canSeeGcMoney(role)) return
     const projectIds = board.projects.map((p) => p.id)
     const rows = await loadGcChangeOrders(projectIds)
+    // Read before the rows are set, so a row never draws once without the work it holds.
+    const held = await loadGcChangeOrderHoldsSoft(rows.map((r) => r.id))
     setChangeOrderRows(rows)
+    setChangeHolds(held)
     // Who each was emailed to (O4b-2), from its sent copies.
     setChangeEmails(await loadGcChangeOrderEmails(rows.map((r) => r.id)))
     // The asks are dev only until the trade wave (P4a's policy), so anyone else reads none.
@@ -1127,6 +1148,26 @@ export default function GcProjects() {
   useEffect(() => {
     void loadChangeOrders().catch((e) => setChangeProblem(formatErrorMessage(e, 'The change orders did not load.')))
   }, [loadChangeOrders])
+  // The trade companies told of a change and which pressed We saw it (punch list #494, PR 5c), for the line under a
+  // change order's row and an answered RFI's. The line is an extra: a read that fails leaves the rows without it.
+  const [changeReceipts, setChangeReceipts] = useState<CompanyChangeReceipt[]>([])
+  const boardProjectIds = useMemo(() => (board ? board.projects.map((p) => p.id).join(',') : ''), [board])
+  // Read again after Tell the trades told a company (PR 5b), so the rows say so without a reload.
+  const [receiptReads, setReceiptReads] = useState(0)
+  useEffect(() => {
+    if (boardProjectIds === '' || !(canUseGcBuilding(role) || canSeeGcMoney(role))) return
+    let live = true
+    void loadGcCompanyChangeReceipts(boardProjectIds.split(','))
+      .then((rows) => {
+        if (live) setChangeReceipts(rows)
+      })
+      .catch(() => {
+        if (live) setChangeReceipts([])
+      })
+    return () => {
+      live = false
+    }
+  }, [boardProjectIds, role, receiptReads])
   // The trades' draws (Building's U6b), read for every job on the board so Money, Bill the customer and Closeout read the
   // same draws the Draws window shows. A dev writes them while Building is built; the money team reads them since O9, so
   // a leader's or the controller's bill bills each trade's reported work. Anyone else reads none.
@@ -1142,12 +1183,33 @@ export default function GcProjects() {
     void loadDraws().catch((e) => setDrawProblem(formatErrorMessage(e, 'The draws did not load.')))
   }, [loadDraws])
   // The draws lie innermost, so the change orders' trade side (`withTradeChanges`) lands on the change orders
-  // `withChangeOrders` lays over whole, and every reader of the board below reads the trades' money.
+  // `withChangeOrders` lays over whole, and every reader of the board below reads the trades' money. The work each
+  // change order holds (punch list #507) goes on right after the change orders, as the Schedule's own read lays it.
   const boardWithChanges = useMemo(
-    () => (board ? withChangeRequests(withTradeChanges(withChangeOrders(withDraws(board, drawTables), changeOrderRows), drawTables), changeRequestRows) : null),
-    [board, drawTables, changeOrderRows, changeRequestRows],
+    () =>
+      board
+        ? withChangeRequests(withTradeChanges(withChangeOrderHolds(withChangeOrders(withDraws(board, drawTables), changeOrderRows), changeHolds.tables), drawTables), changeRequestRows)
+        : null,
+    [board, drawTables, changeOrderRows, changeHolds, changeRequestRows],
   )
   const changesProject = changesProjectId ? (boardWithChanges?.projects.find((p) => p.id === changesProjectId) ?? null) : null
+  // The job's schedule, read when the Change orders window opens (punch list #507): the lines a change order may hold
+  // say when each starts. An extra: a read that fails leaves the lines by name alone.
+  const [changesSchedule, setChangesSchedule] = useState<{ id: string; schedule: GcProject['schedule'] | null } | null>(null)
+  useEffect(() => {
+    if (!changesProjectId || !board || !canSeeGcMoney(role)) return
+    let live = true
+    loadSchedule(board, changesProjectId)
+      .then((read) => {
+        if (live) setChangesSchedule({ id: changesProjectId, schedule: read?.project.schedule ?? null })
+      })
+      .catch(() => {
+        if (live) setChangesSchedule({ id: changesProjectId, schedule: null })
+      })
+    return () => {
+      live = false
+    }
+  }, [changesProjectId, board, role])
   // Messages cut 4b: each change order started from a customer's message, with its line back, read while its window is open.
   const [changeFromMessages, setChangeFromMessages] = useState<Record<string, FromMessageLink>>({})
   const changeSources = changesProject ? projectChangeOrders(changesProject).flatMap((co) => (co.sourceMessageId ? [`${co.id}=${co.sourceMessageId}`] : [])).join(',') : ''
@@ -1214,6 +1276,34 @@ export default function GcProjects() {
     }
     return map
   }, [ringState])
+  // A likely finish (punch list #505, PR 3). Each company's weeks on the jobs we have finished are read once for the
+  // page, and My finish date across the own-crew jobs of the jobs being built (the builder's call 4). Both reads are
+  // soft: without them the range stands on the job's own weeks.
+  const buildingRows = useMemo(() => (loaded ? loaded.projects.filter((p) => p.stage === 'building') : []), [loaded])
+  const tradeRecord = useTradeRecord(canOpenGcProjects(role) && buildingRows.length > 0)
+  const finishJobIds = useMemo(() => [...new Set(buildingRows.flatMap((p) => p.trades.flatMap((t) => (t.ours && t.jobLedgerId ? [t.jobLedgerId] : []))))], [buildingRows])
+  const finishByJob = useFinishCallsForJobs(finishJobIds)
+  const likelyReadsByProject = useMemo(() => {
+    const map = new Map<string, Pick<LikelyReads, 'said' | 'record'>>()
+    for (const p of buildingRows) {
+      const said = newestFinishWord(p.trades.flatMap((t) => (t.ours && t.jobLedgerId ? [t.jobLedgerId] : [])), finishByJob)
+      map.set(p.id, { record: tradeRecord, ...(said ? { said } : {}) })
+    }
+    return map
+  }, [buildingRows, finishByJob, tradeRecord])
+  // One reading a job, on the ring's own state with the waits its schedule read: the card's, and the chip's (`stageHealth`).
+  // The Schedule window makes the same reading on its own state from the same reads, so the two give one range.
+  const likelyByProject = useMemo(() => {
+    const map = new Map<string, LikelyFinish>()
+    if (!ringState || !ringState.ready.has('building')) return map
+    for (const project of ringState.state.projects) {
+      if (project.stage !== 'building') continue
+      const waits = ringState.waits.get(project.id)
+      const likely = likelyFinishFor(ringState.state, project, { ...likelyReadsByProject.get(project.id), ...(waits ? { waits } : {}) })
+      if (likely) map.set(project.id, likely)
+    }
+    return map
+  }, [ringState, likelyReadsByProject])
   const changeEmailed = useMemo(() => {
     const out: Record<string, { to: string; on: string }[]> = {}
     for (const e of changeEmails) (out[e.source_id] ??= []).push({ to: e.recipient_name ?? '', on: calendarYmdInAppTzFromIso(e.sent_at) })
@@ -2088,7 +2178,7 @@ export default function GcProjects() {
         <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <LegendButton legend={PROJECT_BOARD_LEGEND} open={legendOpen} onToggle={setLegendOpen} style={{ alignSelf: 'center' }} />
           <Btn kind="quiet" dataTour="gc-new-here" onClick={() => setTourOpen('button')} disabled={!loaded}>
-            New here?
+            Tour GC projects
           </Btn>
           <Btn kind="quiet" dataTour="gc-scope-book" onClick={() => setBook({})} disabled={!loaded}>
             Open the scope book
@@ -2142,7 +2232,7 @@ export default function GcProjects() {
                 kind="trade"
                 by={partnersBy}
                 onBy={setPartnersBy}
-                list={<GcTradePartners state={board} writes={partnerWrites} onOpenProject={openProjectCard} onAsk={openAsk} onFind={(trade) => navigate(subsLaneHref(trade))} trades={[...new Set(loaded.projects.flatMap((p) => p.trades.map((t) => t.trade)))]} scriptOpenAtStart={scriptAtStart} origins={benchOrigins} holds={benchHolds} />}
+                list={<GcTradePartners state={board} writes={partnerWrites} onOpenProject={openProjectCard} onAsk={openAsk} onFind={(trade) => navigate(subsLaneHref(trade))} trades={[...new Set(loaded.projects.flatMap((p) => p.trades.map((t) => t.trade)))]} scriptOpenAtStart={scriptAtStart} origins={benchOrigins} holds={benchHolds} showWaiting={role === 'dev'} />}
                 onFollowUp={boardNeedsAHand}
                 onOpenProject={boardOpenProject}
                 onBillDay={boardBillDay}
@@ -2352,10 +2442,19 @@ export default function GcProjects() {
                 ...(canUseGcBuilding(role) && canSeeGcMoney(role) && boardWithChanges && (p.stage === 'building' || p.stage === 'closed') ? { closeout: () => setCloseoutWindow(p.id) } : {}),
                 ...(canSeeGcMoney(role) && boardWithChanges && p.stage !== 'bidding' && !p.lostOn ? { bill: () => setBillWindow(p.id) } : {}),
               }
+              // A likely finish (punch list #505): the range, and the company its lead names as the call list reaches it.
+              // Our own crew is named with no Call (the builder's call 6).
+              const likely = likelyByProject.get(p.id) ?? null
+              const lead = likely?.kind === 'range' ? likely.lead : null
+              const caller = lead && !lead.ours ? barCaller(ringState.state, ringProject, lead.lineId) : null
               return (
                 <GcStageHealth
                   state={ringState.state}
                   project={ringProject}
+                  likely={likely}
+                  caller={caller}
+                  // The call list's own Call: it dials, then Follow up asks what they said.
+                  onCall={(partnerId) => setFollowSheet({ projectId: p.id, partnerId, calling: true })}
                   canOpen={(tab) => Boolean(opens[healthTabTarget(tab)])}
                   onTab={(tab) => opens[healthTabTarget(tab)]?.()}
                   // Its one write is Get started's own press, behind Get started's door (a dev's until award's door).
@@ -2576,7 +2675,9 @@ export default function GcProjects() {
           canMove={canUseGcSchedule(role)}
           canPull={canUseGcBuilding(role)}
           canTell={canSendGcTradeEmail(role)}
+          onTold={() => setReceiptReads((n) => n + 1)}
           reads={scheduleReads}
+          {...(likelyReadsByProject.get(scheduleProject.id) ? { likelyReads: likelyReadsByProject.get(scheduleProject.id)! } : {})}
           {...(canOpenGcProjects(role) ? { followUp: { writes: followUpWriters, me: profileName ?? null, onLogged: async () => void (await refreshBoard()), ...(followUpFromCompany ? { fromCompany: followUpFromCompany } : {}) } } : {})}
           onClose={() => setScheduleWindow(null)}
         />
@@ -2809,8 +2910,11 @@ export default function GcProjects() {
           busy={changeBusy}
           problem={changeProblem}
           emailed={changeEmailed}
+          changeReceipts={changeReceipts}
           askEmailed={askEmailed}
           fromMessages={changeFromMessages}
+          holdsProblem={changeHolds.problem}
+          schedule={changesSchedule && changesSchedule.id === changesProject.id ? changesSchedule.schedule : null}
           onOpenMessage={(contactId, messageId) => {
             // One step: the window closes and their thread opens at the message, so Back comes back to it.
             const next = withThread(params, contactId, messageId)
@@ -2821,6 +2925,34 @@ export default function GcProjects() {
           onClose={() => setChangesWindow(null)}
           writes={{
             onPrice: (id, cost, price) => changeWrite(id, priceChangeOrder(id, cost, price), 'The change order was not priced.'),
+            onSetHolds: (id, lineIds) => changeWrite(id, setChangeOrderHolds(id, lineIds), 'The work it holds was not kept.'),
+            onLetStart: (id) => {
+              // Let it start (punch list #507, PR 2): the page asks why, and the function keeps the reason and the name once.
+              void promptDialog({ title: LET_IT_START_WORDS.press, message: `${LET_IT_START_WORDS.ask} ${LET_IT_START_WORDS.hint}`, confirmLabel: LET_IT_START_WORDS.keep, inputLabel: LET_IT_START_REASON_LABEL, required: true }).then((reason) => {
+                if (reason !== null) changeWrite(id, letChangeOrderStart(id, reason), LET_IT_START_WORDS.failed)
+              })
+            },
+            onRemind: (id) => {
+              // Remind the customer (punch list #507, PR 2): the change order goes again as its own kind, with reminder
+              // words and the day the held work is planned for. Its sent copy is the record the row reads.
+              const co = projectChangeOrders(changesProject).find((c) => c.id === id)
+              if (!co) return
+              const held = changesSchedule && changesSchedule.id === changesProject.id && changesSchedule.schedule ? { ...changesProject, schedule: changesSchedule.schedule } : changesProject
+              const mail = changeOrderReminderMail(changeOrderMailFacts(boardWithChanges, changesProject, co), co.sentOn ?? null, changeOrderReminderStart(boardWithChanges, held, co))
+              // It goes to the project's customer alone, at the address the function picks: the window names them and shows the words.
+              const customer = boardWithChanges.customers.find((c) => c.id === changesProject.customerId)?.name ?? null
+              void confirmDialog(remindCustomerConfirm(co, customer, mail)).then((yes) => {
+                if (!yes) return
+                changeWriteSaying(
+                  id,
+                  async () => {
+                    const a = await sendGcCustomerEmail({ projectId: changesProject.id, kind: 'change_order', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
+                    return a.ok ? null : `The reminder did not go. ${gcCustomerEmailRefusalWords(a)}`
+                  },
+                  'The reminder did not go.',
+                )
+              })
+            },
             onDraft: (draft) => changeWrite('new', draftChangeOrder(changesProject.id, draft), 'The change order was not drafted.'),
             onSend: (id, email) => {
               // The tick (off to start) also emails it to the customer to sign by reply (O4b-2). The change orders are
@@ -2835,7 +2967,7 @@ export default function GcProjects() {
                   if (email && co) {
                     const mail = changeOrderMail(changeOrderMailFacts(boardWithChanges, changesProject, co))
                     const a = await sendGcCustomerEmail({ projectId: changesProject.id, kind: 'change_order', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
-                    if (!a.ok) emailProblem = `The change order is marked sent, but its email did not go. ${gcCustomerEmailRefusal(a.key)}`
+                    if (!a.ok) emailProblem = `The change order is marked sent, but its email did not go. ${gcCustomerEmailRefusalWords(a)}`
                   }
                   // Made of a trade's ask (O3b): the company hears it went to the customer, with its part.
                   const asked = (changesProject.changeRequests ?? []).find((r) => r.changeOrderId === id)
@@ -2858,7 +2990,9 @@ export default function GcProjects() {
               changeWriteSaying(
                 id,
                 async () => {
-                  await answerChangeOrder(id, signed, on)
+                  // A signed one tells the people of ours on the project's job (#494, 3c), and the press says how many.
+                  const toldWords = toldOnJobWords(await answerChangeOrder(id, signed, on))
+                  if (toldWords) showToast(toldWords, 'success')
                   // The customer said no to a change order made of a trade's ask (O3b): the company hears it.
                   if (signed || !asked || !co) return null
                   const told = await tellAsk(boardWithChanges, changesProject, asked, 'no', { number: co.number, cost: co.cost })
@@ -2955,6 +3089,7 @@ export default function GcProjects() {
           extras={rfiExtras(rfiTables)}
           lineSheets={Object.fromEntries((loaded?.projects.find((x) => x.id === rfisProjectId)?.trades ?? []).flatMap((t) => t.scope.map((l) => [l.id, l.sheets])))}
           canStartChangeOrders={canSeeGcMoney(role)}
+          changeReceipts={changeReceipts}
           busy={rfiBusy}
           problem={rfiProblem}
           onClose={() => setRfisWindow(null)}
@@ -2962,7 +3097,16 @@ export default function GcProjects() {
             onAsk: (draft) => rfiWrite('new', addRfi(draft), 'The question was not added.'),
             onSendToArchitect: (id) => rfiWrite(id, sendRfiToArchitect(id).then((r) => showToast(`Sent to ${r.to}.`, 'success')), 'The RFI was not sent.'),
             onMarkSent: (id) => rfiWrite(id, markRfiSent(id), 'It was not marked sent.'),
-            onAnswer: (id, answer) => rfiWrite(id, answerRfi(id, answer), 'The answer was not recorded.'),
+            onAnswer: (id, answer) =>
+              rfiWrite(
+                id,
+                // The answer tells the people of ours on the project's job (#494, 3c), and the press says how many.
+                answerRfi(id, answer).then((told) => {
+                  const toldWords = toldOnJobWords(told)
+                  if (toldWords) showToast(toldWords, 'success')
+                }),
+                'The answer was not recorded.',
+              ),
             // The draft opens in Change orders, to price and send (the money team's), which says its own read's problem.
             onStartChangeOrder: (rfi) =>
               rfiWrite(
@@ -3112,7 +3256,7 @@ export default function GcProjects() {
                       const facts = payAppMailFacts(billState, billProject, record)
                       for (const [kind, mail] of [['pay_app', payAppMail(facts)], ['certify_ask', certifyAskMail(facts)]] as const) {
                         const a = await sendGcCustomerEmail({ projectId: billProject.id, kind, sourceId: id, subject: mail.subject, lines: mail.lines, pdf })
-                        if (!a.ok && !emailProblem) emailProblem = `The pay application went, but an email did not. ${gcCustomerEmailRefusal(a.key)}`
+                        if (!a.ok && !emailProblem) emailProblem = `The pay application went, but an email did not. ${gcCustomerEmailRefusalWords(a)}`
                       }
                     } catch (e) {
                       emailProblem = formatErrorMessage(e, 'The pay application went, but its email did not.')
@@ -3142,7 +3286,7 @@ export default function GcProjects() {
                   if (email && app && amount > 0) {
                     const mail = certifiedMail(certifiedMailFacts(billState, billProject, app, amount, on))
                     const a = await sendGcCustomerEmail({ projectId: billProject.id, kind: 'certified', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
-                    if (!a.ok) emailProblem = `The certificate is recorded, but its email did not go. ${gcCustomerEmailRefusal(a.key)}`
+                    if (!a.ok) emailProblem = `The certificate is recorded, but its email did not go. ${gcCustomerEmailRefusalWords(a)}`
                   }
                   await loadBill()
                   if (emailProblem) setBillProblem(emailProblem)
@@ -3167,7 +3311,7 @@ export default function GcProjects() {
                   const reminderId = await remindCustomerToPay(id, today, by, note, mail.subject, mail.lines)
                   const a = await sendGcCustomerEmail({ projectId: billProject.id, kind: 'reminder', sourceId: reminderId, subject: mail.subject, lines: mail.lines, pdf: null })
                   await loadBill()
-                  if (!a.ok) setBillProblem(`The reminder is filed, but its email did not go. ${gcCustomerEmailRefusal(a.key)}`)
+                  if (!a.ok) setBillProblem(`The reminder is filed, but its email did not go. ${gcCustomerEmailRefusalWords(a)}`)
                 } catch (e) {
                   setBillProblem(formatErrorMessage(e, 'The reminder was not filed.'))
                 } finally {
@@ -3194,7 +3338,7 @@ export default function GcProjects() {
                       const facts = payAppMailFacts(billState, billProject, record)
                       for (const [kind, mail] of [['pay_app', payAppMail(facts)], ['certify_ask', certifyAskMail(facts)]] as const) {
                         const a = await sendGcCustomerEmail({ projectId: billProject.id, kind, sourceId: id, subject: mail.subject, lines: mail.lines, pdf })
-                        if (!a.ok && !emailProblem) emailProblem = `The final pay application went, but an email did not. ${gcCustomerEmailRefusal(a.key)}`
+                        if (!a.ok && !emailProblem) emailProblem = `The final pay application went, but an email did not. ${gcCustomerEmailRefusalWords(a)}`
                       }
                     } catch (e) {
                       emailProblem = formatErrorMessage(e, 'The final pay application went, but its email did not.')
@@ -3225,7 +3369,7 @@ export default function GcProjects() {
                   if (email) {
                     const mail = interestBillMail(interestBillMailFacts(billState, billProject, amount))
                     const a = await sendGcCustomerEmail({ projectId: billProject.id, kind: 'interest_bill', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
-                    if (!a.ok) emailProblem = `The interest bill is filed, but its email did not go. ${gcCustomerEmailRefusal(a.key)}`
+                    if (!a.ok) emailProblem = `The interest bill is filed, but its email did not go. ${gcCustomerEmailRefusalWords(a)}`
                   }
                   await loadBill()
                   if (emailProblem) setBillProblem(emailProblem)

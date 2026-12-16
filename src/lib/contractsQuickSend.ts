@@ -44,6 +44,12 @@ export type QuickSendPersonRow = {
   site_address_key?: string | null
   /** Whether the paper prints its site's address for the signer, when a read asks for it. */
   site_prints_address?: boolean | null
+  /**
+   * The library paper the copy came from and the wording of it the copy names, when a read asks for them (v2.8981).
+   * A copy that names its paper and no wording holds words that are in no version of that paper (finding 600).
+   */
+  applied_contract_template_document_id?: string | null
+  applied_text_version_id?: string | null
 }
 
 export type QuickSendSource =

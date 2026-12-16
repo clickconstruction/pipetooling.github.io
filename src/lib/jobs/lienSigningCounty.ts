@@ -1,4 +1,5 @@
 import type { PhysicalInvoiceIssuer } from '../physicalInvoiceIssuer'
+import { countyWords } from './countyWords'
 
 /**
  * The county a lien paper is signed in, for one print (punch list #314). Pure.
@@ -17,8 +18,7 @@ export function withSigningCounty(issuer: PhysicalInvoiceIssuer | null, county: 
 
 /** The county as a help sheet says it: `Travis County`, whether Settings hold `Travis` or `Travis County`; '' when none. */
 export function signingCountyWords(county: string | null | undefined): string {
-  const c = (county ?? '').trim().replace(/\s+county$/i, '')
-  return c ? `${c} County` : ''
+  return countyWords(county)
 }
 
 /** The box beside a print press: *Signed in* `[Travis]` *County*, and a small **?** after it (v2.7209). */

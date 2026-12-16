@@ -2,7 +2,7 @@ import type { BidPhotosPayload, CounterTicketPayload, FieldReportPayload, JobPho
 import { announceTickets } from '../tickets/ticketEvents'
 import { announceTaskPhotos } from '../taskPhotos'
 import { checklistAnswerWrites, type ChecklistAnswerWrite } from '../photos/reportPhotoChecklist'
-import { threadLineWords } from '../photos/jobPhotoNotes'
+import { threadNotesOfAdd } from '../photos/jobPhotoNotes'
 import { keptPhotos } from './keptPhotos'
 
 export type { MovedLineStamp } from './outbox'
@@ -27,8 +27,11 @@ export interface AfterLandingIo {
   answerQuestions?: (writes: ReadonlyArray<ChecklistAnswerWrite>, who: { userId: string; name: string }) => Promise<unknown>
   /** The kept bytes go once the photos are on the report. */
   dropKeptPhotos?: (ids: ReadonlyArray<string>) => Promise<void>
-  /** A job photos press (punch list #244, PR 5): the one line on the job's thread after it lands, best effort. */
-  postThreadLine?: (jobId: string, userId: string, body: string) => Promise<boolean>
+  /**
+   * A job photos press (punch list #244, PR 5): the one line on the job's thread after it lands, best effort. A marked
+   * copy's note (punch list #497, PR 2) is written under the copy's id, `noteId`.
+   */
+  postThreadLine?: (jobId: string, userId: string, body: string, noteId?: string) => Promise<boolean>
   /** A task photo press (punch list #273, v2.6628): the card's strips hear the landed photos and read again. */
   announceTaskPhotos?: (ids: ReadonlyArray<string>) => void
   /** A counter ticket (punch list #295, PR 2): My tickets hears the landed ticket and reads again. */
@@ -51,7 +54,7 @@ async function defaultIo(): Promise<AfterLandingIo> {
     attachPhotos: (reportId, photos) => attachReportPhotos(reportId, photos),
     answerQuestions: (writes, who) => answerQuestionsWithReportPhotos(writes, who),
     dropKeptPhotos: (ids) => keptPhotos.drop(ids),
-    postThreadLine: (jobId, userId, body) => postJobThreadNoteBody(jobId, userId, body),
+    postThreadLine: (jobId, userId, body, noteId) => postJobThreadNoteBody(jobId, userId, body, noteId),
     announceTaskPhotos: (ids) => announceTaskPhotos(ids),
     announceTickets: (ids) => announceTickets(ids),
   }
@@ -113,14 +116,18 @@ export async function afterLanding(press: OutboxPress, result: unknown, io?: Aft
     return
   }
   if (press.kind === 'job-photos') {
-    // The press landed the words on the rows; the bytes go and the thread gets its one line. Best effort.
+    // The press landed the words on the rows; the bytes go and the thread is told. Best effort.
     const payload = press.payload as JobPhotosPayload
     const run = io ?? (await defaultIo().catch(() => null))
     if (!run) return
     const sent = (payload.photos ?? []).filter((p) => p.sent)
     if (run.dropKeptPhotos && sent.length > 0) await run.dropKeptPhotos(sent.map((p) => p.id)).catch(() => undefined)
-    const line = threadLineWords(sent)
-    if (run.postThreadLine && line && payload.jobLedgerId) await run.postThreadLine(payload.jobLedgerId, press.userId, line).catch(() => undefined)
+    // Each marked copy is a note of its own under the copy's id (punch list #497, PR 2); the rest keep the one line.
+    const told = threadNotesOfAdd(sent)
+    if (run.postThreadLine && payload.jobLedgerId) {
+      for (const m of told.marked) await run.postThreadLine(payload.jobLedgerId, press.userId, m.body, m.id).catch(() => undefined)
+      if (told.line) await run.postThreadLine(payload.jobLedgerId, press.userId, told.line).catch(() => undefined)
+    }
     return
   }
   if (press.kind !== 'field-report') return

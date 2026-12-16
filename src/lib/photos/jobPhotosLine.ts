@@ -26,4 +26,4 @@ export function photosLineOpens(read: Pick<JobPhotosRead, 'photos'>): boolean {
 }
 
 /** Under the line. */
-export const PHOTOS_LINE_SUB = 'The same photos as the strip under the address. Every photo across every job is on Documents → Photos.'
+export const PHOTOS_LINE_SUB = 'The same photos as the strip under the address. Every photo across every job is on Documents → Photos & maps → Photos.'

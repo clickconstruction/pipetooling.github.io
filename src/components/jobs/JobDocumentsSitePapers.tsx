@@ -1,4 +1,5 @@
 import { useMemo, type CSSProperties } from 'react'
+import { canSendProof } from '../../lib/addresses/siteProofSend'
 import { useAuth } from '../../hooks/useAuth'
 import { useSitePapers } from '../../hooks/useSitePapers'
 import { siteProof } from '../../lib/addresses/siteProof'
@@ -28,11 +29,14 @@ const heading: CSSProperties = { margin: 0, fontSize: '0.9375rem', fontWeight: 7
 export function JobDocumentsSitePapers({
   job,
   clientName,
+  clientId = null,
   onOverlayOpenChange,
 }: {
   job: SiteJob
   /** The client the proof is for, when the tab knows one: the job's GC, else its customer. */
   clientName?: string | null
+  /** That client's record, for **Send to the client…**: its people on file are who the packet can go to. */
+  clientId?: string | null
   /** Told while the packet or a signed record is open, so the job's window leaves Escape to it. */
   onOverlayOpenChange?: (open: boolean) => void
 }) {
@@ -52,7 +56,9 @@ export function JobDocumentsSitePapers({
       </h3>
       {read.failure ? <OfflineRetryPanel failure={read.failure} onRetry={read.retry} surface="job-site-papers" idempotent busy={read.reading} /> : null}
       <SitePapersList lines={lines} lead={SITE_PAPERS_WORDS.lead} testId="job-site-papers" opensRecords={canOpenSignedRecord(role, readOnly)} {...(onOverlayOpenChange ? { onOverlayOpenChange } : {})} />
-      {proof ? <SiteProof proof={proof} clientName={clientName} siteName={address} site={site} todayYmd={today} {...(onOverlayOpenChange ? { onOpenChange: onOverlayOpenChange } : {})} /> : null}
+      {proof ? (
+        <SiteProof proof={proof} clientName={clientName} siteName={address} site={site} todayYmd={today} {...(onOverlayOpenChange ? { onOpenChange: onOverlayOpenChange } : {})} {...(canSendProof(role) && !readOnly ? { client: { customerId: clientId } } : {})} />
+      ) : null}
     </section>
   )
 }

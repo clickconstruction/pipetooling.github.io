@@ -13,6 +13,8 @@ import { customerDaysToPay, customerEstimateOutcomes, customerMoneyStats, profil
 import { jobCardChargesCountedFromLines, jobCardLineStatus, mercuryCardTotalFromLines, mercuryLinesFromRows, supplyInvoiceTotalFromRows, supplyLinesFromRows, tallyLinesFromRows, tallyPartsTotalFromLines, jobAccountSplitFromLines, type JobMercuryAllocLine } from './jobMaterialsCostLines.ts'
 import { buildJobProfitSummary } from './jobProfitSummary.ts'
 import { bidPricedTotal, type BidForPricing } from './devMcpBidPricing.ts'
+import { BID_LIST_ROWS } from './devMcpShortFirst.ts'
+import { bidChangeOrders, CHANGE_ORDER_SELECT, CHANGE_ORDERS_MAX, changeOrderBillingFromRows, changeOrderLinesRead, JOB_CHANGE_ORDER_SELECT, jobChangeOrderReads, jobChangeOrdersOut, type ChangeOrderBillingRead } from './devMcpChangeOrders.ts'
 import { DRIVE_SETTING_KEYS, jobSubLaborInputsFromRows, type SubLaborItemRow, type SubLaborSheetRow } from './jobSubLaborInputs.ts'
 import { formatBidLedgerNumberLabel, formatJobLedgerNumberLabel } from './ledgerDisplayPrefixes.ts'
 import { overheadPartsAccountingBucketFromDefaultKey } from './gcKernels/lib/overheadPartsAccountingBuckets.ts'
@@ -191,7 +193,7 @@ export async function resolve(ref: string, find: () => Promise<{ matches: Row[] 
 // ---------------------------------------------------------------------------
 
 const JOB_SELECT =
-  'id,hcp_number,click_number,job_name,job_address,status,pct_complete,revenue,payments_made,service_type_id,customer_id,gc_customer_id,created_at,in_kind_arrangement_id,' +
+  'id,hcp_number,click_number,job_name,job_address,status,pct_complete,revenue,payments_made,service_type_id,customer_id,gc_customer_id,bid_id,created_at,in_kind_arrangement_id,' +
   'customer:customers!jobs_ledger_customer_id_fkey(id,name),' +
   'materials:jobs_ledger_materials(description,amount),' +
   'invoices:jobs_ledger_invoices(id,status,amount,billed_at,estimated_bill_date,sequence_order),' +
@@ -245,6 +247,21 @@ function cardRuleSummary(lines: JobMercuryAllocLine[], exclusions: CardChargeExc
   }
 }
 
+/**
+ * Where each change order on a job stands with its bills (finding 1080): the lines that remember it, read as the
+ * two screens read them. Null when the read fails, as on the screens: the list then says nothing about a bill.
+ * `jobId` keeps the read to the change orders on that job.
+ */
+async function readChangeOrderBilling(reader: Reader, rows: readonly Row[], jobId?: string): Promise<ChangeOrderBillingRead> {
+  const ask = changeOrderLinesRead(rows, jobId)
+  if (ask.ids.length === 0) return {}
+  try {
+    return changeOrderBillingFromRows(await readRowsByIds(reader, ask.table, ask.select, ask.ids, ask.column))
+  } catch {
+    return null
+  }
+}
+
 export async function getJob(reader: Reader, ref: string, todayYmd: string) {
   const resolved = await resolve(ref, () => findJob(reader, ref) as Promise<{ matches: Row[] }>, 'job')
   if ('refused' in resolved) return resolved
@@ -271,7 +288,7 @@ export async function getJob(reader: Reader, ref: string, todayYmd: string) {
     return rows
   }
 
-  const [strip, stages, stageProgress, hours, notes, statusEvents, reports, invoiceAmounts, supplyAlloc, cardAlloc, tally, sheets, settings] = await Promise.all([
+  const [strip, stages, stageProgress, hours, notes, statusEvents, reports, invoiceAmounts, supplyAlloc, cardAlloc, tally, sheets, settings, changeOrders] = await Promise.all([
     part(() => reader.rpc('list_job_account_strip', { p_job_ids: [id] })),
     part(() => reader.rpc('get_stages_enrichment', { p_job_ids: [id] })),
     part(() => reader.rpc('list_job_stage_progress', { p_job_id: id })),
@@ -289,6 +306,15 @@ export async function getJob(reader: Reader, ref: string, todayYmd: string) {
     part(() => reader.rpc('list_tally_parts_with_po')),
     part(() => every('sub-labor sheets', 'people_labor_jobs', { select: 'id,job_number,labor_rate,distance_miles', filters: [{ column: 'job_ledger_id', op: 'eq', value: id }] })),
     part(() => reader.rows('app_settings', { select: 'key,value_num', filters: [{ column: 'key', op: 'in', value: [...DRIVE_SETTING_KEYS] }], limit: 10 })),
+    // The job's change orders (punch list #491, PR 9): on the job, written for it, and its bid's, each read whole.
+    part(async () => {
+      const reads = await Promise.all(
+        jobChangeOrderReads(id, typeof job.bid_id === 'string' ? job.bid_id : null).map((by) =>
+          reader.rows('estimates', { select: JOB_CHANGE_ORDER_SELECT, filters: [{ column: by.column, op: 'eq', value: by.value }, { column: 'doc_kind', op: 'eq', value: 'change_order' }], order: [{ column: 'created_at', ascending: true }], limit: CHANGE_ORDERS_MAX }),
+        ),
+      )
+      return reads.flat()
+    }),
   ])
 
   // Money — the Job window's profit band (DetailJobModal) and the hub's per-job bill row, from their own kernels.
@@ -334,6 +360,9 @@ export async function getJob(reader: Reader, ref: string, todayYmd: string) {
     }
   })
 
+  // Where each change order on this job stands with its bills, read after the rows as the Bill tab reads it.
+  const changeOrderBills = failed(changeOrders) ? null : await readChangeOrderBilling(reader, changeOrders, id)
+
   const { materials: _m, invoices, payments, team, ...header } = job
   return {
     job: { label: jobLabel(job, failed(prefixes) ? {} : prefixes), ...header, team: asRows(team).map((t) => (t.users as Row | null)?.name).filter(Boolean) },
@@ -344,6 +373,7 @@ export async function getJob(reader: Reader, ref: string, todayYmd: string) {
     stages: { enrichment: stages, progress: stageProgress },
     hours,
     activity: { notes, status_events: statusEvents, reports },
+    change_orders: failed(changeOrders) ? changeOrders : jobChangeOrdersOut(job, changeOrders, changeOrderBills),
   }
 }
 
@@ -412,23 +442,31 @@ export async function getBid(reader: Reader, ref: string) {
   const bid = bidRows[0]
   if (!bid) return { refused: `No bid ${id} — it does not exist, or RLS hides it from you.` }
 
-  const [header, countRows, assignments, versions, sends, ledger, strip, prefixes, priced] = await Promise.all([
+  const [header, countRows, assignments, versions, sends, ledger, strip, prefixes, priced, changeOrders] = await Promise.all([
     part(() => reader.rpc('get_bids_by_ids', { p_bid_ids: [id] })),
-    part(() => reader.rows('bids_count_rows', { filters: by('bid_id'), order: [{ column: 'sequence_order' }], limit: 200 })),
-    part(() => reader.rows('bid_pricing_assignments', { filters: by('bid_id'), limit: 200 })),
-    part(() => reader.rows('bid_versions', { filters: by('bid_id'), order: [{ column: 'sort_order' }], limit: 50 })),
-    part(() => reader.rows('bid_version_sends', { filters: by('bid_id'), order: [{ column: 'created_at', ascending: false }], limit: 50 })),
-    part(() => reader.rows('bids_submission_entries', { filters: by('bid_id'), order: [{ column: 'occurred_at', ascending: false }], limit: THREAD_LIMIT })),
+    // The most rows of each list is one number (devMcpShortFirst.ts), which the short reply's words read too.
+    part(() => reader.rows('bids_count_rows', { filters: by('bid_id'), order: [{ column: 'sequence_order' }], limit: BID_LIST_ROWS.count_rows })),
+    part(() => reader.rows('bid_pricing_assignments', { filters: by('bid_id'), limit: BID_LIST_ROWS.pricing_assignments })),
+    part(() => reader.rows('bid_versions', { filters: by('bid_id'), order: [{ column: 'sort_order' }], limit: BID_LIST_ROWS.versions })),
+    part(() => reader.rows('bid_version_sends', { filters: by('bid_id'), order: [{ column: 'created_at', ascending: false }], limit: BID_LIST_ROWS.sends })),
+    part(() => reader.rows('bids_submission_entries', { filters: by('bid_id'), order: [{ column: 'occurred_at', ascending: false }], limit: BID_LIST_ROWS.submission_ledger })),
     part(() => reader.rpc('list_bid_job_account_strip', { p_bid_ids: [id] })),
     part(() => prefixMap(reader)),
     // v2.6990: the Pricing grid's revenue total through the tab's own kernel (devMcpBidPricing.ts).
     part(() => bidPricedTotal(reader, bid as unknown as BidForPricing)),
+    // Punch list #491, PR 9: the bid's change orders, the `estimates` rows of kind `change_order` on it.
+    part(() => reader.rows('estimates', { select: CHANGE_ORDER_SELECT, filters: [...by('bid_id'), { column: 'doc_kind', op: 'eq', value: 'change_order' }], order: [{ column: 'created_at' }], limit: CHANGE_ORDERS_MAX })),
   ])
+
+  // Where each change order that is on a job stands with its bills, read after the rows as Bids → Change Order reads it.
+  const changeOrderBills = failed(changeOrders) ? null : await readChangeOrderBilling(reader, changeOrders)
 
   return {
     bid: { label: bidLabel(bid, failed(prefixes) ? {} : prefixes), ...bid },
     header,
     totals: priced,
+    // Through the list's own kernel (devMcpChangeOrders.ts): the contract's sum and each change order where it stands.
+    change_orders: failed(changeOrders) ? changeOrders : bidChangeOrders(bid, changeOrders, changeOrderBills),
     count_rows: countRows,
     pricing_assignments: assignments,
     versions,

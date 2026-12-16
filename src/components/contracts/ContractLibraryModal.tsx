@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
-import { packetSavedWords } from '../../lib/contracts/libraryAddContract'
+import { packetDeleteStaysWords, packetDeletedWords, packetSavedWords } from '../../lib/contracts/libraryAddContract'
 import { withSupabaseRetry, formatErrorMessage } from '@/utils/errorHandling'
 import { effectiveBookVersionLabel } from '../../lib/contractBookVersionDate'
+import { useModalStackEntry } from '../../hooks/useModalStackEntry'
+import { useWindowCursor } from '../../hooks/useWindowCursor'
 import { listQuickAddBookDocuments, type QuickSendPersonRow } from '../../lib/contractsQuickSend'
 import {
   packetSaveConsequence,
@@ -16,8 +18,12 @@ import {
   type ContractBookTemplateDocument,
 } from './ContractBookModal'
 import { showStackedPart } from '../../lib/contracts/contractLibraryParts'
+import { isHandedOut, keptBackNames, KEPT_BACK_ON_SAVE } from '../../lib/contracts/packetHandOut'
+import { TEMPLATE_WORDS } from '../../lib/contracts/templateShelf'
 import { phoneThumbPressesCss } from '../../lib/phonePress'
 import { ContractScopeLibraryTab } from './ContractScopeLibraryTab'
+import { useLibraryCloseAsk } from './LibraryCloseAsk'
+import type { LibraryFormChange } from '../../lib/contracts/libraryUnsaved'
 import { FormStudio } from './formStudio/FormStudio'
 import { EmptyState } from '../EmptyState'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
@@ -55,6 +61,7 @@ export function ContractLibraryModal({
   templateDocuments,
   assignments,
   personDocuments,
+  companyHoldersByDocName,
   canDeletePeopleContracts,
   onSaved,
   onQuickSend,
@@ -67,6 +74,11 @@ export function ContractLibraryModal({
   templateDocuments: ContractBookTemplateDocument[]
   assignments: PacketAssignmentRow[]
   personDocuments: LibraryPersonDoc[]
+  /**
+   * How many companies hold a copy of each paper, by its name (finding 620). `personDocuments` holds people's copies
+   * alone, so the delete confirm is told of a trade company's and an outside party's here. Left out, it counts none.
+   */
+  companyHoldersByDocName?: ReadonlyMap<string, number>
   canDeletePeopleContracts: boolean
   onSaved: () => void
   /** Left out, no paper offers Send to…: the door on a development's Secrecy on this site, which sends nothing. */
@@ -75,6 +87,8 @@ export function ContractLibraryModal({
   canUseFormStudio?: boolean
 }) {
   const [tab, setTab] = useState<'documents' | 'packets' | 'scope' | 'forms'>(initialTab)
+  /** A paper's own page stands in place of the Documents list. */
+  const [paperPageOpen, setPaperPageOpen] = useState(false)
   const [selectedPacketId, setSelectedPacketId] = useState<string | null>(null)
   const [packetMode, setPacketMode] = useState<'view' | 'new'>('view')
   const [packetName, setPacketName] = useState('')
@@ -190,20 +204,54 @@ export function ContractLibraryModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial selection only
   }, [open, tab, sortedPackets.length])
 
+  // Escape closes the library only when it is the window on top and nothing above it took the key (finding 595: one
+  // Escape on the send window, opened over the library by Save and send…, closed the library under it too).
+  const isTopmost = useModalStackEntry(open)
+  // The Documents tab's Add or Edit form holds words that are not saved (finding 755): the window asks before it
+  // closes, by Escape or by **Close**. With nothing changed it closes at once.
+  // The form's answer is kept where the key press can read it at once (finding 771). Kept as state it was one draw
+  // behind the form, so Escape pressed right after a letter closed the window with no ask.
+  const formUnsaved = useRef(false)
+  /** The form's own reader of what it would lose, for the ask to list (finding 793). Kept only while it holds a change. */
+  const formLost = useRef<(() => LibraryFormChange[]) | null>(null)
+  /** The form's own way to drop the words it kept on this computer (punch list #459, step 5), for **Close without saving**. */
+  const formForget = useRef<(() => void) | null>(null)
+  const noteFormUnsaved = useCallback((held: boolean, lost: () => LibraryFormChange[], forget?: () => void) => {
+    formUnsaved.current = held
+    formLost.current = held ? lost : null
+    formForget.current = held ? (forget ?? null) : null
+  }, [])
+  const readFormUnsaved = useCallback(() => formUnsaved.current, [])
+  const readFormLost = useCallback(() => formLost.current?.() ?? [], [])
+  const dropFormWords = useCallback(() => formForget.current?.(), [])
+  const closeAsk = useLibraryCloseAsk(open, readFormUnsaved, onClose, readFormLost, dropFormWords)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+      if (e.key !== 'Escape' || e.defaultPrevented || !isTopmost()) return
+      // The ask about unsaved words takes the key itself and keeps editing.
+      if (closeAsk.asking) return
       if (packetDeleteConfirmOpen) {
         e.preventDefault()
         setPacketDeleteConfirmOpen(false)
         return
       }
-      if (!packetSaving && !packetDeleting) onClose()
+      if (!packetSaving && !packetDeleting) closeAsk.askClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose, packetSaving, packetDeleting, packetDeleteConfirmOpen])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `closeAsk` is a new object each draw; its two parts are named
+  }, [open, closeAsk.askClose, closeAsk.asking, packetSaving, packetDeleting, packetDeleteConfirmOpen, isTopmost])
+
+  // The window takes the cursor as it opens and hands it back to the press that opened it (finding 651). The
+  // packet's delete confirm opens on **Cancel** and hands the cursor back to **Delete…**, or to the tab once the
+  // packet is gone (findings 655 and 656).
+  const libraryTitle = useRef<HTMLHeadingElement>(null)
+  const packetDeleteCancel = useRef<HTMLButtonElement>(null)
+  useWindowCursor(open, libraryTitle)
+  useWindowCursor(open && packetDeleteConfirmOpen && selectedPacketId != null && canDeletePeopleContracts, packetDeleteCancel, () =>
+    document.querySelector<HTMLElement>('[data-contract-library] [role="tab"][aria-selected="true"]'),
+  )
 
   const consequence = useMemo(
     () =>
@@ -213,8 +261,9 @@ export function ContractLibraryModal({
         currentDocNames: packetMode === 'new' ? [] : selectedPacketDocNames,
         assignments,
         personDocuments,
+        keptBackNames: keptBackNames(libraryDocs.map((d) => d.row)),
       }),
-    [packetMode, selectedPacketId, packetCheckedDocNames, selectedPacketDocNames, assignments, personDocuments],
+    [packetMode, selectedPacketId, packetCheckedDocNames, selectedPacketDocNames, assignments, personDocuments, libraryDocs],
   )
 
   const packetDirty =
@@ -311,6 +360,8 @@ export function ContractLibraryModal({
           'add packet document',
         )
         if (!insertedDoc?.id) continue
+        // A template joins the packet and is handed to nobody (punch list #459): it is not sent as it is.
+        if (!isHandedOut(sourceRow)) continue
         for (const personName of assignees) {
           const candidates = personDocuments.filter(
             (d) => d.person_name === personName && d.document_name === documentName,
@@ -376,11 +427,14 @@ export function ContractLibraryModal({
     if (!canDeletePeopleContracts || !selectedPacketId) return
     setPacketDeleting(true)
     setPacketError(null)
+    const deletedName = selectedPacket?.name ?? ''
     try {
       await withSupabaseRetry(
         async () => supabase.from('contract_templates').delete().eq('id', selectedPacketId),
         'delete contract packet',
       )
+      // A paper's delete and every save say they are done, and so does this (finding 621).
+      showToast(packetDeletedWords(deletedName), 'success')
       setPacketDeleteConfirmOpen(false)
       setSelectedPacketId(null)
       setPacketMode('view')
@@ -403,7 +457,10 @@ export function ContractLibraryModal({
       type="button"
       role="tab"
       aria-selected={tab === key}
-      onClick={() => setTab(key)}
+      // Another tab takes the Documents tab's form away, so a changed form is asked about first (finding 757).
+      onClick={() => {
+        if (key !== tab) closeAsk.askBefore(() => setTab(key))
+      }}
       className="contractLibraryTab"
       style={{
         fontWeight: 600,
@@ -451,12 +508,12 @@ export function ContractLibraryModal({
         {/* On a phone every press in the library stands a fingertip tall: the app's one rule for a shell (finding 462). */}
         <style>{LIBRARY_THUMB_CSS}</style>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <h3 id="contract-library-title" style={{ margin: 0, fontSize: '1.125rem' }}>
+          <h3 id="contract-library-title" ref={libraryTitle} tabIndex={-1} style={{ margin: 0, fontSize: '1.125rem', outline: 'none' }}>
             Contract library
           </h3>
           <button
             type="button"
-            onClick={onClose}
+            onClick={closeAsk.askClose}
             disabled={packetSaving || packetDeleting}
             className="contractLibraryPress"
             style={{
@@ -472,7 +529,8 @@ export function ContractLibraryModal({
           </button>
         </div>
         <div role="tablist" aria-label="Contract library sections" className="contractLibraryTabs" style={{ borderBottom: '1px solid var(--border)', marginBottom: '1rem' }}>
-          {tabButton('documents', 'Documents', libraryDocs.length + adHocDocNames.length)}
+          {/* The papers the list below draws, as the find box counts them. A paper outside the library is counted on its own heading (finding 596). */}
+          {tabButton('documents', 'Documents', templateDocuments.length)}
           {tabButton('packets', 'Packets', sortedPackets.length)}
           {tabButton('scope', 'Scope', null)}
           {canUseFormStudio ? tabButton('forms', 'Forms', templateDocuments.filter((d) => d.form_template_id).length) : null}
@@ -491,10 +549,15 @@ export function ContractLibraryModal({
               onSaved={onSaved}
               canDeleteLibraryEntries={canDeletePeopleContracts}
               sentCountByDocName={sentCountByDocName}
+              companyHoldersByDocName={companyHoldersByDocName}
               onQuickSend={onQuickSend}
-              onOpenPackets={() => setTab('packets')}
+              onOpenPackets={() => closeAsk.askBefore(() => setTab('packets'))}
+              onPaperPage={setPaperPageOpen}
+              onUnsaved={noteFormUnsaved}
+              askBefore={closeAsk.askBefore}
             />
-            {adHocDocNames.length > 0 ? (
+            {/* The list's own foot: put away while a paper's own page stands in the list's place. */}
+            {adHocDocNames.length > 0 && !paperPageOpen ? (
               <div style={{ marginTop: '1.25rem', borderTop: '1px dashed var(--border-strong)', paddingTop: '0.85rem' }}>
                 <p style={{ margin: '0 0 0.2rem', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-strong)' }}>
                   Outside the library · {adHocDocNames.length}
@@ -592,6 +655,8 @@ export function ContractLibraryModal({
                     type="button"
                     onClick={() => pickPacket(t.id)}
                     disabled={packetSaving || packetDeleting}
+                    // The picked packet says so in words a screen reader hears, not by its tint alone (finding 621).
+                    aria-pressed={active}
                     style={{
                       display: 'block',
                       width: '100%',
@@ -630,12 +695,15 @@ export function ContractLibraryModal({
               ) : (
                 <>
                   {packetError ? (
-                    <p style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0 0 0.6rem' }}>{packetError}</p>
+                    <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0 0 0.6rem' }}>
+                      {packetError}
+                    </p>
                   ) : null}
-                  <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.25rem' }}>
+                  <label htmlFor="contract-library-packet-name" style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '0.25rem' }}>
                     Packet name
                   </label>
                   <input
+                    id="contract-library-packet-name"
                     type="text"
                     value={packetName}
                     onChange={(e) => setPacketName(e.target.value)}
@@ -690,6 +758,11 @@ export function ContractLibraryModal({
                             }}
                           />
                           <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{documentName}</span>
+                          {!isHandedOut(row) ? (
+                            <span data-packet-template={documentName} style={{ flexShrink: 0, fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                              {TEMPLATE_WORDS.chip}
+                            </span>
+                          ) : null}
                           {versionLabel ? (
                             <span style={{ flexShrink: 0, fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                               {versionLabel}
@@ -711,10 +784,12 @@ export function ContractLibraryModal({
                         padding: '0.5rem 0.7rem',
                       }}
                     >
-                      {consequence.addedDocs.map(({ documentName, peopleNeedingCopy }) => (
-                        <div key={`add-${documentName}`}>
+                      {consequence.addedDocs.map(({ documentName, peopleNeedingCopy, keptBack }) => (
+                        <div key={`add-${documentName}`} data-packet-add={keptBack ? 'kept' : 'handed'}>
                           On Save: <strong>{documentName}</strong> is added
-                          {packetMode === 'new' || consequence.assigneeCount === 0
+                          {keptBack
+                            ? `. ${KEPT_BACK_ON_SAVE}`
+                            : packetMode === 'new' || consequence.assigneeCount === 0
                             ? ' (nobody is assigned this packet yet).'
                             : peopleNeedingCopy === 0
                               ? ` — all ${consequence.assigneeCount} assigned people already have a copy.`
@@ -864,12 +939,12 @@ export function ContractLibraryModal({
               Delete packet?
             </h4>
             <p style={{ margin: '0 0 1rem', fontSize: '0.875rem', color: 'var(--text-700)', lineHeight: 1.45 }}>
-              Delete <strong>{selectedPacket.name}</strong>? This removes the packet and its document list —
-              people&rsquo;s existing document copies stay on file. This cannot be undone.
+              Delete <strong>{selectedPacket.name}</strong>? {packetDeleteStaysWords(selectedPacketDocNames.length)}
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button
                 type="button"
+                ref={packetDeleteCancel}
                 onClick={() => setPacketDeleteConfirmOpen(false)}
                 disabled={packetDeleting}
                 style={{
@@ -902,6 +977,7 @@ export function ContractLibraryModal({
           </div>
         </div>
       ) : null}
+      {closeAsk.ask}
     </div>
   )
 }

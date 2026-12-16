@@ -117,7 +117,7 @@ describe('useLienRunPrint', () => {
     // The run's one affidavit printed already: the press takes the notice alone, and the card can say why.
     expect(view.result.current).toMatchObject({ notices: 1, affidavits: 0, affidavitsPrinted: 1, mode: 'one' })
     expect(view.result.current!.press.label).toBe('Print the run · 1 paper')
-    act(() => view.result.current!.print())
+    await act(async () => view.result.current!.print())
     expect(affidavitsRun).not.toHaveBeenCalled()
     expect(fileMock.mock.calls.map((c) => (c[0] as { kind: string }).kind)).toEqual(['lien_notice_packet'])
     await waitFor(() => expect(onFiled).toHaveBeenCalledTimes(1))
@@ -132,7 +132,7 @@ describe('useLienRunPrint', () => {
     const view = mount({ stoodAffidavitJobIds: new Set(['job-1']) })
     await waitFor(() => expect(view.result.current!.press.dead).toBe(false))
     expect(view.result.current).toMatchObject({ notices: 1, affidavits: 0, affidavitsStood: 1, affidavitsPrinted: 0 })
-    act(() => view.result.current!.print())
+    await act(async () => view.result.current!.print())
     expect(affidavitsRun).not.toHaveBeenCalled()
   })
 
@@ -140,7 +140,7 @@ describe('useLienRunPrint', () => {
     const onFiled = vi.fn()
     const view = mount({ onFiled })
     await waitFor(() => expect(view.result.current!.press.dead).toBe(false))
-    act(() => view.result.current!.reprintAffidavit('job-1'))
+    await act(async () => view.result.current!.reprintAffidavit('job-1'))
     expect(affidavitsRun).toHaveBeenCalledTimes(1)
     expect([...affidavitsRun.mock.calls[0]![0].jobIds]).toEqual(['job-1'])
     expect(openMock).toHaveBeenCalledTimes(1)
@@ -149,12 +149,12 @@ describe('useLienRunPrint', () => {
     expect(stampMock).not.toHaveBeenCalled()
     await waitFor(() => expect(onFiled).toHaveBeenCalledTimes(1))
     // A job that is not one of the run's affidavits prints nothing.
-    act(() => view.result.current!.reprintAffidavit('job-9'))
+    await act(async () => view.result.current!.reprintAffidavit('job-9'))
     expect(affidavitsRun).toHaveBeenCalledTimes(1)
     // A blocked window says so and files nothing.
     openMock.mockReturnValueOnce(false)
     fileMock.mockClear()
-    act(() => view.result.current!.reprintAffidavit('job-1'))
+    await act(async () => view.result.current!.reprintAffidavit('job-1'))
     expect(toastMock).toHaveBeenCalledWith('Popup blocked. Allow popups to print the run.', 'error')
     expect(fileMock).not.toHaveBeenCalled()
   })

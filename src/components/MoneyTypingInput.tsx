@@ -15,6 +15,7 @@ export function MoneyTypingInput({
   value,
   onChange,
   disabled = false,
+  signed = false,
   style,
   id,
   'aria-label': ariaLabel,
@@ -25,6 +26,8 @@ export function MoneyTypingInput({
   /** Called with the plain value on every edit and when leaving the box settles it to cents. */
   onChange: (plain: string) => void
   disabled?: boolean
+  /** Keep a leading minus for cash balances and inputs that validate negative values. */
+  signed?: boolean
   style?: CSSProperties
   id?: string
   'aria-label'?: string
@@ -70,10 +73,10 @@ export function MoneyTypingInput({
       placeholder={placeholder}
       value={text}
       disabled={disabled}
-      onChange={(e) => apply(moneyTypingEdit(e.target.value, e.target.selectionStart ?? e.target.value.length))}
+      onChange={(e) => apply(moneyTypingEdit(e.target.value, e.target.selectionStart ?? e.target.value.length, signed))}
       onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
         const el = e.currentTarget
-        const r = moneyTypingDeleteAcrossComma(el.value, el.selectionStart ?? 0, el.selectionEnd ?? 0, e.key)
+        const r = moneyTypingDeleteAcrossComma(el.value, el.selectionStart ?? 0, el.selectionEnd ?? 0, e.key, signed)
         if (!r) return
         e.preventDefault()
         apply(r)
@@ -81,7 +84,7 @@ export function MoneyTypingInput({
       onBlur={() => {
         if (!editedRef.current) return
         editedRef.current = false
-        const settled = moneyTypingSettle(value ?? '')
+        const settled = moneyTypingSettle(value ?? '', signed)
         if (settled !== (value ?? '')) onChange(settled)
       }}
       style={style}

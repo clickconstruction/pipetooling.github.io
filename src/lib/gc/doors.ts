@@ -110,6 +110,8 @@ export const GC_TABLE_DOORS: Record<string, GcTableDoor> = {
   gc_schedule_templates: schedule(),
   gc_schedule_wait_holds: schedule(),
   gc_schedule_waits: schedule(),
+  // A company told of a signed change order or an answered question by Tell the trades, and its We saw it (punch list #494).
+  gc_company_change_receipts: schedule(),
   gc_schedule_walks: schedule(),
   gc_schedule_what_ifs: schedule(),
   gc_rough_schedules: schedule(),
@@ -140,6 +142,11 @@ export const GC_TABLE_DOORS: Record<string, GcTableDoor> = {
   gc_change_orders: { lane: 'Owner Billing', door: 'money' },
   // A change order's sends to sign (Messages, cut 4b), in gc_owner_contract_sends' shape: the money team's.
   gc_change_order_sends: { lane: 'Owner Billing', door: 'money' },
+  // The scope lines an unsigned change order holds, and the one it was let start on (punch list #507): the money
+  // team writes both. The office team reads both through a `FOR SELECT` policy of its own (`<table>_office_read`),
+  // which `reads` cannot say: the test reads any table with a money policy as the money team's.
+  gc_change_order_holds: { lane: 'Owner Billing', door: 'money' },
+  gc_change_order_hold_lifts: { lane: 'Owner Billing', door: 'money' },
   gc_owner_pay_apps: { lane: 'Owner Billing', door: 'money' },
   gc_owner_pay_app_lines: { lane: 'Owner Billing', door: 'money' },
   gc_owner_pay_reminders: { lane: 'Owner Billing', door: 'money' },
@@ -168,6 +175,7 @@ export const GC_SCHEDULE_APPEND_ONLY: Readonly<Record<string, readonly string[]>
   gc_schedule_crew_counts: [],
   gc_schedule_sends: [],
   gc_schedule_templates: ['name', 'aside_on', 'superseded_on'],
+  gc_company_change_receipts: [],
 }
 
 /**

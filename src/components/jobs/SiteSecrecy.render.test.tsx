@@ -384,9 +384,16 @@ describe('SiteSecrecy', () => {
     const empty = await screen.findByTestId('site-secrecy-panel')
     expect(await within(empty).findByText('Nothing in the Contract library is marked as a secrecy agreement yet.')).toBeTruthy()
     expect(within(empty).getByRole('button', { name: 'Open the Contract library' })).toBeTruthy()
-    // One sentence with its two presses: a comma before *or*, never a full stop (finding 442).
-    expect(within(empty).getByRole('button', { name: 'Open the Contract library' }).closest('[data-empty-state]')?.textContent).toBe('Nothing in the Contract library is marked as a secrecy agreement yet. Open the Contract library to tick a paper there, or Build one from settings')
+    // The office's sentence ends on the library: the builder is a dev's alone (punch list #457, step 9).
+    expect(within(empty).getByRole('button', { name: 'Open the Contract library' }).closest('[data-empty-state]')?.textContent).toBe('Nothing in the Contract library is marked as a secrecy agreement yet. Open the Contract library to tick a paper there.')
+    expect(within(empty).queryByRole('button', { name: 'Build one from settings' })).toBeNull()
     expect(within(empty).queryByText(/ZZ Test lien waiver/)).toBeNull()
+    cleanup()
+    // A dev's has its two presses in one sentence: a comma before *or*, never a full stop (finding 442).
+    renderWithProviders(<SiteSecrecy site={SITE} role="dev" io={fakeIo({ readBook: vi.fn<SiteSecrecyIo['readBook']>(async () => [waiver]) })} />)
+    fireEvent.click(within(await screen.findByTestId('site-secrecy')).getByRole('button', { name: 'Turn on secrecy for this site' }))
+    const asDev = await screen.findByTestId('site-secrecy-panel')
+    expect((await within(asDev).findByRole('button', { name: 'Open the Contract library' })).closest('[data-empty-state]')?.textContent).toBe('Nothing in the Contract library is marked as a secrecy agreement yet. Open the Contract library to tick a paper there, or Build one from settings')
   })
 
   it('reads the library again when the person comes back to the tab, and drops a pick whose paper is gone', async () => {

@@ -49,6 +49,10 @@ yourself, resuming directly is fine too — never reclaim the human bid.
   YOUR shell. No `twin_run_scores`, no Scoreboard, no `docs/recent-features` reads.
 - Never call `score_backtest` or `get_reference_rows` on a shadow — the seal
   breaks only when the human sends (the DB scores it then).
+- One read of hers exists, on a bid BESIDE its estimator only: her finished check
+  of YOUR fixtures, as `next_shadow` or `get_fixtures_check` hands it to you. It is
+  her answer on each of your rows and the fixtures she says you missed. You ask
+  for nothing else of hers.
 - A backtest reads its reference ONLY through `score_backtest` at STG-6, after
   the LOCK note exists. `get_reference_rows` is refused until then by design.
 - Holdout references are refused (gate runs are operator-ordered). Non-plumbing
@@ -67,7 +71,9 @@ yourself, resuming directly is fine too — never reclaim the human bid.
 
 **STG-5 · counts + prices.** `get_robot_book(bid)` for real prices; a genuinely missing tag → `extend_robot_book(bid, entries, mirror_note)` with mirrored prices only, source named. Then `paste_counts(bid, rows, expected_total)` with `expected_total` = your lock total, always. Travel is ONE row: the book's `Travel & Rentals (per mile from office)` entry at count = miles from the office × job days — $1.40 a count = $0.70 a mile, round trip, once per job day (45 mi × 12 job days → count 540, $756). Job days = the days a crew is on site: the bid's schedule, else estimated from the labor (say how), never fewer than 1. The miles, the job days and the travel line go in the LOCK note.
 
-**LOCK.** `add_bid_note` `[STG-3..5 + LOCK] $NN,NNN — <building> + <travel> — <set class, census, tiers, exclusions, assumptions>`. Then `lock_shadow(bid, total)` (shadow) with the same total. The lock happens THIS session — never leave a shell open and unlocked.
+**A bid beside its estimator (the claim's reply carries `beside: true`): the run in two parts.** After STG-2 count the fixtures and nothing else, then `put_fixtures(bid, fixtures)` FIRST. Traced pipe, `ct_finish_takeoff`, `paste_counts` and `lock_shadow` are refused until then. It answers `stop: true` with `wait_until`, and your fixtures are sealed as they stand. Stop: heartbeat `blocked` with `waiting_on: 'you: your check of the fixtures'`, `submit_report` (`stopped for her check`, no total), and leave the shell open and unlocked. `next_shadow` hands it back with `resumed: true` once she has checked (`reason: 'fixtures_checked'`, with her check) or your wait has run out (`reason: 'wait_ran_out'`, with none); `get_fixtures_check(bid)` asks the same for one shell. Go on from her check: drop every `set_aside` fixture from the takeoff and the prices, use her count on a `wrong_count` row, add each `missed` fixture at her count. With no check, go on from your own fixtures. Then STG-3 to the LOCK as below.
+
+**LOCK.** `add_bid_note` `[STG-3..5 + LOCK] $NN,NNN — <building> + <travel> — <set class, census, tiers, exclusions, assumptions>`. Then `lock_shadow(bid, total)` (shadow) with the same total. The lock happens THIS session — never leave a shell open and unlocked, except one parked on a plans ask and one stopped for her check of its fixtures.
 
 **AUDIT.** `seed_audit_questions(bid, questions)` — plain trade words, one ask each, `sheet_ref` + one-line `context` on every anchorable question. Doctrine-level questions go through `ask_question` with a kebab `topic` (reuse topics from `get_answers`). **Every estimator question is ONE decision under 320 characters with `choices` (2–4 tap labels, ≤40 chars) and `recommended` (your pick) — the door refuses anything else.** A three-part ask is three calls; the numbers and the pattern go in `add_bid_note` on your shell, never in the question. Confirm pairing with `get_work_state` (`twin_source_bid_id`), then `heartbeat done`.
 

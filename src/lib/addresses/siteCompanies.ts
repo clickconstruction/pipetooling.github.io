@@ -13,6 +13,8 @@
 import { batchOutcomeWords, countedLabel, type BatchOutcome } from '../batchWords'
 import { shortDay } from '../jobs/jobPapers'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { isPartyPaperName } from '../contracts/paperParty'
+import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 
 export type SiteCompanyKind = 'supply_house' | 'sub' | 'trade' | 'gc'
 
@@ -58,6 +60,10 @@ export const SITE_ASK_WORDS = {
   nobody: 'Nobody to sign is on file.',
   heldNoEmail: 'Held: no email on file.',
   none: 'Nothing waiting on an outside company. No company is on a job or a bid at this site yet.',
+  /** Over the companies that hold the site's paper and are on no job or bid here. */
+  others: 'Others with this paper for the site',
+  othersLead: 'These are on no job or bid here. This window sends them nothing.',
+  othersUnread: 'Who else holds this paper for the site did not read.',
   /** After the press that leads to the Contract library, when no paper there is ticked Secrecy agreement (finding 441). */
   noPaperTail: 'to tick one, then come back here.',
   site: 'Site',
@@ -221,6 +227,61 @@ export function sitePaperStates(companies: ReadonlyArray<SiteCompany>, names: Re
 }
 
 /** What a run did: the companies asked, and each one that was not, by name with its reason. */
+// ── Whoever else holds the site's paper (finding 531) ────────────────────────────────────────────────────────────────
+
+/**
+ * The site's papers that no listed company holds: a company that signed, or was sent, the paper for this site through
+ * **Send a paper**, and is on no job or bid here. The window lists them so it reads whole, and asks them nothing.
+ *
+ * Only an outside party's paper counts, and a roster sub's own: our own people sign the same paper for a site, and
+ * they are counted on the packet and never named. A draft never sent is nothing yet.
+ */
+export function siteOtherPaperIds(
+  names: ReadonlyMap<string, ReadonlyArray<string>>,
+  rows: ReadonlyArray<SitePaperRow & { id: string }>,
+  documentName: string,
+  subNames: ReadonlySet<string> = new Set(),
+): string[] {
+  const listed = new Set<string>()
+  for (const held of names.values()) for (const n of held) listed.add(n)
+  return rows
+    .filter((r) => r.document_name === documentName && (r.status === 'signed' || r.status === 'sent'))
+    .filter((r) => r.person_name != null && !listed.has(r.person_name) && (isPartyPaperName(r.person_name) || subNames.has(r.person_name)))
+    .map((r) => r.id)
+}
+
+/** One such paper as its own row says it. */
+export type SiteOtherPaper = SitePaperRow & { id: string; party_name?: string | null; signer_name?: string | null; signer_printed_name?: string | null }
+
+/** One holder on no job or bid here, as the window lists them. */
+export type SiteOtherHolder = { key: string; name: string; who: string; chip: string; signed: boolean }
+
+/**
+ * Those papers as rows of the window, one a holder: a signature wins over a copy that is out, and the newest copy
+ * out stands for the rest. The signed come first, then by name.
+ */
+export function siteOtherHolders(papers: ReadonlyArray<SiteOtherPaper>): SiteOtherHolder[] {
+  const byHolder = new Map<string, SiteOtherPaper[]>()
+  for (const p of papers) {
+    const key = (p.person_name ?? '').trim()
+    if (!key || (p.status !== 'signed' && p.status !== 'sent')) continue
+    byHolder.set(key, [...(byHolder.get(key) ?? []), p])
+  }
+  const out: SiteOtherHolder[] = []
+  for (const [key, mine] of byHolder) {
+    const signed = mine.find((p) => p.status === 'signed')
+    const paper = signed ?? [...mine].sort((a, b) => (b.sent_at ?? '').localeCompare(a.sent_at ?? ''))[0]!
+    const signer = (paper.signer_printed_name ?? '').trim() || (paper.signer_name ?? '').trim()
+    // A party's paper is filed under a stored name, so the company is the name the paper kept. A sub's is their own.
+    const name = (paper.party_name ?? '').trim() || (isPartyPaperName(key) ? signer : key) || 'A company'
+    // The day signed is a date as kept. The moment sent is an instant, read in the company's own day.
+    const day = shortDay(signed ? (paper.signed_at ?? '').slice(0, 10) || null : paper.sent_at ? calendarYmdInAppTzFromIso(paper.sent_at) : null)
+    const chip = signed ? (day ? `signed ${day}` : 'signed') : `sent${day ? ` ${day}` : ''}, ${(paper.signer_last_viewed_at ?? '') !== '' ? 'opened, not signed' : 'never opened'}`
+    out.push({ key, name, who: signer && signer !== name ? signer : '', chip, signed: Boolean(signed) })
+  }
+  return out.sort((a, b) => Number(b.signed) - Number(a.signed) || a.name.localeCompare(b.name) || a.key.localeCompare(b.key))
+}
+
 export type SiteAskOutcome = { done: string[]; failed: Array<{ key: string; name: string; reason: string }> }
 
 /**

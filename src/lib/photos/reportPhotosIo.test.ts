@@ -97,4 +97,15 @@ describe('sendReportPhoto', () => {
     await expect(sendReportPhoto(input)).rejects.toMatchObject({ name: 'ReportPhotoSendError' })
     expect(db.removed).toEqual([[path]])
   })
+
+  it('the row says where its time came from, and names no column when the send never learned (punch list #496)', async () => {
+    await sendReportPhoto({ ...input, takenAtFrom: 'file' })
+    expect(db.rows[0]!.row.taken_at_from).toBe('file')
+    await sendReportPhoto({ ...input, takenAtFrom: 'upload' })
+    expect(db.rows[1]!.row.taken_at_from).toBe('upload')
+    // A shot an older copy of the app kept on the phone: the resend must not wipe a word the first send wrote.
+    await sendReportPhoto(input)
+    expect(db.rows[2]!.table).toBe('report_photos')
+    expect('taken_at_from' in db.rows[2]!.row).toBe(false)
+  })
 })

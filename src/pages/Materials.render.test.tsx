@@ -131,7 +131,7 @@ describe('Materials page render smoke — dev sees every tab', () => {
   it('mounts the default Parts Book tab with every tab button and the two presses', async () => {
     renderMaterialsAt('/materials', 'dev')
     expect(await screen.findByPlaceholderText(PARTS_BOOK_ANCHOR)).toBeTruthy()
-    for (const label of ['Parts Book', 'Assembly Book', 'PO Builder', 'Purchase Orders', 'PO Generator', 'Held for suppliers', 'On site', 'Print labels', 'Scan a label']) {
+    for (const label of ['Parts Book', 'Assembly Book', 'PO Builder', 'Purchase Orders', 'PO Generator', 'Held for suppliers', 'On site', 'Deliveries', 'Print labels', 'Scan a label']) {
       expect(screen.getByRole('button', { name: label })).toBeTruthy()
     }
     // Punch list #304: the strip's three named groups, in the order a part lives.
@@ -234,6 +234,31 @@ describe('Materials page render smoke — On site and its presses (punch list #3
     fireEvent.click(screen.getByRole('button', { name: 'Print labels' }))
     const dialog = await screen.findByRole('dialog', { name: 'Print labels' })
     await waitFor(() => expect(dialog.querySelector('[data-empty-state]')?.textContent).toContain('No job has a cage or a box yet.'))
+  })
+})
+
+describe('Materials page render smoke — Deliveries (punch list #502)', () => {
+  it('the office: ?tab=deliveries mounts the list, which says nothing is waiting when no load is on its way', async () => {
+    renderMaterialsAt('/materials?tab=deliveries', 'dev')
+    await waitFor(() => expect(document.querySelector('[data-testid="materials-deliveries-tab"] [data-empty-state]')?.textContent).toContain('Nothing waiting on a delivery.'))
+    expect(screen.getByRole('button', { name: 'Deliveries' }).getAttribute('aria-current')).toBe('page')
+    // The service type chips do not filter loads, and On site's presses stay on Track's row.
+    expect(screen.queryByRole('button', { name: 'Plumbing' })).toBeNull()
+    expect(within(screen.getByRole('group', { name: 'Track' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['On site', 'Deliveries', 'Scan a label', 'Print labels', 'Print future stickers'])
+  })
+
+  it('an estimator opens it too', async () => {
+    renderMaterialsAt('/materials?tab=deliveries', 'estimator')
+    expect(await screen.findByTestId('materials-deliveries-tab')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Deliveries' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('a primary has no Deliveries tab, and ?tab=deliveries lands on Parts Book', async () => {
+    renderMaterialsAt('/materials?tab=deliveries', 'primary')
+    expect(await screen.findByPlaceholderText(PARTS_BOOK_ANCHOR)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Deliveries' })).toBeNull()
+    expect(screen.queryByTestId('materials-deliveries-tab')).toBeNull()
+    expect(within(screen.getByRole('group', { name: 'Track' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['On site', 'Scan a label', 'Print labels', 'Print future stickers'])
   })
 })
 

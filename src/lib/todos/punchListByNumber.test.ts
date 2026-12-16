@@ -15,6 +15,8 @@ import {
   searchFor,
   shownLine,
   viewFrom,
+  cardAnchorFromHash,
+  viewForCardAddress,
 } from './punchListByNumber'
 import type { BoardItem } from './todoBoard'
 
@@ -172,5 +174,37 @@ describe('the header and the row’s doors', () => {
     expect(hasShippedVersion('v2.7042 · 7043')).toBe(true)
     expect(hasShippedVersion('—')).toBe(false)
     expect(hasShippedVersion('')).toBe(false)
+  })
+})
+
+describe("a card's own address (finding 898)", () => {
+  it('reads the card a hash names, by number or by slug', () => {
+    expect(cardAnchorFromHash('#n463')).toBe('n463')
+    expect(cardAnchorFromHash('n16')).toBe('n16')
+    expect(cardAnchorFromHash('#card-owner-decisions')).toBe('card-owner-decisions')
+  })
+
+  it('reads no card in an empty hash, a note anchor or a sign-in token', () => {
+    expect(cardAnchorFromHash('')).toBeNull()
+    expect(cardAnchorFromHash(null)).toBeNull()
+    expect(cardAnchorFromHash('#n')).toBeNull()
+    expect(cardAnchorFromHash('#n46x')).toBeNull()
+    expect(cardAnchorFromHash('#punch-note-ledger')).toBeNull()
+    expect(cardAnchorFromHash('#access_token=abc&type=magiclink')).toBeNull()
+  })
+
+  it('opens the groups for a reader who would land on the waiting view', () => {
+    expect(viewForCardAddress('waiting', null, 'n463')).toBe('group')
+  })
+
+  it('keeps the waiting view when the address asks for it, and when no card is named', () => {
+    expect(viewForCardAddress('waiting', 'waiting', 'n463')).toBe('waiting')
+    expect(viewForCardAddress('waiting', null, null)).toBe('waiting')
+  })
+
+  it('leaves the groups and By number alone: every open card is a row there', () => {
+    expect(viewForCardAddress('group', null, 'n463')).toBe('group')
+    expect(viewForCardAddress('number', null, 'n463')).toBe('number')
+    expect(viewForCardAddress('number', 'number', 'n463')).toBe('number')
   })
 })

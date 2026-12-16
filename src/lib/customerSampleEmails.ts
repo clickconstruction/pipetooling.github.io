@@ -18,6 +18,7 @@ import { COMPANY_EMAIL_FROM_LABEL, CUSTOMER_EMAIL_FROM_ADDRESS, estimateEmailFro
 import { SAMPLE_BID, SAMPLE_CONTRACT, SAMPLE_ESTIMATE, SAMPLE_GC, SAMPLE_HOMEOWNER, SAMPLE_SUB, ymdPlusDays } from './customerSample'
 import { BID_ROOM_SAMPLE_PATH, CONTRACT_SAMPLE_PATH, ESTIMATE_SAMPLE_PATH, GC_PORTAL_SAMPLE_PATH, JOB_CONTRACT_SAMPLE_PATH, SUBMITTAL_ROOM_SAMPLE_PATH, TRADE_PORTAL_SAMPLE_PATH, type SampleEmailId } from './customerJourneys'
 import { buildSubmittalRoomLinkEmail, roomLinkBidLabel } from '../../supabase/functions/_shared/submittalRoomLinkEmail'
+import { buildSiteProofEmail } from '../../supabase/functions/_shared/siteProofEmail'
 import { buildJobContractPaperEmail, buildJobContractReminderEmail, buildJobContractSendEmail, buildJobContractSignedCopyEmail, type BuiltEmail } from './jobContractEmail'
 import { SAMPLE_JOB_CONTRACT } from './customerSample'
 import { sampleCourtesyEmail } from './journeys/lienLetterSamples'
@@ -461,6 +462,11 @@ export function buildSampleBuilderSendEmail(ctx: SampleEmailContext): BuiltEmail
   })
 }
 
+/** Punch list #439: a site's proof packet as `send-site-proof-email` sends it, to a person on file at the site's client. */
+export function buildSampleSiteProofEmail(ctx: SampleEmailContext): { subject: string; html: string; text: string } {
+  return buildSiteProofEmail({ company: PORTAL_COMPANY.name, contactName: SAMPLE_GC.contact, siteName: 'Old Quarry Ranch', signedCopies: 3, senderName: String(ctx.sender?.name || ''), note: '' })
+}
+
 /** v2.5026 (Submittals decision 11): a named reviewer's own room link, as `send-submittal-room-link` sends it, to the sample room. */
 export function buildSampleSubmittalRoomLinkEmail(ctx: SampleEmailContext): BuiltEmail {
   return buildSubmittalRoomLinkEmail({
@@ -550,6 +556,7 @@ function buildSampleEmailBody(id: SampleEmailId, ctx: SampleEmailContext): { sub
   if (id === 'gc-schedule') return buildSampleGcScheduleEmail(ctx)
   if (id === 'gc-contract') return buildSampleGcContractEmail(ctx)
   if (id === 'gc-secrecy') return buildSampleBuilderSendEmail(ctx)
+  if (id === 'gc-site-proof') return buildSampleSiteProofEmail(ctx)
   if (id === 'submittal-room-link') return buildSampleSubmittalRoomLinkEmail(ctx)
   if (id === 'messages-reply') return buildSampleMessagesReplyEmail(ctx)
   // Lien letters (punch list #326): the courtesy notice as `send-lien-filing-email` sends it, the Lien desk's own words in the lien email's own frame.

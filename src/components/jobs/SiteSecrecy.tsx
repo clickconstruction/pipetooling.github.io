@@ -35,7 +35,9 @@ import { AgreementsContractLibrary } from '../documents/AgreementsContractLibrar
 import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { KeptPaperBuilderWindow } from '../contracts/KeptPaperBuilderWindow'
-import { keptPaperOf } from '../../lib/contracts/keptPaper'
+import { canStartBuiltPaper } from '../../lib/contracts/levelsRoad'
+import { SiteSecrecyDetails } from './SiteSecrecyDetails'
+import { keptPaperOf, type KeptTone } from '../../lib/contracts/keptPaper'
 import { KEPT_WINDOW_WORDS } from '../../lib/contracts/keptPaperWindow'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
@@ -105,6 +107,8 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
   const confirmDialog = useConfirmDialog()
   const { showToast } = useToastContext()
   const canRead = canReadSecrecy(role)
+  // The site's code name and contact are read through the same io as the rest. An io with no such reads draws none.
+  const detailsIo = useMemo(() => (io.readDetails && io.saveDetails ? { read: io.readDetails, save: io.saveDetails } : null), [io])
   const canTurn = canTurnSecrecy(role) && mode !== 'reads'
   const offer = mode === 'offer'
   // The site as one string, so the reads run again only when it changes.
@@ -243,10 +247,10 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
   const papers = useMemo(() => (book ? secrecyPapers(book) : null), [book])
   // What each kept paper says of itself, by its entry's id.
   const keptLines = useMemo(() => {
-    const m = new Map<string, { line: string; read: string }>()
+    const m = new Map<string, { line: string; tone: KeptTone }>()
     for (const row of book ?? []) {
       const k = keptPaperOf(row, book ?? [])
-      if (k) m.set(k.id, { line: k.line, read: k.read })
+      if (k) m.set(k.id, { line: k.line, tone: k.tone })
     }
     return m
   }, [book])
@@ -264,8 +268,9 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
   // A paper built from settings is not in the list, but its words can be kept as one that is.
   // The builder's press is drawn for whoever turns secrecy on, whatever the library holds (the person's call of
   // 2026-11-29): with no paper built from settings the window says so and leads to where one is made. The live
-  // library held none, so nobody was offered the press.
-  const canBuild = canTurn
+  // library held none, so nobody was offered the press. Since punch list #457's step 9 the builder is a dev's alone:
+  // the office turns secrecy on with a paper from the library.
+  const canBuild = canTurn && canStartBuiltPaper(role)
   const row = read.kind === 'read' ? read.row : null
   const isOn = row != null
   const tellOn = useRef(onOn)
@@ -377,6 +382,8 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
               </ValueLine>
             ) : null}
           </ValueLines>
+          {/* The code name and the contact a secrecy paper prints in its blanks (punch list #457, step 2). */}
+          {offer || !detailsIo ? null : <SiteSecrecyDetails siteSecrecyId={row.id} canSet={canTurn} io={detailsIo} />}
           {offer ? null : (
             <p style={muted}>
               {W.once} {W.later}
@@ -446,9 +453,9 @@ export function SiteSecrecy({ site, role, mode = 'door', boxed = true, onChanged
                         <span aria-hidden="true" style={{ ...dot, ...(on ? { borderColor: '#2563eb', background: '#2563eb', boxShadow: 'inset 0 0 0 3px var(--surface)' } : {}) }} />
                         <b style={{ color: p.hasWords ? 'var(--text-strong)' : DEAD_PRESS_TEXT, fontWeight: 600, fontSize: '0.875rem' }}>{p.paperName}</b>
                         <span style={muted}>{p.from}</span>
-                        {/* A paper kept from the builder says its level and whether an attorney read it, before it is picked. */}
+                        {/* A paper kept from the builder says its level before it is picked, and an attorney's read where one was marked. A paper ticked Secrecy agreement never says a read is missing (punch list #457, call 8). */}
                         {keptLines.get(p.bookDocumentId) ? (
-                          <span data-kept-read={keptLines.get(p.bookDocumentId)!.read} style={{ ...muted, flexBasis: '100%', color: keptLines.get(p.bookDocumentId)!.read === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' }}>
+                          <span data-kept-read={keptLines.get(p.bookDocumentId)!.tone ?? ''} style={{ ...muted, flexBasis: '100%', ...(keptLines.get(p.bookDocumentId)!.tone ? { color: keptLines.get(p.bookDocumentId)!.tone === 'read' ? 'var(--text-green-700)' : 'var(--text-amber-800)' } : {}) }}>
                             {keptLines.get(p.bookDocumentId)!.line}
                           </span>
                         ) : null}

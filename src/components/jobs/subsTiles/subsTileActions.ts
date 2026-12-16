@@ -23,7 +23,8 @@ export type SubsTileActions = {
   markSignedOnPaper: (order: StepCommitmentRow) => Promise<void>
   print: (order: StepCommitmentRow) => void
   saveWindow: (jobId: string, stageId: string, span: StageWindowSpan, commitmentId: string | null) => Promise<boolean>
-  removeWindow: (w: StageWindowLike, stageName: string) => Promise<void>
+  /** Behind the board's confirm, which names the stage and its job's line (`removeWindowWords`); null when the row has no job. */
+  removeWindow: (w: StageWindowLike, stageName: string, jobWords: string | null) => Promise<void>
   answerGcAsk: (w: StageWindowLike, answer: AskAnswer, commitmentId: string | null) => Promise<void>
   /** Link a sheet to a Pipeline job without the board's confirm — the row's own button already said "Link and send". */
   linkSheetToJobQuiet: (sheetId: string, job: JobWithDetails) => Promise<boolean>

@@ -46,21 +46,21 @@ You click it to work through the backlog. You click again to tuck it away.
 Card purchases are the other half of the close. Moneyfill's **Card charges not split to jobs** section lists debit-card purchases posted in the close week. It lists the ones that have no job splits yet. Each row shows its posted day, card, counterparty and amount.
 
 :::example One unsplit charge
-Wed, Aug 26 · 6783 · Ferguson · $412.18 {{button:blue|Sort in Banking → User Sort}}
+Wed, Aug 26 · 6783 · Ferguson · $412.18 {{button:blue|Sort in Banking → By spender}}
 :::
 
-You click {{button:blue|Sort in Banking → User Sort}}. It opens **Banking → User Sort** with that counterparty already in the search box. So the charge is on screen. You press **Link…** on its row to split it across jobs, or onto the office job. Moneyfill and Banking read the same splits. So the charge leaves this queue as soon as the split saves. You come back to Moneyfill and the count is one lower.
+You click {{button:blue|Sort in Banking → By spender}}. It opens **Banking → By spender** with that counterparty already in the search box. So the charge is on screen. You press **Link…** on its row to split it across jobs, or onto the office job. Moneyfill and Banking read the same splits. So the charge leaves this queue as soon as the split saves. You come back to Moneyfill and the count is one lower.
 
 ## Finding your way around the Banking tabs
 
 The Banking page has eight tabs and several of them sound alike. A caption row under the tab strip says what each one is for:
 
 :::example The caption row
-User Sort — who spent it · Drag Sort — what kind · Accounting — rules & approvals · Reviews — read-only · Reconciliation — against bank statements, read-only · Jobs are sorted in Job Parts Tally; labels live here.
+By spender — assign a person · By category — drag to classify · Accounting — rules & approvals · Reviews — read-only · Reconciliation — against bank statements, read-only · Jobs are sorted in Job Parts Tally; labels live here.
 :::
 
-- **User Sort** answers who spent it. That is the person on a card charge. It is where **Link…** splits a charge to jobs.
-- **Drag Sort** answers what kind of spend it is. That is the accounting label. **Accounting** is the rules and the approvals queue from the previous section.
+- **By spender** answers who spent it. That is the person on a card charge. It is where **Link…** splits a charge to jobs.
+- **By category** answers what kind of spend it is. That is the accounting label. **Accounting** is the rules and the approvals queue from the previous section.
 - **Card Review** and **Category Review** are read-only pivots of the same labels. Card Review's **Unassigned** row counts every transaction in the window, transfers and payouts included. That lasts until you set its {{chip:gray|Kind}} filter to **Card charges only**.
 - **Reconciliation** checks the books **against Mercury's bank statements**, one closed month at a time. It writes nothing and saves nothing. It is not the sync that pulls new bank transactions in every half hour. That sync runs by itself.
 - A dev or the controller may also see an amber line that says an account has no nickname. You click {{button:amber|Name accounts…}}. It opens one card per account, the unnamed first. Each card shows the name Mercury gives the account and what the ledger holds for it. Press {{button:outline|Use this name}} or type your own, then {{button:outline|Save}}. Then the account stops showing as a raw ID in every account filter.

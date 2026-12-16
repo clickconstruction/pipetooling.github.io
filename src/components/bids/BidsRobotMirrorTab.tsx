@@ -26,7 +26,8 @@ import { needsDoorFor } from '../../lib/bids/bidFormFocus'
 import { diffTakeoffs, diffWaterfall, type DiffWaterfall } from '../../lib/bids/takeoffDiff'
 import { loadPricedTakeoffRows } from '../../lib/bids/loadPricedTakeoffRows'
 import { ROBOT_ICON_PATH, ROBOT_STATE_COLOR } from './RobotGlyph'
-import { RobotRing } from './RobotRing'
+import { RobotLineView } from './RobotLineView'
+import type { RobotLine } from '../../lib/bids/robotLine'
 import { ringProgressFor, type RobotProgress } from '../../lib/bids/robotProgress'
 import { relativeTimeFrom } from '../../lib/twinConsoleDisplay'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -54,6 +55,8 @@ type BidsRobotMirrorTabProps = {
   rowStateFor?: (bid: BidWithBuilder) => RobotRowState
   /** v2.5732: the robot's progress on a human bid — the ring on the lead row and the live sub-line while it works. */
   progressFor?: (bidId: string) => RobotProgress | null
+  /** The robot's line for a human bid (punch list #468, step 3): drawn on the lead row while a robot may be on the bid, in place of the ring and the status word. */
+  lineFor?: (bid: BidWithBuilder) => RobotLine | null
   onEditBid: (bid: BidWithBuilder) => void
   /** Robot vs ours counts + pricing — the comparison modal (scored rows only). */
   onCompare: (source: BidWithBuilder, twin: BidWithBuilder) => void
@@ -146,7 +149,7 @@ type RowDetail = { loading: boolean; waterfall: DiffWaterfall | null; why: strin
  * and the robot's own note. The six-number strip that headed this lens is the
  * group's since v2.4256 (`RobotGroupStrip`, drawn by the page on every lens).
  */
-export function BidsRobotMirrorTab({ bids, robotBids, loading, isDev = false, highlightBidId, rowStateFor, progressFor, onEditBid, onCompare, onOpenShell, onOpenAudit, onReviewNow, onOpenNeeds, onPasteThePlans, onOpenStatus, onAddBidValue, onRowCount }: BidsRobotMirrorTabProps) {
+export function BidsRobotMirrorTab({ bids, robotBids, loading, isDev = false, highlightBidId, rowStateFor, progressFor, lineFor, onEditBid, onCompare, onOpenShell, onOpenAudit, onReviewNow, onOpenNeeds, onPasteThePlans, onOpenStatus, onAddBidValue, onRowCount }: BidsRobotMirrorTabProps) {
   const [shadowRuns, setShadowRuns] = useState<ShadowRunRow[] | null>(null)
   const [scores, setScores] = useState<RunScoreRow[] | null>(null)
   const [audits, setAudits] = useState<MirrorAuditRow[]>([])
@@ -311,10 +314,11 @@ export function BidsRobotMirrorTab({ bids, robotBids, loading, isDev = false, hi
 
   const renderRun = (row: RobotMirrorRow<BidWithBuilder>, run: RobotMirrorRun, lead: boolean, repeatSub = false) => {
     const status = mirrorStatusLabel(run)
-    // v2.5732: the same ring and words as the Bid Board icon, while the robot is on the bid.
+    // v2.5732: the robot's own words on the sub-line while it works, where no line is handed in.
     // v2.5751: a sent bid's row only while a robot is live on it, as on the icon.
     const progress = lead && progressFor && (run.status === 'working' || run.status === 'queued' || run.status === 'sealed') ? ringProgressFor(progressFor(row.bid.id), row.bid) : null
-    const ringState: RobotRowState = run.status === 'sealed' ? { kind: 'sealed', title: '', lockedAt: null, twinBidNumber: null } : run.status === 'queued' ? { kind: 'queued', title: '' } : { kind: 'working', title: '', twinBidNumber: null }
+    // Punch list #468, step 3: the same line of words and bar of five as the Bid Board, while a robot may be on the bid.
+    const line = lead && lineFor && (run.status === 'working' || run.status === 'queued' || run.status === 'sealed') ? lineFor(row.bid) : null
     const chip = mirrorAuditChip(run)
     const shell = run.shellBidId ? shellById.get(run.shellBidId) : undefined
     const scored = run.status === 'scored' || run.status === 'audited'
@@ -330,19 +334,23 @@ export function BidsRobotMirrorTab({ bids, robotBids, loading, isDev = false, hi
     return (
       <>
         <td style={td}>
+          {line ? (
+            <div style={{ maxWidth: 420 }}><RobotLineView line={line} onOpen={onOpenStatus ? () => onOpenStatus(row.bid) : undefined} /></div>
+          ) : (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-            {lead ? (progress ? <RobotRing state={ringState} progress={progress} size={24} /> : <RunGlyph run={run} />) : <span style={{ width: 18, display: 'inline-block' }} />}
+            {lead ? <RunGlyph run={run} /> : <span style={{ width: 18, display: 'inline-block' }} />}
             {scored ? (
               <span style={{ ...mono, fontWeight: 600 }}>{money(run.robotTotal)}</span>
             ) : (
               <span style={{ fontWeight: 500, color: needs ? 'var(--text-amber-800)' : off ? 'var(--text-muted)' : undefined }}>{status.text}</span>
             )}
           </span>
-          <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', paddingLeft: 'calc(18px + 0.45rem)', maxWidth: 420 }}>
+          )}
+          <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', paddingLeft: line ? 0 : 'calc(18px + 0.45rem)', maxWidth: 420 }}>
             {needs || off ? (repeatSub ? <span style={{ fontStyle: 'italic' }}>same as above</span> : status.sub) : (
               <>
                 {run.label}
-                {progress && run.status === 'working'
+                {line ? '' : progress && run.status === 'working'
                   ? ` · ${progress.words}${progress.lastWordAt ? ` · ${relativeTimeFrom(progress.lastWordAt, Date.now())}` : ''}`
                   : status.sub ? ` · ${status.sub}` : ''}
                 {row.note && lead ? ` · ${row.note}` : ''}

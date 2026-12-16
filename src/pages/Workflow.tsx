@@ -1,3 +1,4 @@
+import { oldWorkflowStepCount } from '../lib/workflow/stageDisplayItems'
 import { useEffect, useState, useMemo } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -642,6 +643,7 @@ export default function Workflow() {
   if (!project) return <p>Project or workflow not found.</p>
   // No workflow yet (punch list #397 PR 1): opening the page made none. The roles whose insert
   // the database takes get the press that makes it; every other role reads that there is none.
+  const oldStepCount = oldWorkflowStepCount(steps)
   const noWorkflow = noWorkflowWords(canStartWorkflow(userRole), startingWorkflow)
 
   return (
@@ -699,14 +701,14 @@ export default function Workflow() {
             )}
             {canManageStages && (
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                {(steps.filter(s => s.status === 'completed' || s.status === 'approved' || s.status === 'skipped').length >= 2) && (
+                {oldStepCount > 0 && (
                   <button
                     type="button"
                     onClick={() => setOldStagesCollapsed(v => !v)}
                     className="wf-btn-ghost"
                     style={{ fontSize: '0.8125rem' }}
                   >
-                    {oldStagesCollapsed ? 'Show Old Steps' : 'Hide Old Steps'}
+                    {oldStagesCollapsed ? 'Show' : 'Hide'} {oldStepCount} old {oldStepCount === 1 ? 'step' : 'steps'}
                   </button>
                 )}
                 {workflow && (

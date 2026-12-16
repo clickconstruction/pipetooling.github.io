@@ -5,6 +5,9 @@
  * read fails or a builder's contents are not shaped like a paper. A draft that breaks a rule of the paper still opens
  * in the editor. The flow's own wiring is held by
  * `DocumentBuilderFlow.render.test.tsx`. Every name here is made up.
+ *
+ * The Sub NDA opens on the job (punch list #456, step 1): its own address is Which job?, and the editor is the
+ * builder's standard words, on `&words=standard`. The screen's own wiring is `JobFirstBuilder.render.test.tsx`.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -28,6 +31,7 @@ vi.mock('../../hooks/useAuth', () => {
 
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { loadFirstDraft, readDocumentBuilders } from '../../lib/documentBuilder/documentBuildersIo'
+import type { JobFirstIo } from '../../lib/documentBuilder/jobFirstIo'
 import { INSURANCE_SHEET_FIXTURE } from '../../lib/documentBuilder/insuranceSheet.fixture'
 import { SECRECY_PAPER_FIXTURE } from '../../lib/documentBuilder/secrecyPaper.fixture'
 import type { readSheetCounts } from '../../lib/documentBuilder/sheetsIo'
@@ -84,12 +88,24 @@ const insurance = (over: Record<string, unknown> = {}): BuilderRecord =>
 
 const holding = (...recs: BuilderRecord[]): Read => vi.fn(async () => new Map(recs.map((r) => [r.key, r])))
 
-function open(opts: { route?: string; read?: Read; load?: Load; readCounts?: ReadCounts } = {}) {
+/** Which job?'s reads: one job that names a GC, no site with secrecy on, and one paper ticked Secrecy agreement. */
+const jobsIo = (): JobFirstIo => ({
+  readJobs: vi.fn(async () => [{ id: 'j1', name: 'ZZ Test clubhouse', number: 'J900', address: '200 Example Avenue', gcCustomerId: 'gc-1', developmentId: null, gcName: 'Pennywhistle Builders', createdAt: '2026-11-29T15:00:00.000Z' }]),
+  readJob: vi.fn(async () => null),
+  findJobs: vi.fn(async () => []),
+  readStandings: vi.fn(async () => new Map()),
+  readSecrecyPapers: vi.fn(async () => [{ bookDocumentId: 'book-1', paperName: 'Sample read-in', hasWords: true }]),
+})
+
+/** The Sub NDA's standard words: the editor, behind the quiet press. */
+const WORDS_ROUTE = '/documents?tab=builder&builder=sub-nda&words=standard'
+
+function open(opts: { route?: string; read?: Read; load?: Load; readCounts?: ReadCounts; jobFirstIo?: JobFirstIo } = {}) {
   const read = opts.read ?? holding(subNda())
   const load: Load = opts.load ?? vi.fn(async () => ({ ok: false as const, error: 'Not handed in.' }))
   renderWithProviders(
     <>
-      <DocumentsBuilderTab read={read} load={load} readCounts={opts.readCounts} />
+      <DocumentsBuilderTab read={read} load={load} readCounts={opts.readCounts} jobFirstIo={opts.jobFirstIo ?? jobsIo()} />
       <Where />
     </>,
     { route: opts.route ?? '/documents?tab=builder' },
@@ -108,15 +124,16 @@ describe('DocumentsBuilderTab', () => {
     expect(screen.getByText('Sub NDA')).toBeTruthy()
     expect(screen.getByText("A job's secrecy paper for the people you bring onto it. Four levels, seven topics.")).toBeTruthy()
     expect(screen.getByText('Draft, not published')).toBeTruthy()
-    expect(screen.getByText('Not read by an attorney')).toBeTruthy()
+    // The Sub NDA draws no read mark since the owner's word of 2026-11-30.
+    expect(screen.queryByText(/Not read by an attorney/)).toBeNull()
     expect(screen.queryByText('Step 1 of 11')).toBeNull()
     expect(screen.getByText('Insurance requirements for subs')).toBeTruthy()
     expect(screen.getByText('What each sub must carry on a job you run as the GC. One sheet a job.')).toBeTruthy()
   })
 
   it('draws inside the one element the stylesheet makes every press 44 px tall in on a phone', async () => {
-    open({ route: '/documents?tab=builder&builder=sub-nda' })
-    const back = await screen.findByRole('button', { name: '‹ Document builder' })
+    open({ route: WORDS_ROUTE })
+    const back = await screen.findByRole('button', { name: '‹ Which job?' })
     const tab = back.closest('.documentBuilderTab')
     expect(tab).not.toBeNull()
     // Every press of the open builder is inside it, and the step bar's dashes carry the class the rule leaves out.
@@ -132,11 +149,11 @@ describe('DocumentsBuilderTab', () => {
     expect(rule).toContain('min-height: 44px !important')
   })
 
-  it('says a published builder’s revision and who read it', async () => {
+  it('says a published builder’s revision, and draws no read chip even on a row that kept a mark', async () => {
     const draft = JSON.parse(JSON.stringify(SECRECY_PAPER_FIXTURE))
     open({ read: holding(subNda({ published: draft, revision: 2, read_revision: 2, read_by_name: 'Avery Stone', read_on: '2026-11-20' })) })
     expect(await screen.findByText('Published, revision 2')).toBeTruthy()
-    expect(screen.getByText('Read by Avery Stone, Nov 20')).toBeTruthy()
+    expect(screen.queryByText(/Read by Avery Stone/)).toBeNull()
     expect(screen.queryByText('Changes not published')).toBeNull()
   })
 
@@ -201,22 +218,79 @@ describe('DocumentsBuilderTab', () => {
     expect(screen.getByRole('button', { name: 'Load the first draft of Sub NDA' })).toBeTruthy()
   })
 
-  it('opens the Sub NDA on its own address, on the disclaimer, and goes back to the list', async () => {
+  it('opens the Sub NDA on Which job?, on its own address, and goes back to the list (punch list #456)', async () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: 'Open Sub NDA' }))
     expect(where()).toBe('?tab=builder&builder=sub-nda')
-    expect(screen.getByText('Step 1 of 11')).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Before you start')
-    expect(screen.getByText(/Nobody is asked to sign\./)).toBeTruthy()
-    expect(screen.getByText('Not read by an attorney')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Which job?' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /ZZ Test clubhouse/ })).toBeTruthy()
+    // The builder's own words are not on this screen: no walk, no map, no Publish.
+    expect(screen.queryByText('Step 1 of 11')).toBeNull()
+    expect(screen.queryByRole('table', { name: 'The map' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Publish/ })).toBeNull()
+    expect(screen.getByText('Draft, not published')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '‹ Document builder' }))
     expect(where()).toBe('?tab=builder')
     expect(screen.getByRole('button', { name: 'Open Sub NDA' })).toBeTruthy()
   })
 
+  it('keeps the picked job in the address, opens its site under it, and lets the job go', async () => {
+    open({ route: '/documents?tab=builder&builder=sub-nda' })
+    fireEvent.click(await screen.findByRole('button', { name: /ZZ Test clubhouse/ }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda&job=j1')
+    // The list folds to the picked job, and its site's two cards open under it.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Our own people' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Outside companies' })).toBeTruthy()
+    expect(document.querySelector('[data-job-first-picked="j1"]')?.textContent).toContain('Picked')
+    fireEvent.click(screen.getByRole('button', { name: 'Pick another job' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda')
+    fireEvent.click(await screen.findByRole('button', { name: /ZZ Test clubhouse/ }))
+    fireEvent.click(screen.getByRole('button', { name: '‹ Document builder' }))
+    expect(where()).toBe('?tab=builder')
+  })
+
+  it('opens a picked job straight from the address, so a reload lands on it', async () => {
+    open({ route: '/documents?tab=builder&builder=sub-nda&job=j1' })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Our own people' })).toBeTruthy()
+    expect(document.querySelector('[data-job-first-picked="j1"]')).not.toBeNull()
+  })
+
+  it('keeps the standard words behind one quiet press, on an address of their own, and comes back to Which job?', async () => {
+    open({ route: '/documents?tab=builder&builder=sub-nda' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Change the builder’s standard words' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda&words=standard')
+    expect(screen.getByText('Step 1 of 11')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Before you start')
+    expect(screen.getByText(/Nobody is asked to sign\./)).toBeTruthy()
+    // The screen says what it is, and that no job's paper reads these words yet.
+    const note = screen.getByRole('note')
+    expect(note.textContent).toContain('The builder’s standard words')
+    expect(note.textContent).toContain('They do not reach a job’s paper.')
+    // The Sub NDA draws no read mark since the owner's word of 2026-11-30.
+    expect(screen.queryByText(/Not read by an attorney/)).toBeNull()
+    // The list of builders is two presses back: the way back from the words is Which job?.
+    expect(screen.queryByRole('button', { name: '‹ Document builder' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '‹ Which job?' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda')
+    expect(screen.getByRole('heading', { level: 2, name: 'Which job?' })).toBeTruthy()
+  })
+
+  it('lands on the standard words again after a reload of their address', async () => {
+    open({ route: WORDS_ROUTE })
+    expect(await screen.findByText('Step 1 of 11')).toBeTruthy()
+    expect(screen.getByRole('note')).toBeTruthy()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Which job?' })).toBeNull()
+  })
+
+  it('draws no note of standard words on a builder that does not open on the job', async () => {
+    open({ route: '/documents?tab=builder&builder=insurance', read: holding(insurance()) })
+    expect(await screen.findByRole('button', { name: '‹ Document builder' })).toBeTruthy()
+    expect(screen.queryByRole('note')).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Which job?' })).toBeNull()
+  })
+
   it('puts the send to GCs on the Sub NDA\u2019s Share side, under its link (step 9, punch list #416)', async () => {
-    open()
-    fireEvent.click(await screen.findByRole('button', { name: 'Open Sub NDA' }))
+    open({ route: WORDS_ROUTE })
     // Edit is where a builder opens: the map shows, and the send is not on show.
     expect(await screen.findByRole('table', { name: 'The map' })).toBeTruthy()
     expect(screen.queryByRole('heading', { level: 3, name: 'Send it to a GC' })).toBeNull()
@@ -227,46 +301,57 @@ describe('DocumentsBuilderTab', () => {
     expect(screen.getByText('No customer is the GC on a job yet. A GC shows here once a job names them as its GC.')).toBeTruthy()
   })
 
-  it('keeps the side in the address: a press writes it, Back undoes it, and the list starts without one', async () => {
-    open({ route: '/documents?tab=builder&builder=sub-nda' })
+  it('keeps the side in the address: a press writes it, Edit drops it, and Which job? starts without one', async () => {
+    open({ route: WORDS_ROUTE })
     expect(await screen.findByRole('table', { name: 'The map' })).toBeTruthy()
-    expect(where()).toBe('?tab=builder&builder=sub-nda')
+    expect(where()).toBe('?tab=builder&builder=sub-nda&words=standard')
     fireEvent.click(screen.getByRole('button', { name: 'Share' }))
-    expect(where()).toBe('?tab=builder&builder=sub-nda&side=share')
+    expect(where()).toBe('?tab=builder&builder=sub-nda&words=standard&side=share')
     expect(screen.getByRole('button', { name: 'Share' }).getAttribute('aria-pressed')).toBe('true')
-    // Edit's address carries no key, so a builder's own address has one form.
+    // Edit's address carries no side, so the standard words' own address has one form.
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    expect(where()).toBe('?tab=builder&builder=sub-nda')
+    expect(where()).toBe('?tab=builder&builder=sub-nda&words=standard')
     fireEvent.click(screen.getByRole('button', { name: 'Share' }))
-    fireEvent.click(screen.getByRole('button', { name: '\u2039 Document builder' }))
-    expect(where()).toBe('?tab=builder')
+    fireEvent.click(screen.getByRole('button', { name: '\u2039 Which job?' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda')
   })
 
-  it('opens straight onto the Share side when the address names it', async () => {
+  it('opens straight onto the Share side on a link made before the builder opened on the job, and Edit stays on the words', async () => {
+    // Needs you's line *A GC sent their picks* and an older bookmark name the side alone.
     open({ route: '/documents?tab=builder&builder=sub-nda&side=share' })
     expect(await screen.findByRole('heading', { level: 3, name: 'Send it to a GC' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Share' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByRole('table', { name: 'The map' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(where()).toBe('?tab=builder&builder=sub-nda&words=standard')
+    expect(screen.getByRole('table', { name: 'The map' })).toBeTruthy()
   })
 
   it('opens straight onto a builder the address names, and onto the list for a name it does not know', async () => {
     open({ route: '/documents?tab=builder&builder=sub-nda' })
-    expect(await screen.findByText('Step 1 of 11')).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Which job?' })).toBeTruthy()
     cleanup()
     open({ route: '/documents?tab=builder&builder=nope' })
     expect(await screen.findByRole('button', { name: 'Open Sub NDA' })).toBeTruthy()
   })
 
-  it('offers the first draft on the address of a builder with no row', async () => {
+  it('opens Which job? for a builder with no row: the job road needs none of the builder’s own contents', async () => {
+    open({ route: '/documents?tab=builder&builder=sub-nda', read: holding() })
+    expect(await screen.findByRole('heading', { level: 2, name: 'Which job?' })).toBeTruthy()
+    expect(screen.getByText('Not loaded yet')).toBeTruthy()
+  })
+
+  it('offers the first draft on the standard words of a builder with no row', async () => {
     const load: Load = vi.fn(async (key) => ({ ok: true as const, value: subNda({ key }) }))
-    open({ route: '/documents?tab=builder&builder=sub-nda', read: holding(), load })
+    open({ route: WORDS_ROUTE, read: holding(), load })
     expect(await screen.findByText('This builder has no contents yet. The first draft is placeholder words, for you to change.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '‹ Which job?' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Load the first draft of Sub NDA' }))
     expect(await screen.findByText('Step 1 of 11')).toBeTruthy()
   })
 
   it('walks the open flow over the draft the database holds: the box on the disclaimer opens the basis', async () => {
-    open({ route: '/documents?tab=builder&builder=sub-nda' })
+    open({ route: WORDS_ROUTE })
     expect(((await screen.findByRole('button', { name: 'Next: The basis' })) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('checkbox', { name: 'I have read this.' }))
     fireEvent.click(screen.getByRole('button', { name: 'Next: The basis' }))
@@ -276,13 +361,13 @@ describe('DocumentsBuilderTab', () => {
   it('never half draws a builder whose contents are not shaped like a paper: it lists what is wrong', async () => {
     const draft = JSON.parse(JSON.stringify(SECRECY_PAPER_FIXTURE)) as { notice?: unknown }
     delete draft.notice
-    open({ route: '/documents?tab=builder&builder=sub-nda', read: holding(subNda({ draft })) })
+    open({ route: WORDS_ROUTE, read: holding(subNda({ draft })) })
     expect(await screen.findByRole('heading', { level: 2, name: 'Sub NDA cannot be shown' })).toBeTruthy()
     expect(screen.getByText('The paper has no notice.')).toBeTruthy()
     expect(screen.queryByText('Step 1 of 11')).toBeNull()
-    expect(screen.getByRole('button', { name: '‹ Document builder' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '‹ Which job?' })).toBeTruthy()
     cleanup()
-    open({ route: '/documents?tab=builder&builder=sub-nda', read: holding(subNda({ draft: {} })) })
+    open({ route: WORDS_ROUTE, read: holding(subNda({ draft: {} })) })
     expect(await screen.findByRole('heading', { level: 2, name: 'Sub NDA cannot be shown' })).toBeTruthy()
     expect(screen.getByText('The paper has no words.')).toBeTruthy()
     expect(screen.queryByText('Step 1 of 11')).toBeNull()
@@ -295,7 +380,7 @@ describe('DocumentsBuilderTab', () => {
     if (!std) throw new Error('The made-up paper has no Standard level on its first topic.')
     std.says = ''
     std.breach = []
-    open({ route: '/documents?tab=builder&builder=sub-nda', read: holding(subNda({ draft })) })
+    open({ route: WORDS_ROUTE, read: holding(subNda({ draft })) })
     expect(await screen.findByText('Step 1 of 11')).toBeTruthy()
     expect(screen.queryByRole('heading', { level: 2, name: 'Sub NDA cannot be shown' })).toBeNull()
     expect((screen.getByRole('button', { name: 'Publish revision 1' }) as HTMLButtonElement).disabled).toBe(true)
@@ -314,7 +399,7 @@ describe('DocumentsBuilderTab', () => {
   it('opens a draft whose topic has no row for a level, and names the level under the Publish press', async () => {
     const draft = JSON.parse(JSON.stringify(SECRECY_PAPER_FIXTURE)) as { topics: Array<{ levels: Record<string, unknown> }> }
     delete draft.topics[0]?.levels.mid
-    open({ route: '/documents?tab=builder&builder=sub-nda', read: holding(subNda({ draft })) })
+    open({ route: WORDS_ROUTE, read: holding(subNda({ draft })) })
     expect(await screen.findByText('Step 1 of 11')).toBeTruthy()
     expect(screen.getByText('Photos and video has no Aggressive level.')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Publish revision 1' }) as HTMLButtonElement).disabled).toBe(true)
@@ -325,7 +410,7 @@ describe('DocumentsBuilderTab', () => {
 
   it('keeps the editor open when a saved draft breaks a rule: a parenthesis typed into a line', async () => {
     saveBuilderDraft.mockImplementation(async (key: string, draft: unknown) => ({ ok: true as const, value: subNda({ key, draft }) }))
-    open({ route: '/documents?tab=builder&builder=sub-nda' })
+    open({ route: WORDS_ROUTE })
     const line = await screen.findByRole('textbox', { name: 'the disclaimer, line 1' })
     vi.useFakeTimers()
     line.textContent = 'Use it (with care).'

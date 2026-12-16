@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import type { Clause, ContractPaper } from './assemble'
-import { KEPT_WORDS, keepPlan, keptBodyHtml, keptChangedWords, keptFromTags, keptLine, keptMadeFrom, keptPaperName, keptPaperOf, keptPapersAtLevel, keptReadState, keptRowWords, keptTags, keptTagsOf, tagsWithoutKept, withChangedClauses, withKeptTags, type KeptBookRow } from './keptPaper'
+import { KEPT_WORDS, keepPlan, keptBodyHtml, keptChangedWords, keptFromTags, keptLine, keptMadeFrom, keptPaperName, keptPaperOf, keptPapersAtLevel, keptReadState, keptRowWords, keptTags, keptTagsOf, tagsWithoutKept, withChangedClauses, withKeptTags, type KeptBookRow, KEPT_EDITED_WORDS, keptEditedWords, tagsAfterLibraryEdit } from './keptPaper'
 import { isSecrecyPaper } from './secrecyTag'
 import { settingsDefProblems, type SettingsDef } from './paperSettings'
 
@@ -63,9 +63,11 @@ describe('the final pass: a clause changed by hand (punch list #451)', () => {
     expect(plan.entry?.book_body_html).toContain('<p><strong>2.</strong> Placeholder words, changed by hand.</p>')
     expect(plan.entry?.book_body_html).toContain('<p><strong>1.</strong> Placeholder words about Sample Owner LLC.</p>')
     expect(plan.entry?.tags).toEqual(['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Standard', 'kept-changed:1'])
-    // An attorney read revision 3 as built. The changed words were never read, and the line says both.
+    // An attorney read revision 3 as built. The changed words were never read, so the line does not say they were.
+    // The paper kept here is ticked Secrecy agreement, so the line does not say a read is missing either (#457).
     expect(plan.read).toBe('unread')
-    expect(plan.line).toBe('Made from ZZ Test built paper, revision 3, at Standard. 1 clause was changed by hand. Not yet read by an attorney.')
+    expect(plan.tone).toBeNull()
+    expect(plan.line).toBe('Made from ZZ Test built paper, revision 3, at Standard. 1 clause was changed by hand.')
   })
 
   it('words that are empty, or the built words again, are no change: the paper reads as read', () => {
@@ -100,6 +102,82 @@ describe('the final pass: a clause changed by hand (punch list #451)', () => {
     const p = { clauses: [{ id: 'a', v: 1, n: 1, text: 'One.' }], exhibit: [{ id: 'b', v: 1, n: 2, text: 'Two.' }] }
     expect(withChangedClauses(p, { a: 'One.', b: 'Two, changed.' })).toEqual({ paper: { clauses: p.clauses, exhibit: [{ id: 'b', v: 1, n: 2, text: 'Two, changed.' }] }, changed: 1 })
     expect(withChangedClauses(p, null)).toEqual({ paper: p, changed: 0 })
+  })
+})
+
+describe('the library’s Edit changes a kept paper’s words (punch list #451)', () => {
+  const kept = ['secrecy', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Standard']
+  const html = (words: string) => ({ html: words, format: 'html' })
+
+  it('marks a kept paper whose words the save changes, once', () => {
+    const marked = tagsAfterLibraryEdit(kept, html('<p>Placeholder words.</p>'), html('<p>Placeholder words, typed over.</p>'))
+    expect(marked).toEqual([...kept, 'kept-edited:1'])
+    // A second change adds no second mark.
+    expect(tagsAfterLibraryEdit(marked, html('<p>Placeholder words, typed over.</p>'), html('<p>Typed over again.</p>'))).toEqual(marked)
+  })
+
+  it('marks nothing when the words are the same: a space, a line break and a save of the name alone are no change', () => {
+    expect(tagsAfterLibraryEdit(kept, html('<p>Placeholder words.</p>'), html('  <p>Placeholder   words.</p>\n'))).toEqual(kept)
+    expect(tagsAfterLibraryEdit(kept, html('<p>One.</p>\n<p>Two.</p>'), html('<p>One.</p><p>Two.</p>'))).toEqual(kept)
+    expect(tagsAfterLibraryEdit(kept, { html: null, format: null }, { html: '', format: '' })).toEqual(kept)
+  })
+
+  it('a change of format is a change of what the signer reads', () => {
+    expect(tagsAfterLibraryEdit(kept, html('Placeholder words.'), { html: 'Placeholder words.', format: 'plain' })).toEqual([...kept, 'kept-edited:1'])
+  })
+
+  it('never marks a paper written by hand', () => {
+    expect(tagsAfterLibraryEdit(['rules'], html('<p>One.</p>'), html('<p>Two.</p>'))).toEqual(['rules'])
+    expect(tagsAfterLibraryEdit([], html('<p>One.</p>'), html('<p>Two.</p>'))).toEqual([])
+  })
+
+  it('the mark is never taken off: words typed back are still words nobody read as typed', () => {
+    const marked = [...kept, 'kept-edited:1']
+    expect(tagsAfterLibraryEdit(marked, html('<p>Typed over.</p>'), html('<p>Placeholder words.</p>'))).toEqual(marked)
+  })
+
+  it('a marked paper is not read by an attorney, whatever the built paper’s mark says', () => {
+    const from = keptFromTags([...kept, 'kept-edited:1'])
+    expect(from?.edited).toBe(true)
+    expect(keptReadState(from!, { readRevision: 3 })).toBe('unread')
+    expect(keptReadState(keptFromTags(kept)!, { readRevision: 3 })).toBe('read')
+    expect(keptFromTags(kept)?.edited).toBeUndefined()
+    // A built paper that is gone still reads as gone.
+    expect(keptReadState(from!, null)).toBe('gone')
+  })
+
+  it('the line and the library’s row say so, after a clause changed by hand', () => {
+    const from = keptFromTags([...kept, 'kept-changed:2', 'kept-edited:1'])!
+    expect(keptLine(from, 'ZZ Test built paper', 'unread')).toBe('Made from ZZ Test built paper, revision 3, at Standard. 2 clauses were changed by hand. Its words were changed in the Contract library. Not yet read by an attorney.')
+    expect(keptRowWords({ tags: [...kept, 'kept-edited:1'] }, [{ id: SOURCE, document_name: 'ZZ Test built paper' }])).toBe('Made from ZZ Test built paper, revision 3, at Standard. Its words were changed in the Contract library.')
+    expect(keptRowWords({ tags: kept }, [{ id: SOURCE, document_name: 'ZZ Test built paper' }])).toBe('Made from ZZ Test built paper, revision 3, at Standard.')
+    expect(keptEditedWords(true)).toBe(KEPT_EDITED_WORDS)
+    expect(keptEditedWords(false)).toBe('')
+    expect(plainWordsFailures(KEPT_EDITED_WORDS)).toEqual([])
+  })
+
+  it('the mark is a kept tag: the Tags box never shows it, a save carries it, and it reads back', () => {
+    const marked = [...kept, 'kept-edited:1', 'site']
+    expect(tagsWithoutKept(marked)).toEqual(['secrecy', 'site'])
+    expect(keptTagsOf(marked)).toContain('kept-edited:1')
+    expect(withKeptTags(['secrecy', 'site', 'north'], marked)).toEqual(['secrecy', 'site', 'north', `kept-from:${SOURCE}`, 'kept-revision:3', 'kept-level:Standard', 'kept-edited:1'])
+    expect(keptTags({ sourceId: SOURCE, revision: 3, level: 'Standard', lang: 'en', edited: true })).toEqual([...kept, 'kept-edited:1'])
+  })
+
+  it('a kept paper picked for a site reads as not yet read once it is marked', () => {
+    const book = [
+      { id: SOURCE, document_name: 'ZZ Test built paper', read_revision: 3 },
+      { id: 'k1', document_name: 'ZZ Test kept paper', tags: kept },
+      { id: 'k2', document_name: 'ZZ Test kept paper, typed over', tags: [...kept, 'kept-edited:1'] },
+    ]
+    expect(keptPaperOf(book[1]!, book)?.read).toBe('read')
+    const edited = keptPaperOf(book[2]!, book)
+    expect(edited?.read).toBe('unread')
+    // It no longer reads as read by an attorney. Ticked Secrecy agreement, it does not say a read is missing (#457).
+    expect(edited?.tone).toBeNull()
+    expect(edited?.line).toBe('Made from ZZ Test built paper, revision 3, at Standard. Its words were changed in the Contract library.')
+    // The builder's window offers the read one first.
+    expect(keptPapersAtLevel(book, SOURCE, 'Standard').map((k) => k.id)).toEqual(['k1', 'k2'])
   })
 })
 
@@ -162,12 +240,14 @@ describe('keepPlan', () => {
     expect(plan.entry?.book_body_html).toContain('<p><strong>2.</strong> Placeholder words: ask before a photo.</p>')
     expect(plan.entry?.tags).toContain('kept-level:Standard')
   })
-  it('a paper no attorney has read is not held: its line says so', () => {
+  it('a paper no attorney has read is not held, and its line says nothing of a read (punch list #457, call 8)', () => {
     const plan = keepPlan({ paper, clauses, picks: { photos: 'none' }, fields: { party: 'Ridgeway Builders' }, readRevision: 2, todayYmd: '2026-11-28' })
     expect(plan.problem).toBeNull()
     expect(plan.entry).not.toBeNull()
     expect(plan.read).toBe('unread')
-    expect(plan.line).toBe('Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.')
+    expect(plan.tone).toBeNull()
+    expect(plan.line).toBe('Made from ZZ Test built paper, revision 3, at Strict.')
+    expect(plan.line.toLowerCase()).not.toContain('attorney')
   })
   it('a blank with no value holds it, in the builder’s own words, and nothing is written', () => {
     const plan = keepPlan({ paper, clauses, picks: { photos: 'none' }, fields: {}, readRevision: 3 })
@@ -195,8 +275,23 @@ describe('the kept papers a library holds', () => {
     { id: 'k3', document_name: 'Kept at Standard', tags: tags(2, 'Standard') },
     { id: 'h1', document_name: 'Written by hand', tags: ['nda'] },
   ]
+  // Punch list #457, call 8: the line comes off a paper ticked Secrecy agreement alone. Every other paper keeps it.
+  it('a paper ticked Secrecy agreement never says a read is missing, read or gone it says as before', () => {
+    const ticked = (row: KeptBookRow): KeptBookRow => ({ ...row, tags: ['secrecy', ...(row.tags ?? [])] })
+    const unread = keptPaperOf(ticked(book[1]!), book)
+    expect(unread).toMatchObject({ read: 'unread', tone: null, line: 'Made from ZZ Test built paper, revision 3, at Strict.' })
+    const read = keptPaperOf(ticked(book[2]!), book)
+    expect(read).toMatchObject({ read: 'read', tone: 'read', line: 'Made from ZZ Test built paper, revision 2, at Strict. Read by an attorney.' })
+    const gone = keptPaperOf(ticked(book[1]!), book.slice(1))
+    expect(gone).toMatchObject({ read: 'gone', tone: 'unread' })
+    expect(gone?.line).toContain('no longer in the library')
+    // The same paper with no tick says it, in amber, as it did.
+    expect(keptPaperOf(book[1]!, book)).toMatchObject({ tone: 'unread' })
+    expect(keptLine({ sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' }, 'ZZ Test built paper', 'unread', true)).toBe('Made from ZZ Test built paper, revision 3, at Strict.')
+    expect(keptLine({ sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' }, 'ZZ Test built paper', 'unread', false)).toBe('Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.')
+  })
   it('each says where it came from, and a paper written by hand says nothing', () => {
-    expect(keptPaperOf(book[1]!, book)).toEqual({ id: 'k1', name: 'Kept at rev 3', from: { sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' }, read: 'unread', line: 'Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.' })
+    expect(keptPaperOf(book[1]!, book)).toEqual({ id: 'k1', name: 'Kept at rev 3', from: { sourceId: SOURCE, revision: 3, level: 'Strict', lang: 'en' }, read: 'unread', tone: 'unread', line: 'Made from ZZ Test built paper, revision 3, at Strict. Not yet read by an attorney.' })
     expect(keptPaperOf(book[2]!, book)?.read).toBe('read')
     expect(keptPaperOf(book[4]!, book)).toBeNull()
     expect(keptPaperOf(book[0]!, book)).toBeNull()

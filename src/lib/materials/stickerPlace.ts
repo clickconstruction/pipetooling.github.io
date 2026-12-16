@@ -13,6 +13,7 @@
  * its stickers, the count of stickers not yet on a box, and what a typed scan means (a code or a number). The reads
  * and the one write are `stickerPlaceIo.ts`; the sheet is `StickerNewSheet.tsx`.
  */
+import { readTypedCode, TYPED_CODE_SHORT_WORDS, typedCodeSlip, typedCodeWords, type TypedCode } from './boxPageMemory'
 import { nameTakenBy, type SiteBox } from './boxName'
 import { compareLabels, type Container, type ContainerLine, type Place } from './onSite'
 import type { OnSiteFindJob } from './onSiteFind'
@@ -441,21 +442,19 @@ export function openBoxLabel(boxLabel: string | null): string {
 // What a typed scan means
 // ---------------------------------------------------------------------------
 
-/** What Scan a label was handed: a label's or a sticker's eight characters, nothing, or something short. */
-export type ScanTyped = { kind: 'code'; code: string } | { kind: 'empty' } | { kind: 'short' }
+/**
+ * What Scan a label was handed: a label's or a sticker's eight characters, nothing, something short, or eight that no
+ * code holds. The rule is the Scan a label page's own (`boxPageMemory.ts`), so the window and the page read alike: a
+ * letter read for a digit is put right, and a character no code uses gets its own sentence (finding 897).
+ */
+export type ScanTyped = TypedCode
 
-/** Eight letters and digits are a code, with or without its dash. Anything shorter is not one yet. */
-export function readScanTyped(raw: string): ScanTyped {
-  const clean = raw.replace(/[^0-9a-z]/gi, '').toUpperCase()
-  if (!clean) return { kind: 'empty' }
-  if (/^[0-9A-Z]{8}$/.test(clean)) return { kind: 'code', code: clean }
-  return { kind: 'short' }
-}
+/** Eight of a code's own characters are a code, with or without its dash. Anything shorter is not one yet. */
+export const readScanTyped = readTypedCode
 
 /** The field as it is typed: capitals and digits, with the code's dash after four. */
-export function scanTypedWords(raw: string): string {
-  const c = raw.replace(/[^0-9a-z]/gi, '').toUpperCase().slice(0, 8)
-  return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c
-}
+export const scanTypedWords = typedCodeWords
 
-export const SCAN_TYPED_SLIP = 'Type all eight characters under the QR code.'
+export const SCAN_TYPED_SLIP = TYPED_CODE_SHORT_WORDS
+/** The red line under the field for what was typed. Null for a code. */
+export const scanTypedSlip = typedCodeSlip

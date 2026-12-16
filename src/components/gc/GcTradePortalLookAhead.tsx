@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { GC_COMPANY } from '../../lib/gc/company'
+import { changeOrderHoldCrewWords } from '../../lib/gc/holdCrewWords'
 import { pWeekday, type PortalKey } from '../../lib/gc/portalI18n'
 import type { LookAheadReason } from '../../lib/gc/schedule/types'
 import { HAIR, MUTED } from '../../lib/portal/portalTheme'
@@ -82,6 +83,13 @@ function Item({ weekOf, item, showTrade }: { weekOf: string; item: WorkLookItem;
         <strong>{item.work}</strong>
         {showTrade && <span style={{ color: MUTED }}> · {item.trade}</span>}
         <div style={{ fontSize: '0.8rem', color: MUTED }}>{t('planned', { start: pWeekday(lang, item.start), finish: pWeekday(lang, item.finish) })}</div>
+        {/* An unsigned change order holds this work (punch list #507, PR 3a): the added work and the plain order, with
+            no dollar figure. The kernel says it in the page's language. */}
+        {item.hold && (
+          <div data-portal-look-hold={item.lineId} role="note" style={{ marginTop: '0.2rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-red-700)' }}>
+            {changeOrderHoldCrewWords(item.hold, lang)}
+          </div>
+        )}
       </div>
 
       {verified && mark && (

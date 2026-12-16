@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import {
   impersonationExitDisplayLabel,
+  impersonationExitPressName,
   impersonationExitTitle,
   impersonationSignedInAsDescription,
 } from '../lib/impersonationUiLabels'
@@ -59,6 +60,8 @@ import { SettingsWhatTheTeamSeesTab } from '../components/settings/SettingsWhatT
 import { SettingsWhatEveryoneSeesTab } from '../components/settings/SettingsWhatEveryoneSeesTab'
 import { SettingsContractsTab } from '../components/settings/SettingsContractsTab'
 import { SettingsClausesTab } from '../components/settings/SettingsClausesTab'
+import { SecrecyCompanyValuesCard } from '../components/settings/SecrecyCompanyValuesCard'
+import { canReadCompanyPaperValues } from '../lib/contracts/companyPaperValues'
 import { SettingsFlowsTab } from '../components/settings/SettingsFlowsTab'
 import { SettingsTrainingTab } from '../components/settings/SettingsTrainingTab'
 import { canEditClause, canEditFlows } from '../lib/gc/access'
@@ -119,6 +122,7 @@ import SuperintendentBonusSettingsBlock from '../components/settings/Superintend
 import PaperRemindersSettingsBlock from '../components/settings/PaperRemindersSettingsBlock'
 import GcBillDayCutoffSettingsBlock from '../components/settings/GcBillDayCutoffSettingsBlock'
 import TripFarMilesSettingsBlock from '../components/settings/TripFarMilesSettingsBlock'
+import OffLotMilesSettingsBlock from '../components/settings/OffLotMilesSettingsBlock'
 import GcCardBillSettingsBlock from '../components/settings/GcCardBillSettingsBlock'
 import GcOfficeNoticesSettingsBlock from '../components/settings/GcOfficeNoticesSettingsBlock'
 import GcCustomerDueNoticesSettingsBlock from '../components/settings/GcCustomerDueNoticesSettingsBlock'
@@ -135,7 +139,7 @@ import { SettingsOrgDefaultsSection } from '../components/settings/SettingsOrgDe
 import SettingsSearchBar from '../components/settings/SettingsSearchBar'
 import { SettingsRail } from '../components/settings/SettingsRail'
 import { ViewAsPanel } from '../components/layout/ViewAsPanel'
-import { isSettingsViewAsHash, settingsRailDoors } from '../lib/settingsRailDoors'
+import { settingsRailDoors, settingsViewAsHashAct } from '../lib/settingsRailDoors'
 import { hiddenTabsCount, hiddenTabsNote, landingTab, readRecentTabs, recentChips, rememberTab } from '../lib/settingsRail'
 import { pollScrollToSettingsAnchor, settingsSearchGuideQuery } from '../lib/settingsSearch'
 import { pickableServiceTypes } from '../lib/serviceTypePickers'
@@ -1104,6 +1108,7 @@ export default function Settings() {
     'gc-customer-notice': <GcCustomerDueNoticesSettingsBlock />,
     'gc-cutoff': <GcBillDayCutoffSettingsBlock />,
     trips: <TripFarMilesSettingsBlock />,
+    'clock-away': <OffLotMilesSettingsBlock />,
   }
   useEffect(() => {
     const key = `${location.search}|${location.hash}`
@@ -1133,8 +1138,10 @@ export default function Settings() {
 
   // `/settings#view-as` (v2.4041): the address-bar door to View as — open the panel, then drop the hash so a reload does not reopen it.
   useEffect(() => {
-    if (!isSettingsViewAsHash(location.hash)) return
-    if (myRole === 'dev' && !impersonating) setViewAsOpen(true)
+    // Wait for the role (finding 973, v2.9405): on a cold load it is not read yet, and dropping the hash then lost the door.
+    const act = settingsViewAsHashAct(location.hash, myRole, impersonating)
+    if (act === 'none' || act === 'wait') return
+    if (act === 'open') setViewAsOpen(true)
     navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true })
   }, [location.hash, location.pathname, location.search, myRole, impersonating, navigate])
 
@@ -1203,7 +1210,7 @@ export default function Settings() {
             type="button"
             onClick={handleBackToMyAccount}
             title={settingsImpersonationExitTitle}
-            aria-label="Back to your original signed-in account"
+            aria-label={impersonationExitPressName(settingsImpersonationExitLabel)}
             style={{
               padding: '0.35rem 0.75rem',
               background: 'var(--bg-amber-100)',
@@ -1361,6 +1368,8 @@ export default function Settings() {
           {isOwnerOrDev(myRole) && <OfficeAddressSettingsBlock />}
           {/* Punch list #307: the names a city lists on a plumbing permit that are us, so a bid reads our own permit as ours. */}
           {isOwnerOrDev(myRole) && <PermitOurNamesSettingsCard />}
+          {/* Punch list #457, step 2: the company's legal name and who an outside secrecy paper goes to, the owner's and a dev's to set, the office's to read. */}
+          {canReadCompanyPaperValues(myRole) && <SecrecyCompanyValuesCard role={myRole} />}
           {/* Punch list #261 PR 2: the office's county beside the office address, off Jobs, bills and liens; its old anchor still lands here. */}
           {myRole === 'dev' && (
             <SettingsFoldCard card={MOVED_SETTINGS_CARDS['office-county']} track="settings-company">
@@ -1930,6 +1939,8 @@ export default function Settings() {
           active={activeSettingsTab === 'settings-advanced-tools'}
           isDev={myRole === 'dev'}
           onRoleMaybeChanged={() => { void loadData() }}
+          userId={authUser?.id ?? null}
+          role={myRole}
         />
       )}
 

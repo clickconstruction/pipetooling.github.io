@@ -69,6 +69,8 @@ Go to **Customers** and open the customer. Press the **Permits** tab.
 
 The tab holds the same block as the bid's window. The block lists the jobs you priced for them, then the names tied to them. On a phone the first six jobs show here, with a press for the rest.
 
+On this tab a name the city lists a permit under is a link. Press it to open [the company's page](/help/research-permits-for-work-to-bid#open-a-company-s-page) on Builders. That page links back to this customer.
+
 Two customer rows sometimes carry one name. The tab reads them together and says so under the block.
 
 The **Profile** tab keeps a **Names on permits** line where the card used to be. Press **Open Permits** on that line to reach the tab.

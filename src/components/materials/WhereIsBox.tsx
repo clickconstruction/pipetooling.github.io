@@ -2,7 +2,8 @@
  * Where is it? on a cage or a box (punch list #372, step 2): one body for the phone's sheet and the office's box
  * window. Words first, then the newest photo, then the view from above with the box's pin and the other boxes of its
  * place faint around it. **Show where I am** adds the reader's own dot, a dashed straight line and an honest distance;
- * the dot is drawn here and sent nowhere. **I found it** reads the phone once and pins the box where the finder
+ * the dot is drawn here and sent nowhere. Until the first reading the sheet says *Finding you…*, and a reading that
+ * does not come says the app keeps looking, since the press follows the phone. **I found it** reads the phone once and pins the box where the finder
  * stands, so every search ends by correcting the record. **Move the pin by hand** is the map to drag, for a pin that
  * landed wrong or a phone that cannot say where it is.
  *
@@ -12,23 +13,25 @@
  * has nowhere to open and that press gets an area, a refusal or nothing, the map opens wide to be dragged, and
  * **Put A7 here** waits until the ring has left the wide start (`boxMapStart.ts`).
  *
+ * A press the phone refuses names the steps that turn location on, for this phone (`allowLocation.ts`).
+ *
  * The words and the rules are `whereIsBox.ts`. Leaflet loads only when this is drawn.
  */
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { PaintedLayerMap } from '../../lib/paintedMap/paintedMapLayer'
 import { directionsUrlForAddress, directionsUrlForPoint } from '../../lib/directionsUrl'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
-import { requestMyFix, type LatLng, type MyFix } from '../../lib/materials/myLocation'
+import { requestMyFix, type LatLng, type MyFix, type MyFixFailure } from '../../lib/materials/myLocation'
 import { boxMapOpening, boxMapReading, boxPinReady } from '../../lib/materials/boxMapStart'
 import type { Container, ContainerMove, Movement, Place } from '../../lib/materials/onSite'
 import type { PhotoNote } from '../../lib/materials/photo'
 import { pinContainer } from '../../lib/materials/onSiteStore'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
-import { taskPlaceNoFixWords, taskPlaceSheetAccuracy } from '../../lib/tasks/taskPlace'
+import { taskPlaceSheetAccuracy } from '../../lib/tasks/taskPlace'
 import { HOW_FAR_ROUGH_NOTE_WORDS, WHERE_I_AM_WEAK_NOTE_WORDS, WHERE_I_AM_WIDE_WORDS, whereIAmRoughNoteWords, whereIAmRoughWideNoteWords } from '../../lib/tasks/taskPlaceReading'
 import { isRoughFix } from '../../lib/paintedMap/paintedTrack'
 import { useRoughHeld } from '../../hooks/usePreciseLocation'
-import { PreciseReadingLine } from '../paintedMap/PreciseLocationLine'
+import { AllowLocationSteps, PreciseReadingLine } from '../paintedMap/PreciseLocationLine'
 import {
   WHERE_DIRECTIONS_PRESS,
   WHERE_FOUND_PRESS,
@@ -55,6 +58,8 @@ import {
   whereIsBoxWords,
   whereMapPins,
   whereNoPinWords,
+  whereShowNoFixWords,
+  whereUseMineNoFixWords,
 } from '../../lib/materials/whereIsBox'
 import { BoxPhotos } from './PhotoPress'
 import { PLACE_WAY_OPEN_PRESS, placeWayName, placeWaySentence } from '../../lib/materials/placeWay'
@@ -117,14 +122,15 @@ export default function WhereIsBox({ container, containers, places, moves, movem
   // The reader's own dot: read only after their press and only while the sheet is open. It is drawn and never sent.
   const [showMe, setShowMe] = useState(false)
   const [me, setMe] = useState<MyFix | null>(null)
-  const [noFix, setNoFix] = useState<string | null>(null)
+  // Why Show where I am has no reading: the words are `whereShowNoFixWords`, and a refusal draws the steps.
+  const [noFix, setNoFix] = useState<MyFixFailure | null>(null)
   const watchId = useRef<number | null>(null)
   /** When the newest reading came, so I found it can use it while it is fresh. */
   const meAt = useRef(0)
   useEffect(() => {
     if (!showMe) return
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setNoFix(taskPlaceNoFixWords('none'))
+      setNoFix('none')
       setShowMe(false)
       return
     }
@@ -137,9 +143,9 @@ export default function WhereIsBox({ container, containers, places, moves, movem
       },
       (err) => {
         if (err.code === 1) {
-          setNoFix(taskPlaceNoFixWords('refused'))
+          setNoFix('refused')
           setShowMe(false)
-        } else setNoFix(taskPlaceNoFixWords('failed')) // No position, or none in time: the watch goes on, and a later reading clears the words.
+        } else setNoFix('failed') // No position, or none in time: the watch goes on, and a later reading clears the words.
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20_000 },
     )
@@ -160,6 +166,8 @@ export default function WhereIsBox({ container, containers, places, moves, movem
   const [finding, setFinding] = useState(false)
   const [found, setFound] = useState<string | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
+  // I found it was refused by the phone itself: the steps that turn location on follow the words.
+  const [refusedOff, setRefusedOff] = useState(false)
   // I found it got an area and not a spot: its margin, for the Precise Location line. Nothing was pinned.
   const [refusedRoughM, setRefusedRoughM] = useState<number | null>(null)
   // A later reading that is a spot proves the switch on: what the press said about an area no longer holds.
@@ -170,6 +178,7 @@ export default function WhereIsBox({ container, containers, places, moves, movem
   const foundIt = () => {
     if (finding) return
     setRefused(null)
+    setRefusedOff(false)
     setRefusedRoughM(null)
     const take = (fix: MyFix) => {
       setFinding(false)
@@ -195,6 +204,7 @@ export default function WhereIsBox({ container, containers, places, moves, movem
       (why) => {
         setFinding(false)
         setRefused(foundNoFixWords(label, why))
+        setRefusedOff(why === 'refused')
       },
     )
   }
@@ -204,13 +214,16 @@ export default function WhereIsBox({ container, containers, places, moves, movem
   const [center, setCenter] = useState<LatLng | null>(null)
   const [fly, setFly] = useState<MyFix | null>(null)
   const [locating, setLocating] = useState<string | null>(null)
+  // Use my location was refused by the phone itself: the steps follow the words.
+  const [locatingOff, setLocatingOff] = useState(false)
   // Use my location got an area and not a spot: its margin, for the line. The map was not moved.
   const [flyRoughM, setFlyRoughM] = useState<number | null>(null)
   // Use my location got no spot. A map with nowhere to open then opens wide, so there is still a map to drag.
   const [openWide, setOpenWide] = useState(false)
-  const startPlacing = () => { setPlacing(true); setCenter(null); setFly(null); setLocating(null); setFlyRoughM(null); setOpenWide(false); setRefused(null); setRefusedRoughM(null) }
+  const startPlacing = () => { setPlacing(true); setCenter(null); setFly(null); setLocating(null); setLocatingOff(false); setFlyRoughM(null); setOpenWide(false); setRefused(null); setRefusedOff(false); setRefusedRoughM(null) }
   const useMyLocation = () => {
     setLocating('Finding you…')
+    setLocatingOff(false)
     requestMyFix(
       (p) => {
         setLocating(null)
@@ -226,7 +239,8 @@ export default function WhereIsBox({ container, containers, places, moves, movem
       (why) => {
         setFlyRoughM(null)
         setOpenWide(true)
-        setLocating(why === 'refused' ? 'Location is off for this app. Drag the map by hand, or allow location in the phone’s settings.' : why === 'none' ? 'This device gives no location. Drag the map by hand.' : 'Could not find you. Drag the map by hand.')
+        setLocating(whereUseMineNoFixWords(why))
+        setLocatingOff(why === 'refused')
       },
     )
   }
@@ -268,7 +282,12 @@ export default function WhereIsBox({ container, containers, places, moves, movem
   return (
     <div style={{ display: 'grid', gap: '0.75rem' }} data-testid="where-is-box">
       {found ? <p role="status" style={{ ...okBox, fontWeight: 600 }}>{found}</p> : null}
-      {refused ? <p role="alert" style={waitBox}>{refused}</p> : null}
+      {refused ? (
+        <div role="alert" style={waitBox} data-testid="where-is-box-refused">
+          {refused}
+          {refusedOff ? <AllowLocationSteps /> : null}
+        </div>
+      ) : null}
       {refusedRoughM != null ? (
         <div data-testid="where-is-box-rough">
           <PreciseReadingLine accuracyM={refusedRoughM} roughNote={(kind) => foundRoughNoteWords(label, kind)} />
@@ -301,14 +320,20 @@ export default function WhereIsBox({ container, containers, places, moves, movem
         </p>
       ) : null}
       {far?.rough && far.note && !placing ? <p style={waitBox}>{far.note}</p> : null}
-      {showMe && liveRough && !placing && refusedRoughM == null ? (
-        // Until the readings have stayed rough the line is still finding you, in the words it uses everywhere.
-        // I found it's own answer about the same area stands in for this one: the steps are drawn once.
+      {showMe && !placing && refusedRoughM == null && (me == null ? noFix == null : liveRough) ? (
+        // Before the first reading, and until the readings have stayed rough, the line is still finding you, in the
+        // words it uses everywhere. I found it's own answer about the same area stands in for this one: the steps
+        // are drawn once.
         <div data-testid={liveRoughHeld ? 'where-is-box-far-rough' : 'where-is-box-finding'}>
           <PreciseReadingLine accuracyM={liveRoughHeld ? me?.accuracyM : null} roughNote={HOW_FAR_ROUGH_NOTE_WORDS} />
         </div>
       ) : null}
-      {noFix ? <p style={muted}>{noFix}</p> : null}
+      {noFix ? (
+        <div style={muted} data-testid="where-is-box-no-fix">
+          {whereShowNoFixWords(noFix)}
+          {noFix === 'refused' ? <AllowLocationSteps /> : null}
+        </div>
+      ) : null}
       {newest && !placing ? (
         <div style={{ display: 'grid', gap: '0.3rem' }}>
           <span style={muted}>{newestPhotoWords(newest.at, today)}</span>
@@ -337,7 +362,12 @@ export default function WhereIsBox({ container, containers, places, moves, movem
             <button type="button" style={btn} onClick={useMyLocation}>Use my location</button>
             <button type="button" style={canPut ? primary : { ...btn, background: DEAD_PRESS_FILL, borderColor: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' }} disabled={!canPut} onClick={putHere}>Put {label} here</button>
           </div>
-          {locating ? <p style={muted}>{locating}</p> : null}
+          {locating ? (
+            <div style={muted} data-testid="where-is-box-locating">
+              {locating}
+              {locatingOff ? <AllowLocationSteps /> : null}
+            </div>
+          ) : null}
           {flyRoughM != null ? (
             <div data-testid="where-is-box-fly-rough">
               {/* A map that has just opened wide was not left where it was, so the sentence does not say so. */}

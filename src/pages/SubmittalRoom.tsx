@@ -449,6 +449,25 @@ export default function SubmittalRoom() {
                 <span style={quiet}>The PDF is on its way.</span>
               )}
             </div>
+            <div style={{ ...card, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="room-send">
+              <div style={quiet}>
+                {me ? (
+                  <>
+                    Reviewing as <b style={{ color: 'var(--text-strong)' }}>{me.name}</b> · {ROOM_ROLE_LABELS[me.role]}{!me.mayDecide ? ' · watching' : ''} ·{' '}
+                    <button type="button" onClick={() => { remember(null); setIdName(''); setIdEmail(''); setIdentifyOpen(true) }} style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: COPPER, fontWeight: 700, cursor: 'pointer' }}>not you?</button>
+                  </>
+                ) : (
+                  <>Nobody is signed in on this page. The first decision you tap will ask who you are.</>
+                )}
+              </div>
+              <SendErrorLine error={sendError} onTryAgain={() => void sendReview()} phone={payload?.company.phone} />
+              {sent ? <div style={{ fontSize: '0.85rem', color: '#1f7a3a' }} role="status">{sent}</div> : null}
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="button" disabled={sending || Object.keys(pending).length === 0 || me?.mayDecide === false} onClick={() => (me ? void sendReview() : setIdentifyOpen(true))} style={{ padding: '0.6rem 1.1rem', borderRadius: 6, border: 'none', background: Object.keys(pending).length === 0 || me?.mayDecide === false ? 'var(--bg-200)' : 'var(--text-strong)', color: Object.keys(pending).length === 0 || me?.mayDecide === false ? 'var(--text-faint)' : 'var(--surface)', font: 'inherit', fontWeight: 700, cursor: Object.keys(pending).length === 0 ? 'not-allowed' : 'pointer' }}>
+                  {sending ? 'Sending…' : me?.mayDecide === false ? 'Watching only' : 'Send my review'}
+                </button>
+              </div>
+            </div>
             <div style={{ ...card, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="room-thread">
               <div style={{ ...label, color: COPPER }}>On this submittal</div>
               {(payload.messages ?? []).length === 0 ? (
@@ -498,25 +517,6 @@ export default function SubmittalRoom() {
                 <span style={quiet}>Anyone with the link may ask. A question is not a decision — the rows above are.</span>
                 <button type="button" disabled={asking || !askBody.trim() || (me?.messagesThisHour != null && me.messagesThisHour >= 5)} onClick={() => void sendAsk()} style={{ padding: '0.5rem 1rem', borderRadius: 6, border: 'none', background: COPPER, color: 'white', font: 'inherit', fontWeight: 700, cursor: 'pointer', opacity: asking || !askBody.trim() ? 0.6 : 1 }}>
                   {asking ? 'Sending…' : 'Ask'}
-                </button>
-              </div>
-            </div>
-            <div style={{ ...card, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="room-send">
-              <div style={quiet}>
-                {me ? (
-                  <>
-                    Reviewing as <b style={{ color: 'var(--text-strong)' }}>{me.name}</b> · {ROOM_ROLE_LABELS[me.role]}{!me.mayDecide ? ' · watching' : ''} ·{' '}
-                    <button type="button" onClick={() => { remember(null); setIdName(''); setIdEmail(''); setIdentifyOpen(true) }} style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: COPPER, fontWeight: 700, cursor: 'pointer' }}>not you?</button>
-                  </>
-                ) : (
-                  <>Nobody is signed in on this page. The first decision you tap will ask who you are.</>
-                )}
-              </div>
-              <SendErrorLine error={sendError} onTryAgain={() => void sendReview()} phone={payload?.company.phone} />
-              {sent ? <div style={{ fontSize: '0.85rem', color: '#1f7a3a' }} role="status">{sent}</div> : null}
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="button" disabled={sending || Object.keys(pending).length === 0 || me?.mayDecide === false} onClick={() => (me ? void sendReview() : setIdentifyOpen(true))} style={{ padding: '0.6rem 1.1rem', borderRadius: 6, border: 'none', background: Object.keys(pending).length === 0 || me?.mayDecide === false ? 'var(--bg-200)' : 'var(--text-strong)', color: Object.keys(pending).length === 0 || me?.mayDecide === false ? 'var(--text-faint)' : 'var(--surface)', font: 'inherit', fontWeight: 700, cursor: Object.keys(pending).length === 0 ? 'not-allowed' : 'pointer' }}>
-                  {sending ? 'Sending…' : me?.mayDecide === false ? 'Watching only' : 'Send my review'}
                 </button>
               </div>
             </div>

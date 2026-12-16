@@ -7,7 +7,8 @@
  *   - a paper built from settings is required with its picks, and a plain paper takes none;
  *   - the row is locked at its first signature: until then a change is made in place, and after it any change,
  *     tighter or looser, makes a new row that everyone signs again (Taunya's call, 2026-11-21);
- *   - the read-revision rule: a job that is not a ZZ Test job takes such a paper only at the revision an attorney read;
+ *   - the read-revision rule, lifted: a job once took such a paper only at the revision an attorney read. Any job
+ *     takes any revision now, and nothing on the job's settings page says whether an attorney read it (#456);
  *   - the seal: a SHA-256 over a paper's settings, blanks and clauses with their versions, which a signed copy keeps.
  *
  * The database decides. These are its twins, for a screen to say what a press will do before it is pressed and to
@@ -29,8 +30,6 @@ export const JOB_SETTINGS_WORDS = {
   nothingChanged: 'Nothing changed.',
   noticeUnticked: (name: string) => `${name} opens on a notice. Tick its box before you require it.`,
   notALevel: "That level is not on this paper's list.",
-  /** A warning, never a hold (the person, 2026-11-29: "yes lift it, replace with a warning"). */
-  unreadWarn: (name: string) => `${name} is not yet read by an attorney as it reads today.`,
   noClause: (name: string) => `${name} has no clause yet. Write it in Contracts and clauses first.`,
 } as const
 
@@ -94,17 +93,12 @@ export function requireProblem(paper: { name: string; def: SettingsDef | null },
  * Why no job can take the paper as it reads today, or null: a paper with no clause published has no words.
  *
  * The read-revision rule stood here too: a job that was not a ZZ Test job took only the revision an attorney read.
- * Asked on 2026-11-29 whether to lift it, the person said "yes lift it, replace with a warning", so an unread revision
- * is `readRuleWarning`'s to say and holds nothing here. The database's own refusal goes with its migration.
+ * Asked on 2026-11-29 whether to lift it, the person said "yes lift it, replace with a warning", and the database's
+ * own refusal went with `20261129050000_job_paper_unread_warns.sql`. On 2026-11-30 the warning went as well: the
+ * owner took every prompt about an attorney's read off this road (punch list #456, answer 15).
  */
 export function readRuleProblem(paper: { name: string; revision: number }): string | null {
   return paper.revision < 1 ? JOB_SETTINGS_WORDS.noClause(paper.name) : null
-}
-
-/** The warning over a paper no attorney has read as it reads today, on any job, or null. It holds no press. */
-export function readRuleWarning(paper: { name: string; revision: number; readRevision: number | null }): string | null {
-  if (paper.revision < 1 || paper.readRevision === paper.revision) return null
-  return JOB_SETTINGS_WORDS.unreadWarn(paper.name)
 }
 
 const sameBag = (a: Record<string, string> | null, b: Record<string, string> | null): boolean => {

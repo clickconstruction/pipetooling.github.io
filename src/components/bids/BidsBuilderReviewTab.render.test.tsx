@@ -30,7 +30,7 @@ const BID = {
   bids_gc_builders: null,
 } as unknown as BidWithBuilder
 
-function renderTab(canOpenMap: boolean, over: { bids?: BidWithBuilder[]; onNewBid?: () => void } = {}) {
+function renderTab(canOpenMap: boolean, over: { bids?: BidWithBuilder[]; onNewBid?: () => void; marginRole?: string | null } = {}) {
   return renderWithProviders(
     <BidsBuilderReviewTab
       bids={over.bids ?? [BID]}
@@ -52,6 +52,7 @@ function renderTab(canOpenMap: boolean, over: { bids?: BidWithBuilder[]; onNewBi
       onNewBidWithCustomer={() => {}}
       onNewBid={over.onNewBid}
       canOpenMap={canOpenMap}
+      marginRole={over.marginRole}
       onSetCustomers={() => {}}
       newCustomerModal={null}
       editCustomerModal={null}
@@ -73,6 +74,22 @@ describe('BidsBuilderReviewTab — Bid map follows the Map route (v2.4897)', () 
     renderTab(canOpenMap)
     expect(await screen.findByText('Kestrin Contracting')).toBeTruthy()
     expect(screen.queryByTitle("See this builder's bids on the map, colored by won / lost / pending") !== null).toBe(shown)
+  })
+})
+
+describe('BidsBuilderReviewTab — Margin report on a builder’s row (punch list #485, call 1)', () => {
+  it.each<[UserRole, boolean]>([
+    ['dev', true],
+    ['master_technician', true],
+    ['controller', false],
+    ['assistant', false],
+    ['estimator', false],
+  ])('%s: Margin report %s', async (role, shown) => {
+    renderTab(true, { marginRole: role })
+    expect(await screen.findByText('Kestrin Contracting')).toBeTruthy()
+    const press = screen.queryByTestId('margin-report-press')
+    expect(press !== null).toBe(shown)
+    if (press) expect(press.getAttribute('href')).toMatch(/^\/customers\/[^/]+\/margin-report$/)
   })
 })
 

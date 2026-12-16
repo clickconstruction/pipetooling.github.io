@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
-import { paperBoxFloor, paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
+import { paperBoxFloor, paperNamePress, paperPressFloor, partyPickerClosePress } from '../../lib/documents/agreementsPhonePress'
 import { useToastContext } from '../../contexts/ToastContext'
 import { BUILT_PAPER_SEND_WORDS, KEEPS_THE_KEYBOARD, SEND_A_PAPER_LABEL, SEND_A_PAPER_WORDS, builtPaperSendRefusal, isBuiltPaperName, papersMatching, sendablePapers, signedDayYmd } from '../../lib/documents/agreementsSend'
 import { KEPT_WINDOW_SETTINGS_HREF } from '../../lib/contracts/keptPaperWindow'
@@ -28,6 +28,7 @@ import { PaperSiteLine } from './PaperSiteLine'
 import { SiteSecrecy } from '../jobs/SiteSecrecy'
 import { paperSecrecySite } from '../../lib/addresses/siteSecrecy'
 import { usePaperAsk } from './usePaperAsk'
+import { askFormOfSend } from '../../lib/forms/formAskDoors'
 import { paperSiteColumns, paperSiteSentence, personSitePlan, rowsForSite, signedForSiteWords, siteItself, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
 import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
@@ -40,7 +41,9 @@ import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
  * Contract library, then who it is with, and opens the Send for signature window on the pick. For a person on the roster
  * it is People → Contracts' quick send on this page: the same plan (`quickSendPickPlan`), the same window and the same
  * sender. Since punch list #403 the second window is **Who is it with?**: it also finds a customer, a supply house and
- * the people on file there, and takes someone on no list. An outside party's paper is filed under the party's contact.
+ * the people on file there, and takes someone on no list. Since punch list #439 it finds a trade company with its main
+ * contact and its people too, and the hand-over is the same: the company is the party, and whoever was picked signs.
+ * An outside party's paper is filed under the party's contact.
  * Nothing is written until **Send email** is pressed, so closing any step leaves nothing behind. Once the email goes,
  * `onSent` lets the list read again and the new line shows on it.
  *
@@ -85,7 +88,7 @@ type Step =
    * A roster person's own paper. `sub` is a roster sub, whose paper can name the site it is for (punch list #439): a
    * sub is an outside company whose paper is filed under the sub's own name. A teammate's paper names no site.
    */
-  | { at: 'send'; documentName: string; personName: string; sub: boolean; docId: string | null; plan: QuickSendPlan; again: boolean; facts: PersonPaperSendFacts; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; wordsForSend?: string | null }
+  | { at: 'send'; documentName: string; personName: string; sub: boolean; docId: string | null; plan: QuickSendPlan; again: boolean; facts: PersonPaperSendFacts; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; keptByCode?: boolean; wordsForSend?: string | null }
   /**
    * An outside party's paper: nothing is decided until Send email, when its contact is found and its row written.
    * `again` is a copy that is already out, sent to the same person again. `second` is a second copy for someone else
@@ -93,7 +96,7 @@ type Step =
    * under a named site, as the office left it. `kept` is set once Send email wrote the row: a send that failed after
    * it is pressed again on that row, so the site and the box stand as written.
    */
-  | { at: 'send-party'; documentName: string; pick: Exclude<PartyPick, { kind: 'roster' }>; party: SendWindowParty; facts: PersonPaperSendFacts; again?: PartyCopyOut; second?: boolean; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; wordsForSend?: string | null }
+  | { at: 'send-party'; documentName: string; pick: Exclude<PartyPick, { kind: 'roster' }>; party: SendWindowParty; facts: PersonPaperSendFacts; again?: PartyCopyOut; second?: boolean; site?: PaperSite | null; printsAddress?: boolean; kept?: boolean; keptByCode?: boolean; wordsForSend?: string | null }
   /** The company already has this paper out: the office says whether it goes to the same person again or to another. */
   | { at: 'party-out'; documentName: string; pick: Extract<PartyPick, { kind: 'record' }>; party: SendWindowParty; sender: PersonPaperSendFacts['sender']; copies: PartyCopyOut[]; site?: PaperSite | null }
 
@@ -101,7 +104,10 @@ export function AgreementsSendPaper({
   onSent,
   startOn = null,
   onOpenLibrary,
+  wide = false,
 }: {
+  /** The press fills its row: the one big press of a phone's header. */
+  wide?: boolean
   onSent: () => void
   /** A paper another door picked. A new object starts the person step on it. */
   startOn?: { documentName: string } | null
@@ -117,10 +123,15 @@ export function AgreementsSendPaper({
   const [step, setStep] = useState<Step | null>(null)
   // What a form asks an outside party, and what is filled in ahead (punch list #452): only on a party's first send.
   const askStep = step?.at === 'send-party' && !step.again ? step : null
+  // A roster person's own paper is asked the same way, on its first send: the roster's phone and email are what is known.
+  const askPerson = step?.at === 'send' ? step : null
+  const askPersonForm =
+    askPerson && data ? askFormOfSend({ again: askPerson.again, plan: askPerson.plan, row: askPerson.docId ? data.personDocuments.find((d) => d.id === askPerson.docId) ?? null : null, book: data.book }) : null
   const ask = usePaperAsk({
-    formTemplateId: askStep ? data?.book.find((d) => d.document_name === askStep.documentName)?.form_template_id ?? null : null,
+    formTemplateId: askStep ? data?.book.find((d) => d.document_name === askStep.documentName)?.form_template_id ?? null : askPersonForm,
     business: askStep?.pick.kind === 'record' ? askStep.pick.business : null,
     party: askStep?.party ?? null,
+    person: askPerson ? { id: askPerson.facts.personId } : null,
   })
   const [busy, setBusy] = useState<null | 'open' | 'pick'>(null)
   const [typed, setTyped] = useState('')
@@ -264,7 +275,8 @@ export function AgreementsSendPaper({
       contactId = await makeContactForAddress(input.signerEmail, input.signerName)
     } else {
       let record = pick.record
-      if (input.keep && !pick.signer) {
+      // A person typed for the company, or one its papers named who is not on file there (finding 616), is kept with it.
+      if (input.keep && (!pick.signer || pick.pastSigner)) {
         // A press that failed after the person was kept tries again on the same person, never a second one.
         const again = keptSigner.current
         if (again && again.pick === pick && again.name === input.signerName.trim() && again.email === input.signerEmail.trim()) record = again.record
@@ -372,9 +384,16 @@ export function AgreementsSendPaper({
     setSitePicking(on)
   }
 
+  // A row written and the window then closed without its email going (finding 981): the paper is made and its link
+  // works, so the lists behind read again on that close as they do after a send.
+  const wroteRow = useRef(false)
   const close = () => {
     showSitePicker(false)
     setStep(null)
+    if (wroteRow.current) {
+      wroteRow.current = false
+      onSent()
+    }
   }
 
   // A site with an address was named for a new paper: ask whether the signer's page can show an address. Until the
@@ -456,7 +475,7 @@ export function AgreementsSendPaper({
 
   return (
     <>
-      <button type="button" style={{ ...(busy === 'open' ? primaryBusy : primary), ...pressFloor }} disabled={busy != null} onClick={() => void open()}>
+      <button type="button" style={{ ...(busy === 'open' ? primaryBusy : primary), ...pressFloor, ...(wide ? { width: '100%' } : null) }} disabled={busy != null} onClick={() => void open()}>
         {busy === 'open' ? 'Opening…' : SEND_A_PAPER_LABEL}
       </button>
       {step?.at === 'paper' ? (
@@ -519,7 +538,8 @@ export function AgreementsSendPaper({
                 )}
                 <p style={{ margin: '0.6rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                   A job’s contract is sent from its job. A paper is written and changed in the{' '}
-                  <button type="button" onClick={toLibrary} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', color: 'var(--text-link)', fontWeight: 600 }}>
+                  {/* Finding 775: the link stood 15 px tall on a phone. There it is a fingertip tall, and its line grows with it. */}
+                  <button type="button" onClick={toLibrary} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', color: 'var(--text-link)', fontWeight: 600, ...paperNamePress(narrow) }}>
                     Contract library
                   </button>
                   .
@@ -623,16 +643,22 @@ export function AgreementsSendPaper({
             askSlot={ask.askSlot}
             seedRow={ask.seedRow}
             wordsSlot={wordsSlot}
+            // A company's first send has no row yet, so the window is handed what Read the paper shows: the library's
+            // words, or the words kept for this send. A copy that goes again is read from its own row.
+            paperWords={sendSource ? { body: step.wordsForSend ?? sendSource.signingBodyHtml, format: sendSource.signingBodyFormat } : null}
             siteSlot={
               // A copy that is out keeps the site it was sent for: only a new paper is asked.
               step.again ? null : (
                 <>
-                  <PaperSiteLine site={step.site ?? null} box={printBox} kept={step.kept === true} onPick={() => showSitePicker(true)} onTakeOff={() => void nameSite(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
+                  <PaperSiteLine site={step.site ?? null} box={printBox} kept={step.kept === true} keptByCode={step.keptByCode === true} onPick={() => showSitePicker(true)} onTakeOff={() => void nameSite(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
                   {secrecySite ? <SiteSecrecy site={secrecySite} mode="offer" role={role} testId="contract-send-site-secrecy" /> : null}
                 </>
               )
             }
-            onRowWritten={() => setStep((s) => (s?.at === 'send-party' && !s.again ? { ...s, kept: true } : s))}
+            onRowWritten={(_id, by) => {
+              wroteRow.current = true
+              setStep((s) => (s?.at === 'send-party' && !s.again ? { ...s, kept: true, keptByCode: by === 'code' } : s))
+            }}
             initialEmail={step.facts.initialEmail}
             initialSignerName={step.facts.signerName}
             initialSignerTitle={step.facts.signerTitle}
@@ -640,6 +666,7 @@ export function AgreementsSendPaper({
             personId={null}
             onClose={close}
             onSent={() => {
+              wroteRow.current = false
               setStep(null)
               onSent()
             }}
@@ -655,6 +682,8 @@ export function AgreementsSendPaper({
             target={step.facts.target}
             docId={step.docId}
             quickSendPlan={sendSource ? planWithWordsForThisSend(step.plan, sendSource, step.wordsForSend ?? null) : step.plan}
+            askSlot={ask.askSlot}
+            seedRow={ask.seedRow}
             wordsSlot={wordsSlot}
             // The copy this send would reuse holds older words than the library: the window asks which words go. Words
             // kept for this send answer that already, so nothing is asked.
@@ -668,13 +697,17 @@ export function AgreementsSendPaper({
               // A roster sub's own paper can name its site (punch list #439). A copy that is out keeps the site it went
               // for, so the line stands as kept. A teammate's paper names no site.
               step.sub && (!step.again || step.site) ? (
-                <PaperSiteLine site={step.site ?? null} box={step.again ? null : printBox} kept={step.kept === true || step.again} onPick={() => showSitePicker(true)} onTakeOff={() => void nameSiteForPerson(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
+                <PaperSiteLine site={step.site ?? null} box={step.again ? null : printBox} kept={step.kept === true || step.again} keptByCode={step.keptByCode === true} onPick={() => showSitePicker(true)} onTakeOff={() => void nameSiteForPerson(null)} onPrint={(on) => setStep({ ...step, printsAddress: on })} />
               ) : null
             }
             {...(step.site && !step.again ? { rowSite: paperSiteColumns(step.site, sitePrintsAtSend(step.site, step.printsAddress === true, printReady)) } : {})}
-            onRowWritten={() => setStep((s) => (s?.at === 'send' ? { ...s, kept: true } : s))}
+            onRowWritten={(_id, by) => {
+              wroteRow.current = true
+              setStep((s) => (s?.at === 'send' ? { ...s, kept: true, keptByCode: by === 'code' } : s))
+            }}
             onClose={close}
             onSent={() => {
+              wroteRow.current = false
               setStep(null)
               onSent()
             }}

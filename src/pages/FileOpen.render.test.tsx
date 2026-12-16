@@ -58,7 +58,12 @@ describe('FileOpen', () => {
     auth.user = null
     open('/files/messages/att-1')
     expect(await screen.findByText('Sign in to open this file.')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in')
+    const signIn = screen.getByRole('link', { name: 'Sign in' })
+    expect(signIn.getAttribute('href')).toBe('/sign-in')
+    // The page's one press is a box a thumb can hit, not a bare link in a line (finding 648).
+    expect(signIn.style.minHeight).toBe('44px')
+    expect(signIn.style.display).toBe('inline-flex')
+    expect(signIn.style.padding).toBe('0px 1.25rem')
     expect(localStorage.getItem(POST_LOGIN_REDIRECT_KEY)).toBe('/files/messages/att-1')
     expect(io.fileTarget).not.toHaveBeenCalled()
   })

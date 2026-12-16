@@ -1,5 +1,6 @@
 import { useJobsNeedingMe } from './useJobsClosedToMe'
 import { jobPapersNeedsYou } from '../lib/jobs/jobPapers'
+import { useCodeNeedsYou } from './useCodeNeedsYou'
 import { useMemo } from 'react'
 import { buildLienBoard, lienBoardLeaderUserId } from '../lib/jobs/lienBoard'
 import { lienDeskCard, type LienDeskCard } from '../lib/dashboard/lienDeskCard'
@@ -43,6 +44,7 @@ import { useJobKindGaps } from './useJobKindGaps'
 import { useInKindCreditsDue } from './useInKindCreditsDue'
 import { useBaselineGaps } from './useBaselineGaps'
 import { useStagesDone } from './useStagesDone'
+import { useLoadsToCall } from './useLoadsToCall'
 import { usePaperProposalsWaiting } from './usePaperProposalsWaiting'
 import { useGcPicksUnread } from './useGcPicksUnread'
 import { useStartAnswersOwed } from './useStartAnswersOwed'
@@ -58,6 +60,7 @@ import { useVehicleRecordGapsNudge } from './useVehicleRecordGapsNudge'
 import { usePriceMatrixReadyNudge } from './usePriceMatrixReadyNudge'
 import { usePriceRequestsLateNudge } from './usePriceRequestsLateNudge'
 import { useGcFollowUpNeeds } from './useGcFollowUpNeeds'
+import { useGcHoldsStopCrew } from './useGcHoldsStopCrew'
 import { usePermitSkimNudge } from './usePermitSkimNudge'
 import { useLookAlikeNudge } from './useLookAlikeNudge'
 import { useCustomerMessagesCounts } from './useCustomerMessagesCounts'
@@ -67,9 +70,13 @@ import { useWhileOff } from './useWhileOff'
 import { useClauseNeeds } from './useClauseNeeds'
 import { useRobotBacklogNudge } from './useRobotBacklogNudge'
 import { useRobotSilenceNudge } from './useRobotSilenceNudge'
+import { useAstraFleet } from './useAstraFleet'
+import { needsAstra } from '../lib/bids/astraFleet'
+import { useRobotFixturesWaiting } from './useRobotFixturesWaiting'
 import { useRobotAnsweredNudge } from './usePlanQuestions'
 import { answeredLine } from '../lib/bids/planQuestions'
 import { useLegalReviewNudge } from './useLegalReviewNudge'
+import { useLegalActions } from './useLegalActions'
 import { useLegalFirmActivityNudge } from './useLegalFirmActivityNudge'
 import { useOwnerRecordsSignedNudge } from './useOwnerRecordsSignedNudge'
 import { useTestReportsReadyNudge } from './useTestReportsReadyNudge'
@@ -78,6 +85,8 @@ import { useSubmittalsNudge } from './useSubmittalsNudge'
 import { useLienWatchNudge } from './useLienWatchNudge'
 import { useDocsmitSettings } from './useDocsmitSettings'
 import { todayYmdInAppTz } from '../utils/dateUtils'
+import { heldChecksNeedsYou, heldChecksView } from '../lib/jobs/heldCheck'
+import { useHeldCheckFacts } from './useHeldCheckFacts'
 import { useLienDeskData } from './useLienDeskData'
 import { CLAIM_DEV_LOOKBACK_DAYS, useClaimDevAttemptsNudge } from './useClaimDevAttemptsNudge'
 import { HOURS_APPROVALS_MIN_AGE_DAYS, usePendingHoursApprovalsNudge } from './usePendingHoursApprovalsNudge'
@@ -231,6 +240,9 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   // A stage the crew put at 100% that sits on no bill (punch list #397, PR 7).
   const stagesDoneEnabled = on('stagesDone')
   const { done: stagesDone } = useStagesDone(stagesDoneEnabled)
+  // A load whose day passed, or one due today that holds work about to start (punch list #502, decision 10).
+  const loadsToCallEnabled = on('loadsToCall')
+  const { toCall: loadsToCall } = useLoadsToCall(loadsToCallEnabled)
   // What customers owe us before a stage starts (punch list #382, PR 6).
   const startAnswersOwedEnabled = on('startAnswersOwed')
   const { owed: startAnswersOwed } = useStartAnswersOwed(startAnswersOwedEnabled, undefined, hideZzTestJobs)
@@ -263,6 +275,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   const { late: priceRequestsLate } = usePriceRequestsLateNudge(priceMatrixEnabled)
   const gcFollowUpEnabled = on('gcFollowUp')
   const gcFollowUp = useGcFollowUpNeeds(gcFollowUpEnabled)
+  const gcHoldsStopCrewEnabled = on('gcHoldsStopCrew')
+  const gcHoldsStopCrew = useGcHoldsStopCrew(gcHoldsStopCrewEnabled)
   const permitSkimEnabled = on('permitSkim')
   const permitSkim = usePermitSkimNudge(permitSkimEnabled, role)
   // Looks like a customer (punch list #307): the chips' numbers on Builders, added up; remembered half an hour.
@@ -285,6 +299,9 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   const jobPapersEnabled = on('jobPapers')
   const jobsNeedingMe = useJobsNeedingMe(jobPapersEnabled)
   const jobPapers = useMemo(() => jobPapersNeedsYou(jobsNeedingMe), [jobsNeedingMe])
+  // A signing code the viewer showed and walked off from (punch list #458, step 7b): who signed after it ended, who has not.
+  const signingCodeAfterEnabled = on('signingCodeAfter')
+  const signingCodeAfter = useCodeNeedsYou(signingCodeAfterEnabled, authUserId)
   // A GC's proposal of stricter settings for a job's paper that waits on the office (punch list #389, step 6).
   const jobPaperProposalsEnabled = on('jobPaperProposals')
   const { waiting: jobPaperProposals } = usePaperProposalsWaiting(jobPaperProposalsEnabled)
@@ -301,16 +318,27 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   const { rows: contractClauses } = useClauseNeeds(contractClausesEnabled)
   const robotBacklogEnabled = on('robotBacklog')
   const robotBacklogNudge = useRobotBacklogNudge(robotBacklogEnabled, robotBacklogEnabled ? authUserId : undefined)
+  // Punch list #468, step 3: the robot's fixtures on a bid of hers set Beside me, found and not yet checked.
+  const robotFixturesWaitEnabled = on('robotFixturesWait')
+  const { fleet: astra } = useAstraFleet(authUserId, role, robotFixturesWaitEnabled)
+  const astraTasks = astra?.rows.filter(row => row.mine && needsAstra(row)) ?? []
+  const robotFixturesWait = useRobotFixturesWaiting(robotFixturesWaitEnabled, robotFixturesWaitEnabled ? authUserId : undefined)
   const robotSilenceEnabled = on('robotSilence')
   const robotSilenceNudge = useRobotSilenceNudge(robotSilenceEnabled, robotSilenceEnabled ? authUserId : undefined)
   const legalReviewEnabled = on('legalReview')
   const { review: legalReview } = useLegalReviewNudge(legalReviewEnabled)
   const legalFirmActivityEnabled = on('legalFirmActivity')
+  const actions = useLegalActions(legalFirmActivityEnabled ? authUserId : undefined, true)
   const { activity: legalFirmActivity } = useLegalFirmActivityNudge(legalFirmActivityEnabled)
   const testReportsEnabled = on('testReports')
   const testReportsNudge = useTestReportsReadyNudge(testReportsEnabled, hideZzTestJobs, authUserId)
   const bankReturnedEnabled = on('bankReturned')
   const bankReturnedNudge = useBankReturnedPaymentsNudge(bankReturnedEnabled, hideZzTestJobs, authUserId)
+  // Held checks (punch list #437, piece 3): the same read the Checks card inside Money in makes, shared, so the two doors agree.
+  const heldCheckDay = todayYmdInAppTz()
+  const heldCheckRead = useHeldCheckFacts(heldCheckDay, on('heldChecks'))
+  const heldChecksShown = useMemo(() => (heldCheckRead.facts ? heldChecksView(heldCheckRead.facts) : null), [heldCheckRead.facts])
+  const heldChecksLine = useMemo(() => (heldChecksShown ? heldChecksNeedsYou(heldChecksShown, heldCheckDay) : null), [heldChecksShown, heldCheckDay])
   const submittalsEnabled = on('submittals')
   const submittalsNudge = useSubmittalsNudge(submittalsEnabled)
 
@@ -365,6 +393,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     baselineGaps,
     stagesDoneEnabled,
     stagesDone,
+    loadsToCallEnabled,
+    loadsToCall,
     startAnswersOwedEnabled,
     startAnswersOwed,
     receiptChasesEnabled,
@@ -395,6 +425,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     myMoney: myMoneyInput,
     gcFollowUpEnabled,
     gcFollowUp,
+    gcHoldsStopCrewEnabled,
+    gcHoldsStopCrew,
     permitSkimEnabled,
     permitSkim,
     lookAlikesEnabled,
@@ -409,6 +441,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     taggedNotes,
     jobPapersEnabled,
     jobPapers,
+    signingCodeAfterEnabled,
+    signingCodeAfter,
     jobPaperProposalsEnabled,
     jobPaperProposals,
     gcPicksUnreadEnabled,
@@ -425,9 +459,13 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     robotSilence: robotSilenceNudge.silence,
     robotBlockedEnabled,
     robotBlocked,
+    astraCount: astraTasks.length,
+    robotFixturesWaitEnabled,
+    robotFixturesWait,
     robotAnswered,
     legalReviewEnabled,
     legalReview,
+    legalActions: actions.error ? 'unavailable' : actions.data,
     legalFirmActivityEnabled,
     legalFirmActivity,
     testReportsEnabled,
@@ -435,6 +473,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     bankReturnedEnabled,
     bankReturned: bankReturnedNudge.returned,
     bankReturnCases: bankReturnedNudge.cases,
+    heldChecks: heldChecksLine,
     todayYmd: todayYmdInAppTz(),
     submittalsEnabled,
     submittalNudge: submittalsNudge.nudge,
@@ -484,6 +523,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     },
     returnedCheckIds: bankReturnedNudge.cases?.map((c) => c.mercury_transaction_id) ?? null,
     returnedCheckFirstJobId: bankReturnedNudge.returned?.first?.jobId ?? null,
+    heldCheckAct: heldChecksLine?.press.act ?? null,
     testReportFirst: testReportsNudge.drafts?.first ? { jobId: testReportsNudge.drafts.first.jobId, reportId: testReportsNudge.drafts.first.reportId } : null,
     priceRequestsLateBidId: priceRequestsLate?.first.bidId ?? null,
     priceMatrixReadyBidId: priceMatrixReady?.first.bidId ?? null,
@@ -492,6 +532,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     roadmapFirstId: roadmapNudges[0]?.roadmapId ?? null,
     robotAnsweredBidId: robotAnswered?.firstBidId ?? null,
     robotBlockedBidId: robotBlocked.first?.bidId ?? null,
+    astraBidId: astraTasks[0]?.id,
+    robotFixturesWaitBidId: robotFixturesWait?.first?.bidId ?? null,
     legalReviewKey: legalReview?.firstKey ?? null,
     legalFirmActivityKey: legalFirmActivity?.firstKey ?? null,
     demandDeadlineJobId: demandDeadlineOverdue?.jobIds[0] ?? null,
@@ -507,6 +549,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     stagesDoneFirstJobId: stagesDone?.rows[0]?.jobId ?? null,
     paperProposalFirstJobId: jobPaperProposals?.rows[0]?.jobId ?? null,
     gcPicksFirstBuilderId: gcPicksUnread?.rows[0]?.builderId || null,
+    gcHoldsStopCrewProjectIds: gcHoldsStopCrew?.rows.map((r) => r.projectId) ?? [],
     startOwedFirst: startAnswersOwed?.sites[0] ? { developmentId: startAnswersOwed.sites[0].developmentId, jobId: startAnswersOwed.sites[0].jobId } : null,
     materialsStaleJobId: materialsOnSite?.staleJobId ?? null,
     materialsMissingJobId: materialsOnSite?.missingJobId ?? null,
@@ -537,6 +580,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
       lineBudgetsReviewRows,
       reloadLineBudgetsReview,
       reloadBankReturned: bankReturnedNudge.reload,
+      /** Held checks (punch list #437, piece 3): what was read, what the card draws and the line itself, for the line's presses. */
+      heldChecks: { facts: heldCheckRead.facts, view: heldChecksShown, line: heldChecksLine, todayYmd: heldCheckDay },
       arBankUnallocatedCount: arBank.count,
       refetchArBankUnallocatedCount: arBank.refetch,
       refetchStaleTallyStaffFollowUp: tallyStaff.refetch,

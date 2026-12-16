@@ -230,3 +230,33 @@ describe('the house filter (punch list #208)', () => {
     expect(bidBoardEmptyWords({ total: 9, query: '', clearQuery: vi.fn(), development: '', clearDevelopment: vi.fn() })).toEqual({ main: 'No bids to show.' })
   })
 })
+
+describe('the robot chip (punch list #468, step 3)', () => {
+  it('alone: names the state and Show every bid puts every bid back', () => {
+    const clearRobot = vi.fn()
+    const words = bidBoardEmptyWords({ total: 9, query: '', clearQuery: vi.fn(), robot: 'Waits on you', clearRobot })
+    expect(read(words)).toBe(`None of the bids read Waits on you. ${SHOW_EVERY_BID}`)
+    press(words)
+    expect(clearRobot).toHaveBeenCalledTimes(1)
+    expect(plainWordsFailures(words.main)).toEqual([])
+  })
+
+  it('a pile the chip empties says so in the pile’s own noun', () => {
+    const words = bidGroupEmptyWords({ group: 'pending', query: '', clearQuery: vi.fn(), robot: 'Robot working', clearRobot: vi.fn() })
+    expect(read(words)).toBe(`None of the pending bids read Robot working. ${SHOW_EVERY_BID}`)
+  })
+
+  it('with the search too, one press clears both', () => {
+    const clearQuery = vi.fn()
+    const clearRobot = vi.fn()
+    const words = bidBoardEmptyWords({ total: 9, query: 'Ridgeway', clearQuery, robot: 'Blind', clearRobot })
+    expect(read(words)).toBe('No bids match the filters. Clear the filters')
+    press(words)
+    expect(clearQuery).toHaveBeenCalledTimes(1)
+    expect(clearRobot).toHaveBeenCalledTimes(1)
+  })
+
+  it('off (an empty string) changes nothing', () => {
+    expect(bidBoardEmptyWords({ total: 9, query: '', clearQuery: vi.fn(), robot: '', clearRobot: vi.fn() })).toEqual({ main: 'No bids to show.' })
+  })
+})

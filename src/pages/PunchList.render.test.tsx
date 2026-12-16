@@ -7,8 +7,12 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
+import { useNavigate } from 'react-router-dom'
 import { renderWithProviders } from '../test/renderSmokeMocks'
 import type { BoardItem } from '../lib/todos/todoBoard'
+
+// The row of tabs reads the newest month of the Scoreboard's record for a login that may open it. Not this page's to test.
+vi.mock('../lib/scoreboard/scoreboardMonthsIo', () => ({ loadNewestScoreMonth: async () => null, newestScoreMonthKnown: () => undefined }))
 
 const { items } = vi.hoisted(() => {
   const row = (over: Partial<BoardItem>): BoardItem => ({
@@ -76,6 +80,9 @@ describe('PunchList search', () => {
   it('opens on the search the address carries and narrows the groups to the matching cards', () => {
     renderWithProviders(<PunchList />, { route: '/punch-list?q=ledger' })
     expect(field().value).toBe('ledger')
+    for (const panel of ['punch-queue', 'punch-burndown']) {
+      expect(field().compareDocumentPosition(screen.getByTestId(panel)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
     expect(document.querySelectorAll('article.punch-row').length).toBe(1)
     expect(rowNamed('Subs Ledger')).toBeTruthy()
     expect(rowNamed('A receipt by text')).toBeNull()
@@ -83,6 +90,43 @@ describe('PunchList search', () => {
     expect(screen.getByTestId('punch-shortlist-gated')).toBeTruthy()
     expect(screen.queryByTestId('punch-shortlist-ready')).toBeNull()
     expect(screen.queryByTestId('punch-flagged')).toBeNull()
+  })
+
+  it('keeps the space between words as each character is typed', () => {
+    renderWithProviders(<PunchList />, { route: '/punch-list?view=group' })
+    for (const letter of 'owner decision') {
+      fireEvent.change(field(), { target: { value: field().value + letter } })
+    }
+    expect(field().value).toBe('owner decision')
+    expect(document.querySelectorAll('article.punch-row').length).toBe(2)
+  })
+
+  it('keeps a space at the end of a word across a view change', () => {
+    renderWithProviders(<PunchList />, { route: '/punch-list?view=number&q=bank+' })
+    expect(field().value).toBe('bank ')
+    expect(numberRows()).toEqual(['347'])
+    fireEvent.click(screen.getByRole('button', { name: 'By group' }))
+    fireEvent.change(field(), { target: { value: field().value + 'line' } })
+    expect(field().value).toBe('bank line')
+    expect(rowNamed('Subs Ledger')).toBeTruthy()
+  })
+
+  it('restores the unfinished phrase on Back after following another search link', () => {
+    function HistoryButtons() {
+      const navigate = useNavigate()
+      return (
+        <>
+          <button onClick={() => navigate('/punch-list?q=receipt')}>Other search</button>
+          <button onClick={() => navigate(-1)}>Go back</button>
+        </>
+      )
+    }
+    renderWithProviders(<><HistoryButtons /><PunchList /></>, { route: '/punch-list?q=bank' })
+    fireEvent.change(field(), { target: { value: 'bank ' } })
+    fireEvent.click(screen.getByText('Other search'))
+    expect(field().value).toBe('receipt')
+    fireEvent.click(screen.getByText('Go back'))
+    expect(field().value).toBe('bank ')
   })
 
   it('narrows as the person types, by number, version or group, and clears with one press', () => {
@@ -139,5 +183,73 @@ describe('PunchList search', () => {
     expect(field().value).toBe('299')
     expect(document.querySelectorAll('article.punch-row').length).toBe(1)
     expect(rowNamed('A receipt by text')).toBeTruthy()
+  })
+})
+
+describe("PunchList under the Bridge's row of tabs (punch list #463, step 1)", () => {
+  it('opens under the row with The Punch list lit as its one top heading, and a way back to the Bridge', () => {
+    renderWithProviders(<PunchList />, { route: '/punch-list?view=number&q=ledger' })
+    // first paint
+    const row = screen.getByRole('navigation', { name: 'The Bridge and its sister pages' })
+    const here = within(row).getByRole('link', { name: 'The Punch list' })
+    expect(here.getAttribute('aria-current')).toBe('page')
+    expect(within(row).getByRole('link', { name: 'The Bridge' }).getAttribute('href')).toBe('/bridge')
+    // The open tab is the page's name: the large name under it is gone, and the line about main stays.
+    const tops = screen.getAllByRole('heading', { level: 1 })
+    expect(tops).toHaveLength(1)
+    expect(tops[0]!.contains(here)).toBe(true)
+    expect(screen.getByText('to-dos/ · read against main')).toBeTruthy()
+    // The address still lands where it did: the view and the search it names.
+    expect(field().value).toBe('ledger')
+    for (const panel of ['punch-queue', 'punch-burndown']) {
+      expect(field().compareDocumentPosition(screen.getByTestId(panel)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(screen.getByTestId('punch-by-number')).toBeTruthy()
+  })
+})
+
+describe("PunchList · a card's own address lands on the card (finding 898)", () => {
+  /** jsdom has no scrollIntoView: stand one in and note which rows were asked to come into view. */
+  const watchScrolls = () => {
+    const landed: string[] = []
+    const proto = Element.prototype as unknown as { scrollIntoView?: () => void }
+    const before = proto.scrollIntoView
+    proto.scrollIntoView = function (this: Element) {
+      landed.push(this.id)
+    }
+    return { landed, restore: () => { proto.scrollIntoView = before } }
+  }
+
+  it('goes to the row in the groups', () => {
+    const watch = watchScrolls()
+    try {
+      renderWithProviders(<PunchList />, { route: '/punch-list#n347' })
+      expect(watch.landed).toEqual(['n347'])
+      expect(document.getElementById('n347')?.textContent).toContain('Subs Ledger')
+    } finally {
+      watch.restore()
+    }
+  })
+
+  it('goes to the row in By number', () => {
+    const watch = watchScrolls()
+    try {
+      renderWithProviders(<PunchList />, { route: '/punch-list?view=number#n299' })
+      expect(screen.getByTestId('punch-by-number')).toBeTruthy()
+      expect(watch.landed).toEqual(['n299'])
+    } finally {
+      watch.restore()
+    }
+  })
+
+  it('moves nothing for an address that names no card, or a card that is not on the board', () => {
+    const watch = watchScrolls()
+    try {
+      renderWithProviders(<PunchList />, { route: '/punch-list' })
+      renderWithProviders(<PunchList />, { route: '/punch-list#n9999' })
+      expect(watch.landed).toEqual([])
+    } finally {
+      watch.restore()
+    }
   })
 })

@@ -5,7 +5,8 @@ import { filingDocFooter, filingDocPdfBlob, filingPdfFilename, type FilingDocBlo
 import { markLienDeskItemSent } from './lienDeskIo'
 import { earliestSendDay, sentAtForTypedDay } from './lienSentAt'
 import { clearOneShotLienClaimCorrection } from './lienClaimCorrectionIo'
-import { runCourtesyCopies, runCourtesyEmailWords, runCoverNoteBlocks, runFilingPayload, runNoticeBlocks, type RunCourtesySend, type RunNotice, type RunSendRecord, type CoverWindow, recipientViaDocsmit } from './lienDeskRun'
+import { TRACKING_CONFLICT } from './lienSendTracking'
+import { conflictingRunItems, envelopeDestination, runCourtesyCopies, runCourtesyEmailWords, runCoverNoteBlocks, runFilingPayload, runNoticeBlocks, type RunCourtesySend, type RunNotice, type RunSendRecord, type CoverWindow, recipientViaDocsmit } from './lienDeskRun'
 import { combinedFilingPayloads, type CombinedRunNotice } from './lienNoticeCombine'
 import { buildDemandLetterPacket, mergePdfBlobs } from '../jobsDocuments/demandLetterPacket'
 import { buildPhysicalInvoicePdfBlob } from '../physicalInvoicePdf'
@@ -53,7 +54,7 @@ async function emailNoticePdf(n: RunNotice, recipientKey: 'owner' | 'original_co
   let binary = ''
   for (let i = 0; i < buf.length; i += 0x8000) binary += String.fromCharCode(...buf.subarray(i, i + 0x8000))
   const { data, error } = await supabase.functions.invoke('send-lien-filing-email', {
-    body: { job_id: n.jobId, to_email: toEmail, recipient_label: recipientKey, pdf_base64: btoa(binary), pdf_filename: filingPdfFilename(n.kind, n.jobNumber), ...(words ? { subject: words.subject, email_text: words.text } : {}) },
+    body: { job_id: n.jobId, source_ids: (n as CombinedRunNotice).parts?.map(p => p.itemId) ?? [n.itemId], covered_job_ids: (n as CombinedRunNotice).parts?.map(part => part.jobId), to_email: toEmail, recipient_label: recipientKey, pdf_base64: btoa(binary), pdf_filename: filingPdfFilename(n.kind, n.jobNumber), ...(words ? { subject: words.subject, email_text: words.text } : {}) },
   })
   if (error || (data as { error?: string } | null)?.error) throw new Error((data as { error?: string } | null)?.error || 'email failed')
   return ((data as { resend_email_id?: string | null } | null)?.resend_email_id ?? '') || 'sent'
@@ -136,8 +137,12 @@ export async function recordLienDeskRun(
   },
 ): Promise<RunRecordResult> {
   const result: RunRecordResult = { recorded: [], failed: [], releaseFailed: [], courtesySent: [], courtesyFailed: [], offers: [] }
+  const conflicts = conflictingRunItems(notices)
   for (const n of notices) {
     try {
+      if (conflicts.has(n.itemId)) throw new Error(TRACKING_CONFLICT)
+      if (n.dispatchBlock) throw new Error(n.dispatchBlock)
+      if (n.ownerUnconfirmed) throw new Error(n.ownerHold ?? 'Review the owner first.')
       const sends: RunSendRecord[] = []
       for (const r of n.recipients) {
         let tracking = r.tracking.trim()
@@ -148,7 +153,7 @@ export async function recordLienDeskRun(
         }
         // A copy that went through Docsmit (PR 5b): the provider and the piece ride with the send; the poll fills the number.
         // Recorded in a later sitting (v2.5532), it carries the day USPS took it, as the poll would write it.
-        sends.push({ recipient: r.key, method: r.method, tracking, sent_on: (recipientViaDocsmit(r) && r.pieceMailedOn) || opts.mailedOn || opts.todayYmd, ...(recipientViaDocsmit(r) ? { via: r.via, piece_id: r.pieceId } : {}), ...(r.method !== 'email' && (r.receiptUrl ?? '').trim() ? { receipt_url: (r.receiptUrl ?? '').trim() } : {}) })
+        sends.push({ recipient: r.key, ...(r.method === 'certified_mail' || r.method === 'traceable_courier' ? { destination: envelopeDestination(r) } : {}), method: r.method, tracking, sent_on: (recipientViaDocsmit(r) && r.pieceMailedOn) || opts.mailedOn || opts.todayYmd, ...(recipientViaDocsmit(r) ? { via: r.via, piece_id: r.pieceId } : {}), ...(r.method !== 'email' && (r.receiptUrl ?? '').trim() ? { receipt_url: (r.receiptUrl ?? '').trim() } : {}) })
       }
       if (n.parts && n.parts.length > 1) {
         // One notice for the jobs at a property (#35 PR 3): one filing per job on one packet, each item sent.

@@ -7,7 +7,7 @@
  * name is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { AgreementRow, AgreementsQuery } from '../../lib/documents/agreementsLedger'
 import { stubPhoneWidth } from '../../test/phoneWidth'
@@ -33,6 +33,8 @@ vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
   deleteUploadedDraft: async () => undefined,
   readUploadedPdfFile: async () => new ArrayBuffer(8),
 }))
+// Printed signing codes (punch list #458, step 8) has its own tests. Here there are none, and nothing is read.
+vi.mock('../../hooks/usePrintCodes', () => ({ usePrintCodes: () => ({ read: null, atMs: 0, failure: null, reading: false, retry: () => {} }) }))
 vi.mock('../../hooks/useAuth', () => {
   const auth = () => ({ role: io.role, readOnly: io.readOnly, user: { id: 'u1' } })
   return { useAuth: auth, useOptionalAuth: auth }
@@ -163,7 +165,22 @@ describe('DocumentsAgreementsTab · an estimator', () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await screen.findAllByTestId('documents-agreements-row')
     expect(screen.queryByRole('button', { name: 'Send a paper' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show a signing code' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Contract library' })).toBeNull()
+    expect(io.mounted).toEqual([])
+  })
+
+  it('a desk’s bar holds the find box and the two finds as icons, and nothing an estimator did not have (v2.9296)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab onFindByAddress={() => {}} />)
+    await screen.findAllByTestId('documents-agreements-row')
+    const bar = screen.getByTestId('documents-agreements-bar')
+    expect(within(bar).getByLabelText('Find an agreement')).toBeTruthy()
+    // Find by site… was on the bar in words, and Find by address… on the row over the tab. Both are icons here now.
+    const presses = Array.from(bar.querySelectorAll('button'))
+    expect(presses.map((b) => b.getAttribute('aria-label'))).toEqual(['Find by site…', 'Find by address…'])
+    for (const press of presses) expect(press.className).toBe('iconPress')
+    // No upload, no library, no code and no send: the gates are the ones the bar always had.
+    expect(screen.queryByRole('button', { name: 'Upload a document' })).toBeNull()
     expect(io.mounted).toEqual([])
   })
 
@@ -177,7 +194,7 @@ describe('DocumentsAgreementsTab · an estimator', () => {
     const presses = Array.from(lines[1]?.querySelectorAll('button, a') ?? [])
     expect(presses.map((b) => b.textContent)).toEqual(['Site secrecy agreement'])
     expect(screen.queryByRole('button', { name: /^Send again(,|$)/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Copy the signing link(,|$)/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Show the signing link(,|$)/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Take back(,|$)/ })).toBeNull()
     expect(screen.queryByTestId('signed-record-window')).toBeNull()
   })
@@ -263,11 +280,28 @@ describe('DocumentsAgreementsTab · an estimator on a phone', () => {
     const name = screen.getByRole('button', { name: 'Site secrecy agreement' })
     expect(name.style.minHeight).toBe('44px')
     expect(name.style.display).toBe('inline-flex')
-    const buttons = Array.from(screen.getByRole('region', { name: 'Agreements' }).querySelectorAll('button'))
-    // Find by site…, three kind chips, four state chips and the one signed name: an estimator's tab has no other press.
-    expect(buttons).toHaveLength(9)
-    expect(buttons[0]?.textContent).toBe('Find by site…')
-    for (const b of buttons) expect(`${b.textContent}: ${b.style.minHeight}`).toMatch(/: 44px$/)
+    const tab = screen.getByRole('region', { name: 'Agreements' })
+    const texts = (root: Element) => Array.from(root.querySelectorAll('button')).map((el) => el.textContent)
+    const tall = (root: Element) => {
+      for (const el of Array.from(root.querySelectorAll('button'))) expect(`${el.textContent}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    }
+    // A phone's header: the filters press, More, Change and the one signed name. An estimator's tab has no other
+    // press: neither Send a paper nor a signing code.
+    expect(texts(tab)).toEqual(['Filters', 'More', 'Change', 'Site secrecy agreement'])
+    tall(tab)
+    // The chips stand in one sheet: three kinds, four states and the sort's two presses (punch list #456).
+    fireEvent.click(screen.getByRole('button', { name: 'Filters, none on' }))
+    const sheet = screen.getByRole('dialog', { name: 'What the list shows' })
+    expect(sheet.querySelectorAll('[role="group"] button')).toHaveLength(9)
+    for (const el of Array.from(sheet.querySelectorAll<HTMLElement>('[role="group"] button'))) expect(`${el.textContent}: ${el.style.minHeight}`).toMatch(/: 44px$/)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog', { name: 'What the list shows' })).toBeNull()
+    // More holds Find by site… for them, and nothing they may not use.
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const more = screen.getByRole('dialog', { name: 'More for agreements' })
+    expect(Array.from(more.querySelectorAll('button')).map((el) => el.textContent).filter((t) => t && t !== '×')).toEqual(['Find by site…'])
+    fireEvent.click(within(more).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
     // The press still opens the signed record.
     fireEvent.click(name)
     await screen.findByTestId('signed-record-window')

@@ -12,6 +12,7 @@ import {
 import { EmptyState } from '../EmptyState'
 import { agreementsEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
+import { libraryPressName } from '../../lib/contracts/libraryPressName'
 
 /**
  * Desktop Agreements panel for People → Contracts (v2.1407): one card per
@@ -114,6 +115,7 @@ export function ContractsAgreementsPanel({
             <button
               type="button"
               onClick={() => onQuickSend(s.documentName)}
+              aria-label={libraryPressName('Send to…', s.documentName)}
               title={`Send ${s.documentName} to a person`}
               style={{
                 flexShrink: 0,

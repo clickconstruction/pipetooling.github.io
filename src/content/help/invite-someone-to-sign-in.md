@@ -2,10 +2,10 @@
 title: invite someone to sign in
 category: Getting Started
 roles: dev
-keywords: invite, invite via email, new user, new hire, add user, manually add user, set a password, create login, role, choose a role, training mode, read only, accounts, attach a login, attach with a password, no email, no login, remove a login, take a login away
+keywords: invite, invite as user, preview the invite, what the invite email says, subject line, change the address, restore and invite, invite via email, new user, new hire, add user, manually add user, set a password, make a link, send no email, copy the link, create login, role, choose a role, training mode, read only, accounts, attach a login, attach with a password, no email, no login, remove a login, take a login away
 order: 41
 ---
-You invite a new hire by email and they choose their own password. Or you set a password now and hand it over.
+You invite a new hire by email and they choose their own password. Or you set a password now and hand it over. Or you make the link and send no email.
 
 Both start at People → Users → {{button:blue|+ Hire}}. See *hire someone*. One form makes the login, the roster row, pay and the workday in one go.
 
@@ -26,6 +26,17 @@ The email says who they are joining as in plain words: *"You've been invited to 
 ## Set a password now
 
 Use this when someone will not click an email link. On the same form, pick **Set a password now** under *How they sign in*. Type the password in **Password** and again in **Type it again**. No email goes out. You give them the password in person or by phone.
+
+## Make a link, send no email
+
+Use this when the email would not reach them, or when you want to hand the link over yourself.
+
+1. On the same form, pick **Make a link, send no email** under *How they sign in*.
+2. Press **Hire** at the foot of the form.
+3. The form shows **The invite link**. Press {{button:gray|Copy the link}}.
+4. Give the link to the person. They choose a password from it.
+
+No email goes out. The login is made at once, so **View as…** lists the person straight away. The link shows in this form alone. Copy it before you close the form.
 
 ## Training mode from the first minute
 
@@ -52,6 +63,44 @@ Use this when the person will not open an email. The same form asks *How they si
 No email goes out. You give them the password in person or by phone. They sign in with their email and that password.
 
 Only a dev can attach a login. An invite to that address from the Hire form is refused, and the refusal points you here. Nobody is made twice.
+
+## Invite someone on the roster who has no account
+
+Some people on the roster were never given an account. Their sheet shows a **No login** band with {{button:amber|Invite as user}}.
+
+1. Open their sheet. Or find their row on People → Users and press **⋯**.
+2. Press **Invite as user**. A window opens and nothing is sent yet.
+3. Read the email. The window shows **From**, **To** and **Subject**, then the words they will get.
+4. To use a different address, press the address on the **To** line. Type the new one and press **Keep**.
+5. Press {{button:blue|Send the invite}}.
+
+The link in the email is made when the invite is sent. The window shows a placeholder where the link will be.
+
+### What the button says
+
+The button names everything the press will do.
+
+- **Send the invite** sends the email and nothing else.
+- **Save the address and send the invite** saves the new address on their roster row first.
+- **Restore and send the invite** is for an archived person. It puts them back on the roster first.
+
+While it works, the button says which step is running. When the invite has gone, the window closes. A note says where the invite went.
+
+### If the invite does not go
+
+The window stays open and the reason shows in red. A step that already finished stays finished. Fix what the reason names, then press the button again.
+
+### If their employment ended
+
+The window sends nothing for an archived person whose employment has an end date. Press {{button:amber|Bring back…}} in the window. See [bring back a teammate](/help/bring-back-a-teammate). Send the invite after that.
+
+### If they are already a person here
+
+A person whose account is archived can still show a row on People → Users. That row has no **Invite as user**. An invite would make them a second person.
+
+Open their desk and press **Restore** under *Access & account*. Then press {{button:blue|Attach a login…}}. See [Attach a login to someone already on the roster](#attach-a-login-to-someone-already-on-the-roster).
+
+Only a dev sees the window. Everyone else sees **Ask a dev to invite**.
 
 ## Changing a role later
 

@@ -13,6 +13,8 @@ import type { ClockSessionRow } from '../../types/clockSessions'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { formatDenverTimeOnly } from '../../utils/dateUtils'
 import type { PeopleHoursPendingCellEntry } from '../../lib/peopleHoursPendingByCell'
+import { SessionBidLabels } from '../clock-sessions/SessionBidLabels'
+import type { SessionBidDay } from '../../hooks/useSessionsBidDay'
 
 type Props = {
   entry: PeopleHoursPendingCellEntry
@@ -28,6 +30,12 @@ type Props = {
   onError: (message: string) => void
   onShowToast: (message: string, variant: 'success' | 'error' | 'warning' | 'info') => void
   onOpenInMyTime: () => void
+  /**
+   * The bids of a session's day (punch list #488), read by the page for the person's whole day. A session whose day
+   * kept its list says Bids · N beside its job and draws the labels the Sessions list draws. Left out, or with no
+   * kept list, the window reads as it always has.
+   */
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
 }
 
 const POPOVER_WIDTH = 320
@@ -44,6 +52,7 @@ export function PeopleHoursPendingCellPopover({
   onError,
   onShowToast,
   onOpenInMyTime,
+  bidDayOf,
 }: Props) {
   const prefixMap = useLedgerPrefixMap()
   const popoverRef = useRef<HTMLDivElement | null>(null)
@@ -56,6 +65,8 @@ export function PeopleHoursPendingCellPopover({
   const { stamps, reload: reloadStamps } = useTypedStamps(entry.sessionIds, typedStampsVersion(entry.sessions))
   const split = splitForApproveAll(entry.sessionIds, stamps)
   const hasSetAside = split.typedIds.length > 0 || split.heldIds.length > 0
+  // A session with labels is taller: the list gets the room it has when a line is set aside.
+  const hasBidLabels = !!bidDayOf && entry.sessions.some((s) => (bidDayOf(s.id)?.labels?.labels.length ?? 0) > 0)
 
   useLayoutEffect(() => {
     if (!anchorEl) return
@@ -222,7 +233,7 @@ export function PeopleHoursPendingCellPopover({
           margin: 0,
           padding: 0,
           listStyle: 'none',
-          maxHeight: hasSetAside ? 260 : 180,
+          maxHeight: hasSetAside || hasBidLabels ? 260 : 180,
           overflowY: 'auto',
           borderTop: '1px solid var(--border)',
           borderBottom: '1px solid var(--border)',
@@ -237,6 +248,9 @@ export function PeopleHoursPendingCellPopover({
           const confirming = rejectConfirmId === s.id
           const rejecting = rejectingId === s.id
           const stamp = stamps.get(s.id)
+          const bidDay = bidDayOf?.(s.id)
+          // A day with labels says its list as labels, so the note is the part the person typed.
+          const noteWords = bidDay ? bidDay.typedNote : (s.notes ?? '').trim()
           return (
             <li
               key={s.id}
@@ -258,31 +272,38 @@ export function PeopleHoursPendingCellPopover({
                     {dur.toFixed(2)}h
                   </span>
                 </div>
-                <div
-                  style={{
-                    color: 'var(--text-700)',
-                    fontSize: '0.75rem',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                  title={s.quick_add_minutes != null ? (s.notes ?? '') : label}
-                >
-                  {/* A quick add is always on the Office job: the sentence is what the approver reads. */}
-                  {s.quick_add_minutes != null ? (
-                    <>
-                      <QuickAddChip />
-                      {(s.notes ?? '').trim() || label}
-                    </>
-                  ) : (
-                    label
-                  )}
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', color: 'var(--text-700)', fontSize: '0.75rem' }}>
+                  <span
+                    style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    title={s.quick_add_minutes != null ? (s.notes ?? '') : label}
+                  >
+                    {/* A quick add is always on the Office job: the sentence is what the approver reads. */}
+                    {s.quick_add_minutes != null ? (
+                      <>
+                        <QuickAddChip />
+                        {(s.notes ?? '').trim() || label}
+                      </>
+                    ) : (
+                      label
+                    )}
+                  </span>
+                  {/* Beside the job's own words, never in their place: the hours stay on the job they were clocked to. */}
+                  {bidDay?.jobWords ? (
+                    <b data-pending-bids style={{ flex: 'none', whiteSpace: 'nowrap', color: 'var(--text-strong)' }}>
+                      {bidDay.jobWords}
+                    </b>
+                  ) : null}
                 </div>
+                {bidDay?.labels ? (
+                  <div style={{ marginTop: '0.3rem' }}>
+                    <SessionBidLabels day={bidDay} personName={entry.personName} labelsOnly />
+                  </div>
+                ) : null}
                 {stamp ? (
                   <div style={{ marginTop: '0.2rem', display: 'flex', flexDirection: 'column', gap: '0.2rem', alignItems: 'flex-start' }}>
                     <TypedHoursStamp stamp={stamp} size="full" workDate={s.work_date} />
-                    {needsSecondLook(stamp) && s.quick_add_minutes == null && (s.notes ?? '').trim() ? (
-                      <span style={{ fontSize: '0.75rem', fontStyle: 'italic', color: 'var(--text-muted)' }}>“{(s.notes ?? '').trim()}”</span>
+                    {needsSecondLook(stamp) && s.quick_add_minutes == null && noteWords ? (
+                      <span style={{ fontSize: '0.75rem', fontStyle: 'italic', color: 'var(--text-muted)' }}>“{noteWords}”</span>
                     ) : null}
                     {stamp.hold ? (
                       <TypedHoldNote hold={stamp.hold} />

@@ -246,7 +246,7 @@ function workRows(): TradePortalRows {
       { id: 'paper-msa', company_id: ME, person_name: `gc-company:${ME}`, document_name: 'Master Subcontract Agreement', doc_type: 'agreement', status: 'signed', sent_at: '2026-08-01T15:00:00Z', signed_at: '2026-08-02', expires_at: null, url: NEVER.paperLink, form_values: { name: NEVER.paperValues }, signing_body_html: NEVER.paperBody },
       { id: NEVER.otherPaper, company_id: THEM, doc_type: 'agreement', status: 'signed', sent_at: '2026-08-01T15:00:00Z', signed_at: '2026-08-02', expires_at: null },
     ],
-    vettingForm: { company_id: ME, license: NEVER.vettingAnswer, insurance: NEVER.vettingAnswer, years_in_business: 5, reference_list: NEVER.vettingAnswer, past_jobs: NEVER.vettingAnswer, sent_on: '2026-10-09' },
+    vettingForm: { company_id: ME, license: 'TECL 12345', insurance: NEVER.vettingAnswer, years_in_business: 5, reference_list: NEVER.vettingAnswer, reference_rows: [{ name: NEVER.vettingAnswer, phone: NEVER.vettingAnswer }, { name: NEVER.vettingAnswer, phone: NEVER.vettingAnswer }], past_jobs: NEVER.vettingAnswer, sent_on: '2026-10-09' },
     files: [
       { id: 'f-mine', company_id: ME, project_id: 'proj-3', package_id: 'pkg-job', purpose: 'note', paper: null, record_id: NEVER.fileRecord, name: 'Dump ticket.jpg', mime: 'image/jpeg', bytes: NEVER.fileBytes, drive_file_id: NEVER.driveFileId, drive_url: 'https://drive.google.com/file/d/f-mine/view', uploaded_at: '2026-10-10T15:00:00Z', made_by: 'trade' },
       { id: 'f-them', company_id: THEM, project_id: 'proj-3', package_id: 'pkg-job', purpose: 'change', paper: null, record_id: null, name: NEVER.otherFile, mime: 'image/jpeg', bytes: 1, drive_file_id: 'x', drive_url: 'https://drive.google.com/file/d/f-them/view', uploaded_at: '2026-10-10T15:00:00Z', made_by: 'trade' },
@@ -370,8 +370,11 @@ describe('its own work, and only its part of a change order (P4b-i)', () => {
     expect(tradePortalSlice(rows(), ME).files).toEqual([])
   })
 
-  it('reads the day it sent its vetting form, never its answers, nor another company’s form (P5b-1)', () => {
-    expect(slice.vettingForm).toEqual({ company_id: ME, sent_on: '2026-10-09' })
+  it('reads the day it sent its vetting form, its license and whether its references are in, never its other answers, nor another company’s form (P5b-1, punch list #499)', () => {
+    expect(slice.vettingForm).toEqual({ company_id: ME, sent_on: '2026-10-09', license: 'TECL 12345', references_in: true })
+    const form = (more: Record<string, unknown>) => tradePortalSlice({ ...rows(), vettingForm: { company_id: ME, sent_on: '2026-10-09', license: '', reference_list: '', reference_rows: null, ...more } }, ME).vettingForm
+    // Two rows are in; one row is not; references in words alone (a form from before the rows) are in.
+    expect([form({})?.references_in, form({ reference_rows: [{ name: 'A', phone: '1' }] })?.references_in, form({ reference_list: 'Ann 555-0101' })?.references_in]).toEqual([false, false, true])
     expect(tradePortalSlice({ ...rows(), vettingForm: { company_id: THEM, sent_on: '2026-10-09' } }, ME).vettingForm).toBeNull()
     expect(tradePortalSlice({ ...rows(), vettingForm: null }, ME).vettingForm).toBeNull()
   })
@@ -439,5 +442,49 @@ describe('the job’s work on its awarded trades, as the trade may read it (P5c-
     const theirs = tradePortalSlice(workRows(), THEM)
     expect([theirs.submittals, theirs.rfis, theirs.punch, theirs.draws.map((d) => d.id)]).toEqual([[], [], [], ['dr-them-1']])
     expect(JSON.stringify(theirs)).not.toContain('Cover plate missing')
+  })
+})
+
+describe('the changes it was told of, until it presses We saw it (punch list #494, PR 5c)', () => {
+  const NEVER_TOLD = { toldBy: 'u-office-who-told', log: 'log-row-of-the-tell', otherAnswer: 'ANOTHER-COMPANY-ANSWER-7781', rfiCost: '918273645' }
+  const told = (): TradePortalRows => ({
+    ...workRows(),
+    changeReceipts: [
+      { id: 'rc-co', project_id: 'proj-3', company_id: ME, change_kind: 'change_order_signed', change_id: 'co-sent', told_on: '2026-10-07', told_by: NEVER_TOLD.toldBy, email_send_log_id: NEVER_TOLD.log, seen_at: null, seen_by: null },
+      { id: 'rc-rfi', project_id: 'proj-3', company_id: ME, change_kind: 'rfi_answered', change_id: 'rfi-held', told_on: '2026-10-08', told_by: NEVER_TOLD.toldBy, email_send_log_id: NEVER_TOLD.log, seen_at: null, seen_by: null },
+      // Pressed already, a change order never sent to it, an RFI with no answer, another company's, and one on a job that is not its own.
+      { id: 'rc-seen', project_id: 'proj-3', company_id: ME, change_kind: 'rfi_answered', change_id: 'rfi-held', told_on: '2026-10-01', seen_at: '2026-10-02T15:00:00Z' },
+      { id: 'rc-not-sent', project_id: 'proj-3', company_id: ME, change_kind: 'change_order_signed', change_id: 'co-me', told_on: '2026-10-07', seen_at: null },
+      { id: 'rc-open', project_id: 'proj-3', company_id: ME, change_kind: 'rfi_answered', change_id: 'rfi-open', told_on: '2026-10-07', seen_at: null },
+      { id: 'rc-them', project_id: 'proj-3', company_id: THEM, change_kind: 'rfi_answered', change_id: 'rfi-theirs', told_on: '2026-10-07', seen_at: null },
+      { id: 'rc-elsewhere', project_id: 'proj-OTHER', company_id: ME, change_kind: 'rfi_answered', change_id: 'rfi-elsewhere', told_on: '2026-10-07', seen_at: null },
+    ],
+    changeRfis: [
+      // Asked by another trade, and it held this company's work: read by id, never by its trade.
+      { id: 'rfi-held', project_id: 'proj-3', number: 7, question: 'Does the soffit drop at grid C?', answer_text: 'Yes. It drops 8 inches.', cost: Number(NEVER_TOLD.rfiCost), answered_by: NEVER_TOLD.toldBy },
+      { id: 'rfi-open', project_id: 'proj-3', number: 8, question: 'Which finish?', answer_text: null },
+      { id: 'rfi-theirs', project_id: 'proj-3', number: 9, question: 'Theirs', answer_text: NEVER_TOLD.otherAnswer },
+      { id: 'rfi-elsewhere', project_id: 'proj-OTHER', number: 1, question: 'Elsewhere', answer_text: NEVER_TOLD.otherAnswer },
+    ],
+  })
+
+  it('reads each with its number and the words its email carried, never who told it or the email’s row', () => {
+    const slice = tradePortalSlice(told(), ME)
+    expect(slice.changeReceipts).toEqual([
+      { id: 'rc-co', project_id: 'proj-3', change_kind: 'change_order_signed', change_id: 'co-sent', told_on: '2026-10-07', number: 4, text: 'Two outlets in exam room 4.', answer: '' },
+      { id: 'rc-rfi', project_id: 'proj-3', change_kind: 'rfi_answered', change_id: 'rfi-held', told_on: '2026-10-08', number: 7, text: 'Does the soffit drop at grid C?', answer: 'Yes. It drops 8 inches.' },
+    ])
+    const json = JSON.stringify(slice.changeReceipts)
+    for (const never of Object.values(NEVER_TOLD)) expect(json).not.toContain(never)
+  })
+
+  it('leaves out one it pressed, a change order never sent to it, an open RFI, another company’s and another job’s', () => {
+    const ids = tradePortalSlice(told(), ME).changeReceipts.map((r) => r.id)
+    expect(ids).toEqual(['rc-co', 'rc-rfi'])
+    expect(tradePortalSlice(told(), THEM).changeReceipts).toEqual([])
+  })
+
+  it('is none for a caller that read none', () => {
+    expect(tradePortalSlice(workRows(), ME).changeReceipts).toEqual([])
   })
 })

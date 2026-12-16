@@ -88,9 +88,9 @@ describe('the pair and what it stands on', () => {
     expect(isWriteVerb('read_lien_filings')).toBe(false)
     expect(SERVER).toContain("case 'read_lien_filings': {")
     expect(SERVER).toContain("name: 'read_lien_filings',")
-    expect(Object.keys(WRITE_VERBS)).toHaveLength(156)
-    expect(SERVER).toContain("const SERVER_VERSION = '0.137.0'")
-    expect(SERVER).toContain('Writes are one hundred and fifty-six verbs and nothing else:')
+    expect(Object.keys(WRITE_VERBS)).toHaveLength(164)
+    expect(SERVER).toContain("const SERVER_VERSION = '0.150.0'")
+    expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
     expect(SERVER).toContain("await restRows(session, 'PATCH', 'job_lien_filings', target, { served_at: write.servedOn, sends: lienServiceSends(write) }, 'return=representation')")
     expect(README).toContain('`plan_lien_service(service \\| services)` · `apply_lien_service(service, plan_hash)`')
     expect(README).toContain('`read_lien_filings(show?, job_id?)`')
@@ -209,9 +209,9 @@ describe('lienServiceDryRun', () => {
   })
 
   it('says when the copies went late, and when both copies carry one number', () => {
-    const dry = planned(shaped({ served_on: '2026-11-20', owner: { tracking: 'SAME' }, contractor: { tracking: 'SAME' } }), world({ filing: filingRow({ serve_due: '2026-11-18' }) }))
+    const dry = planned(shaped({ served_on: '2026-11-20', owner: { tracking: 'SAME' }, contractor: { tracking: 'DIFFERENT' } }), world({ filing: filingRow({ serve_due: '2026-11-18' }) }))
     expect(String((dry.reply as Record<string, unknown>).late)).toContain('went 2 days after')
-    expect(String((dry.reply as Record<string, unknown>).same_number)).toContain('Each envelope has its own')
+    expect(lienServiceDryRun(shaped({ owner: { tracking: 'SAME' }, contractor: { tracking: 'sa-me' } }), world(), TODAY)).toMatchObject({ ok: false })
   })
 
   it('a job contracted with the owner mails one copy', () => {

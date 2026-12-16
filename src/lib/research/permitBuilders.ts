@@ -173,7 +173,7 @@ export function isBuilderKind(v: unknown): v is BuilderKind {
   return typeof v === 'string' && (BUILDER_KINDS as readonly string[]).includes(v)
 }
 
-/** One row of `research_builders`. */
+/** One row of `research_builders`, or of `research_builders_v2`, which reads every city asked for at once and adds the last three facts. */
 export type BuilderRow = {
   key: string
   name: string | null
@@ -191,12 +191,28 @@ export type BuilderRow = {
   bids: number
   won: number
   last_bid_on: string | null
+  /** The dollars declared on the name's permits (punch list #465). Null when none declares any. Only on the read of every city. */
+  declared?: number | null
+  /** How many of its permits declare a value. Only on the read of every city. */
+  declared_permits?: number
+  /** The cities its permits are in. Only on the read of every city. */
+  cities?: string[]
   /**
    * The part of `bids` and `won` that came from an answer on the name (punch list #307): our bids
    * with the customers someone tied it to, by name. Not on the read; `withAnsweredBids` adds it.
    */
   by_word?: { bids: number; won: number; customers: string[] }
+  /**
+   * Every key of the company, the row's own first, when a person said other names on permits are this
+   * company (punch list #465, step 6). Not on the read; `foldBuilderRows` adds it with `folded`.
+   */
+  keys?: string[]
+  /** The company's other names, the most permits first. A name with no permit on the list reads 0. */
+  folded?: FoldedName[]
 }
+
+/** One name a person folded into a company's row. */
+export type FoldedName = { key: string; name: string; permits: number; open: number }
 
 /** What to call a builder: the name the office gave it, else the company on its newest permit, else the line itself. */
 export function builderName(row: Pick<BuilderRow, 'name' | 'sample_contact' | 'key'>): string {
@@ -363,6 +379,8 @@ const REASON_WORDS: Record<string, string> = {
   not_our_work: 'not our work',
   not_this_builder: 'not this builder',
   too_old: 'too old',
+  // The skim's one press on the last band (permitBandPass's BAND_PASS_CODE).
+  likely_not_a_fit: 'likely not a fit',
   np_has_a_plumber: 'they have a plumber',
   np_no_answer: 'could not reach anyone',
   np_too_far_along: 'too far along',
@@ -370,8 +388,8 @@ const REASON_WORDS: Record<string, string> = {
   np_not_this_builder: 'not this builder, after a look',
   none: 'no reason given',
 }
-/** A pass reason as the count words it. A second look writes `sl_` and the reason (permitSecondLook). */
-function passReasonWords(code: string | null | undefined): string {
+/** A pass reason as the count words it, and as a company's profile does. A second look writes `sl_` and the reason (permitSecondLook). */
+export function passReasonWords(code: string | null | undefined): string {
   const c = code ?? 'none'
   if (!c.startsWith('sl_')) return REASON_WORDS[c] ?? c
   const base = c === 'sl_none' ? null : REASON_WORDS[c.slice(3)]

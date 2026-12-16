@@ -82,7 +82,10 @@ describe('JobsSubLaborTab · the Pay view on a phone', () => {
     narrow.on = false
     renderWithProviders(<JobsSubLaborTab {...props()} />)
     await settle()
-    const more = screen.getByRole('button', { name: 'More' })
+    const more = screen.getByRole('button', { name: /^More for / })
+    // Finding 593: the press says whose sheet and which job, so eleven rows read eleven names.
+    expect(more.getAttribute('aria-label')).toBe('More for Sam Sub, job S-212')
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
     // The dots are the Pipeline row's icon, not typed characters: text under the default button padding sat right and low.
     expect(more.textContent).toBe('')
     expect(more.querySelector('svg')).not.toBeNull()

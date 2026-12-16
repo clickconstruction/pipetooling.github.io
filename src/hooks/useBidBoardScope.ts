@@ -16,6 +16,7 @@ import { canSeeBidBoardJobLinks, indexJobsByBidId, type BidBoardJobLink } from '
 import { useBidJobDoorsByBid } from './useBidJobDoorsByBid'
 import { bidSentCounts, type BidSentScope } from '../lib/bids/bidSentCounts'
 import { landedBidPhotos } from '../lib/bids/bidPhotoWindow'
+import { landedJobPhotos } from '../lib/bids/bidBoardJobDoors'
 import { JOB_CREATED_FROM_BID_EVENT } from '../lib/bids/wonMomentActions'
 import type { BidWithBuilder } from '../types/bidWithBuilder'
 import { useBidBoardBudgetChips } from './useBidBoardBudgetChips'
@@ -84,15 +85,20 @@ export function useBidBoardScope(input: {
   const refreshBidPhotoCounts = useCallback(() => setBidPhotoCountsGen((g) => g + 1), [])
   // The job each bid became (punch list #306, PR 6): the J camera and the J folder beside the bid's own pair, for
   // every role that reads the board. It reads again when a job is opened from a bid or linked to one.
-  const bidBoardJobDoors = useBidJobDoorsByBid(useMemo(() => [...peopleBids, ...robotBids].map((b) => b.id), [peopleBids, robotBids]), true, jobsByBidGen)
+  // The Job photos window bumps the read after it adds one (finding 1071), so the J camera counts it with no reload.
+  const [bidJobDoorsGen, setBidJobDoorsGen] = useState(0)
+  const refreshBidJobDoors = useCallback(() => setBidJobDoorsGen((g) => g + 1), [])
+  const bidBoardJobDoors = useBidJobDoorsByBid(useMemo(() => [...peopleBids, ...robotBids].map((b) => b.id), [peopleBids, robotBids]), true, jobsByBidGen + bidJobDoorsGen)
   // An Add press kept with no signal landed from the phone's queue (PR 8): the counts are behind until read again.
   useEffect(() => {
     const onLanded = (e: Event) => {
-      if (landedBidPhotos((e as CustomEvent<OutboxLandedDetail>).detail)) refreshBidPhotoCounts()
+      const detail = (e as CustomEvent<OutboxLandedDetail>).detail
+      if (landedBidPhotos(detail)) refreshBidPhotoCounts()
+      if (landedJobPhotos(detail)) refreshBidJobDoors()
     }
     window.addEventListener(OUTBOX_LANDED_EVENT, onLanded)
     return () => window.removeEventListener(OUTBOX_LANDED_EVENT, onLanded)
-  }, [refreshBidPhotoCounts])
+  }, [refreshBidPhotoCounts, refreshBidJobDoors])
   // Job accounts (v2.3520 / PR 1b): ONE `list_bid_job_account_strip` read for every won or started bid on the
   // page — the board's chips and header count, the Followup control's count, and the Job accounts lens all
   // read it. (The job-created trigger moves a bid to Started the moment its job opens, so both outcomes.)
@@ -166,6 +172,7 @@ export function useBidBoardScope(input: {
     bidBoardPhotoCounts,
     bidBoardJobDoors,
     refreshBidPhotoCounts,
+    refreshBidJobDoors,
     refreshBidFiles,
     jobAccountStrips,
     jobAccountsMissingCount,

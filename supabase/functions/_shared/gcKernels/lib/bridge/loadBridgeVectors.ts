@@ -98,11 +98,12 @@ export async function loadVectorSessions(db: SupabaseClient<Database>, start: st
   return sessions
 }
 
-export async function loadBridgeVectorInputs(db: SupabaseClient<Database>, data: BridgeData, opts: { zzTestJobIds: BridgeZzTestJobIds }): Promise<BridgeVectorInputs> {
-  const { windowStart, todayYmd, officeJobLedgerId } = data
-  const zzTestJobIds = opts.zzTestJobIds
-  const fromIso = `${windowStart}T00:00:00-06:00`
-
+/**
+ * Who the vectors are about and what each is paid: every user as a person of the grid, and the pay rows matched to a
+ * user by the person's record, else by name. Its own read, so a reader of the weeks alone (the Dashboard's *Field
+ * contribution* tile, punch list #506) takes the same people and wages without the page's events and bids.
+ */
+export async function loadVectorPeopleAndWages(db: SupabaseClient<Database>): Promise<{ people: VectorPerson[]; wages: VectorWage[] }> {
   const [userRows, personRows, payRows] = await Promise.all([
     withSupabaseRetry(async () => db.from('users').select('id, name, role, archived_at'), 'vectors users') as Promise<UserRow[] | null>,
     withSupabaseRetry(async () => db.from('people').select('id, name, account_user_id'), 'vectors people') as Promise<PersonRow[] | null>,
@@ -121,6 +122,15 @@ export async function loadBridgeVectorInputs(db: SupabaseClient<Database>, data:
     seen.add(userId)
     wages.push({ userId, fieldWage: r.hourly_wage == null ? null : Number(r.hourly_wage), officeWage: r.office_hourly_wage == null ? null : Number(r.office_hourly_wage), isSalary: !!r.is_salary, week: salariedWeekOf(r) })
   }
+  return { people, wages }
+}
+
+export async function loadBridgeVectorInputs(db: SupabaseClient<Database>, data: BridgeData, opts: { zzTestJobIds: BridgeZzTestJobIds }): Promise<BridgeVectorInputs> {
+  const { windowStart, todayYmd, officeJobLedgerId } = data
+  const zzTestJobIds = opts.zzTestJobIds
+  const fromIso = `${windowStart}T00:00:00-06:00`
+
+  const { people, wages } = await loadVectorPeopleAndWages(db)
 
   const sessions = await loadVectorSessions(db, windowStart, todayYmd, officeJobLedgerId, zzTestJobIds)
 

@@ -10,7 +10,7 @@ Every photo taken in the app shows on one list, newest first. Each row says whic
 
 ## Open the list
 
-Open **Documents** from the gear menu. Press the **Photos** tab. The newest photos are at the top, grouped by day.
+Open **Documents** from the gear menu. Press **Photos & maps**, then **Photos**. The newest photos are at the top, grouped by day.
 
 ## Read a row
 
@@ -21,6 +21,8 @@ A task card's photo has no job. The row shows the card's title and where the car
 A bid's photo shows its bid where the job would be. The row reads the bid's number, its name and the customer. You see a bid's photos only when you can open that bid. Read [add photos to a bid](/help/add-photos-to-a-bid) for how those photos are added.
 
 The time is the moment the camera fired. A photo kept on a phone with no signal and sent the next morning keeps its own time.
+
+A photo someone drew on has a second row. That row is the marked copy, and it says *marked* beside its source. Read [add a photo to a job](/help/add-a-photo-to-a-job) for how a photo is marked.
 
 On the right the row says where the photo is.
 
@@ -44,6 +46,8 @@ Press **Not in Drive yet**. Every photo the app could not file is on this list w
 Press the small picture. The viewer opens with the photo at full size. Its facts sit under it. Press {{button:outline|Next ›}} to move to the next photo on the list.
 
 The viewer has doors too. Press {{button:blue|Open in Drive}} to see the file there. Press **Open the report**, **Open the box** or **Open the thread** to see what the photo came with. Press **Open the checklist** for a task card's photo. Press **Open the bid** for a bid's photo. Press **Open the job** for the job window. Press **Only Mateo's photos** to see one person's photos alone.
+
+An opened marked copy says *marked* beside its words. Press **See it as taken** to open the photo with no drawing.
 
 ## A bid's photos after the bid is won
 

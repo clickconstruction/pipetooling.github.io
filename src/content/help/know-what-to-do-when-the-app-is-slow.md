@@ -2,7 +2,7 @@
 title: know what to do when the app is slow
 category: Getting Started
 roles: all
-keywords: slow, the app is slow right now, could not reach the app, retry, freeze, loading, keep this open, no signal, spinner, blank page, signed out, read at, kept, stamp, faded, the page you see, your day as read at, my schedule, job mode, no blocks scheduled, counts from, quickfill, roller, round, messages, who was waiting, reading again, take it
+keywords: slow, check my connection, connection, network, speed, copy the report, the app is slow right now, could not reach the app, retry, freeze, loading, keep this open, no signal, spinner, blank page, signed out, read at, kept, stamp, faded, the page you see, your day as read at, my schedule, job mode, no blocks scheduled, counts from, quickfill, roller, round, messages, who was waiting, reading again, take it
 ---
 A slow morning used to look like a dead app. Now one line at the top of every screen says so.
 
@@ -89,6 +89,38 @@ A clock press, a job note or a field report you make with no signal waits on the
 ## When the app is opening
 
 Opening the app during a slow spell used to end on the sign-in page. Now the loading screen reads *The app is slow right now. Keep this open.* Keep the tab open. The app signs you in as soon as it answers. You are not signed out.
+
+## Check your connection
+
+The app can time itself from your device. Open [Settings → Advanced](/settings?tab=settings-advanced-tools#settings-connection-check). Find the **Fix app** box. Press {{button:blue|Check my connection}}.
+
+The check times four things, three tries each. It takes under a minute. It changes nothing and sends nothing.
+
+:::example A check on a slow day
+
+**Your connection is fine. The app's own reads are slow. Send this report to the office.**
+
+The site **0.3 s** · fast · slowest try 0.4 s
+
+The API **0.2 s** · fast · slowest try 0.3 s
+
+A small read **0.4 s** · fast · slowest try 0.6 s
+
+The Bid Board's read **4.2 s** · very slow · slowest try 5.1 s
+
+:::
+
+The sentence on top is the answer.
+
+- *Your connection is slow.* The trouble is between your device and the internet. Try another network, or move closer to the router.
+- *Your connection is fine. The app's own reads are slow.* The trouble is on our side. Send the report to the office.
+- *Everything answered fast from here.* Nothing was slow when you checked. Check again the next time the app drags.
+
+Each line shows the middle of its three tries. Under 1 second reads *fast*. From 1 to 3 seconds reads *slow*. Over 3 seconds reads *very slow*. A try with no answer in 10 seconds reads *did not answer*.
+
+Press {{button:outline|Copy the report}}. Paste it in a message to the office. The report carries the times, your browser, the app's version and your role. It carries no name and no job.
+
+Only people who can open Bids get the Bid Board's line. Helpers and subcontractors do not have **Advanced**.
 
 ## For a dev
 
