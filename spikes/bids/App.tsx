@@ -37,6 +37,7 @@ import {
   storageKey,
   tick,
 } from './board'
+import { Human } from './Human'
 import { Inspector } from './Evidence'
 import '../../src/index.css'
 import './style.css'
@@ -327,34 +328,15 @@ export function App() {
           </button>
         )}
       </div>
-      {human ? (
-        <>
-          <h3>Bid details</h3>
-          <p>
-            {action(current)} · {isReady ? 'Ready' : stages[phase(current)]}
-          </p>
-          <p>
-            This sample list keeps the same bid selected. The full Human
-            workspace stays in ClickTooling.
-          </p>
-          <button
-            className="primary"
-            onClick={() => set({ ...board, human: false })}
-          >
-            Open in AI mode <ArrowRight />
-          </button>
-        </>
-      ) : (
-        <Inspector
-          key={current.id + '-' + phase(current)}
-          bid={current}
-          paused={paused}
-          approve={approve}
-          rewind={rewind}
-          finish={() => change({ ...current, remaining: 0 })}
-          toggle={toggle}
-        />
-      )}
+      <Inspector
+        key={current.id + '-' + phase(current)}
+        bid={current}
+        paused={paused}
+        approve={approve}
+        rewind={rewind}
+        finish={() => change({ ...current, remaining: 0 })}
+        toggle={toggle}
+      />
     </aside>
   )
   return (
@@ -394,140 +376,123 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
-        <div className="flex between heading">
-          <div className="flex">
-            <h1>Bid board</h1>
-            <small>Plumbing · {bids.length} bids</small>
-          </div>
-          <div className="flex controls">
-            {!human && (
+      <div className="workspace" hidden={!human}>
+        <div className="previewNote">
+          <LockKeyhole />
+          Sample bids · Read-only preview
+        </div>
+        <Human bids={bids} />
+      </div>
+      {!human && (
+        <main className="wrap">
+          <div className="flex between heading">
+            <div className="flex">
+              <h1>Bid board</h1>
+              <small>Plumbing · {bids.length} bids</small>
+            </div>
+            <div className="flex controls">
               <button onClick={toggle}>
                 {paused ? <Play /> : <Pause />}
                 {paused ? 'Resume' : 'Pause'} Astra
               </button>
-            )}
-            <button className="primary" onClick={add}>
-              <Plus />
-              New bid
-            </button>
+              <button className="primary" onClick={add}>
+                <Plus />
+                New bid
+              </button>
+            </div>
           </div>
-        </div>
-        <div className="layout">
-          <div className="board">
-            {human ? (
-              <>
-                <div className="manual labels">
-                  <span>Bid</span>
-                  <span>Builder</span>
-                  <span>Due</span>
-                  <span>Stage</span>
-                </div>
-                {bids.map((b) => (
-                  <button
-                    key={b.id}
-                    className="manual"
-                    aria-pressed={selected === b.id}
-                    onClick={() => select(b.id)}
-                  >
-                    <b>{b.name}</b>
-                    <span>{b.builder}</span>
-                    <span>{deadline(b.due)}</span>
-                    <span>{stages[phase(b)] ?? 'Ready'}</span>
-                  </button>
+          <div className="layout">
+            <div className="board">
+              <div className="line labels">
+                <span>Project</span>
+                {stages.map((s) => (
+                  <span key={s}>{s}</span>
                 ))}
-              </>
-            ) : (
-              <>
-                <div className="line labels">
-                  <span>Project</span>
-                  {stages.map((s) => (
-                    <span key={s}>{s}</span>
-                  ))}
-                  <span>Next step</span>
-                </div>
-                {groups.map((g) => {
-                  const rows = bids.filter((b) => status(b) === g.key)
-                  const today = rows.filter((b) =>
-                    deadline(b.due).startsWith('Today'),
-                  ).length
-                  if (!rows.length && g.key !== 'review') return null
-                  return (
-                    <section key={g.key}>
-                      <h2 className={'group ' + g.key}>
-                        <g.icon />
-                        {g.key === 'working' && paused
-                          ? 'Astra paused'
-                          : g.title}{' '}
-                        <b>{rows.length}</b>
-                        {g.key === 'review' && today > 0 && (
-                          <small>{today} due today</small>
-                        )}
-                      </h2>
-                      {!rows.length && (
-                        <p className="clear">
-                          <Check />
-                          All caught up. New reviews appear here.
-                        </p>
-                      )}
-                      {rows.map((b) => (
-                        <Row
-                          key={b.id}
-                          bid={b}
-                          active={selected === b.id}
-                          select={() => select(b.id)}
-                          paused={paused}
-                        />
-                      ))}
-                    </section>
-                  )
-                })}
-              </>
-            )}
-          </div>
-          <div ref={panel} className="reviewArea">
-            <button
-              className="link backToBoard"
-              onClick={() => window.scrollTo(0, 0)}
-            >
-              ↑ Back to board
-            </button>
-            {undo && (
-              <div className="notice flex between" role="status">
-                <span>
-                  <b>{undo.bid.name}</b> · {undo.label}
-                </span>
-                <button
-                  onClick={() => {
-                    set((prev) => ({
-                      ...replace(prev, undo.bid),
-                      selected: undo.bid.id,
-                    }))
-                    setUndo(null)
-                    focusPanel()
-                  }}
-                >
-                  <Undo2 />
-                  Undo
-                </button>
+                <span>Next step</span>
               </div>
-            )}
-            {detail}
+              {groups.map((g) => {
+                const rows = bids.filter((b) => status(b) === g.key)
+                const today = rows.filter((b) =>
+                  deadline(b.due).startsWith('Today'),
+                ).length
+                if (!rows.length && g.key !== 'review') return null
+                return (
+                  <section key={g.key}>
+                    <h2 className={'group ' + g.key}>
+                      <g.icon />
+                      {g.key === 'working' && paused
+                        ? 'Astra paused'
+                        : g.title}{' '}
+                      <b>{rows.length}</b>
+                      {g.key === 'review' && today > 0 && (
+                        <small>{today} due today</small>
+                      )}
+                    </h2>
+                    {!rows.length && (
+                      <p className="clear">
+                        <Check />
+                        All caught up. New reviews appear here.
+                      </p>
+                    )}
+                    {rows.map((b) => (
+                      <Row
+                        key={b.id}
+                        bid={b}
+                        active={selected === b.id}
+                        select={() => select(b.id)}
+                        paused={paused}
+                      />
+                    ))}
+                  </section>
+                )
+              })}
+            </div>
+            <div ref={panel} className="reviewArea">
+              <button
+                className="link backToBoard"
+                onClick={() => window.scrollTo(0, 0)}
+              >
+                ↑ Back to board
+              </button>
+              {undo && (
+                <div className="notice flex between" role="status">
+                  <span>
+                    <b>{undo.bid.name}</b> · {undo.label}
+                  </span>
+                  <button
+                    onClick={() => {
+                      set((prev) => ({
+                        ...replace(prev, undo.bid),
+                        selected: undo.bid.id,
+                      }))
+                      setUndo(null)
+                      focusPanel()
+                    }}
+                  >
+                    <Undo2 />
+                    Undo
+                  </button>
+                </div>
+              )}
+              {detail}
+            </div>
           </div>
-        </div>
-        <footer className="flex between">
-          <span>
-            <LockKeyhole />
-            Local preview ·{' '}
-            {offline ? 'Changes last until refresh' : 'Saved in this browser'} ·
-            Sending disabled
-          </span>
-          <button className="link" onClick={() => setModal('reset')}>
-            <RotateCcw />
-            Reset demo
-          </button>
-        </footer>
-      </main>
+          <footer className="flex between">
+            <span>
+              <LockKeyhole />
+              Local preview ·{' '}
+              {offline
+                ? 'Changes last until refresh'
+                : 'Saved in this browser'}{' '}
+              · Sending disabled
+            </span>
+            <button className="link" onClick={() => setModal('reset')}>
+              <RotateCcw />
+              Reset demo
+            </button>
+          </footer>
+        </main>
+      )}
       {modal === 'reset' ? (
         <Modal title="Reset the demo?" close={() => setModal(null)}>
           <p>

@@ -270,5 +270,5 @@ export function load(): Board {
   } catch {
     /* Browser storage can be disabled. */
   }
-  return seed()
+  return { ...seed(), human: true }
 }

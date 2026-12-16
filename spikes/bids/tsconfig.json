@@ -4,5 +4,5 @@
     "incremental": true,
     "tsBuildInfoFile": "../../.cache/typecheck/bids-spike.tsbuildinfo"
   },
-  "include": ["./*.ts", "./*.tsx"]
+  "include": ["./*.ts", "./*.tsx", "./human/*.ts"]
 }

@@ -154,25 +154,56 @@ header .wrap {
   font-weight: 400;
 }
 .modes {
-  display: flex;
-  border-radius: 10px;
-  background: var(--bg-muted);
-  border: 1px solid var(--rule);
-  padding: 3px;
+  display: inline-flex;
+  border: 1px solid var(--text-violet-700);
+  border-radius: 999px;
+  overflow: hidden;
 }
 .modes button {
-  background: transparent;
-  color: var(--quiet);
-  border: 1px solid transparent;
-  padding: 6px 13px;
-  min-height: 32px;
-  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text-violet-700);
+  border: none;
+  border-radius: 0;
+  font-weight: 600;
+  padding: 0.4rem 0.9rem;
+}
+.modes button:focus-visible {
+  outline-offset: -3px;
 }
 .modes [aria-pressed='true'] {
-  background: var(--surface);
-  border-color: var(--rule);
-  box-shadow: 0 1px 3px var(--rule);
-  color: var(--blue);
+  background: var(--text-violet-700);
+  color: var(--surface);
+}
+#root:has(.workspace:not([hidden])) {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.workspace:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace iframe {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: var(--bg-page);
+}
+.previewNote {
+  font-size: 12px;
+  color: var(--quiet);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+.workspace > p {
+  text-align: center;
+  padding: 2rem;
 }
 .heading {
   margin: 23px 0 17px;
@@ -197,8 +228,7 @@ dialog {
 .board {
   overflow: hidden;
 }
-.line,
-.manual {
+.line {
   display: grid;
   grid-template-columns: minmax(150px, 2.4fr) repeat(5, minmax(0, 1fr)) minmax(
       127px,
@@ -209,10 +239,6 @@ dialog {
   text-align: left;
   width: 100%;
   padding: 13px 15px;
-}
-.manual {
-  grid-template-columns: 1.4fr 1.3fr 1.1fr 0.8fr;
-  padding-block: 22px;
 }
 .labels {
   font-size: 12px;
@@ -226,8 +252,7 @@ dialog {
 .action {
   padding-left: 9px;
 }
-.job,
-button.manual {
+.job {
   border: 0;
   border-top: 1px solid var(--rule);
   background: var(--surface);
@@ -235,18 +260,15 @@ button.manual {
   line-height: 1.45;
   font-weight: 450;
 }
-.job:hover,
-button.manual:hover {
+.job:hover {
   background: var(--bg-subtle);
 }
-.job[aria-pressed='true'],
-button.manual[aria-pressed='true'] {
+.job[aria-pressed='true'] {
   background: var(--wash);
   box-shadow: inset 3px 0 var(--blue);
   color: var(--blue);
 }
-.job:focus-visible,
-.manual:focus-visible {
+.job:focus-visible {
   outline-offset: -3px;
 }
 .group {
@@ -696,14 +718,6 @@ input {
   }
   .group small {
     font-size: 11px;
-  }
-  .manual {
-    grid-template-columns: 1.4fr 1fr 0.8fr;
-    font-size: 12px;
-    padding-inline: 10px;
-  }
-  .manual > :nth-child(2) {
-    display: none;
   }
   .panel {
     padding: 14px;

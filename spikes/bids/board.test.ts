@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
   decide,
+  load,
   seed,
   estimate,
   phase,
@@ -14,6 +15,19 @@ import {
 } from './board'
 
 describe('Bids spike', () => {
+  it('opens Human on first visit and remembers an explicit AI selection', () => {
+    const getItem = vi
+      .fn()
+      .mockReturnValueOnce(null)
+      .mockReturnValueOnce(JSON.stringify({ ...seed(), human: false }))
+    vi.stubGlobal('localStorage', { getItem })
+    try {
+      expect(load().human).toBe(true)
+      expect(load().human).toBe(false)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
   it('orders pending reviews by deadline and cycles them', () => {
     const b = seed()
     b.bids.push(newBid(224, 'Clinic', 'Test', offset(0, 11)))
