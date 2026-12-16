@@ -156,17 +156,21 @@ Tap {{button:outline|More}} beside the box's name. Then tap **Say it better** to
 
 To hand the line back to the app, clear your words. Then tap {{button:blue|Use the app’s line}}. An empty box has no line yet. Tap **Say what is in it** to give it one.
 
-Search finds a box by your words too. Type toilets and the box that says Kohler toilets is listed. **Print labels** shows each box's name with its line. That tells you which label you are printing.
+Search finds a box by your words too. Type toilets and the box that says Kohler toilets is listed. In **Print labels**, chips with the same name can look identical.
 
 On **Paper sheet**, a loose pile's label shows what is in it in small type under the name. Your own words come first. Leave the field blank and the app uses the parts on hand. An empty pile with no description has no extra line.
 
 A long list can take several sheets of Letter paper. Keep them together in order, like **Sheet 1 of 3**. Each sheet repeats the name, job and code for the same container. Use the **Counted** column beside each part. Write additions on the blank lines at the end. Tape labels keep their usual layout.
 
-If a heading or a part takes too much room, the window lists each held label by name and code. Check the code when two names look alike. The print button shows how many can print and how many are held. If none fit, the button is off. Printing from the browser then gives you a warning page.
+If a heading or a part takes too much room, the window lists each held label by name and code. The print button shows how many can print and how many are held. If none fit, the button is off. Printing from the browser then gives you a warning page.
 
-Print the labels that fit. When the print window closes, only the held labels stay ticked in a mixed run. Shorten the words the message points to. If you close the label window to make a change, pick those codes again when you come back.
+Before closing the labels window, note the printed code in each held message. A label’s position can change as you tick boxes or reopen the window. Never choose a box by position.
 
-The app’s print button asks for a printed mark on each box it sent to print. Cancelled the print window? Check the marks and use **Take the mark off** if needed. The browser’s own print command leaves the marks alone.
+When you reopen the window with several boxes, press **None** to clear the selection. Tick one box at a time. Compare the printed code beneath the QR code in the label preview with your note. Check the place and parts against the box details. If you are unsure, stop before editing, printing or marking the box as labelled.
+
+Both the app button and the browser’s print shortcut prepare only the labels that fit. After a mixed run, only the held labels stay ticked in the open window. Shorten the words the message points to and retry just the labels you have checked.
+
+The app requests a mark for each ready box when its print window closes. The browser’s print shortcut alone leaves the marks unchanged. Cancelling can still leave marks after you use the app button. Check the paper. If nothing printed, use **Take the mark off** if shown. Do this before closing the labels window or starting another run. This clears only new marks. After a mixed run, tick the ready labels again if you need to retry them.
 
 ## Find a box on the site
 

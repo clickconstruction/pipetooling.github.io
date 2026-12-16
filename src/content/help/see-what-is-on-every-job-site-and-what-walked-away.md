@@ -307,9 +307,13 @@ For paper labels, the print button counts ready and held labels separately. Both
 
 Use the app’s print button to record which boxes you labelled. When the browser reports that the print window closed, the app marks each ready box once. A label on several sheets still counts once. The browser’s print shortcut alone leaves the marks unchanged.
 
-Cancelling can send the same signal as printing. Check the paper. If nothing came out, use **Take the mark off 12 boxes** under the print button. The number counts only new marks. Earlier marks stay in place.
+Cancelling can send the same signal as printing. Check the paper. If nothing printed, use **Take the mark off** if shown. Do this before closing the labels window or starting another run. This clears only new marks. Earlier marks stay in place.
 
-After a mixed run, only the held labels stay ticked when the print window closes. Tick any ready labels again if you cancelled or need another copy. Match each held label by its code. Shorten the job name, label, location or part details as the message suggests. If you close the labels window to edit, pick the held codes again when you return.
+After a mixed run, only the held labels stay ticked when the print window closes. Tick any ready labels again if you cancelled or need another copy. Before closing the labels window, note the printed code in each held message.
+
+Chips with the same name can look identical. Positions can change as you tick boxes or reopen the window. Never choose a box by position. When you reopen the window with several boxes, press **None** to clear the selection. Tick one box at a time.
+
+Compare the printed code beneath the QR code in the label preview with your note. Check the place and parts against the box details. If you are unsure, stop before editing, printing or marking the box as labelled. Once you are sure, shorten the job name, label, location or part details as the message suggests. Retry only the labels you have checked.
 
 For a box that already wears a label, tick it and press **Mark 1 box as labelled**. This button stays hidden while any ticked paper label is held. A box that wears a sticker counts as labelled. The app began keeping the mark on November 17, 2026. Older boxes stay out of the **not printed yet** count.
 
