@@ -234,6 +234,121 @@ describe('Training page', () => {
     await screen.findByRole('heading', { level: 2, name: 'Third lesson' })
   })
 
+  it('uses 1–4 to focus a displayed choice without answering, including after a reshuffle', async () => {
+    open()
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    const question = within(document.querySelectorAll<HTMLElement>('[data-question]')[1]!)
+    const checkShortcuts = () => {
+      const choices = question.getAllByRole('radio')
+      for (const position of [2, 3, 4, 1]) {
+        fireEvent.keyDown(document.activeElement!, { key: String(position) })
+        expect(document.activeElement).toBe(choices[position - 1])
+        expect(question.queryByRole('radio', { checked: true })).toBeNull()
+      }
+      expect(question.getAllByRole('radio', { description: /1–4.*Space.*Arrow keys/i })).toHaveLength(4)
+      expect(screen.getByText('0 of 4 right')).toBeTruthy()
+      expect(io.passLesson).not.toHaveBeenCalled()
+    }
+    act(() => question.getAllByRole('radio')[0]!.focus())
+    checkShortcuts()
+    fireEvent.click(question.getByLabelText('Wrong one'))
+    const retry = question.getByRole('button', { name: 'Try again' })
+    retry.focus()
+    fireEvent.click(retry, { detail: 0 })
+    checkShortcuts()
+    answerLesson()
+    await screen.findByText('2 of 3 lessons completed')
+    expect(io.passLesson.mock.calls).toEqual([['fixture-course', '02-second', 2]])
+    expect(io.finishCourse).not.toHaveBeenCalled()
+  })
+
+  it('ignores modified, repeated, composing and already handled number keys', async () => {
+    open()
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    const first = screen.getAllByRole('radio')[0]!
+    act(() => first.focus())
+    for (const flag of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey', 'repeat', 'isComposing']) {
+      expect(fireEvent.keyDown(first, { key: '3', [flag]: true })).toBe(true)
+      expect(document.activeElement).toBe(first)
+    }
+    first.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
+    fireEvent.keyDown(first, { key: '3' })
+    expect(document.activeElement).toBe(first)
+    expect(document.querySelector('input:checked')).toBeNull()
+    expect(io.passLesson).not.toHaveBeenCalled()
+  })
+
+  it('returns keyboard focus to the same question after each Try again without choosing an answer', async ({ onTestFinished }) => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(5199)
+    onTestFinished(() => clock.mockRestore())
+    open()
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    const questions = document.querySelectorAll<HTMLElement>('[data-question]')
+    pickRight(questions[0]!)
+    const second = within(questions[1]!)
+    for (const choice of ['Wrong one', 'Wrong two']) {
+      const order = second.getAllByRole('radio').map((input) => input.parentElement?.textContent)
+      fireEvent.click(second.getByLabelText(choice))
+      const retry = second.getByRole('button', { name: 'Try again' })
+      retry.focus()
+      fireEvent.click(retry, { detail: 0 })
+      const reopened = second.getAllByRole('radio')
+      expect(reopened.map((input) => input.parentElement?.textContent)).not.toEqual(order)
+      expect(document.activeElement).toBe(reopened[0])
+      for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+        expect(fireEvent.keyDown(reopened[0]!, { key: 'End', [modifier]: true })).toBe(true)
+        expect(document.activeElement).toBe(reopened[0])
+      }
+      fireEvent.keyDown(reopened[0]!, { key: 'End' })
+      expect(document.activeElement).toBe(reopened[3])
+      fireEvent.keyDown(reopened[3]!, { key: 'Home' })
+      expect(document.activeElement).toBe(reopened[0])
+      expect(questions[1]!.querySelector('input:checked, input:disabled')).toBeNull()
+      expect(screen.getByText('1 of 4 right')).toBeTruthy()
+      expect(io.passLesson).not.toHaveBeenCalled()
+    }
+    for (const i of [1, 2, 3]) pickRight(questions[i]!)
+    await screen.findByText('2 of 3 lessons completed')
+    expect(io.passLesson.mock.calls).toEqual([['fixture-course', '02-second', 3]])
+    expect(io.finishCourse).not.toHaveBeenCalled()
+  })
+
+  it('leaves focus on another question when Try again is activated without focus', async () => {
+    open()
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    fireEvent.click(screen.getAllByLabelText('Wrong one')[0]!)
+    const other = screen.getAllByLabelText('Right')[1]!
+    act(() => other.focus())
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }), { detail: 0 })
+    expect(document.activeElement).toBe(other)
+    expect(document.querySelector('input:checked')).toBeNull()
+    expect(io.passLesson).not.toHaveBeenCalled()
+  })
+
+  it('respects a later focus choice and leaves ordinary answers and pointer retries alone', async () => {
+    open()
+    await screen.findByRole('heading', { name: 'Second lesson' })
+    const other = screen.getAllByLabelText('Right')[1]!
+    act(() => other.focus())
+    expect(fireEvent.keyDown(other, { key: 'End' })).toBe(true)
+    expect(document.activeElement).toBe(other)
+    fireEvent.click(screen.getAllByLabelText('Wrong one')[0]!)
+    const retry = screen.getByRole('button', { name: 'Try again' })
+    retry.focus()
+    act(() => {
+      retry.click()
+      other.focus()
+    })
+    expect(document.activeElement).toBe(other)
+    fireEvent.click(screen.getAllByLabelText('Wrong one')[0]!)
+    const pointerRetry = screen.getByRole('button', { name: 'Try again' })
+    pointerRetry.focus()
+    fireEvent.click(pointerRetry, { detail: 1 })
+    expect(document.activeElement).toBe(document.body)
+    expect(document.querySelector('input:checked')).toBeNull()
+    expect(io.passLesson).not.toHaveBeenCalled()
+  })
+
   it('keeps an unsaved lesson locked and retries the same answers and tries once, even after reading elsewhere', async () => {
     let finish!: () => void
     io.passLesson.mockRejectedValueOnce(new Error('Connection lost')).mockImplementationOnce(
