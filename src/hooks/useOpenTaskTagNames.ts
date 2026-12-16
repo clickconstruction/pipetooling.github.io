@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { onNoteTagsChanged } from '../lib/jobs/noteTagsIo'
+import { withSupabaseRetry } from '../utils/errorHandling'
 
 const EMPTY: ReadonlyMap<string, string[]> = new Map()
 
@@ -12,31 +13,40 @@ const EMPTY: ReadonlyMap<string, string[]> = new Map()
  */
 export function useOpenTaskTagNames(itemIds: readonly string[]): ReadonlyMap<string, string[]> {
   const key = useMemo(() => [...new Set(itemIds)].sort().join(','), [itemIds])
-  const [state, setState] = useState<{ key: string; byItem: ReadonlyMap<string, string[]> }>({ key: '', byItem: EMPTY })
+  // Returning to the same tasks after a reset starts a new board, even when the IDs match.
+  const ids = useMemo(() => (key ? key.split(',') : []), [key])
+  const [state, setState] = useState<{ ids: string[]; byItem: ReadonlyMap<string, string[]> } | null>(null)
   const [changed, setChanged] = useState(0)
   useEffect(() => (key ? onNoteTagsChanged(() => setChanged((n) => n + 1)) : undefined), [key])
 
   useEffect(() => {
-    if (!key) return
+    if (!ids.length) return
     let live = true
-    const ids = key.split(',')
     const chunks: string[][] = []
     for (let i = 0; i < ids.length; i += 150) chunks.push(ids.slice(i, i + 150))
-    void Promise.all(chunks.map((chunk) => supabase.from('task_note_tags').select('item_id, tagged_name, created_at').is('cleared_at', null).in('item_id', chunk))).then((results) => {
-      if (!live || results.some((r) => r.error)) return
-      const rows = results.flatMap((r) => r.data ?? []).sort((a, b) => a.created_at.localeCompare(b.created_at))
+    const reads = chunks.map((chunk) => withSupabaseRetry(
+      () => supabase.from('task_note_tags').select('item_id, tagged_name, created_at').is('cleared_at', null).in('item_id', chunk),
+      'read task note tags',
+      { maxRetries: 0 },
+    ))
+    void Promise.all(reads).then((results) => {
+      if (!live) return
+      const rows = results.flatMap((data) => data ?? []).sort((a, b) => a.created_at.localeCompare(b.created_at))
       const byItem = new Map<string, string[]>()
       for (const r of rows) {
         const names = byItem.get(r.item_id) ?? []
         if (!names.includes(r.tagged_name)) names.push(r.tagged_name)
         byItem.set(r.item_id, names)
       }
-      setState({ key, byItem: byItem.size === 0 ? EMPTY : byItem })
+      setState({ ids, byItem })
+    }, () => {
+      // The person summary spans chunks. Never show part of it or keep an older answer.
+      if (live) setState(null)
     })
     return () => {
       live = false
     }
-  }, [key, changed])
+  }, [ids, changed])
 
-  return state.key === key ? state.byItem : EMPTY
+  return state?.ids === ids ? state.byItem : EMPTY
 }
