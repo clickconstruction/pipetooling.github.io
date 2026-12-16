@@ -191,6 +191,10 @@ A grouped run requires a job selection.
 
 > A receipt link that is not a Drive file's (`driveFileIdOfUrl`) is only forgotten, and the clerk's stamped page is left alone.
 
+> **To do through a selected day (v2.9825).** The Board and Get it right share the open paper test in `lienBoard.ts`. The desk passes the same cutoff to the Board, checklist, action rows and `LienDailyPanel`.
+> `lienDaily.ts` keeps proof separate from eligibility. `useLienDailyReviews` checks affidavit forms. `useLienPacketDownload` compares a fresh plan and final item versions before saving the stack without calling the print or filing paths.
+> `LienTodoSearch` searches permitted jobs and saved copies independently of that period.
+
 > **v2.7456 (To do follows the Board, punch list #362 step 4, the owner's pick of 2026-11-16):** [`lienNextUpByBin.ts`](../src/lib/jobs/lienNextUpByBin.ts) `groupLienNextUpByBin` puts the rows `groupLienNextUp` orders into one group a bin (`lienBoardRowBin` in `lienBoard.ts`: the bin's key, name and place), the notices' column first, each head with its papers and what they owe.
 > Since v2.9430 (punch list #479) `totalOf` there counted a job's open amount once within one total, by the job's id, in the list by bin, which the desk no longer drew and v2.9437 took out.
 > Since v2.9435 the rule stands where To do reads it: `lienRowsOwed` in [`lienNextUpViews.ts`](../src/lib/jobs/lienNextUpViews.ts) counts a job once within one total, a stack counting each of its jobs and a job under two heads whole under each, and a section's head and a stack's own row in `LienDeskNextUp` both read it, so the two never disagree and the count of papers is unchanged.

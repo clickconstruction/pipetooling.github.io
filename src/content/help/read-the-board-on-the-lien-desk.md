@@ -2,26 +2,36 @@
 title: read the Board on the Lien desk
 category: Billing & Money
 roles: dev, master_technician, assistant, controller
-keywords: board, lien desk, to do, bins, run, this run, get it right, checklist, leave out, left out, put it back, leave out again, off the lien path, not lienable, put it back, chips, hover, point at, card, address, customer, job name, scroll, list, find box, the board, needs you now, on track, will not make, remind, reminder, row, dollars, notice sent, no notice needed, homestead question, print affidavits, zoom, job number, back, tiles, dashboard, needs you, leader, approve, only my bins, every bin, monday, waiting on, in the run, unpaid, needs the owner, to send, awaiting approval, ready to file, filed, held, hold mark, dashed, missed, retainage, reminders, ladder, step, print the run, one stack, divider page
+keywords: board, lien desk, to do, bins, run, this run, get it right, checklist, leave out, left out, put it back, leave out again, off the lien path, not lienable, put it back, chips, hover, point at, card, address, customer, job name, scroll, list, find box, the board, needs you now, on track, will not make, remind, reminder, row, dollars, notice sent, no notice needed, homestead question, print affidavits, zoom, job number, back, tiles, dashboard, needs you, leader, approve, only my bins, every bin, monday, waiting on, in the run, unpaid, needs the owner, to send, awaiting approval, ready to file, filed, held, hold mark, dashed, missed, retainage, reminders, ladder, step, print the run, one stack, divider page, clear through, download, end of day, missing proof, demand letter
 where: /lien-desk
 ---
 The Lien desk opens on its To do view. The Board sits across the top of that view. The Board is the whole lien month as one picture. Four tiles sit above the columns of bins. Every job is a small chip in the bin of its stage. The list of rows sits under the Board. This guide says what each part means and what a press does.
 
+## Choose a day and check the work
+
+On **To do**, choose **Clear through**. Pick today, tomorrow, seven days, thirty days or a date within thirty days. **Whole desk** also shows papers someone started further ahead. Late work, waiting work and rows without a day stay in view. Each paper keeps its own deadline.
+
+Type a job number, name or address in the find box. **All jobs and documents** looks beyond the list and across dates. Open **Demand letter** to review the draft and download its PDF. A draft still needs review. A saved copy shows what was on record at the time.
+
+Open **End of day** to see who owes each step and why a paper stayed out. Check for missing receipts and filing proof even on a recorded step. If a read failed, press **Refresh** before counting the work as done.
+
+**Download** checks the full period again and saves one HTML file. Open the file in a browser to read the packets. Saving it leaves every record alone. It records no print, mailing or filing.
+
 ## The four tiles
 
-The first tile counts what is due by the next day. It reads like *21 by Monday*, then how many are to file and how many are to send. On a phone the day is on one line and the two counts are on the next. A red line under it says how many will not make that day as they stand. A paper will not make its day when it has more stages left than working days. Press the red line and the list shows only those papers. The line ends in *Show them ›*. With no paper at risk, the red line counts the papers past their day. It reads like *6 are past their day. Show them ›*. Press it and the list shows only the rows with a late paper. The line then ends in *Show every row ›*. Press it again and the list is whole. The line about papers at risk does the same.
+The first tile counts open notices and affidavits due through the day you picked. A paid lien that needs a release stays separate. A red line under it says how many will not make their own day as they stand. A paper will not make its day when it has more stages left than working days. Press the red line and the list shows only those papers. The line ends in *Show them ›*. With no paper at risk, the red line counts the papers past their day. It reads like *6 are past their day. Show them ›*. Press it and the list shows only the rows with a late paper. The line then ends in *Show every row ›*. Press it again and the list is whole. The line about papers at risk does the same.
 
 The second tile counts everything waiting on the leader, by name. Its small line names the two parts, like *1 to approve · 7 to sign*. **To approve** is a paper the office sent for approval. **To sign** is an approved notice with no signature on it yet. Those notices stand in their own bin, *Approved · to sign*. On a computer the tile says *Show them ›* at its top right. On a phone those words end the tile's small line. Press the tile and the list shows only those rows. The tile then says *Show every row ›*. Press it again and the list is whole.
 
-The third tile counts the approved notices that can print, and the printed ones still to mail. Its small line says how many are to print and how many are to mail. A notice that waits on a signature is on the second tile, not this one. On a computer the tile says *Open the run ›* at its top right. On a phone those words end the tile's small line. Press the tile and the run opens. The same press stands in the bin under it. Read [a press beside the bin name](#a-press-beside-the-bin-name).
+The third tile counts signed and printed notices. Check the run for holds, changed amounts and missing proof. A printed notice may still need a receipt. A notice waiting on a signature stays on the second tile.
 
 The fourth tile is the money still unpaid on the desk. Each job counts once.
 
 ## The two columns
 
-The left column is the monthly notices. Its bins run down in order. They are **Needs the owner**, **To send for Master approval**, **Awaiting Master approval**, *Approved · to sign*, *Approved · to print*, *Approved · to mail* and **Sent**. An approved notice with no signature on it stands in *Approved · to sign*. This happens when the leader said to send it and has not signed yet. Once it is signed it stands in *Approved · to print* until its packet prints. Then it stands in *Approved · to mail* until its mail numbers are typed in. The Monthly notices list uses the same two names. A thin grey arrow joins each bin to the next.
+The left column is the monthly notices. Its bins run down in order. They are **Needs the owner**, **To send for Master approval**, **Awaiting Master approval**, *Approved · to sign*, *Signed · check packet*, *Printed · check proof* and **Sent**. An approved notice with no signature on it stands in *Approved · to sign*. This happens when the leader said to send it and has not signed yet. Once it is signed it stands in *Signed · check packet* until its packet prints. Then it stands in *Printed · check proof* until its mail numbers are typed in. A thin grey arrow joins each bin to the next.
 
-The right column is the lien affidavits. Its first two bins are **Needs the property facts** and **Waiting on its notice**. Then come **To send for Master approval**, **Awaiting Master approval** and **Ready to file**. After a lien is filed come *Filed · copies to mail*, *Lien in place*, *Paid awaiting release* and *Lien released*. A filed lien owes a copy of its affidavit to the owner within five days. It stands in *Filed · copies to mail* until the copies are mailed and the day is recorded. Then it stands in *Lien in place*. That bin holds every filed lien that still has money owed. The Payoffs strip counts the same liens. A lien must be sued on within a year of the last day its affidavit could be filed. That day is its suit day. From 90 days before it, the chip is amber and says the days left. From 30 days it is red. The line under the chips says the next suit day. It also says how many liens counsel is due on, or *none*. A lien that is paid in full moves to *Paid awaiting release*. Its chip says where the release stands, like *release owed*, *at the bank* or *at the county*. A payer may ask for the release in writing. The release is then due ten days later. The chip counts those days in amber, like *release due in 4 days*. Once the day has passed the chip is red and reads like *release 2 days late*. When the county records the release, the lien moves to *Lien released*. It stays there for 90 days. The line under the chips says how many older releases are left off. Press **Show all ›** at the end of that line to list every released lien. Press **The last 90 days ›** to go back. Each of these three bins has one press. *Lien in place* has {{button:outline|Someone paid ›}}. *Paid awaiting release* reads like {{button:outline|Make 2 releases ›}} when a release is owed now. *Lien released* reads like {{button:outline|Mail 1 copy ›}} when a stamped copy has not gone out. Each press opens Payoffs, where you act on one lien at a time. A bin with nothing for you to do has no press. Its chip there is coloured by the day the copies must be mailed by. That bin has a press of its own. It reads like {{button:outline|Print 12 liens’ copies ›}} while any lien waits to print. Once they are printed, it reads like {{button:outline|Enter mail numbers · 12 ›}}. With some of each it names both, like {{button:outline|Print 1 · Enter mail numbers 10 ›}}. Either way it opens one window, on the half the press named.
+The right column is the lien affidavits. Its first two bins are **Needs the property facts** and **Waiting on its notice**. Then come **To send for Master approval**, **Awaiting Master approval** and *Approved · check filing*. After a lien is filed come *Filed · copies to mail*, *Lien in place*, *Paid awaiting release* and *Lien released*. A filed lien owes a copy of its affidavit to the owner within five days. It stands in *Filed · copies to mail* until the copies are mailed and the day is recorded. Then it stands in *Lien in place*. That bin holds every filed lien that still has money owed. The Payoffs strip counts the same liens. A lien must be sued on within a year of the last day its affidavit could be filed. That day is its suit day. From 90 days before it, the chip is amber and says the days left. From 30 days it is red. The line under the chips says the next suit day. It also says how many liens counsel is due on, or *none*. A lien that is paid in full moves to *Paid awaiting release*. Its chip says where the release stands, like *release owed*, *at the bank* or *at the county*. A payer may ask for the release in writing. The release is then due ten days later. The chip counts those days in amber, like *release due in 4 days*. Once the day has passed the chip is red and reads like *release 2 days late*. When the county records the release, the lien moves to *Lien released*. It stays there for 90 days. The line under the chips says how many older releases are left off. Press **Show all ›** at the end of that line to list every released lien. Press **The last 90 days ›** to go back. Each of these three bins has one press. *Lien in place* has {{button:outline|Someone paid ›}}. *Paid awaiting release* reads like {{button:outline|Make 2 releases ›}} when a release is owed now. *Lien released* reads like {{button:outline|Mail 1 copy ›}} when a stamped copy has not gone out. Each press opens Payoffs, where you act on one lien at a time. A bin with nothing for you to do has no press. Its chip there is coloured by the day the copies must be mailed by. That bin has a press of its own. It reads like {{button:outline|Print 12 liens’ copies ›}} while any lien waits to print. Once they are printed, it reads like {{button:outline|Enter mail numbers · 12 ›}}. With some of each it names both, like {{button:outline|Print 1 · Enter mail numbers 10 ›}}. Either way it opens one window, on the half the press named.
 
 **Needs the property facts** holds an affidavit that still needs a fact. The fact is on the property record or on the GC's customer record. **Waiting on its notice** holds an affidavit that needs nothing but its notice. A job with a GC needs a notice mailed and on record before its affidavit can go. An affidavit that needs both a fact and a notice stays in **Needs the property facts**.
 
@@ -221,7 +231,7 @@ Three steps sit across the top of the checklist. They are **Get it right**, **Pr
 
 Under **Get it right** each line is one paper that cannot print as it stands. The line says the job, the paper's bin and the one thing it waits on. Its blue press settles it, like {{button:blue|Find the owner}}. It is the same press the paper's row has on the list. A paper that waits on the leader has no blue press. The papers with the red mark come first.
 
-Press **papers are right** under the questions to read the papers that are ready. When nothing is left to settle, the checklist says every paper in the run is right. The run's print sits under the questions. Read [Print the run](#print-the-run) below.
+Check the print and the proof even when the list has no questions left. Read [Print the run](#print-the-run) below.
 
 Once a paper of the run has printed, a third card opens under the print. The card is **Out the door**. The card counts the printed notices still to mail. The press {{button:blue|Enter mail numbers · 4}} opens the run window on the mail numbers. The window holds those printed notices and no other. The card lists the printed affidavits still to file, one county clerk at a time. **Record the filing ›** on an affidavit opens the job in the Lien window. The filing is recorded in that window. A line at the top of the card says what printed and what is left.
 
@@ -233,7 +243,7 @@ One stuck paper must not hold the rest. Press {{button:outline|Leave out}} on it
 
 The paper moves to **left out of this run** at the foot of the checklist. Its line says who left it out, when and why. Everyone in the office sees the same line. Press {{button:outline|Put it back}} there to take the paper into the run again.
 
-Leaving a paper out changes nothing on the paper. It stays in its bin with its own day. The Board still counts it. If its question is answered later, its line says so. **Print the run** never prints a paper you left out. The Board's own two prints take a paper that is ready, left out or not. To keep a ready paper from going, hold it on its own pane.
+Leaving a paper out changes nothing on the paper. It stays in its bin with its own day. The Board still counts it. If its question is answered later, its line says so. **Print the run** never prints a paper you left out.
 
 The next run does not take a left-out paper by itself. It does not drop it either. The paper comes first on the new checklist, under **Left out of an earlier run**. Its line says which run, who left it out and why. Press {{button:blue|Put it back}} or {{button:outline|Leave out again}}. Until you answer, the run does not count that paper as right.
 
@@ -249,15 +259,15 @@ The papers come out as one stack. The notices come first, in envelope order, beh
 
 A paper you left out of the run does not print. The affidavits' help sheet names it with your reason. A paper an earlier run left out does not print until someone answers for it.
 
-A notice can be right and still not print here. The notice may wait on the leader's signature. The run window may hold the notice for an address or an owner. The notice's copies may have gone by Docsmit, so there is no paper. The card names each such notice under the press with its reason. For a held notice, press **Print and mail** on the Board. The run window opens, and the notice is settled there.
+A signature, a current address or a check on the owner may still be due. Read the reason beside the paper.
 
-After the print the notices are marked printed. They move to {{chip:gray|Approved · to mail}} on the Board. The affidavits go to the notary. Each job keeps its own copy of what printed.
+After the print the notices are marked printed. They move to {{chip:gray|Printed · check proof}} on the Board. The affidavits go to the notary. Each job keeps its own copy of what printed.
 
 The press waits while the notices' unpaid bills are read. It then reads *Print the run · reading the bills…*. That takes a moment.
 
 Some browsers cannot put both kinds of paper in one print. The card then shows two presses, {{button:blue|Print 6 notices}} and {{button:blue|Print 10 affidavits}}. Each one prints its own stack.
 
-The two prints on the Board work as before. They print every ready paper on the desk.
+The print buttons on To do follow the period you picked.
 
 Only the lien office sees **Print the run**.
 
@@ -299,11 +309,11 @@ A paper that stands moves under **Stands as printed**. The line names who said s
 
 Your answer covers that one change. If the paper changes again, the desk asks again.
 
-A changed affidavit that nobody answers for prints again with the run. An affidavit that stands does not.
+Check a changed print before you go on. A paper that stands keeps its old print.
 
-An affidavit that printed and says the same today does not print again with the run. A line under the press says how many. The Board's **Print for notarization** still prints them.
+An affidavit that printed and says the same today does not print again with the run. A line under the press says how many.
 
-A paper printed before the desk kept these values has nothing to compare. Such an affidavit prints again. Such a notice is read against the notice as stored, and its line says so.
+A paper printed before the desk kept these values needs a check against the saved copy.
 
 Only the lien office sees this card.
 

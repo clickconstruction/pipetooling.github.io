@@ -228,7 +228,7 @@ export default function LienDeskNextUp({
   if (rows.length === 0) {
     return (
       <div data-lien-next-up="empty" style={{ padding: '2rem 1.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-        Nothing needs you right now. Every lien paper is sent, filed or waiting on its day. The By date tab shows what is coming.
+        Nothing matches this list. Check the date, clear filters or open By date to see other work.
       </div>
     )
   }

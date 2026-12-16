@@ -113,7 +113,7 @@ export function useLienRunPrint({ run, open, noticesFor, affidavitCount, affidav
   const mode: 'one' | 'two' = both && (!canStack || refused) ? 'two' : 'one'
 
   const print = async (which: 'all' | 'notices' | 'affidavits' = 'all') => {
-    if (reading) return
+    if (reading && which !== 'affidavits') return
     const packet = which !== 'affidavits' && notices.length > 0 ? lienRunReadyPacket({ notices, todayYmd, issuer, enclosures, guideCode: lienRunGuideCode() }) : null
     const readBatch = which !== 'notices' && affidavitJobIds.size > 0 ? affidavitsRun({ jobIds: affidavitJobIds, leftOut: plan.affidavitLeftOut }) : null
     const batch = readBatch instanceof Promise ? await readBatch : readBatch
@@ -151,7 +151,7 @@ export function useLienRunPrint({ run, open, noticesFor, affidavitCount, affidav
 
   // One changed affidavit again, alone: the batch for its job, printed and filed as the batch's own press does it.
   const reprintAffidavit = async (jobId: string) => {
-    if (!plan.affidavitJobIds.has(jobId)) return
+    if (!plan.affidavitJobIds.has(jobId) && !run.settle.some((l) => l.kind === 'affidavit' && l.jobId === jobId && l.stage === 'Review required')) return
     const readBatch = affidavitsRun({ jobIds: new Set([jobId]), leftOut: [] })
     const batch = readBatch instanceof Promise ? await readBatch : readBatch
     if (!batch) return

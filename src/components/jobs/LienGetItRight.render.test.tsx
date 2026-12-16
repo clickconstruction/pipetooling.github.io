@@ -115,7 +115,7 @@ describe('the door over the list', () => {
 
   it('with every paper right the door says so and opens the run', () => {
     mount(READY, { open: false, leftOut: [left()] })
-    expect(text('[data-lien-run-door-line]')).toBe('This run · 2 papers due by tomorrow · Every paper in the run is right · 1 left out')
+    expect(text('[data-lien-run-door-line]')).toBe('This run · 2 papers due by tomorrow · Check printing and proof · 1 left out')
     expect(q('[data-lien-run-door-open]')!.textContent).toBe('Open the run ›')
   })
 
@@ -244,7 +244,7 @@ describe('ready: every question is settled or its paper left out', () => {
     expect(q('[data-lien-run="view"]')!.getAttribute('data-step')).toBe('2')
     expect(stepStates()).toEqual(['done', 'now', 'wait'])
     expect(q('[data-lien-run-card="settle"]')).toBeNull()
-    expect(text('[data-lien-run-card="ready"] h3')).toBe('Every paper in the run is right. 1 left out.')
+    expect(text('[data-lien-run-card="ready"] h3')).toBe('Check printing and proof. 1 left out.')
     expect(all('[data-lien-run-print]').map((el) => el.textContent)).toEqual(['Print and mail 1 notice', 'Print 1 for notarization · 1 held'])
     fireEvent.click(q('[data-lien-run-print="notice"]')!)
     expect(onPrint).toHaveBeenCalledTimes(1)
@@ -424,13 +424,13 @@ describe('step 2: the one print (punch list #362, step 6)', () => {
     expect(rows[1]!.textContent).toContain('Printed. This print kept no values, so the notice as stored was read in its place.')
     expect(rows[1]!.textContent).toContain('The claim: printed $18,400.00, now $6,150.00.')
     const card = q('[data-lien-run-card="changed"]')!.textContent!
-    expect(card).toContain('A changed affidavit prints again with the run, unless someone says it stands.')
+    expect(card).toContain('Review a changed affidavit before reprinting it or confirming it stands.')
     expect(card).toContain('A changed notice is taken back and printed again in the run window.')
     // The changed papers stand over the print, so they are read before the press.
     expect(q('[data-lien-run-card="changed"]')!.compareDocumentPosition(q('[data-lien-run-card="print"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // Under the press: what did not print again, and what could not be compared.
-    expect(text('[data-lien-run-printed-same]')).toBe('1 affidavit printed already and says the same today. It does not print again here. The Board’s Print for notarization press still prints it.')
-    expect(text('[data-lien-run-printed-unread]')).toBe('2 affidavits printed before the desk kept what a paper said. They print again.')
+    expect(text('[data-lien-run-printed-same]')).toBe('1 affidavit printed already and says the same today. It does not print again here.')
+    expect(text('[data-lien-run-printed-unread]')).toBe('2 affidavits printed before the desk kept what a paper said. Check the saved copy.')
     expect(q('[data-lien-run-printed-failed]')).toBeNull()
   })
 
@@ -508,7 +508,7 @@ describe('step 2: the one print (punch list #362, step 6)', () => {
     expect(q('[data-lien-run-card="changed"]')).toBeNull()
     expect(q('[data-lien-run-printed-same]')).toBeNull()
     expect(q('[data-lien-run-printed-unread]')).toBeNull()
-    expect(text('[data-lien-run-printed-failed]')).toBe('What printed before could not be read. Every right affidavit counts as to print. Read again')
+    expect(text('[data-lien-run-printed-failed]')).toBe('What printed before could not be read. Verify the saved copies before continuing. Read again')
     fireEvent.click(q('[data-lien-run-printed-failed] button')!)
     expect(reload).toHaveBeenCalledTimes(1)
   })

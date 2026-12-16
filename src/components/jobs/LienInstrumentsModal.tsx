@@ -1958,7 +1958,7 @@ export default function LienInstrumentsModal({
                   <input type="checkbox" checked={includeDeliveryRecord} onChange={(e) => setIncludeDeliveryRecord(e.target.checked)} />
                 </label>
               </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Print and Download PDF produce one file: the letter, then every exhibit, each page stamped.</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>Review draft. Download PDF includes the letter, then every exhibit, each page stamped.</div>
             </div>
             <label style={{ display: 'block', marginBottom: '0.65rem', fontSize: '0.875rem' }}>
               <span style={{ display: 'block', fontWeight: 500, marginBottom: '0.2rem' }}>
