@@ -78,9 +78,19 @@ Press **All of it is here** on such a load. The order's parts land in the job's 
 
 Put the parts away from Unsorted as you do after any delivery. The guide is [keep track of the material in the cages and boxes on site](/help/keep-track-of-the-material-in-the-cages-and-boxes-on-site).
 
-An order lands once. A second load under the same number lands nothing more.
+An order lands once on each job. A second load from that same order on the same job adds no parts.
 
 Every other load lands nothing at the press. The office lands it from the bill, as before.
+
+## If the inventory update stops
+
+The app saves the arrival first. If you see **Retry inventory**, leave the arrival and the ticket as they are.
+
+1. Check with the office if someone may have put the parts on the job from the bill. If they did, stop here.
+2. Press **Retry inventory**. It checks the same delivery. You can still take the ticket photo.
+3. If you closed the sheet, find the order on the job card or in **Materials → Deliveries**. Only the person who took the load can retry it.
+
+If the order changed, ask the office to check the bill. Ask them to check older loads with no retry button too.
 
 ## Take the ticket's photo
 
@@ -116,6 +126,5 @@ Open the [dashboard](/dashboard) on a day a load is due on your job. Read the li
 
 ## What this does not do
 
-- Nobody is sent a notice yet. The office reads the list.
-- The load is not put on the site's ledger for you. The office lands it, as before.
+- A full load sends no notice. The office gets a notice for a short load.
 - You cannot take a press back. Ask the office to clear the day when a press was wrong.

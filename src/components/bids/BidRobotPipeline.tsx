@@ -5,22 +5,36 @@ import { withSupabaseRetry } from '../../utils/errorHandling'
 import { checkerWords, type AstraFleet } from '../../lib/bids/astraFleet'
 import { queueAction, type PipelineEntry } from '../../lib/bids/bidPipeline'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
+import type { RobotLine } from '../../lib/bids/robotLine'
+import { RobotLineBar } from './RobotLineView'
 import './BidRobotPipeline.css'
 
-export function RunLink({ item, open }: { item: PipelineEntry; open: () => void }) {
+export function RunLink({ item, open, summary, separateBar }: {
+  item: PipelineEntry; open: () => void; summary?: RobotLine | null; separateBar?: boolean
+}) {
+  // The adjacent action already says Review draft or Answer question.
+  const actionNext = item.row?.mine && (item.row.state === 'review' || item.row.state === 'waiting')
   return (
     <button
       type="button"
       className={'run-link ' + item.kind}
       aria-haspopup="dialog"
-      title="See robot pipeline"
+      title={summary?.timeHint ?? 'See robot pipeline'}
+      style={summary?.tone === 'amber' ? { color: 'var(--text-amber-700)' } : undefined}
       onClick={open}
     >
       <Bot size={15} aria-hidden="true" />
-      <span>
+      {summary ? <span style={{ minWidth: summary.bar && !separateBar ? 'min(11rem, calc(100% - 20px))' : 0 }}>
+        {actionNext && summary.line && summary.timeHint ? 'Astra' : summary.head}
+        {summary.line && <span style={{ marginLeft: 6, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{summary.line}</span>}
+        {' '}<ChevronRight size={13} aria-hidden="true" />
+        {summary.bar && !separateBar && <span style={{ display: 'block', marginTop: 4 }}>
+          <RobotLineBar parts={summary.bar} />
+        </span>}
+      </span> : <span>
         {item.text} <ChevronRight size={13} aria-hidden="true" />
         <span className="run-detail">{item.detail}</span>
-      </span>
+      </span>}
     </button>
   )
 }

@@ -13,6 +13,8 @@ const box: { handler: Handler | null } = { handler: null }
 const db = new FakeDb()
 const docsmit = new FakeDocsmit()
 const storage = new FakeStorage()
+const dispatchCheck = vi.fn(async (_name: string, _args: unknown) => ({ data: {} as Record<string, string>, error: null }))
+const ownerCheck = vi.fn(async (_name: string, _args: unknown) => ({ data: true, error: null }))
 const auth = { user: { id: 'u-taunya' } as { id: string } | null }
 
 vi.mock('https://deno.land/std@0.168.0/http/server.ts', () => ({ serve: (h: Handler) => void (box.handler = h) }))
@@ -20,6 +22,7 @@ vi.mock('https://esm.sh/@supabase/supabase-js@2', () => ({
   createClient: () => ({
     auth: { getUser: async () => ({ data: { user: auth.user }, error: auth.user ? null : { message: 'no' } }) },
     from: (name: string) => db.from(name),
+    rpc: (name: string, args: unknown) => name === 'lien_dispatch_blocks' ? dispatchCheck(name, args) : name === 'lien_mail_ready' ? ownerCheck(name, args) : Promise.resolve({ data: null, error: null }),
   }),
 }))
 
@@ -44,6 +47,8 @@ afterAll(() => {
 })
 beforeEach(() => {
   db.tables = { users: [{ id: 'u-taunya', role: 'assistant', read_only: false }], app_settings: [], mail_pieces: [], job_lien_filings: [] }
+  dispatchCheck.mockClear()
+  ownerCheck.mockClear()
   db.writes = []
   db.nextId = 1
   docsmit.calls = []
@@ -75,6 +80,15 @@ describe('mail-send-docsmit (the Docsmit train, PR 3)', () => {
     ENV.DOCSMIT_SOFTWARE_ID = saved
     expect(res.status).toBe(500)
     expect((await res.json()).error).toMatch(/DOCSMIT_SOFTWARE_ID/)
+  })
+
+  it('checks the whole prepared envelope and skips dispatch on a signed waiver', async () => {
+    dispatchCheck.mockResolvedValueOnce({ data: { second: 'Signed final waiver' }, error: null })
+    db.tables.mail_pieces = [{ ...piece, source_ids: ['first','second'], id: 'prepared', status: 'prepared', provider_message_id: 'waiting', provider: 'docsmit' }]
+    const result = await post({ action: 'send', piece_ids: ['prepared'] })
+    expect(dispatchCheck).toHaveBeenCalledWith('lien_dispatch_blocks', { p_jobs: [piece.job_id], p_sources: ['first','second'] })
+    expect((await result.json()).skipped).toEqual([{ id: 'prepared', why: expect.stringContaining('waivers') }])
+    expect(docsmit.calls).toEqual([])
   })
 
   it('ping: one token, the account read, nothing secret back, and which Docsmit', async () => {
@@ -163,6 +177,16 @@ describe('mail-send-docsmit (the Docsmit train, PR 3)', () => {
     const res = await post({ action: 'prepare', piece, pdf_path: 'mail/env-1.pdf' })
     expect(res.status).toBe(502)
     expect(db.tables.mail_pieces![0]).toMatchObject({ status: 'failed', problem: expect.stringMatching(/messages\/new answered 500: boom/) })
+  })
+
+  it('checks every source again on a prepared envelope and never sends a stale copy', async () => {
+    const created_at = '2026-10-01T11:00:00Z'
+    db.tables.mail_pieces = [{ ...piece, id: 'p1', provider: 'docsmit', status: 'prepared', provider_message_id: 'm-1', created_at, source_ids: ['f1', 'f2'] }]
+    ownerCheck.mockResolvedValueOnce({ data: false, error: null })
+    const res = await post({ action: 'send', piece_ids: ['p1'] })
+    expect(await res.json()).toMatchObject({ sent: [], skipped: [{ id: 'p1', why: expect.stringMatching(/owner/) }] })
+    expect(ownerCheck).toHaveBeenCalledWith('lien_mail_ready', { p_job_id: piece.job_id, p_sources: ['f1','f2'], p_prepared_at: created_at })
+    expect(docsmit.calls).toEqual([])
   })
 
   it('send: one at a time in order; a 402 stops the batch with the shortfall; a sent piece reads /parties once and marks the filing', async () => {

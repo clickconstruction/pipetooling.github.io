@@ -2,10 +2,18 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
+
+## Find a sent bid
+
+Choose **Sent bids** next to **Worklist**. The newest sent dates come first. You can search by project, GC or bid number. Choose **Awaiting decision** to see bids still waiting for an answer.
+
+A bid appears once even if you sent it to several GCs. If another GC still needs a separate letter, you can also find the bid in **Worklist**.
+
+If you search from **Worklist**, use the link to see matching sent bids. It keeps your search and team member selection.
 
 ## See people and robots
 
@@ -13,7 +21,10 @@ Choose **My color** to highlight your name. The color is private. On Team board,
 
 Choose **Needs you** to find bids that need setup. **Link plans** opens the bid editor. **Fix access** opens instructions for a file the robot cannot read. Add a readable PDF or give the robot access, then check again.
 
-Press a robot sentence for its pickup and finish times and your place in line. **Move to front** is available on your queued Astra requests. The active bid finishes first. [Ask for a count](/help?g=ask-astra-to-count-a-test-bid).
+The five bars track plans, counts, takeoff, pricing and the final number.
+Blue means working, amber needs attention and green means done.
+Astra shows elapsed time for its latest turn when recorded.
+Open the status for pickup and finish times or your place in line. **Move to front** is available on your queued Astra requests. The active bid finishes first. [Ask for a count](/help?g=ask-astra-to-count-a-test-bid).
 
 ## Find the next step
 

@@ -793,6 +793,16 @@ Since v2.6568 one door comes before those gates, for the dev seat alone: a `tag`
 since v2.6715 a tag onto a person's HR file, `person`, may read an archived login's box, its entries written as the dev), and then runs the same `tag` — or, with `plan`, its dry run and nothing written — out of that login's box as that person under the same delegation and the same planner, logged `gmail_mine_seat_tag` / `gmail_mine_tag_plan` with the dev and the login;
 a person's own press carrying `as` or `plan` is refused.
 Its cron door (v2.6279, PR 4: `X-Cron-Secret` alone, which no signed-in caller opens) reads, as each person whose switch is on and who would pass that gate to tag, that person's own box for the conversations they tagged and nothing else, and writes as the service role, a box's line it ties stamped with the tagger.
+Since v2.9808 the estimator menu and Job threads link to `/estimator-jobs` for jobs covered by `is_job_people` or a seven-day office link.
+The server requires the estimator role for this list and omits billing-only and ZZ jobs.
+The shared detail includes up to 50 explicitly shared thread entries and excludes unrelated ledger and time details.
+Only waiting and working jobs accept new handoffs.
+Office staff and linked estimators can set or retire an entry, while office staff and current team members or workers dispatched for today can reveal it.
+The estimator role alone never reveals a saved value.
+Office staff manage temporary links.
+The new operations refuse archived, training, digital twin and paperwork-blocked callers.
+See [the handoff migration](migrations/20261215201849_estimator_job_handoff.md).
+
 The **Job threads** tab, `/messages?tab=jobs` (v2.9709, punch list #498, PR 3), is drawn for everyone the page opens for (`canOpenMessages`), with no migration: each list is read under the reader's own policies, so it changes nothing about who may read a note.
 The tab, `/messages?tab=my-email` (v2.6274, PR 3), and its card on Settings → Your account, **My email in Messages**, are the office team's (`canOpenMessages`, `GC_OFFICE_TEAM`), each person reading only their own mail: the function reads the signed-in person's `users.email` alone, so nobody on the team reads another's box through the app, and the card writes only the caller's own row.
 
@@ -1486,6 +1496,9 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   Since v2.9700 the arrival sheet calls it after **All of it is here** is kept on an order's load, and never for a wait or a load that came short (`shouldLand` in `deliveryLanding.ts`).
   Since v2.9724 it reads the purchase order picked on the load's lines first (`bid_procurement_items.purchase_order_id`, `docs/migrations/20261213012632_delivery_order_pick.md`).
   The line's own four policies hold the pick, as they hold its typed number.
+  Since v2.9751 **Retry inventory** uses the same arrival ID, recipient and current job checks.
+  The pending list uses the existing arrival read policy and filters to the signed-in recipient.
+  The matching helper and the insert trigger grant no direct access to authenticated or anonymous clients.
 - **One gate, `delivery_can_touch_job(job_id)`**, SECURITY DEFINER with row security off.
   It says yes to the same people `on_site_can_touch_job(job_id)` does (→ *Materials on site*): the office on every job, anyone on the job's team list, a primary on a job they are the account manager of, and anyone on its crew or its schedule this week or last or with a clock session of their own on it.
   It says no to a person who still owes the job a paper, a digital twin, an archived account and a caller signed in to nothing.
@@ -2001,6 +2014,8 @@ Read-only, archived and digital twin accounts cannot file prices.
 ### Astra review in Counts (v2.9746)
 
 Only the assigned active human with write access and an eligible open Astra draft can compare or choose a quantity.
+The plan fingerprint travels only with a visible draft.
+Opening a citation uses the existing plan access check and grants no worksheet or approval rights.
 The eligible roles are dev, master technician, assistant, controller and estimator.
 The server checks the current draft event, bid ownership, plan revision, selected version and worksheet fingerprint.
 The private request snapshot and log have no client table access.
@@ -4666,6 +4681,17 @@ A dev's exploration of other settings is per device (localStorage) and never cha
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
 
+**Restricted matter communications** (v2.9767).
+A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies.
+Scope and exhibits stay separate from job tags, shared documents and firm access.
+See [matter review](dev-mcp/MATTER_REVIEW.md).
+The office can read and append job_issue_entries for a job it can read through can_read_job_activity(job_id, true) (v2.9766).
+The two shared job reviews check the actual active office reader, financial job access and row policies again per request.
+Only developers can include company mail or inspect its attachments.
+The private job_review_memory table is denied to client roles and to generic MCP reads.
+These entries stay outside job thread notes, counsel packets and client portals.
+
+
 The ⚖ Legal desk, a page at `/legal-desk` since v2.5894 whose doors are the Pipeline's Collections tier, the stage bar and the ☰ Section tools menu (v2.5750;
 links to the page since v2.5936, punch list #182), the ⋯ tools menu's row under the Lien desk (v2.5990, gated `legalDeskEligible` = `canManageCollections`, with no wait for Collections rows), the Lien desk's door and the Dashboard's law-firm lines, is visible to the Collections managers — **dev, master_technician, assistant, controller** (`canManageCollections`;
 the same pool `set_job_collections_flag` and, since v2.4782, `set_job_uncollectible` gate — the Uncollectible mark on a Collections job, punch list #94).
@@ -4797,6 +4823,12 @@ both read-only appliers and the twin write fence run.
   `bid_specified_products` rows a robot wrote read `source = robot` and stay out of the picks and the compare until `confirmed_at` is set by a pricing sharer.
 
 ### Robot rounds (v2.5733, punch list #142)
+
+Only active human dev writers see the pickup switch or can call set_astra_pickup successfully.
+The server checks the Console’s personal permission before revealing a result.
+Automatic pickup needs no estimator.
+Only the assigned human can open its work.
+A trainee can compare after sending, with no approval or adoption through that comparison.
 
 Assigned dev, estimator, master technician, assistant and controller users can request an Astra count on an eligible saved plumbing bid set to Beside me.
 Only the current owner can move or undo an active queue ticket.

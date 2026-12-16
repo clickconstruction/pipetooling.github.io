@@ -76,6 +76,7 @@ import { useRobotFixturesWaiting } from './useRobotFixturesWaiting'
 import { useRobotAnsweredNudge } from './usePlanQuestions'
 import { answeredLine } from '../lib/bids/planQuestions'
 import { useLegalReviewNudge } from './useLegalReviewNudge'
+import { useLegalActions } from './useLegalActions'
 import { useLegalFirmActivityNudge } from './useLegalFirmActivityNudge'
 import { useOwnerRecordsSignedNudge } from './useOwnerRecordsSignedNudge'
 import { useTestReportsReadyNudge } from './useTestReportsReadyNudge'
@@ -327,6 +328,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   const legalReviewEnabled = on('legalReview')
   const { review: legalReview } = useLegalReviewNudge(legalReviewEnabled)
   const legalFirmActivityEnabled = on('legalFirmActivity')
+  const actions = useLegalActions(legalFirmActivityEnabled ? authUserId : undefined, true)
   const { activity: legalFirmActivity } = useLegalFirmActivityNudge(legalFirmActivityEnabled)
   const testReportsEnabled = on('testReports')
   const testReportsNudge = useTestReportsReadyNudge(testReportsEnabled, hideZzTestJobs, authUserId)
@@ -463,6 +465,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     robotAnswered,
     legalReviewEnabled,
     legalReview,
+    legalActions: actions.error ? 'unavailable' : actions.data,
     legalFirmActivityEnabled,
     legalFirmActivity,
     testReportsEnabled,

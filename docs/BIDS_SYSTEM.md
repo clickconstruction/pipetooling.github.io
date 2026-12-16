@@ -155,9 +155,11 @@ Multi-GC sends are recorded in **`bid_gc_recipients`** (v2.1994, Edit Bid "Also 
 ## Bid Board Tab
 
 ### Purpose
+**Automatic Astra pickup** (v2.9752) is a dev switch on the Bid Board. On each idle check the worker can claim one ready plumbing bid, including an unassigned bid, after manual work. The estimator visibility slider controls access to questions and counts. Choose later and Show me at the end withhold the result until sending or an allowed change to Bid beside me. A changed plan or fixture book starts a fresh automatic count. See [the pickup migration](migrations/20261214174501_astra_auto_pickup.md).
+
 **Robot pipeline** (v2.9747) opens from either board. The assigned estimator can opt a saved plumbing bid into Beside me and request a fixture count. Astra uses server positions across the queue, including private work. Pickup and finish times are recorded at claim and draft completion. Existing robot estimates use claim and lock times. Team filters intersect owner or stage with robot status.
 
-**Team board** opens by default when both views are available (v2.9748). The browser remembers a choice of **Classic** for the signed-in account. A link to a bid keeps Classic open for that visit without changing the saved choice. It shares the board's trade, development, search, marks, archive exclusions and role checks. Worklist groups the outgoing bids, including separate GC letters still to send. A personal Pass hides a row only in Worklist. Pipeline retains all stages. Followup owns the call queue. Incoming links to specific bids use Classic for the existing scroll and highlight.
+**Team board** opens by default when both views are available (v2.9748). The browser remembers a choice of **Classic** for the signed-in account. A link to a bid keeps Classic open for that visit without changing the saved choice. It shares the board's trade, development, search, marks, archive exclusions and role checks. Worklist groups the outgoing bids, including separate GC letters still to send. A personal Pass hides a row only in Worklist. **Sent bids** (v2.9762) shows one row per bid with a recorded sent date, newest first, across all outcomes. A partly sent bid with a separate letter outstanding stays in both lists. Worklist searches offer a shortcut to sent matches. The board keeps the search and team member selection when switching lists. Pipeline retains all stages. Followup owns the call queue.
 
 The five estimating shortcuts sit above the human progress strip. A second, purple strip opens the existing robot status dialog through the board's status callback. Preview looks for a likely plumbing floor plan in the indexed main set. The sheet index and the original file controls remain available. Go, Pass and waits are browser-local by account and bid. A change in stage invalidates them. The board adds no server fields or notifications.
 
@@ -427,10 +429,33 @@ Test suite: **[`bidEstimatorsTab.test.ts`](../src/lib/bidEstimatorsTab.test.ts)*
 ### Purpose
 Enter fixture and tie-in counts for each bid. Counts form the foundation for material takeoffs and labor estimates.
 
+### Counts header (v2.9758)
+
+The title, marks and history tools share the top row.
+The second row contains the bid workflow, robot status and import.
+Press the five robot bars or their caption to open the existing status window.
+The Astra window labels the five steps and highlights the current one.
+A live Astra run takes the place of its generic shadow pill unless a separate fixture pull needs attention.
+The ten workflow steps still expand in place.
+
+### Astra status and timing (v2.9754)
+
+The five bars track plans, counts, takeoff, pricing and the final number.
+A question pauses Counts and a draft awaits review in amber.
+The running timer starts when the worker picks up the current turn.
+A finished draft shows elapsed time from the initial request until the draft is ready, including the queue and answers.
+An early draft with no worker timestamps uses the review transition only while still in review.
+The compact summary omits missing times and keeps the approval warning on the draft.
+The status sheet gives the recorded times in Central time.
+
 ### Review Astra in Counts (v2.9746)
 
 An assigned estimator can request a count, answer a question and compare the returned fixtures above the sheet.
-Check the PDF citation before choosing a quantity.
+Select the PDF citation, room or detail in the draft or Counts to preview the verified sheet.
+The preview checks the PDF digest, uses the saved page number and marks only a unique matching text label.
+A missing or ambiguous label leaves the full page available to inspect.
+A changed or partial PDF blocks the preview.
+Check the sheet before choosing a quantity.
 Each choice applies to one fixture and the selected base version.
 Keep, skip and confirm do not edit Counts.
 Undo checks for later edits and for work linked to a new row.

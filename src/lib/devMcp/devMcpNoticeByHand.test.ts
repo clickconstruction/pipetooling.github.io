@@ -90,8 +90,8 @@ describe('the verbs — in the table, on the server, in the docs', () => {
     }
     expect(isNoticeByHandVerb('plan_last_work_day')).toBe(false)
     expect(planVerbFor('apply_notice_by_hand')).toBe('plan_notice_by_hand')
-    expect(Object.keys(WRITE_VERBS)).toHaveLength(162)
-    expect(SERVER).toContain("const SERVER_VERSION = '0.145.0'")
+    expect(Object.keys(WRITE_VERBS)).toHaveLength(164)
+    expect(SERVER).toContain("const SERVER_VERSION = '0.150.0'")
     expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
     expect(SERVER).toContain('plan_notice_by_hand → apply_notice_by_hand (a § 53.056 lien notice that already went out')
     expect(SERVER).toContain("if (who.role !== 'dev') return refused(`${name} writes, and only a dev's own key may write.`)")
@@ -239,7 +239,7 @@ describe('noticeByHandDryRun — the form’s rows, and what the seat refuses', 
   it('the hash moves with the paper and with what the jobs read', async () => {
     const base = await planHash('plan_notice_by_hand', notice(), planned(notice(), world()).reply)
     expect(await planHash('plan_notice_by_hand', notice(), planned(notice(), world()).reply)).toBe(base)
-    expect(await planHash('plan_notice_by_hand', notice({ to: ['owner', 'original_contractor'] }), planned(notice({ to: ['owner', 'original_contractor'] }), world()).reply)).not.toBe(base)
+    expect(await planHash('plan_notice_by_hand', notice({ tracking: '', to: ['owner', 'original_contractor'] }), planned(notice({ tracking: '', to: ['owner', 'original_contractor'] }), world()).reply)).not.toBe(base)
     expect(await planHash('plan_notice_by_hand', notice(), planned(notice(), world({ primaryBilledOpen: 1100 })).reply)).not.toBe(base)
     expect(await planHash('plan_notice_by_hand', notice(), planned(notice(), world({ items: [{ id: 'item-b', job_id: B, status: 'approved', months: ['2026-09'] }] })).reply)).not.toBe(base)
   })
@@ -295,15 +295,9 @@ describe('a number for each envelope (v2.7705) — tracking_by', () => {
     expect((one.reply as { paper: { tracking_by?: Record<string, string | null> } }).paper.tracking_by).toEqual({ owner: OWNER_NO, original_contractor: null })
   })
 
-  it('says what the form says about the numbers, and plans all the same', () => {
-    // One number for two carrier envelopes: kept, written on both sends, and said.
-    const oneForBoth = planned(notice({ to: ['owner', 'original_contractor'] }), world())
-    const said = (oneForBoth.reply as { check_the_numbers?: string[] }).check_the_numbers ?? []
-    expect(said[0]).toContain('Both envelopes carry the same number')
-    expect(said[1]).toContain('tracking_by: { owner, original_contractor } takes each envelope’s own')
-    expect((noticeByHandRows(oneForBoth, { userId: DEV }, 'packet-4')[0]!.sends as Array<{ tracking: string }>).map((s) => s.tracking)).toEqual(['9507 0000 0000 0000 0000 11', '9507 0000 0000 0000 0000 11'])
-    // The same number given twice by hand is said without the pointer, and a short certified number names its recipient.
-    expect((planned(notice({ ...BOTH, tracking_by: { owner: OWNER_NO, original_contractor: OWNER_NO } }), world()).reply as { check_the_numbers?: string[] }).check_the_numbers).toEqual(['Both envelopes carry the same number. Each envelope has its own label, so check the second one.'])
+  it('refuses the same normalized number for two recipients and keeps short number warnings', () => {
+    expect(() => planned(notice({ to: ['owner', 'original_contractor'] }), world())).toThrow(/Both envelopes/)
+    expect(() => planned(notice({ ...BOTH, tracking_by: { owner: OWNER_NO, original_contractor: OWNER_NO } }), world())).toThrow(/Both envelopes/)
     expect((planned(notice({ ...BOTH, tracking_by: { owner: OWNER_NO, original_contractor: '9507 0000' } }), world()).reply as { check_the_numbers?: string[] }).check_the_numbers).toEqual(['original contractor: 8 digits — a certified number has 20 or 22'])
     // One recipient and one number: nothing to say.
     expect((planned(notice(), world()).reply as { check_the_numbers?: string[] }).check_the_numbers).toBeUndefined()

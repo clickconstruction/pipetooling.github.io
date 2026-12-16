@@ -11,6 +11,11 @@ audience: Developers, AI Agents
 last_updated: 2026-12-08
 ---
 
+The run and the two delivery functions check signed unconditional final waivers and closeout holds before new notice dispatches.
+A combined paper carries the block from each job.
+The run flags duplicate tracking across recipients.
+[Verified job closeout](./dev-mcp/README.md#verified-job-closeout) checks paid status and proof before setting one unsent item aside.
+
 > **Line numbers are as of `bc5f56a52b`** (the `mapped_at` commit), where the file is 3,019 lines.
 > The map was re-drawn whole on 2026-11-17, after thirteen cuts took the file from 5,371 lines to 3,019 in one day.
 > The map before it was anchored to a 2,251-line file at `f423bd6e5`.
@@ -21,6 +26,15 @@ last_updated: 2026-12-08
 > The regions under them say where each thing lives now.
 
 ## What this surface is
+
+A recorded affidavit wins over stale drafts in buildLienAffidavitQueue, and affidavitDeadlineWords uses the clerk and service dates.
+LienPaperReview compares the actual paper with lien_paper_check before approval and fresh output, while the filing and service recorders stay independent.
+The reviewer checks actual scans, resolves the scope and explains differences, with a new review after a material change.
+The lien_paper_events history keeps the comparison and per-filing changes to envelope evidence.
+
+ReviewIssue opens the same history by job ID from desktop next actions, the phone job screen and all three paper panes (v2.9766).
+A grouped run requires a job selection.
+
 
 > **v2.7503 (a take-back clears the signature, the owner's *I like the idea of wiping the signature when it is sent back* of 2026-11-16):** `takeBackLienDeskItems` writes `LIEN_DESK_SIGNATURE_CLEAR` with the print stamp, and a signed row keeps `fields.signatureCleared` beside `fields.runTakenBack`.
 > Until then the write changed `fields` and left the columns, so the signature went stale by its hash without a word.
@@ -34,11 +48,15 @@ last_updated: 2026-12-08
 > `runTakenBack`, `signatureCleared` and `redrawn` stay inside the hash, since each is written with the clear.
 > `lienFieldsHash.records.test.ts` holds the list to the four writers' own output.
 
+> The [notice review tools](dev-mcp/README.md#reviewing-a-lien-notice) and both run builders use lienDestinations for notice-specific envelopes.
+> The signed draft holds noticeRecipients and the printed snapshot retains the effective addresses.
+
 > **v2.7517 / v2.7520 (a notice whose stored paper and bills have parted, the owner's report of 2026-11-16 of a packet that stated two amounts):** a desk item keeps the paper as drafted in `fields.notice` and the run prints it whole, while the pay page, the divider and the invoices read the bills as they stand.
 > [`lienNoticeParted.ts`](../src/lib/jobs/lienNoticeParted.ts) is the one rule: `lienNoticeParted(paper, now, source)` sets the stored money beside what the desk would draw today (the claim, the retainage inside it, the split by month), with `lienNoticePartedWords`, `lienNoticePartedHold` and `runNoticePrintRefusal`, the answer every print route asks.
 > `buildLienDeskRun` and `buildLienRetainageRun` set `RunNotice.parted`;
 > `runEnvelopeHold` holds the envelope, `runNoticeProblems` holds the checklist row, and `combineNoticesByProperty` carries the hold from any job on the paper.
-> A notice already printed is not held.
+> A notice already printed is exempt from the money hold.
+> Since v2.9770 the [owner review](migrations/20261215064406_lien_owner_review.md) holds even a signed or printed notice until its owner and parcel are reviewed and any outdated paper is taken back.
 > The way back is v2.7520: `LienDesk.tsx` draws a band over a parted paper past a draft (`data-lien-desk-parted`, `lienNoticePartedBand` in [`lienNoticeRedraw.ts`](../src/lib/jobs/lienNoticeRedraw.ts)) and **Redraw from the bills ▸** (`data-lien-desk-redraw`, `canRedrawItem`: awaiting, approved or held, not printed), which asks (`lienNoticeRedrawConfirm`), then `redrawLienDeskItem` in `lienDeskIo.ts` writes `fieldsRedrawn` (today's paper and `fields.redrawn`) with `LIEN_DESK_SIGNATURE_CLEAR`;
 > the status stands.
 > The desk's signing presses sign what the pane shows (`fieldsToSign` over `lienNoticeSignFields`, the row rewritten first when its hash differs), and the notice's date is today's until the paper is signed, printed or sent (`paperDateStands`).
@@ -172,6 +190,14 @@ last_updated: 2026-12-08
 > A caller that only holds the link in its form answers nothing, because no record names the file yet: the run's checklist (`receiptFor`) and the Lien window's § 53.056 sends.
 
 > A receipt link that is not a Drive file's (`driveFileIdOfUrl`) is only forgotten, and the clerk's stamped page is left alone.
+
+> **To do through a selected day (v2.9825).**
+> The Board and Get it right share the open paper test in `lienBoard.ts`.
+> The desk passes the same cutoff to the Board, checklist, action rows and `LienDailyPanel`.
+> `lienDaily.ts` keeps proof separate from eligibility.
+> `useLienDailyReviews` checks affidavit forms.
+> `useLienPacketDownload` compares a fresh plan and final item versions before saving the stack without calling the print or filing paths.
+> `LienTodoSearch` searches permitted jobs and saved copies independently of that period.
 
 > **v2.7456 (To do follows the Board, punch list #362 step 4, the owner's pick of 2026-11-16):** [`lienNextUpByBin.ts`](../src/lib/jobs/lienNextUpByBin.ts) `groupLienNextUpByBin` puts the rows `groupLienNextUp` orders into one group a bin (`lienBoardRowBin` in `lienBoard.ts`: the bin's key, name and place), the notices' column first, each head with its papers and what they owe.
 > Since v2.9430 (punch list #479) `totalOf` there counted a job's open amount once within one total, by the job's id, in the list by bin, which the desk no longer drew and v2.9437 took out.

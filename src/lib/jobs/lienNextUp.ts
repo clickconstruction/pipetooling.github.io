@@ -230,6 +230,8 @@ export function lienRunMailEntriesFor<E extends { jobId: string }>(ready: Readon
 }
 
 export type LienNextUpInput = {
+  /** Keep each job separate before filtering, including same-GC and printed notices. */
+  through?: string
   notices: ReadonlyArray<LienDeskEntry>
   affidavits: ReadonlyArray<LienAffidavitEntry>
   retainage: ReadonlyArray<LienRetainageEntry>
@@ -335,14 +337,14 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
   // ---- § 53.056 notices ----
   const readyByGc = new Map<string, LienDeskEntry[]>()
   for (const e of input.notices) {
-    if (e.pile === 'ready' && e.gcCustomerId) {
+    if (!input.through && e.pile === 'ready' && e.gcCustomerId) {
       const list = readyByGc.get(e.gcCustomerId)
       if (list) list.push(e)
       else readyByGc.set(e.gcCustomerId, [e])
     }
   }
   const printed = input.notices.filter((e) => e.pile === 'printed')
-  const printedCount = printed.length
+  const printedCount = input.through ? 0 : printed.length
   for (const e of input.notices) {
     const base = { kind: 'notice' as const, jobId: e.jobId, gcId: e.gcCustomerId, title: input.jobTitle(e.jobId), dueOn: e.earliestDeadline, daysLeft: e.daysLeft, severity: e.severity }
     const pane = (pile: LienDeskPile): LienNextUpTarget => ({ open: 'notices', jobId: e.jobId, pile })
@@ -425,7 +427,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
         // only what the bin does not: the tick the notice lacks, in the run checklist's words, the offer, and who has yet to sign.
         const offerWords = offer ? lienOfferChipWords(offer).replace(/^Offer/, 'offer') : ''
         const unsignedWords = unsigned ? `not signed, waits on ${input.leaderName?.(e.jobId)?.trim() || 'the leader'}` : ''
-        push({ ...base, key: `notice:${e.jobId}`, sub: [LIEN_RUN_STEP.toPrint, offerWords, unsignedWords].filter(Boolean).join(' · '), detail: [lienRunRowLine(false, !unsigned, false), offerWords, unsignedWords].filter(Boolean).join(' · '), action: 'send', button: office ? BUTTON.send : null, target: e.gcCustomerId ? { open: 'run', gcId: e.gcCustomerId } : pane('ready'), facts: { unsigned, months: monthsOf(e) } })
+        push({ ...base, key: `notice:${e.jobId}`, sub: [LIEN_RUN_STEP.toPrint, offerWords, unsignedWords].filter(Boolean).join(' · '), detail: [lienRunRowLine(false, !unsigned, false), offerWords, unsignedWords].filter(Boolean).join(' · '), action: 'send', button: office && !(input.through && unsigned) ? BUTTON.send : null, target: e.gcCustomerId ? { open: 'run', gcId: e.gcCustomerId } : pane('ready'), facts: { unsigned, months: monthsOf(e) } })
         break
       }
       case 'printed':
@@ -656,7 +658,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
     rows.push({ key: `mail:${m.pieceId}`, kind: 'notice', jobId: m.jobId, gcId: null, title: input.jobTitle(m.jobId), sub: `Docsmit · ${m.who.toLowerCase()} · ${m.words}`, dueOn: null, daysLeft: null, severity: 'red', group: 'now', action: 'mail_needs_you', button: office ? BUTTON.mail_needs_you : null, target: { open: 'notices', jobId: m.jobId, pile: input.notices.find((e) => e.jobId === m.jobId)?.pile ?? 'sent' }, why: lienRowWhy({ paper: 'notice', action: 'mail_needs_you', canMove: office, mail: { who: m.who, words: m.words } }) })
   }
 
-  return rows.sort(compareRows)
+  return rows.filter((r) => !input.through || !r.dueOn || r.dueOn <= input.through).sort(compareRows)
 }
 
 /** How long an approval has waited: *today*, *1 day*, *39 days*. */

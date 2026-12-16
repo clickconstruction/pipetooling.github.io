@@ -9,6 +9,7 @@ import {
   type AstraRow,
 } from '../../lib/bids/astraFleet'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
+import { RobotLineBar } from './RobotLineView'
 import { EmptyState } from '../EmptyState'
 import { BTN, CARD, MUTED, TWIN_VIOLET } from './twinConsoleStyles'
 
@@ -59,7 +60,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
           <div style={flex}>
             <Activity size={20} color={TWIN_VIOLET} />
             <b>Astra</b>
-            <span style={MUTED}>Plumbing · Requested counts</span>
+            <span style={MUTED}>Plumbing · Robot bids</span>
           </div>
           <button type="button" onClick={refresh} style={{ ...BTN, ...flex, minHeight: 36 }}>
             <RefreshCw size={14} />
@@ -160,16 +161,18 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
               {bid ? 'b' + bid.bid_number + ' · ' + bid.project_name : 'Bid outside this view'}
               <span style={{ ...MUTED, display: 'block', fontWeight: 400 }}>
                 {owner}
-                {row.updated
+                {row.updated && !line.timeHint && !line.bar
                   ? ' · ' +
                     (row.queuedAt ? 'Queued ' : 'Updated ') +
                     astraAge(f, row.queuedAt || row.updated).toLowerCase()
                   : ''}
               </span>
             </span>
-            <span style={{ flex: '1 1 170px', minWidth: 0, color }}>
-              {line.head.replace('Astra · ', '')}
-              <span style={{ ...MUTED, display: 'block', fontWeight: 400 }}>{line.line}</span>
+            <span title={line.timeHint} style={{ flex: '1 1 170px', minWidth: 0, color, display: 'grid', gap: 4 }}>
+              <span>{line.head.replace('Astra · ', '')}
+                {line.line && <span style={{ ...MUTED, marginLeft: 8, fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{line.line}</span>}
+              </span>
+              {line.bar && <RobotLineBar parts={line.bar} />}
             </span>
             {bid && <ChevronRight size={16} />}
           </button>

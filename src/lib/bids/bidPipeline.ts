@@ -1,5 +1,6 @@
 import {plainSentence} from '../valuesInPlace'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
+import { elapsedTime } from './astraTiming'
 import type { AstraRow } from './astraFleet'
 import type { RobotProgressRow } from './robotProgress'
 import type { RobotLine } from './robotLine'
@@ -51,20 +52,20 @@ export function pipelineEntry(
       id,
       row,
       kind: 'waiting',
-      text: row.mine ? 'A robot needs your answer.' : 'Waiting for the assigned estimator.',
+      text: row.hidden ? 'Astra paused on a hidden question.' : row.mine ? 'A robot needs your answer.' : 'Waiting for the assigned estimator.',
       detail: 'Question',
       time: 0,
     }
   if (row && ['held', 'stale', 'reassigned'].includes(row.state))
-    return { id, row, kind: 'hold', text: line?.head ?? 'On hold', detail: line?.line ?? 'Check the request', time: 0 }
+    return { id, row, kind: 'hold', text: line?.head ?? 'On hold', detail: line?.detail || line?.line || 'Check the request', time: 0 }
   if (!row && (!progress || progress.run_status === 'void' || !line || ['left', 'none', 'waits'].includes(line.group)))
     return null
   const start = stamp(row ? row.pickupAt : progress?.claimed_at)
   const end = stamp(row ? row.completedAt : progress?.locked_at)
   if (row ? row.state === 'approved' || row.state === 'review' : !!end) {
-    const duration = start && end && end.time >= start.time ? Math.round((end.time - start.time) / 60000) : null
+    const duration = start && end ? elapsedTime(start.time, end.time) : ''
     const text =
-      start && end && duration !== null
+      start && end && duration
         ? 'A robot started at ' +
           start.label +
           (start.day === end.day ? '' : ' on ' + start.day) +
@@ -76,7 +77,7 @@ export function pipelineEntry(
           : 'A robot finished this count.'
     const state = row
       ? row.state === 'review'
-        ? 'Review draft'
+        ? row.hidden ? 'Hidden until review' : 'Review draft'
         : 'Approved'
       : line?.group === 'blind'
         ? 'Sealed until sent'
@@ -86,7 +87,7 @@ export function pipelineEntry(
       row,
       kind: 'finished',
       text,
-      detail: [state, end?.day, duration !== null ? duration + ' min' : ''].filter(Boolean).join(' · '),
+      detail: [state, end?.day, duration].filter(Boolean).join(' · '),
       time: end?.time ?? 0,
     }
   }

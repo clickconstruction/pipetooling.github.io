@@ -24,6 +24,7 @@ export type PricingBreakdownRow = {
   cost: number
   margin: number | null
   materialsFromTakeoff: number | null
+  fromQuote?: boolean
 }
 
 export type PricingBreakdownJumpTab = 'counts' | 'takeoffs' | 'labor'
@@ -41,7 +42,7 @@ export function PricingMarginBreakdownModal({
   const b = row
   const profit = b.revenue - b.cost
   const marginPct = b.revenue > 0 ? (profit / b.revenue) * 100 : null
-  const uncosted = b.materialsFromTakeoff == null || b.materialsFromTakeoff === 0
+  const uncosted = !b.fromQuote && (b.materialsFromTakeoff == null || b.materialsFromTakeoff === 0)
   const flag = marginFlag(marginPct)
   // Per-unit column only earns its space when the count actually multiplies something.
   const showPerUnit = b.count > 1
@@ -192,7 +193,7 @@ export function PricingMarginBreakdownModal({
             </tr>
             <tr>
               <td style={labelStyle}>
-                Materials {b.materialsFromTakeoff != null ? '(from Takeoffs)' : '(proportional)'}
+                Materials {b.fromQuote ? '(from quote)' : b.materialsFromTakeoff != null ? '(from Takeoffs)' : '(proportional)'}
               </td>
               {showPerUnit && <td style={moneyStyle}><Money amount={perUnit(b.materialsBeforeTax)} /></td>}
               <td style={moneyStyle}><Money amount={b.materialsBeforeTax} /></td>
@@ -262,9 +263,7 @@ export function PricingMarginBreakdownModal({
               color: 'var(--text-amber-800)',
             }}
           >
-            This fixture has no Takeoffs cost, so the grid shows “—” for its margin. The figures
-            above use only the costs entered so far — the real margin will be lower once you add this
-            fixture’s parts in Takeoffs.
+            This fixture has no Takeoffs cost. Check for missing parts before relying on this margin.
           </p>
         )}
 

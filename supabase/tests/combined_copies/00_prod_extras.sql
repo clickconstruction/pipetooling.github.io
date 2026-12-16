@@ -20,3 +20,7 @@ GRANT USAGE ON SCHEMA storage TO postgres, anon, authenticated, service_role;
 GRANT ALL ON storage.buckets, storage.objects TO postgres, anon, authenticated, service_role;
 ALTER TABLE storage.buckets OWNER TO postgres;
 ALTER TABLE storage.objects OWNER TO postgres;
+
+-- Auth maintains this column in production. The base image has no GoTrue migrations.
+-- Leave synthetic users unconfirmed unless a test explicitly confirms their address.
+ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS email_confirmed_at timestamptz;

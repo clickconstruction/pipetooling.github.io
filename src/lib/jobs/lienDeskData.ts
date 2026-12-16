@@ -24,6 +24,7 @@ import type { LienPublicJob } from './lienPublicProperty'
 
 /** The slice of jobs_ledger the desk shows and prints from. */
 export type LienDeskJob = {
+  ownerReview?: import('./lienOwnerReview').OwnerReview | null
   id: string
   hcp_number: string
   click_number: string | null
@@ -86,6 +87,9 @@ export type LienDeskGc = {
 }
 
 export type LienDeskData = {
+  incomplete?: string[]
+  dispatchWarnings?: Record<string, string>
+  dispatchBlocks?: Record<string, string>
   queue: LienDeskQueue
   summary: LienDeskNeedsYou
   rows: LienNoticeMonthRow[]

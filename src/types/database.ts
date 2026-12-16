@@ -326,6 +326,7 @@ export type Database = {
       }
       astra_runs: {
         Row: {
+          automatic: boolean
           bid_id: string
           completed_at: string | null
           count_log: NonNullable<Json>
@@ -340,7 +341,7 @@ export type Database = {
           history: NonNullable<Json>
           id: string
           lease: string | null
-          owner_id: string
+          owner_id: string | null
           pickup_at: string | null
           previous_ticket: number | null
           queue_order: number
@@ -355,6 +356,7 @@ export type Database = {
         }
         ComputedFields: "astra_current"
         Insert: {
+          automatic?: boolean
           bid_id: string
           completed_at?: string | null
           count_log?: NonNullable<Json>
@@ -369,7 +371,7 @@ export type Database = {
           history?: NonNullable<Json>
           id?: string
           lease?: string | null
-          owner_id: string
+          owner_id?: string | null
           pickup_at?: string | null
           previous_ticket?: number | null
           queue_order?: number
@@ -382,6 +384,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          automatic?: boolean
           bid_id?: string
           completed_at?: string | null
           count_log?: NonNullable<Json>
@@ -396,7 +399,7 @@ export type Database = {
           history?: NonNullable<Json>
           id?: string
           lease?: string | null
-          owner_id?: string
+          owner_id?: string | null
           pickup_at?: string | null
           previous_ticket?: number | null
           queue_order?: number
@@ -4712,6 +4715,7 @@ export type Database = {
           adopted_into_bid_id: string | null
           agreed_value: number | null
           alternate_group_tags: string[]
+          astra_end_only: boolean
           backtest_axis: string | null
           bid_date_sent: string | null
           bid_date_sent_ack_email_at: string | null
@@ -4826,6 +4830,7 @@ export type Database = {
           adopted_into_bid_id?: string | null
           agreed_value?: number | null
           alternate_group_tags?: string[]
+          astra_end_only?: boolean
           backtest_axis?: string | null
           bid_date_sent?: string | null
           bid_date_sent_ack_email_at?: string | null
@@ -4938,6 +4943,7 @@ export type Database = {
           adopted_into_bid_id?: string | null
           agreed_value?: number | null
           alternate_group_tags?: string[]
+          astra_end_only?: boolean
           backtest_axis?: string | null
           bid_date_sent?: string | null
           bid_date_sent_ack_email_at?: string | null
@@ -9841,6 +9847,8 @@ export type Database = {
           owner_mode: string
           owner_name: string
           owner_phone: string
+          owner_review_changed_at: string | null
+          owner_review_current: boolean | null
           parcel_id: string
           parcel_looked_up_at: string | null
           parcel_source: string
@@ -9878,6 +9886,8 @@ export type Database = {
           owner_mode?: string
           owner_name?: string
           owner_phone?: string
+          owner_review_changed_at?: string | null
+          owner_review_current?: boolean | null
           parcel_id?: string
           parcel_looked_up_at?: string | null
           parcel_source?: string
@@ -9914,6 +9924,8 @@ export type Database = {
           owner_mode?: string
           owner_name?: string
           owner_phone?: string
+          owner_review_changed_at?: string | null
+          owner_review_current?: boolean | null
           parcel_id?: string
           parcel_looked_up_at?: string | null
           parcel_source?: string
@@ -10528,6 +10540,7 @@ export type Database = {
           by_user: string | null
           created_at: string
           id: string
+          inventory_stamp: string | null
           job_id: string
           landed_at: string | null
           landed_lines: number | null
@@ -10538,6 +10551,7 @@ export type Database = {
           lng: number | null
           missing: string | null
           office_told_at: string | null
+          pending_inventory: string | null
           project_id: string | null
           source: string
           ticket_id: string | null
@@ -10553,6 +10567,7 @@ export type Database = {
           by_user?: string | null
           created_at?: string
           id?: string
+          inventory_stamp?: string | null
           job_id: string
           landed_at?: string | null
           landed_lines?: number | null
@@ -10563,6 +10578,7 @@ export type Database = {
           lng?: number | null
           missing?: string | null
           office_told_at?: string | null
+          pending_inventory?: string | null
           project_id?: string | null
           source: string
           ticket_id?: string | null
@@ -10577,6 +10593,7 @@ export type Database = {
           by_user?: string | null
           created_at?: string
           id?: string
+          inventory_stamp?: string | null
           job_id?: string
           landed_at?: string | null
           landed_lines?: number | null
@@ -10587,6 +10604,7 @@ export type Database = {
           lng?: number | null
           missing?: string | null
           office_told_at?: string | null
+          pending_inventory?: string | null
           project_id?: string | null
           source?: string
           ticket_id?: string | null
@@ -22379,6 +22397,62 @@ export type Database = {
           },
         ]
       }
+      job_bill_consolidations: {
+        Row: {
+          created_at: string
+          created_by: string
+          job_id: string
+          plan: NonNullable<Json>
+          plan_hash: string
+          replacement: string
+          settled_at: string | null
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          job_id: string
+          plan: NonNullable<Json>
+          plan_hash: string
+          replacement: string
+          settled_at?: string | null
+          state?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          job_id?: string
+          plan?: NonNullable<Json>
+          plan_hash?: string
+          replacement?: string
+          settled_at?: string | null
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_bill_consolidations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_bill_consolidations_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_bill_consolidations_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_book_entries: {
         Row: {
           created_at: string | null
@@ -23014,6 +23088,68 @@ export type Database = {
             columns: ["prepared_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_closeout_runs: {
+        Row: {
+          actor: string
+          created_at: string
+          credit_id: string | null
+          facts_hash: string
+          finished_at: string | null
+          job_id: string
+          ledger_at: string | null
+          phase: string
+          plan: NonNullable<Json>
+          plan_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          created_at?: string
+          credit_id?: string | null
+          facts_hash: string
+          finished_at?: string | null
+          job_id: string
+          ledger_at?: string | null
+          phase: string
+          plan: NonNullable<Json>
+          plan_hash: string
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          credit_id?: string | null
+          facts_hash?: string
+          finished_at?: string | null
+          job_id?: string
+          ledger_at?: string | null
+          phase?: string
+          plan?: NonNullable<Json>
+          plan_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_closeout_runs_actor_fkey"
+            columns: ["actor"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_closeout_runs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_closeout_runs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
             referencedColumns: ["id"]
           },
         ]
@@ -24106,6 +24242,62 @@ export type Database = {
           },
         ]
       }
+      job_issue_entries: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          entry_no: number
+          id: string
+          job_id: string
+          kind: string
+          review_source: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          entry_no?: never
+          id: string
+          job_id: string
+          kind: string
+          review_source?: Json | null
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          entry_no?: never
+          id?: string
+          job_id?: string
+          kind?: string
+          review_source?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_issue_entries_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_issue_entries_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_issue_entries_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_lien_affidavit_months: {
         Row: {
           job_id: string
@@ -24247,6 +24439,7 @@ export type Database = {
           offer_pct: number
           offer_set_at: string | null
           offer_set_by: string | null
+          owner_review_legacy: boolean
           printed_at: string | null
           printed_by: string | null
           pulled_back_at: string | null
@@ -24300,6 +24493,7 @@ export type Database = {
           offer_pct?: number
           offer_set_at?: string | null
           offer_set_by?: string | null
+          owner_review_legacy?: boolean
           printed_at?: string | null
           printed_by?: string | null
           pulled_back_at?: string | null
@@ -24348,6 +24542,7 @@ export type Database = {
           offer_pct?: number
           offer_set_at?: string | null
           offer_set_by?: string | null
+          owner_review_legacy?: boolean
           printed_at?: string | null
           printed_by?: string | null
           pulled_back_at?: string | null
@@ -25967,6 +26162,56 @@ export type Database = {
             columns: ["site_secrecy_id"]
             isOneToOne: false
             referencedRelation: "site_secrecy"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_review_memory: {
+        Row: {
+          expires_at: string
+          job_id: string
+          payload: NonNullable<Json>
+          reader_id: string
+          revision: string
+          slot: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          job_id: string
+          payload: NonNullable<Json>
+          reader_id: string
+          revision: string
+          slot: string
+        }
+        Update: {
+          expires_at?: string
+          job_id?: string
+          payload?: NonNullable<Json>
+          reader_id?: string
+          revision?: string
+          slot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_review_memory_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_review_memory_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_review_memory_reader_id_fkey"
+            columns: ["reader_id"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -28684,6 +28929,8 @@ export type Database = {
         Row: {
           acknowledged_at: string | null
           acknowledged_by: string | null
+          action_kind: string | null
+          action_owner_id: string | null
           amount: number | null
           body: string
           created_at: string
@@ -28693,6 +28940,7 @@ export type Database = {
           matter_id: string
           meta: NonNullable<Json>
           occurred_on: string
+          reminder_days: number | null
           via_portal: boolean
           void_reason: string
           voided_at: string | null
@@ -28703,6 +28951,8 @@ export type Database = {
         Insert: {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
+          action_kind?: string | null
+          action_owner_id?: string | null
           amount?: number | null
           body?: string
           created_at?: string
@@ -28712,6 +28962,7 @@ export type Database = {
           matter_id: string
           meta?: NonNullable<Json>
           occurred_on?: string
+          reminder_days?: number | null
           via_portal?: boolean
           void_reason?: string
           voided_at?: string | null
@@ -28721,6 +28972,8 @@ export type Database = {
         Update: {
           acknowledged_at?: string | null
           acknowledged_by?: string | null
+          action_kind?: string | null
+          action_owner_id?: string | null
           amount?: number | null
           body?: string
           created_at?: string
@@ -28730,6 +28983,7 @@ export type Database = {
           matter_id?: string
           meta?: NonNullable<Json>
           occurred_on?: string
+          reminder_days?: number | null
           via_portal?: boolean
           void_reason?: string
           voided_at?: string | null
@@ -28740,6 +28994,13 @@ export type Database = {
           {
             foreignKeyName: "legal_matter_entries_acknowledged_by_fkey"
             columns: ["acknowledged_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_matter_entries_action_owner_id_fkey"
+            columns: ["action_owner_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -29992,6 +30253,136 @@ export type Database = {
           },
         ]
       }
+      lien_owner_reviews: {
+        Row: {
+          changed_at: string | null
+          job_id: string
+          property_change: string | null
+          property_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string | null
+          job_id: string
+          property_change?: string | null
+          property_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          changed_at?: string | null
+          job_id?: string
+          property_change?: string | null
+          property_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lien_owner_reviews_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "lien_owner_reviews_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lien_owner_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lien_packet_reviews: {
+        Row: {
+          action: string
+          actor: string | null
+          at: string
+          id: string
+          item_id: string | null
+          job_id: string
+          plan_hash: string | null
+          property_id: string | null
+          review: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor?: string | null
+          at?: string
+          id?: string
+          item_id?: string | null
+          job_id: string
+          plan_hash?: string | null
+          property_id?: string | null
+          review: NonNullable<Json>
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at?: string
+          id?: string
+          item_id?: string | null
+          job_id?: string
+          plan_hash?: string | null
+          property_id?: string | null
+          review?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      lien_paper_events: {
+        Row: {
+          actor: string | null
+          detail: NonNullable<Json>
+          id: string
+          job_id: string
+          kind: string
+          recorded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          detail: NonNullable<Json>
+          id?: string
+          job_id: string
+          kind: string
+          recorded_at?: string
+        }
+        Update: {
+          actor?: string | null
+          detail?: NonNullable<Json>
+          id?: string
+          job_id?: string
+          kind?: string
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lien_paper_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "lien_paper_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lien_print_stands: {
         Row: {
           change_key: string
@@ -31227,6 +31618,79 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "service_types"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      matter_archive_members: {
+        Row: {
+          granted_at: string
+          matter_id: string
+          revoked_at: string | null
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          matter_id: string
+          revoked_at?: string | null
+          role?: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          matter_id?: string
+          revoked_at?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_archive_members_matter_id_fkey"
+            columns: ["matter_id"]
+            isOneToOne: true
+            referencedRelation: "legal_matters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "matter_archive_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matter_archive_scope: {
+        Row: {
+          added_at: string
+          added_by: string
+          is_base: boolean
+          job_id: string
+          matter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by: string
+          is_base: boolean
+          job_id: string
+          matter_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string
+          is_base?: boolean
+          job_id?: string
+          matter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matter_archive_scope_matter_id_added_by_fkey"
+            columns: ["matter_id", "added_by"]
+            isOneToOne: false
+            referencedRelation: "matter_archive_members"
+            referencedColumns: ["matter_id", "user_id"]
           },
         ]
       }
@@ -47011,8 +47475,10 @@ export type Database = {
       }
       twin_credentials: {
         Row: {
+          astra_auto: boolean
           astra_checked_at: string | null
           astra_only: boolean
+          astra_switch_version: string
           created_at: string
           created_by: string | null
           id: string
@@ -47027,8 +47493,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          astra_auto?: boolean
           astra_checked_at?: string | null
           astra_only?: boolean
+          astra_switch_version?: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -47042,8 +47510,10 @@ export type Database = {
           twin_user_id: string
         }
         Update: {
+          astra_auto?: boolean
           astra_checked_at?: string | null
           astra_only?: boolean
+          astra_switch_version?: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -50508,6 +50978,16 @@ export type Database = {
         }
         Returns: number
       }
+      advance_job_bill_consolidation: {
+        Args: {
+          p_cents: number
+          p_customer: string
+          p_mode: string
+          p_replacement: string
+          p_settle: boolean
+        }
+        Returns: string
+      }
       amend_stage_checklist_record: {
         Args: { p_record_id: string; p_why: string }
         Returns: {
@@ -50749,10 +51229,12 @@ export type Database = {
         Returns: boolean
       }
       astra_fleet: { Args: Record<PropertyKey, never>; Returns: Json }
+      astra_pickup_revision: { Args: { p_bid: string }; Returns: string }
       astra_priority: {
         Args: { thread: string; ticket: number }
         Returns: number
       }
+      astra_ready_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       astra_revision: {
         Args: { p_bid: string; p_owner: string }
         Returns: string
@@ -50761,8 +51243,10 @@ export type Database = {
       astra_seat: {
         Args: Record<PropertyKey, never>
         Returns: {
+          astra_auto: boolean
           astra_checked_at: string | null
           astra_only: boolean
+          astra_switch_version: string
           created_at: string
           created_by: string | null
           id: string
@@ -50782,6 +51266,44 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      astra_take_ready: {
+        Args: { p_cred: string }
+        Returns: {
+          automatic: boolean
+          bid_id: string
+          completed_at: string | null
+          count_log: NonNullable<Json>
+          count_start: Json | null
+          created_at: string
+          credential_id: string
+          digest: string | null
+          enqueued_at: string
+          event_id: string
+          expires_at: string | null
+          front_ticket: number | null
+          history: NonNullable<Json>
+          id: string
+          lease: string | null
+          owner_id: string | null
+          pickup_at: string | null
+          previous_ticket: number | null
+          queue_order: number
+          result: Json | null
+          revision: string
+          shadow_id: string
+          state: string
+          step: string | null
+          thread_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "astra_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      astra_training: { Args: { p_user: string }; Returns: boolean }
       attributor_allocate_transaction_to_job: {
         Args: {
           p_job_id: string
@@ -51264,6 +51786,10 @@ export type Database = {
         }
         Returns: Json
       }
+      closeout_revision: {
+        Args: { f: Json; paid_bill?: string }
+        Returns: string
+      }
       company_owner_user_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -51279,6 +51805,10 @@ export type Database = {
       confirm_clock_typed_entry: {
         Args: { p_entry_id: string }
         Returns: string
+      }
+      confirm_lien_owner: {
+        Args: { p_job_id: string; p_snapshot: Json }
+        Returns: undefined
       }
       contact_channel_key: {
         Args: { p_kind: string; p_value: string }
@@ -51798,6 +52328,17 @@ export type Database = {
         Args: { p: Json; p_dry_run?: boolean }
         Returns: Json
       }
+      dev_closeout_step: {
+        Args: {
+          p_actor: string
+          p_credit?: string
+          p_hash?: string
+          p_job: string
+          p_plan?: Json
+          p_step: string
+        }
+        Returns: Json
+      }
       dev_doc_history: {
         Args: {
           p_doc_id?: string
@@ -51889,6 +52430,10 @@ export type Database = {
       }
       dev_legal_statement_write: {
         Args: { p: Json; p_dry_run?: boolean }
+        Returns: Json
+      }
+      dev_lien_packet_review: {
+        Args: { p_action: string; p_input: Json }
         Returns: Json
       }
       dev_login_ways: { Args: { p_user_id: string }; Returns: Json }
@@ -53910,6 +54455,7 @@ export type Database = {
         Returns: string
       }
       job_closed_to_me: { Args: { p_job_id: string }; Returns: boolean }
+      job_closeout_facts: { Args: { j: string }; Returns: Json }
       job_is_zz_test: { Args: { p_job_id: string }; Returns: boolean }
       job_lead_contact: {
         Args: { p_job_id: string }
@@ -54166,6 +54712,31 @@ export type Database = {
         }[]
       }
       legal_acknowledge_entry: { Args: { p_entry_id: string }; Returns: Json }
+      legal_action_eligible: {
+        Args: {
+          person: boolean
+          u: Omit<
+            Database["public"]["Tables"]["users"]["Row"],
+            Database["public"]["Tables"]["users"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      legal_action_feed: { Args: { p_summary?: boolean }; Returns: Json }
+      legal_action_save: {
+        Args: {
+          p_body: string
+          p_days: number
+          p_deadline_key?: string
+          p_entry_id: string
+          p_kind: string
+          p_matter_id: string
+          p_notes: string
+          p_on: string
+          p_owner_id: string
+        }
+        Returns: Json
+      }
       legal_add_entry: {
         Args: {
           p_amount?: number
@@ -54625,15 +55196,47 @@ export type Database = {
         }
         Returns: number
       }
+      lien_dispatch_blocks: {
+        Args: { p_jobs: string[]; p_sources?: string[] }
+        Returns: Json
+      }
       lien_fallback_month: { Args: { p_created_at: string }; Returns: string }
       lien_filing_deadline: {
         Args: { p_month: string; p_property_kind: string }
         Returns: string
       }
+      lien_mail_ready: {
+        Args: { p_job_id: string; p_prepared_at: string; p_sources: string[] }
+        Returns: boolean
+      }
       lien_notice_deadline: {
         Args: { p_month: string; p_property_kind: string }
         Returns: string
       }
+      lien_notice_dispatch_ready: {
+        Args: { p_job_id: string }
+        Returns: boolean
+      }
+      lien_number_collision: {
+        Args: {
+          f: Omit<
+            Database["public"]["Tables"]["job_lien_filings"]["Row"],
+            Database["public"]["Tables"]["job_lien_filings"]["ComputedFields"]
+          >
+          s: Json
+        }
+        Returns: boolean
+      }
+      lien_number_key: { Args: { s: Json }; Returns: string }
+      lien_owner_norm: { Args: { parts: string[] }; Returns: string[] }
+      lien_owner_review: { Args: { p_job_id: string }; Returns: Json }
+      lien_owner_reviews_for_jobs: { Args: { p_jobs: string[] }; Returns: Json }
+      lien_packet_sources: { Args: { p_job: string }; Returns: Json }
+      lien_paper_check: {
+        Args: { p_job: string; p_paper: Json }
+        Returns: Json
+      }
+      lien_paper_facts: { Args: { jid: string }; Returns: Json }
       lien_retainage_deadline: { Args: { p_ended_on: string }; Returns: string }
       lien_retainage_standing: {
         Args: { p_job_id: string; p_within_days?: number }
@@ -54643,7 +55246,15 @@ export type Database = {
           why_off: string
         }[]
       }
+      lien_run_review: { Args: { p_jobs: string[] }; Returns: Json }
       lien_sign_code_status: { Args: { p_user_id: string }; Returns: Json }
+      lien_tracking_conflicts: {
+        Args: { p_job: string }
+        Returns: {
+          filing_id: string
+          recipient: string
+        }[]
+      }
       lien_void_memory_since: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -56054,10 +56665,20 @@ export type Database = {
         Args: { p_bid_id: string; p_name: string }
         Returns: string
       }
+      materials_arrival_order: { Args: { p_lines: string[] }; Returns: Json }
+      matter_archive: {
+        Args: { p_action: string; p_input: Json }
+        Returns: Json
+      }
+      matter_archive_allowed: {
+        Args: { p_matter_id: string }
+        Returns: boolean
+      }
       matter_counsel_only_count: {
         Args: { p_matter_id: string }
         Returns: number
       }
+      matter_scope: { Args: { p_action: string; p_input: Json }; Returns: Json }
       matter_text_document_is_counsel_only: {
         Args: { p_document_id: string }
         Returns: boolean
@@ -57125,6 +57746,16 @@ export type Database = {
         }
         Returns: Json
       }
+      record_lien_paper_review: {
+        Args: {
+          p_job: string
+          p_paper: Json
+          p_reason: string
+          p_scope: string
+          p_token: string
+        }
+        Returns: undefined
+      }
       record_ncns_and_reject_sessions_for_day: {
         Args: {
           p_details?: string
@@ -58132,6 +58763,10 @@ export type Database = {
       set_aside_robot_fixtures: {
         Args: { p_reason?: string; p_row_ids: string[] }
         Returns: Json
+      }
+      set_astra_pickup: {
+        Args: { p_enabled: boolean; p_version: string }
+        Returns: boolean
       }
       set_back_day: {
         Args: { p_note_id: string; p_on: string; p_words?: string }

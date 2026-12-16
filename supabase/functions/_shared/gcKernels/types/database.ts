@@ -666,6 +666,7 @@ export type Database = {
           adopted_into_bid_id: string | null
           agreed_value: number | null
           alternate_group_tags: string[]
+          astra_end_only: boolean
           backtest_axis: string | null
           bid_date_sent: string | null
           bid_date_sent_ack_email_at: string | null
@@ -780,6 +781,7 @@ export type Database = {
           adopted_into_bid_id?: string | null
           agreed_value?: number | null
           alternate_group_tags?: string[]
+          astra_end_only?: boolean
           backtest_axis?: string | null
           bid_date_sent?: string | null
           bid_date_sent_ack_email_at?: string | null
@@ -892,6 +894,7 @@ export type Database = {
           adopted_into_bid_id?: string | null
           agreed_value?: number | null
           alternate_group_tags?: string[]
+          astra_end_only?: boolean
           backtest_axis?: string | null
           bid_date_sent?: string | null
           bid_date_sent_ack_email_at?: string | null
@@ -2320,6 +2323,8 @@ export type Database = {
           owner_mode: string
           owner_name: string
           owner_phone: string
+          owner_review_changed_at: string | null
+          owner_review_current: boolean | null
           parcel_id: string
           parcel_looked_up_at: string | null
           parcel_source: string
@@ -2357,6 +2362,8 @@ export type Database = {
           owner_mode?: string
           owner_name?: string
           owner_phone?: string
+          owner_review_changed_at?: string | null
+          owner_review_current?: boolean | null
           parcel_id?: string
           parcel_looked_up_at?: string | null
           parcel_source?: string
@@ -2393,6 +2400,8 @@ export type Database = {
           owner_mode?: string
           owner_name?: string
           owner_phone?: string
+          owner_review_changed_at?: string | null
+          owner_review_current?: boolean | null
           parcel_id?: string
           parcel_looked_up_at?: string | null
           parcel_source?: string
@@ -6047,6 +6056,7 @@ export type Database = {
           offer_pct: number
           offer_set_at: string | null
           offer_set_by: string | null
+          owner_review_legacy: boolean
           printed_at: string | null
           printed_by: string | null
           pulled_back_at: string | null
@@ -6100,6 +6110,7 @@ export type Database = {
           offer_pct?: number
           offer_set_at?: string | null
           offer_set_by?: string | null
+          owner_review_legacy?: boolean
           printed_at?: string | null
           printed_by?: string | null
           pulled_back_at?: string | null
@@ -6148,6 +6159,7 @@ export type Database = {
           offer_pct?: number
           offer_set_at?: string | null
           offer_set_by?: string | null
+          owner_review_legacy?: boolean
           printed_at?: string | null
           printed_by?: string | null
           pulled_back_at?: string | null

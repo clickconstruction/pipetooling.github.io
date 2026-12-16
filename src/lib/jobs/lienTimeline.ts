@@ -1,3 +1,4 @@
+import type { ownerGatePrompt } from './lienOwnerPrompt'
 import { daysBetweenYmd } from './billedExpectedPay'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import type { LienServeStage } from './lienServeStage'
@@ -220,6 +221,7 @@ export interface LienTimelineInput {
   laterHoursDay?: string
   months: ReadonlyArray<LienTimelineMonth>
   /** Where the job's live notice sits on the desk, for the due node's words. */
+  ownerPrompt?: ReturnType<typeof ownerGatePrompt>
   noticeState: LienTimelineNoticeState
   holdUntil?: string | null
   /** The § 53.057 clock: null until the job carries the fact (#33 §1). */
@@ -457,7 +459,7 @@ function affidavitStateWords(state: LienTimelineAffidavitState, holdUntil: strin
  * the desk's own press, while the row's act stays *Draft the affidavit* until the act table learns of the draft.
  * `dated` is false when no lien can attach and there is no day to race.
  */
-function affidavitNextWords(a: NonNullable<LienTimelineInput['affidavit']> | null, count: string, lastDayWords: string, todayYmd: string): { words: string; dated: boolean } {
+function affidavitNextWords(a: NonNullable<LienTimelineInput['affidavit']> | null, count: string, lastDayWords: string, todayYmd: string, prompt: LienTimelineInput['ownerPrompt']): { words: string; dated: boolean } {
   const state = a?.state ?? ''
   const missingTail = a?.missingGates.length ? ` · ${a.missingGates.join(', ')} missing` : ''
   switch (state) {
@@ -478,7 +480,8 @@ function affidavitNextWords(a: NonNullable<LienTimelineInput['affidavit']> | nul
       if (keys.includes('homestead')) return { words: `${act.words} — ${count}.`, dated: true }
       // One fact is named by the act; several are listed after the days, as the strip lists them.
       const one = keys.length === 1
-      return { words: `${act.words}, then file the affidavit — ${count}${one ? '' : missingTail}.`, dated: true }
+      const action = one && keys[0] === 'owner' && prompt ? prompt.action : act.words
+      return { words: `${action}, then file the affidavit — ${count}${one ? '' : missingTail}.`, dated: true }
     }
     default:
       break
@@ -542,7 +545,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
         steps.push({ ...base, state: 'missed', words: (m.noteUnknown ? 'window closed' : `window closed · ${m.at ? 'noted' : 'not noted'}`) + creation, daysLeft: days(todayYmd, m.deadline) })
       } else {
         const left = days(todayYmd, m.deadline)
-        const stateWords = m === earliestOpen ? noticeStateWords(input.noticeState, input.holdUntil, todayYmd) : openMonths.length > 1 ? 'on the same notice' : ''
+        const stateWords = m === earliestOpen ? (input.noticeState === 'needs_owner' && input.ownerPrompt ? input.ownerPrompt.gap + ' missing' : noticeStateWords(input.noticeState, input.holdUntil, todayYmd)) : openMonths.length > 1 ? 'on the same notice' : ''
         steps.push({ ...base, state: 'due', words: [daysWords(left), stateWords].filter(Boolean).join(' · ') + creation, daysLeft: left, opensWords: lienOpensWords(base.opensOn, todayYmd) })
       }
     }
@@ -790,7 +793,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
       : { kind: 'none', words: 'Nothing due yet.', aside: `${opens} Mail it by ${lienDateWords(earliestOpen.deadline, todayYmd)}.`, date: earliestOpen.deadline, daysLeft: days(todayYmd, earliestOpen.deadline), tone: 'quiet' }
   } else if (earliestOpen) {
     const left = days(todayYmd, earliestOpen.deadline)
-    const verb = noticeVerb(input.noticeState)
+    const verb = input.noticeState === 'needs_owner' && input.ownerPrompt ? input.ownerPrompt.action + ', then send' : noticeVerb(input.noticeState)
     const held = input.noticeState === 'held'
     next = {
       kind: 'notice',
@@ -807,7 +810,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
       next = { kind: 'retainage', words: `Send the § 53.057 retainage notice — ${daysWords(r.daysLeft)}.`, aside: '', date: r.date, daysLeft: r.daysLeft, tone: (r.daysLeft ?? 99) <= 7 ? 'red' : 'amber' }
     } else if (!filedAt && a.state === 'due') {
       // The step the desk has the paper on (v2.7187, punch list #335, row 2); with no word from the desk it reads *File the affidavit*.
-      const said = affidavitNextWords(input.affidavit, daysWords(a.daysLeft), a.dateWords, todayYmd)
+      const said = affidavitNextWords(input.affidavit, daysWords(a.daysLeft), a.dateWords, todayYmd, input.ownerPrompt)
       const affidavitState = input.affidavit?.state ?? ''
       next = said.dated
         ? { kind: 'affidavit', words: said.words, aside: '', date: a.date, daysLeft: a.daysLeft, tone: (a.daysLeft ?? 99) <= 7 ? 'red' : (a.daysLeft ?? 99) <= 14 ? 'amber' : 'quiet', affidavitState }
@@ -833,8 +836,9 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
 
   const waitingOn = waitingOnFor(steps, next, input, paidBy, todayYmd)
   // The band's press (v2.7321): decided from the same facts as the words, so the two cannot part.
-  const act = lienNextActFor({ next, waitingOn, noticeState: input.noticeState, missingKeys: input.affidavit?.missingKeys ?? [], noticeStanding: input.affidavit?.noticeStanding ?? null, serveStage: input.affidavit?.serveStage ?? null, paid: input.paid, releaseSaved: Boolean(releaseSavedAt), releaseHeld, releaseNoPayment: Boolean(input.paid && input.releaseNoPayment && !releaseSavedAt) })
+  const baseAct = lienNextActFor({ next, waitingOn, noticeState: input.noticeState, missingKeys: input.affidavit?.missingKeys ?? [], noticeStanding: input.affidavit?.noticeStanding ?? null, serveStage: input.affidavit?.serveStage ?? null, paid: input.paid, releaseSaved: Boolean(releaseSavedAt), releaseHeld, releaseNoPayment: Boolean(input.paid && input.releaseNoPayment && !releaseSavedAt) })
 
+  const act = baseAct.kind === 'gate:owner' && input.ownerPrompt ? { ...baseAct, label: input.ownerPrompt.action + ' ›' } : baseAct
   return { steps: folded, next: { ...next, act }, kindUnknown, lienGone, suitDate, affidavitDay: filedAt ? '' : filingDeadline, todayIndex, windowsAside, todayYmd, waitingOn }
 }
 
@@ -928,7 +932,7 @@ function noticeWaitWords(state: LienTimelineNoticeState, approver?: LienApprover
 }
 
 /** What an affidavit that is the next paper waits on, step by step (v2.7187, punch list #335, row 2). Every one is our move. */
-function affidavitWaitWords(a: LienTimelineInput['affidavit'], approver?: LienApprover | null): string {
+function affidavitWaitWords(a: LienTimelineInput['affidavit'], prompt: LienTimelineInput['ownerPrompt'], approver?: LienApprover | null): string {
   switch (a?.state ?? '') {
     case 'to_draft':
       return a?.drafted ? 'the affidavit to be sent for approval' : 'the affidavit to be drafted'
@@ -946,7 +950,7 @@ function affidavitWaitWords(a: LienTimelineInput['affidavit'], approver?: LienAp
         case 'contractor':
           return 'the general contractor’s address'
         case 'owner':
-          return 'the owner of record and a mailing address'
+          return prompt ? 'the ' + prompt.gap : 'the owner of record and a mailing address'
         case 'legal':
           return 'the county and legal description on the property record'
         case 'notice':
@@ -972,13 +976,13 @@ function waitingOnFor(steps: ReadonlyArray<LienTimelineStep>, next: Omit<LienTim
   }
   switch (next.kind) {
     case 'notice':
-      return { who: 'ours', words: noticeWaitWords(input.noticeState, input.approver) }
+      return { who: 'ours', words: input.noticeState === 'needs_owner' && input.ownerPrompt ? 'the ' + input.ownerPrompt.gap : noticeWaitWords(input.noticeState, input.approver) }
     case 'late_notice':
       return { who: 'ours', words: `the late notice, then the affidavit by ${next.date ? lienDateWords(next.date, todayYmd) : 'its last day'}` }
     case 'retainage':
       return { who: 'ours', words: 'the § 53.057 retainage notice to be sent' }
     case 'affidavit':
-      return { who: 'ours', words: affidavitWaitWords(input.affidavit, input.approver) }
+      return { who: 'ours', words: affidavitWaitWords(input.affidavit, input.ownerPrompt, input.approver) }
     case 'serve':
       return { who: 'ours', words: 'the filed affidavit to be served' }
     case 'release':

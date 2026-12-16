@@ -129,13 +129,13 @@ describe('a number for each envelope (v2.7705)', () => {
     expect(byHandSameNumberTwice({ ...both, method: 'email', tracking: 'office@example.test' })).toBe(false)
   })
 
-  it('the notes name the recipient and never stop the record', () => {
+  it('short numbers warn and a duplicated number stops the record', () => {
     const short = { ...linmor, ...both, trackingBy: { owner: '9407 1000', original_contractor: GC_NO } }
     expect(byHandNumberNotes(short)).toEqual(['owner of record: 8 digits — a certified number has 20 or 22'])
     expect(byHandProblems(short, TODAY)).toEqual([])
     const twice = { ...linmor, ...both, trackingBy: { owner: OWNER_NO, original_contractor: OWNER_NO } }
     expect(byHandNumberNotes(twice)).toEqual([BY_HAND_SAME_NUMBER_WORDS])
-    expect(byHandProblems(twice, TODAY)).toEqual([])
+    expect(byHandProblems(twice, TODAY)).toEqual([BY_HAND_SAME_NUMBER_WORDS])
     expect(byHandNumberNotes({ ...both, trackingBy: { owner: OWNER_NO, original_contractor: GC_NO } })).toEqual([])
     expect(byHandNumberNotes({ ...both, method: 'hand', tracking: 'x' })).toEqual([])
   })

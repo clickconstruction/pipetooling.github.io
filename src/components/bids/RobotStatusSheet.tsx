@@ -4,6 +4,7 @@ import type { Bid } from '../../types/bids'
 import { robotRowState, robotStatusTimeline, type RobotRowInput } from '../../lib/bids/robotRowState'
 import type { RobotProgress } from '../../lib/bids/robotProgress'
 import type { RobotStage } from '../../lib/bids/robotStage'
+import { ROBOT_LINE_PART_FILL, ROBOT_LINE_PART_WORDS, ROBOT_LINE_STEPS, ROBOT_LINE_STEP_WORDS, type RobotLinePart } from '../../lib/bids/robotLine'
 import { RobotStageStrip } from './RobotStageStrip'
 import { useRobotRunSignals } from '../../hooks/useRobotProgress'
 import { heartbeatDetailWords, heartbeatWords } from '../../../supabase/functions/_shared/twinHeartbeat'
@@ -15,6 +16,31 @@ import { ROBOT_WAY_CHANGE_LABEL, ROBOT_WAY_HEADING, ROBOT_WAY_WORDS, type RobotW
 import { RobotWayChoice } from './RobotWayChoice'
 import { AstraBidPanel } from './AstraBidPanel'
 import { useAstraBid } from '../../hooks/useAstraBid'
+
+function AstraStages({ parts }: { parts: RobotLinePart[] }) {
+  return (
+    <ol aria-label="Astra progress" style={{
+      display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+      gap: 4, listStyle: 'none', margin: '0.85rem 0', padding: 0,
+    }}>
+      {ROBOT_LINE_STEPS.map((step, i) => {
+        const part = parts[i] ?? 'todo'
+        const label = step === 'number' ? 'Total' : ROBOT_LINE_STEP_WORDS[step]
+        const detail = ROBOT_LINE_PART_WORDS[part]
+        const current = part === 'waiting' || part === 'question' || part === 'now'
+        return (
+          <li key={step} title={detail} aria-label={label + ' · ' + detail}
+            aria-current={current ? 'step' : undefined}
+            style={{ textAlign: 'center', color: current ? 'var(--text)' : 'var(--text-muted)',
+              fontWeight: current ? 700 : 500, fontSize: '0.76rem', overflowWrap: 'anywhere' }}>
+            <span aria-hidden style={{ display: 'block', height: 5, borderRadius: 4, marginBottom: 4, background: ROBOT_LINE_PART_FILL[part] }} />
+            {label}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 type RobotStatusSheetProps = {
   /** The human bid and everything the kernel needs; null = closed. */
@@ -92,7 +118,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
   const surface = useContext(AstraSurfaceContext)
   const row = surface?.row?.(bid.id)
   const line = surface?.line(bid.id)
-  const canAsk = row?.mine !== false && (row?.mine || /^ZZ Test /i.test(bid.project_name ?? '') || (way?.current === 'beside' && input.serviceTypeName?.toLowerCase() === 'plumbing')) && !bid.bid_date_sent
+  const canAsk = row?.mine !== false && (row?.mine || /^ZZ Test /i.test(bid.project_name ?? '') || (way?.current === 'beside' && input.serviceTypeName?.toLowerCase() === 'plumbing')) && (!bid.bid_date_sent || !!row?.automatic)
   const astra = useAstraBid(canAsk ? bid.id : null, surface?.refresh)
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
@@ -157,18 +183,24 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           </span>
           <div style={{ minWidth: 0 }}>
             <h2 id="robot-status-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Robot on {label}</h2>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{row && !row.mine ? 'Astra · Status only' : astra.view ? 'Astra · For your review only' : subtitle}</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{row && !row.mine ? 'Astra · Status only' : astra.view ? (stage?.assisted ? 'Astra · Assisted' : 'Astra · For your review only') : subtitle}</div>
           </div>
           <button ref={closeButton} type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
         </div>
 
-        {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.line}</p></section>
+        {line?.bar && row && (row.mine ? row.state === astra.view?.state : true) && <AstraStages parts={line.bar} />}
+        {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.detail ?? line?.line}</p></section>
           : astra.view ? <>
-            {astra.view.state === 'review' && onOpenCheck && (
-              <button type="button" style={btn(true)} onClick={() => onOpenCheck(bid)}>Review in Counts</button>
-            )}
-            <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra}
-              queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + line.line : undefined} />
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
+              {astra.view.state === 'review' && !astra.view.closed && astra.view.result?.kind === 'draft' && onOpenCheck && (
+                <button type="button" style={btn(true)} onClick={() => onOpenCheck(bid)}>Review in Counts</button>
+              )}
+              {line?.timeHint && row?.state === astra.view.state && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{line.timeHint} · {line.line}</span>
+              )}
+            </div>
+            <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra} comparisonValue={bid.bid_value}
+              queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
           </> : row ? <section role="status">
             <p>{astra.problem || 'Checking this request with Astra…'}</p>
             <button type="button" onClick={() => { void astra.read(); surface?.refresh?.() }}>Refresh</button>
@@ -291,7 +323,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           <button type="button" onClick={onClose} style={{ ...btn(false), marginLeft: 'auto' }}>Close</button>
         </div>
         </>}
-        {(!row || row.mine) && !['queued', 'running', 'waiting', 'review'].includes(astra.view?.state ?? row?.state ?? '') && <div style={{ marginTop: '0.75rem' }}>
+        {!astra.view?.visibility && !astra.view?.closed && (!row || row.mine) && !['queued', 'running', 'waiting', 'review'].includes(astra.view?.state ?? row?.state ?? '') && <div style={{ marginTop: '0.75rem' }}>
           {canLeave && !wayShown ? (
             <p style={{ width: '100%', margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Leave this one to me takes the bid off the robots. The robot stops within five minutes.</p>
           ) : null}

@@ -42,7 +42,7 @@ it('requires a click to request work and resumes the displayed question', async 
     .mockResolvedValueOnce({ data: { state: 'waiting', event: 'ask', result: { kind: 'question', question: 'Include the alternate?' } } })
     .mockResolvedValueOnce({ data: { state: 'queued', enabled: true, event: 'reply' } })
   show()
-  const ask = await screen.findByText('Ask Astra to count')
+  const ask = await screen.findByText('Ask Astra to bid')
   expect(rpc).toHaveBeenCalledTimes(1)
   fireEvent.click(ask)
   fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Base only' } })
@@ -93,4 +93,17 @@ it('never offers a quantity change when the plans have changed', async () => {
   expect(await screen.findByText(/Earlier choices/)).toBeTruthy()
   expect(screen.queryByText(/in Counts$/)).toBeNull()
   expect(rpc).toHaveBeenCalledTimes(1)
+})
+
+it('can hide a visible automatic comparison from Counts without requesting a fresh run', async () => {
+  rpc.mockResolvedValueOnce({ data: { ...review, visibility: 'beside' } })
+    .mockResolvedValueOnce(response(slot))
+    .mockResolvedValueOnce({ data: { state: 'review', event: 'turn', enabled: false, visibility: 'end' } })
+  show()
+  await screen.findByText('Lav')
+  fireEvent.click(screen.getByRole('button', { name: 'Show me at the end' }))
+  await screen.findByText(/draft is hidden/)
+  expect(screen.queryByText('Lav')).toBeNull()
+  expect(rpc).toHaveBeenLastCalledWith('astra_bid',
+    { p_bid: 'bid', p_action: 'visibility', p_event: 'turn', p_answer: 'end' })
 })

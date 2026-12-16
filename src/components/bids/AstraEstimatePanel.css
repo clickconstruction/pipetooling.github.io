@@ -1,0 +1,46 @@
+.astra-estimate {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  line-height: 1.5;
+}
+.astra-estimate .ae-hero {
+  background: color-mix(in srgb, var(--text-violet-700) 7%, var(--surface));
+  border-radius: .75rem;
+  padding: 1rem;
+}
+.astra-estimate .ae-hero > strong {
+  display: block;
+  font-size: clamp(1.35rem, 6vw, 2rem);
+  color: var(--text-violet-700);
+  letter-spacing: -.03em;
+}
+.astra-estimate label, .astra-estimate summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .45rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: .75rem 0;
+}
+.astra-estimate input {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: inherit;
+  border-radius: .4rem;
+  font-size: 1rem;
+  padding: .4rem;
+  width: 9rem;
+  max-width: 100%;
+}
+.astra-estimate h4 { margin: 1rem 0 .25rem; }
+.astra-estimate details, .astra-estimate .ae-row { border-top: 1px solid var(--border); }
+.astra-estimate summary::before { content: '▸'; color: var(--text-muted); }
+.astra-estimate details[open] summary::before { content: '▾'; }
+.astra-estimate summary b { margin-left: auto; }
+.astra-estimate .ae-row { padding: .65rem .25rem; }
+.astra-estimate p { margin: .45rem 0; }
+.astra-estimate .ae-warn { padding: .5rem .75rem; border-left: 3px solid var(--text-violet-700); }
+.astra-estimate small { color: var(--text-muted); font-size: .8125rem; }

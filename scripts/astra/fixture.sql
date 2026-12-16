@@ -15,6 +15,7 @@ CREATE TABLE bids (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), estimator_id u
  customer_id uuid,service_type_id uuid,distance_from_office numeric,plans_link text,gc_builder_id uuid,bid_due_date date,
  twin_source_bid_id uuid,created_by uuid,plan_pages text,priced_on_set_id uuid,selected_bid_version_id uuid,design_drawing_plan_date date,
  bid_date_sent date,outcome text,adopted_into_bid_id uuid,working_board_archived_at timestamptz,plans_robot_readable boolean,
+ created_at timestamptz DEFAULT now(),robot_requested_at timestamptz,
  robot_way text DEFAULT 'beside',robot_opt_out boolean DEFAULT false);
 CREATE FUNCTION robots_beside_refusal(p_bid_id uuid,p_user uuid) RETURNS text LANGUAGE sql AS $$
  SELECT CASE WHEN robot_opt_out OR robot_way<>'beside' THEN 'no' END FROM bids WHERE id=p_bid_id;

@@ -1,3 +1,7 @@
+import { useLienOwnerReview } from '../../hooks/useLienOwnerReview'
+import { lienDestinations } from '../../lib/jobs/lienDestinations'
+import { ownerGatePrompt } from '../../lib/jobs/lienOwnerPrompt'
+import { ownerReviewHold } from '../../lib/jobs/lienOwnerReview'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { PhysicalInvoiceIssuer } from '../../lib/physicalInvoiceIssuer'
@@ -116,6 +120,11 @@ import { LIEN_FILING_BATCH_WORDS, lienFilingDoorWords, lienFilingTargets } from 
 import { lienClosedNoticeStopNote, lienStopPaperKind } from '../../lib/jobs/lienStopPaper'
 import type { LienTimelineStep } from '../../lib/jobs/lienTimeline'
 import type { JobLienFilingRow } from '../../lib/jobs/lienDeadlines'
+import { useLienDailyReviews } from './useLienDailyReviews'
+import LienDailyPanel from './LienDailyPanel'
+import { useLienPacketDownload } from './useLienPacketDownload'
+import { lienDailyPlan, lienThroughDay } from '../../lib/jobs/lienDaily'
+import LienTodoSearch from './LienTodoSearch'
 import LienDeskNextUp from './LienDeskNextUp'
 import LienGetItRightHost from './LienGetItRightHost'
 import { lienNoticeToldWords } from '../../lib/jobs/lienLeaderTold'
@@ -263,6 +272,7 @@ export type LienDeskProps = {
   onOpenLienInstruments: (jobId: string) => void
   /** Every lien on record, sorted (v2.9141, `lienFlowOf` in `lienInPlace.ts`): the page reads Payoffs' facts once and hands them here for the Board's bins past the filing. */
   liens?: LienFlow | null
+  readingPayoffs?: boolean
   /** Opens Payoffs (v2.9142): the one door behind each press on the Board's bins past the filing. Absent, those bins have no press. */
   onOpenPayoffs?: () => void
   /** **Show all ›** on the line under *Lien released*, and the way back (v2.9159): the page keeps the choice and reads the flow again. Absent, the line has no door. */
@@ -279,6 +289,7 @@ export type LienDeskProps = {
   onOpenLienProof?: (landing: LienMailProofLanding) => void
   /** A filed affidavit still unpaid → the Legal desk. */
   onOpenLegalDesk?: () => void
+  onOpenLegalActions?: () => void
   /** Counsel's sign-off on a sent notice (#41 PR 3): the job's state on the firm's matter, and the ask. Absent when the board has no legal matters. */
   legalSignoff?: { stateFor: (jobId: string) => LegalSignoffState | null; ask: (jobId: string, text: string) => Promise<string | null> } | null
   /** Open on the affidavit kind (the Dashboard's filing-window card), the retainage kind (v2.3753), the By job tab (v2.3768) or the Calendar (v2.4101). */
@@ -376,6 +387,7 @@ export default function LienDesk({
   onOpenEditJob,
   onOpenLienInstruments,
   liens,
+  readingPayoffs,
   onOpenPayoffs,
   onToggleReleasedAll,
   onOpenLienAffidavit,
@@ -384,6 +396,7 @@ export default function LienDesk({
   runReleases,
   onOpenLienProof,
   onOpenLegalDesk,
+  onOpenLegalActions,
   legalSignoff,
   initialKind,
   calendarRows,
@@ -420,6 +433,7 @@ export default function LienDesk({
   // One column (the list or the pane, never both): a phone's width, or a host that stacks the desk (punch list #182 PR 3).
   const oneColumn = isMobile || stacked
   const { showToast } = useToastContext()
+  const { reviewOwner } = useLienOwnerReview(onChanged)
   // Bill Customer over the desk (v2.4969): the same window the Pipeline's Bill button opens, above every other window; null outside its provider.
   const billCustomer = useBillCustomerModal()
   const leader = isLeader(authRole)
@@ -429,6 +443,11 @@ export default function LienDesk({
   const gcPickerOptions = useMemo(() => buildLienGcPickerOptions(data?.queue.entries ?? [], data?.gcsById ?? {}), [data])
   const [pile, setPile] = useState<LienDeskPile | null>(initialPile ?? null)
   // Find on the list (v2.4721): one box, one set of words, for every list on the desk; cleared when the desk closes.
+  const [cutoff, setCutoff] = useState('')
+  // The initial view retains started papers outside the normal lead. A chosen cutoff always wins.
+  const horizon = lienThroughDay(todayYmd, 30)
+  const deskEnd = data ? [horizon, ...data.queue.entries.map((e) => e.earliestDeadline || ''), ...data.affidavits.entries.map((e) => e.deadline || ''), ...data.retainage.entries.map((e) => e.deadline || ''), ...Object.values(data.filingsByJob).flat().map((f) => f.serve_due || ''), ...(liens?.counsel ?? []).map((c) => c.suitYmd), ...(liens?.owed ?? []).map((r) => r.dueYmd || '')].sort().slice(-1)[0] || horizon : horizon
+  const through = cutoff && cutoff >= todayYmd ? cutoff : deskEnd
   const [find, setFind] = useState('')
   const findWords = useMemo(() => lienFindWords(find), [find])
   const finding = findWords.length > 0
@@ -716,7 +735,8 @@ export default function LienDesk({
   const suppliers = useLienJobSuppliers(supplierJobIds, true)
   // The conditional releases the drafts point at (v2.4729): the pane's page and the run's packet read them by row id.
   // The drawn signatures' ink by item (v2.5082), for the pane's paper and the run's.
-  const inks = useLienDeskSignatureInks(data?.items ?? null, true)
+  const signedItems = useMemo(() => data ? [...data.items, ...data.retainage.piles.ready.flatMap((e) => e.item ? [e.item] : [])] : null, [data])
+  const inks = useLienDeskSignatureInks(signedItems, true)
   const releaseIds = useMemo(() => (data?.items ?? []).map((it) => parseLienDeskDraftFields(it.fields)?.releaseId ?? '').filter(Boolean), [data?.items])
   const releases = useNoticeReleases(releaseIds, true)
   const supplierMarks = useMemo(() => {
@@ -856,6 +876,7 @@ export default function LienDesk({
   // The REMINDERS strip (punch list #262): every sent notice's rung from the two statuses above; the To do rail draws its counts, a rung pressed lists its names. No read of its own.
   // Which filed liens' copies were printed (`lienServeStage.ts`): the desk's read, and what the copies window printed since.
   // Every door to those copies reads its stage's name from this: *Print the copies to mail*, then *Enter mail numbers*.
+  const period = kind === 'next' ? through : undefined
   const [servePrintedNow, setServePrintedNow] = useState<string[]>([])
   const servePrintedRead = data?.servePrintedFilingIds
   const servePrinted = useMemo(() => new Set([...(servePrintedRead ?? []), ...servePrintedNow]), [servePrintedRead, servePrintedNow])
@@ -874,7 +895,7 @@ export default function LienDesk({
     [data, servePrinted, lapsedLienIds],
   )
   // The same filings with where each envelope goes today, for the window that serves them together (punch list #366). No read of its own.
-  const serveJobs = useMemo(() => (data ? lienServeJobsFromDesk(data).filter((j) => !lapsedLienIds.has(j.filing.id)) : []), [data, lapsedLienIds])
+  const serveJobs = useMemo(() => (data ? lienServeJobsFromDesk(data).filter((j) => !lapsedLienIds.has(j.filing.id) && (!period || !j.filing.serve_due || j.filing.serve_due <= period)) : []), [data, lapsedLienIds, period])
   // The mailed liens that window still shows (v2.7846): its tick saves itself, so a lien ticked on one envelope's number stays until both have a number and a receipt.
   const serveMailedJobs = useMemo(() => (data ? lienServeMailedJobsFromDesk(data, lienServeProofMissing) : []), [data])
   // Every filed lien's document number, for the check on one typed in that window (`lienDocNumber.ts`).
@@ -884,13 +905,13 @@ export default function LienDesk({
     () =>
       data && office
         ? lienFilingTargets({
-            entries: data.affidavits.entries,
+            entries: data.affidavits.entries.filter((e) => !period || !e.deadline || e.deadline <= period),
             jobNumber: (jobId) => jobNumberOf(data.jobsById[jobId], jobId),
             jobLabel: (jobId) => jobLabel(data.jobsById[jobId], jobId),
             fieldsFor: (jobId) => lienDeskAffidavitFieldsFor({ data, jobId, issuer, signerNameFor, todayYmd }) as Record<string, unknown> | null,
           })
         : [],
-    [data, office, issuer, signerNameFor, todayYmd],
+    [data, office, issuer, signerNameFor, todayYmd, period],
   )
   const filingsDoor = lienFilingDoorWords(filingTargets.length)
   // Every filed affidavit a scan can go to, for the window that takes several at once (punch list #366). No read of its own.
@@ -933,6 +954,7 @@ export default function LienDesk({
     reminderWords,
     remindLeader,
   } = useLienDeskBoard({
+    through: period,
     data,
     todayYmd,
     authRole,
@@ -953,7 +975,7 @@ export default function LienDesk({
     },
   })
   // The run's first step, Get it right (punch list #362, step 5): the checklist over the same Board and rows, and the papers left out.
-  const getItRight = useLienGetItRight({ shown: kind === 'next', board, rows: nextUpRows, todayYmd, jobTitle: (jobId) => (data?.jobsById[jobId]?.job_name ?? '').trim() || jobLabel(data?.jobsById[jobId], jobId), leaderName: (jobId) => leaderNameFor?.(data?.jobsById[jobId]?.master_user_id ?? null)?.trim() || null, refreshKey: data })
+  const getItRight = useLienGetItRight({ through: period, shown: kind === 'next', board, rows: nextUpRows, todayYmd, jobTitle: (jobId) => (data?.jobsById[jobId]?.job_name ?? '').trim() || jobLabel(data?.jobsById[jobId], jobId), leaderName: (jobId) => leaderNameFor?.(data?.jobsById[jobId]?.master_user_id ?? null)?.trim() || null, refreshKey: data })
   // A phone's flow (punch list #428). A pressed stage narrows the list as a bin's head does. Where the page keeps the
   // stage in the history entry, the entry is what says which stage is picked: a press asks the page for it, and Back
   // puts the flow back. A stage the Board no longer holds reads as none.
@@ -1185,6 +1207,8 @@ export default function LienDesk({
       return
     }
     if (t.open === 'run') {
+      const item = data?.queue.entries.find((e) => e.jobId === row.jobId)?.item
+      if (item && !t.takeBack) return openRunOnOne(item.id)
       setRunTakeBack(Boolean(t.takeBack))
       setRunGcId(t.gcId)
       setRunOpen(true)
@@ -1287,8 +1311,7 @@ export default function LienDesk({
       if (office) setPaneFix({ jobId: d.jobId, focus: d.focus })
       else zoomTo({ ...chip, destination: { kind: 'paper', tab: chip.kind === 'notice' ? 'notices' : 'affidavits', jobId: d.jobId } })
     } else if (d.kind === 'run') {
-      setRunTakeBack(false)
-      setRunOpen(true)
+      openRunOnOne(d.itemId)
     } else if (d.kind === 'lienWindow') {
       ;(onOpenLienAffidavit ?? onOpenLienInstruments)(d.jobId)
     } else if (d.kind === 'lapsed') {
@@ -1604,6 +1627,7 @@ export default function LienDesk({
   const draftFields = (): LienDeskDraftFields => ({
     notice: noticeFields,
     gcEmail: gc?.email ?? '',
+    ...(storedDraft?.noticeRecipients ? { noticeRecipients: storedDraft.noticeRecipients } : {}),
     // A re-save keeps what Put a GC on notice wrote on the item (v2.3522 — these used to be dropped).
     ...(storedDraft?.batchReason ? { batchReason: storedDraft.batchReason } : {}),
     ...(storedDraft?.coverLetter ? { coverLetter: storedDraft.coverLetter } : {}),
@@ -1623,7 +1647,8 @@ export default function LienDesk({
     await run('Note it as missed', async () => noteLienWindowMissed({ jobId: selected.jobId, months, fields: draftFields(), userId: authUserId, userName: authName }), `Noted — ${describeNoticeMonths(months)} is on the record as missed.`)
   }
   // Readiness (v2.3450 kernel): GC, owner with a mailing address, months — and never a public owner.
-  const readiness = draftReadiness({ gcName: gc?.name ?? '', ownerName, ownerMailingAddress: property.owner.mailingAddress, monthsCount: monthsList.length, ownerIsPublic: lienOwnerIsPublic([property.owner.ownerName, property.owner.ownerCompany], property.publicAnswer) })
+  const ownerHold = ownerReviewHold(job, address, property.owner, item ? { id: item.id, owner: storedDraft?.noticeRecipients?.owner } : undefined)
+  const readiness = draftReadiness({ ownerHold, gcName: gc?.name ?? '', ownerName, ownerMailingAddress: property.owner.mailingAddress, monthsCount: monthsList.length, ownerIsPublic: lienOwnerIsPublic([property.owner.ownerName, property.owner.ownerCompany], property.publicAnswer) })
   // The fifth gate (v2.4969): nothing owed on the sent bills while money is still on the job — a notice claims what is billed, so the send waits.
   const nothingBilled = Boolean(selected) && openBalance <= 0.005 && unbilled > 0.005
   const ready = readiness.ready && !nothingBilled
@@ -1927,7 +1952,7 @@ export default function LienDesk({
   // The print at the foot of each Board column (v2.7470, punch list #362, the owner's *Yes, build this* of 2026-11-16): the
   // whole run under the notices, the batch print itself under the affidavits, counted as the run's door and By paper's
   // print bar count. The lien office's alone, as those two are.
-  const boardPrints =
+  const fullDeskPrints =
     office && data
       ? {
           notice: lienBoardNoticePrint({ toPrint: (counts?.ready ?? 0) + retReady, waits: readyWaits, printed: counts?.printed ?? 0 }),
@@ -1949,8 +1974,30 @@ export default function LienDesk({
     data ? runBuild(lienRunEntriesFor(data.queue.piles.ready, data.queue.piles.printed, gcId, onlyItemId)) : []
   // The run's one print (punch list #362, step 6): the lien office's, built from the same notices the run window gets and the affidavits' own batch.
   // Changed since printed (step 7): each job's newest filed print, read while the checklist is open, beside the papers as they stand today.
-  const runPrinted = useLienRunPrinted({ run: office ? getItRight.run : null, open: getItRight.open, noticesFor: () => monthlyRunNotices(null, null), affidavitsFor: aff.runAffidavitPapers })
-  const runPrint = useLienRunPrint({ run: office ? getItRight.run : null, open: getItRight.open, noticesFor: () => monthlyRunNotices(null, null), affidavitCount: aff.runAffidavitCount, affidavitsRun: aff.readyAffidavitsRun, printedAffidavitJobIds: runPrinted?.printedSame, stoodAffidavitJobIds: runPrinted?.stoodAffidavits, onFiled: runPrinted?.reload, issuer, todayYmd, stripeMode: authRole === 'dev' ? getBillingStripeModePref() : 'live', userId: authUserId, onChanged })
+  const runPrinted = useLienRunPrinted({ refreshKey: data, run: office ? getItRight.run : null, open: Boolean(period), noticesFor: () => monthlyRunNotices(null, null), affidavitsFor: aff.runAffidavitPapers })
+  const periodPapers = aff.runAffidavitPapers(new Set(getItRight.run?.right.filter((l) => l.kind === 'affidavit').map((l) => l.jobId)))
+  const reviews = useLienDailyReviews(data, period && office ? periodPapers : [])
+  const pending = Boolean(readingPayoffs) || reviews === null || loading || !data || getItRight.pending || Boolean(runPrinted?.reading)
+  const missing = [...(data?.incomplete ?? [])]
+  if (data?.retainageUnrecordedFailure) missing.push('retained balances')
+  if (!liens && onOpenPayoffs) missing.push('payoffs and releases')
+  if (getItRight.failure) missing.push('exclusions')
+  if (runPrinted?.failed) missing.push('printed copies')
+  const periodNotices = data && period && office ? [
+    ...monthlyRunNotices(null, null),
+    ...buildLienRetainageRun(data.retainage.piles.ready, data, issuer, signerNameFor, todayYmd, signerPhoneFor, runSignOpts),
+  ].filter((n) => !n.mailBy || n.mailBy <= period) : []
+  const daily = data && period && office ? lienDailyPlan({
+    data, through, today: todayYmd, run: getItRight.run, rows: nextUpRows, printed: runPrinted, notices: periodNotices,
+    affidavits: periodPapers, reviews,
+    missing: pending ? ['refresh in progress'] : missing,
+  }) : null
+  const checkedRun = daily?.run ?? null
+  const packetDownload = useLienPacketDownload({ data, plan: daily, through, account: authUserId, pending, missing, onChanged, todayYmd, issuer, stripeMode: authRole === 'dev' ? getBillingStripeModePref() : 'live', affidavitsRun: aff.readyAffidavitsRun })
+  const reprintableChanges = new Set((runPrinted?.changed ?? []).filter((p) => p.kind === 'affidavit' &&
+    !pending && !missing.length && !reviews?.has(p.key) && !data?.dispatchBlocks?.[p.jobId] &&
+    !data?.filingsByJob[p.jobId]?.some((f) => f.kind === 'affidavit' && f.filed_at && !f.voided_at)).map((p) => p.jobId))
+  const runPrint = useLienRunPrint({ reprintableChanges, run: checkedRun, open: getItRight.open || Boolean(periodPapers.length), noticesFor: () => monthlyRunNotices(null, null), affidavitCount: aff.runAffidavitCount, affidavitsRun: aff.readyAffidavitsRun, printedAffidavitJobIds: runPrinted?.printedSame, stoodAffidavitJobIds: runPrinted?.stoodAffidavits, onFiled: runPrinted?.reload, issuer, todayYmd, stripeMode: authRole === 'dev' ? getBillingStripeModePref() : 'live', userId: authUserId, onChanged })
   // Just this one (v2.7512): the run window on one notice, so it prints as the run prints it. The Lien window's own print was one unsigned set to photocopy.
   const openRunOnOne = (itemId: string) => {
     setRunTakeBack(false)
@@ -1969,7 +2016,18 @@ export default function LienDesk({
     setRunMailJobIds(new Set(jobIds))
     setRunOpen(true)
   }
-  const onBoardPrint = (side: LienBoardPrintSide) => (side.act === 'print_affidavits' ? printReadyAffidavits() : openWholeRun())
+  const mailJobs = checkedRun?.right.filter((l) => l.stageKey === 'in_mail').map((l) => l.jobId) ?? []
+  const noticeCount = daily?.eligible.filter((c) => c.notice).length ?? 0
+  const affidavitCount = daily?.eligible.filter((c) => !c.notice).length ?? 0
+  const boardPrints = period && fullDeskPrints ? {
+    notice: lienBoardNoticePrint({ toPrint: noticeCount, waits: 0, printed: mailJobs.length }),
+    affidavit: lienBoardAffidavitPrint({ ready: affidavitCount, held: 0, earlierForm: 0, stack: { helpSheet: affHelpSheet, noticeRecord: affNoticeRecord, noticeCopies: affNoticeCopies && affNoticeCopyCount > 0 }, shown: false }),
+  } : fullDeskPrints
+  const onBoardPrint = (side: LienBoardPrintSide) => {
+    if (!period) return side.act === 'print_affidavits' ? printReadyAffidavits() : openWholeRun()
+    if (side.act === 'print_affidavits') return runPrint?.print('affidavits')
+    openWholeRun()
+  }
   // The approved notices on By paper, where a row says it is unsigned.
   const showUnsignedNotices = () => {
     setMobileListShown(false)
@@ -1991,20 +2049,21 @@ export default function LienDesk({
   // notices still wait to print, the liens' copies on Filed · copies to mail (punch list #366), and the leader's one press
   // on his Awaiting Master approval bin, which stood under his own two bins until the switch to them was retired.
   // To send for Master approval's press (v2.7714): the door to the affidavits list at that pile, where the batch send stands.
-  const sendDoor = office ? lienBoardSendDoor(affSendPlanAll.ready.length) : null
+  const sendDoor = office ? lienBoardSendDoor(affSendPlanAll.ready.filter(({ entry }) => !period || !entry.deadline || entry.deadline <= period).length) : null
   const showAffidavitsToSend = () => {
     setMobileListShown(false)
     setAffHeldOnlyPicked(false)
     setAffPile('to_draft')
+    if (period) setCalendarJobFilter({ ymd: period, jobIds: new Set(affSendPlanAll.ready.filter(({ entry }) => !entry.deadline || entry.deadline <= period).map(({ entry }) => entry.jobId)), words: 'Through ' + demandDate(period) })
     setKind('affidavit')
   }
-  const mailNumbersPress = office ? lienBoardMailNumbersPress({ toPrint: (counts?.ready ?? 0) + retReady, printed: counts?.printed ?? 0 }) : null
+  const mailNumbersPress = office ? lienBoardMailNumbersPress({ toPrint: noticeCount, printed: mailJobs.length }) : null
   const leaderBinPress = leaderView ? lienBoardLeaderBinPress(leaderView) : null
   const boardBinPress: Partial<Record<LienBoardBinKey, LienBoardBinPress>> = {
     ...(signDoor ? { 'notice:to_sign': { label: signDoor.label, onPress: showNoticesToSign, filled: true, title: 'Open the approved notices on the jobs you lead. Each takes your signature on its own pane.', lines: signDoor.line ? [{ key: 'others', words: signDoor.line, marks: { 'data-lien-board-sign-others': 'yes' } }] : [], marks: { 'data-lien-board-sign': 'yes' } } } : null),
     ...(signRemind ? { 'notice:to_sign': { label: reminding ? 'Reminding…' : signRemind.dead ? signRemind.button : `${signRemind.button} ›`, onPress: () => void remindLeader(), dead: signRemind.dead || reminding, quiet: true, marks: { 'data-lien-board-remind': 'yes' } } } : null),
     ...(sendDoor ? { 'affidavit:to_send': { label: sendDoor.label, onPress: showAffidavitsToSend, title: 'Open the affidavits to send, where one press sends every paper someone has read', marks: { 'data-lien-board-send': 'yes' } } } : null),
-    ...(mailNumbersPress ? { 'notice:in_mail': { label: mailNumbersPress.label, onPress: openWholeRun, title: 'Open the run to type each printed notice’s mail number' } } : null),
+    ...(mailNumbersPress ? { 'notice:in_mail': { label: mailNumbersPress.label, onPress: () => openRunOnMail(mailJobs), title: 'Open the run to type each printed notice’s mail number' } } : null),
     ...(office && serveDoor ? { 'affidavit:filed': { label: serveDoor, onPress: openServeAll, title: 'Print the copies each filed lien owes, then enter their mail numbers' } } : null),
     // Past the filing (v2.9142): one press a bin, named for its act with its count. Each opens Payoffs, where the act is done lien by lien.
     ...(liens && onOpenPayoffs ? Object.fromEntries(lienFlowPresses(liens).map((p) => [LIEN_FLOW_PRESS_BIN[p.bin], { label: p.label, onPress: onOpenPayoffs, title: p.title, quiet: p.quiet, marks: { 'data-lien-board-payoffs': p.bin } }] as const)) : null),
@@ -2053,7 +2112,7 @@ export default function LienDesk({
   // The first tab's words (v2.7465): on a computer the page's name and the count, on a phone *To do · N* under the title's own row.
   const firstTab = lienDeskFirstTab({ isMobile, count: data ? lienNextUpCount(nextUpRows) : null })
   const moreRun = runDoorShown ? { label: runDoor.label, count: runDoor.count, hint: runDoorHint } : null
-  const moreRows = lienDeskMoreRows({ run: moreRun, gcNotice: gcNoticeShown, legendLabel: LIEN_DESK_LEGEND.label, caller: office, share: !!data, ownerRecords: recordsDoorShown })
+  const moreRows = lienDeskMoreRows({ run: moreRun, gcNotice: gcNoticeShown, legendLabel: LIEN_DESK_LEGEND.label, caller: office, share: !!data, ownerRecords: recordsDoorShown, legalActions: office && !!onOpenLegalActions })
   const moreButton = lienDeskMoreButton(moreRun)
   const pickMore = (key: LienDeskMoreKey) => {
     setMoreOpen(false)
@@ -2063,6 +2122,7 @@ export default function LienDesk({
     else if (key === 'caller') setCallScriptOpen(true)
     else if (key === 'legend') setLegendOpen(true)
     else if (key === 'share') setShareOpen(true)
+    else if (key === 'legal_actions') onOpenLegalActions?.()
     else if (key === 'owner_records') onOpenOwnerRecords?.()
   }
   // What each row's job still owes, for a phone's rows and its days' totals (punch list #352, PR 3): the open balance each list already draws.
@@ -2267,6 +2327,7 @@ export default function LienDesk({
     : null
 
   const { gates, verdict: gateVerdict } = buildLienDeskGates({
+    ownerHold,
     ownerName,
     // Every name the record gives is asked (punch list #314): a city filed beside an attention line is still a city.
     ownerIsPublic: lienOwnerIsPublic([property.owner.ownerName, property.owner.ownerCompany], property.publicAnswer),
@@ -2356,7 +2417,8 @@ export default function LienDesk({
     const jobId = selected.jobId
     const filings = data.filingsByJob[jobId] ?? []
     const filedWords = (verb: string, ymd: string | null, iso: string) => `${verb} ${formatYmdMonthDay(ymd ?? calendarYmdInAppTzFromIso(iso))}`
-    const envelope = `To ${ownerName || 'the owner of record'} and ${gc?.name || 'the original contractor'} by certified mail${gc?.email ? ` · courtesy PDF to ${gc.email}` : ''}`
+    const [toOwner, toGc] = lienDestinations(property.owner, gc, storedDraft)
+    const envelope = `To ${toOwner.name || 'the owner of record'} at ${toOwner.address} and ${toGc.name || 'the original contractor'} at ${toGc.address} by certified mail${toGc.email ? ` · courtesy PDF to ${toGc.email}` : ''}`
     const before = gatesFold ? [] : gates.filter((g) => g.tone !== 'ok').map((g) => ({ key: g.key, words: `${g.label}: ${g.value}` }))
     const go = (k: 'affidavit' | 'retainage', label: string) => ({ label, onPress: () => { setStopOpen(null); setKind(k) } })
     const jobNo = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) : ''
@@ -2552,6 +2614,7 @@ export default function LienDesk({
     const footer = () => bringLienFooterUp(noticeFooterRef.current)
     switch (act) {
       case 'gate:owner':
+        if (office && ownerGatePrompt(job?.ownerReview)?.review) return void reviewOwner(jobId)
         return fix('owner')
       case 'gate:legal':
         return fix('legal')
@@ -2988,6 +3051,7 @@ export default function LienDesk({
   // 1,250 px, with the leader's FYI sentence under that). On a phone they keep their places. Share (v2.4311) is the last of them.
   const headerTools = (
     <span data-lien-desk-presses style={isMobile ? { position: 'absolute', right: '0.8rem', top: '0.35rem' } : { position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      {!isMobile && office && onOpenLegalActions && <button type="button" style={btn('plain')} onClick={onOpenLegalActions}>Legal actions</button>}
       {isMobile ? null : rulesAndCaller}
       {isMobile ? null : <LegendButton legend={LIEN_DESK_LEGEND} open={legendOpen} onToggle={setLegendOpen} />}
       <button
@@ -3053,7 +3117,7 @@ export default function LienDesk({
   ) : null
   // The To do list, one set of rows drawn two ways (punch list #460): by what you do on To do, and by the day at the top of Date (v2.9337).
   const nextUpList = (view: 'act' | 'date') => (
-    <LienDeskNextUp scrolls={view === 'act' ? doNow.listScrolls : false} amountFor={phoneAmountFor} rows={view === 'act' ? nextUpRowsShown : nextUpRows} markTitle={(t) => <LienFindMarked text={t} words={findWords} />} loading={loading && !data} isMobile={isMobile} onAct={actOnNextUp} onOpenJob={onOpenJob} zoomFor={(row) => (row.jobId ? zoomFor(row.jobId, row.kind === 'affidavit' ? 'affidavit' : row.kind === 'notice' ? 'notice' : 'either') : null)} foldsOpen={finding} waitingOn={nextUpWaitingOn} sendTo={nextUpSendTo} onOpenLienWindow={(door) => (door.paper === 'release' && onOpenLienRelease ? onOpenLienRelease(door.jobId, door.lienId) : door.paper === 'retainage' && onOpenLienRetainage ? onOpenLienRetainage(door.jobId, data?.retainage.entries.find((e) => e.jobId === door.jobId)?.pile ?? null) : (door.paper === 'affidavit' || door.paper === 'release' ? (onOpenLienAffidavit ?? onOpenLienInstruments) : door.paper === 'retainage' ? (onOpenCalendarJob ?? onOpenLienInstruments) : onOpenLienInstruments)(door.jobId))} stageFor={rowStage} noticeFor={rowNotice} byDate={view === 'date'} byBin={board && !isMobile ? { binFor: rowBin, folds: lienBinFolds({ office, serveOwed: serveJobs.length, serveButton: serveDoor, printReady: affPrintPlanAll.ready.length, printButton: lienAffidavitPrintDoorWords(affPrintPlanAll), sendReady: affSendPlanAll.ready.length }) } : null} remind={office && reminderWords && waitingRows.length > 0 ? { button: reminderWords.button, dead: reminderWords.dead, busy: reminding, onPress: () => void remindLeader() } : null} factsFor={stepFactsFor} viewerIsLeader={leader} leadsRow={leadsRow} onOpenRow={isMobile ? openJobScreen : undefined} onOpenPaper={(row) => setPaperOpen(Math.max(0, paperRows.findIndex((r) => r.key === row.key)))} gapsFor={paperGapCount} />
+    <LienDeskNextUp canOpenHistory={authRole === 'dev'} canReviewIssue={office} scrolls={view === 'act' ? doNow.listScrolls : false} amountFor={phoneAmountFor} rows={view === 'act' ? nextUpRowsShown.map((r) => daily?.tasks.find((t) => t.row.key === r.key)?.row ?? r) : nextUpRows} markTitle={(t) => <LienFindMarked text={t} words={findWords} />} loading={loading && !data} isMobile={isMobile} onAct={actOnNextUp} onOpenJob={onOpenJob} zoomFor={(row) => (row.jobId ? zoomFor(row.jobId, row.kind === 'affidavit' ? 'affidavit' : row.kind === 'notice' ? 'notice' : 'either') : null)} foldsOpen={finding} waitingOn={nextUpWaitingOn} sendTo={nextUpSendTo} onOpenLienWindow={(door) => (door.paper === 'release' && onOpenLienRelease ? onOpenLienRelease(door.jobId, door.lienId) : door.paper === 'retainage' && onOpenLienRetainage ? onOpenLienRetainage(door.jobId, data?.retainage.entries.find((e) => e.jobId === door.jobId)?.pile ?? null) : (door.paper === 'affidavit' || door.paper === 'release' ? (onOpenLienAffidavit ?? onOpenLienInstruments) : door.paper === 'retainage' ? (onOpenCalendarJob ?? onOpenLienInstruments) : onOpenLienInstruments)(door.jobId))} stageFor={rowStage} noticeFor={rowNotice} byDate={view === 'date'} byBin={board && !isMobile ? { binFor: (row) => daily?.reasons.has(row.key) && row.action === 'file_affidavit' ? null : rowBin(row), folds: lienBinFolds({ office, serveOwed: serveJobs.length, serveButton: serveDoor, printReady: period ? affidavitCount : affPrintPlanAll.ready.length, printButton: lienAffidavitPrintDoorWords(affPrintPlanAll), sendReady: affSendPlanAll.ready.length }) } : null} remind={office && reminderWords && waitingRows.length > 0 ? { button: reminderWords.button, dead: reminderWords.dead, busy: reminding, onPress: () => void remindLeader() } : null} factsFor={stepFactsFor} viewerIsLeader={leader} leadsRow={leadsRow} onOpenRow={isMobile ? openJobScreen : undefined} onOpenPaper={(row) => setPaperOpen(Math.max(0, paperRows.findIndex((r) => r.key === row.key)))} gapsFor={paperGapCount} />
   )
   return (
     <section aria-label="Lien desk" data-lien-desk-page style={{ display: 'contents' }}>
@@ -3253,13 +3317,28 @@ export default function LienDesk({
           {kind === 'next' ? (
             <div ref={doNowRef} data-lien-do-now={doNow.mode} style={pinnedTop > 0 ? { ...doNow.frame, ['--lien-pinned-top' as string]: `${pinnedTop}px` } : doNow.frame}>
             {underLine.top ? listTop : null}
+            {office && underLine.find ? <LienDailyPanel data={data} plan={daily} missing={missing} pending={pending} today={todayYmd} through={through} deskEnd={deskEnd}
+              select={(day) => { setCutoff(day); pickBoardBins(null); getItRight.setOpen(false) }}
+              refresh={onChanged} leader={leaderNameFor} download={packetDownload} open={actOnNextUp}
+              proof={(id, label) => {
+                if (label === 'Release' && onOpenLienRelease) return onOpenLienRelease(id, null)
+                if (label === 'Retainage' && onOpenLienRetainage) return onOpenLienRetainage(id, null)
+                if (label === 'Affidavit') return (onOpenLienAffidavit ?? onOpenLienInstruments)(id)
+                onOpenLienInstruments(id)
+              }} /> : null}
             {board ? <LienBoard board={board} isMobile={isMobile} foldFor={authUserId} binPress={boardBinPress} onFootDoor={(key) => { if (key === 'affidavit:released') onToggleReleasedAll?.(); else if (key === 'affidavit:served' && counselCalledLiens.length > 0) setCounselCalledOpen(true); else if (key === 'affidavit:lapsed' && lapsedAnsweredIds.length > 0) setLapsedWalk({ ids: lapsedAnsweredIds, start: lapsedAnsweredIds[0]! }) }} footDoorKeys={boardFootDoors} onLayout={setBoardStacked} onChip={zoomTo} cardFor={chipCardFor} pick={boardPick} shown={nextUpRowsShown.length} onPick={pickBoardBin} onPinned={setPinnedTop} onTile={openBoardTile} onRetainage={openRetainageList} prints={boardPrints ? { ...boardPrints, onPress: onBoardPrint, onLeft: onBoardPrintLeft, onNote: onBoardPrintNote } : null} over={publicLine ? <LienPublicBoardLineView line={publicLine} isMobile={isMobile} onReview={office && publicLine.addressIds.length ? () => setPublicReview(publicLine.addressIds) : null} /> : null} underAffidavits={publicBin || offPathBin ? <div style={{ display: 'grid', gap: 10 }}>{publicBin ? <LienPublicBinView bin={publicBin} isMobile={isMobile} onPutBack={office ? setPublicPutBack : null} /> : null}{offPathBin ? <LienOffPathBinView bin={offPathBin} isMobile={isMobile} onOpenJob={onOpenJob} onPutBack={office ? setJobPath : null} /> : null}</div> : null} /> : <div />}
             {underLine.find ? (
             <LienDoNowBar pins={doNowBarPins} scrollerRef={doNowRef} parts={doNowBarParts} onPart={openBoardTile} pick={boardPick ? lienBoardPickWords(boardPick, nextUpRowsShown.length) : null} onClearPick={() => pickBoardBins(null)} prints={boardPrints ? [boardPrints.notice, boardPrints.affidavit].flatMap((side) => (side ? [{ key: side.kind, label: side.short.label, left: side.short.left, dead: side.dead, onPress: () => onBoardPrint(side) }] : [])) : undefined}>
-              <LienDeskFindBox value={find} onChange={setFind} matched={nextUpRowsShown.length} isMobile={isMobile} />
+              <LienDeskFindBox tasks value={find} onChange={setFind} matched={nextUpRowsShown.length} isMobile={isMobile} />
             </LienDoNowBar>
             ) : null}
-            <LienGetItRightHost door={underLine.run} run={getItRight.run} open={getItRight.open} failure={getItRight.failure} onOpen={() => getItRight.setOpen(true)} onRetry={() => void getItRight.reload()} scrolls={doNow.listScrolls} isMobile={isMobile} canLeaveOut={office} userName={(id) => leaderNameFor?.(id)?.trim() || null} onBack={() => getItRight.setOpen(false)} onAct={(rowKey) => { const row = nextUpRows.find((r) => r.key === rowKey); if (row) actOnNextUp(row) }} onOpenLine={(line) => zoomFor(line.jobId, line.kind)?.press()} onLeaveOut={getItRight.leaveOut} onPutBack={getItRight.putBack} print={runPrint} printed={runPrinted} releases={runReleases} onRecordMailing={office ? (lines) => openRunOnMail(lines.map((l) => l.jobId)) : undefined} onRecordFiling={office ? (line) => (onOpenLienAffidavit ?? onOpenLienInstruments)(line.jobId) : undefined} countyFor={(jobIds) => aff.runAffidavitPapers(jobIds).map((p) => ({ jobId: p.jobId, county: p.fields.county }))} onReprintNotice={(paper) => { if (paper.itemId) openRunOnOne(paper.itemId) }} prints={boardPrints ? [boardPrints.notice, boardPrints.affidavit].flatMap((side) => (side ? [{ key: side.kind, label: side.label, left: side.left?.words ?? null, dead: side.dead, onPress: () => onBoardPrint(side) }] : [])) : undefined}>
+            {finding && office && onOpenCalendarJob ? <LienTodoSearch key={JSON.stringify([authUserId, hideZzTestJobs])} data={data}
+              paper={(id, which) => {
+                if (which === 'Affidavit') return (onOpenLienAffidavit ?? onOpenLienInstruments)(id)
+                if (which === 'Retainage' && onOpenLienRetainage) return onOpenLienRetainage(id, data?.retainage.entries.find((e) => e.jobId === id)?.pile ?? null)
+                onOpenLienInstruments(id)
+              }} hideTest={hideZzTestJobs} words={findWords} demand={onOpenCalendarJob} job={onOpenJob ?? onOpenCalendarJob} /> : null}
+            <LienGetItRightHost door={underLine.run && !finding} run={checkedRun} open={getItRight.open && !finding} failure={getItRight.failure} onOpen={() => getItRight.setOpen(true)} onRetry={() => void getItRight.reload()} scrolls={doNow.listScrolls} isMobile={isMobile} canLeaveOut={office} userName={(id) => leaderNameFor?.(id)?.trim() || null} onBack={() => getItRight.setOpen(false)} onAct={(rowKey) => { const row = nextUpRows.find((r) => r.key === rowKey); if (row) actOnNextUp(row) }} onOpenLine={(line) => zoomFor(line.jobId, line.kind)?.press()} onLeaveOut={getItRight.leaveOut} onPutBack={getItRight.putBack} print={runPrint} printed={runPrinted} releases={runReleases} onRecordMailing={office ? (lines) => openRunOnMail(lines.map((l) => l.jobId)) : undefined} onRecordFiling={office ? (line) => (onOpenLienAffidavit ?? onOpenLienInstruments)(line.jobId) : undefined} countyFor={(jobIds) => aff.runAffidavitPapers(jobIds).map((p) => ({ jobId: p.jobId, county: p.fields.county }))} onReprintNotice={(paper) => { if (paper.itemId) openRunOnOne(paper.itemId) }} prints={boardPrints ? [boardPrints.notice, boardPrints.affidavit].flatMap((side) => (side ? [{ key: side.kind, label: side.label, left: side.left?.words ?? null, dead: side.dead, onPress: () => onBoardPrint(side) }] : [])) : undefined}>
             {nextUpList('act')}
             </LienGetItRightHost>
             </div>
@@ -3356,6 +3435,7 @@ export default function LienDesk({
           }
           return (
             <LienDeskJobScreen
+              canReviewIssue={office}
               row={row}
               screen={screen}
               card={card}
@@ -3484,7 +3564,7 @@ export default function LienDesk({
             onChanged()
             return out
           }}
-          notices={runMailJobIds ? runBuild(lienRunMailEntriesFor(data.queue.piles.ready, data.queue.piles.printed, runMailJobIds)) : [...monthlyRunNotices(runGcId, runOnlyItemId), ...buildLienRetainageRun(runGcId || runOnlyItemId ? [] : data.retainage.piles.ready, data, issuer, signerNameFor, todayYmd, signerPhoneFor, runSignOpts)]}
+          notices={period && !runMailJobIds && !runOnlyItemId && !runGcId ? periodNotices.filter((n) => daily?.eligible.some((c) => c.item.id === n.itemId) || (n.printedAt && mailJobs.includes(n.jobId))) : runMailJobIds ? runBuild(lienRunMailEntriesFor(data.queue.piles.ready, data.queue.piles.printed, runMailJobIds)) : [...monthlyRunNotices(runGcId, runOnlyItemId), ...buildLienRetainageRun(runGcId || runOnlyItemId ? [] : data.retainage.piles.ready, data, issuer, signerNameFor, todayYmd, signerPhoneFor, runSignOpts)]}
           stripeMode={authRole === 'dev' ? getBillingStripeModePref() : 'live'}
           issuer={issuer}
           todayYmd={todayYmd}

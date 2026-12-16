@@ -37,8 +37,11 @@ sleep 5
 psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql -U "$user" -h localhost -d postgres -X -q -v ON_ERROR_STOP=1 "$@"; }
 
 pgtest_migrate
-# A second run must change nothing: the two indexes are there, the old one is gone, and the guard knows the body
-# the first run wrote.
+# Replay the index portion and the current combine. The original guard only
+# accepts its own historical function bodies and would reject a newer one.
+grep -q '^-- ---------- 2. The guard' "$WRITES"
+sed '/^-- ---------- 2. The guard/,$d' "$WRITES" | psql_as postgres -f - >/dev/null 2>"$ERR" || { echo "FAILED replaying indexes"; tail -20 "$ERR"; exit 1; }
+WRITES="$(bash scripts/latest-job-combine.sh)"
 psql_as postgres -f - < "$WRITES" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $WRITES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 out="$(psql_as postgres -f - < supabase/tests/change_orders_many_on_a_job/20_scenario.sql 2>&1 || true)"
 if ! grep -q "change_orders_many_on_a_job PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi

@@ -578,6 +578,11 @@ export function BidsBidBoardTab({
     clearRobot: () => setRobotGroup(null),
   }
 
+  // Keep Team board mounted while a search temporarily returns no rows, so correcting it retains Sent bids.
+  const emptyBoard = boardBody === 'empty'
+    ? <EmptyState {...bidBoardEmptyWords({ ...boardHiddenBy, total: bids.length, newBid: onNewBid })} />
+    : null
+
   const bidBoardBuckets = useMemo(() => {
     const buckets: Record<SubmissionSectionKey, BidWithBuilder[]> = {
       unsent: [],
@@ -911,7 +916,7 @@ export function BidsBidBoardTab({
     )
     const message = entryFor(bid)
     if (message) return <>
-      <RunLink item={message} open={()=>setPipelineId(bid.id)}/>
+      <RunLink item={message} summary={row ? robotLineOf?.(bid) : null} separateBar={separateBar} open={()=>setPipelineId(bid.id)}/>
       {message.row && ['review','waiting','stale','held','reassigned'].includes(message.row.state) && message.row.mine &&
         <button type="button" className="pipe-open" onClick={()=>astra?.open(bid.id)}>{message.row.state==='waiting'?'Answer question':message.row.state==='review'?'Review draft':'Check request'}</button>}
       {!message.row && robotLineOf?.(bid)?.press && <BidRobotLine separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b)=>onOpenBidTab(b,'counts')} thumb={narrowViewport}/>}
@@ -2137,14 +2142,15 @@ export function BidsBidBoardTab({
             }}
           />
         </div>
-      ) : boardBody === 'empty' ? (
+      ) : emptyBoard && (!team || !bids.length) ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 4 }}>
-          <EmptyState {...bidBoardEmptyWords({ ...boardHiddenBy, total: bids.length, newBid: onNewBid })} />
+          {emptyBoard}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {team && authUser && onLastContactClick ? (
             <BidTeamBoard key={authUser.id} userId={authUser.id} selfStyle={selfHighlightStyle}
+              searching={!!bidBoardSearchQuery.trim()} emptyBoard={emptyBoard}
               robotStatus={robotLineOf ? (b) => {
                 const block=robotBlock(b)
                 if(block) return block.mine ? 'Needs you' : 'Blocked'

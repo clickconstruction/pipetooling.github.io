@@ -49,7 +49,7 @@ import { effectiveJobLedgerNumber } from '../lib/ledgerDisplayPrefixes'
 import { scopeForStagesSection } from '../lib/jobs/stagesSectionPrefs'
 import { hasInAppHistory } from '../lib/inAppHistory'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
-import { LEGAL_DESK_PATH, PIPELINE_HREF } from '../lib/legal/legalDeskRoute'
+import { LEGAL_DESK_PATH, PIPELINE_HREF, legalDeskHref } from '../lib/legal/legalDeskRoute'
 import { LIEN_DESK_DEFAULT_KIND, lienDeskFromSearch, lienDeskHref, type LienCopiesReader, type LienDeskKind } from '../lib/lien/lienDeskRoute'
 import { lienWindowDeskDoorHref } from '../lib/lien/lienWindowDeskDoor'
 import LienDesk from '../components/jobs/LienDesk'
@@ -109,10 +109,21 @@ export default function LienDeskPage() {
   const [payoffFacts, setPayoffFacts] = useState<LienPayoffFacts | null>(null)
   // The Board's bins past the filing open Payoffs (v2.9142): a count that opens the window each time it rises.
   const [payoffsSignal, setPayoffsSignal] = useState(0)
+  const [readingPayoffs, setReadingPayoffs] = useState(false)
+  const payoffTurn = useRef(0)
   const readPayoffs = useCallback(async (ymd: string) => {
-    const facts = await readLienPayoffFacts(ymd)
-    setPayoffFacts(facts)
-    return facts
+    const turn = ++payoffTurn.current
+    setReadingPayoffs(true)
+    try {
+      const facts = await readLienPayoffFacts(ymd)
+      if (turn === payoffTurn.current) setPayoffFacts(facts)
+      return facts
+    } catch (e) {
+      if (turn === payoffTurn.current) setPayoffFacts(null)
+      throw e
+    } finally {
+      if (turn === payoffTurn.current) setReadingPayoffs(false)
+    }
   }, [])
   // Show all on the line under Lien released (v2.9159): every released lien, or the last ninety days. Kept while the page is open.
   const [releasedAll, setReleasedAll] = useState(false)
@@ -381,6 +392,7 @@ export default function LienDeskPage() {
       />
       <LienDesk
         liens={liens}
+        readingPayoffs={readingPayoffs}
         onToggleReleasedAll={() => setReleasedAll((v) => !v)}
         onOpenPayoffs={() => setPayoffsSignal((n) => n + 1)}
         layout={isMobile ? 'stacked' : 'columns'}
@@ -427,6 +439,7 @@ export default function LienDeskPage() {
         onOpenOwnerRecords={(jobId) => setOwnerRecords({ jobId: jobId ?? null })}
         onOpenJob={openJob}
         onOpenLegalDesk={() => navigate(LEGAL_DESK_PATH)}
+        onOpenLegalActions={() => navigate(legalDeskHref({ view: 'actions' }))}
         legalSignoff={legalSignoff}
         onOpenLienAffidavit={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'affidavit' }))}
         onOpenLienRetainage={(jobId, pile) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'retainage', retainagePile: pile }))}

@@ -1,4 +1,8 @@
+import { LienPaperReview } from './LienPaperReview'
+import { requireReviewed } from '../../lib/jobs/lienPaperReviewIo'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ownerReviewHold, type OwnerReview } from '../../lib/jobs/lienOwnerReview'
+import { readOwnerReview } from '../../lib/jobs/lienOwnerReviewIo'
 import { landOnWhenThere } from '../../lib/landOn'
 import { lienMailProofLandingFocus, lienMailProofSelectors, lienMailProofWindowSpot, type LienMailProofLanding } from '../../lib/jobs/lienMailProofDoor'
 import { LIEN_SERVE_FORM_WORDS, lienServeFormHead } from '../../lib/jobs/lienServeStage'
@@ -55,7 +59,7 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { LIEN_ONE_OFF_INK_WORDS, lienNoticeOneOffPlan, lienOneOffFiledHtml, lienOneOffPrintHtml } from '../../lib/jobs/lienNoticeOneOff'
 import { supabase } from '../../lib/supabase'
 import LienTrackingOwedEditor from './LienTrackingOwedEditor'
-import { sendsTrackingOwed } from '../../lib/jobs/lienSendTracking'
+import { conflictingTracking, sendsTrackingOwed, TRACKING_CONFLICT } from '../../lib/jobs/lienSendTracking'
 import { EMPTY_SERVICE_COPY, LIEN_CLERK_PAGE_NOTE, LIEN_SERVICE_PROOF_WORDS, heldServiceWords, noticeSendsWithReceipts, serviceCopyDraft, serviceProofLines, serviceSavedWords, serviceSends, type ServiceCopyDraft } from '../../lib/jobs/lienServiceProof'
 import { LienReceiptPhotoPress } from './LienReceiptPhotoPress'
 import { keepLienCopyProof } from '../../lib/jobs/lienReceiptKeepIo'
@@ -285,6 +289,19 @@ export default function LienFilingTabs({
   const property = useMemo(() => resolveLienProperty(linkedAddress, jobOwnerRow), [linkedAddress, jobOwnerRow])
   const live = useMemo(() => liveFilings(filings), [filings])
   // What went out (`lienMailProof.ts`): each recorded notice's mailed files, read off its desk item. A read that fails leaves the saved copy alone to show.
+  const [trackingUnread, setTrackingUnread] = useState(false)
+  const [conflicts, setConflicts] = useState<Array<{ filing_id: string; recipient: string }>>([])
+  useEffect(() => {
+    let current = true
+    setTrackingUnread(false)
+    setConflicts(previous => previous.length ? [] : previous)
+    if (live.some(f => Array.isArray(f.sends) && f.sends.length)) {
+      void withSupabaseRetry(() => supabase.rpc('lien_tracking_conflicts' as never, { p_job: job.id } as never), 'check envelope numbers')
+        .then((rows: unknown) => { if (current && Array.isArray(rows)) setConflicts(rows) })
+        .catch(() => { if (current) setTrackingUnread(true) })
+    }
+    return () => { current = false }
+  }, [job.id, live])
   const [jobCopies, setJobCopies] = useState<JobMailedCopies>({})
   useEffect(() => {
     let on = true
@@ -297,7 +314,7 @@ export default function LienFilingTabs({
     }
   }, [job.id, filings])
   const liveNotices = live.filter((f) => f.kind === 'notice_53_056')
-  const filedAffidavit = live.find((f) => f.kind === 'affidavit' && f.filed_at) ?? null
+  const filedAffidavit = live.find(f => f.kind === 'affidavit' && f.filed_at && !f.served_at) ?? live.find((f) => f.kind === 'affidavit' && f.filed_at) ?? null
   // Each filed lien with its own release of record (`lienReleaseOfRecord.ts`), and the one the release tab is on: never just the first one found.
   const releaseTargetList = useMemo(
     () =>
@@ -710,6 +727,14 @@ export default function LienFilingTabs({
   // notice printed in the run are the same pages. The notice here is drawn fresh from the job, so no signature prints:
   // the desk's signature is bound to its own approved draft, not to this paper. `signature` is left out, never null,
   // which the run reads as unsigned and holds.
+  const [ownerReview, setOwnerReview] = useState<OwnerReview | null>(null)
+  useEffect(() => {
+    let active = true
+    setOwnerReview(null)
+    void readOwnerReview(job.id).then(review => { if (active) setOwnerReview(review) }).catch(() => undefined)
+    return () => { active = false }
+  }, [job.id, linkedAddress, jobOwnerRow])
+  const ownerHold = ownerReviewHold({ ownerReview, job_address: job.job_address }, linkedAddress, property.owner)
   const oneOffNotice = useMemo((): RunNotice => {
     const recipients: RunRecipient[] = [{ key: 'owner', label: 'Owner of record', name: ownerName.trim(), address: (property.owner.mailingAddress ?? '').trim(), email: '', method: 'certified_mail', tracking: '' }]
     if (originalContractorName.trim()) recipients.push({ key: 'original_contractor', label: 'Original contractor', name: originalContractorName.trim(), address: affidavitFields.originalContractorAddress.trim(), email: '', method: 'certified_mail', tracking: '' })
@@ -726,9 +751,10 @@ export default function LienFilingTabs({
       coverNote: null,
       coverLetter: null,
       recipients,
-      ownerUnconfirmed: false,
+      ownerUnconfirmed: Boolean(ownerHold),
+      ownerHold,
     }
-  }, [ownerName, property.owner.mailingAddress, originalContractorName, affidavitFields.originalContractorAddress, job.id, job.job_name, jobNumber, noticeMonthKeys, noticeFields, docExtras])
+  }, [ownerHold, ownerName, property.owner.mailingAddress, originalContractorName, affidavitFields.originalContractorAddress, job.id, job.job_name, jobNumber, noticeMonthKeys, noticeFields, docExtras])
   const oneOffPlan = useMemo(() => {
     const invoiceSections = enclosedDocs.length > 0 ? { [job.id]: noticeInvoicePrintSections(enclosedDocs) } : undefined
     // Each copy's pay page by the run's own rule: the owner's copy carries it, the contractor's as the run decides.
@@ -796,6 +822,11 @@ export default function LienFilingTabs({
     [oneOffPlan, jobNumber, helpSheetOn, helpNotice, job.id, issuer, showToast, noticeFields],
   )
 
+  const checkThenPrint = (perform: () => unknown) => {
+    if (filedAffidavit) return
+    void requireReviewed(job.id, affidavitFields).then(perform).catch(err => showToast(formatErrorMessage(err, 'Review the affidavit again.'), 'error'))
+  }
+
   const printDoc = useCallback(() => {
     if (!currentDoc) return
     const paperHtml = noticeEnclosureHtml(filingDocPrintHtml(currentDoc.blocks, currentDoc.title, filingDocFooter(currentDoc.kind), printOptions))
@@ -839,6 +870,10 @@ export default function LienFilingTabs({
 
   const downloadPdf = useCallback(async () => {
     if (!currentDoc || pdfBusy) return
+    if (currentDoc.kind === 'notice_53_056' && ownerHold) {
+      showToast(ownerHold, 'error')
+      return
+    }
     setPdfBusy(true)
     try {
       const blob = await withNoticeEnclosure(await filingDocPdfBlob(currentDoc.blocks, { footer: filingDocFooter(currentDoc.kind) }))
@@ -859,7 +894,7 @@ export default function LienFilingTabs({
     } finally {
       setPdfBusy(false)
     }
-  }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure, job.id])
+  }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure, job.id, ownerHold])
 
   const insertFiling = useCallback(
     async (payload: Record<string, unknown>, successMsg: string): Promise<boolean> => {
@@ -928,6 +963,7 @@ export default function LienFilingTabs({
     if (busy) return
     setBusy(true)
     try {
+      if (conflictingTracking([{ ...ownerSend, recipient: 'owner' }, { ...ocSend, recipient: 'original_contractor' }])) throw new Error(TRACKING_CONFLICT)
       const finalSends: Array<{ recipient: string; method: string; tracking: string; sent_on: string }> = []
       for (const [recipient, draft, toEmail] of [
         ['owner', ownerSend, ownerEmail],
@@ -992,6 +1028,7 @@ export default function LienFilingTabs({
     if (!filedAffidavit || busy) return
     // A job contracted with the owner mails one copy; a job under a GC mails the contractor's too (§ 53.055).
     const sends = serviceSends({ servedOn: serviceDate, owner: ownerProof, contractor: isSub ? ocProof : null })
+    if (conflictingTracking(sends)) return showToast(TRACKING_CONFLICT, 'error')
     setBusy(true)
     try {
       await withSupabaseRetry(
@@ -1400,7 +1437,9 @@ export default function LienFilingTabs({
                 </span>
               )
             })()}
-            {(f.kind === 'notice_53_056' || f.kind === 'retainage_53_057') && sendsTrackingOwed(f.sends).length ? <LienTrackingOwedEditor filing={f} onSaved={onChanged} compact /> : null}
+            {trackingUnread && Array.isArray(f.sends) && f.sends.length > 0 && <span>Could not compare tracking across jobs. Check receipts before relying on the numbers.</span>}
+            {conflicts.some(c => c.filing_id === f.id) && <strong role="alert">{TRACKING_CONFLICT}</strong>}
+            {(f.kind === 'notice_53_056' || f.kind === 'retainage_53_057') && (sendsTrackingOwed(f.sends).length || conflicts.some(c => c.filing_id === f.id)) ? <LienTrackingOwedEditor filing={f} conflicts={conflicts.filter(c => c.filing_id === f.id).map(c => c.recipient)} onSaved={onChanged} compact /> : null}
             {/* The door to a served affidavit's mail numbers (punch list #314). The numbers and receipts themselves show in What went out, under the row. */}
             {f.kind === 'affidavit' && f.filed_at ? (
               <span data-lien-service-proof style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem 0.6rem', alignItems: 'center', color: 'var(--text-muted)' }}>
@@ -1836,8 +1875,9 @@ export default function LienFilingTabs({
         <div style={{ flex: '1 1 20rem', minWidth: '18rem', padding: '1rem 1.25rem' }}>
           {historyBox}
           {voidedBoxes}
+          {!filedAffidavit && <LienPaperReview jobId={job.id} fields={affidavitFields} months={swornMonths} propertyKind={property.propertyKind ?? ''} today={todayYmd()} />}
           <div style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-amber-tint)', borderRadius: 8, padding: '0.55rem 0.7rem', marginBottom: '0.8rem' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 800, marginBottom: '0.35rem' }}>Before this affidavit can be generated</div>
+            <div style={{ fontSize: '0.75rem', fontWeight: 800, marginBottom: '0.35rem' }}>{filedAffidavit ? 'On record' : 'Before this affidavit can be generated'}</div>
             {affidavitGates.map((g, i) => (
               <div key={i} data-lien-affidavit-check={g.ok ? 'met' : 'unmet'} style={{ fontSize: '0.75rem', margin: '0.15rem 0', color: g.ok ? 'var(--text-green-700)' : 'var(--text-amber-700)', fontWeight: g.ok ? 500 : 700 }}>
                 {g.ok ? '✓' : '✗'} {g.label}
@@ -1858,7 +1898,7 @@ export default function LienFilingTabs({
                 ))}
               </div>
             ) : null}
-            {clock.filingDeadline ? <div style={{ fontSize: '0.72rem', color: 'var(--text-red-700)', marginTop: '0.3rem', fontWeight: 700 }}>Filing window for {clock.workMonth} work runs through {demandDate(clock.filingDeadline)} (§ 53.052).</div> : null}
+            {filedAffidavit ? <strong>Filed {filedAffidavit.filed_at} · {filedAffidavit.served_at ? "Copies mailed " + filedAffidavit.served_at : "Mail copies by " + filedAffidavit.serve_due}</strong> : clock.filingDeadline ? <div style={{ fontSize: '0.72rem', color: 'var(--text-red-700)', marginTop: '0.3rem', fontWeight: 700 }}>Filing window for {clock.workMonth} work runs through {demandDate(clock.filingDeadline)} (§ 53.052).</div> : null}
           </div>
           {affidavitReady ? (
             <>
@@ -1889,17 +1929,19 @@ export default function LienFilingTabs({
                 serviceRecordBox
               ) : (
                 <div data-lien-paper-actions style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={printDoc} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer' }}>
+                  {!filedAffidavit && <>
+                  <button type="button" onClick={() => checkThenPrint(printDoc)} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer' }}>
                     Print for notarization
                   </button>
                   {affidavitFields.form === 'short' ? (
-                    <button type="button" data-lien-guide-copy onClick={printGuideCopy} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text-700)', borderRadius: 4, cursor: 'pointer' }}>
+                    <button type="button" data-lien-guide-copy onClick={() => checkThenPrint(printGuideCopy)} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text-700)', borderRadius: 4, cursor: 'pointer' }}>
                       Print a guide copy
                     </button>
                   ) : null}
-                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: pdfBusy ? 'wait' : 'pointer' }}>
+                  <button type="button" onClick={() => checkThenPrint(downloadPdf)} disabled={pdfBusy} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: pdfBusy ? 'wait' : 'pointer' }}>
                     {pdfBusy ? 'Building…' : 'Download PDF'}
                   </button>
+                  </>}
                   {!anyAffidavit ? (
                     <button type="button" onClick={() => setRecordStep('affidavit_filing')} style={{ padding: '0.45rem 1rem', fontSize: '0.8125rem', background: '#8C1D2F', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 600 }}>
                       Record filing…
@@ -1964,7 +2006,7 @@ export default function LienFilingTabs({
             </>
           )}
         </div>
-        {affidavitReady ? preview : null}
+        {affidavitReady && !filedAffidavit ? preview : null}
         </div>
       </div>
       </>

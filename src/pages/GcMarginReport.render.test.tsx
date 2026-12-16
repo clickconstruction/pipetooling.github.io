@@ -205,7 +205,16 @@ describe('a GC’s margin report', () => {
     expect(screen.getByTestId('gmr-at-cost').textContent).toBe('23.0%')
     expect(screen.getByTestId('gmr-in-full').textContent).toBe('19.0%')
     expect(screen.getByTestId('gmr-bidding-row').textContent).toContain('Bidding all 4 of their bids, an estimate')
-    expect(screen.getByTestId('gmr-summary').textContent).toContain('The app holds time on 1 of the 4 bids.')
+    // Keep both tables and the complete estimate explanation under their heading on paper.
+    const bidding = screen.getByRole('heading', { name: 'Bidding their work' }).closest('.gmr-bidding')
+    expect(bidding?.querySelectorAll('table')).toHaveLength(2)
+    expect(bidding?.textContent).toContain('The app holds time on 1 of the 4 bids.')
+    expect(bidding?.textContent).toContain('the estimate used above.')
+    const printRules = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && rule.conditionText === 'print')
+      .flatMap((rule) => Array.from(rule.cssRules))
+    expect(printRules.some((rule) => rule instanceof CSSStyleRule && rule.selectorText === '.gmr-bidding' && rule.style.getPropertyValue('break-inside') === 'avoid')).toBe(true)
     expect(screen.queryByTestId('gmr-bidding-not-read')).toBeNull()
   })
 

@@ -8,6 +8,7 @@ from pathlib import Path
 import plistlib
 import shutil
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import Mock, patch
 import uuid
@@ -75,6 +76,32 @@ class Runner(unittest.TestCase):
         self.ticket.update(thread=self.thread, digest=hashlib.sha256(PDF).hexdigest(),
                            history=[{"question": {"question": "Which?"}, "answer": "base"}])
 
+    def test_full_bid_uses_own_thread_and_book(self):
+        self.ticket.update(full=True,thread=self.thread,digest=hashlib.sha256(PDF).hexdigest(),counts=DRAFT)
+        def bridge(op, **data):
+            reply=self.edge(op,**data)
+            if op == 'inputs':
+                reply['names']={'entries':['Lav',rounds.TRAVEL],'miles':22,'labor':{'Lav':2}}
+            return reply
+        self.launch.return_value=(self.thread,{'kind':'estimate','sheets':['P1 fixture scope'],
+            'items':[{'ref':1,'section':'fixture','page':1,'book':1,'hours':4,'qty':2}]})
+        self.assertEqual(rounds.run_once(bridge,self.root,'fake','fake',login=self.login,
+                         model=self.launch,raster=lambda *_:['one.png']),'saved')
+        self.assertEqual(self.ops[-1][1]['result']['items'][0]['entry'],'Lav')
+        self.assertEqual([d['step'] for op,d in self.ops if op=='pulse'],['reading','takeoff','pricing'])
+        self.assertEqual(self.launch.call_args.args[2],self.thread)
+        self.assertNotIn('rate',self.launch.call_args.args[4]['fixtures'][0])
+
+    def test_reject_partial_bid(self):
+        ev=rounds.bid_evidence(DRAFT,{'entries':['Lav',rounds.TRAVEL],'miles':10},1)
+        row={'ref':1,'section':'fixture','page':1,'book':1,'hours':4,'qty':2}
+        for items in [[dict(row,book=2)],[dict(row,qty=1)],[dict(row),dict(row)],[],[dict(row,page=2)]]:
+            with self.assertRaises(rounds.Hold):
+                rounds.prepare_bid({'kind':'estimate','sheets':['P1'],'items':items},ev,10)
+        with self.assertRaisesRegex(rounds.Hold,'pricing'):
+            rounds.bid_evidence(DRAFT,{'entries':['Lav'],'miles':10},1)
+        self.assertEqual(rounds.prepare_bid({'kind':'question','question':'Which tier?'},ev,10)['kind'],'question')
+
     def test_no_idle_cli(self):
         for state in ("idle", "busy", "stopped", "stale"):
             self.ticket["state"] = state
@@ -122,6 +149,29 @@ class Runner(unittest.TestCase):
         self.ticket["thread"] = None
         self.assertEqual(self.once(), "held")
         self.launch.assert_not_called()
+
+    def test_heartbeat_loss(self):
+        def delayed(op, **data):
+            if op == "pulse" and not any(x[0]=="pulse" for x in self.ops):
+                self.ops.append((op,data))
+                raise TimeoutError()
+            return self.edge(op, **data)
+        self.assertEqual(rounds.run_once(delayed,self.root,"fake","fake",login=self.login,
+            model=self.launch,raster=lambda *_:["p1.png"]),"saved")
+        self.launch.assert_called_once()
+        self.assertEqual(self.ops[2], self.ops[3])
+
+    def test_heartbeat_outage_is_bounded(self):
+        def delayed(op, **data):
+            if op == "pulse":
+                self.ops.append((op,data))
+                raise TimeoutError()
+            return self.edge(op, **data)
+        self.assertEqual(rounds.run_once(delayed,self.root,"fake","fake",login=self.login,
+            model=self.launch,raster=lambda *_:["p1.png"]),"held")
+        self.launch.assert_not_called()
+        self.assertEqual(sum(x[0]=="pulse" for x in self.ops),2)
+        self.assertEqual(self.ops[-1][1]["reason"],"interrupted")
 
     def test_stop_before_launch(self):
         self.pulse = "lost"
@@ -192,6 +242,45 @@ print(json.dumps({'type':'turn.completed'}))
             with self.assertRaisesRegex(rounds.Hold, "timeout"):
                 rounds.invoke(self.stub(True), self.root, None, ["p.png"], ["base-only"], lambda _: None)
 
+
+@unittest.skipUnless(shutil.which("pdftoppm") and shutil.which("pdfinfo"), "Poppler absent")
+class Drawings(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.pdf = PDF
+        self.exe = shutil.which("pdftoppm")
+        self.pulse = Mock()
+
+    def test_real_render_renews(self):
+        with patch.object(rounds, "PULSE", 0.005):
+            files = rounds.render(self.pdf, self.base, self.exe, self.pulse)
+        self.assertEqual(len(files), 1)
+        self.assertTrue(files[0].read_bytes().startswith(b"\x89PNG"))
+        self.pulse.assert_called_with("reading")
+
+    def test_stopped_render(self):
+        self.pulse.side_effect = rounds.Hold("lost")
+        with patch.object(rounds, "PULSE", 0.001):
+            with self.assertRaisesRegex(rounds.Hold, "lost"):
+                rounds.render(self.pdf, self.base, self.exe, self.pulse)
+
+    def test_over_limit(self):
+        with patch.object(rounds, "PAGES", 0):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe)
+        self.assertFalse(list(self.base.glob("*.png")))
+
+    def test_incomplete(self):
+        with patch.object(subprocess, "run", return_value=Mock(stdout=b"Pages: 2\n")):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe)
+
+    def test_deadline(self):
+        with patch.object(rounds,"PULSE",0.001), patch("rounds.time.monotonic",side_effect=[0,301]):
+            with self.assertRaisesRegex(rounds.Hold, "plans"):
+                rounds.render(self.pdf, self.base, self.exe, self.pulse)
 
 if __name__ == "__main__":
     unittest.main()

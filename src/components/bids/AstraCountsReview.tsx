@@ -6,6 +6,8 @@ import type { BidCountRow } from '../../types/bids'
 import type { AstraBid, AstraLine } from '../../lib/bids/astraBid'
 import { compareCounts } from '../../lib/bids/astraCounts'
 import { AstraSurfaceContext, type AstraSurface } from './AstraSurface'
+import { AstraVisibility } from './AstraVisibility'
+import { AstraSource } from './AstraSource'
 import { AstraBidPanel } from './AstraBidPanel'
 import './AstraCountsReview.css'
 
@@ -38,31 +40,33 @@ function AssignedCounts({ surface, state, ...props }: Props & { surface: AstraSu
   if (!view || problem) return <div className="astra-counts"><div className="ac-band" role="alert">
     {problem}<button type="button" disabled={busy} onClick={() => void read()}>Refresh</button>
   </div></div>
-  if (view.state === 'ready' || view.state === 'cancelled' || view.state === 'approved') {
+  if (!view.visibility && (view.state === 'ready' || view.state === 'cancelled' || view.state === 'approved')) {
     return <div className="astra-counts ac-offer">
       {view.state === 'approved' && <button type="button" className="ac-link" onClick={open}>View approved draft</button>}
       {view.enabled && <button type="button" disabled={busy} onClick={() => void read('request', view.event)}>
-        <Bot size={17} /> {view.event ? 'Request a fresh count' : 'Ask Astra to count'}
+        <Bot size={17} /> {view.event ? 'Request a fresh bid' : 'Ask Astra to bid'}
       </button>}
     </div>
   }
-  if (view.state === 'review' && view.event && view.result?.kind === 'draft') {
+  if (!view.closed && view.state === 'review' && view.event && view.result?.kind === 'draft') {
     return <Compare key={view.event} {...props} event={view.event} lines={view.result.lines}
-      status={view} open={open} refresh={() => void read()} />
+      status={view} visibilityBusy={busy} choose={mode => void read('visibility', view.event, mode)} open={open} refresh={() => void read()} />
   }
   const line = surface.line(props.bid)
   return <div className="astra-counts"><div className="ac-pad">
-    <AstraBidPanel {...status} key={view.event} queueStatus={state === 'queued' && line ? line.head + ' · ' + line.line : undefined} />
+    <AstraBidPanel {...status} key={view.event} queueStatus={state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
     {view.state === 'stale' && <p>Earlier choices stay in Counts. Check them against the new set.</p>}
   </div></div>
 }
 
-function Compare({ bid, version, rows, reload, event, status, lines, open, openPage, refresh }: Props & {
+function Compare({ bid, version, rows, reload, event, status, lines, open, openPage, refresh, visibilityBusy, choose }: Props & {
+  visibilityBusy: boolean; choose: (mode: string) => void
   event: string; status: AstraBid; lines: AstraLine[]; open: () => void; refresh: () => void
 }) {
   const [folded, fold] = useState(false)
   const { snapshot, busy, problem, run } = useAstraCounts(bid, event, version, reload)
   useEffect(() => { void run() }, [run, rows, status])
+  const digest = status.result?.kind === 'draft' ? status.result.planDigest : null
   const ready = snapshot?.outcome === 'ready' && Array.isArray(snapshot.lines) && snapshot.lines.length === lines.length
   const items = ready ? compareCounts(lines, snapshot.lines, rows) : []
   const different = items.filter(i => i.group === 'difference').length
@@ -71,6 +75,11 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   const summary = !ready ? 'Fixture draft' : !pending ? 'Reviewed in Counts' : folded ? pending + ' to check'
     : different + ' different · ' + matches + (matches === 1 ? ' match' : ' matches')
   return <section className="astra-counts" aria-label="Compare Astra counts">
+    {status.result?.kind === 'draft' && status.result.estimate && <div className="ac-band">
+      <button className="ac-link" type="button" onClick={open}>Compare full robot bid</button>
+    </div>}
+    {status.visibility && <div className="ac-pad"><AstraVisibility view={status} busy={busy || visibilityBusy}
+      choose={choose} /></div>}
     <div className="ac-band ac-head">
       <span className="ac-flex"><b className="ac-flex"><Bot size={18} /> Astra</b><span role="status">{summary}</span></span>
       <button type="button" className="ac-link" onClick={() => fold(!folded)} aria-expanded={!folded}>
@@ -83,7 +92,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
         ? 'Open the selected, unlocked base version for this draft.' : snapshot
           ? 'The draft changed. Open the full draft to check its fixtures.' : 'Checking the worksheet…'}</div>}
       {items.map(({ line, slot, index, warning, group, reload: outOfSync }) => {
-        const page = openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
+        const page = digest ? <AstraSource bid={bid} line={line} digest={digest} /> : openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
           PDF page {line.page} <ArrowUpRight size={14} /></button> : 'PDF page ' + line.page
         const keep = () => void run('keep', index, slot.stamp)
         if (group === 'done') return <div className="ac-band" key={index}>
@@ -97,7 +106,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
           <div className="ac-info">
             <div className="ac-flex">{group === 'match' && <Check size={16} />}<b>{line.name}</b>
               {group === 'match' && <span>Both counted {line.count}</span>}</div>
-            <div className="ac-flex ac-source">{page}<span>{line.source}</span></div>
+            <div className="ac-flex ac-source">{page}{!digest && <span>{line.source}</span>}</div>
             {(warning || slot.changed) && <div className="ac-alert">{warning || 'Edited since the request. Your latest value is shown.'}</div>}
           </div>
           {warning ? <div className="ac-flex"><b>Suggested {line.count}</b>

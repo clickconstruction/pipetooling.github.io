@@ -7,18 +7,21 @@ import type { GcPacket } from '../../lib/bids/gcPackets'
 import type { SubmissionSectionKey as Stage } from '../../lib/bids/submissionSections'
 import { groups, readTrial, teamTask, type Trial } from '../../lib/bids/teamBoard'
 import { formatBidDueTime } from '../../lib/bids/formatBidDueTime'
-import { formatWorkDateYmdMonthDayShort as short, todayYmdInAppTz } from '../../utils/dateUtils'
+import { compareBidsForBidBoardPendingRecency } from '../../lib/compareBidsForBidBoardDueDate'
+import { formatWorkDateYmdFriendly, formatWorkDateYmdMonthDayShort as short, todayYmdInAppTz } from '../../utils/dateUtils'
 import { Money } from '../Money'
 import { BidEvaluateChecklistModal } from './BidEvaluateChecklistModal'
 import { BidPlansPanel } from './BidPlansPanel'
 import './BidTeamBoard.css'
 
-import { Users, Bot } from 'lucide-react'
+import { Users, Bot, ChevronDown } from 'lucide-react'
 
 type Props = {
   selfStyle: {backgroundColor:string;color:string}
   robotStatus?: (bid:Bid)=>string
   userId: string
+  searching: boolean
+  emptyBoard: ReactNode
   buckets: Record<Stage, Bid[]>
   packets: Record<string, GcPacket[]>
   flow: (bid: Bid) => BidFlow
@@ -42,7 +45,7 @@ type Props = {
   picker: (bid: Bid) => void
 }
 
-const tabs = ['Worklist', 'Go/no-go', 'Waiting', 'Pipeline'] as const
+const tabs = ['Worklist', 'Sent bids', 'Go/no-go', 'Waiting', 'Pipeline'] as const
 type Tab = (typeof tabs)[number]
 
 function person(raw: Bid['estimator'], id: string | null) {
@@ -208,24 +211,40 @@ export function BidTeamBoard(p: Props) {
   type Row = (typeof rows)[number]
   const selected = people.has(filter) ? filter : '*'
   const scoped = rows.filter((r) => selected === '*' || r.est.id === selected || r.am.id === selected)
+  const sentView = view === 'Sent bids'
+  // Same unit as bidSentCounts: one bid with a recorded send, regardless of GC count or later outcome.
+  const sentRows = scoped.filter((r) => !!r.b.bid_date_sent)
   const lists: Record<Tab, Row[]> = {
     Worklist: scoped.filter((r) => r.task.active),
+    'Sent bids': sentRows,
     'Go/no-go': scoped.filter((r) => r.task.decide),
     Waiting: scoped.filter((r) => r.task.wait),
     Pipeline: scoped,
   }
-  const stages = {unsent:'Unsent',pending:'Pending',won:'Won',startedOrComplete:'Started',lost:'Lost'}
+  const stages = {
+    unsent: 'Unsent',
+    pending: sentView ? 'Awaiting decision' : 'Pending',
+    won: 'Won',
+    startedOrComplete: 'Started',
+    lost: 'Lost',
+  }
+  const rowStatus = { ...groups, unsent: 'Draft', pending: sentView ? stages.pending : 'Sent' }
   const human = (r:Row) => byPerson ? r.owner.id : r.task.partial ? 'Partly sent' : stages[r.stage]
   const personMatch = (r:Row) => personKey===undefined || human(r)===personKey
   const robotMatch = (r:Row) => robotKey===undefined || r.robot===robotKey
   const current = lists[view]
   const visible = current.filter(r=>personMatch(r)&&robotMatch(r))
   const filtered = personKey!==undefined || robotKey!==undefined
+  const showSent = {
+    label: `Show ${sentRows.length} sent ${sentRows.length === 1 ? 'bid' : 'bids'}`,
+    onPress: () => setTab('Sent bids'),
+  }
+  const suggestSent = view === 'Worklist' && !filtered && sentRows.some((r) => !r.task.active)
   function breakdown(machine:boolean) {
     const active=machine?robotKey:personKey
     const pick=machine?chooseRobot:choosePerson
     const labels = machine ? ['Needs you','Blocked','Ready','Queued','Working','Needs a person','Question','Review','On hold','Done','Not started','No request','Opted out','Blind','No status']
-      : byPerson ? [...people.keys()].sort((a,b)=>a.localeCompare(b)) : ['Unsent','Partly sent','Pending','Won','Started','Lost']
+      : byPerson ? [...people.keys()].sort((a,b)=>a.localeCompare(b)) : ['Unsent','Partly sent',stages.pending,'Won','Started','Lost']
     const counts = new Map<string,number>()
     for(const row of current.filter(machine?personMatch:robotMatch)){
       const key = machine ? row.robot : human(row)
@@ -248,7 +267,7 @@ export function BidTeamBoard(p: Props) {
   const order = Object.keys(groups)
   const grouped = new Map<string, Row[]>()
   for (const row of visible.sort(
-    (a, b) =>
+    (a, b) => sentView ? compareBidsForBidBoardPendingRecency(a.b, b.b) :
       order.indexOf(a.task.group) - order.indexOf(b.task.group) ||
       (a.task.group === 'late' ? (b.task.date ?? '').localeCompare(a.task.date ?? '') : 0) ||
       (a.task.group === 'check' ? (a.task.wait?.until ?? '') : a.task.date || 'z').localeCompare(
@@ -256,7 +275,7 @@ export function BidTeamBoard(p: Props) {
       ) ||
       (a.b.bid_due_time || 'z').localeCompare(b.b.bid_due_time || 'z'),
   )) {
-    const key = byPerson ? row.owner.id : row.task.group
+    const key = byPerson ? row.owner.id : sentView ? 'sent' : row.task.group
     if (!grouped.has(key)) grouped.set(key, [])
     grouped.get(key)!.push(row)
   }
@@ -301,16 +320,21 @@ export function BidTeamBoard(p: Props) {
                 {value == null ? 'Unpriced' : <Amount value={value} />}
               </button>
               <small>
-                {t.partial ? 'Partly sent' : stage === 'unsent' ? 'Draft' : stage === 'pending' ? 'Sent' : groups[stage]}{' '}
+                {t.partial ? 'Partly sent' : rowStatus[stage]}{' '}
                 {p.alternate(b)}
               </small>
             </div>
-            <div className="bt-deadline">
-              <button type="button" title="Edit due date" onClick={() => p.edit(b, { focus: 'dueDate' })}>
-                {p.due(b)}
-              </button>
-              <small>{formatBidDueTime(b.bid_due_time)}</small>
-            </div>
+            {sentView && b.bid_date_sent && (
+              <time className="bt-sent-date" dateTime={b.bid_date_sent}>Sent {formatWorkDateYmdFriendly(b.bid_date_sent)}</time>
+            )}
+            {(!sentView || t.partial) && (
+              <div className="bt-deadline">
+                <button type="button" title="Edit due date" onClick={() => p.edit(b, { focus: 'dueDate' })}>
+                  {sentView && b.bid_due_date ? `Due ${short(b.bid_due_date)}` : p.due(b)}
+                </button>
+                <small>{formatBidDueTime(b.bid_due_time)}</small>
+              </div>
+            )}
           </div>
           <div className="bt-people">
             <button className={est.id ? 'bt-name' : 'bt-late'} type="button" onClick={() => p.edit(b)}>
@@ -386,50 +410,64 @@ export function BidTeamBoard(p: Props) {
             {name} <b>{lists[name].length}</b>
           </button>
         ))}
-        <select title="Estimator or account manager" aria-label="Filter by team member" value={selected} onChange={(e) => setFilter(e.target.value)}>
-          <option value="*">Everyone</option>
-          {[...people]
-            .sort((a, b) => a[1].localeCompare(b[1]))
-            .map(([id, name]) => (
-              <option key={id} value={id}>
-                {id===p.userId ? name+' (me)' : name}
-              </option>
-            ))}
-        </select>
-        <select
-          aria-label="Group bids"
-          value={byPerson ? 'person' : 'task'}
-          onChange={(e) => {choosePerson(undefined);setByPerson(e.target.value === 'person')}}
-        >
-          <option value="task">By task</option>
-          <option value="person">By person</option>
-        </select>
+        <span className="bt-filter">
+          <select title="Estimator or account manager" aria-label="Filter by team member" value={selected} onChange={(e) => setFilter(e.target.value)}>
+            <option value="*">Everyone</option>
+            {[...people]
+              .sort((a, b) => a[1].localeCompare(b[1]))
+              .map(([id, name]) => (
+                <option key={id} value={id}>
+                  {id===p.userId ? name+' (me)' : name}
+                </option>
+              ))}
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </span>
+        <span className="bt-filter">
+          <select
+            aria-label="Group bids"
+            value={byPerson ? 'person' : 'task'}
+            onChange={(e) => {choosePerson(undefined);setByPerson(e.target.value === 'person')}}
+          >
+            <option value="task">By task</option>
+            <option value="person">By person</option>
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </span>
         {!!(current.length||filtered) && <button className="bt-toggle-breakdown" type="button" aria-expanded={!compact} aria-controls="breakdown" onClick={()=>setCompact(!compact)}>{compact?'Show':'Hide'} filters</button>}
       </div>
+      {p.searching && suggestSent && current.length > 0 && (
+        <div className="bt-sent-match" role="status">
+          Your search also matched sent bids. <button type="button" onClick={showSent.onPress}>{showSent.label}</button>
+        </div>
+      )}
       {!!(current.length||filtered) && <div id="breakdown" className={'bt-slices'+(compact?' compact':'')}>
         {breakdown(false)}
         {p.robotStatus && breakdown(true)}
         {filtered && <div className="bt-showing" role="status">Showing {visible.length} of {current.length} <button type="button" onClick={clear}>Clear filters ×</button></div>}
       </div>}
       {storageError && <p role="alert">Local storage unavailable. Your changes last until you leave this view.</p>}
-      {!grouped.size && (
+      {p.emptyBoard ?? (!grouped.size && (
         <EmptyState
-          main={robotKey==='Needs you'?'No robot setup steps left in this list.':'No bids match this list.'}
+          main={robotKey === 'Needs you' ? 'No robot setup steps left in this list.'
+            : suggestSent ? (p.searching ? 'No active bids match your search.' : 'No active bids in this Worklist.')
+            : sentView ? 'No sent bids match this list.' : 'No bids match this list.'}
           compact
-          next={filtered ? {label:'Clear filters',onPress:clear} : view !== 'Pipeline' && scoped.length
+          next={filtered ? {label:'Clear filters',onPress:clear} : suggestSent ? showSent : view !== 'Pipeline' && scoped.length
             ? { label: `Check Pipeline (${scoped.length})`, onPress: () => setTab('Pipeline') }
             : selected !== '*'
               ? { label: 'Show everyone', onPress: () => setFilter('*') }
               : undefined}
         />
-      )}
+      ))}
       {[...grouped].map(([key, list]) => {
         const priced = list.filter((r) => r.value != null)
         const sum = priced.reduce((total, r) => total + Math.round(r.value! * 100), 0) / 100
         return (
           <details open={byPerson || key !== 'late' || !grouped.has('upcoming')} key={`${view}:${byPerson}:${key}`}>
             <summary>
-              {byPerson ? tag(list[0]!.owner) : groups[list[0]!.task.group]} ({list.length})
+              {byPerson ? tag(list[0]!.owner) : sentView ? 'Sent bids' : groups[list[0]!.task.group]} ({list.length})
+              {sentView && !byPerson && ' · Newest first'}
               <span>
                 {priced.length > 0 && (
                   <>
@@ -441,7 +479,7 @@ export function BidTeamBoard(p: Props) {
             </summary>
             <div className="bt-box">
               <div className="bt-grid bt-head">
-                {['Estimate / Bid #', 'Project / GC', 'Amount / Due', 'Team / Contact', 'Next step', 'Links'].map(
+                {['Estimate / Bid #', 'Project / GC', sentView ? 'Amount / Sent' : 'Amount / Due', 'Team / Contact', 'Next step', 'Links'].map(
                   (label) => (
                     <span key={label}>
                       {label === 'Links' ? (

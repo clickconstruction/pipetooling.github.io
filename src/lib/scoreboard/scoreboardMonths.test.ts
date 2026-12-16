@@ -153,15 +153,29 @@ describe('places moved since last month', () => {
 })
 
 describe('the value on the Scoreboard’s tab', () => {
-  it('is the newest row’s place, and nothing when it has none or is too old', () => {
-    expect(tabPill(row('2026-12-01', 14), TODAY)).toBe('#14')
-    expect(tabPill(row('2026-11-01', 1203), TODAY)).toBe('#1,203')
+  it('keeps the current place and name, then dates the same reading in the next month', () => {
+    const reading = row('2026-11-01', 1203)
+    const current = tabPill(reading, '2026-11-30')!
+    expect(current.text).toBe('#1,203')
+    expect(tabPillName('The Scoreboard', current)).toBe('The Scoreboard, our place #1,203')
+    const previous = tabPill(reading, TODAY)!
+    expect(previous.text).toBe('Nov #1,203')
+    expect(tabPillName('The Scoreboard', previous)).toBe('The Scoreboard, our place in November 2026 was #1,203')
+    expect(tabPill(reading, '2027-01-01')).toBeNull()
+  })
+
+  it('names December of the previous year in January', () => {
+    const pill = tabPill(row('2026-12-01', 9), '2027-01-01')!
+    expect(pill.text).toBe('Dec #9')
+    expect(tabPillName('The Scoreboard', pill)).toBe('The Scoreboard, our place in December 2026 was #9')
+  })
+
+  it('hides missing places and readings outside the two allowed months', () => {
     expect(tabPill(row('2026-10-01', 14), TODAY)).toBeNull()
+    expect(tabPill(row('2027-01-01', 14), TODAY)).toBeNull()
     expect(tabPill(row('2026-12-01', null), TODAY)).toBeNull()
+    expect(tabPill(row('2026-11-01', null), TODAY)).toBeNull()
     expect(tabPill(null, TODAY)).toBeNull()
     expect(tabPill(undefined, TODAY)).toBeNull()
-    // The first days of a month, before the morning's read, still carry last month's place.
-    expect(tabPill(row('2026-12-01', 9), '2027-01-01')).toBe('#9')
-    expect(tabPillName('The Scoreboard', '#14')).toBe('The Scoreboard, our place #14')
   })
 })

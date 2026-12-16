@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LienBoard } from '../../lib/jobs/lienBoard'
 import { buildLienGetItRight, type LienRunLine } from '../../lib/jobs/lienGetItRight'
 import type { LienLeaveOutReason, LienLeftOutRow } from '../../lib/jobs/lienLeftOut'
@@ -8,6 +8,7 @@ import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../l
 
 export type LienGetItRightHookInput = {
   /** To do is the view on screen: the left-out rows are read only then. */
+  through?: string
   shown: boolean
   board: Pick<LienBoard, 'notices' | 'affidavits'> | null
   rows: ReadonlyArray<LienNextUpRow>
@@ -24,24 +25,31 @@ export type LienGetItRightHookInput = {
  * the two writes. The checklist is null until the left-out rows are read, and while their read has failed: a count
  * drawn without them could call a left-out paper right.
  */
-export function useLienGetItRight({ shown, board, rows, todayYmd, jobTitle, leaderName, refreshKey }: LienGetItRightHookInput) {
+export function useLienGetItRight({ through, shown, board, rows, todayYmd, jobTitle, leaderName, refreshKey }: LienGetItRightHookInput) {
   const [leftOut, setLeftOut] = useState<LienLeftOutRow[] | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [open, setOpen] = useState(false)
 
+  const sequence = useRef(0)
+  const [source, setSource] = useState<unknown>(null)
   const reload = useCallback(async () => {
+    const current = ++sequence.current
     try {
-      setLeftOut(await readLienLeftOut())
+      const fresh = await readLienLeftOut()
+      if (current !== sequence.current) return
+      setSource(refreshKey)
+      setLeftOut(fresh)
       setFailure(null)
     } catch (e) {
+      if (current !== sequence.current) return
       setFailure(recoveryFailureFromError(e, 'The papers left out of the run could not be read.'))
     }
-  }, [])
+  }, [refreshKey])
   useEffect(() => {
     if (shown) void reload()
   }, [shown, reload, refreshKey])
 
-  const run = useMemo(() => (leftOut && !failure ? buildLienGetItRight({ board, rows, leftOut, todayYmd, jobTitle, leaderName }) : null), [leftOut, failure, board, rows, todayYmd, jobTitle, leaderName])
+  const run = useMemo(() => (source === refreshKey && leftOut && !failure ? buildLienGetItRight({ through, board, rows, leftOut, todayYmd, jobTitle, leaderName }) : null), [source, refreshKey, through, leftOut, failure, board, rows, todayYmd, jobTitle, leaderName])
 
   /** Leave a paper out of the run on screen; the rows are read again so every count moves with it. */
   const leaveOut = useCallback(
@@ -60,5 +68,5 @@ export function useLienGetItRight({ shown, board, rows, todayYmd, jobTitle, lead
     [reload],
   )
 
-  return { run, failure, open: open && Boolean(run), setOpen, reload, leaveOut, putBack }
+  return { run, pending: !failure && (source !== refreshKey || !leftOut), failure, open: open && Boolean(run), setOpen, reload, leaveOut, putBack }
 }

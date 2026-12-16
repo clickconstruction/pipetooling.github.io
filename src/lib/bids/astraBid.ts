@@ -1,4 +1,4 @@
-export type AstraAction = 'request' | 'answer' | 'approve' | 'cancel'
+export type AstraAction = 'visibility' | 'request' | 'answer' | 'approve' | 'cancel'
 export type AstraLine = {
   name: string
   count: number
@@ -9,17 +9,33 @@ export type AstraLine = {
   book: string | null
 }
 
+export type AstraEstimate = {
+  building: number; travel: number; total: number; hours: number; crew: number; days: number
+  scheduled: boolean; miles: number; travelRate: number; basis: string; noExtras: string
+  assumptions: string; exclusions: string; uncertainty: string; sealedAt: string; sheets: string[]
+  items: Array<{
+    section: 'fixture' | 'pipe' | 'fitting' | 'equipment' | 'demolition' | 'other'
+    item: string; entry: string; unit: 'ea' | 'ft'; qty: number; hours: number; page: number
+    method: 'counted' | 'measured' | 'modeled' | 'allowance'; match: 'direct' | 'proxy'
+    rate: number; amount: number; source: string
+  }>
+}
+
 export type AstraBid = {
   event: string | null
+  visibility?: 'beside' | 'later' | 'end' | null
+  training?: boolean
+  closed?: boolean
   enabled: boolean
   state: 'ready' | 'queued' | 'running' | 'waiting' | 'review' | 'held' | 'stale' | 'reassigned' | 'approved' | 'cancelled'
   step?: string
   result?: { kind: 'question'; question: string } | {
-    kind: 'draft'; lines: AstraLine[]; assumptions: string; exclusions: string; uncertainty: string
+    kind: 'draft'; planDigest?: string | null; estimate?: AstraEstimate; lines: AstraLine[]; assumptions: string; exclusions: string; uncertainty: string
   } | null
 }
 
 const problems: Record<string, string> = {
+  pricing: 'Check office mileage and the Robot Default travel rate before requesting a fresh bid.',
   login: 'An operator needs to check the ChatGPT login on the rounds Mac.',
   plans: 'Check access and use one PDF with up to 16 pages and 12 MB.',
   changed: 'The plan file changed. Check the new sheets first.',
@@ -29,13 +45,18 @@ const problems: Record<string, string> = {
 }
 
 export function astraMessage(view: AstraBid): string {
+  if(view.closed) return 'Sent bid · For comparison only. Your worksheet stays unchanged.'
+  if(view.visibility && view.state==='ready') return 'Ready for automatic pickup. No request needed.'
+  if(view.visibility && view.visibility!=='beside' && ['waiting','review'].includes(view.state)) return view.state==='waiting' ? 'Astra paused on a question. The question is hidden.' : 'The draft is hidden. Your visibility choice keeps it private.'
   switch (view.state) {
-    case 'ready': return 'Ask for a fixture count from a single plumbing PDF. You review the result.'
+    case 'ready': return 'Start with fixture counts. Astra continues to takeoff, pricing and a comparison total.'
     case 'queued': return view.enabled ? 'In line for the next free turn.' : 'The checker is stopped. Your place is saved.'
     case 'running': return ({
       fetching: 'Opening the plan set.',
       reading: 'Plans received. Preparing the sheets.',
       checking: 'Sheets prepared. Checking the fixtures.',
+      takeoff: 'Checking every sheet and building the plumbing takeoff.',
+      pricing: 'Applying Robot Default rates, labor hours and travel.',
       validating: 'Response received. Checking the counts and sources.',
     } as Record<string, string>)[view.step ?? ''] ?? 'Working on this bid.'
     case 'waiting': return 'Astra needs your answer before it continues.'
@@ -49,6 +70,8 @@ export function astraMessage(view: AstraBid): string {
 }
 
 export function astraActions(view: AstraBid): AstraAction[] {
+  if(view.closed || (view.visibility && view.state==='ready')) return []
+  if(view.visibility && view.visibility!=='beside') return view.training || ['approved','cancelled'].includes(view.state) ? [] : ['cancel']
   switch (view.state) {
     case 'waiting': return ['answer', 'cancel']
     case 'review': return ['approve', 'cancel']

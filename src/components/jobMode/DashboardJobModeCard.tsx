@@ -37,8 +37,11 @@ import { supabaseOnMyWayIo } from '../../lib/jobModeOnMyWayIo'
 import { outbox } from '../../lib/offline/outboxState'
 import { pendingClockIn } from '../../hooks/useOutbox'
 import { isPressSessionId, pressSessionId } from '../../lib/offline/pendingSession'
+import { JobHandoff } from '../jobHandoff/Handoff'
 import JobModeDetailsSection from './JobModeDetailsSection'
 import JobModeChangesLine from './JobModeChangesLine'
+import { DeliveryRecovery } from '../materials/DeliveryInventory'
+import { supabaseDeliveryArrivalIo } from '../../lib/materials/deliveryArrivalIo'
 import DeliveryArrivalSheet from '../materials/DeliveryArrivalSheet'
 import { useMyJobChanges } from '../../hooks/useMyJobChanges'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
@@ -447,7 +450,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   const [shortJobOpen, setShortJobOpen] = useState<string | null>(null)
   const { prefixMap } = useLedgerDisplayPrefixes()
   const navigate = useNavigate()
-  const { user: authUser, role, profileName } = useAuth()
+  const { user: authUser, role, profileName, readOnly } = useAuth()
   const { showToast } = useToastContext()
   const jobDetailModal = useJobDetailModal()
   const myChanges = useMyJobChanges(userId, 'every job')
@@ -849,6 +852,9 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
           press={loadsOn(jobId).length > 0 ? { label: ITS_HERE, name: `${ITS_HERE}: say a delivery came`, onPress: () => setArrivalJob(jobId) } : null}
           onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null}
         />
+        {!arrivalJob && jobId === jobCalendarTarget?.id && authUser && !readOnly ? (
+          <DeliveryRecovery key={authUser.id + ':' + jobId} userId={authUser.id} jobId={jobId} io={supabaseDeliveryArrivalIo} />
+        ) : null}
         {/* What the held work waits on, in the words a trade's look-ahead says (punch list #507, PR 3b). No dollar figure. */}
         {holdsOn(jobId).map((hold, i) => (
           <div key={`${hold.status}-${i}`} role="note" data-testid="job-mode-hold" style={{ marginTop: 4, textAlign: 'center', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-red-700)' }}>
@@ -1862,6 +1868,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         return (
           <>
             <JobModeArrivalCheck key={`arrival-${detailsTarget.id}`} jobId={detailsTarget.id} />
+            <JobHandoff job={detailsTarget.id} label={detailsTarget.jobAddress} onChange={() => setJobUpdatesRev(n => n + 1)} />
             <JobModeShortRow testId="job-mode-short-open-job" title={open ? w.openTitle : w.title} note={open ? w.openNote : w.note} expanded={open} onPress={() => setShortJobOpen(open ? null : detailsTarget.id)} />
             {open ? (
               <div data-testid="job-mode-short-job" style={{ display: 'grid', gap: '0.5rem', minWidth: 0 }}>

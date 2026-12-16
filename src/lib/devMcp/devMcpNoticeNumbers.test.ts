@@ -62,8 +62,8 @@ describe('the verbs', () => {
       expect(SERVER).toContain(`name: '${v}',`)
     }
     expect(isNoticeNumbersVerb('plan_lien_service')).toBe(false)
-    expect(Object.keys(WRITE_VERBS)).toHaveLength(162)
-    expect(SERVER).toContain("const SERVER_VERSION = '0.145.0'")
+    expect(Object.keys(WRITE_VERBS)).toHaveLength(164)
+    expect(SERVER).toContain("const SERVER_VERSION = '0.150.0'")
     expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
     expect(README).toContain('`plan_notice_numbers(notice \\| notices)` · `apply_notice_numbers(notice, plan_hash)`')
     expect(EDGE).toContain('**v2.7687 (server 0.99.0)')
@@ -71,7 +71,7 @@ describe('the verbs', () => {
 
   it('write what the desk’s add the number door writes: the sends alone, on a live notice', () => {
     expect(EDITOR).toContain("supabase.from('job_lien_filings').update({ sends } as never).eq('id', filing.id)")
-    expect(EDITOR).toContain('const sends = withTracking(filing.sends, recipient, tracking)')
+    expect(EDITOR).toContain('const sends = withTracking(filing.sends, recipient, tracking, index)')
     expect(SERVER).toContain("await restRows(session, 'PATCH', 'job_lien_filings', `id=eq.${write.filingId}&kind=in.(notice_53_056,retainage_53_057)&voided_at=is.null&select=id`, { sends: write.sends }, 'return=representation')")
   })
 })
@@ -197,7 +197,7 @@ describe('the dry run', () => {
     const bad = noticeNumbersDryRun(payload({ owner: BAD }), worldOf())
     expect(bad.ok && (bad.reply.check_digit as string[])[0]).toContain(`the last digit of ${BAD} does not check`)
     const same = noticeNumbersDryRun(payload({ owner: null, contractor: N1 }), worldOf({ notices: [notice({ sends: [send('owner', N1), send('original_contractor', N2)] })] }))
-    expect(same.ok && same.reply.same_number).toContain('Two envelopes of this notice carry one number')
+    expect(!same.ok && same.refused).toContain('Each envelope has its own tracking number')
     const held = noticeNumbersDryRun(payload({ owner: N1 }), worldOf({ elsewhere: [{ filing_id: FILING_B, job: 'JP2304', sends: [send('owner', '9507 0000 0000 0000 0001 17')] }] }))
     expect(held.ok && held.reply.also_holds_this_number).toEqual(['JP2304: Owner of record 9507 0000 0000 0000 0001 17'])
     const mates = noticeNumbersDryRun(payload({ owner: N1 }), worldOf({ paperMates: [{ filing_id: FILING_B, job: 'JP2304', sends: [send('owner', N2), send('original_contractor', '')] }] }))

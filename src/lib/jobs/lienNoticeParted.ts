@@ -1,3 +1,4 @@
+import { OWNER_REVIEW_HOLD } from './lienOwnerReview'
 import type { LienNoticeFields } from '../jobsDocuments/lienNoticeFieldsType'
 
 /**
@@ -95,6 +96,7 @@ export function lienNoticePartedHold(p: LienNoticeParted): string {
  * prints signed pages the pay page contradicts. A notice already printed is past this: the paper is out of the printer
  * as it was, and the hold would only stop the record.
  */
-export function runNoticePrintRefusal(n: { parted?: LienNoticeParted | null; printedAt?: string | null; jobNumber: string }): string | null {
+export function runNoticePrintRefusal(n: { ownerUnconfirmed?: boolean; ownerHold?: string | null; parted?: LienNoticeParted | null; printedAt?: string | null; jobNumber: string }): string | null {
+  if (n.ownerUnconfirmed) return n.ownerHold ?? OWNER_REVIEW_HOLD
   return n.parted && !n.printedAt ? `${n.parted.job ?? n.jobNumber}: ${lienNoticePartedHold(n.parted)}` : null
 }

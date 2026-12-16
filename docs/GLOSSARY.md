@@ -1338,6 +1338,11 @@ Kernels: [`jobContractCovers.ts`](../src/lib/jobs/jobContractCovers.ts), [`jobCo
 Drawn by `AddJobContractSheet`, `JobContractSiblingOffer` and `CustomerAgreementsCard`, read through `useJobContractPapers`.
 
 ### Their paper (Contracts and the Legal desk, v2.6698)
+
+**Restricted matter communications** (v2.9767).
+A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies.
+Scope and exhibits stay separate from job tags, shared documents and firm access.
+See [matter review](dev-mcp/MATTER_REVIEW.md).
 A contract on the other side's own form — a GC's subcontract — that we signed and they did not countersign, recorded as it is (punch list #173;
 job 891 taught it).
 A `job_contracts` row with `kind = 'their_paper'`: what the paper is, who signed it for us and when and how, whether they countersigned (`their_signed_on`), whether **they rely on it** (`relied_on_on` + `relied_on_what`: their notice, their pay application — the office's flag), the file (a Drive link or an upload) and its **key terms** with clause references (termination, notice to proceed, default and cure, retainage release, payment contingency, the pay calendar since v2.7039, change orders, venue, fees and arbitration), typed by the office;
@@ -1578,6 +1583,11 @@ Let go on purpose: the thread-note stats cache, the drive-time cache, the paid-j
 Guide: *combine two duplicate jobs into one*.
 
 ### Job window (Job · Edit · Bill)
+**Review issue** opens the permanent office history for this job, also available from the Lien Desk and Legal Desk (v2.9766).
+**Case brief** gathers job records, evidence gaps and discrepancies on demand.
+**Changes** compares that scope with the same reader’s previous brief.
+**Find evidence** shows short excerpts and search coverage.
+
 One modal per job (v2.1675;
 since v2.6539 760px wide on a computer, where a title row comes first — the number chip, the name, the status chip, then a quiet line with the development, the customer, the prior numbers and the kind chip — and the tabs follow as an underlined strip that scrolls sideways;
 on a phone since v2.7271, punch list #355, the name comes first too with ⋯ over ✕ stacked at its right, the pill tabs on one line that scrolls (eight since v2.8204, with **Map** last), the header scrolling away with the page and, since v2.7300, coming back on a scroll up with a 44 px ✕ at the tab strip's right (until then a ✕ floated over the page and took taps meant for what had scrolled under it), and every door of the icon row a row of the ⋯ sheet, `lib/jobs/jobWindowPhone.ts`;
@@ -1848,6 +1858,11 @@ Since v2.9716 a note whose writer the read left bare, as a helper's read of a no
 It changes nothing about who may read a note.
 → *Job Mode (Dashboard)*;
 guide `see-every-job-i-am-on`.
+
+### My jobs (estimators)
+The estimator menu opens jobs connected through bids, accepted source estimates, account management or temporary office coverage.
+Site access holds a single expiring entrance for an active job.
+The date under Last worked comes from the latest completed, non-revoked and non-rejected time entry for that job and person.
 
 ### Job threads (Messages)
 The second tab of `/messages` (`?tab=jobs`), since v2.9709 (punch list #498, PR 3), drawn for everyone the page opens for: every job's notes by job, in three lists.
@@ -2481,7 +2496,9 @@ The open tab is a blue pill (`pageTabStyle`), the page's name and its one top he
 The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
 The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
 On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
-Since v2.9440 a tab may carry a small value beside its words (`SisterTab.pill`): The Scoreboard's carries our place, *#14*, from the newest row of `scoreboard_months`, read once a session for a login that may open the page (`tabPill`, `loadNewestScoreMonth`), and none when that row holds no place or is older than last month.
+The Scoreboard tab reads the newest row of `scoreboard_months` once a session for a login that can open the page (`loadNewestScoreMonth`).
+Its `SisterTab.pill` shows this month's place as *#14* and last month's as *Nov #14*, with the full month and year in the accessible name (`tabPill`, v2.9786).
+A missing place or an older reading leaves the tab without a number.
 The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
 Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 
@@ -2760,7 +2777,16 @@ The audit behind it, with a gate / role / confirm recommendation per door for th
 
 ## Workflow Concepts
 
+### Automatic Astra pickup
+
+A dev switch on the Bid Board.
+When idle, Astra takes a ready plumbing bid even if no estimator has chosen when to see its work.
+An estimator in independent practice waits until sending to see the result.
+
 ### Astra review in Counts
+
+Elapsed time covers the request through the draft, including any wait for an answer.
+Select a source to preview the cited PDF page and locate a room or detail label.
 
 A comparison of the assigned estimator’s saved worksheet and a current fixture draft.
 **Use** changes a quantity and **Add** creates a fixture row.
@@ -4015,6 +4041,7 @@ Bid Board is the first tab showing all bids in a list.
 **Team board** is the default Bid Board view for active estimating when both views are available.
 **Robot pipeline** shows current work, queue positions and completion times from a bid’s robot sentence.
 **Worklist** collects outgoing bids.
+**Sent bids** shows bids with a sent date, newest first, including those already won or lost.
 **Pipeline** includes all stages.
 The purple strip opens the robot's progress window.
 **Classic** keeps the original sections.
@@ -5766,11 +5793,13 @@ It opens the **arrival sheet** (`DeliveryArrivalSheet.tsx`, titled *Arriving tod
 The press keeps the time and where the person stands, and a place that does not come in time never stops it.
 After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
 Since v2.9696 the kept words say whether the load held work, and a load that held none reads as marked in with no work waiting on it (`arrivalKeptNote`).
-Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, only where the load's typed number is the whole name of exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
+Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, using the whole typed number as a fallback when it names exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
 Since v2.9724 a purchase order picked on the load's lines wins over the typed number (`bid_procurement_items.purchase_order_id`), and a load with two picked orders lands nothing.
 Since v2.9725 the office picks it with **Purchase order**, beside the **PO** box in a Procure line's editor (`pickOptions` in `src/lib/submittals/orderPick.ts`: the orders the person may read, newest 200, the picked one always shown).
 Since v2.9701 a kept **Some is missing** tells the office once, by a push titled *A load came short*, and the sheet adds the line *Told 2 people in the office* (`tellOfficeOfShortLoad` in `deliveryShortTold.ts`, asking `notify-job-change`'s kind `delivery_short`).
 A plain arrival tells nobody, and a tell that fails says nothing and leaves the arrival kept.
+Since v2.9751 the recipient sees **Retry inventory** on the arrival sheet, Job Mode card and Materials → Deliveries if a matched order still needs its inventory update.
+The retry sends only the saved arrival ID, even on a later day.
 Guide *say a delivery came*.
 Since v2.9689 the office's Needs You line *A load needs a call* (`loads-to-call`, `needsYou/loadsToCall.ts`) counts the loads the Deliveries tab puts under *Needs a call*, red when one holds work that starts by the next working day, and **Open Deliveries** opens the tab.
 
@@ -7471,6 +7500,10 @@ Since v2.7897 (the owner's pick of 2026-11-18) the day tile's other red line, *N
 Since v2.7908 (the owner's yes of 2026-11-19) either red line ends in *Show every row ›* while the list is narrowed to its papers, as the second tile does, and a second press puts the list back (`lienBoardDayLinePicked`).
 The reminder covers everything that waits on him: a retainage notice since v2.7478, the approved notices that lack his signature since v2.7491, and since v2.7495 a text with the link goes beside the push or the email (`notify-lien-approval`).
 Since v2.7456 a computer's list under the Board is one group a bin, under the bin's own name and in the Board's order, papers that share one act folded into one row with the press that takes them all, and everything not due inside the week under **Later** (`lienNextUpByBin.ts`).
+**Clear through** (v2.9825) sets the last day of work shown on To do.
+**End of day** lists outstanding tasks, exclusions, recorded steps and gaps in proof for that period.
+Job and document search covers all dates.
+
 Since v2.8474 (punch list #362, step 5) one line over that list is the door to **the run**: every paper the first tile counts, written out as the checklist **Get it right** (`lienGetItRight.ts`, `LienGetItRight.tsx`), which takes the list's place under the Board while it is open.
 Since v2.8536 (punch list #362, step 6) the checklist's second card is **Print the run**: one press prints every paper of the run that is right as **one stack**, the notices by envelope, a divider page, then the affidavits by county clerk (`lienRunPrint.ts`, `lienRunStack.ts`, `useLienRunPrint.ts`).
 Since v2.8593 (punch list #362, step 7) a card **Changed since printed** stands over that press when a printed paper of the run would say another thing today: it names the paper, when it printed and by whom, and each statement that moved with both values.

@@ -89,7 +89,23 @@ SELECT lvp.id('b', n), '00000000-0000-0000-0000-0000000f8a01', '00000000-0000-00
 FROM generate_series(1, 14) AS n;
 
 -- The papers. The leader's approvals are made under his own sign-in, as the guard asks, on a fixed day.
+-- A live notice requires a reviewed job and property, even in a release or void scenario.
 SELECT lvp.as_user('00000000-0000-0000-0000-0000000f8a01');
+DO $$
+DECLARE customer uuid := gen_random_uuid(); site uuid := gen_random_uuid(); j uuid;
+BEGIN
+  INSERT INTO public.customers (id,name,master_user_id) VALUES (customer,'ZZ Test Birch',auth.uid());
+  INSERT INTO public.customer_addresses (id,customer_id,address,parcel_id,owner_company,owner_mailing_address)
+    VALUES (site,customer,'ZZ Test Site','P1','ZZ Test Birch','Box 9');
+  FOR j IN SELECT lvp.id('b',n) FROM generate_series(1,14) n LOOP
+    UPDATE public.jobs_ledger SET customer_id=customer, customer_address_id=site, job_address='ZZ Test Site' WHERE id=j;
+    PERFORM public.confirm_lien_owner(j,public.lien_owner_review(j)->'snapshot');
+  END LOOP;
+END $$;
+
+
+-- Seed approvals recorded before the review guard existed, then restore it for every action.
+ALTER TABLE public.job_lien_desk_items DISABLE TRIGGER lien_paper_review_guard;
 INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, approval_mode, approved_by, approved_at, word_note, word_channel, drafted_by) VALUES
   -- 1: approved by his own press. 5, 7, 8: the same, for the checks by hand.
   (lvp.id('c', 1), lvp.id('b', 1), 'affidavit', 'approved', 'leader', '00000000-0000-0000-0000-0000000f8a01', '2026-11-10 10:00:00+00', '', '', '00000000-0000-0000-0000-0000000f8a02'),
@@ -111,9 +127,10 @@ INSERT INTO public.job_lien_desk_items (id, job_id, kind, status, approval_mode,
   (lvp.id('c', 10), lvp.id('b', 10), 'notice_53_056', 'approved', 'word', '00000000-0000-0000-0000-0000000f8a02', '2026-11-10 10:00:00+00', 'He said mail it', 'phone', '00000000-0000-0000-0000-0000000f8a02'),
   (lvp.id('c', 11), lvp.id('b', 11), 'notice_53_056', 'drafted', NULL, NULL, NULL, '', '', '00000000-0000-0000-0000-0000000f8a02'),
   (lvp.id('c', 24), lvp.id('b', 14), 'notice_53_056', 'drafted', NULL, NULL, NULL, '', '', '00000000-0000-0000-0000-0000000f8a02');
+ALTER TABLE public.job_lien_desk_items ENABLE TRIGGER lien_paper_review_guard;
 -- 6: a notice approved by his own press, signed by him and printed, as a notice stands when its mailing is recorded.
 INSERT INTO public.job_lien_desk_items (id, job_id, kind, months, status, approval_mode, approved_by, approved_at, drafted_by, printed_at, signed_at, signed_by, signer_signature_mode, signer_printed_name) VALUES
-  (lvp.id('c', 6), lvp.id('b', 6), 'notice_53_056', '{2026-09}', 'approved', 'leader', '00000000-0000-0000-0000-0000000f8a01', '2026-11-10 10:00:00+00', '00000000-0000-0000-0000-0000000f8a02', '2026-11-11 10:00:00+00', '2026-11-10 11:00:00+00', '00000000-0000-0000-0000-0000000f8a01', 'type', 'Malachi Whites');
+  (lvp.id('c', 6), lvp.id('b', 6), 'notice_53_056', '{2026-09}', 'approved', 'leader', '00000000-0000-0000-0000-0000000f8a01', '2026-11-10 10:00:00+00', '00000000-0000-0000-0000-0000000f8a02', clock_timestamp(), clock_timestamp(), '00000000-0000-0000-0000-0000000f8a01', 'type', 'Malachi Whites');
 -- Job 6's notice on record, and job 9's filed affidavit with no paper on the desk.
 INSERT INTO public.job_lien_filings (id, job_id, kind, amount, months_covered, created_by) VALUES
   (lvp.id('d', 6), lvp.id('b', 6), 'notice_53_056', 0, '{2026-08}', '00000000-0000-0000-0000-0000000f8a02');

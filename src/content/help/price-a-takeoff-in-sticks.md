@@ -2,12 +2,20 @@
 title: price a takeoff in sticks
 category: Bids & Estimating
 roles: dev, master_technician, assistant, estimator
-keywords: sticks, sold in, minimum order, order rounding, 20 ft, coil, box, pack, batch, nuts, materials to order, request quotes, refresh sold in, takeoff, copper, pvc, pex
+keywords: round up, pricing, sticks, sold in, minimum order, order rounding, 20 ft, coil, box, pack, batch, nuts, materials to order, request quotes, refresh sold in, takeoff, copper, pvc, pex
 order: 88
 ---
 Pipe comes in sticks, not by the foot. A takeoff buys whole sticks, and the bid carries the pipe you will not use.
 
 A takeoff is the parts list for a bid. Say it needs 105 ft of 3/4" copper. The house, the supply house, sells 20 ft sticks, so you buy 120 ft. The bid should carry the 15 ft you will not use. Takeoffs do that once the parts say how they are sold.
+
+## Round up from Pricing
+
+On **Pricing**, find a **Pipe** row. Press {{button:outline-blue|Round up}} under the count. Enter the length the house sells and pick sticks or coils. For 71 ft in 20 ft sticks, buy 4 sticks. That gives you 80 ft and leaves 9 ft extra.
+
+You can check the length before you add a part. To include the cost, link the part and enter its price per foot in **Takeoffs**. Then open **Round up** and check the part name. Press **Save Sold in** to use that length for this part across the open bid version. The catalog stays the same. **Remove rounding** clears this rule. A later refresh from the catalog can replace it.
+
+Counts and labor keep the installed footage. Your sale price stays the same. For a single run you can choose **Price the full order for the customer**. Check the original rate and the total before you press **Set sale**. The rate per installed foot rounds to cents. Check the price again if the length changes.
 
 ## Say how a part is sold, once
 

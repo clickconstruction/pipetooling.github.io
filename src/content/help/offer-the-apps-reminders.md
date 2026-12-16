@@ -23,7 +23,7 @@ The card lists every step the app can text a reminder for, under its flow. Today
 
 ## Pick a way
 
-Each step has one control called **The app and this reminder**. Press one of its three ways.
+Each step has one control called **The app and this reminder**. Tap **Off**, **Offers** or **Sends**. On a phone each choice has a larger tap area.
 
 - {{button:outline|Off}}. The app does nothing with this reminder.
 - {{button:green|Offers}}. Each morning at 9 AM the app writes the text and puts it on Today's sends on the Dashboard. A person reads it and presses Send. See [work Today's sends](/help/work-todays-sends).

@@ -262,6 +262,8 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       return href(d.robotBlockedBidId ? `/bids?tab=bid-board&bidId=${d.robotBlockedBidId}&robot=needs` : '/bids?tab=robot-board')
     case 'legal-review':
       return href(legalDeskHref({ account: d.legalReviewKey ?? null }))
+    case 'legal-actions':
+      return href(legalDeskHref({ view: 'actions' }))
     case 'legal-firm-activity':
       return href(legalDeskHref({ account: d.legalFirmActivityKey ?? null, tab: 'fees_steps' }))
     case 'd22-uncoded':
