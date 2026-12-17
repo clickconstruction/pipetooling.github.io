@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, X } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
@@ -14,6 +14,16 @@ import { aiTabs, viewNames, type AiView } from '../../lib/bids/aiBoard'
 import { bidsTabOpenFor } from '../../lib/bids/bidsTabAccess'
 import type { BidPlanSetRow } from '../../lib/bids/bidPlanSets'
 import { AiBidPlans } from './AiBidPlans'
+
+const WINDOWS =
+  '[role="dialog"],[role="alertdialog"],[aria-modal="true"],dialog[open]'
+
+/** A window on screen over the open bid. One left open in a tab that is now hidden does not count. */
+function windowOver(root: HTMLElement, within: ParentNode) {
+  return Array.from(within.querySelectorAll(WINDOWS)).some(
+    (el) => !el.contains(root) && (el.checkVisibility?.() ?? true),
+  )
+}
 
 type Props = {
   bid: BidWithBuilder
@@ -41,6 +51,10 @@ export function AiBidWorkspace({
   const body = useRef<HTMLDivElement>(null)
   const [visited, visit] = useState(view === 'plans')
   const top = useModalStackEntry()
+  /** The key the workspace may act on: nothing stood over it when the key went down. */
+  const mine = useRef<KeyboardEvent | null>(null)
+  /** The last field typed in, which a press on an empty area leaves behind. */
+  const typed = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
   useBodyScrollLock(true)
   useLayoutEffect(() => {
     const origin = document.activeElement
@@ -54,21 +68,46 @@ export function AiBidWorkspace({
     else if (body.current) body.current.scrollTop = 0
   }, [view])
   useEffect(() => {
+    // Asked before any other listener hears the key. A window over the bid closes on this same
+    // key, and by the time `key` runs the workspace would already read as the top one.
+    function before(e: KeyboardEvent) {
+      const within = e.target === document.body ? document : root.current
+      const free =
+        top() && root.current && within && !windowOver(root.current, within)
+      mine.current = free ? e : null
+    }
+    function type(e: Event) {
+      if (
+        (e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement) &&
+        root.current?.contains(e.target)
+      )
+        typed.current = e.target
+    }
     function key(e: KeyboardEvent) {
       if (
         e.defaultPrevented ||
-        !top() ||
+        mine.current !== e ||
         !root.current ||
-        !(e.target instanceof HTMLElement) ||
-        !root.current.contains(e.target)
+        !(e.target instanceof HTMLElement)
       )
         return
+      // A press on an empty area hands the focus to the body, which is still this bid.
+      if (e.target === document.body) {
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        // Words just typed get the same step first as Escape inside their field.
+        const field = typed.current
+        typed.current = null
+        if (field?.isConnected && field.value)
+          back.current?.focus({ preventScroll: true })
+        else close()
+        return
+      }
+      if (!root.current.contains(e.target)) return
       if (
         e.target.closest('[role="dialog"],dialog,[role="alertdialog"]') !==
-          root.current ||
-        root.current.querySelector(
-          '[role="dialog"],dialog[open],[aria-modal="true"]',
-        )
+        root.current
       )
         return
       if (e.key === 'Escape') {
@@ -102,8 +141,14 @@ export function AiBidWorkspace({
         }
       }
     }
+    window.addEventListener('keydown', before, true)
     window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    window.addEventListener('input', type, true)
+    return () => {
+      window.removeEventListener('keydown', before, true)
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('input', type, true)
+    }
   }, [top, close])
   return createPortal(
     <div
@@ -148,14 +193,6 @@ export function AiBidWorkspace({
           </small>
         </div>
         {saving && <span role="status">Saving…</span>}
-        <button
-          type="button"
-          aria-label="Close workspace"
-          onClick={close}
-          data-bid-action="AiBoard/close"
-        >
-          <X size={18} />
-        </button>
       </div>
       {(visited || view === 'plans') && (
         <div className="aiPlans" hidden={view !== 'plans'}>

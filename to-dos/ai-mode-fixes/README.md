@@ -1,20 +1,21 @@
 ---
 name: "AI mode on Bids: point at the bids that need someone, and mend what the review found"
 number: 517
-group: ready
-status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · five PRs left, none taken
+group: gated
+status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · PR 4 built as v2.9850 on `claude/ai-mode-open-bid` (findings 7, 8, 9 and 20) · four PRs left, none taken
 summary: >
   AI mode lists the open bids of a trade and says what each one needs next. The review made 21
   findings. PR 1 mended the first four: "Needs your attention" holds the bids the robot cannot start,
   and the next step is right and opens what it names. PR 2 made the board say what it could not read.
-  Still open: a person loses their place on the way back to the board, and a phone cuts off the edges. This card
+  PR 4 mended the open bid: a phone shows it whole, Escape always closes it and it has one way back.
+  Still open: a person loses their place on the way back to the board, and a reload forgets the mode. This card
   holds the findings with the file and line of each, the three picks that are a person's, and a
   train of seven small PRs that any session can take one at a time.
-next: PR 4, the open bid's faults (findings 7, 8, 9 and 20), waits on nothing. PR 3, keep my place, waits on pick 3.
+next: PR 3, keep my place (findings 4, 5 and 10), once pick 3 is answered. PR 5, the board's look and filters, waits on pick 2, and PRs 6 and 7 follow it.
 ask: owner · decide · Should the app remember AI mode on each device, with Human on a first visit?
-size: M · five PRs left of seven (M · S · M · M · M)
-blocker: None in the code. PRs 3 and 5 each wait on one pick, listed on the card.
-opinion: build — the five left are small, and PR 3 keeps a person's place on the board
+size: M · four PRs left of seven (M · M · M · M)
+blocker: None in the code. The four left wait on two picks, listed on the card: PR 3 on pick 3, and PR 5 on pick 2 with PRs 6 and 7 after it.
+opinion: build — the four left are small, and PR 3 keeps a person's place on the board
 ---
 
 # AI mode on Bids: the review's findings (#517)
@@ -33,7 +34,7 @@ Then, with the report in hand:
 
 ## Where it stands
 
-PRs 1 and 2 are built as v2.9847 and v2.9848, and their findings are struck below. The other five PRs are not taken. Take one
+PRs 1, 2 and 4 are built as v2.9847, v2.9848 and v2.9850, and their findings are struck below. The other four PRs are not taken. Take one
 PR of the train, put your branch in `status:`, and strike its findings here when it merges. Read the
 line numbers as of v2.9830.
 
@@ -104,17 +105,17 @@ the mode as pick 3 says. Keep the filters above the component that unmounts.
 It reads the bids, the files and Astra. A question answered elsewhere still showed after a press.
 *Mend:* hand `loadRobotQuestions` out of the hook and call it there too.
 
-**7. Counts and Labor are cut off at both edges on a phone (S).** `aiBoard.css:366`.
+**7. ~~Counts and Labor are cut off at both edges on a phone (S).~~** Done in v2.9850. `aiBoard.css:366`.
 At 375 px the tab's content ran from 2 px left of the screen to 10 px past its right side. Human mode
 fits. The ordinary tabs expect the page's own padding, and the workspace gives them 6 px.
 *Mend:* give `.aiTabBody` the padding the page has at that width.
 
-**8. Escape stops working after a press on an empty area (S).** `AiBidWorkspace.tsx:63`.
+**8. ~~Escape stops working after a press on an empty area (S).~~** Done in v2.9850. `AiBidWorkspace.tsx:63`.
 The press moves the focus to the body, and the listener only hears keys from inside the workspace.
 *Mend:* take a key whose target is the body while the workspace is on top, or give the root
 `tabIndex={-1}` so the focus stays inside.
 
-**9. *Tell the dev* covers the open bid (S).** `aiBoard.css:269`.
+**9. ~~*Tell the dev* covers the open bid (S).~~** Done in v2.9850. `aiBoard.css:269`.
 The button hides the foot of the sheet index and the lower left of each tab. Pages leave room through
 the `--tell-the-dev-reach` variable, and the workspace does not read it.
 *Mend:* leave that room in the workspace too.
@@ -156,7 +157,7 @@ A bid sent to one GC and still owed to another leaves AI mode. Human keeps it (`
   (`aiBoard.css:154`), so a heading looks like part of the row above it.
 - **19. The step names stay in sight (S).** After a scroll each row is six boxes with no names. Keep the
   labels at the top of the list, or write the name in each step as the mock-up does.
-- **20. The open bid is tidy (S).** Every plan link has `margin-left: auto` (`aiPlans.css:53`), so the
+- **20. ~~The open bid is tidy (S).~~** Done in v2.9850, on all nine tabs, since each drew the same ×. Every plan link has `margin-left: auto` (`aiPlans.css:53`), so the
   links spread over the full width. Counts has three ways to close: *Back to board*, an X, and the
   card's own X. Keep the first.
 - **21. Lateness is plain (S).** *Nov 2* should read *45 days past due* in red, and a near date *Due
@@ -183,7 +184,7 @@ Each PR stands alone and can be taken in any order, except where it says.
 | ~~1 · Right bids, right next step~~ · v2.9847 | 1, 2, 11, 12 | M | `aiBoard.ts` and its test, `AiBidBoard.tsx`, the doors in `Bids.tsx` | nothing |
 | ~~2 · Honest reads and Refresh~~ · v2.9848 | 3, 6 | M | the three hooks, `AiBidBoard.tsx`, `Bids.tsx` | nothing |
 | 3 · Keep my place | 4, 5, 10 | M | `Bids.tsx`, `AiBidBoard.tsx` | pick 3 |
-| 4 · The open bid's faults | 7, 8, 9, 20 | S | `AiBidWorkspace.tsx`, `aiBoard.css`, `aiPlans.css` | nothing |
+| ~~4 · The open bid's faults~~ · v2.9850 | 7, 8, 9, 20 | S | `AiBidWorkspace.tsx`, `aiBoard.css`, `aiPlans.css`, the × of the nine bid tabs | nothing |
 | 5 · The board's look and filters | 16, 17, 18, 19, 21 | M | `AiBidBoard.tsx`, `aiBoard.ts`, `aiBoard.css` | PR 1, pick 2 |
 | 6 · Phone details | 13, 15 | M | `AiBidBoard.tsx`, `AiBidPlans.tsx`, the styles | PR 5 |
 | 7 · Plan tools | 14 | M | `AiBidPlans.tsx`, `BidPlansPanel.tsx` | PR 6 |

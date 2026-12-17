@@ -82,7 +82,8 @@ type BidLienReleaseTabProps = {
   isMyBid: (bid: BidWithBuilder) => boolean
   selectedBid: BidWithBuilder | null
   onSelectBid: (bid: BidWithBuilder) => void
-  onClose: () => void
+  /** Closes the bid from its own ×. Left out where the screen around it has the one way back (AI mode). */
+  onClose?: () => void
   onEditBid: (bid: BidWithBuilder) => void
 }
 
@@ -315,7 +316,7 @@ export function BidLienReleaseTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, se
               ...(narrowViewport640 ? { position: 'relative' } : {}),
             }}
           >
-            {narrowViewport640 ? (
+            {onClose && narrowViewport640 ? (
               <button type="button" onClick={onClose} title="Close" aria-label="Close" style={bidDetailCloseFloatMobileStyle}>
                 ×
               </button>
@@ -328,7 +329,7 @@ export function BidLienReleaseTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, se
               />
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button type="button" onClick={() => onEditBid(bid)} style={{ padding: '0.5rem 1rem', background: 'var(--bg-muted)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer' }}>Edit bid</button>
-                {!narrowViewport640 ? (
+                {onClose && !narrowViewport640 ? (
                   <button type="button" onClick={onClose} title="Close" aria-label="Close" style={bidDetailCloseXStyle}>
                     ×
                   </button>

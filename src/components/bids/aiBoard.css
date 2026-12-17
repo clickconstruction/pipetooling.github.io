@@ -332,6 +332,8 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding: 12px max(12px, calc((100vw - 1400px) / 2));
+  /* The last line scrolls clear of the Tell the dev button, as a page's does. */
+  padding-bottom: max(12px, var(--tell-the-dev-reach, 0px));
 }
 .aiBoard .aiWhy {
   color: var(--text-amber-800);
@@ -395,7 +397,7 @@
     padding: 8px;
   }
   .aiTabBody {
-    padding: 6px;
+    padding: 6px 6px max(6px, var(--tell-the-dev-reach, 0px));
   }
   .aiTools input {
     width: 100%;
@@ -404,6 +406,13 @@
   }
   .aiPanel {
     padding: 10px;
+  }
+}
+/* A phone. The bid's card runs to the screen's edges by taking back the page's two gutters
+   (`bidDetailCardStyle`), so the open bid gives it the same two. */
+@media (max-width: 640px) {
+  .aiTabBody {
+    padding-inline: calc(var(--app-main-pad) + var(--page-wrap-pad));
   }
 }
 @media (pointer: coarse) {

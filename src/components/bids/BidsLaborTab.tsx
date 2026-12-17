@@ -160,7 +160,8 @@ type BidsLaborTabProps = {
   // Callbacks
   onSelectBid: (bid: BidWithBuilder) => void
   onSavingChange?: (saving: boolean) => void
-  onClose: () => void
+  /** Closes the bid from its own ×. Left out where the screen around it has the one way back (AI mode). */
+  onClose?: () => void
   onEditBid: (bid: BidWithBuilder) => void
   ledgerPrefixMap: LedgerPrefixMap
   onlyMyBids: boolean
@@ -767,7 +768,7 @@ export function BidsLaborTab({
       )}
       {selectedBidForCostEstimate && (
         <div style={bidDetailCardStyle(narrowViewport640)}>
-          {narrowViewport640 ? (
+          {onClose && narrowViewport640 ? (
             <button
               type="button"
               onClick={onClose}
@@ -823,7 +824,7 @@ export function BidsLaborTab({
               >
                 Print
               </button>
-              {!narrowViewport640 ? (
+              {onClose && !narrowViewport640 ? (
                 <button
                   type="button"
                   onClick={onClose}

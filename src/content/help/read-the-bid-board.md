@@ -26,7 +26,8 @@ Press **Plans** to read the main drawing with your Bids sign in. Choose a sheet 
 Press **Counts**, **Takeoffs**, **Labor**, **Pricing** or **Cover Letter** to open that part of the bid.
 Your edits save the same way they do in **Human** mode.
 
-Choose the tab name at the top to switch tabs. Press **Back to board** to return to your list.
+Choose the tab name at the top to switch tabs. Press **Back to board** to return to your list. The Escape key does the same.
+If you were typing, press Escape twice. The first press only leaves the field.
 Choose **Human** for the usual board. Switching modes never starts a robot or sends a bid.
 
 ## Switch to another trade

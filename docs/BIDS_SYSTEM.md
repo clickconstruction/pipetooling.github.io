@@ -177,6 +177,11 @@ They never approve a step or start a run.
 
 A stage opens one native tab for the selected bid inside a full screen workspace.
 The tab menu keeps the bid, version controls and ordinary saves.
+**Back to board** is its one way back, so `Bids.tsx` hands a tab no `onClose` there and the tab draws no × of its own.
+Escape does the same, also after a press on an empty area, and a window over the bid takes the key first.
+After typing, the first Escape goes to **Back to board** and the second closes the bid.
+On a phone `.aiTabBody` carries the page's two gutters, which `bidDetailCardStyle` takes back.
+The tab, the sheet index and the drawing leave the room `--tell-the-dev-reach` asks for.
 Plans uses the signed-in plan-fetch function for the primary Drive set.
 The function can update readability, probe time and the probe note.
 The sheet index is read only here.
