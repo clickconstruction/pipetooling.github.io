@@ -3,6 +3,7 @@ import { formatCurrency } from '../../lib/format'
 import { EmptyState } from '../EmptyState'
 import { FORECAST_UNPAID_EMPTY, forecastBarsEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { Money } from '../Money'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import type { PayrollForecastUnpaidRow } from '../../lib/pay/payrollForecastRows'
 
 /** An unpaid row's type lives in `src/lib/pay/payrollForecastRows.ts`, beside the kernel that builds the rows (punch list #434). */
@@ -55,6 +56,7 @@ export function PayrollForecastModal(props: {
 }) {
   const { open, onClose, unpaidRows, zIndex } = props
 
+  const narrow = useNarrowViewport640()
   const [bars, setBars] = useState<ForecastBar[]>([])
   /** Per-row Set<barId> — i.e. each row may be checked under several
    *  bars (true multi-select per the spec's "checkbox" wording). The
@@ -180,12 +182,12 @@ export function PayrollForecastModal(props: {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div role="dialog" aria-modal="true"
+      <div role="dialog" data-pay-window aria-modal="true"
         style={{
           background: 'var(--surface)',
-          padding: '1.25rem 1.5rem',
+          padding: narrow ? '1rem' : '1.25rem 1.5rem',
           borderRadius: 8,
-          width: 'min(960px, 95vw)',
+          width: narrow ? '100%' : 'min(960px, 95vw)',
           maxHeight: 'min(90vh, 100%)',
           overflow: 'auto',
           display: 'flex',
@@ -227,7 +229,8 @@ export function PayrollForecastModal(props: {
         <section
           aria-label="Forecast bars"
           style={{
-            position: 'sticky',
+            // Held at the top it would cover half a phone, so there each tick names what its day holds instead.
+            position: narrow ? 'static' : 'sticky',
             top: 0,
             background: 'var(--surface)',
             padding: '0.75rem 0',
@@ -250,6 +253,7 @@ export function PayrollForecastModal(props: {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
+                whiteSpace: 'nowrap',
               }}
               title="Add a forecast bar (date + allowance)"
             >
@@ -289,7 +293,7 @@ export function PayrollForecastModal(props: {
                     key={bar.id}
                     style={{
                       flex: '0 0 auto',
-                      width: 120,
+                      width: narrow ? 156 : 120,
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
@@ -301,7 +305,7 @@ export function PayrollForecastModal(props: {
                       style={{
                         position: 'relative',
                         width: '100%',
-                        height: 140,
+                        height: narrow ? 56 : 140,
                         background: 'var(--bg-muted)',
                         border: '1px solid var(--border-strong)',
                         borderRadius: 6,
@@ -464,7 +468,7 @@ export function PayrollForecastModal(props: {
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                   <tr>
                     <th style={{ padding: '0.4rem 0.6rem', textAlign: 'left' }}>Person</th>
@@ -490,23 +494,31 @@ export function PayrollForecastModal(props: {
                     const checked = checkedByRow[row.stubId]
                     return (
                       <tr key={row.stubId} style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '0.4rem 0.6rem' }}>{row.personName}</td>
-                        <td style={{ padding: '0.4rem 0.6rem', color: 'var(--text-700)' }}>
+                        <td data-cell="title" style={{ padding: '0.4rem 0.6rem' }}>{row.personName}</td>
+                        <td data-label="Since" style={{ padding: '0.4rem 0.6rem', color: 'var(--text-700)' }}>
                           {formatShortDayMonth(row.balanceCreatedYmd)}
                         </td>
-                        <td style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>
+                        <td data-cell="end" style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>
                           <Money amount={row.remaining} />
                         </td>
                         {sortedBars.map((bar) => {
                           const isOn = checked?.has(bar.id) ?? false
                           return (
-                            <td key={bar.id} style={{ padding: '0.4rem 0.6rem', textAlign: 'center' }}>
-                              <input
-                                type="checkbox"
-                                checked={isOn}
-                                onChange={() => handleToggleCheck(row.stubId, bar.id)}
-                                aria-label={`Apply ${row.personName}'s $${formatCurrency(row.remaining)} balance to the ${bar.dateYmd ? formatShortDayMonth(bar.dateYmd) : 'unscheduled'} bar`}
-                              />
+                            <td key={bar.id} data-cell="whole" style={{ padding: '0.4rem 0.6rem', textAlign: 'center' }}>
+                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={isOn}
+                                  onChange={() => handleToggleCheck(row.stubId, bar.id)}
+                                  aria-label={`Apply ${row.personName}'s $${formatCurrency(row.remaining)} balance to the ${bar.dateYmd ? formatShortDayMonth(bar.dateYmd) : 'unscheduled'} bar`}
+                                />
+                                {narrow ? (
+                                  <span>
+                                    Pay on {bar.dateYmd ? formatShortDayMonth(bar.dateYmd) : 'a day not set'}
+                                    {bar.allowance > 0 ? <>: <Money amount={filledByBar[bar.id] ?? 0} /> of <Money amount={bar.allowance} /> filled</> : null}
+                                  </span>
+                                ) : null}
+                              </label>
                             </td>
                           )
                         })}
@@ -517,10 +529,10 @@ export function PayrollForecastModal(props: {
                 {sortedBars.length > 0 && (
                   <tfoot>
                     <tr style={{ borderTop: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
-                      <td style={{ padding: '0.4rem 0.6rem', fontWeight: 600 }} colSpan={2}>
+                      <td data-cell="title" style={{ padding: '0.4rem 0.6rem', fontWeight: 600 }} colSpan={2}>
                         Filled
                       </td>
-                      <td style={{ padding: '0.4rem 0.6rem', textAlign: 'right', fontWeight: 600 }}>
+                      <td data-cell="end" style={{ padding: '0.4rem 0.6rem', textAlign: 'right', fontWeight: 600 }}>
                         <Money amount={totalAllocated} />
                       </td>
                       {sortedBars.map((bar) => {
@@ -530,6 +542,7 @@ export function PayrollForecastModal(props: {
                         return (
                           <td
                             key={bar.id}
+                            data-label={bar.dateYmd ? formatShortDayMonth(bar.dateYmd) : '—'}
                             style={{
                               padding: '0.4rem 0.6rem',
                               textAlign: 'center',

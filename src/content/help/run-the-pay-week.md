@@ -68,6 +68,14 @@ Balance **$624.00** &nbsp; {{button:outline|Copy}}
 - {{button:outline|Payment details}}, {{button:outline|Year calendar}} and {{button:outline|Delete pay report}} are further down the report.
 - {{button:blue|Draft Payroll}} is at the top of the page. {{button:outline|More}} beside it holds **Forecast**, **Cash App…** and **People pay config**.
 
+**Draft Payroll on a phone** fills the screen, one row a person. {{button:outline|‹}} and {{button:outline|›}} move a week at a time. You tap the week between them to pick other days. Each row ends in the press that person needs next:
+
+- {{button:blue|Report}} when there is no report yet.
+- {{button:green|Record payment}} when the report is not fully paid.
+- {{button:outline|View}} on any report.
+
+Every other pay window fits the phone too. {{button:outline|Print}} opens the summary in the app, with its own {{button:outline|Print}} button.
+
 ## If a stop doesn't offer the next
 
 - No chip after approving: the chip shows only for people with pay access. It shows only on the Hours tab of People. Approvals from the Dashboard's My Team section do not raise it. You open Hours and it will be there after the next approval.

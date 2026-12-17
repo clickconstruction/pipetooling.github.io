@@ -26,6 +26,11 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lastPayStubPaymentPaidAt } from '../../lib/payStubPayments'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { ESTIMATE_CHIP_TITLE, draftPayrollBars, pendingChipTitle, pendingChipWords, type DraftPayrollRowBarInput } from '../../lib/pay/draftPayrollBars'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+import { openPayStubWindow } from '../../lib/peopleDocuments/buildPayStubHtml'
+import { PayStubViewModal } from './PayStubViewModal'
+import { DraftPayrollPhoneList, DraftPayrollPhonePeriod, type DraftPayrollPhoneRow } from './DraftPayrollPhone'
 import { DraftPayrollMoney, DraftPayrollPendingDot, DraftPayrollPeriodBar, DraftPayrollRowBarCell, DraftPayrollSalaryChip } from './DraftPayrollBars'
 
 /** Matches People Pay History `PayStubRow` so callbacks can pass stubs through to `viewPayStub` / `openPayStubMarkPaidModal`. */
@@ -221,6 +226,9 @@ export function DraftPayrollModal({
     items: RunPayrollReviewDayItem[]
   } | null>(null)
   const [showZeroHours, setShowZeroHours] = useState(false)
+  const narrow = useNarrowViewport640()
+  /** The printable summary, held here when it opens in the app: on a phone, and where the new tab is refused. */
+  const [printHtml, setPrintHtml] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) setReviewDaysDetail(null)
@@ -285,7 +293,9 @@ export function DraftPayrollModal({
     peopleNames.length === 0 || start > end || bulkGenerating || filteredPeople.length === 0
   const printDisabledTitle =
     !printDisabled
-      ? 'Open a printable summary in a new tab'
+      ? narrow
+        ? 'Open a printable summary'
+        : 'Open a printable summary in a new tab'
       : peopleNames.length > 0 && filteredPeople.length === 0
         ? 'Enable Show 0 hours or pick a period with hours.'
         : start > end
@@ -296,30 +306,23 @@ export function DraftPayrollModal({
 
   function openDraftPayrollPrintTab() {
     if (filteredPeople.length === 0) return
-    const win = window.open('', '_blank')
-    if (!win) {
-      showToast('Popup blocked — allow popups to open the print view.', 'warning')
-      return
-    }
-    win.document.write(
-      buildDraftPayrollPrintHtml({
-        periodStart: start,
-        periodEnd: end,
-        people: filteredPeople,
-        days,
-        paidCount,
-        rosterCount: peopleNames.length,
-        totalAmount,
-        leftUnpaid,
-        getEffectiveHours,
-        getCashDueForPerson: (person) => {
-          const stub = payStubs.find((s) => s.person_name === person && s.period_start <= end && s.period_end >= start)
-          const estGross = days.reduce((s, d) => s + getCostForPersonDate(person, d), 0)
-          return draftPayrollRowCashDue(stub?.gross_pay, estGross)
-        },
-      }),
-    )
-    win.document.close()
+    const html = buildDraftPayrollPrintHtml({
+      periodStart: start,
+      periodEnd: end,
+      people: filteredPeople,
+      days,
+      paidCount,
+      rosterCount: peopleNames.length,
+      totalAmount,
+      leftUnpaid,
+      getEffectiveHours,
+      getCashDueForPerson: (person) => {
+        const stub = payStubs.find((s) => s.person_name === person && s.period_start <= end && s.period_end >= start)
+        const estGross = days.reduce((s, d) => s + getCostForPersonDate(person, d), 0)
+        return draftPayrollRowCashDue(stub?.gross_pay, estGross)
+      },
+    })
+    if (narrow || !openPayStubWindow(html, false)) setPrintHtml(html)
   }
 
   const reviewZ = zIndex + 1
@@ -355,6 +358,45 @@ export function DraftPayrollModal({
       )
   const barsByPerson = new Map(bars.rows.map((r) => [r.person, r] as const))
   const pendingPress = canAccessHours ? () => onOpenHoursForPeriod(start, end) : undefined
+
+  /** What one person's row reads, at a desk and on a phone. Null for someone the bars do not hold. */
+  const rowOf = (person: string) => {
+    const rowBar = barsByPerson.get(person)
+    if (!rowBar) return null
+    const stub = payStubs.find((s) => s.person_name === person && s.period_start <= end && s.period_end >= start)
+    const hours = days.reduce((s, d) => s + getEffectiveHours(person, d), 0)
+    const estGross = days.reduce((s, d) => s + getCostForPersonDate(person, d), 0)
+    const reviewItems = getRunPayrollReviewDayItems(person, days)
+    const paidSum = stub ? sumPayStubPaymentAmounts(payStubPaymentsByStubId[stub.id]) : 0
+    const stubFullyPaid = stub
+      ? isPayStubFullyPaid(
+          stubNetPay(
+            stub.gross_pay,
+            sumPayStubDeductionAmounts(payStubDeductionsByStubId[stub.id] ?? []),
+            sumPayStubAdditionalAmounts(payStubAdditionalByStubId[stub.id] ?? []),
+          ),
+          paidSum,
+        )
+      : false
+    return {
+      stub,
+      hours,
+      estGross,
+      reviewItems,
+      stubFullyPaid,
+      isGenerating: generatingPayStubPerson === person,
+      rowBar,
+      needsReview: !stub && estGross > 0 && reviewItems.length > 0,
+      // The owner (2026-10-30): a report with nothing paid on it shows Record payment, blue, in Cash due instead of a bar reading *report due*.
+      recordInCashDue: stub != null && !stubFullyPaid && !(paidSum > 0),
+    }
+  }
+
+  /** A phone row's press hands over the person's report for the period. */
+  const withStub = (press: (stub: DraftPayrollPayStub) => void) => (person: string) => {
+    const stub = rowOf(person)?.stub
+    if (stub) press(stub)
+  }
 
   // T5-03 (J7-9): the pointer across the Draft Payroll → Tally seam, once every report exists; under the table (the
   // owner, 2026-10-30: "perhaps we should move this to the bottom").
@@ -409,8 +451,9 @@ export function DraftPayrollModal({
                   onClick={() => void onBulkGenerateRemaining()}
                   disabled={bulkGenerating || bulkMissingCount === 0 || start > end}
                   style={{
+                    flex: narrow ? '1 1 60%' : undefined,
                     padding: '0.35rem 0.75rem',
-                    fontSize: '0.8125rem',
+                    fontSize: narrow ? '0.9375rem' : '0.8125rem',
                     fontWeight: 500,
                     background: bulkGenerating || bulkMissingCount === 0 || start > end ? DEAD_PRESS_FILL : '#2563eb',
                     color: bulkGenerating || bulkMissingCount === 0 || start > end ? DEAD_PRESS_TEXT : 'white',
@@ -448,8 +491,9 @@ export function DraftPayrollModal({
                     onClick={onOpenCatchUp}
                     title="Earlier weeks with hours but no pay report"
                     style={{
-                      padding: '0.35rem 0.75rem',
-                      fontSize: '0.8125rem',
+                      flex: narrow ? '1 1 auto' : undefined,
+                      padding: narrow ? '0.35rem 0.5rem' : '0.35rem 0.75rem',
+                      fontSize: narrow ? '0.75rem' : '0.8125rem',
                       fontWeight: catchUpCount > 0 ? 600 : 500,
                       background: catchUpCount > 0 ? 'var(--bg-amber-tint)' : 'var(--surface)',
                       color: catchUpCount > 0 ? 'var(--text-amber-800)' : 'var(--text-muted)',
@@ -468,7 +512,7 @@ export function DraftPayrollModal({
                       data-draft-payroll-pending-chip
                       onClick={pendingPress}
                       title={pendingChipTitle(pendingCount)}
-                      style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', fontWeight: 600, border: '1px solid #f59e0b', borderRadius: 999, background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                      style={{ flex: narrow ? '1 1 auto' : undefined, padding: '0.25rem 0.6rem', fontSize: '0.75rem', fontWeight: 600, border: '1px solid #f59e0b', borderRadius: 999, background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)', cursor: 'pointer', whiteSpace: 'nowrap' }}
                     >
                       {pendingChipWords(pendingCount)}
                     </button>
@@ -524,6 +568,44 @@ export function DraftPayrollModal({
                   </ul>
                 </div>
               ) : null}
+              {narrow ? (
+                filteredPeople.length === 0 ? (
+                  <p style={{ margin: '0 0 1rem', fontSize: '0.875rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+                    Everyone has 0 hours for this period. Enable <strong>Show 0 hours</strong> to list them.
+                  </p>
+                ) : (
+                  <DraftPayrollPhoneList
+                    rows={filteredPeople.flatMap((person): DraftPayrollPhoneRow[] => {
+                      const row = rowOf(person)
+                      if (!row) return []
+                      const { stub } = row
+                      return [
+                        {
+                          person,
+                          hours: row.hours,
+                          amount: draftPayrollRowCashDue(stub?.gross_pay, row.estGross),
+                          bar: row.rowBar,
+                          salaryWeek: salaryWeek?.(person),
+                          report: stub ? (row.stubFullyPaid ? 'paid' : 'open') : 'none',
+                          canGenerate: row.estGross > 0 && !bulkGenerating,
+                          generating: row.isGenerating,
+                          recording: stub != null && markingPayStubId === stub.id,
+                          deleting: stub != null && deletingPayStubId === stub.id,
+                          needsReview: row.needsReview,
+                        },
+                      ]
+                    })}
+                    canDelete={canDeletePayReports}
+                    onPending={pendingPress}
+                    onHours={onOpenHoursBreakdown}
+                    onReview={(person) => setReviewDaysDetail({ personName: person, items: rowOf(person)?.reviewItems ?? [] })}
+                    onGenerate={(person) => void onGenerateReport(person)}
+                    onRecordPayment={withStub(onRecordPayment)}
+                    onView={withStub((stub) => void onViewStub(stub))}
+                    onDelete={withStub(onRequestDeleteStub)}
+                  />
+                )
+              ) : (
               <div style={{ overflowX: 'auto', marginBottom: '1rem' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                   <thead>
@@ -545,37 +627,9 @@ export function DraftPayrollModal({
                       </tr>
                     ) : null}
                     {filteredPeople.map((person) => {
-                      const stub = payStubs.find((s) => s.person_name === person && s.period_start <= end && s.period_end >= start)
-                      const hours = days.reduce((s, d) => s + getEffectiveHours(person, d), 0)
-                      const estGross = days.reduce((s, d) => s + getCostForPersonDate(person, d), 0)
-                      const reviewItems = getRunPayrollReviewDayItems(person, days)
-                      const paidSum = stub ? sumPayStubPaymentAmounts(payStubPaymentsByStubId[stub.id]) : 0
-                      const stubNet = stub
-                        ? stubNetPay(
-                            stub.gross_pay,
-                            sumPayStubDeductionAmounts(payStubDeductionsByStubId[stub.id] ?? []),
-                            sumPayStubAdditionalAmounts(payStubAdditionalByStubId[stub.id] ?? []),
-                          )
-                        : 0
-                      const stubFullyPaid = stub ? isPayStubFullyPaid(stubNet, paidSum) : false
-                      const stubPartial = stub ? paidSum > 0 && !stubFullyPaid : false
-                      const status = stub
-                        ? stubFullyPaid
-                          ? 'Paid'
-                          : stubPartial
-                            ? 'Partial'
-                            : 'Report only'
-                        : estGross > 0
-                          ? reviewItems.length > 0
-                            ? 'Review'
-                            : 'Ready'
-                          : 'No hours'
-                      const isGenerating = generatingPayStubPerson === person
-                      const rowBar = barsByPerson.get(person)
-                      if (!rowBar) return null
-                      const needsReview = !stub && estGross > 0 && reviewItems.length > 0
-                      // The owner (2026-10-30): a report with nothing paid on it shows Record payment, blue, in Cash due instead of a bar reading *report due*.
-                      const recordInCashDue = stub != null && status === 'Report only'
+                      const row = rowOf(person)
+                      if (!row) return null
+                      const { stub, hours, estGross, reviewItems, stubFullyPaid, isGenerating, rowBar, needsReview, recordInCashDue } = row
                       return (
                         <tr key={person} style={{ borderBottom: '1px solid var(--border)' }}>
                           <td style={{ padding: '0.5rem 0.75rem' }}>
@@ -728,6 +782,7 @@ export function DraftPayrollModal({
                   </tbody>
                 </table>
               </div>
+              )}
               {allGeneratedNote()}
             </>
           )}
@@ -748,18 +803,15 @@ export function DraftPayrollModal({
           paddingTop: 'var(--app-top-chrome, 0px)',
         }}
       >
-        <div role="dialog" aria-modal="true"
-          style={{
-            background: 'var(--surface)',
-            padding: '1.5rem',
-            borderRadius: 8,
-            maxWidth: 600,
-            maxHeight: 'min(85vh, 100%)',
-            overflow: 'auto',
-          }}
+        <div role="dialog" data-pay-window aria-modal="true" aria-label="Draft Payroll"
+          style={
+            narrow
+              ? { background: 'var(--surface)', padding: '0.75rem 0.75rem calc(1rem + env(safe-area-inset-bottom, 0px))', width: '100%', height: '100%', boxSizing: 'border-box', overflow: 'auto' }
+              : { background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, maxWidth: 600, maxHeight: 'min(85vh, 100%)', overflow: 'auto' }
+          }
         >
           <div style={{ marginBottom: '0.35rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: narrow ? 'center' : 'flex-start', marginBottom: '0.5rem', gap: '0.75rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Draft Payroll</h2>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
                 <label
@@ -788,6 +840,8 @@ export function DraftPayrollModal({
                   onClick={onClose}
                   style={{
                     padding: '0.25rem',
+                    minWidth: narrow ? PHONE_PRESS_MIN_HEIGHT : undefined,
+                    marginRight: narrow ? '-0.5rem' : undefined,
                     border: 'none',
                     background: 'none',
                     cursor: 'pointer',
@@ -801,6 +855,9 @@ export function DraftPayrollModal({
                 </button>
               </div>
             </div>
+            {narrow ? (
+              <DraftPayrollPhonePeriod start={start} end={end} busy={bulkGenerating} onShiftWeek={onShiftWeek} onChangeStart={onChangePeriodStart} onChangeEnd={onChangePeriodEnd} />
+            ) : (
             <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.8125rem', margin: 0 }}>
                 <span>Start</span>
@@ -875,10 +932,13 @@ export function DraftPayrollModal({
                 Next week
               </button>
             </div>
+            )}
           </div>
           {body}
         </div>
       </div>
+
+      {printHtml !== null ? <PayStubViewModal title={`Draft Payroll (${start} – ${end})`} html={printHtml} zIndex={reviewZ} onClose={() => setPrintHtml(null)} /> : null}
 
       {reviewDaysDetail ? (
         <div
@@ -898,6 +958,7 @@ export function DraftPayrollModal({
           onClick={() => setReviewDaysDetail(null)}
         >
           <div
+            data-pay-window
             style={{
               background: 'var(--surface)',
               padding: '1.25rem',
