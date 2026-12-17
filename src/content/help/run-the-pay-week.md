@@ -48,6 +48,18 @@ You open **Job Parts Tally → Transactions**. The payroll run shows up as a ban
 - Bands follow the rows as they sit. {{chip:gray|Open}}, {{chip:gray|Paid}} and {{chip:gray|All}} each band their own rows. A name search leaves one band per week that person was paid in.
 - A report generated late for an earlier week sits where it was created. It opens its own band for that week. The table never re-sorts your history.
 
+## The line over the table
+
+The figures over the table are the filter. You press one to see its reports:
+
+- **Open** is blue. It shows how many reports are unpaid or part paid, and what is left to pay on them.
+- **Paid** is green. It counts the reports that are paid in full.
+- **All** counts every report.
+
+**No report yet** is hatched and stands apart. It counts the weeks with clocked time and no report. Press it for the list. The guide [catch up on payroll weeks that never got a report](/help/catch-up-on-unreported-payroll-weeks) covers those weeks.
+
+The small search at the right finds a person. The figures then count that person alone.
+
 ## Doing it on a phone
 
 On a phone the Pay run is a list of rows under the same week bands. Each row shows the name, the hours, what is left to pay and whether it was paid. You tap a row and the report opens from the bottom of the screen.

@@ -4,7 +4,8 @@ import { PAYROLL_VIEWS, type PayrollView } from '../../lib/people/payrollViewSwi
 /**
  * People → Pay → Payroll: the switch between Pay run, Balances and Payments. It stands at the left of the one
  * line under the Pay tabs and is the page's name, since its lit part says which view is open (punch list #470).
- * The page owns the view and the address; this only draws the three parts and reports a press.
+ * The page owns the view and the address; this only draws the three parts and reports a press. The lit part is
+ * tinted and not filled, so the one filled press on the line is the one that starts the work (2026-12-17).
  */
 
 const SWITCH: CSSProperties = { display: 'inline-flex', flexShrink: 0, border: '1px solid var(--border-strong)', borderRadius: 8, overflow: 'hidden' }
@@ -17,8 +18,8 @@ const part = (on: boolean, tall: boolean): CSSProperties => ({
   minHeight: tall ? 36 : undefined,
   padding: '0.25rem 0.8rem',
   border: 'none',
-  background: on ? '#2563eb' : 'var(--surface)',
-  color: on ? '#fff' : 'var(--text-700)',
+  background: on ? 'var(--bg-blue-tint)' : 'var(--surface)',
+  color: on ? 'var(--text-blue-700)' : 'var(--text-700)',
   cursor: 'pointer',
   whiteSpace: 'nowrap',
 })

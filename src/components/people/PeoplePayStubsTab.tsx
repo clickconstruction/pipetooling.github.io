@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { PAYROLL_TITLE_UNDRAWN, payrollHeaderPlace } from './payrollHeaderLine'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { salariedFlatDayHours, salariedWeekOf } from '../../lib/salariedEffectiveHours'
 import { USERS_TAB_PAY_LENS_PATH } from '../../lib/people/usersTabLens'
 import { EMPTY_HOURS_ROSTER_MESSAGE } from '../../lib/people/hoursGridRoster'
@@ -50,7 +50,7 @@ import {
   type PaidSegment,
 } from '../../lib/people/ledgerPaidSegments'
 import { AmountSmallCents } from '../AmountSmallCents'
-import { draftPayrollPressWords } from '../../lib/people/payWeekLinks'
+import { PayRunDeskTools, PayRunFigures } from './PayRunDeskHeader'
 import { UpcomingWeekSessionsModal } from './UpcomingWeekSessionsModal'
 import { UpcomingPayrollModal } from './UpcomingPayrollModal'
 import { bandsByStartIndex, buildPayRunWeekBands } from '../../lib/payRunWeekBands'
@@ -68,7 +68,6 @@ import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { ledgerPayPeriodShortLabel, payWeekNumberWord } from '../../lib/pay/payPeriodShortLabel'
 import { PAY_RUN_STATE_WORDS, payRunReportFigures, type PayRunReportFigures } from '../../lib/pay/payRunReport'
-import { PAY_RUN_WORDS } from '../../lib/pay/payRunPressWords'
 import { PayRunPhoneHeader } from './PayRunPhoneHeader'
 import { PayRunPhoneList } from './PayRunPhoneList'
 import { PayRunReportSheet } from './PayRunReportSheet'
@@ -178,13 +177,6 @@ export default function PeoplePayStubsTab({
   /** The header's row: on the switch's line when the page hands in the place, where it always stood otherwise. */
   const payrollHeaderRow = (row: ReactNode) => payrollHeaderPlace(headerSlot, row, row)
   const isMobile = useIsMobile()
-  /**
-   * A press of the header. On the switch's line at a desk it is the switch's own height, so the count and the
-   * presses fit beside the switch in one line. On a phone, and where the tab draws its own header, it is as tall
-   * as it always was.
-   */
-  const headerShort = headerInLine && !isMobile
-  const headerPress: CSSProperties = headerShort ? { padding: '0.25rem 0.7rem', fontSize: '0.8125rem', lineHeight: 1.4, minHeight: 28, boxSizing: 'border-box' } : { padding: '0.5rem 1rem', fontSize: '0.9375rem' }
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
   const navigate = useNavigate()
@@ -543,7 +535,7 @@ export default function PeoplePayStubsTab({
           <>
             {error && <p style={{ color: 'var(--text-red-700)', marginBottom: '1rem' }}>{error}</p>}
             <section>
-              <div style={{ marginBottom: '0.75rem' }}>
+              <div style={isMobile ? { marginBottom: '0.75rem' } : undefined}>
                 {headerInLine ? <h2 className="sr-only" style={PAYROLL_TITLE_UNDRAWN}>Pay run</h2> : null}
                 {isMobile && !headerInLine ? <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.125rem' }}>Pay run</h2> : null}
                 {isMobile ? (
@@ -569,190 +561,30 @@ export default function PeoplePayStubsTab({
                   />
                 ) : (<>
                 {payrollHeaderRow(
-                <div
-                  data-pay-run-header
-                  style={
-                    headerInLine
-                      ? { display: 'contents' }
-                      : { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '0.75rem', flexWrap: 'wrap' }
-                  }
-                >
-                  <div style={{ flex: headerInLine ? '0 1 auto' : '1 1 12rem', minWidth: 0 }}>
-                    {headerInLine ? null : <h2 style={{ margin: 0, fontSize: '1.125rem' }}>Pay run</h2>}
-                    {payStubs.length > 0 && ledgerFilteredPayStubs.length > 0 ? (
-                      <p style={{ margin: headerInLine ? 0 : '0.25rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }} aria-live="polite">
-                        {ledgerOpenBalanceSummary.openCount > 0 ? (
-                          <>
-                            {ledgerOpenBalanceSummary.openCount} open · <AmountSmallCents value={ledgerOpenBalanceSummary.totalRemaining} /> remaining
-                          </>
-                        ) : (
-                          'All paid'
-                        )}
-                        {upcomingSummary && upcomingSummary.personWeekCount > 0 ? (
-                          <>
-                            <span style={{ color: 'var(--text-faint)' }}>{' | '}</span>
-                            <button
-                              type="button"
-                              onClick={() => setUpcomingModalOpen(true)}
-                              title="Weeks with clocked time (including pending approval) but no pay report yet — estimated hours × wage. Click for the full list."
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                padding: 0,
-                                margin: 0,
-                                font: 'inherit',
-                                color: 'var(--text-amber-700)',
-                                textDecoration: 'underline dotted',
-                                textUnderlineOffset: '2px',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              {PAY_RUN_WORDS.noReport}: {upcomingSummary.personWeekCount}, about <AmountSmallCents value={upcomingSummary.estimatedGrossDollars} />
-                            </button>
-                          </>
-                        ) : null}
-                      </p>
-                    ) : null}
-                  </div>
-                  {/* Right-side action cluster: Forecast (planning tool)
-                      sits immediately left of Draft Payroll so the two
-                      flows are visually paired. Forecast is dev/admin
-                      territory — it doesn't write anything, just lets
-                      you plan how to allocate incoming cash across
-                      unpaid balances when the well is running dry. */}
                   <div
-                    data-pay-run-presses
-                    style={
-                      headerInLine
-                        ? { display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginLeft: 'auto', minWidth: 0 }
-                        : { display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }
-                    }
+                    data-pay-run-header
+                    style={headerInLine ? { display: 'contents' } : { display: 'flex', alignItems: 'center', gap: '0.4rem 0.75rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}
                   >
-                    <div
-                      role="group"
-                      aria-label="Filter pay reports by payment status"
-                      style={{ display: 'inline-flex', border: '1px solid var(--border-strong)', borderRadius: 8, overflow: 'hidden' }}
-                    >
-                      {(
-                        [
-                          ['open', 'Open', ledgerSegmentCounts.open, 'Unpaid and partially paid reports'],
-                          ['paid', 'Paid', ledgerSegmentCounts.paid, 'Fully paid reports'],
-                          ['all', 'All', ledgerSegmentCounts.all, 'Every report'],
-                        ] as const
-                      ).map(([v, label, count, hint]) => (
-                        <button
-                          key={v}
-                          type="button"
-                          onClick={() => setPaidSegment(v)}
-                          aria-pressed={paidSegment === v}
-                          title={hint}
-                          style={{
-                            font: 'inherit',
-                            fontSize: headerShort ? '0.8125rem' : '0.875rem',
-                            fontWeight: 600,
-                            padding: headerShort ? '0.25rem 0.6rem' : '0.5rem 0.8rem',
-                            border: 'none',
-                            background: paidSegment === v ? '#2563eb' : 'var(--surface)',
-                            color: paidSegment === v ? '#fff' : 'var(--text-700)',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {label} ({count})
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setCashAppOpen(true)}
-                      title="Upload the Cash App activity export and match sends to staff against recorded payments"
-                      style={{
-                        ...headerPress,
-                        background: 'var(--bg-subtle)',
-                        color: 'var(--text-700)',
-                        border: '1px solid var(--border-strong)',
-                        borderRadius: 6,
-                        cursor: 'pointer',
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {PAY_RUN_WORDS.cashApp}
-                    </button>
-                    <Link
-                      to={USERS_TAB_PAY_LENS_PATH}
-                      title="Wages, office rates, salary and the vehicle deal live on People → Users → Pay (v2.3702)"
-                      style={{ ...headerPress, background: 'var(--bg-subtle)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 6, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
-                    >
-                      {PAY_RUN_WORDS.payConfig} ↗
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={onOpenForecast}
-                      disabled={forecastDisabled}
-                      title={
-                        forecastDisabled
-                          ? 'Nothing to plan. Every pay report is fully paid.'
-                          : 'Plan which unpaid reports your incoming cash pays. Nothing here changes a report.'
-                      }
-                      style={{
-                        ...headerPress,
-                        background: 'var(--surface)',
-                        color: forecastDisabled ? 'var(--text-faint)' : 'var(--text-700)',
-                        border: `1px solid ${forecastDisabled ? 'var(--border)' : 'var(--border-strong)'}`,
-                        borderRadius: 6,
-                        cursor: forecastDisabled ? 'not-allowed' : 'pointer',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {PAY_RUN_WORDS.forecast}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onOpenDraftPayroll}
-                      disabled={draftPayrollDisabled}
-                      title={
-                        draftPayrollDisabled
-                          ? EMPTY_HOURS_ROSTER_MESSAGE
-                          : undefined
-                      }
-                      style={{
-                        ...headerPress,
-                        background: draftPayrollDisabled ? DEAD_PRESS_FILL : '#2563eb',
-                        color: draftPayrollDisabled ? DEAD_PRESS_TEXT : 'white',
-                        border: 'none',
-                        borderRadius: 6,
-                        cursor: draftPayrollDisabled ? 'not-allowed' : 'pointer',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {draftPayrollPressWords()}
-                    </button>
-                  </div>
-                </div>,
+                    {headerInLine ? null : <h2 style={{ margin: 0, fontSize: '1.125rem' }}>Pay run</h2>}
+                    <PayRunDeskTools
+                      onMatchCashApp={() => setCashAppOpen(true)}
+                      onPlanPayouts={onOpenForecast}
+                      planPayoutsDisabled={forecastDisabled}
+                      onDraftPayroll={onOpenDraftPayroll}
+                      draftPayrollDisabled={draftPayrollDisabled}
+                    />
+                  </div>,
                 )}
-                <input
-                  id="ledger-person-search"
-                  type="search"
-                  value={ledgerPersonSearch}
-                  onChange={(e) => setLedgerPersonSearch(e.target.value)}
-                  placeholder={PAY_RUN_WORDS.searchPlaceholder}
-                  autoComplete="off"
-                  aria-label="Search ledger by person name"
-                  aria-describedby="ledger-person-search-hint"
-                  style={{
-                    marginTop: '0.75rem',
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    padding: '0.35rem 0.5rem',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 4,
-                    fontSize: '0.875rem',
-                  }}
+                <PayRunFigures
+                  segment={paidSegment}
+                  onSegment={setPaidSegment}
+                  counts={ledgerSegmentCounts}
+                  openDollars={ledgerOpenBalanceSummary.totalRemaining}
+                  noReport={upcomingSummary ? { weeks: upcomingSummary.personWeekCount, dollars: upcomingSummary.estimatedGrossDollars } : null}
+                  onNoReport={() => setUpcomingModalOpen(true)}
+                  search={ledgerPersonSearch}
+                  onSearch={setLedgerPersonSearch}
                 />
-                <p id="ledger-person-search-hint" style={{ margin: '0.35rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Search filters the ledger by person name.
-                </p>
                 </>)}
               </div>
               {payStubs.length === 0 ? (
