@@ -3031,16 +3031,16 @@ Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, an
   **Teams**.
   Legacy **`?tab=pay`** opens **Hours**.
   (The **Cost matrix** grid, trade tags, and the **Share Cost Matrix and Teams** view-grant retired in v2.673–v2.674 — “see costs without pay admin” is the controller role now.)
-- Payroll tab (dev and Pay Approved Masters only — assistants have no pay-stub access at the UI **or** DB level since v2.660;
-  the Dashboard AP card shows them org-level totals via `get_dashboard_payroll_totals()`): two views (v2.3317 names) — **Pay run**, the table of generated pay reports with **Search** by person name;
+- Payroll tab (a dev, the controller and Pay Approved Masters only — assistants have no pay-stub access at the UI **or** DB level since v2.660;
+  the Dashboard AP card shows them org-level totals via `get_dashboard_payroll_totals()`): three views — **Pay run**, the table of generated pay reports with a search by person name, then **Balances** and **Payments**, whose switch only the controller and a dev see (v2.6757, `canSeePayrollViews`);
   **Paid to date** / **Balance** from **`pay_stub_payments`**;
   **Record payment** (partial installments);
   **Generate Pay Reports** bulk modal (includes **Partial** / fully paid counts) and single-person generator;
   **Print** from ledger row;
-  **View** (HTML preview) from bulk modal only;
-  dev-only delete via red trash icon;
-  dev-only **Ledger** view (v2.2168: `Pay reports | Ledger` switch — per-person running-balance journal incl. `person_offsets`);
-  **Draft Payroll** — **Cash Due**, clickable **Hours** breakdown (**v2.514**, **`RECENT_FEATURES.md`**), grey row **View**, optional dev stub delete in modal
+  **View** (HTML preview) from a ledger row and from Draft Payroll;
+  delete a pay report, the controller's and a dev's (v2.6765, `isControllerOrDev`);
+  **Balances** (the dev-only Ledger until v2.3317) is the per-person running-balance journal incl. `person_offsets`;
+  **Draft Payroll** — **Cash Due**, clickable **Hours** breakdown (**v2.514**, **`RECENT_FEATURES.md`**), grey row **View**, and the same delete, for the controller and a dev
 - **People → Users → Team leads modal**: retired v2.3616 (see *Supervision*)
 - **People → Overhead** (`?tab=overhead`): daily **approved, closed** clock labor $ on the configured **office** job (**`app_settings`**) + **bid** time;
   the owner or a dev sets the office **`jobs_ledger`** id (v2.6757, punch list #188 row 56, `20261109002500_dev_gates_people_page.sql`;
