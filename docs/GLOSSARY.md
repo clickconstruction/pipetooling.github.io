@@ -2849,6 +2849,9 @@ Since v2.9241 (finding 845) that **Delete**, and each icon press on a row of Off
 Since v2.9831 (punch list #516) a phone draws the Pay run as rows under the same week bands (`PayRunPhoneList`), and a row opens the report's sheet (`PayRunReportSheet`) with every press of the desktop row, **Record payment** first and on the sheet alone.
 There the header is what is left to pay, **Draft payroll** and its week with **More** beside it (Plan payouts, Match Cash App and Pay setup, `payRunMoreRows`) and the filter with the search (`PayRunPhoneHeader`), and every width reads a report's figures from one kernel, `lib/pay/payRunReport.ts`.
 On a phone, and wherever the browser refuses the new tab, **Print** opens the report in the app's own window and prints it from there.
+Since v2.9837 the Draft Payroll window fills a phone's screen and draws its people as rows (`DraftPayrollPhoneList`), the week on one line with its two day boxes behind it (`DraftPayrollPhonePeriod`), and the table and the rows read one person through one function, `rowOf`.
+Every window the pay tabs open carries `data-pay-window`, and at 640 px and under its presses stand 44 px tall and its boxes type at 16 px (`PAY_WINDOW_PHONE_CSS` in `lib/pay/payWindowPhone.ts`, drawn by People on Payroll and Offsets alone).
+A wide table marked `data-phone-stack` reads as rows there with its own markup (`lib/phoneStackTable.ts`): `data-cell` names the title, the closing figure or a line of its own, and `data-label` names a fact.
 Sibling view: **Balances**.
 
 ### Balances (People → Pay → Payroll)
