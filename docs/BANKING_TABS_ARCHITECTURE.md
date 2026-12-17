@@ -11,12 +11,14 @@ covers:
   - src/components/banking/BankingMercuryDragSortTab.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-11-16
+last_updated: 2026-12-17
 ---
 
 ## What this surface is
 
 [`src/pages/Banking.tsx`](../src/pages/Banking.tsx) (**2,269 lines** — 3,104 before the v2.1304 in-file component moves, 2,180 right after, grown back by later features) is the money-movement hub: a two-level tab switch (`product` × tab) over Mercury bank transactions and Stripe billing. Banking is **already mostly decomposed**: 6 of the 8 Mercury tabs and both Stripe tabs render extracted components. What remains inline in the parent is the **Ledger** tab, the **Sorting (User Sort)** tab, the master data engine (transaction list + relation caches + nickname caches), the URL router, and eight page-level modals. The formerly in-file module components (`BankingMercuryTable` and the two dropdown menus) moved verbatim to `src/components/banking/` in v2.1304.
+
+> **Since v2.9745 (after `mapped_at`)** the tab this map calls *User Sort* reads **By spender** and the one it calls *Drag Sort* reads **By category**. The tab keys `sorting` and `drag_sort` and the component names did not change.
 
 Three already-extracted files have become God components themselves and are mapped for sub-decomposition. Hook censuses are from `npm run map` at a05cef4c4:
 
@@ -71,7 +73,7 @@ Each section lists: render location, **owned local state** (moves with the regio
 | `MercuryTransactionAllocationsModal` (shared) | Banking 2225–2251 + 8 other render sites | 27 / 1,705 | **extracted, shared** | high (9 render sites; 3 save RPCs incl. a DELETE+INSERT REPLACE) | — | Stage A first: import `mercurySplitMath`, save-kernel extraction; then tally-day-context hook |
 | Parent shell: role gate, URL router, data engine, prefs, modals | `export default function Banking()` — logic 192–1347, header 1349–1677, modals 2153–2265 | ~1,160 + ~330 + ~115 | permanent parent | — | — | Compress via seam hooks (`useBankingMercuryTransactions`, `useBankingMercuryRelations`, `useBankingNicknames`, `useBankingAccountingPrefs`) |
 
-**Strip furniture (v2.2899, B13):** a caption row under the Mercury tab strip (`MERCURY_TAB_CAPTIONS`, 111–117, rendered 1544–1566: "User Sort — who spent it · Drag Sort — what kind · Accounting — rules & approvals · Reviews — read-only · Reconciliation — against bank statements, read-only · Jobs are sorted in Job Parts Tally; labels live here"), the active tab's caption bolded. Below the strip, **for a dev and the controller** (v2.6761), an amber nudge (1637–1677) lists Mercury accounts present in the loaded rows that have no `mercury_account_nicknames` row (they render as raw UUIDs in every account filter) with a **Name accounts…** button into `BankingAccountNicknamesModal`; `unnamedAccountIds` memo 985–988 over the kernel [`bankingAccountNicknameNudge.ts`](../src/lib/bankingAccountNicknameNudge.ts). The nudge targets a dev and the controller because only they write that table (RLS; the controller's insert and update since v2.6761).
+**Strip furniture (v2.2899, B13):** a caption row under the Mercury tab strip (`MERCURY_TAB_CAPTIONS`, 111–117, rendered 1544–1566: "By spender — assign a person · By category — drag to classify · Accounting — rules & approvals · Reviews — read-only · Reconciliation — against bank statements, read-only · Jobs are sorted in Job Parts Tally; labels live here"), the active tab's caption bolded. Below the strip, **for a dev and the controller** (v2.6761), an amber nudge (1637–1677) lists Mercury accounts present in the loaded rows that have no `mercury_account_nicknames` row (they render as raw UUIDs in every account filter) with a **Name accounts…** button into `BankingAccountNicknamesModal`; `unnamedAccountIds` memo 985–988 over the kernel [`bankingAccountNicknameNudge.ts`](../src/lib/bankingAccountNicknameNudge.ts). The nudge targets a dev and the controller because only they write that table (RLS; the controller's insert and update since v2.6761).
 
 Page-level modals (all stay in the parent unless noted; table below): `BankingAccountNicknamesModal` (dev · controller), `BankingDebitCardsModal` (v2.2750 — replaced both the old debit-card nicknames modal and the user-card-link modal), `BankingDebitCardRecentTxModal`, `MercuryBackfillModal` (dev), `MercuryImportCsvModal` (`canAccessBanking`, the controller too since v2.6761), `ManualAccountsModal` (the same), **`MercuryTransactionAllocationsModal`** (own dossier below), `BankingSortingConfigModal` (dev · controller).
 

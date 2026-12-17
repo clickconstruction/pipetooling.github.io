@@ -2,7 +2,7 @@
 name: "Box names: a letter and a number, with what is inside on its own line"
 number: 351
 group: ready
-status: asked 2026-11-13 · the owner's seven calls taken 2026-11-14 · PR 1 (the name) v2.7276 · PR 2 (what is in it) v2.7348, 2026-11-15 · 2026-12-13 owner review — The owner reports that the ten-box site trial went well · read-only preview in codex/box-name-preview
+status: asked 2026-11-13 · the owner's seven calls taken 2026-11-14 · PR 1 (the name) v2.7276 · PR 2 (what is in it) v2.7348, 2026-11-15 · 2026-12-13 owner review — The owner reports that the ten-box site trial went well · the read-only preview of tidy names built 2026-12-15 (v2.9787)
 mockup: to-dos/box-names-and-what-is-inside/mockup.html
 summary: >
   A box's name is one free field of 24 characters, and nothing says what is in a box, so people type the

@@ -1,5 +1,7 @@
 # Estimator jobs and temporary site access
 
+**Applied**: the drift check CI ran on 2026-12-16 at 22:36 UTC found it in the ledger, with 1634 local files and 1634 remote versions.
+
 `estimator_jobs` returns 25 jobs plus one lookahead, filtered by role, bid, accepted estimate, job account manager or temporary coverage. It skips billing-only and ZZ jobs. `job_handoff` checks the current actor, job, paperwork, active status and operation on each call. Scope and notes never grant entry-code reveal permission. The existing ledger and thread policies and the money predicate stay unchanged.
 
 Three tables under `job_handoff_private` hold office links, entry metadata and actor/request audit events. No direct client access. Values go to Supabase Vault. The regular thread receives a fixed notice. The shared view joins note IDs to the same job. Repeated requests are deduplicated per actor. A replacement, removal or reveal requires the current revision. A change of site, customer or departure from active work clears entries and links. Delete cascades dispose of Vault values. Expired entries immediately fail reads. The hourly cron task removes expired rows. Confirm Vault, pg_cron and the execution grants on the target before activation. Review existing plaintext instructions separately.

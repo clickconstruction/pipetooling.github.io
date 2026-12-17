@@ -2,7 +2,7 @@
 name: "GC mode: a trade's draw is due 10 days after the customer pays"
 number: 420
 group: close
-status: built 2026-11-21 on Taunya's call that day (v2.8249) · left: the walk, one loose end on the trade's page, and a question for the attorney
+status: built 2026-11-21 on Taunya's call that day (v2.8249) · left: the walk, one loose end on the trade's page, and a question for the attorney · the Bill day dates read in columns on a phone, 2026-12-15 (v2.9783)
 summary: >
   In GC mode an approved draw used to be due 10 days after we approved it, whether or not the customer
   had paid. Taunya's master agreement for GC-mode trades says a trade is paid only after the customer

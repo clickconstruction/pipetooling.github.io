@@ -1,5 +1,7 @@
 # Shared job review
 
+**Applied**: the drift check CI ran on 2026-12-16 at 22:36 UTC found it in the ledger, with 1634 local files and 1634 remote versions.
+
 An office entry can include one reviewed source or withdraw an earlier source by ID.
 The existing job and office policies still apply to the append-only history.
 Only the service role can use job_review_memory.

@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-13
+last_updated: 2026-12-17
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -267,7 +267,7 @@ the Edit customer **Properties** list v2.3009).
 One row per customer is `is_primary` — the ★ in Edit customer — and `customers.address` mirrors it by trigger, so older consumers keep reading the string.
 Each row can carry the property's lien-paperwork record (county, filled from the court map when blank since v2.4778 with `county_source = 'map'`;
 the **justice precinct**, since v2.4771 from the office's court map or typed by hand, which the map never changes;
-legal description, kind / homestead, owner of record + mailing address), proposed by the **property lookup** (v2.3004: `property-lookup` edge function → Texas statewide parcel roll;
+legal description, kind / homestead, owner of record + mailing address, and the parcel ID, which since v2.9807 can be typed by hand, `parcel_source` *Manual entry*), proposed by the **property lookup** (v2.3004: `property-lookup` edge function → Texas statewide parcel roll;
 since v2.6520 held, not filled, when Google's pin is a partial match, an area or a street without the typed number, or when the parcel's own address on the roll names another lot — `parcelPinMatch.ts`;
 the panel's amber line says why, the county still fills, the CAD paste box is the way through, and `owner-confirm-nightly` skips such a property as `held`;
 since v2.6570 a parcel the roll fills with the word `Null` — a placeholder polygon with a prop id and no owner or legal description — is nothing under the pin, so the panel reads *No parcel under the map pin* with the county and the paste box, and the nightly counts a miss rather than saving a blank owner) and confirmed by a person;
@@ -1851,6 +1851,7 @@ guide `job-mode-clocking`.
 
 ### My jobs (Job Mode's Inbox)
 The third section of Job Mode's Inbox tab (`/job-mode/inbox`), since v2.9702 (punch list #498, PR 2): every job the person is on, one row a job, with its newest note and a count of the notes new to them.
+Since v2.9740 the footer's **Inbox** wears a count of the job notes that tagged the person and still wait on a reply (`DispatchModeFooter.tsx` over `useMyNoteTags`), task tags and answers to their own tags left out.
 A job lists for a schedule block of theirs from last week's Monday through two weeks ahead, or for a note in the last 14 days on a job they are on (`myJobsSpan`, `buildMyJobs` in `src/lib/jobMode/myJobs.ts`).
 A helper or a sub is asked for no list of jobs, since the database answers only the notes of their jobs, and any other seat's notes are asked for by its own crew rows and blocks (`myJobsIo.ts`).
 New is another person's note newer than the look the Job updates row keeps on the phone (`jobUpdatesNewest.ts`), and a press on a row keeps that look and opens the job's window.
@@ -1870,6 +1871,7 @@ The second tab of `/messages` (`?tab=jobs`), since v2.9709 (punch list #498, PR 
 **Every job** is every job with a note in the last 14 days, newest note first, cut at 100 (`everyJobThreads` in `src/lib/messages/jobThreads.ts`).
 **By crew** draws those jobs under each person on them, a crew row or a schedule block in My jobs' span, and the jobs nobody is on under *Nobody on it yet* (`groupByCrew`), since the app has no named crews.
 The list is kept in `?view=` (`by-crew`, `every-job`), and the tab's name wears the count of My jobs' jobs with something new (`useJobThreadsCount`).
+Since v2.9815 the open tab's count wins over an older background read, and the list and the count clear when the company day turns.
 A press on a row opens the job's window and keeps the look the phone's Inbox keeps (`jobUpdatesNewest.ts`).
 **Make quiet** beside a row stops the job counting for that person on that device and draws it last, and **Count again** undoes it (`pt_job_threads_quiet_<user>` in the device's storage).
 It changes nothing about who may read a note.
@@ -2528,6 +2530,7 @@ Since v2.9535 **GCs waiting on this week's review** is read here too: the week's
 Since v2.9536 **bills held for a person** is read here too, and only while the Bill band is open: the supply-house bills that need a person, as Supply houses counts them (`heldBills`, `supabaseHeldBillsIo`).
 Since v2.9547 eleven more lines are the Bridge's desks' own counts, read through the Bridge's one reading (`useConsoleDeskReads` over `useBridgeReading`, `consoleDesks.ts`): the bids past their answer day and the estimates with no answer (the Sales desk), the jobs with nobody on them, waiting with a reason and with no percent (the Build desk and the **Set the percents** strip), the jobs with no price, the work not billed and the hand-marked bills (the Bill desk), and the payers to statement, the payers to call and the broken promises (the Collect desk).
 A desk's own rows are read only while its band is open, and a visit to The Console now makes the reads a visit to The Bridge makes.
+Since v2.9784 the five bands the Bridge has a desk for show their dollars a week, the band the Bridge calls the narrowest is lit and **Where it is stuck** names it with its pace, and a pace that could not be read says *Weekly pace unavailable*.
 Since v2.9336 **payments with no job** is read here too: the bank payments with money still to set against a bill, by the reader's own bank filter (`loadArBankUnallocatedCount`).
 A line the app counts on another page and the Console does not read yet says *Not read here yet* on the people's side and *Not read yet* on the robots', and keeps its door.
 A step behind a door the reader does not hold on Prospects is **closed**: the Overview's words, no count and no door.
@@ -2782,6 +2785,7 @@ The audit behind it, with a gate / role / confirm recommendation per door for th
 A dev switch on the Bid Board.
 When idle, Astra takes a ready plumbing bid even if no estimator has chosen when to see its work.
 An estimator in independent practice waits until sending to see the result.
+Since v2.9760 it goes on from the counts to the takeoff and the price, and **Compare full robot bid** in Counts sets its total beside the estimator's.
 
 ### Astra review in Counts
 
@@ -5482,8 +5486,8 @@ What of it is on main, one line a piece:
   `messages/sheetLines.ts` gives a sheet's card the sub's lines tied to its job and their last word.
 - **R8 · 12** · v2.5420: the sub flow, Asked to Paid on one sub sheet (migration `20261014060000`;
   *Flow · step*).
-- **R8 · 14** · v2.5392: the Dashboard's Needs you **Customers** line (`customer-messages`: need a reply, we owe, to sort, off Follow up's own queue through `followUp/customerCounts.ts` and `useCustomerMessagesCounts`;
-  on Quickfill carried by the Messages station since v2.6098, punch list #178, which counts everyone waiting on us once), **Messages** opening `/messages?kind=customer`, for the GC office team;
+- **R8 · 14** · v2.5392: the Dashboard's Needs you **Customers** line (`customer-messages`: need a reply, else we owe, else to sort, one group in the title since v2.9740, off Follow up's own queue through `followUp/customerCounts.ts` and `useCustomerMessagesCounts`;
+  on Quickfill carried by the Messages station since v2.6098, punch list #178, which counts everyone waiting on us once), **Review messages** opening `/messages?kind=customer`, for the GC office team;
   `CUSTOMER_MESSAGES_LINE_ON` in `dashboardNeedsYou.ts` held it off while the page landed (v2.5446) and is on since v2.5451.
 - **R8 · 16** · v2.5422: `customers.language`, `en` or `es`, null for English (migration `20261013220000`).
 - **R8 · 16** · v2.5424: every person at a customer reads the customer's language (`messages/customerLang.ts`).
@@ -8485,7 +8489,7 @@ A box label's QR carries the box's eight-character **code** (`prts.co/b/<code>`,
 Scanned with no sign-in it opens the **box page** (v2.6797, punch list #294;
 `box-read`): since v2.7379 nothing a box holds, and since v2.7405 the company's card: the company's mark and name with the box's name under them on one plate, **Ask for a bid**, **Call**, *Moved, damaged or in the way?* and *Work with us* each opening a choice of a text or an email, and **Sign in to see what is inside**, never a part, a count, a photo, a place, the job, a price or a name (from v2.6797 it listed the parts with their counts, the newest photo and the place, and from v2.6799 searched that box's job;
 Taunya's call of 2026-11-15 put what is inside behind the sign-in);
-bare `prts.co` lands on **Scan a label** (`/b`).
+bare `prts.co` lands on **Open a box** (`/b`, *Scan a label* until v2.9745).
 The label prints on a sheet or, since v2.6801, as a **tape** strip for a Brother P-touch, 18 or 24 mm, from the Labels window's first choice, **Paper sheet** or **Brother tape** (the *Sheet · Tape* chips until v2.6853, punch list #304, which also lists the first-time steps for a computer that never printed tape, adds **Print 1 test strip** and **None · Every box**, and opens on tape where tape was printed last;
 `lib/materials/tapeLabel.ts`;
 since v2.6865 tape goes straight to the P-touch over USB from Chrome or Edge with no driver, **Connect the P-touch**, `lib/materials/ptouchRaster.ts` and `ptouchUsb.ts`, the print window kept behind **Use the print window instead**;
@@ -9296,7 +9300,7 @@ Guide: *set a payer's pay calendar*.
 An estimator sets and reads none: since v2.7201 (the owner's answer to the card's call 4) they write the winning GC's **pay terms** on the job draft a won bid sends to Dispatch (`DraftPayTermsPart` in `JobDraftSheet`, *+ Add their pay terms*, for this job or for every job the GC pays;
 kernel `src/lib/jobs/draftPayTerms.ts`;
 either shape of terms since v2.7343, since the part draws the window's own `PayCalendarFields`), and the office makes them the calendar: New Job's *Pay terms from …'s draft · Check and use* line (`NewJobPayTermsLine`;
-terms for the job alone set when the job is created), the job's Pay calendar row while they wait, or, sent on their own from a won bid whose job is open, the Dispatch row's **Open the pay calendar**.
+terms for the job alone set when the job is created), the job's Pay calendar row while they wait, or, sent on their own from a won bid whose job is open, the Dispatch row's **Open the pay calendar**, which since v2.9816 says whether saving closes the request or leaves it open for **Add & Close**.
 
 ## Payment terms (customer)
 
@@ -9360,7 +9364,7 @@ since v2.5513 its Stale open rows open the job's own window and its header's *Re
 
 The office's review of a Collections **account** — the payer (GC when one pays, else the customer) and every Collections job they owe on — the way a law firm would receive it (v2.3293, `src/lib/legal/legalPacket.ts`, ⚖ Legal on the Pipeline's Collections tier — since v2.5750 also the stage bar's scales beside the gavel and the ☰ Section tools menu's Collections row, all three counting the firm's unacknowledged acts — `/legal-desk` since v2.5894, `?legal=` before it;
 full screen from the title bar from v2.5780 until the window left with v2.5941, and a read of the legal tables that failed says *Could not read the legal tables · Retry* and retries on its own, `src/lib/legal/legalTablesRead.ts`;
-since v2.5784 (punch list #144 PR 3) two views, **Accounts · Map**, the Map being `LegalDeskMapView.tsx` — the Settings picker's county map in `lens` mode over the desk's own accounts placed by `useLegalMapCases`, the legend *Who covers what* with each firm's counties, cases and dollars, the red flag for cases in a county no firm covers (since v2.6233, while one firm stands and no county is colored, every case counts for that firm *by default* — `bridgeFirmOf` in `firmMap.ts` — and an amber line stands where the flag was), a county's cases on a card, and a case pressed opening the desk on it).
+since v2.5784 (punch list #144 PR 3) two views, **Accounts · Map** (a third, **Actions**, since v2.9824), the Map being `LegalDeskMapView.tsx` — the Settings picker's county map in `lens` mode over the desk's own accounts placed by `useLegalMapCases`, the legend *Who covers what* with each firm's counties, cases and dollars, the red flag for cases in a county no firm covers (since v2.6233, while one firm stands and no county is colored, every case counts for that firm *by default* — `bridgeFirmOf` in `firmMap.ts` — and an amber line stands where the flag was), a county's cases on a card, and a case pressed opening the desk on it).
 Over the account, four questions that answer first (v2.5757, `src/lib/legal/deskQuestions.ts`, read by the office print too): **Can we sue? · How much? · What's left for us? · What could go wrong?**
 (How much? reads the claim, the open bills plus the retainage held, since v2.5849, and since v2.6680 (punch list #171) plus the lines the office types on the Account tab's **The claim** table — materials left on site, damages, interest, fees — `legal_matter_claim_lines` over `legalClaimLines.ts`, less any line marked **settlement only** (v2.6697: claimed in an offer, not in the demand;
 `worth.claimSettlement` carries the claim with them for the claim bar and *What each path nets*), the same table printed with the packet under *Account* since v2.6681 (`legalPacketPrint.ts`), the settlement floor the card named moot since v2.6170 retired it;
@@ -9400,7 +9404,7 @@ since v2.4626 the office's answers to the firm's questions carry the question's 
 Since v2.5835 (punch list #175) the Account tab's property table — the firm's and both prints too — carries the owner of record's mailing address beside the owner, and the Paper tab a **Supply houses** section: the Lien window's card for each job that bought materials, from the same books (`lib/legal/legalSuppliers.ts`).
 Since v2.5840 (punch list #166) *Before this goes to an attorney* carries **Probably a subcontract on <job>** when a job has no GC, its owner of record is another party and a second signal holds (a commercial customer, one that pays as a GC by default, or one named as the GC elsewhere;
 `lib/legal/suspectedSubJob.ts`), with **Set the GC** (the customer into the GC slot in one press, the trigger clearing the customer link) and **Ours with the owner** (`jobs_ledger.owner_contract_confirmed_at`, which puts the note away).
-Since v2.5894 (punch list #182, PR 1 of the desks-as-pages move) the desk is also a **page**, `/legal-desk`, with the account, the tab and the view in the address (`src/lib/legal/legalDeskRoute.ts`: `?account=<payer key>&tab=narrative|account|paper|evidence|firm|timeline|themes&view=map`;
+Since v2.5894 (punch list #182, PR 1 of the desks-as-pages move) the desk is also a **page**, `/legal-desk`, with the account, the tab and the view in the address (`src/lib/legal/legalDeskRoute.ts`: `?account=<payer key>&tab=narrative|account|paper|evidence|firm|timeline|themes|communications&view=map|actions`;
 `themes` since v2.6588 is **By theme**, the seventh tab, drawn for a dev once a theme stands on the catalog — the matter's documents and events one theme at a time, `MatterThemesView.tsx` over the kernel's `matterThemeLines`, *Open on the matter ›* landing on the Timeline tab or the document's Evidence row);
 the old `?legal=` and `&legalTab=` links redirect there (any tab word mapped), and the header's left button reads **← Back** when a page is behind, **← Pipeline** on a cold open.
 Since v2.5936 every door opens the page: the stage bar's scales (a link, so a ⌘-click opens the desk beside the board), the ☰ Section tools row, the Collections header's ⚖ Legal, the Lien desk's door and the Dashboard's two law-firm lines, and since v2.5990 the ⋯ tools menu's row under the Lien desk's, the board's one door on a phone's Mobile cards.
@@ -9421,6 +9425,11 @@ In 5 days.* · *Due today.* · *Overdue by 3 days.
 Not marked done.* · *Done Oct 18.
 Planned for Oct 20.*), and offers **Edit**, **Mark done** (a done step keeps its planned day and sits on the day it was done), **Hold from counsel…** (`held_overrides` key `plan:<id>`;
 a held step never reaches the firm and counts in its held count) and **Undo…**.
+Since v2.9824 an open step also carries an **owner** (an active office person with a login, a dev alone on a person's matter), a **date type** (statutory, contractual or internal) and a **reminder** of 1, 3, 7, 14 or 30 days, 7 when none is picked.
+They live in `action_owner_id`, `action_kind` and `reminder_days` on the row, outside `meta`, so the firm's portal never carries them.
+**Upcoming actions** (`/legal-desk?view=actions`, `LegalUpcomingActions.tsx` over `src/lib/legal/legalActions.ts`) lists every open step across the matters, earliest first, with **Plan a step**, **Edit step** and **Mark done**.
+It reads `legal_action_feed` again every minute and on focus, and it does not list the lien clock's own deadlines.
+The Dashboard's Needs you counts the reader's own steps and the unassigned ones inside their reminder (`legal-actions`), and nothing is sent by text or email.
 The firm reads the same line on its portal and plans steps of its own there (`submit-legal-portal` kind `plan`, which may name a day ahead);
 a firm's planned step is a plan, not an act, so it never lands on the office's Needs You.
 Fees & steps and the printed packet leave planned steps out.
