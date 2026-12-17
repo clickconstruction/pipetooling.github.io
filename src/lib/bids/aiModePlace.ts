@@ -6,6 +6,8 @@
  *   2026-12-17).
  * - The address carries it too: `mode=ai`. With a tab and a `bidId` it names the bid open over the board, so a reload
  *   comes back to it and the browser's Back closes it. Plans is not a tab of the page, so `tab=plans` is AI mode's own.
+ * - `details` names the bid whose details lie over the list, on a screen too narrow for both. It stays in the address of a
+ *   bid opened from there, so the way back finds the details where they were.
  * - The browser tab keeps what the list is narrowed to, so a reload and a visit to another page come back to it.
  * - A link that asks for something only Human's board draws opens Human, and changes nothing the device remembers.
  */
@@ -16,6 +18,7 @@ import { isBidWorkflowTab } from './bidsTabAccess'
 import { isAiFilter, type AiFilter, type AiView } from './aiBoard'
 
 export const AI_MODE_PARAM = 'mode'
+export const AI_DETAILS_PARAM = 'details'
 /** AI mode's own Plans view. No tab of the page has this key. */
 export const AI_PLANS_TAB = 'plans'
 const HUMAN_BOARD_PARAMS = [DEVELOPMENT_FILTER_PARAM, PRICING_RULES_FLAG, PULSE_BREAKDOWN_PARAM, 'lostSummary']
@@ -48,12 +51,35 @@ export function aiOpenBidIn(search: string): AiOpenBid | null {
   return tab === AI_PLANS_TAB || isBidWorkflowTab(tab) ? { id, view: tab } : null
 }
 
+/** The bid whose details the address says lie over the list. */
+export function aiDetailsIn(search: string): string | null {
+  const p = new URLSearchParams(search)
+  return (p.get(AI_MODE_PARAM) === 'ai' && p.get(AI_DETAILS_PARAM)) || null
+}
+
+/** The board's address with one bid's details over the list, or with none. */
+export function withAiDetails(params: URLSearchParams, bidId: string | null): URLSearchParams {
+  const next = new URLSearchParams(params)
+  next.set('tab', 'bid-board')
+  next.delete('bidId')
+  next.set(AI_MODE_PARAM, 'ai')
+  if (bidId) next.set(AI_DETAILS_PARAM, bidId)
+  else next.delete(AI_DETAILS_PARAM)
+  return next
+}
+
+/** Takes the mode out of an address, and the details with it: they are AI mode's alone. */
+export function dropAiMode(params: URLSearchParams): void {
+  params.delete(AI_MODE_PARAM)
+  params.delete(AI_DETAILS_PARAM)
+}
+
 /** `tab=plans` with no AI mode to draw it: the Bid Board shows the bid instead. Null when the address stands. */
 export function withoutAiPlans(params: URLSearchParams, canUseAi: boolean): URLSearchParams | null {
   if (params.get('tab') !== AI_PLANS_TAB || (canUseAi && aiOpenBidIn(params.toString()))) return null
   const next = new URLSearchParams(params)
   next.set('tab', 'bid-board')
-  next.delete(AI_MODE_PARAM)
+  dropAiMode(next)
   return next
 }
 
@@ -62,10 +88,11 @@ export function withAiMode(params: URLSearchParams, ai: boolean): URLSearchParam
   const next = new URLSearchParams(params)
   next.set('tab', 'bid-board')
   next.delete('bidId')
+  dropAiMode(next)
   if (ai) {
     next.set(AI_MODE_PARAM, 'ai')
     for (const key of HUMAN_BOARD_PARAMS) next.delete(key)
-  } else next.delete(AI_MODE_PARAM)
+  }
   return next
 }
 

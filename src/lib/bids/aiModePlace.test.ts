@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  aiListPlaceFor, aiListPlaceKey, aiModeKey, aiModeOn, aiOpenBidIn, asksForHumanBoard, emptyAiListPlace, readAiListPlace, readAiMode,
-  withAiMode, withAiOpenBid, withoutAiPlans, writeAiListPlace, writeAiMode,
+  aiDetailsIn, aiListPlaceFor, aiListPlaceKey, aiModeKey, aiModeOn, aiOpenBidIn, asksForHumanBoard, emptyAiListPlace, readAiListPlace, readAiMode,
+  withAiDetails, withAiMode, withAiOpenBid, withoutAiPlans, writeAiListPlace, writeAiMode,
 } from './aiModePlace'
 
 const q = (s: string) => new URLSearchParams(s)
@@ -40,6 +40,19 @@ describe('the open bid in the address', () => {
     expect(withoutAiPlans(q('tab=plans&bidId=b1'), true)?.toString()).toBe('tab=bid-board&bidId=b1')
     expect(withoutAiPlans(q('tab=plans&bidId=b1&mode=ai'), true)).toBeNull()
     expect(withoutAiPlans(q('tab=counts&bidId=b1&mode=ai'), false)).toBeNull()
+  })
+  it('the details over the list are named too, and stay named under a bid opened from them', () => {
+    const board = withAiDetails(q('tab=bid-board&bidId=b9'), 'b1')
+    expect(board.toString()).toBe('tab=bid-board&mode=ai&details=b1')
+    expect(aiDetailsIn(board.toString())).toBe('b1')
+    expect(aiDetailsIn('?tab=bid-board&details=b1')).toBeNull()
+    const opened = withAiOpenBid(board, { id: 'b1', view: 'counts' }).toString()
+    expect([aiDetailsIn(opened), aiOpenBidIn(opened)?.id]).toEqual(['b1', 'b1'])
+    expect(withAiDetails(board, null).toString()).toBe('tab=bid-board&mode=ai')
+  })
+  it('the details leave the address with the mode', () => {
+    for (const ai of [true, false]) expect(withAiMode(q('tab=bid-board&mode=ai&details=b1'), ai).has('details')).toBe(false)
+    expect(withoutAiPlans(q('tab=plans&bidId=b1&mode=ai&details=b1'), false)?.toString()).toBe('tab=bid-board&bidId=b1')
   })
   it('a press on the switch writes the board’s address, and AI mode drops what only Human draws', () => {
     expect(withAiMode(q('tab=bid-board&development=d1'), true).toString()).toBe('tab=bid-board&mode=ai')

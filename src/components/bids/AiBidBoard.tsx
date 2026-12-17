@@ -1,6 +1,6 @@
 import { EmptyState } from '../EmptyState'
 import { Money } from '../Money'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
   Check,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { useBidFlowFacts } from '../../hooks/useBidFlowFacts'
+import { useMatchMedia } from '../../hooks/useMatchMedia'
 import {
   aiFilters,
   countFilters,
@@ -49,6 +50,7 @@ import {
   subscribeBodyScrollLock,
 } from '../../lib/bodyScrollLock'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
+import { AiBidSheet } from './AiBidSheet'
 import { AiBoardFailedReads } from './AiBoardFailedReads'
 import { BidRobotLine, type BidRobotLineDoors } from './BidRobotLine'
 import './aiBoard.css'
@@ -116,6 +118,9 @@ type Props = {
   open: Open
   /** The bid open over the board. The board stays drawn under it, so the page keeps its length and its scroll. */
   openBidId: string | null
+  /** The bid whose details lie over the list, on a screen too narrow for both. The address holds it. */
+  details: string | null
+  showDetails: (bidId: string | null) => void
   place: AiListPlace
   setPlace: (next: (was: AiListPlace) => AiListPlace) => void
   /** The filter that is on until a person presses one. */
@@ -192,6 +197,8 @@ export function AiBidBoard({
   robot,
   open,
   openBidId,
+  details,
+  showDetails,
   place,
   setPlace,
   start,
@@ -211,41 +218,6 @@ export function AiBidBoard({
   const select = (choice: string) => keep({ choice })
   const visible = !openBidId
   const [generation, reload] = useState(0)
-  const pressed = useRef<HTMLElement | null>(null)
-  const lastOpen = useRef(openBidId)
-  useEffect(() => {
-    const closed = lastOpen.current
-    lastOpen.current = openBidId
-    if (openBidId || !closed) return
-    reload((n) => n + 1)
-    keep({ choice: closed })
-    // The way back: the press that opened the bid, or the bid's row when that press is gone or was for another bid.
-    const from = pressed.current
-    const row = document.getElementById(aiRowId(closed))
-    const back =
-      from?.isConnected && from.closest('[data-click-bid]')?.getAttribute('data-click-bid') === closed
-        ? from
-        : row?.querySelector('button')
-    if (!back) return
-    back.focus({ preventScroll: true })
-    // The page gets its scroll back as the last hold on it lets go, so look for the row after that.
-    const show = () => {
-      if (isBodyScrollLockHeld()) return false
-      const box = back.getBoundingClientRect()
-      if (box.top < 0 || box.bottom > window.innerHeight)
-        back.scrollIntoView({ block: 'center' })
-      return true
-    }
-    if (show()) return
-    const stop = subscribeBodyScrollLock(() => {
-      if (show()) stop()
-    })
-    return stop
-    // Runs when a bid opens or closes over the board, and only then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openBidId])
-  const panel = useRef<HTMLElement>(null)
-  const board = useRef<HTMLDivElement>(null)
   const scoped = useMemo(
     () => bids.filter((b) => onAiBoard(b, trade, packets[b.id])),
     [bids, trade, packets],
@@ -287,12 +259,58 @@ export function AiBidBoard({
     // Once for each landing: the reader may pick another bid, or narrow the list, right after it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [landOn, landing])
-  const current = rows.find((r) => r.bid.id === choice) ?? rows[0]
+  const chosen = rows.find((r) => r.bid.id === choice)
+  const current = chosen ?? rows[0]
+  // Beside the list one bid always shows. Where the details lie over it, only a bid someone picked is marked.
+  const narrow = useMatchMedia('(max-width: 1050px)')
+  const marked = narrow ? chosen : current
+  const sheet = narrow && details ? all.find((r) => r.bid.id === details) : undefined
+  const sheetId = sheet?.bid.id ?? null
+  const sheetBack = useRef<HTMLButtonElement>(null)
   const show = (row: AiRow) => {
     select(row.bid.id)
-    if (window.matchMedia('(max-width: 1050px)').matches)
-      panel.current?.scrollIntoView({ block: 'start' })
+    if (narrow) showDetails(row.bid.id)
   }
+  const after = (row: AiRow) =>
+    rows.length > 1 || (rows[0] && rows[0] !== row)
+      ? () => show(rows[(rows.indexOf(row) + 1) % rows.length]!)
+      : null
+  const pressed = useRef<HTMLElement | null>(null)
+  const last = useRef({ open: openBidId, sheet: sheetId })
+  useEffect(() => {
+    const was = last.current
+    last.current = { open: openBidId, sheet: sheetId }
+    const closed = openBidId ? null : was.open ?? (sheetId ? null : was.sheet)
+    if (!closed) return
+    if (was.open) reload((n) => n + 1)
+    keep({ choice: closed })
+    // The way back: the press that opened the bid, or the bid's row when that press is gone or was for another bid.
+    const from = pressed.current
+    const press =
+      from?.isConnected && from.closest('[data-click-bid]')?.getAttribute('data-click-bid') === closed
+        ? from
+        : null
+    // A bid opened from its details goes back to them.
+    if (sheetId) return (press ?? sheetBack.current)?.focus({ preventScroll: true })
+    const back = press ?? document.getElementById(aiRowId(closed))?.querySelector('button')
+    if (!back) return
+    back.focus({ preventScroll: true })
+    // The page gets its scroll back as the last hold on it lets go, so look for the row after that.
+    const look = () => {
+      if (isBodyScrollLockHeld()) return false
+      const box = back.getBoundingClientRect()
+      if (box.top < 0 || box.bottom > window.innerHeight)
+        back.scrollIntoView({ block: 'center' })
+      return true
+    }
+    if (look()) return
+    const stop = subscribeBodyScrollLock(() => {
+      if (look()) stop()
+    })
+    return stop
+    // Runs when a bid or its details open or close over the board, and only then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openBidId, sheetId])
   const act = (row: AiRow) => {
     const { door } = row.next
     if (door.kind === 'details') return show(row)
@@ -305,6 +323,82 @@ export function AiBidBoard({
       landOnBidFlowTarget(door.target)
     }
   }
+  const detailsOf = (row: AiRow): ReactNode => (
+    <>
+      <h2>{row.name}</h2>
+      <small>
+        {[row.number, row.builder, row.owner]
+          .filter(Boolean)
+          .join(' · ')}
+      </small>
+      {row.address && <small>{row.address}</small>}
+      <div className="aiDue">
+        <Clock3 size={14} />
+        <div className="aiWhen">
+          <Due due={row.due} />
+          <Amount row={row} />
+        </div>
+        <button
+          type="button"
+          data-bid-action="AiBoard/edit"
+          onClick={() => edit(row.bid)}
+        >
+          Edit bid
+        </button>
+      </div>
+      <div className="aiJumps">
+        <StageButtons row={row} open={open} />
+      </div>
+      <div className="aiStatus">
+        {row.next.why && (
+          <strong className="aiWhy">{row.next.why}</strong>
+        )}
+        {row.next.door.kind === 'details' ? (
+          <strong>{row.next.label}</strong>
+        ) : (
+          <button
+            type="button"
+            className="aiNext"
+            data-bid-action="AiBoard/details-next-step"
+            data-urgent={row.group === 0}
+            onClick={() => act(row)}
+          >
+            {row.next.label}
+            <ChevronRight size={15} />
+          </button>
+        )}
+        {row.line && (
+          <div aria-label={robotLinePlain(row.line)}>
+            <BidRobotLine
+              bid={row.bid}
+              doors={robot}
+              onOpenCounts={(b) => open(b, 'counts')}
+            />
+          </div>
+        )}
+      </div>
+      <dl>
+        {stages
+          .filter((k) => k !== 'labor')
+          .map((k) => (
+            <div key={k}>
+              <dt>{evidence[k]}</dt>
+              <dd>
+                {row.signals[k] === true
+                  ? 'On file'
+                  : row.signals[k] === false
+                    ? 'Missing'
+                    : 'Unknown'}
+              </dd>
+            </div>
+          ))}
+        <div>
+          <dt>Review</dt>
+          <dd>{row.bid.reviewed_at ? 'Recorded' : 'Pending'}</dd>
+        </div>
+      </dl>
+    </>
+  )
   return (
     <section
       aria-label="AI bid board"
@@ -382,7 +476,7 @@ export function AiBidBoard({
         />
       )}
       <div className="aiLayout">
-        <div className="aiList" ref={board}>
+        <div className="aiList">
           {groups.map((label, i) => {
             const items = rows.filter((row) => row.group === i)
             if (!items.length) return null
@@ -399,13 +493,14 @@ export function AiBidBoard({
                     key={row.bid.id}
                     id={aiRowId(row.bid.id)}
                     className="aiJob"
-                    data-selected={row === current}
+                    data-selected={row === marked}
                     data-click-bid={row.bid.id}
                   >
                     <button
                       type="button"
                       className="aiName"
-                      aria-pressed={row === current}
+                      aria-pressed={narrow ? undefined : row === marked}
+                      aria-haspopup={narrow ? 'dialog' : undefined}
                       data-bid-action="AiBoard/details"
                       onClick={() => show(row)}
                     >
@@ -488,108 +583,40 @@ export function AiBidBoard({
               : 'Checks show records on file. Review each step before relying on it.'}
           </p>
         </div>
-        {current && (
+        {current && !narrow && (
           <aside
-            ref={panel}
             className="aiPanel"
             data-click-bid={current.bid.id}
           >
             <div className="aiTools">
-              <button
-                type="button"
-                className="aiBack"
-                onClick={() => board.current?.scrollIntoView()}
-              >
-                ↑ Back to board
-              </button>
               <strong>{groups[current.group]}</strong>
-              {rows.length > 1 && (
+              {after(current) && (
                 <button
                   type="button"
                   data-bid-action="AiBoard/next-bid"
-                  onClick={() =>
-                    show(rows[(rows.indexOf(current) + 1) % rows.length]!)
-                  }
+                  onClick={after(current)!}
                 >
                   Next bid <ArrowRight size={15} />
                 </button>
               )}
             </div>
-            <h2>{current.name}</h2>
-            <small>
-              {[current.number, current.builder, current.owner]
-                .filter(Boolean)
-                .join(' · ')}
-            </small>
-            {current.address && <small>{current.address}</small>}
-            <div className="aiDue">
-              <Clock3 size={14} />
-              <div className="aiWhen">
-                <Due due={current.due} />
-                <Amount row={current} />
-              </div>
-              <button
-                type="button"
-                data-bid-action="AiBoard/edit"
-                onClick={() => edit(current.bid)}
-              >
-                Edit bid
-              </button>
-            </div>
-            <div className="aiJumps">
-              <StageButtons row={current} open={open} />
-            </div>
-            <div className="aiStatus">
-              {current.next.why && (
-                <strong className="aiWhy">{current.next.why}</strong>
-              )}
-              {current.next.door.kind === 'details' ? (
-                <strong>{current.next.label}</strong>
-              ) : (
-                <button
-                  type="button"
-                  className="aiNext"
-                  data-bid-action="AiBoard/details-next-step"
-                  data-urgent={current.group === 0}
-                  onClick={() => act(current)}
-                >
-                  {current.next.label}
-                  <ChevronRight size={15} />
-                </button>
-              )}
-              {current.line && (
-                <div aria-label={robotLinePlain(current.line)}>
-                  <BidRobotLine
-                    bid={current.bid}
-                    doors={robot}
-                    onOpenCounts={(b) => open(b, 'counts')}
-                  />
-                </div>
-              )}
-            </div>
-            <dl>
-              {stages
-                .filter((k) => k !== 'labor')
-                .map((k) => (
-                  <div key={k}>
-                    <dt>{evidence[k]}</dt>
-                    <dd>
-                      {current.signals[k] === true
-                        ? 'On file'
-                        : current.signals[k] === false
-                          ? 'Missing'
-                          : 'Unknown'}
-                    </dd>
-                  </div>
-                ))}
-              <div>
-                <dt>Review</dt>
-                <dd>{current.bid.reviewed_at ? 'Recorded' : 'Pending'}</dd>
-              </div>
-            </dl>
+            {detailsOf(current)}
           </aside>
         )}
       </div>
+      {sheet && (
+        <AiBidSheet
+          bidId={sheet.bid.id}
+          name={sheet.name}
+          group={groups[sheet.group]!}
+          under={!!openBidId}
+          back={sheetBack}
+          close={() => showDetails(null)}
+          next={after(sheet)}
+        >
+          {detailsOf(sheet)}
+        </AiBidSheet>
+      )}
     </section>
   )
 }

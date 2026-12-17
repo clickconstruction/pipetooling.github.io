@@ -2,20 +2,20 @@
 name: "AI mode on Bids: point at the bids that need someone, and mend what the review found"
 number: 517
 group: ready
-status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · PR 4 built as v2.9850 on `claude/ai-mode-open-bid` (findings 7, 8, 9 and 20) · pick 3 answered the same day, *Yes, remember it* · PR 3 built as v2.9851 on `claude/ai-mode-keep-place` (findings 4, 5 and 10) · PR 5 built as v2.9852 on `claude/ai-mode-board-look-b2dcb8` (findings 16 to 19 and 21) · pick 2 answered the same day, *Everyone sees all bids* · two PRs left, neither taken
+status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · PR 4 built as v2.9850 on `claude/ai-mode-open-bid` (findings 7, 8, 9 and 20) · pick 3 answered the same day, *Yes, remember it* · PR 3 built as v2.9851 on `claude/ai-mode-keep-place` (findings 4, 5 and 10) · PR 5 built as v2.9852 on `claude/ai-mode-board-look-b2dcb8` (findings 16 to 19 and 21) · pick 2 answered the same day, *Everyone sees all bids* · PR 6 built as v2.9855 on `claude/ai-mode-phone-details-791ea7` (findings 13 and 15) · PR 7 is next, in the same session
 summary: >
   AI mode lists the open bids of a trade and says what each one needs next. The review made 21
   findings. PR 1 mended the first four: "Needs your attention" holds the bids the robot cannot start,
   and the next step is right and opens what it names. PR 2 made the board say what it could not read.
   PR 3 keeps a person's place and remembers the mode. PR 4 mended the open bid: a phone shows it whole,
   Escape always closes it and it has one way back. PR 5 gave the board its filters, the GC, the amount, the
-  address and lateness in words. Still open: the details sit under the whole list on a phone, the drawing has
-  little room there, and Plans lacks Human's tools. This card holds the findings with the file
+  address and lateness in words. PR 6 opens the details over the list on a phone and gives the drawing the
+  screen. Still open: Plans lacks Human's tools. This card holds the findings with the file
   and line of each, the three picks that are a person's, and a train of seven small PRs.
-next: PR 6, phone details (findings 13 and 15), once PR 5 merges. PR 7 follows it.
-size: M · two PRs left of seven (M · M)
-blocker: None. All three picks are answered. PR 6 starts from a main that holds v2.9852, and PR 7 follows it.
-opinion: build — the two left are ordinary PRs, and PR 6 lets a person on a phone keep their place in the list
+next: PR 7, plan tools (finding 14), once PR 6 merges. It is the last one and retires the card.
+size: M · one PR left of seven (M)
+blocker: None. All three picks are answered. PR 7 starts from a main that holds v2.9855.
+opinion: build — one ordinary PR is left
 ---
 
 # AI mode on Bids: the review's findings (#517)
@@ -34,8 +34,7 @@ Then, with the report in hand:
 
 ## Where it stands
 
-PRs 1 to 5 are built as v2.9847, v2.9848, v2.9851, v2.9850 and v2.9852, and their findings are struck below. The other two PRs are not taken. Take one
-PR of the train, put your branch in `status:`, and strike its findings here when it merges. Read the
+PRs 1 to 6 are built as v2.9847, v2.9848, v2.9851, v2.9850, v2.9852 and v2.9855, and their findings are struck below. PR 7 is left. Read the
 line numbers as of v2.9830.
 
 The drawing is [mockup.html](mockup.html): the board, a phone, the open bid and a failed read. Every
@@ -46,7 +45,7 @@ bid in it is made up.
 | Piece | Where |
 |---|---|
 | Which bids show, their group, their next step, their order, the filters and the words for lateness | `src/lib/bids/aiBoard.ts` (`onAiBoard`, `priority`, `nextStep`, `describeBid`, `orderRows`, `inFilter`, `aiDue`) and its test |
-| The list and the details beside it | `src/components/bids/AiBidBoard.tsx`, `aiBoard.css` |
+| The list and the details beside it, or over it on a phone | `src/components/bids/AiBidBoard.tsx`, `AiBidSheet.tsx`, `aiBoard.css` |
 | One bid, full screen, around the ordinary tabs | `src/components/bids/AiBidWorkspace.tsx` |
 | Plans | `src/components/bids/AiBidPlans.tsx`, `aiPlans.css` |
 | The switch, the open bid and the address | `src/pages/Bids.tsx` (`aiMode`, `workspace`, `openWorkspace`, `selectBidAndSyncUrl`) |
@@ -138,12 +137,12 @@ A bid sent to one GC and still owed to another leaves AI mode. Human keeps it (`
   show(row)}`). The doors exist: the edit window opens on the plans field through `openEditBid(bid,
   { focus: 'plansLink' })`, and the questions open through `robot.onOpenNeeds(bid)`. A step with a tab
   opens that tab.
-- **13. The details open as a sheet on a phone (M).** They sit under the whole list, so one press
+- **13. ~~The details open as a sheet on a phone (M).~~** Done in v2.9855. They sit under the whole list, so one press
   moved the page about 4,300 px. A sheet over the list keeps the place.
 - **14. Plans gets Human's plan tools (M).** `BidPlansPanel.tsx` searches the words on the sheets, shows
   the schedules and asks the robot. AI mode searches sheet names and numbers only. With no drawings
   it says to go back and edit the bid, and offers no button.
-- **15. More room for the drawing on a phone (S).** The links, the sheet index and the controls take the
+- **15. ~~More room for the drawing on a phone (S).~~** Done in v2.9855. The links, the sheet index and the controls take the
   top 45% of the screen. Fold the index and the links behind one button.
 - **16. ~~One line that says what the mode is for, and filters (M).~~** Done in v2.9852. For example: *Open bids, sorted by
   what needs you. Nothing here starts a robot.* Filters: Needs you, Robot working, Past due, My bids,
@@ -187,7 +186,7 @@ Each PR stands alone and can be taken in any order, except where it says.
 | ~~3 · Keep my place~~ · v2.9851 | 4, 5, 10 | M | `Bids.tsx`, `AiBidBoard.tsx`, `aiModePlace.ts`, `holdBack.ts` | pick 3 |
 | ~~4 · The open bid's faults~~ · v2.9850 | 7, 8, 9, 20 | S | `AiBidWorkspace.tsx`, `aiBoard.css`, `aiPlans.css`, the × of the nine bid tabs | nothing |
 | ~~5 · The board's look and filters~~ · v2.9852 | 16, 17, 18, 19, 21 | M | `AiBidBoard.tsx`, `aiBoard.ts`, `aiBoard.css`, `useAiListPlace.ts` | PR 1, pick 2 |
-| 6 · Phone details | 13, 15 | M | `AiBidBoard.tsx`, `AiBidPlans.tsx`, the styles | PR 5 |
+| ~~6 · Phone details~~ · v2.9855 | 13, 15 | M | `AiBidBoard.tsx`, `AiBidSheet.tsx`, `useAiOverlayKeys.ts`, `AiBidPlans.tsx`, `aiModePlace.ts`, the styles | PR 5 |
 | 7 · Plan tools | 14 | M | `AiBidPlans.tsx`, `BidPlansPanel.tsx` | PR 6 |
 
 The trade picker (#11457, v2.9834) merged the same day and changed the header in `Bids.tsx`, so its line

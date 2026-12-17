@@ -130,7 +130,10 @@ vi.mock('../lib/supabase', async () => {
 
 // v2.6167: the smoke renders a desk. The wide header (≥1151 px) is where the page draws its own New Bid; below
 // it the app header's Bid press, which Layout draws and this smoke never mounts, is the one New Bid.
-vi.mock('../hooks/useMatchMedia', () => ({ useMatchMedia: (query: string) => query === '(min-width: 1151px)' }))
+const screenWidth = vi.hoisted(() => ({ phone: false }))
+vi.mock('../hooks/useMatchMedia', () => ({
+  useMatchMedia: (query: string) => (screenWidth.phone ? query.startsWith('(max-width') : query === '(min-width: 1151px)'),
+}))
 // The job each bid became (punch list #306, PR 6): the board's own read, stood in so a test can give a bid a job.
 const jobDoors = vi.hoisted(() => ({ map: new Map<string, { jobId: string; hcpNumber: string; driveLink: string | null; photoCount: number }>() }))
 vi.mock('../hooks/useBidJobDoorsByBid', () => ({ useBidJobDoorsByBid: () => jobDoors.map }))
@@ -1056,6 +1059,34 @@ describe('AI mode on the live Bids page', () => {
     expect(aiBoard()).toBeTruthy()
     // An address is not a press: the device still remembers nothing.
     expect(localStorage.getItem(aiModeKey(SMOKE_AUTH_USER_ID))).toBeNull()
+  })
+  it('on a phone a bid’s details have an address: a bid opened from them goes back to them, and they go back to the row', async () => {
+    screenWidth.phone = true
+    try {
+      renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+      await pageAtRest()
+      pressMode('AI mode')
+      const name = () => aiBoard()!.querySelector<HTMLElement>('.aiJob .aiName')!
+      fireEvent.click(name())
+      const sheet = await screen.findByRole('dialog', { name: /^Details · Penmoor/ })
+      await waitFor(() => expect(currentUrl()).toBe(`/bids?tab=bid-board&mode=ai&details=${BID.id}`))
+      fireEvent.click(within(sheet).getByRole('button', { name: /^Open Counts for Penmoor/ }))
+      const dialog = await screen.findByRole('dialog', { name: /^Counts · Penmoor/ })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Back to board' }))
+      await waitFor(() => expect(currentUrl()).toBe(`/bids?tab=bid-board&mode=ai&details=${BID.id}`))
+      fireEvent.click(within(await screen.findByRole('dialog', { name: /^Details · Penmoor/ })).getByRole('button', { name: 'Close' }))
+      await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai'))
+      expect(screen.queryByRole('dialog', { name: /Penmoor/ })).toBeNull()
+      expect(document.activeElement).toBe(name())
+      cleanup()
+      // A reload, or the address on its own: the details are there, and Close leaves the board under them.
+      renderBidsAt(`/bids?tab=bid-board&mode=ai&details=${BID.id}`, 'estimator', [BID])
+      fireEvent.click(within(await screen.findByRole('dialog', { name: /^Details · Penmoor/ })).getByRole('button', { name: 'Close' }))
+      await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai'))
+      await pageAtRest()
+    } finally {
+      screenWidth.phone = false
+    }
   })
   it('keeps the search through Human and back', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
