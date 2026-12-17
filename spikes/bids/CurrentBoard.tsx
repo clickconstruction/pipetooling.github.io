@@ -1,3 +1,4 @@
+import { BidDetailHeader } from './BidDetailHeader'
 import { useWorksheets } from './useWorksheets'
 import { Shortcuts, ToolButton } from './BidWorksheet'
 import { columns, type Tool } from './worksheet'
@@ -286,49 +287,50 @@ function Display({ data }: { data: Snapshot }) {
         </div>
         {selected && (
           <aside ref={panel} className="panel reviewArea" aria-live="polite">
-            <button
-              className="link backToBoard"
-              onClick={() =>
+            <BidDetailHeader
+              name={selected.name}
+              subtitle={
+                numberText(selected) +
+                ' · ' +
+                (selected.builder || 'No builder recorded')
+              }
+              due={
+                (selected.due
+                  ? 'Due ' + dueText(selected, day)
+                  : 'No due date') +
+                ' · ' +
+                owner(selected)
+              }
+              back={() =>
                 board.current
                   ?.querySelector('[aria-pressed="true"]')
                   ?.scrollIntoView({ block: 'center' })
               }
-            >
-              ↑ Back to board
-            </button>
-            <div className="flex between">
-              <strong
-                className={'badge ' + groups[groupFor(selected, day)]![2]}
-              >
-                {selected.questions
-                  ? selected.due && selected.due < day
-                    ? 'Past due · Needs answers'
-                    : 'Needs answers'
-                  : selected.due
-                    ? selected.due < day
-                      ? 'Past due'
-                      : selected.due === day
-                        ? 'Due today'
-                        : 'Upcoming'
-                    : 'Deadline missing'}
-              </strong>
-              {rows.length > 1 && (
-                <button className="link" onClick={next}>
-                  Next bid <ArrowRight />
-                </button>
-              )}
-            </div>
-            <h2>{selected.name}</h2>
-            <div className="subtitle">
-              {numberText(selected)} ·{' '}
-              {selected.builder || 'No builder recorded'}
-            </div>
-            <div className="due">
-              <Clock3 />
-              {selected.due
-                ? 'Due ' + dueText(selected, day)
-                : 'No due date'} · {owner(selected)}
-            </div>
+              status={
+                <strong
+                  className={'badge ' + groups[groupFor(selected, day)]![2]}
+                >
+                  {selected.questions
+                    ? selected.due && selected.due < day
+                      ? 'Past due · Needs answers'
+                      : 'Needs answers'
+                    : selected.due
+                      ? selected.due < day
+                        ? 'Past due'
+                        : selected.due === day
+                          ? 'Due today'
+                          : 'Upcoming'
+                      : 'Deadline missing'}
+                </strong>
+              }
+              next={
+                rows.length > 1 && (
+                  <button className="link" onClick={next}>
+                    Next bid <ArrowRight />
+                  </button>
+                )
+              }
+            />
             {!!selected.sheets?.length && (
               <Shortcuts
                 launch={(t) => launch(selected, t)}

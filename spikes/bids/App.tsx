@@ -1,3 +1,4 @@
+import { BidDetailHeader } from './BidDetailHeader'
 import { useWorksheets } from './useWorksheets'
 import { Shortcuts, ToolButton } from './BidWorksheet'
 import { columns, sampleTarget, type Tool } from './worksheet'
@@ -15,7 +16,6 @@ import {
   Sparkles,
   UserRound,
   X,
-  Clock3,
   Undo2,
   ClipboardList,
   LockKeyhole,
@@ -345,40 +345,44 @@ export function App() {
   const isWorking = status(current) === 'working'
   const detail = (
     <aside className="panel" aria-label="Selected bid">
-      <div className="flex between">
-        <strong className={'badge ' + status(current)}>
-          {isReady ? (
-            <FileCheck2 />
-          ) : isWorking ? (
-            <Sparkles />
-          ) : (
-            <CircleAlert />
-          )}
-          {isReady
-            ? 'Approved'
-            : stages[phase(current)] +
-              ' · ' +
-              (isWorking ? (paused ? 'Paused' : 'Working') : 'Review')}
-        </strong>
-        {!human && next !== undefined && next !== selected && (
-          <button className="link" onClick={() => select(next)}>
-            Next review <ArrowRight />
-          </button>
-        )}
-      </div>
-      <h2>{current.name}</h2>
-      <div className="subtitle">
-        {current.builder} · B-{current.id}
-      </div>
-      <div className="due">
-        <Clock3 />
-        Due {deadline(current.due)}
-        {phase(current) === 0 && (
-          <button className="link" onClick={() => setModal(current)}>
-            Edit invitation
-          </button>
-        )}
-      </div>
+      <BidDetailHeader
+        name={current.name}
+        subtitle={current.builder + ' · B-' + current.id}
+        due={'Due ' + deadline(current.due)}
+        back={() => window.scrollTo(0, 0)}
+        status={
+          <strong className={'badge ' + status(current)}>
+            {isReady ? (
+              <FileCheck2 />
+            ) : isWorking ? (
+              <Sparkles />
+            ) : (
+              <CircleAlert />
+            )}
+            {isReady
+              ? 'Approved'
+              : stages[phase(current)] +
+                ' · ' +
+                (isWorking ? (paused ? 'Paused' : 'Working') : 'Review')}
+          </strong>
+        }
+        next={
+          !human &&
+          next !== undefined &&
+          next !== selected && (
+            <button className="link" onClick={() => select(next)}>
+              Next review <ArrowRight />
+            </button>
+          )
+        }
+        edit={
+          phase(current) === 0 && (
+            <button className="link" onClick={() => setModal(current)}>
+              Edit invitation
+            </button>
+          )
+        }
+      />
       <Shortcuts
         launch={(t) => workspace.open(sampleTarget(current), t)}
         dirty={workspace.dirty(current.id)}
@@ -514,12 +518,6 @@ export function App() {
               })}
             </div>
             <div ref={panel} className="reviewArea">
-              <button
-                className="link backToBoard"
-                onClick={() => window.scrollTo(0, 0)}
-              >
-                ↑ Back to board
-              </button>
               {undo && (
                 <div className="notice flex between" role="status">
                   <span>

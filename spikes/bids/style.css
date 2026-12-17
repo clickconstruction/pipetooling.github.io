@@ -371,28 +371,69 @@ dialog {
   top: 12px;
 }
 .panel {
-  padding: 18px;
+  container-type: inline-size;
+  padding: 10px 15px 15px;
 }
-.badge {
-  font-size: 12px;
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-weight: 620;
-  gap: 5px;
+.bidDetailHeader {
+  padding-bottom: 8px;
+  overflow-wrap: anywhere;
 }
-.panel h2 {
-  margin: 13px 0 3px;
+.bidNav,
+.bidInfo {
+  display: flex;
+  align-items: center;
+  gap: 3px 12px;
 }
-.due {
-  font-size: 12px;
-  margin-top: 8px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid var(--rule);
-  color: var(--quiet);
-  flex-wrap: wrap;
+.bidNav .link {
+  padding: 2px 0;
+  gap: 4px;
+  flex-shrink: 0;
 }
-.due button {
+.bidNav .link:last-child {
   margin-left: auto;
+}
+.bidNav .badge {
+  font-size: 12px;
+  line-height: 1.25;
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-weight: 620;
+  gap: 4px;
+}
+.bidDetailHeader h2 {
+  font-size: 17px;
+  letter-spacing: -0.35px;
+  line-height: 1.25;
+  margin: 4px 0;
+}
+.bidInfo {
+  flex-wrap: wrap;
+  color: var(--quiet);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.bidInfo svg,
+.bidNav svg {
+  width: 14px;
+  height: 14px;
+}
+.bidInfo .due {
+  gap: 4px;
+}
+.bidInfo button {
+  margin-left: auto;
+}
+@container (max-width: 365px) {
+  .bidNav {
+    gap: 6px;
+  }
+  .bidNav .backLabel {
+    display: none;
+  }
+  .bidNav .backToBoard {
+    width: 32px;
+    background: var(--wash);
+  }
 }
 .drawing {
   border: 1px solid var(--rule);
@@ -624,7 +665,6 @@ input {
 @media (max-width: 1110px) {
   .backToBoard {
     display: flex;
-    margin-bottom: 6px;
   }
   .layout {
     grid-template-columns: 1fr;
@@ -726,7 +766,7 @@ input {
     font-size: 11px;
   }
   .panel {
-    padding: 14px;
+    padding: 8px 12px 12px;
   }
   footer {
     font-size: 11.5px;
@@ -742,7 +782,7 @@ input {
     display: none;
   }
   .panel {
-    padding: 11px;
+    padding: 6px 10px 10px;
   }
   .historyRow {
     font-size: 11px;
