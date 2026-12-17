@@ -1,6 +1,7 @@
+import { OFFLINE_ERROR_MESSAGE } from '../networkErrorMessage'
 import { supabase } from '../supabase'
-import { formatErrorMessage } from '../../utils/errorHandling'
-import { sortDocumentsNewestFirst, type PersonDocumentIndexRow, type PersonDocumentRow } from './personDocuments'
+import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
+import { type PersonDocumentIndexRow, type PersonDocumentRow } from './personDocuments'
 
 /**
  * Named documents on a person's HR file (v2.6614): the list from `person_document_index`, one document whole from
@@ -30,7 +31,7 @@ export async function loadPersonDocuments(personId: string): Promise<{ documents
     return { documents: [], heldWhy: res.error.message }
   }
   const rows = (res.data ?? []).map((r) => ({ ...r, evidence_id: r.evidence_id ?? null }) as PersonDocumentIndexRow)
-  return { documents: sortDocumentsNewestFirst(rows), heldWhy: null }
+  return { documents: rows, heldWhy: null }
 }
 
 export async function loadPersonDocument(id: string): Promise<{ document: PersonDocumentRow | null; why: string | null }> {
@@ -95,5 +96,28 @@ export async function tieDocumentToEvidence(args: TieDocumentArgs): Promise<Save
     return { ok: true, docId: data?.document?.id ?? args.docId, updatedAt: data?.updated_at ?? null }
   } catch (e) {
     return { ok: false, why: formatErrorMessage(e, 'the record was not tied') }
+  }
+}
+
+type ArchiveRequest = { personId: string; docId: string; archive: boolean; expectUpdatedAt: string }
+
+/** A flag change sends neither text nor links. Reopen after an ambiguous reply instead of replaying the write. */
+export async function setPersonDocumentArchived({ personId, docId, archive, expectUpdatedAt }: ArchiveRequest): Promise<{ ok: true } | { ok: false; why: string }> {
+  const reopen = 'Open the document again to check its latest version.'
+  if (!personId || !docId || !expectUpdatedAt) return { ok: false, why: reopen }
+  try {
+    const p = { person_id: personId, doc_id: docId, archive, expect_updated_at: expectUpdatedAt }
+    const result = await withSupabaseRetry(
+      () => supabase.rpc('dev_person_doc_write', { p, p_dry_run: false }),
+      archive ? 'archive the document' : 'restore the document',
+      { maxRetries: 0 },
+    ) as { ok?: boolean; person_id?: string; document?: { id?: string }; updated_at?: string } | null
+    if (result?.ok !== true || result.person_id !== personId || result.document?.id !== docId || !result.updated_at) {
+      return { ok: false, why: reopen }
+    }
+    return { ok: true }
+  } catch (error) {
+    const reason = formatErrorMessage(error, reopen)
+    return { ok: false, why: reason === OFFLINE_ERROR_MESSAGE ? `Connection lost before confirmation. ${reopen}` : reason }
   }
 }
