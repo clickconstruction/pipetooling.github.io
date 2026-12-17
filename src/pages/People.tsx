@@ -104,6 +104,7 @@ import { useBulkGeneratePayStubs } from '../hooks/useBulkGeneratePayStubs'
 import type { PayReportRun } from '../lib/pay/bulkPayReports'
 import { BulkGeneratePayStubsConfirm } from '../components/pay/BulkGeneratePayStubsConfirm'
 import { InviteAsUserModal } from '../components/people/InviteAsUserModal'
+import { PAY_WINDOW_PHONE_CSS } from '../lib/pay/payWindowPhone'
 import { payrollForecastUnpaidRows } from '../lib/pay/payrollForecastRows'
 import { RecordPayStubPaymentModal } from '../components/pay/RecordPayStubPaymentModal'
 import { useRecordPayStubPayment } from '../hooks/useRecordPayStubPayment'
@@ -1236,7 +1237,9 @@ export default function People() {
   }
 
   async function viewPayStub(stub: PayStubRow) {
-    openPayStubWindow(await buildPayStubViewHtml(stub), false)
+    const html = await buildPayStubViewHtml(stub)
+    // The same refusal as Print's below: a tab a phone will not open becomes the app's own window.
+    if (narrowViewport || !openPayStubWindow(html, false)) showPayStubInModal(stub, html, false)
   }
 
   /** Ledger Actions → View: same document as viewPayStub, shown in an in-app modal with a Print button. */
@@ -2124,9 +2127,10 @@ export default function People() {
           }}
         />
       ) : null}
+      {activeTab === 'pay_stubs' || activeTab === 'offsets' ? <style>{PAY_WINDOW_PHONE_CSS}</style> : null}
       {payStubDeleteConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: Z_PEOPLE_PAY_MODAL_NESTED, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 400 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 400 }}>
             <h2 style={{ margin: '0 0 1rem', fontSize: '1.25rem' }}>Delete {payStubDeleteConfirm.person_name}’s pay report?</h2>
             <p style={{ margin: '0 0 1rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
               Period {new Date(payStubDeleteConfirm.period_start + 'T12:00:00').toLocaleDateString()} – {new Date(payStubDeleteConfirm.period_end + 'T12:00:00').toLocaleDateString()}. A dev can put it back for 90 days from Settings → Data &amp; recovery → Recently deleted.
@@ -3066,7 +3070,7 @@ export default function People() {
           title={payStubViewModal.title}
           html={payStubViewModal.html}
           printOnOpen={payStubViewModal.printOnOpen}
-          zIndex={Z_PEOPLE_PAY_MODAL}
+          zIndex={Z_PEOPLE_PAY_MODAL_NESTED}
           onClose={() => setPayStubViewModal(null)}
         />
       )}

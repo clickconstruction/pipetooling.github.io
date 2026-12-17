@@ -2,12 +2,12 @@
 name: "People pay on a phone"
 number: 516
 group: ready
-status: asked and planned 2026-12-17 · the plan taken whole the same day · being built on `claude/pay-run-phone` and the branches after it · PR 1, the Pay run's rows, sheet and header, in v2.9831
+status: asked and planned 2026-12-17 · the plan taken whole the same day · being built on `claude/pay-run-phone` and the branches after it · PR 1, the Pay run's rows, sheet and header, in v2.9831 · PR 2, Draft Payroll and the pay windows, in v2.9837
 summary: >
   A phone had the People, Pay tabs and could hardly use them. The Pay run was a table three screens wide, with
   Record payment two screens to the right. This card gives a phone what a desk has: rows that open a sheet, a
   short header, and the same for the windows and the other Pay tabs.
-next: PR 2, Draft Payroll's rows and thumb sized presses in the pay windows.
+next: PR 3, People pay config on a phone.
 size: L as a train of eight (M · M · S · M · S · S · M · S)
 blocker: Nothing.
 ---

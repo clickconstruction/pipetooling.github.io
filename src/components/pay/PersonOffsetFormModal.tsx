@@ -165,7 +165,7 @@ export function PersonOffsetFormModal({
       }}
     >
       <div
-        role="dialog"
+        role="dialog" data-pay-window
         aria-modal="true"
         aria-labelledby="person-offset-form-title"
         onClick={(e) => e.stopPropagation()}
