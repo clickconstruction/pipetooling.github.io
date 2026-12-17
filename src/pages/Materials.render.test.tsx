@@ -233,7 +233,7 @@ describe('Materials page render smoke — the trade picker over the tabs', () =>
     expect(smoke.partsTrades).not.toContain('st-2')
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Electrical' }))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Trade: Electrical' }))
-    await waitFor(() => expect(smoke.partsTrades.at(-1)).toBe('st-2'))
+    await waitFor(() => expect(smoke.partsTrades[smoke.partsTrades.length - 1]).toBe('st-2'))
     expect(await screen.findByPlaceholderText(PARTS_BOOK_ANCHOR)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Supply houses' }))
     await waitFor(() => expect(document.querySelector('[aria-label^="Trade: "]')).toBeNull())
