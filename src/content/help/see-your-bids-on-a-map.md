@@ -7,7 +7,7 @@ order: 67
 ---
 The Bid Board has a **Bids on a map** card between the section pills and the sections. The card plots the bids the board is showing.
 
-The map shows the same list as the board. So the search box, the trade pill above the tabs and **My bids** all change the pins. Nobody sees a pin here they couldn't already open from the board.
+The map shows the same list as the board. So the search box, the trade button above the tabs and **My bids** all change the pins. Nobody sees a pin here they couldn't already open from the board.
 
 ## Reading the map
 

@@ -24,6 +24,8 @@ const smoke = vi.hoisted(() => ({
   role: 'dev' as string,
   bids: [] as Array<Record<string, unknown>>,
   bidsReads: 0,
+  /** The trades the account has; one, unless a test gives it more. */
+  trades: [{ id: 'st-1', name: 'Plumbing', sequence_order: 1 }] as Array<Record<string, unknown>>,
   /** v2.4204: the bid's count rows (the Counts smoke). */
   countRows: [] as Array<Record<string, unknown>>,
   /** Every insert / update / upsert / delete the page sends, in order (#51 PR 2). */
@@ -96,7 +98,7 @@ vi.mock('../lib/supabase', async () => {
       primary_service_type_ids: null,
       superintendent_service_type_ids: null,
     }],
-    service_types: () => [{ id: 'st-1', name: 'Plumbing', sequence_order: 1 }],
+    service_types: () => smoke.trades,
     bids: () => {
       smoke.bidsReads += 1
       return smoke.bids
@@ -870,6 +872,46 @@ describe('Bids page render smoke — a first read of the bids that fails (findin
     } finally {
       smoke.failBidsRead = null
     }
+  })
+})
+
+describe('Bids page render smoke — the trade picker in the header', () => {
+  const ONE = smoke.trades
+  const THREE = [...ONE, { id: 'st-2', name: 'Electrical', sequence_order: 2 }, { id: 'st-3', name: 'HVAC', sequence_order: 3 }]
+  afterEach(() => {
+    smoke.trades = ONE
+  })
+  const picker = (trade: string) => screen.getByRole('button', { name: `Trade: ${trade}` })
+
+  it('a pick reads that trade’s bids, closes the open bid, drops its bidId and keeps the tab', async () => {
+    smoke.trades = THREE
+    renderBidsAt('/bids?tab=counts&bidId=bid-1', 'estimator', [BID])
+    await pageAtRest()
+    await waitFor(() => expect(currentParam('bidId')).toBe('bid-1'))
+    const reads = smoke.bidsReads
+    fireEvent.click(picker('Plumbing'))
+    expect(screen.getAllByRole('menuitemradio').map((r) => r.textContent)).toEqual(['Plumbing', 'Electrical', 'HVAC'])
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Electrical' }))
+    expect(document.activeElement).toBe(picker('Electrical'))
+    await waitFor(() => expect(smoke.bidsReads).toBeGreaterThan(reads))
+    await settle()
+    expect(currentParam('bidId')).toBeNull()
+    expect(currentTab()).toBe('counts')
+    expect(picker('Electrical')).toBeTruthy()
+    expect(smoke.writes.filter((w) => w.table === 'bids')).toEqual([])
+  })
+
+  it('it stands off on Builder Review, and one trade is a label with nothing to press', async () => {
+    smoke.trades = THREE
+    renderBidsAt('/bids?tab=builder-review', 'dev')
+    await pageAtRest()
+    expect((picker('Plumbing') as HTMLButtonElement).disabled).toBe(true)
+    cleanup()
+    smoke.trades = ONE
+    renderBidsAt('/bids?tab=bid-board', 'dev')
+    await pageAtRest()
+    expect(screen.getByRole('group', { name: 'Trade: Plumbing' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Trade: / })).toBeNull()
   })
 })
 

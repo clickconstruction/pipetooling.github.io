@@ -5967,7 +5967,7 @@ Each part, template, purchase order, and bid must be assigned a service type.
 
 **Management**: Devs can add, edit, delete (if not in use), and reorder service types in Settings
 
-**UI**: Filter buttons above tabs in Materials and Bids sections show only items of selected type
+**UI**: The trade picker in the Bids header (one button and its menu, also called the trade pill) and the filter buttons above the tabs in Materials show only items of selected type
 
 ### Assembly
 A named, nestable kit of material parts (e.g. "Toilet rough-in") — the canonical word app-wide since the 2026-08-01 naming audit (N12).
