@@ -1,3 +1,4 @@
+import { EmptyState } from '../EmptyState'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -292,11 +293,26 @@ export function AiBidBoard({
             )
           })}
           {!current && (
-            <p role="status">
-              {all.length
-                ? 'No matching bids.'
-                : 'No open bids for this trade.'}
-            </p>
+            <div role="status">
+              {all.length ? (
+                <EmptyState
+                  main="No matching bids."
+                  next={{
+                    label: 'Clear filters',
+                    onPress: () => {
+                      search('')
+                      filter('')
+                    },
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  main="No open bids for this trade."
+                  next={{ label: 'Refresh', onPress: refresh }}
+                  tail="to check for new bids."
+                />
+              )}
+            </div>
           )}
           <p className="aiHint">
             {loading
@@ -382,16 +398,14 @@ export function AiBidBoard({
                       {current.signals[k] === true
                         ? 'On file'
                         : current.signals[k] === false
-                          ? 'None found'
+                          ? 'Missing'
                           : 'Unknown'}
                     </dd>
                   </div>
                 ))}
               <div>
                 <dt>Review</dt>
-                <dd>
-                  {current.bid.reviewed_at ? 'Recorded' : 'No review recorded'}
-                </dd>
+                <dd>{current.bid.reviewed_at ? 'Recorded' : 'Pending'}</dd>
               </div>
             </dl>
           </aside>

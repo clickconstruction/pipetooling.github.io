@@ -1,3 +1,4 @@
+import { EmptyState } from '../EmptyState'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import { ChevronLeft, ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react'
@@ -76,7 +77,13 @@ export function AiBidPlans({
                 onChange={(e) => filter(e.target.value)}
               />
             </label>
-            {!shown.length && <p>No matching sheets.</p>}
+            {!shown.length && (
+              <EmptyState
+                compact
+                main="No matching sheets."
+                next={{ label: 'Clear search', onPress: () => filter('') }}
+              />
+            )}
             <ol>
               {shown.map((p) => (
                 <li key={p.page}>
@@ -101,9 +108,15 @@ export function AiBidPlans({
           <DrawingPdf key={url} bidId={bid.id} page={page} go={go} />
         ) : (
           <div className="planNotice">
-            {links.size
-              ? 'Open a linked set above. This bid has no primary Drive drawing.'
-              : 'No drawings linked to this bid.'}
+            {links.size ? (
+              'Open a linked set above. This bid has no primary Drive drawing.'
+            ) : (
+              <EmptyState
+                compact
+                main="No drawings linked to this bid."
+                tail="Choose Back to board, then Edit bid to add the plan link."
+              />
+            )}
           </div>
         )}
       </div>

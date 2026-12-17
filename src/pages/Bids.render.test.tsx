@@ -883,6 +883,9 @@ describe('AI mode on the live Bids page', () => {
     )
     fireEvent.click(within(mode).getByText('AI mode'))
     const board = screen.getByRole('region', { name: 'AI bid board' })
+    fireEvent.change(within(board).getByRole('searchbox'), { target: { value: 'missing project' } })
+    fireEvent.click(within(board).getByRole('button', { name: 'Clear filters' }))
+    expect((within(board).getByRole('searchbox') as HTMLInputElement).value).toBe('')
     fireEvent.change(within(board).getByRole('searchbox'), {
       target: { value: 'Penmoor' },
     })
