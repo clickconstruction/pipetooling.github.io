@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { getPdfLoadingTask } from '../lib/pdfjsDocument'
 import { readTitleBlock, type PdfTextItem } from '../lib/gc/sheets'
 import type { PlanPageRow, PlanSubstrate } from '../lib/bids/planText'
+import { readPlanSet } from '../lib/bids/planSetReader'
 import { formatErrorMessage } from '../utils/errorHandling'
 
 // bids_plan_pages lands with 20261022..._bids_plan_pages; the generated types follow the push.
@@ -17,12 +18,14 @@ export type PlanPagesState =
   | { kind: 'none'; reason: 'no-link' | 'unreadable' | 'error'; message: string }
 
 /** The page text, the robot's read, and the browser's own read of a set no robot has read (Robot rounds PR 6). */
-export function usePlanPages(input: { bidId: string | null; plansLink: string | null; shellBidId: string | null; enabled: boolean; canWrite: boolean }): {
+export function usePlanPages(input: { bidId: string | null; plansLink: string | null; shellBidId: string | null; enabled: boolean; canWrite: boolean; /** The set's file, where the screen already has it. */ readSet?: () => Promise<Blob> }): {
   state: PlanPagesState
   substrate: PlanSubstrate | null
   reload: () => void
 } {
   const { bidId, plansLink, shellBidId, enabled, canWrite } = input
+  const readSet = useRef(input.readSet)
+  readSet.current = input.readSet
   const [state, setState] = useState<PlanPagesState>({ kind: 'idle' })
   const [substrate, setSubstrate] = useState<PlanSubstrate | null>(null)
   const [gen, setGen] = useState(0)
@@ -69,9 +72,9 @@ export function usePlanPages(input: { bidId: string | null; plansLink: string | 
       }
       // The browser's read, once: pull the set through plan-fetch, read each page's text layer, save the rows.
       try {
-        const { data: blob, error } = await db.functions.invoke('plan-fetch', { body: { bid: bidId } })
+        const blob = await (readSet.current?.() ?? readPlanSet(bidId)).catch(() => null)
         if (cancelled) return
-        if (error || !(blob instanceof Blob)) {
+        if (!blob) {
           setState({ kind: 'none', reason: 'unreadable', message: 'The plans could not be opened from here. The robot reads them on its next round.' })
           return
         }

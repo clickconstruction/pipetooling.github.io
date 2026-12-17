@@ -16,13 +16,14 @@ vi.mock('./AiBidPlans', () => ({ AiBidPlans: () => null }))
 
 import { AiBidWorkspace } from './AiBidWorkspace'
 
+const PLANS = { shellBidId: null, canWrite: false, userId: null, shadowSealed: null, fixturesReady: false, addPlans: () => {} }
 const BID = { id: 'b1', project_name: 'Harbor View', bid_number: '101' } as BidWithBuilder
 
 function open(children: React.ReactNode = null) {
   const close = vi.fn()
   render(
     <>
-      <AiBidWorkspace bid={BID} role="dev" view="counts" close={close} change={vi.fn()} saving={false}>
+      <AiBidWorkspace bid={BID} role="dev" view="counts" close={close} change={vi.fn()} saving={false} plans={PLANS}>
         <p>An empty area</p>
         <input aria-label="Fixture" />
       </AiBidWorkspace>
@@ -107,7 +108,7 @@ describe('AI mode · Escape on the open bid', () => {
     const page = () => (
       <>
         <WithWindow />
-        <AiBidWorkspace bid={BID} role="dev" view="counts" close={() => close()} change={vi.fn()} saving={false}>
+        <AiBidWorkspace bid={BID} role="dev" view="counts" close={() => close()} change={vi.fn()} saving={false} plans={PLANS}>
           <p>An empty area</p>
         </AiBidWorkspace>
       </>

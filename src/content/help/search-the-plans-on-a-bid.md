@@ -6,6 +6,8 @@ keywords: plans, plan set, sheets, search, find, ask, question, ask the robot to
 ---
 Every bid tab has a **Plans** button beside the bid's name. You press it and type a word or a question. The plans answer at once.
 
+In **AI mode** the same tools sit beside the drawing on a bid's **Plans** tab. On a phone you press **Sheets** to reach them.
+
 ## What the panel holds
 
 The panel reads two things. The first is the words on the sheets. The robot writes them when it reads the set on a round, within minutes of the plans being filed. The second is the robot's read of the set. That read has the sheet index, every schedule as a table, and the general notes with a flag on each. A flag is one word, like exclusion or coordination.

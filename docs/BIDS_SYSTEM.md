@@ -204,9 +204,14 @@ On a phone `.aiTabBody` carries the page's two gutters, which `bidDetailCardStyl
 The tab, the sheet index, the drawing and the details sheet leave the room `--tell-the-dev-reach` asks for.
 Up to 760 px wide Plans folds its links and its sheet index behind one button, **Sheets**, in the row of page arrows, and picking a sheet folds them again.
 They stay in sight where the bid has no Drive drawing to make room for.
+Plans carries the Plans panel's own tools (`BidPlanTools.tsx`, drawn by `BidPlansPanel` and `AiBidPlans` alike): the box, the answer, **Ask the robot to look**, the schedules, the notes and the questions on the bid.
+Its sheet list stays AI mode's own, starts open and narrows while the words typed name a sheet (`sheetsNamed`).
+`planToolsFor` in `Bids.tsx` is the one place that says who may write there and whether the robot's own number is sealed, for both views.
+A bid with no drawings offers **Add plans**, which opens Edit Bid on the plans field.
 Plans uses the signed-in plan-fetch function for the primary Drive set.
 The function can update readability, probe time and the probe note.
-The sheet index is read only here.
+A set nobody has read is read once in the browser, and its words are saved for everyone (`usePlanPages`), as in the Plans panel.
+The drawing and that read share one download of the set (`src/lib/bids/planSetReader.ts`).
 Other links open externally.
 Returning to the board keeps the search, the estimator and the filter, and reloads the progress facts.
 

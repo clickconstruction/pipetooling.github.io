@@ -6307,7 +6307,7 @@ Sending, outcomes and costs have no verb — they stay human acts.
 The **Plans** button at the end of the bid-detail tab row (v2.5736, punch list #142, decision 9): one box;
 the plans answer first, at once, from the page text in `bids_plan_pages` (written by the round's `put_plan_text`, or read once in a browser) and the robot's read in `bids_plan_substrates` — the answer card names sheets and quotes a schedule row or a note, never a count of the robot's own before send;
 the hits with *Open sheet*, the sheet index, the schedules as tables, the notes with their flags.
-Kernel `src/lib/bids/planText.ts`, hook `usePlanPages`, component `BidPlansPanel`.
+Kernel `src/lib/bids/planText.ts`, hook `usePlanPages`, component `BidPlansPanel` around `BidPlanTools`, which AI mode's Plans draws too.
 Since v2.5737 the card offers **Ask the robot to look**: the question lands in `bid_plan_questions`, the rounds answer it after the bid's shadow is sealed (`next_plan_question` / `put_plan_answer`, `planQuestions.ts`, `usePlanQuestions`), the thread sits under the box, and **Make this an RFI** files a `bids_rfis` row from an answer that says the plans do not say.
 
 ### Plan sets (Bids)

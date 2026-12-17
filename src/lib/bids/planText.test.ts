@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { answerWords, flagWords, searchPlanPages, searchRead, searchTerms, setWords, sheetLabel, substrateNotes, substrateSchedules, type PlanPageRow, type PlanSubstrate } from './planText'
+import { answerWords, flagWords, searchPlanPages, searchRead, searchTerms, setWords, sheetLabel, substrateNotes, substrateSchedules, type PlanPageRow, type PlanSubstrate, sheetsNamed } from './planText'
 
 const pages: PlanPageRow[] = [
   { page: 1, sheet_no: 'P-001', title: 'Plumbing notes', text: 'GENERAL NOTES 14. KITCHEN EQUIPMENT AND ITS CONNECTIONS BY OTHERS. 22. VERIFY INVERT ELEVATIONS.', has_text: true, source: 'round' },
@@ -63,5 +63,19 @@ describe('the answer card', () => {
     expect(setWords(pages.map((p) => ({ ...p, has_text: false })), null, null, 'round')).toBe('4 sheets. No text to search. The robot read these sheets by eye.')
     expect(setWords([], null, null, null)).toBe('No page text yet.')
     expect(plainWordsFailures(setWords(pages, 9, '2:06 PM', 'browser'))).toEqual([])
+  })
+})
+
+describe('sheetsNamed', () => {
+  const pages = [
+    { page: 1, sheet_no: 'P1.0', title: 'Plumbing notes' },
+    { page: 2, sheet_no: null, title: 'First floor' },
+  ]
+  it('keeps the sheets whose name holds every word, and all of them when none does', () => {
+    const at = (q: string) => sheetsNamed(pages, q).map((p) => p.page)
+    expect(at('p1 notes')).toEqual([1])
+    expect(at('FLOOR first')).toEqual([2])
+    expect(at('water heater')).toEqual([1, 2])
+    expect(at('  ')).toEqual([1, 2])
   })
 })

@@ -12,7 +12,7 @@ import { useAiOverlayKeys } from '../../hooks/useAiOverlayKeys'
 import { aiTabs, viewNames, type AiView } from '../../lib/bids/aiBoard'
 import { bidsTabOpenFor } from '../../lib/bids/bidsTabAccess'
 import type { BidPlanSetRow } from '../../lib/bids/bidPlanSets'
-import { AiBidPlans } from './AiBidPlans'
+import { AiBidPlans, type AiPlansBid } from './AiBidPlans'
 
 type Props = {
   bid: BidWithBuilder
@@ -22,6 +22,7 @@ type Props = {
   close: () => void
   change: (tab: AiView) => void
   saving: boolean
+  plans: AiPlansBid
   children: ReactNode
 }
 
@@ -33,6 +34,7 @@ export function AiBidWorkspace({
   close,
   change,
   saving,
+  plans,
   children,
 }: Props) {
   const root = useRef<HTMLDivElement>(null)
@@ -98,7 +100,12 @@ export function AiBidWorkspace({
       </div>
       {(visited || view === 'plans') && (
         <div className="aiPlans" hidden={view !== 'plans'}>
-          <AiBidPlans bid={bid} sets={sets} />
+          <AiBidPlans
+            bid={bid}
+            sets={sets}
+            shown={view === 'plans'}
+            {...plans}
+          />
         </div>
       )}
       <div className="aiTabBody" hidden={view === 'plans'} ref={body}>

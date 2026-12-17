@@ -1957,11 +1957,23 @@ export default function Bids() {
     onOpenTwinBid: (twin, source) => setRobotComparePair({ source, twin }),
     onOpenLeft: setRobotLeftBid,
   }
+  /** What the plan tools need of one bid, for Human's Plans panel and AI mode's Plans. */
+  const planToolsFor = (bid: BidWithBuilder | null) => {
+    const row = bid ? robotProgressRowFor(bid.id) : null
+    return {
+      shellBidId: bid ? (twinBidBySourceId.get(bid.id)?.id ?? null) : null,
+      canWrite: (['dev', 'master_technician', 'assistant', 'controller', 'estimator'] as readonly string[]).includes(myRole ?? ''),
+      userId: authUser?.id ?? null,
+      shadowSealed: bid ? (robotProgressFor(bid.id)?.sealed ?? (twinBidBySourceId.has(bid.id) ? false : null)) : null,
+      fixturesReady: bid && row ? buildRobotStage(row, bid, Date.now()).fixturesOpen : false,
+    }
+  }
   const switcher = canSwitch && boardOpen ? <BidModeSwitch ai={aiBoard} change={pressAiMode} /> : null
   const inWorkspace = (tabs: React.ReactNode) => focusedBid && focusedView ? (
     <AiBidWorkspace key={focusedBid.id} bid={focusedBid} role={myRole} view={focusedView}
       close={closeWorkspace} change={(tab) => openWorkspace(focusedBid, tab)} saving={tabSaving}
-      sets={bidBoardPlanSets.get(focusedBid.id)}>
+      sets={bidBoardPlanSets.get(focusedBid.id)}
+      plans={{ ...planToolsFor(focusedBid), addPlans: () => openEditBid(focusedBid, { focus: 'plansLink' }) }}>
       {tabs}
     </AiBidWorkspace>
   ) : tabs
@@ -2132,14 +2144,10 @@ export default function Bids() {
       </div>
       <BidPlansPanel
         bid={plansBid}
-        shellBidId={plansBid ? (twinBidBySourceId.get(plansBid.id)?.id ?? null) : null}
-        canWrite={(['dev', 'master_technician', 'assistant', 'controller', 'estimator'] as readonly string[]).includes(myRole ?? '')}
+        {...planToolsFor(plansBid)}
         open={plansPanelOpen && !!plansBid}
         onClose={() => setPlansPanelOpen(false)}
-        userId={authUser?.id ?? null}
-        shadowSealed={plansBid ? (robotProgressFor(plansBid.id)?.sealed ?? (twinBidBySourceId.has(plansBid.id) ? false : null)) : null}
         openAtPage={plansPanelPage}
-        fixturesReady={plansBid ? (() => { const row = robotProgressRowFor(plansBid.id); return row ? buildRobotStage(row, plansBid, Date.now()).fixturesOpen : false })() : false}
       />
 
       <WorkingBoardArchiveConfirmDialog
