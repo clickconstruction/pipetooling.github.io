@@ -56,6 +56,7 @@ export function EmploymentMonthScheduleModal({ userId, displayName, onClose }: E
       onClick={onClose}
     >
       <div
+        data-pay-window
         style={{
           background: 'var(--surface)',
           borderRadius: 8,

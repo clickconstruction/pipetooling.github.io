@@ -24,6 +24,8 @@ import {
   type PersonOffsetLike,
   type StubPaymentLike,
 } from '../../lib/people/personMoneyLedger'
+import type { PeopleTab } from '../../lib/people/peopleTabGroups'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import { hoursSetAside, setAsideWeeksWords } from '../../lib/people/payCountingStart'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -93,6 +95,7 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
   const [approvedDayHours, setApprovedDayHours] = useState<ApprovedDayHours[]>([])
   const [hourlyWage, setHourlyWage] = useState<number | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const narrow = useNarrowViewport640()
   const [historyOpen, setHistoryOpen] = useState(false)
   /** Print ledger… (punch list #467): the paper for two dates the office picks. It took the Pay statement's place. */
   const [ledgerOpen, setLedgerOpen] = useState(false)
@@ -228,7 +231,7 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
     onClose()
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
-      next.set('tab', 'payroll')
+      next.set('tab', 'pay_stubs' satisfies PeopleTab)
       return next
     })
   }
@@ -302,7 +305,7 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 720, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-      <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.25rem 1.5rem', borderRadius: 8, width: 'min(680px, 94vw)', maxHeight: 'min(88vh, 100%)', overflowY: 'auto' }}>
+      <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: narrow ? '1rem' : '1.25rem 1.5rem', borderRadius: 8, width: 'min(680px, 94vw)', maxHeight: 'min(88vh, 100%)', overflowY: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
           <h3 style={{ margin: 0 }}>{personName}</h3>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>

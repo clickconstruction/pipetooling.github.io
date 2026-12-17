@@ -1,3 +1,4 @@
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useEffect, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -37,7 +38,7 @@ const td: CSSProperties = { padding: '0.4rem', borderBottom: '1px solid var(--bo
 const amt: CSSProperties = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
 const chip: CSSProperties = { display: 'inline-block', fontSize: '0.66rem', fontWeight: 600, padding: '0 6px', borderRadius: 999, border: '1px solid var(--border-strong)', background: 'var(--bg-subtle)', color: 'var(--text-muted)', marginLeft: 6, verticalAlign: 1 }
 const srcBadge: CSSProperties = { display: 'inline-block', fontSize: '0.64rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', padding: '0 5px', borderRadius: 4, border: '1px solid var(--border-strong)', background: 'var(--bg-subtle)', color: 'var(--text-700)', marginRight: 6 }
-const note: CSSProperties = { fontSize: '0.74rem', color: 'var(--text-muted)' }
+const note: CSSProperties = { fontSize: '0.74rem', fontWeight: 400, color: 'var(--text-muted)' }
 const btn: CSSProperties = { background: 'var(--bg-subtle)', border: '1px solid var(--border-strong)', color: 'var(--text-strong)', borderRadius: 6, padding: '0.15rem 0.55rem', cursor: 'pointer', font: 'inherit', fontSize: '0.8125rem' }
 const linkStyle: CSSProperties = { color: 'var(--text-link)', fontSize: '0.8125rem' }
 
@@ -60,6 +61,7 @@ export function OverheadPoolDayModal({
   onShowWeek: (ymd: string) => void
   onClose: () => void
 }) {
+  const narrow = useNarrowViewport640()
   const day = index.byYmd.get(ymd) ?? { ymd, office: [], bid: [], parts: [], sums: { office: 0, bid: 0, parts: 0, total: 0 }, excludedPartsUsd: 0 }
   const pos = index.ymds.indexOf(ymd)
   const prevYmd = pos > 0 ? index.ymds[pos - 1] : null
@@ -91,7 +93,7 @@ export function OverheadPoolDayModal({
     lines.length === 0 ? (
       <p style={{ ...note, margin: '0.25rem 0 0.5rem' }}>Nothing in {OVERHEAD_POOL_SERIES[cat].label.toLowerCase()} that day.</p>
     ) : (
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
             <th style={th}>Person</th>
@@ -105,7 +107,7 @@ export function OverheadPoolDayModal({
             const pn = overheadPoolPersonNote(index, l)
             return (
               <tr key={l.sessionId ?? `${l.userName}-${i}`}>
-                <td style={td}>
+                <td data-cell="title" style={td}>
                   {l.userName}
                   {l.awaitingApproval ? (
                     <span style={{ ...chip, color: 'var(--text-amber-800)', borderColor: 'var(--border-amber)' }} title="Counted as recorded time; approve or reject it in People → Hours">
@@ -119,22 +121,22 @@ export function OverheadPoolDayModal({
                   ) : null}
                   {pn ? <div style={note}>{pn}</div> : null}
                 </td>
-                <td style={td}>
+                <td data-cell="whole" style={td}>
                   {l.clockedInAt ? `${timeOf(l.clockedInAt)} → ${timeOf(l.clockedOutAt)}` : <span style={note}>session</span>}
                   {l.notes ? <div style={{ ...note, fontStyle: 'italic' }}>“{l.notes}”</div> : null}
                 </td>
-                <td style={{ ...td, ...amt }}>{l.hours.toFixed(1)}</td>
-                <td style={{ ...td, ...amt }}>{money(l.laborUsd, true)}</td>
+                <td data-label="Hours" style={{ ...td, ...amt }}>{l.hours.toFixed(1)}</td>
+                <td data-cell="end" style={{ ...td, ...amt }}>{money(l.laborUsd, true)}</td>
               </tr>
             )
           })}
           <tr>
-            <td style={{ ...td, borderBottom: 0, fontWeight: 700 }}>
+            <td data-cell="title" style={{ ...td, borderBottom: 0, fontWeight: 700 }}>
               {lines.length} {lines.length === 1 ? 'session' : 'sessions'}
             </td>
             <td style={{ ...td, borderBottom: 0 }} />
-            <td style={{ ...td, ...amt, borderBottom: 0, fontWeight: 700 }}>{lines.reduce((s, l) => s + l.hours, 0).toFixed(1)}</td>
-            <td style={{ ...td, ...amt, borderBottom: 0, fontWeight: 700 }}>{money(day.sums[cat], true)}</td>
+            <td style={{ ...td, ...amt, borderBottom: 0, fontWeight: 700 }} data-label="Hours">{lines.reduce((s, l) => s + l.hours, 0).toFixed(1)}</td>
+            <td data-cell="end" style={{ ...td, ...amt, borderBottom: 0, fontWeight: 700 }}>{money(day.sums[cat], true)}</td>
           </tr>
         </tbody>
       </table>
@@ -144,7 +146,7 @@ export function OverheadPoolDayModal({
     lines.length === 0 ? (
       <p style={{ ...note, margin: '0.25rem 0 0.5rem' }}>Nothing in office parts that day.</p>
     ) : (
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
             <th style={th}>Purchase</th>
@@ -159,7 +161,7 @@ export function OverheadPoolDayModal({
             const muted: CSSProperties = l.counted ? {} : { color: 'var(--text-faint)', textDecoration: 'line-through' }
             return (
               <tr key={`${l.source}-${l.label}-${i}`}>
-                <td style={{ ...td, ...muted }}>
+                <td data-cell="title" style={{ ...td, ...muted }}>
                   <span style={srcBadge}>{sourceLabel(l.source)}</span>
                   {l.label}
                   {!l.counted ? (
@@ -171,18 +173,18 @@ export function OverheadPoolDayModal({
                   ) : null}
                   {cn ? <div style={{ ...note, textDecoration: 'none' }}>{cn}</div> : null}
                 </td>
-                <td style={{ ...td, ...muted }}>{card || (l.source === 'supply' ? <span style={note}>supply house invoice</span> : l.source === 'tally' ? <span style={note}>tally entry</span> : l.source === 'in_kind' ? <span style={note}>given in kind, no money</span> : <span style={note}>no card (ACH, wire or check)</span>)}</td>
-                <td style={{ ...td, ...amt, ...muted }}>{money(l.amountUsd, true)}</td>
+                <td data-label="Paid with" style={{ ...td, ...muted }}>{card || (l.source === 'supply' ? <span style={note}>supply house invoice</span> : l.source === 'tally' ? <span style={note}>tally entry</span> : l.source === 'in_kind' ? <span style={note}>given in kind, no money</span> : <span style={note}>no card (ACH, wire or check)</span>)}</td>
+                <td data-cell="end" style={{ ...td, ...amt, ...muted }}>{money(l.amountUsd, true)}</td>
               </tr>
             )
           })}
           <tr>
-            <td style={{ ...td, borderBottom: 0, fontWeight: 700 }}>
+            <td data-cell="title" style={{ ...td, borderBottom: 0, fontWeight: 700 }}>
               {lines.filter((l) => l.counted).length} {lines.filter((l) => l.counted).length === 1 ? 'purchase' : 'purchases'}
               {day.excludedPartsUsd > 0 ? <span style={note}> · {money(day.excludedPartsUsd, true)} not counted</span> : null}
             </td>
             <td style={{ ...td, borderBottom: 0 }} />
-            <td style={{ ...td, ...amt, borderBottom: 0, fontWeight: 700 }}>{money(day.sums.parts, true)}</td>
+            <td data-cell="end" style={{ ...td, ...amt, borderBottom: 0, fontWeight: 700 }}>{money(day.sums.parts, true)}</td>
           </tr>
         </tbody>
       </table>
@@ -198,7 +200,7 @@ export function OverheadPoolDayModal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div onMouseDown={stop} style={{ width: 'min(760px, 100%)', maxHeight: 'min(90vh, 100%)', overflow: 'auto', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 10, boxShadow: '0 20px 50px rgba(0,0,0,0.35)' }}>
+      <div data-pay-window onMouseDown={stop} style={{ width: 'min(760px, 100%)', maxHeight: 'min(90vh, 100%)', overflow: 'auto', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 10, boxShadow: '0 20px 50px rgba(0,0,0,0.35)' }}>
         <div style={{ padding: '0.75rem 0.9rem 0.6rem', borderBottom: '1px solid var(--border)', display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0 }}>
             <div id="overhead-pool-day-title" style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-strong)' }}>
@@ -220,7 +222,7 @@ export function OverheadPoolDayModal({
             </button>
           </div>
         </div>
-        <div role="tablist" aria-label="What to show" style={{ display: 'flex', padding: '0 0.9rem', borderBottom: '1px solid var(--border)', overflowX: 'auto' }}>
+        <div role="tablist" aria-label="What to show" style={{ display: 'flex', flexWrap: narrow ? 'wrap' : undefined, padding: '0 0.9rem', borderBottom: '1px solid var(--border)', overflowX: 'auto' }}>
           {(
             [
               ['day', 'Whole day', day.sums.total],

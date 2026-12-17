@@ -62,16 +62,18 @@ export function OverheadPeopleTable({
   )
 
   const cell = (value: number, columnTotal: number, strong: boolean, who: OpenCell, label: string) => {
+    // On a phone the total ends the row's first line and each other figure follows with its column's name.
+    const says = strong ? { 'data-cell': 'end' } : { 'data-label': label[0]!.toUpperCase() + label.slice(1) }
     const share = overheadPeopleShare(value, columnTotal)
     if (!(value > 0)) {
       return (
-        <td style={cellStyle}>
+        <td {...says} data-blank="" style={cellStyle}>
           <span style={{ fontWeight: strong ? 700 : 500, color: 'var(--text-faint)' }}>—</span>
         </td>
       )
     }
     return (
-      <td style={cellStyle}>
+      <td {...says} style={cellStyle}>
         <button
           type="button"
           onClick={() => setOpenCell(who)}
@@ -126,7 +128,7 @@ export function OverheadPeopleTable({
         <EmptyState compact {...overheadPoolEmptyWords(windowKey, setWindowKey)} />
       ) : (
         <div style={{ overflowX: 'auto', marginTop: '0.5rem' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
             <thead>
               <tr>
                 <th style={{ textAlign: 'left', padding: '0.3rem 0.6rem', fontSize: '0.7rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>
@@ -145,7 +147,7 @@ export function OverheadPeopleTable({
             <tbody>
               {table.rows.map((r) => (
                 <tr key={r.name}>
-                  <td style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid var(--border)', color: r.unattributed ? 'var(--text-muted)' : 'var(--text-strong)', fontStyle: r.unattributed ? 'italic' : 'normal' }}>
+                  <td data-cell="title" style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid var(--border)', color: r.unattributed ? 'var(--text-muted)' : 'var(--text-strong)', fontStyle: r.unattributed ? 'italic' : 'normal' }}>
                     {r.name}
                     {r.hours > 0 && <span style={{ marginLeft: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'normal' }}>{hrs(r.hours)}</span>}
                   </td>
@@ -158,12 +160,12 @@ export function OverheadPeopleTable({
             </tbody>
             <tfoot>
               <tr>
-                <td style={{ padding: '0.4rem 0.6rem', fontWeight: 700, color: 'var(--text-strong)' }}>
+                <td data-cell="title" style={{ padding: '0.4rem 0.6rem', fontWeight: 700, color: 'var(--text-strong)' }}>
                   Pool
                   {table.totals.hours > 0 && <span style={{ marginLeft: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>{hrs(table.totals.hours)}</span>}
                 </td>
                 {COLS.map((c) => (
-                  <td key={c.key} style={{ ...cellStyle, borderBottom: 0, fontWeight: 700, color: 'var(--text-strong)' }}>
+                  <td key={c.key} {...(c.key === 'totalUsd' ? { 'data-cell': 'end' } : { 'data-label': c.label })} data-blank={table.totals[c.key] > 0 ? undefined : ''} style={{ ...cellStyle, borderBottom: 0, fontWeight: 700, color: 'var(--text-strong)' }}>
                     {table.totals[c.key] > 0 ? (
                       <button
                         type="button"

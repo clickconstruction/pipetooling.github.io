@@ -15,6 +15,7 @@ import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { useToastContext } from '../../contexts/ToastContext'
 import { formatCurrency } from '../../lib/format'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { formatWorkDateYmdMonthDayShort, calendarYmdInAppTzFromIso, companyWeekStartSundayContaining, isoWeekNumberFromGregorianYmd, todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { useUserDisplayNames } from '../../hooks/useUserDisplayNames'
 import {
@@ -72,6 +73,18 @@ const bandTd: CSSProperties = { padding: '0.3rem 0.6rem', background: 'var(--bg-
 // The company week (Sunday-start, America/Chicago) a payment's day falls in — the ledger's week.
 const BAND_DATES: PayRunBandDates = { dayOf: (r) => calendarYmdInAppTzFromIso(r.paidAt), weekStartOf: companyWeekStartSundayContaining, addDays: ymdAddDays }
 
+const DAY_ORDER = { desc: 'newest first', asc: 'oldest first' } as const
+const NAME_ORDER = { desc: 'Z to A', asc: 'A to Z' } as const
+const SORT_WORDS: Record<PayRunPaymentSortKey, Record<SortDir, string>> = {
+  paid: DAY_ORDER,
+  person: NAME_ORDER,
+  period: DAY_ORDER,
+  amount: { desc: 'most first', asc: 'least first' },
+  method: NAME_ORDER,
+  memo: NAME_ORDER,
+  recorded: DAY_ORDER,
+}
+
 const COLUMNS: ReadonlyArray<{ key: PayRunPaymentSortKey; label: string; right?: boolean }> = [
   { key: 'paid', label: 'Paid on' },
   { key: 'person', label: 'Person' },
@@ -82,6 +95,37 @@ const COLUMNS: ReadonlyArray<{ key: PayRunPaymentSortKey; label: string; right?:
   { key: 'recorded', label: 'Recorded' },
 ]
 
+const sortValue = (key: PayRunPaymentSortKey, dir: SortDir): string => `${key}:${dir}`
+const readSortValue = (v: string): { sortKey: PayRunPaymentSortKey; sortDir: SortDir } => {
+  const [key, dir] = v.split(':')
+  return { sortKey: PAY_RUN_PAYMENT_SORT_KEYS.find((k) => k === key) ?? 'paid', sortDir: dir === 'asc' ? 'asc' : 'desc' }
+}
+/** A phone draws no header row, so each header's two orders are picked by name. */
+const SORT_PICKS: ReadonlyArray<{ value: string; label: string }> = COLUMNS.flatMap((c) =>
+  (['desc', 'asc'] as const).map((dir) => ({ value: sortValue(c.key, dir), label: `${c.label.replace(' (w#)', '')}, ${SORT_WORDS[c.key][dir]}` })),
+)
+
+const PHONE_WINDOW_WORDS: Record<PayRunPaymentWindow, string> = { '30d': 'Last 30 days', '90d': 'Last 90 days', ytd: 'This year', all: 'All' }
+const PHONE_MODE_WORDS: Record<PayRunPaymentsMode, string> = { flat: 'One list', week: 'Week paid', person: 'Person' }
+
+/** The view's choices on a phone, two a line, in place of three rows of chips and the header's sorts (punch list #516). */
+function PhonePickers({ pickers }: { pickers: ReadonlyArray<{ label: string; value: string; options: ReadonlyArray<{ value: string; label: string }>; onPick: (value: string) => void }> }) {
+  return (
+    <div data-payments-phone-pickers style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.5rem', marginBottom: '0.6rem' }}>
+      {pickers.map((p, i) => (
+        <label key={p.label} style={{ gridColumn: i === pickers.length - 1 && i % 2 === 0 ? '1 / -1' : undefined, minWidth: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+          {p.label}
+          <select value={p.value} onChange={(e) => p.onPick(e.target.value)} style={{ display: 'block', width: '100%', padding: '0 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-base)', fontFamily: 'inherit' }}>
+            {p.options.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </div>
+  )
+}
+
 export type PayRunPaymentsViewProps = {
   onViewStub: (stub: PayStubRow) => void
   /** The place beside the Payroll view's switch, where this view draws its one line of totals (punch list #470). Left out, the view draws its own title and line. */
@@ -90,6 +134,7 @@ export type PayRunPaymentsViewProps = {
 
 export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPaymentsViewProps) {
   const { showToast } = useToastContext()
+  const narrow = useNarrowViewport640()
   const [prefs, setPrefs] = useState<Prefs>(readPrefs)
   const [query, setQuery] = useState('')
   const [method, setMethod] = useState<PayRunMethodFilter>('all')
@@ -182,11 +227,11 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
     const stub = stubById[r.stub.id]
     return (
       <tr key={r.id}>
-        <td style={td} title={r.paidAt}>{shortDate(calendarYmdInAppTzFromIso(r.paidAt))}</td>
-        <td style={td}>{r.stub.personName}</td>
-        <td style={td}>{ledgerPayPeriodShortLabel(r.stub.periodStart, r.stub.periodEnd)}</td>
-        <td style={{ ...td, textAlign: 'right' }}><Money amount={r.amount} /></td>
-        <td style={td}>
+        <td data-label="Paid" style={td} title={r.paidAt}>{shortDate(calendarYmdInAppTzFromIso(r.paidAt))}</td>
+        <td data-cell="title" style={td}>{r.stub.personName}</td>
+        <td data-label="For" style={td}>{ledgerPayPeriodShortLabel(r.stub.periodStart, r.stub.periodEnd)}</td>
+        <td data-cell="end" style={{ ...td, textAlign: 'right' }}><Money amount={r.amount} /></td>
+        <td data-blank={source.kind ? undefined : ''} style={td}>
           {source.kind ? (
             <span style={source.fromMemo ? { ...tag, borderStyle: 'dashed', background: 'transparent', color: 'var(--text-700)' } : tag} title={source.fromMemo ? 'Read from the memo — recorded before the method was kept on the payment' : r.sourceId ? `${paySourceLabel(source.kind)} · ${r.sourceId}` : undefined}>
               {paySourceLabel(source.kind)}
@@ -195,17 +240,17 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
             <span style={muted}>—</span>
           )}
         </td>
-        <td style={{ ...td, whiteSpace: 'normal', maxWidth: '28ch' }} title={memo || undefined}>
-          {memo ? <span style={{ color: 'var(--text-700)' }}>{memo.length > 40 ? `${memo.slice(0, 39)}…` : memo}</span> : <span style={muted}>—</span>}
+        <td data-cell="whole" data-blank={memo ? undefined : ''} style={{ ...td, whiteSpace: 'normal', maxWidth: '28ch' }} title={memo || undefined}>
+          {memo ? <span style={{ color: 'var(--text-700)' }}>{memo.length > 40 && !narrow ? `${memo.slice(0, 39)}…` : memo}</span> : <span style={muted}>—</span>}
         </td>
-        <td style={td}>
-          {r.createdBy ? names[r.createdBy] ?? '…' : <span style={muted}>—</span>}
-          {r.createdAt ? <span style={muted}> · {shortDate(calendarYmdInAppTzFromIso(r.createdAt))}</span> : null}
+        <td data-label="Recorded" data-blank={r.createdBy || r.createdAt ? undefined : ''} style={td}>
+          {r.createdBy ? names[r.createdBy] ?? '…' : narrow && r.createdAt ? null : <span style={muted}>—</span>}
+          {r.createdAt ? <span style={muted}>{narrow && !r.createdBy ? '' : ' · '}{shortDate(calendarYmdInAppTzFromIso(r.createdAt))}</span> : null}
         </td>
-        <td style={td}>
+        <td data-cell="whole" style={td}>
           {stub ? (
-            <button type="button" onClick={() => onViewStub(stub)} style={{ font: 'inherit', fontSize: '0.78rem', color: 'var(--text-link)', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
-              Stub
+            <button type="button" data-press-in-line={narrow ? '' : undefined} onClick={() => onViewStub(stub)} style={{ font: 'inherit', fontSize: '0.78rem', color: 'var(--text-link)', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
+              {narrow ? 'View the report' : 'Stub'}
             </button>
           ) : null}
         </td>
@@ -218,8 +263,8 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
     const week = prefs.mode === 'week' && band.periodStart && band.periodEnd
     const w = week ? isoWeekNumberFromGregorianYmd(ymdAddDays(band.periodStart!, 4)) : null
     return (
-      <tr key={`band:${band.key}`} data-testid="pay-run-payments-band">
-        <td colSpan={8} style={bandTd}>
+      <tr key={`band:${band.key}`} data-testid="pay-run-payments-band" style={narrow ? { background: 'var(--bg-subtle)' } : undefined}>
+        <td data-cell="whole" colSpan={8} style={bandTd}>
           <span style={{ fontWeight: 600, letterSpacing: week ? '0.05em' : undefined, textTransform: week ? 'uppercase' : undefined }}>{week ? ledgerPayPeriodShortLabel(band.periodStart!, band.periodEnd!, false) : band.personName}</span>
           {week && w !== null ? <span style={{ marginLeft: '0.6rem', fontFamily: 'ui-monospace, Menlo, monospace', color: 'var(--text-muted)' }}>w{w}</span> : null}
           <span style={{ marginLeft: '0.75rem', color: 'var(--text-muted)' }}>{payRunPaymentBandLine(band, week ? 'week' : 'person', (n) => `$${formatCurrency(n)}`)}</span>
@@ -231,13 +276,24 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
   const summaryLine = loading ? 'loading…' : payRunPaymentsSummaryLine(totals, prefs.window, (n) => `$${formatCurrency(n)}`, shortDate)
 
   return (
-    <div data-testid="pay-run-payments">
+    <div data-testid="pay-run-payments" data-pay-window>
       <h2 className={headerSlot === undefined ? undefined : 'sr-only'} style={headerSlot === undefined ? { fontSize: '1.05rem', margin: '0 0 0.15rem' } : PAYROLL_TITLE_UNDRAWN}>Payments</h2>
       {payrollHeaderPlace(
         headerSlot,
         <p data-payments-summary style={{ ...muted, fontSize: '0.8125rem', margin: 0, minWidth: 0 }}>{summaryLine}</p>,
         <p data-payments-summary style={{ ...muted, fontSize: '0.85rem', margin: '0 0 0.6rem' }}>{summaryLine}</p>,
       )}
+      {narrow ? (
+        <PhonePickers
+          pickers={[
+            { label: 'Payments from', value: prefs.window, options: PAY_RUN_PAYMENT_WINDOWS.map((w) => ({ value: w.key, label: w.key === 'all' && allCount != null ? `All (${allCount})` : PHONE_WINDOW_WORDS[w.key] })), onPick: (v) => setPrefs((p) => ({ ...p, window: v as PayRunPaymentWindow })) },
+            { label: 'Group by', value: prefs.mode, options: PAY_RUN_PAYMENT_MODES.map((m) => ({ value: m.key, label: PHONE_MODE_WORDS[m.key] })), onPick: (v) => setPrefs((p) => ({ ...p, mode: v as PayRunPaymentsMode })) },
+            ...(showMethods ? [{ label: 'Method', value: method, options: methodChips.map((f) => ({ value: f.key, label: f.key === 'all' ? f.label : `${f.label} (${methodCounts[f.key]})` })), onPick: (v: string) => setMethod(v as PayRunMethodFilter) }] : []),
+            { label: 'Sort by', value: sortValue(prefs.sortKey, prefs.sortDir), options: SORT_PICKS, onPick: (v) => setPrefs((p) => ({ ...p, ...readSortValue(v) })) },
+          ]}
+        />
+      ) : null}
+      {narrow ? null : (
       <div role="group" aria-label="Window" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.6rem' }}>
         {PAY_RUN_PAYMENT_WINDOWS.map((w) => (
           <button key={w.key} type="button" aria-pressed={prefs.window === w.key} onClick={() => setPrefs((p) => ({ ...p, window: w.key }))} style={chip(prefs.window === w.key)}>
@@ -251,7 +307,8 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
           </button>
         ))}
       </div>
-      {showMethods ? (
+      )}
+      {showMethods && !narrow ? (
         <div role="group" aria-label="Method" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.6rem' }}>
           <span style={{ ...muted, fontSize: '0.76rem', marginRight: '0.2rem' }}>Method</span>
           {methodChips.map((f) => (
@@ -264,7 +321,7 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
       <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or memo…" aria-label="Search payments by name or memo" style={{ width: '100%', boxSizing: 'border-box', padding: '0.45rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 8, font: 'inherit', background: 'var(--surface)', color: 'var(--text-base)' }} />
       <p style={{ ...muted, fontSize: '0.78rem', margin: '0.25rem 0 0.75rem' }}>Search filters by person name or memo text (a Cash App transfer id finds its row).</p>
       <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
               {COLUMNS.map((c) => {
@@ -283,7 +340,7 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
           <tbody>
             {!loading && visible.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ ...td, padding: 0, whiteSpace: 'normal' }}>
+                <td data-cell="whole" colSpan={8} style={{ ...td, padding: 0, whiteSpace: 'normal' }}>
                   <EmptyState
                     compact
                     {...payRunPaymentsEmptyWords({
@@ -304,10 +361,10 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
           {visible.length > 0 ? (
             <tfoot>
               <tr>
-                <td colSpan={3} style={{ ...td, fontWeight: 600, borderTop: '2px solid var(--border)', borderBottom: 'none' }}>
+                <td data-cell="title" colSpan={3} style={{ ...td, fontWeight: 600, borderTop: '2px solid var(--border)', borderBottom: 'none' }}>
                   {visible.length === rows.length ? `${visible.length} ${visible.length === 1 ? 'payment' : 'payments'}` : `${visible.length} of ${rows.length} shown`}
                 </td>
-                <td style={{ ...td, textAlign: 'right', fontWeight: 600, borderTop: '2px solid var(--border)', borderBottom: 'none' }}><Money amount={totals.sumUsd} /></td>
+                <td data-cell="end" style={{ ...td, textAlign: 'right', fontWeight: 600, borderTop: '2px solid var(--border)', borderBottom: 'none' }}><Money amount={totals.sumUsd} /></td>
                 <td colSpan={4} style={{ ...td, borderTop: '2px solid var(--border)', borderBottom: 'none' }} />
               </tr>
             </tfoot>

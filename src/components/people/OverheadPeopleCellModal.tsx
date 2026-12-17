@@ -1,3 +1,4 @@
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -72,7 +73,7 @@ function punchWords(lines: ReadonlyArray<OverheadCellLine>): string {
 }
 
 /** One person-day: the day's total on the row, every punch inside it in clock order. */
-function DayRow({ d, showPerson, bidLabelById }: { d: OverheadCellDay; showPerson: boolean; bidLabelById: ReadonlyMap<string, string> }) {
+function DayRow({ d, showPerson, bidLabelById, narrow }: { d: OverheadCellDay; showPerson: boolean; narrow: boolean; bidLabelById: ReadonlyMap<string, string> }) {
   const rates = [...new Set(d.punches.map((p) => p.wageUsdPerHour).filter((r): r is number => r != null))]
   const rate = rates.length === 1 ? `$${rates[0]!.toFixed(2)}/h` : rates.length > 1 ? `${rates.length} rates` : '—'
   const notes = [...new Set(d.punches.map((p) => p.notes).filter((n): n is string => !!n))]
@@ -80,12 +81,12 @@ function DayRow({ d, showPerson, bidLabelById }: { d: OverheadCellDay; showPerso
   const punchCount = d.punches.filter((p) => !isOverheadSplitLine(p)).length
   return (
     <tr>
-      <td style={{ ...td, textAlign: 'left', color: 'var(--text-700)', verticalAlign: 'top' }}>{formatStagesNextDateLabel(d.ymd)}</td>
-      {showPerson ? <td style={{ ...tdLeft, verticalAlign: 'top' }}>{d.person}</td> : null}
-      <td style={tdLeft}>
+      <td data-cell="title" style={{ ...td, textAlign: 'left', color: 'var(--text-700)', verticalAlign: 'top' }}>{formatStagesNextDateLabel(d.ymd)}</td>
+      {showPerson ? <td data-label="Person" style={{ ...tdLeft, verticalAlign: 'top' }}>{d.person}</td> : null}
+      <td data-cell="whole" style={tdLeft}>
         <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '0 0.6rem', alignItems: 'baseline' }}>
           {d.punches.map((p) => (
-            <span key={p.id} style={{ whiteSpace: 'nowrap', color: p.stray ? 'var(--text-muted)' : undefined }}>
+            <span key={p.id} style={{ whiteSpace: narrow ? 'normal' : 'nowrap', color: p.stray ? 'var(--text-muted)' : undefined }}>
               {p.bucket === 'bid' ? <span style={{ color: 'var(--text-blue-500)', fontWeight: 600 }}>{p.bidId ? bidLabelById.get(p.bidId) ?? 'Bid' : 'Bid'} · </span> : null}
               {punchBand(p)}
               {p.long ? <span style={chipWarn}>{p.hours.toFixed(1)} h — forgotten clock-out?</span> : null}
@@ -99,9 +100,9 @@ function DayRow({ d, showPerson, bidLabelById }: { d: OverheadCellDay; showPerso
         {punchCount > 1 ? <span style={{ ...chipMuted, background: 'transparent', color: 'var(--text-faint)' }}>{punchCount} punches</span> : null}
         {notes.length > 0 ? <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.78rem' }}>{notes.join(' · ')}</div> : null}
       </td>
-      <td style={{ ...td, verticalAlign: 'top' }}>{d.hours.toFixed(2)} h</td>
-      <td style={{ ...td, color: 'var(--text-muted)', verticalAlign: 'top' }}>{rate}</td>
-      <td style={{ ...td, fontWeight: 600, verticalAlign: 'top' }}><MoneyText text={money2(d.usd)} /></td>
+      <td data-label="Hours" style={{ ...td, verticalAlign: 'top' }}>{d.hours.toFixed(2)} h</td>
+      <td data-label="Rate" data-blank={rate === '—' ? '' : undefined} style={{ ...td, color: 'var(--text-muted)', verticalAlign: 'top' }}>{rate}</td>
+      <td data-cell="end" style={{ ...td, fontWeight: 600, verticalAlign: 'top' }}><MoneyText text={money2(d.usd)} /></td>
     </tr>
   )
 }
@@ -110,19 +111,20 @@ function PurchaseRow({ l, showPerson }: { l: Extract<OverheadCellLine, { kind: '
   const src = l.cardLabel ? `card · ${l.cardLabel}` : l.source === 'supply' ? 'supply invoice' : l.source === 'tally' ? 'tally' : l.source === 'in_kind' ? 'given in kind' : l.source === 'mercury' ? 'bank (no card)' : 'purchase'
   return (
     <tr>
-      <td style={{ ...td, textAlign: 'left', color: 'var(--text-700)' }}>{formatStagesNextDateLabel(l.ymd)}</td>
-      {showPerson ? <td style={tdLeft}>{l.person ?? <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>no person</span>}</td> : null}
-      <td style={tdLeft}>
+      <td data-cell="title" style={{ ...td, textAlign: 'left', color: 'var(--text-700)' }}>{formatStagesNextDateLabel(l.ymd)}</td>
+      {showPerson ? <td data-label="Person" style={tdLeft}>{l.person ?? <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>no person</span>}</td> : null}
+      <td data-cell="whole" style={tdLeft}>
         {l.label}
         <span style={chipMuted}>{src}</span>
       </td>
-      <td style={tdLeft}>{bucketLabel(l.bucket) ? <span style={{ ...chip('var(--bg-amber-tint)', 'var(--text-amber-800)', false), marginLeft: 0 }}>{bucketLabel(l.bucket)}</span> : <span style={{ color: 'var(--text-faint)' }}>—</span>}</td>
-      <td style={{ ...td, fontWeight: 600 }}><MoneyText text={money2(l.usd)} /></td>
+      <td data-label="Section" data-blank={bucketLabel(l.bucket) ? undefined : ''} style={tdLeft}>{bucketLabel(l.bucket) ? <span style={{ ...chip('var(--bg-amber-tint)', 'var(--text-amber-800)', false), marginLeft: 0 }}>{bucketLabel(l.bucket)}</span> : <span style={{ color: 'var(--text-faint)' }}>—</span>}</td>
+      <td data-cell="end" style={{ ...td, fontWeight: 600 }}><MoneyText text={money2(l.usd)} /></td>
     </tr>
   )
 }
 
 export function OverheadPeopleCellModal({ table, person, unattributed, column, labor, parts, onColumnChange, onClose }: Props) {
+  const narrow = useNarrowViewport640()
   const [order, setOrder] = useState<OverheadCellOrder>('newest')
   const [filter, setFilter] = useState('')
   const [bidLabelById, setBidLabelById] = useState<ReadonlyMap<string, string>>(new Map())
@@ -195,11 +197,11 @@ export function OverheadPeopleCellModal({ table, person, unattributed, column, l
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div onMouseDown={stop} style={{ background: 'var(--surface)', color: 'var(--text-strong)', border: '1px solid var(--border-strong)', borderRadius: 10, width: 'min(900px, 100%)', maxHeight: 'min(calc(100vh - 2rem), 100%)', display: 'flex', flexDirection: 'column', boxShadow: '0 18px 50px rgba(0,0,0,0.3)', overflow: 'hidden' }}>
+      <div data-pay-window onMouseDown={stop} style={{ background: 'var(--surface)', color: 'var(--text-strong)', border: '1px solid var(--border-strong)', borderRadius: 10, width: 'min(900px, 100%)', maxHeight: 'min(calc(100vh - 2rem), 100%)', display: 'flex', flexDirection: 'column', boxShadow: '0 18px 50px rgba(0,0,0,0.3)', overflow: 'hidden' }}>
         <div style={{ padding: '0.75rem 1rem 0.6rem', borderBottom: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <h2 id="overhead-people-cell-title" style={{ margin: 0, fontSize: '1.05rem' }}>{title}</h2>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{windowLabel}</span>
+          <div style={{ display: 'flex', alignItems: narrow ? 'center' : 'baseline', gap: narrow ? '0 0.6rem' : '0.6rem', flexWrap: 'wrap' }}>
+            <h2 id="overhead-people-cell-title" style={{ margin: 0, fontSize: '1.05rem', flex: narrow ? '1 1 60%' : undefined }}>{title}</h2>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', ...(narrow ? { order: 1, flex: '1 1 100%' } : null) }}>{windowLabel}</span>
             <button type="button" onClick={onClose} aria-label="Close" style={{ ...btn, marginLeft: 'auto', padding: '0.1rem 0.5rem' }}>
               ✕
             </button>
@@ -295,7 +297,7 @@ export function OverheadPeopleCellModal({ table, person, unattributed, column, l
                           </div>
                         </div>
                       </summary>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+                      <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
                         <thead>
                           {sec.kind === 'parts' ? (
                             <tr>
@@ -319,7 +321,7 @@ export function OverheadPeopleCellModal({ table, person, unattributed, column, l
                         <tbody>
                           {sec.kind === 'parts'
                             ? g.lines.map((l) => (l.kind === 'purchase' ? <PurchaseRow key={l.id} l={l} showPerson={pool} /> : null))
-                            : (g.days ?? []).map((d) => <DayRow key={`${d.ymd}|${d.person}`} d={d} showPerson={pool} bidLabelById={bidLabelById} />)}
+                            : (g.days ?? []).map((d) => <DayRow key={`${d.ymd}|${d.person}`} d={d} showPerson={pool} bidLabelById={bidLabelById} narrow={narrow} />)}
                         </tbody>
                       </table>
                     </details>

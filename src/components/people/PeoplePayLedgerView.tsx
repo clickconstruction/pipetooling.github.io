@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -181,6 +181,8 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   const isMobile = useIsMobile()
   const nowYear = new Date().getFullYear()
   const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const { start: countFrom, canChange: canChangeCountFrom } = usePayCountingStart()
   const [offsets, setOffsets] = useState<LedgerOffsetWithPerson[] | null>(null)
   const [stubsLoaded, setStubsLoaded] = useState(false)
@@ -281,7 +283,11 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
     const next = new URLSearchParams(searchParams)
     if (key) next.set('person', key)
     else next.delete('person')
-    setSearchParams(next, { replace: true })
+    // On a phone a person takes the list's place, so the pick is a step back from (punch list #516): Back, a swipe
+    // included, comes back to the list. A person opened from a link has no such step, and the list takes their place.
+    const stepped = (location.state as { balancesPick?: boolean } | null)?.balancesPick === true
+    if (!key && stepped) void navigate(-1)
+    else setSearchParams(next, key && isMobile ? { state: { balancesPick: true } } : { replace: true })
     setKindFilter('all')
     setShowAll(false)
     setStatementOpen(false)
@@ -520,9 +526,9 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
     const st = k === 'labor' && r.pay_stub_id ? open.rows.find((x) => x.stubId === r.pay_stub_id) ?? null : null
     const highlight = st != null
     return (
-      <tr key={key} onClick={clickable ? () => onJournalRowClick(r) : undefined} title={clickable ? (k === 'labor' ? 'Open this report' : 'Edit this offset') : undefined} style={{ cursor: clickable ? 'pointer' : 'default', background: highlight ? 'rgba(245,158,11,0.06)' : undefined }}>
+      <tr key={key} onClick={clickable ? () => onJournalRowClick(r) : undefined} title={clickable ? (k === 'labor' ? 'Open this report' : 'Edit this offset') : undefined} style={{ cursor: clickable ? 'pointer' : 'default', background: highlight ? 'rgba(245,158,11,0.06)' : undefined, paddingLeft: isMobile && opts.nested ? '1.4rem' : undefined }}>
         <td style={{ ...TD, whiteSpace: 'nowrap', color: 'var(--text-muted)', paddingLeft: opts.nested ? '1.4rem' : TD.padding, borderBottomStyle: opts.nested ? 'dashed' : 'solid' }}>{shortDate(r.date, nowYear)}</td>
-        <td style={{ ...TD, borderBottomStyle: opts.nested ? 'dashed' : 'solid' }}>
+        <td data-cell="title" style={{ ...TD, borderBottomStyle: opts.nested ? 'dashed' : 'solid' }}>
           <span style={{ ...PILL, background: KIND_PILL[k].bg, color: KIND_PILL[k].fg }}>{pillText(r)}</span>
           {main}
           {sub ? <span style={{ color: 'var(--text-muted)' }}> · {sub}</span> : null}
@@ -533,10 +539,10 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
           ) : null}
           {opts.forWeek ? <span style={{ display: 'inline-block', fontSize: '0.66rem', color: 'var(--text-link)', background: 'rgba(37,99,235,0.14)', padding: '0 0.45rem', borderRadius: 999, marginLeft: '0.5rem', whiteSpace: 'nowrap' }}>for week of {opts.forWeek}</span> : null}
         </td>
-        <td style={{ ...TD, textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600, whiteSpace: 'nowrap', color: r.amount >= 0 ? '#16a34a' : 'var(--text-red-600)', borderBottomStyle: opts.nested ? 'dashed' : 'solid' }}>
+        <td data-cell="end" style={{ ...TD, textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600, whiteSpace: 'nowrap', color: r.amount >= 0 ? '#16a34a' : 'var(--text-red-600)', borderBottomStyle: opts.nested ? 'dashed' : 'solid' }}>
           {r.amount >= 0 ? '+' : '−'}<MoneySC n={r.amount} />
         </td>
-        <td style={{ ...TD, textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', borderBottomStyle: opts.nested ? 'dashed' : 'solid' }}>
+        <td data-label={opts.balanceCol === 'running' ? 'Balance' : 'Left on report'} data-blank={opts.balanceCol === 'left' && opts.leftOnReport == null ? '' : undefined} style={{ ...TD, textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', borderBottomStyle: opts.nested ? 'dashed' : 'solid' }}>
           {opts.balanceCol === 'running' ? <SignedBalanceSC n={r.balance} /> : opts.leftOnReport == null ? null : opts.leftOnReport > 0.005 ? <b style={{ color: 'var(--text-strong)' }}><MoneySC n={opts.leftOnReport} /></b> : <span style={{ color: 'var(--text-muted)' }}><MoneySC n={0} /></span>}
         </td>
       </tr>
@@ -750,7 +756,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
       </div>
 
       {/* The equation: how the balance is built, zero terms dropped. */}
-      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', background: 'var(--bg-muted)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.45rem 0.6rem', margin: '0.6rem 0 0.8rem', lineHeight: 1.6, overflowX: 'auto', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', background: 'var(--bg-muted)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.45rem 0.6rem', margin: '0.6rem 0 0.8rem', lineHeight: 1.6, overflowX: isMobile ? undefined : 'auto', whiteSpace: isMobile ? 'normal' : 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
         {ledgerEquationTerms(selected).map((t, i) => (
           <span key={t.label}>
             {i === 0 ? (t.sign === '−' ? '− ' : '') : ` ${t.sign} `}
@@ -918,7 +924,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
             ) : null}
           </div>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+            <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
               <thead>
                 <tr>
                   <th style={TH}>Date</th>
@@ -932,7 +938,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
                   <>
                     {groupedRows.groups.length === 0 && groupedRows.offRows.length === 0 ? (
                       <tr>
-                        <td colSpan={4} style={{ ...TD, padding: 0 }}>
+                        <td data-cell="whole" colSpan={4} style={{ ...TD, padding: 0 }}>
                           <EmptyState compact {...payStatementEmptyWords({ settledHidden: showSettled ? 0 : selected.counts.stubs - open.rows.length, showSettled: () => setShowSettled(true) })} />
                         </td>
                       </tr>
@@ -945,7 +951,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
                     ))}
                     {groupedRows.offRows.length > 0 ? (
                       <tr>
-                        <td colSpan={4} style={{ fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, padding: '0.45rem 0.4rem 0.1rem', background: 'var(--bg-muted)' }}>Off any report</td>
+                        <td data-cell="whole" colSpan={4} style={{ fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, padding: '0.45rem 0.4rem 0.1rem', background: 'var(--bg-muted)' }}>Off any report</td>
                       </tr>
                     ) : null}
                     {groupedRows.offRows.map((r, i) => statementRow(r, `o-${i}`, { balanceCol: 'left', leftOnReport: null }))}
@@ -959,7 +965,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
                       <Fragment key={i}>
                         {newMonth ? (
                           <tr>
-                            <td colSpan={4} style={{ fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, padding: '0.45rem 0.4rem 0.1rem', background: 'var(--bg-muted)' }}>{monthLabel(r.date)}</td>
+                            <td data-cell="whole" colSpan={4} style={{ fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, padding: '0.45rem 0.4rem 0.1rem', background: 'var(--bg-muted)' }}>{monthLabel(r.date)}</td>
                           </tr>
                         ) : null}
                         {statementRow(r, `d-${i}`, { balanceCol: 'running', forWeek: forStub ? shortDate(forStub.period_start, nowYear) : null })}
@@ -997,7 +1003,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
     <section>
       <h2 className="sr-only" style={PAYROLL_TITLE_UNDRAWN}>Balances</h2>
       {payrollHeaderPlace(headerSlot, headerBits, <div style={HEADER_LINE}>{headerBits}</div>)}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '300px minmax(0, 1fr)', gap: '0.9rem', alignItems: 'start' }}>
+      <div data-pay-window style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : '300px minmax(0, 1fr)', gap: '0.9rem', alignItems: 'start' }}>
         {isMobile && selected ? null : rosterPanel}
         {isMobile && !selected ? null : detailPanel}
       </div>

@@ -133,6 +133,7 @@ export function EmploymentPayHistoryModal({ personName, onClose, onOpenPayReport
       onClick={onClose}
     >
       <div
+        data-pay-window
         style={{
           background: 'var(--surface)',
           borderRadius: 8,

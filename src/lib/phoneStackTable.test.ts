@@ -13,6 +13,11 @@ describe('PHONE_STACK_TABLE_CSS', () => {
     expect(PHONE_STACK_TABLE_CSS.match(/\{/g)).toHaveLength(PHONE_STACK_TABLE_CSS.match(/\}/g)!.length)
   })
 
+  it('parts the rows with one line, and draws no line under a cell', () => {
+    expect(PHONE_STACK_TABLE_CSS).toContain('border-bottom: 1px solid var(--border); }')
+    expect(PHONE_STACK_TABLE_CSS).toContain('border: 0 !important;')
+  })
+
   it('draws a fact after its column’s name', () => {
     expect(PHONE_STACK_TABLE_CSS).toContain("td[data-label]::before { content: attr(data-label) ' ';")
   })

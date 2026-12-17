@@ -83,12 +83,13 @@ describe('newPhoneLayoutOn: the one rule', () => {
 })
 
 describe('who is offered the tick', () => {
-  const OTHERS = ['helpers', 'subcontractor', 'superintendent', 'assistant', 'controller', 'estimator', 'primary', null, undefined]
+  const OTHERS = ['helpers', 'subcontractor', 'superintendent', 'assistant', 'estimator', 'primary', null, undefined]
 
-  it('devs and master technicians, from one list, on a phone-wide screen', () => {
-    expect([...NEW_PHONE_LAYOUT_TICK_ROLES]).toEqual(['dev', 'master_technician'])
+  it('devs, master technicians and the controller, from one list, on a phone-wide screen', () => {
+    expect([...NEW_PHONE_LAYOUT_TICK_ROLES]).toEqual(['dev', 'master_technician', 'controller'])
     expect(newPhoneLayoutTickShown({ role: 'dev', stored: false, phoneWidth: true })).toBe(true)
     expect(newPhoneLayoutTickShown({ role: 'master_technician', stored: false, phoneWidth: true })).toBe(true)
+    expect(newPhoneLayoutTickShown({ role: 'controller', stored: false, phoneWidth: true })).toBe(true)
   })
 
   it('nobody else while the device has it off', () => {
@@ -104,7 +105,7 @@ describe('who is offered the tick', () => {
   })
 
   it('nobody at a desk, ticked or not: the gear menu there is the menu it was', () => {
-    for (const role of ['dev', 'master_technician', ...OTHERS]) {
+    for (const role of ['dev', 'master_technician', 'controller', ...OTHERS]) {
       for (const stored of [true, false]) {
         expect(newPhoneLayoutTickShown({ role, stored, phoneWidth: false })).toBe(false)
       }

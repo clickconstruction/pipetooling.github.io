@@ -122,18 +122,18 @@ function PeriodRow({
       style={{ cursor: 'pointer', background: ground }}
     >
       {/* The name column is pinned: it stays while the numbers scroll sideways on a narrow card. */}
-      <td style={{ ...tdStyle, textAlign: 'left', position: 'sticky', left: 0, zIndex: 1, background: ground, boxShadow: selected ? 'inset 3px 0 0 var(--text-link)' : undefined }}>
+      <td data-cell="title" style={{ ...tdStyle, textAlign: 'left', position: 'sticky', left: 0, zIndex: 1, background: ground, boxShadow: selected ? 'inset 3px 0 0 var(--text-link)' : undefined }}>
         {manHoursPeriodLabel(period, zoom)}
         {compact ? <div style={{ marginLeft: '-0.4rem', marginTop: '0.1rem' }}>{chips}</div> : chips}
       </td>
-      <td style={tdStyle}>{hrs(period.fieldHours)}</td>
-      <td style={tdStyle}>{hrs(period.officeHours)}</td>
-      <td style={tdStyle}>{hrs(period.bidHours)}</td>
-      <td style={tdStyle}>{hrs(period.unassignedHours)}</td>
-      <td style={{ ...tdStyle, fontWeight: 700 }}>{hrs(period.totalHours)}</td>
-      <td style={{ ...tdStyle, fontWeight: 700 }}>{pct(period.officeShare)}</td>
-      {zoom !== 'week' ? <td style={tdStyle}>{period.hoursPerWeek == null ? '—' : hrs(period.hoursPerWeek)}</td> : null}
-      <td style={tdStyle}>{period.people > 0 ? period.people : '—'}</td>
+      <td data-label="Field" data-blank={period.fieldHours > 0 ? undefined : ''} style={tdStyle}>{hrs(period.fieldHours)}</td>
+      <td data-label="Office" data-blank={period.officeHours > 0 ? undefined : ''} style={tdStyle}>{hrs(period.officeHours)}</td>
+      <td data-label="Bids" data-blank={period.bidHours > 0 ? undefined : ''} style={tdStyle}>{hrs(period.bidHours)}</td>
+      <td data-label="Not on a job" data-blank={period.unassignedHours > 0 ? undefined : ''} style={tdStyle}>{hrs(period.unassignedHours)}</td>
+      <td data-cell="end" style={{ ...tdStyle, fontWeight: 700 }}>{hrs(period.totalHours)}</td>
+      <td data-label="Office share" style={{ ...tdStyle, fontWeight: 700 }}>{pct(period.officeShare)}</td>
+      {zoom !== 'week' ? <td data-label="Per week" data-blank={period.hoursPerWeek == null ? '' : undefined} style={tdStyle}>{period.hoursPerWeek == null ? '—' : hrs(period.hoursPerWeek)}</td> : null}
+      <td data-label="People" style={tdStyle}>{period.people > 0 ? period.people : '—'}</td>
     </tr>
   )
 }
@@ -266,7 +266,7 @@ export function ManHoursCard({
             <ManHoursChart periods={view.periods} zoom={zoom} selectedKey={selected?.key ?? null} onSelect={setPickedKey} />
           )}
           <div style={{ overflowX: 'auto', marginTop: '0.5rem' }}>
-            <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: '0.8125rem' }}>
+            <table data-phone-stack style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: '0.8125rem' }}>
               <thead>
                 <tr>
                   <th style={{ ...thStyle, textAlign: 'left', position: 'sticky', left: 0, zIndex: 1, background: 'var(--bg-page)' }}>Period</th>

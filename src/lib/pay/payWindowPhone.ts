@@ -1,7 +1,7 @@
 import { PHONE_STACK_TABLE_CSS } from '../phoneStackTable'
 import { PHONE_SCREEN_MAX_WIDTH, phoneThumbPressesCss } from '../phonePress'
 
-/** Every window the pay tabs open carries `data-pay-window` on its panel. */
+/** Every window the pay tabs open carries `data-pay-window` on its panel, and so does a view whose presses a desk draws small (Payments). */
 const PANEL = '[data-pay-window]'
 
 /**

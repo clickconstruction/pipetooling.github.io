@@ -78,7 +78,7 @@ import { DailyGoalsGateProvider } from '../contexts/DailyGoalsGateContext'
 import { PersonDeskProvider } from '../contexts/PersonDeskContext'
 import { dispatchModeStorageKey } from '../lib/dispatchModeToggle'
 import { jobModeStorageKey } from '../lib/jobModeToggle'
-import { NEW_PHONE_LAYOUT_STORAGE_KEY, NEW_PHONE_LAYOUT_SWITCH_ARIA } from '../lib/phoneLayout/newPhoneLayout'
+import { NEW_PHONE_LAYOUT_STORAGE_KEY, NEW_PHONE_LAYOUT_SWITCH_ARIA, NEW_PHONE_LAYOUT_TICK_ROLES } from '../lib/phoneLayout/newPhoneLayout'
 import { PHONE_BAR_PAD_Y_PX, PHONE_BAR_PRESS_PX } from '../lib/phoneLayout/phoneBar'
 import { GO_ANYWHERE_WORDS } from '../lib/search/doors'
 import { TELL_THE_DEV_OPEN_EVENT } from '../lib/tellTheDev/openBox'
@@ -187,8 +187,8 @@ describe('Layout: the new phone layout', () => {
       fireEvent.click(screen.getByTitle('Settings'))
       expect(container.querySelector('[data-phone-bar-row]')).toBeNull()
       const menu = container.querySelector('[data-navtrack="gear-menu"]') as HTMLElement
-      // Only the roles in the trial are offered the tick.
-      expect(menu.querySelector(`[aria-label="${NEW_PHONE_LAYOUT_SWITCH_ARIA}"]`) != null).toBe(role === 'dev' || role === 'master_technician')
+      // Only the roles in the trial are offered the tick: the one list, which `newPhoneLayout.test.ts` pins.
+      expect(menu.querySelector(`[aria-label="${NEW_PHONE_LAYOUT_SWITCH_ARIA}"]`) != null).toBe((NEW_PHONE_LAYOUT_TICK_ROLES as readonly string[]).includes(role))
     })
 
     it.each(ROLES)('%s at a desk: the same markup whether or not this device has the tick, menu open or shut', async (role) => {

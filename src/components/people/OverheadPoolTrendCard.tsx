@@ -352,7 +352,7 @@ export function OverheadPoolTrendCard({
           {dayIndex && dayIndex.biggest.length > 0 && onOpenDay ? (
             <div style={{ marginTop: '0.6rem', borderTop: '1px solid var(--border)', paddingTop: '0.5rem' }}>
               <div style={{ fontSize: '0.66rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, marginBottom: 2 }}>Biggest single lines in these {dayIndex.ymds.length} days</div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+              <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                 <tbody>
                   {dayIndex.biggest.map((b, i) => {
                     const l = b.line
@@ -379,12 +379,12 @@ export function OverheadPoolTrendCard({
                         style={{ cursor: 'pointer' }}
                         title="Open this day's lines"
                       >
-                        <td style={{ ...bigTd, whiteSpace: 'nowrap' }}>
+                        <td data-cell="title" style={{ ...bigTd, whiteSpace: 'nowrap' }}>
                           <i aria-hidden style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, background: SERIES[b.category].color, marginRight: 6, verticalAlign: -1 }} />
                           {shortDate(b.ymd)}
                         </td>
-                        <td style={bigTd}>{what}</td>
-                        <td style={{ ...bigTd, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                        <td data-cell="whole" style={bigTd}>{what}</td>
+                        <td data-cell="whole" style={{ ...bigTd, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                           <strong><MoneyText text={money2(b.amountUsd)} /></strong>
                           <span style={{ color: 'var(--text-muted)' }}>
                             {' '}· {dayIndex.poolUsd > 0 ? `${((100 * b.amountUsd) / dayIndex.poolUsd).toFixed(1)}% of the pool` : ''}

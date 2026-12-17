@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { usePhoneListPick } from '../../hooks/usePhoneListPick'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { earlierStintsLine, type Stint } from '../../lib/people/employmentStints'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -148,7 +151,9 @@ export default function PeopleEmploymentTab({
   const [rows, setRows] = useState<EmploymentPersonRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const narrow = useNarrowViewport640()
+  // On a phone the list gives way to the picked person, and Back comes back to it (punch list #516).
+  const { picked: selectedKey, pick: setSelectedKey } = usePhoneListPick(narrow, 'employmentPerson')
   const [archivedOpen, setArchivedOpen] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [payHistoryOpen, setPayHistoryOpen] = useState(false)
@@ -555,33 +560,32 @@ export default function PeopleEmploymentTab({
         disabled={disabled}
         onClick={onToggle}
         style={{
-          position: 'relative',
-          width: 36,
-          height: 20,
-          borderRadius: 999,
+          width: narrow ? PHONE_PRESS_MIN_HEIGHT : 36,
+          height: narrow ? PHONE_PRESS_MIN_HEIGHT : 20,
           border: 'none',
           padding: 0,
-          background: on ? '#2563eb' : 'var(--border-strong)',
+          background: 'none',
           cursor: disabled ? 'wait' : 'pointer',
-          transition: 'background 0.15s ease',
           flexShrink: 0,
-          marginTop: 1,
+          // The track stays on the first line of its sentence; the room a fingertip needs goes above and below it.
+          margin: narrow ? '-11px 0' : '1px 0 0',
         }}
       >
-        <span
-          aria-hidden
-          style={{
-            position: 'absolute',
-            top: 2,
-            left: on ? 18 : 2,
-            width: 16,
-            height: 16,
-            borderRadius: '50%',
-            background: 'var(--surface)',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.35)',
-            transition: 'left 0.15s ease',
-          }}
-        />
+        <span aria-hidden style={{ position: 'relative', display: 'block', width: 36, height: 20, borderRadius: 999, background: on ? '#2563eb' : 'var(--border-strong)', transition: 'background 0.15s ease' }}>
+          <span
+            style={{
+              position: 'absolute',
+              top: 2,
+              left: on ? 18 : 2,
+              width: 16,
+              height: 16,
+              borderRadius: '50%',
+              background: 'var(--surface)',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.35)',
+              transition: 'left 0.15s ease',
+            }}
+          />
+        </span>
       </button>
     )
   }
@@ -590,7 +594,7 @@ export default function PeopleEmploymentTab({
     return (
       <span
         title={title}
-        style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.05rem', cursor: 'help' }}
+        style={{ display: 'inline-flex', flexDirection: 'column', alignItems: narrow ? 'flex-start' : 'flex-end', gap: '0.05rem', cursor: 'help' }}
       >
         <span
           style={{
@@ -666,12 +670,16 @@ export default function PeopleEmploymentTab({
     )
   }
 
+  /** Start and End stand side by side on a phone. */
+  const dateField = narrow ? { flex: '1 1 130px', minWidth: 0 } : undefined
+
   if (loading) return <p style={{ color: 'var(--text-muted)' }}>Loading roster…</p>
   if (loadError) return <p style={{ color: 'var(--text-red-700)' }}>{loadError}</p>
 
   return (
-    <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-      <div style={{ flex: '1 1 260px', minWidth: 240, maxWidth: 420 }}>
+    <div data-pay-window style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      {narrow && selected ? null : (
+      <div data-employment-list style={{ flex: '1 1 260px', minWidth: 240, maxWidth: narrow ? undefined : 420 }}>
         <input
           type="search"
           placeholder="Search people…"
@@ -712,16 +720,23 @@ export default function PeopleEmploymentTab({
           </div>
         ) : null}
       </div>
+      )}
 
-      <div style={{ flex: '2 1 340px', minWidth: 300 }}>
+      {narrow && !selected ? null : (
+      <div data-employment-person style={{ flex: '2 1 340px', minWidth: 300 }}>
+        {narrow ? (
+          <button type="button" onClick={() => setSelectedKey(null)} style={{ display: 'block', padding: 0, border: 'none', background: 'none', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.9375rem', fontWeight: 600, cursor: 'pointer' }}>
+            ‹ All people
+          </button>
+        ) : null}
         {!selected ? (
           <p style={{ color: 'var(--text-muted)' }}>Select a person to manage their employment details.</p>
         ) : (
           <div style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', padding: '0.9rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem 1.25rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-            <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.15rem' }}>
-              <h3 style={{ margin: 0 }}>{selected.name}</h3>
+            <div style={{ minWidth: 0, flex: narrow ? '1 1 100%' : undefined }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginBottom: narrow ? '0.4rem' : '0.15rem' }}>
+              <h3 style={{ margin: 0, flex: narrow ? '1 1 100%' : undefined }}>{selected.name}</h3>
               <button
                 type="button"
                 onClick={() => setScheduleOpen(true)}
@@ -774,7 +789,7 @@ export default function PeopleEmploymentTab({
               {cfgFor(selected)?.is_salary ? ' · salaried' : ''}
             </p>
             </div>
-            <div style={{ display: 'flex', gap: '1.25rem', marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <div style={narrow ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem 1rem', flex: '1 1 100%' } : { display: 'flex', gap: '1.25rem', marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               {renderPayTotalStat(
                 'Avg',
                 payTotals?.avgPerWeek != null ? `$${Math.round(payTotals.avgPerWeek).toLocaleString('en-US')}/wk` : null,
@@ -813,13 +828,13 @@ export default function PeopleEmploymentTab({
                 {earlierStints ? <span style={{ display: 'block', marginTop: '0.25rem' }}>These dates are the current stint. They were here {earlierStints}.</span> : null}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
-                <label>
+                <label style={dateField}>
                   <span style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem' }}>Start</span>
-                  <input type="date" value={draftStart} onChange={(e) => setDraftStart(e.target.value)} style={{ padding: '0.35rem' }} />
+                  <input type="date" value={draftStart} onChange={(e) => setDraftStart(e.target.value)} style={{ padding: '0.35rem', width: narrow ? '100%' : undefined }} />
                 </label>
-                <label>
+                <label style={dateField}>
                   <span style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem' }}>End</span>
-                  <input type="date" value={draftEnd} onChange={(e) => setDraftEnd(e.target.value)} style={{ padding: '0.35rem' }} />
+                  <input type="date" value={draftEnd} onChange={(e) => setDraftEnd(e.target.value)} style={{ padding: '0.35rem', width: narrow ? '100%' : undefined }} />
                 </label>
                 <button
                   type="button"
@@ -1010,13 +1025,13 @@ export default function PeopleEmploymentTab({
                     </ul>
                   )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-end' }}>
-                    <label>
+                    <label style={dateField}>
                       <span style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem' }}>Start</span>
-                      <input type="date" value={toStart} onChange={(e) => setToStart(e.target.value)} style={{ padding: '0.35rem' }} />
+                      <input type="date" value={toStart} onChange={(e) => setToStart(e.target.value)} style={{ padding: '0.35rem', width: narrow ? '100%' : undefined }} />
                     </label>
-                    <label>
+                    <label style={dateField}>
                       <span style={{ fontWeight: 600, display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem' }}>End</span>
-                      <input type="date" value={toEnd} onChange={(e) => setToEnd(e.target.value)} style={{ padding: '0.35rem' }} />
+                      <input type="date" value={toEnd} onChange={(e) => setToEnd(e.target.value)} style={{ padding: '0.35rem', width: narrow ? '100%' : undefined }} />
                     </label>
                     {selectedCfg?.is_salary ? (
                       <label>
@@ -1063,6 +1078,7 @@ export default function PeopleEmploymentTab({
           </div>
         )}
       </div>
+      )}
 
       {scheduleOpen && selected?.userId ? (
         <EmploymentMonthScheduleModal
@@ -1099,6 +1115,7 @@ export default function PeopleEmploymentTab({
           onClick={() => setSalaryOffConfirm(null)}
         >
           <div
+            data-pay-window
             style={{
               background: 'var(--surface)',
               borderRadius: 8,

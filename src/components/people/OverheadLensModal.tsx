@@ -1,3 +1,4 @@
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useEffect } from 'react'
 import {
   overheadLensRateWithExtraDenominator,
@@ -91,6 +92,7 @@ export function OverheadLensModal({
   detail: OverheadLensDetail | null
   onClose: () => void
 }) {
+  const narrow = useNarrowViewport640()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -210,6 +212,7 @@ export function OverheadLensModal({
       }}
     >
       <div
+        data-pay-window
         onMouseDown={stop}
         style={{
           background: 'var(--surface)',
@@ -223,11 +226,11 @@ export function OverheadLensModal({
           boxShadow: '0 20px 60px rgba(0,0,0,0.35)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <h2 id="overhead-lens-modal-title" style={{ margin: 0, fontSize: '1.125rem', color: cfg.ink }}>
+        <div style={{ display: 'flex', alignItems: narrow ? 'center' : 'baseline', gap: narrow ? '0 0.6rem' : '0.6rem', flexWrap: 'wrap' }}>
+          <h2 id="overhead-lens-modal-title" style={{ margin: 0, fontSize: '1.125rem', color: cfg.ink, flex: narrow ? '1 1 50%' : undefined }}>
             {cfg.name}
           </h2>
-          <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{windowLabel}</span>
+          <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', ...(narrow ? { order: 1, flex: '1 1 100%' } : null) }}>{windowLabel}</span>
           <button
             type="button"
             onClick={onClose}

@@ -1,3 +1,4 @@
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { Link } from 'react-router-dom'
 import { formatManHours as hrs, manHoursPeriodLabel, type ManHoursPeriod, type ManHoursZoom } from '../../lib/manHours/manHoursByPeriod'
 import type { ManHoursWhoRow } from '../../lib/manHours/manHoursWho'
@@ -48,10 +49,13 @@ const doorStyle = {
   fontSize: '0.8125rem',
   fontWeight: 600,
   padding: '0.25rem 0.6rem',
+  margin: 0,
   cursor: 'pointer',
   textDecoration: 'none',
 }
 
+/** A door a fingertip tall on a phone, with its words in the middle. */
+const thumbDoor = { display: 'inline-flex', alignItems: 'center', minHeight: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' } as const
 const amberDoorStyle = { ...doorStyle, border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }
 
 export function ManHoursWho({
@@ -86,17 +90,17 @@ export function ManHoursWho({
     showWeek || waiting || offJob ? (
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
         {showWeek ? (
-          <button type="button" onClick={() => onShowWeek(period.start)} style={doorStyle}>
+          <button type="button" onClick={() => onShowWeek(period.start)} style={compact ? { ...doorStyle, ...thumbDoor } : doorStyle}>
             Show these days in the table below
           </button>
         ) : null}
         {waiting ? (
-          <Link to="/people?tab=hours&approvals=1" style={amberDoorStyle} title="Opens the Hours approvals queue. It lists every waiting session, not only this period's.">
+          <Link to="/people?tab=hours&approvals=1" style={compact ? { ...amberDoorStyle, ...thumbDoor } : amberDoorStyle} title="Opens the Hours approvals queue. It lists every waiting session, not only this period's.">
             Approve waiting hours · {hrs(period.pendingHours)} h
           </Link>
         ) : null}
         {offJob ? (
-          <Link to="/people?tab=hours&match=1" style={doorStyle} title="Opens Match sessions on the Hours tab. It lists every session with no job or bid, not only this period's.">
+          <Link to="/people?tab=hours&match=1" style={compact ? { ...doorStyle, ...thumbDoor } : doorStyle} title="Opens Match sessions on the Hours tab. It lists every session with no job or bid, not only this period's.">
             Match hours to a job · {hrs(period.unassignedHours)} h
           </Link>
         ) : null}
@@ -120,7 +124,7 @@ export function ManHoursWho({
         <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>Nobody clocked time in this period.</div>
       ) : (
         <div style={{ overflowX: 'auto', overflowY: side ? 'auto' : undefined, maxHeight: side ? '19.5rem' : undefined, marginTop: '0.35rem' }}>
-          <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: '0.8125rem' }}>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: '0.8125rem' }}>
             <thead>
               <tr>
                 {[
@@ -150,18 +154,18 @@ export function ManHoursWho({
             <tbody>
               {rows.map((r) => (
                 <tr key={r.userId}>
-                  <td style={{ ...tdStyle, ...pinnedStyle, ...tight }}>
+                  <td data-cell="title" style={{ ...tdStyle, ...pinnedStyle, ...tight }}>
                     {r.name}
                     {r.pendingHours >= 0.5 ? (
                       // Beside the name on the wide panel, under it where it is narrow, so the Total column stays in view.
                       <span style={{ display: narrow ? 'block' : 'inline', marginLeft: narrow ? 0 : '0.4rem', fontSize: '0.72rem', color: 'var(--text-amber-800)' }}>{hrs(r.pendingHours)} h waiting</span>
                     ) : null}
                   </td>
-                  <td style={{ ...tdStyle, ...tight }}>{hrs(r.fieldHours)}</td>
-                  <td style={{ ...tdStyle, ...tight }}>{hrs(r.officeHours)}</td>
-                  <td style={{ ...tdStyle, ...tight }}>{hrs(r.bidHours)}</td>
-                  <td style={{ ...tdStyle, ...tight }}>{hrs(r.unassignedHours)}</td>
-                  <td style={{ ...tdStyle, ...tight, fontWeight: 700 }}>{hrs(r.totalHours)}</td>
+                  <td data-label="Field" data-blank={r.fieldHours > 0 ? undefined : ''} style={{ ...tdStyle, ...tight }}>{hrs(r.fieldHours)}</td>
+                  <td data-label="Office" data-blank={r.officeHours > 0 ? undefined : ''} style={{ ...tdStyle, ...tight }}>{hrs(r.officeHours)}</td>
+                  <td data-label="Bids" data-blank={r.bidHours > 0 ? undefined : ''} style={{ ...tdStyle, ...tight }}>{hrs(r.bidHours)}</td>
+                  <td data-label="Not on a job" data-blank={r.unassignedHours > 0 ? undefined : ''} style={{ ...tdStyle, ...tight }}>{hrs(r.unassignedHours)}</td>
+                  <td data-cell="end" style={{ ...tdStyle, ...tight, fontWeight: 700 }}>{hrs(r.totalHours)}</td>
                 </tr>
               ))}
             </tbody>

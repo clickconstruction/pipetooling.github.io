@@ -18,6 +18,8 @@ The columns are these:
 
 Charges, credits and reports are **all-time**, so an old charge can't hide behind a date filter. Hours can have a start day, which the next section covers. Rows needing the most attention sort first. Settled people sink to the bottom. A `*` means the person has unreported hours but no wage on file. So those hours aren't priced in. Archived people fold into a collapsed **Archived users** section below the table. Archived people are out of the way, but their balances don't vanish. The raw offset entry list lives under a collapsed **All offset entries** toggle at the bottom. The list has every backcharge, damage and credit, with its edit, apply and delete actions. Searching opens it automatically.
 
+On a phone each person is a row of their own. The name and the settle-up figure come first. The other figures stand under them, and a figure with nothing in it is left out. You tap a row for the person's ledger.
+
 ## The day pay is counted from
 
 Above the table one line says where the count begins.
@@ -76,6 +78,8 @@ The window chips set how far back the list reads. The chips are {{chip:blue|90 d
 Some payments were recorded before methods were kept. Such a payment wears a dashed chip when its memo's first words say the method, like *Cash App #D-…* or *Mercury*. The payment wears nothing when its memo does not say the method. The memo is still there to read.
 
 Beside the window chips, ***Flat · By week paid · By person*** choose the layout. *By week paid* opens a tinted band for every company week the money went out. A week runs Sunday to Saturday and is labelled like a pay period: *9/13–19 w38 · 3 payments · $491.55 · 3 people*. *By person* opens one band per person, with their payments and the weeks they were paid in. Inside a band, the rows keep the sort you chose. The layout is remembered on your device.
+
+On a phone each payment is a row with the person and the amount first. Pick boxes at the top set the dates, the grouping, the method and the order. **View the report** opens the pay report the payment went to.
 
 Nothing is recorded on this view. Record payment stays on the Pay run row and on Balances. One send can pay more than one week. Then each row's memo ends *· 1 of 2 from $1,067.23*. The ending shows the row's part and the whole send. So a $600.06 row is never mistaken for the whole payment.
 

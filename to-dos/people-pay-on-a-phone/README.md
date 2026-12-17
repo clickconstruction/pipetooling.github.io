@@ -1,15 +1,15 @@
 ---
 name: "People pay on a phone"
 number: 516
-group: ready
-status: asked and planned 2026-12-17 · the plan taken whole the same day · being built on `claude/pay-run-phone` and the branches after it · PR 1, the Pay run's rows, sheet and header, in v2.9831 · PR 2, Draft Payroll and the pay windows, in v2.9837 · PR 3, People pay config, in v2.9838
+group: close
+status: asked and planned 2026-12-17 · the plan taken whole the same day · built · PR 1, the Pay run's rows, sheet and header, in v2.9831 · PR 2, Draft Payroll and the pay windows, in v2.9837 · PR 3, People pay config, in v2.9838 · PR 4, Offsets, in v2.9840 · PR 5, Payments and Balances, in v2.9842 · PR 6, Employment, in v2.9843 · PR 7, Overhead, in v2.9844 · PR 8, the new phone layout for the controller, in v2.9845
 summary: >
   A phone had the People, Pay tabs and could hardly use them. The Pay run was a table three screens wide, with
   Record payment two screens to the right. This card gives a phone what a desk has: rows that open a sheet, a
   short header, and the same for the windows and the other Pay tabs.
-next: PR 4, Offsets as rows.
+next: The owner's own look on their phone, signed in with the payroll login, since this screen pays people. Then delete the folder.
 size: L as a train of eight (M · M · S · M · S · S · M · S)
-blocker: Nothing.
+blocker: The owner's own look.
 ---
 
 # People pay on a phone
