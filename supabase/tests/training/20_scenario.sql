@@ -221,5 +221,33 @@ SET LOCAL ROLE authenticated;
 SELECT tt.same('required of estimators later: the old pass is green at once', (SELECT split_part(tt.standing('00000000-0000-0000-0000-0000000071e4'), ' ', 1)), 'green');
 RESET ROLE;
 
+-- 10 · An older tab cannot renew a pass after another tab saved. A fresh retake can.
+SELECT tt.as_user('00000000-0000-0000-0000-0000000071e9');
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  course text;
+  winner uuid;
+  recorded date;
+BEGIN
+  FOREACH course IN ARRAY ARRAY['osha-30-refresher', 'intro-to-plumbing', 'intro-hvac'] LOOP
+    winner := gen_random_uuid();
+    recorded := public.training_finish_course_once(winner, auth.uid(), course, 'abcdef01', 18, 20, 14, '{}', NULL, NULL);
+    PERFORM tt.same(course || ' lost reply returns the same day',
+      public.training_finish_course_once(winner, auth.uid(), course, 'abcdef01', 18, 20, 14, '{}', NULL, NULL)::text, recorded::text);
+    BEGIN
+      PERFORM public.training_finish_course_once(gen_random_uuid(), auth.uid(), course, 'abcdef01', 14, 20, 14, '{}', NULL, NULL);
+      RAISE EXCEPTION '% accepted an obsolete attempt', course;
+    EXCEPTION WHEN SQLSTATE 'PT409' THEN NULL;
+    END;
+    PERFORM tt.same(course || ' only the winning pass remains',
+      (SELECT string_agg(score::text, ',') FROM public.training_passes WHERE user_id = auth.uid() AND course_slug = course), '18');
+    PERFORM public.training_finish_course_once(gen_random_uuid(), auth.uid(), course, 'abcdef01', 16, 20, 14, '{}', NULL, winner);
+    PERFORM tt.same(course || ' new retake after the winner',
+      (SELECT count(*)::text FROM public.training_passes WHERE user_id = auth.uid() AND course_slug = course), '2');
+  END LOOP;
+END $$;
+RESET ROLE;
+
 DO $$ BEGIN RAISE NOTICE 'training PASSED'; END $$;
 ROLLBACK;

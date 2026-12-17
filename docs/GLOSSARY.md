@@ -2743,7 +2743,7 @@ outside credentials stay on People → Licenses.
 Distinct from *Read-only (training) mode* above, the account flag.
 
 **Database**: `training_courses`, `training_lesson_passes`, `training_passes`, `training_office()`, `training_pass_lesson()`, `training_finish_course()`, `training_state_for()`, `training_standings()` (`20261015060000`;
-`training_courses.offered` and the second seed row `20261018010000`, the third seed row `20261018020000`)
+`training_courses.offered` and the second seed row `20261018010000`, the third seed row `20261018020000`, retryable final passes through `training_finish_course_once()` in `20261215080510`)
 The fourth seed row is `20261121074500`.
 
 **See**: `to-dos/training/README.md` (the plan), `to-dos/intro-plumbing/README.md` and `to-dos/intro-electrical/README.md` (the two courses' outlines and what each still waits on), `ACCESS_CONTROL.md` → Training
