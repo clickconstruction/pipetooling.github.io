@@ -10,6 +10,7 @@ const T = 'table[data-phone-stack]'
  *   - `data-cell="end"`: the one figure a person looks for. It ends the first line, wherever its column stands.
  *   - `data-label="Hours"`: a fact, drawn under the title after its column's name.
  *   - `data-cell="whole"`: a cell that takes a line of its own, such as the presses. A `data-label` may name it.
+ *   - `data-blank`: a fact with nothing to say in this row, drawn *—* at a desk and not at all on a phone.
  *   - A cell with none of these flows with the facts and draws no name. An empty cell draws nothing.
  *
  * The header row is left out, so a header a person can press needs its press somewhere else on the screen too.
@@ -21,7 +22,7 @@ export const PHONE_STACK_TABLE_CSS =
   `${T} > thead { display: none; } ` +
   `${T} > tbody > tr, ${T} > tfoot > tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 4px; } ` +
   `${T} > * > tr > td { display: block; order: 2; min-width: 0; max-width: 100% !important; padding: 0 !important; text-align: left !important; overflow-wrap: anywhere; } ` +
-  `${T} > * > tr > td:empty { display: none; } ` +
+  `${T} > * > tr > td:empty, ${T} > * > tr > td[data-blank] { display: none; } ` +
   `${T} > * > tr > td[data-cell='title'] { order: 0; flex: 1 1 62%; font-size: 1rem; font-weight: 600; white-space: normal !important; } ` +
   `${T} > * > tr > td[data-cell='end'] { order: 1; flex: 0 0 auto; min-width: 30%; margin-left: auto; text-align: right !important; font-size: 1rem; font-weight: 700; } ` +
   `${T} > * > tr > td[data-cell='whole'] { order: 3; flex: 1 1 100%; white-space: normal !important; } ` +

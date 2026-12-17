@@ -43,7 +43,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
   const confirmDialog = useConfirmDialog()
   // Finding 845: a row's icon presses stood 29 px at every width. On a phone each stands a fingertip square. A desk takes none.
   const narrow640 = useNarrowViewport640()
-  const iconPressFloor = narrow640 ? { minWidth: PHONE_PRESS_MIN_HEIGHT, minHeight: PHONE_PRESS_MIN_HEIGHT } : null
+  const iconPressFloor = narrow640 ? { minWidth: PHONE_PRESS_MIN_HEIGHT, minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0.35rem 0.6rem', fontFamily: 'inherit', fontSize: '0.875rem' } : null
   const [offsets, setOffsets] = useState<PersonOffset[]>([])
   const [offsetsLoading, setOffsetsLoading] = useState(false)
   const [offsetsError, setOffsetsError] = useState<string | null>(null)
@@ -280,7 +280,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
   function settleTable(rows: typeof settleRows) {
     return (
       <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem', minWidth: 640 }}>
+                  <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem', minWidth: 640 }}>
                     <thead style={{ background: 'var(--bg-subtle)' }}>
                       <tr>
                         <th style={{ padding: '0.5rem 0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)', fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)' }}>Person</th>
@@ -300,24 +300,25 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                             onClick={() => setLedgerPersonName(b.personName)}
                             style={{ cursor: 'pointer', borderBottom: '1px solid var(--border)', color: settled ? 'var(--text-muted)' : undefined }}
                           >
-                            <td style={{ padding: '0.5rem 0.75rem', fontWeight: settled ? 400 : 600 }}>{b.personName}</td>
-                            <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: b.unpaidRemaining > 0 ? 'var(--text-amber-800)' : 'var(--text-muted)' }}>
+                            <td data-cell="title" style={{ padding: '0.5rem 0.75rem', fontWeight: settled ? 400 : 600 }}>{b.personName}</td>
+                            <td data-label="Unpaid" data-blank={b.unpaidRemaining > 0 ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: b.unpaidRemaining > 0 ? 'var(--text-amber-800)' : 'var(--text-muted)' }}>
                               {b.unpaidRemaining > 0 ? <Money amount={b.unpaidRemaining} /> : '—'}
                             </td>
-                            <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: b.unreportedWeeks > 0 ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
+                            <td data-label="No report yet" data-blank={b.unreportedWeeks > 0 || boardLoading ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: b.unreportedWeeks > 0 ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
                               {b.unreportedWeeks > 0
                                 ? `${b.unreportedWeeks} wk · ${b.unreportedHours} h${b.unreportedEst != null ? ` · ~$${formatCurrency(b.unreportedEst)}` : ''}`
                                 : boardLoading
                                   ? '…'
                                   : '—'}
                             </td>
-                            <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: b.credits > 0 ? 'var(--text-green-800)' : 'var(--text-muted)' }}>
+                            <td data-label="Credits" data-blank={b.credits > 0 ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: b.credits > 0 ? 'var(--text-green-800)' : 'var(--text-muted)' }}>
                               {b.credits > 0 ? <MoneyText text={`+$${formatCurrency(b.credits)}`} /> : '—'}
                             </td>
-                            <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: b.charges > 0 ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
+                            <td data-label="Charges" data-blank={b.charges > 0 ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: b.charges > 0 ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
                               {b.charges > 0 ? <MoneyText text={`−$${formatCurrency(b.charges)}`} /> : '—'}
                             </td>
                             <td
+                              data-cell="end"
                               style={{
                                 padding: '0.5rem 0.75rem',
                                 textAlign: 'right',
@@ -351,7 +352,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
           <button
             type="button"
             onClick={() => openOffsetForm()}
-            style={{ padding: '0.5rem 1rem', border: '1px solid #2563eb', borderRadius: 6, background: '#2563eb', color: '#fff', fontWeight: 500, cursor: 'pointer' }}
+            style={{ padding: '0.5rem 1rem', border: '1px solid #2563eb', borderRadius: 6, background: '#2563eb', color: '#fff', fontWeight: 500, cursor: 'pointer', minHeight: narrow640 ? PHONE_PRESS_MIN_HEIGHT : undefined }}
           >
             + Add Offset
           </button>
@@ -366,10 +367,11 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
             style={{
               flex: '1 1 220px',
               minWidth: 160,
+              minHeight: narrow640 ? PHONE_PRESS_MIN_HEIGHT : undefined,
               padding: '0.35rem 0.5rem',
               border: '1px solid var(--border-strong)',
               borderRadius: 4,
-              fontSize: '0.875rem',
+              fontSize: narrow640 ? 16 : '0.875rem',
             }}
           />
           {offsetsTabSearching ? (
@@ -378,6 +380,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
               onClick={() => setOffsetsTabSearch('')}
               style={{
                 padding: '0.35rem 0.5rem',
+                minHeight: narrow640 ? PHONE_PRESS_MIN_HEIGHT : undefined,
                 border: '1px solid var(--border-strong)',
                 borderRadius: 4,
                 background: 'var(--surface)',
@@ -395,10 +398,10 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
         ) : (
           <>
             <div style={{ marginBottom: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', marginBottom: '0.4rem' }}>
+              <div style={{ display: 'flex', flexWrap: narrow640 ? 'wrap' : undefined, alignItems: 'baseline', gap: narrow640 ? '0 0.6rem' : '0.6rem', marginBottom: '0.4rem' }}>
                 <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>Settle up</span>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  unpaid reports + unreported hours + credits − charges — click a person for the full story
+                  unpaid reports + unreported hours + credits − charges — {narrow640 ? 'tap' : 'click'} a person for the full story
                 </span>
               </div>
               <PayCountingStartLine counting={counting} dayHours={allDayHours} payStubs={payStubs} wageForPerson={wageForPerson} />
@@ -420,6 +423,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                         width: '100%',
                         textAlign: 'left',
                         padding: '0.5rem 0.75rem',
+                        minHeight: narrow640 ? PHONE_PRESS_MIN_HEIGHT : undefined,
                         border: '1px solid var(--border)',
                         borderRadius: 8,
                         background: 'var(--surface)',
@@ -452,6 +456,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                 width: '100%',
                 textAlign: 'left',
                 padding: '0.5rem 0.75rem',
+                minHeight: narrow640 ? PHONE_PRESS_MIN_HEIGHT : undefined,
                 border: '1px solid var(--border)',
                 borderRadius: 8,
                 background: 'var(--surface)',
@@ -470,7 +475,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
               <EmptyState compact {...searchEmptyWords('offsets', offsetsTabSearch, () => setOffsetsTabSearch(''))} />
             ) : null}
             <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+            <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead style={{ background: 'var(--bg-subtle)' }}>
                 <tr>
                   <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Person</th>
@@ -489,10 +494,10 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                     o.type === 'backcharge' ? 'Backcharge' : o.type === 'damage' ? 'Damage' : o.type === 'employee_credit' ? 'Employee credit' : o.type === 'advance' ? 'Advance' : o.type
                   return (
                     <tr key={o.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                      <td style={{ padding: '0.75rem' }}>{o.person_name}</td>
+                      <td data-cell="title" style={{ padding: '0.75rem' }}>{o.person_name}</td>
                       <td style={{ padding: '0.75rem' }}>{offsetTypeLabel}</td>
-                      <td style={{ padding: '0.75rem', textAlign: 'right' }}><Money amount={o.amount} /></td>
-                      <td style={{ padding: '0.75rem' }}>{o.description || '—'}</td>
+                      <td data-cell="end" style={{ padding: '0.75rem', textAlign: 'right' }}><Money amount={o.amount} /></td>
+                      <td data-blank={o.description ? undefined : ''} style={{ padding: '0.75rem' }}>{o.description || '—'}</td>
                       <td style={{ padding: '0.75rem' }}>{o.occurred_date}</td>
                       <td style={{ padding: '0.75rem' }}>
                         {o.pay_stub_id ? (
@@ -501,7 +506,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                           'Pending'
                         )}
                       </td>
-                      <td style={{ padding: '0.75rem' }}>
+                      <td data-cell="whole" style={{ padding: '0.75rem' }}>
                         <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
                           {o.pay_stub_id ? (
                             <button
@@ -514,6 +519,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
                               </svg>
+                              {narrow640 ? <span style={{ marginLeft: 6 }}>Unapply</span> : null}
                             </button>
                           ) : o.type === 'employee_credit' ? (
                             <button
@@ -537,6 +543,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                               </svg>
+                              {narrow640 ? <span style={{ marginLeft: 6 }}>Apply</span> : null}
                             </button>
                           ) : (
                             <button
@@ -549,6 +556,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                               </svg>
+                              {narrow640 ? <span style={{ marginLeft: 6 }}>Apply</span> : null}
                             </button>
                           )}
                           <button
@@ -561,6 +569,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width={16} height={16} fill="currentColor" aria-hidden="true">
                               <path d="M362.7 19.3L314.3 67.7 444.3 197.7 492.7 149.3c25-25 25-65.5 0-90.5L453.3 19.3c-25-25-65.5-25-90.5 0zm-71 71L58.6 323.5c-10.4 10.4-18.3 23.3-22.2 37.4L1 481.2C-1.5 489.7 .8 498.8 7 505s15.3 8.5 23.7 6.1l120.3-35.4c14.1-4 27-11.8 37.4-22.2L421.7 220.3 291.7 90.3z" />
                             </svg>
+                            {narrow640 ? <span style={{ marginLeft: 6 }}>Edit</span> : null}
                           </button>
                           <button
                             type="button"
@@ -572,6 +581,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width={16} height={16} fill="currentColor" aria-hidden="true">
                               <path d="M232.7 69.9L224 96L128 96C110.3 96 96 110.3 96 128C96 145.7 110.3 160 128 160L512 160C529.7 160 544 145.7 544 128C544 110.3 529.7 96 512 96L416 96L407.3 69.9C402.9 56.8 390.7 48 376.9 48L263.1 48C249.3 48 237.1 56.8 232.7 69.9zM512 208L128 208L149.1 531.1C150.7 556.4 171.7 576 197 576L443 576C468.3 576 489.3 556.4 490.9 531.1L512 208z" />
                             </svg>
+                            {narrow640 ? <span style={{ marginLeft: 6 }}>Delete</span> : null}
                           </button>
                         </div>
                       </td>
@@ -609,7 +619,7 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
 
       {offsetApplyModalOpen && offsetToApply && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: '100%', boxSizing: 'border-box' }}>
             <h3 style={{ marginTop: 0 }}>Apply offset to pay report</h3>
             <p style={{ marginBottom: '1rem', fontSize: '0.875rem' }}>Apply {offsetToApply.type} <Money amount={offsetToApply.amount} /> for {offsetToApply.person_name} to a pay report:</p>
             <div style={{ marginBottom: '1rem' }}>

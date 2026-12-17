@@ -7,6 +7,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { useLocation } from 'react-router-dom'
 import PeopleOffsetsTab from './PeopleOffsetsTab'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { ArchivedRoster } from '../../lib/people/rosterPeople'
@@ -215,3 +216,30 @@ describe('All offset entries, a row’s icon presses (finding 845)', () => {
   })
 })
 
+describe('Settle up on a phone (punch list #516)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const tab = () => renderWithProviders(<><PeopleOffsetsTab people={[]} users={[]} payStubs={PAY_STUBS} payStubDeductionsByStubId={{}} payStubAdditionalByStubId={{}} loadPayStubs={() => Promise.resolve()} archived={ARCHIVED} /><Where /></>)
+  function Where() {
+    return <p data-testid="where">{useLocation().search}</p>
+  }
+
+  it('each row says what its figures are, and marks the ones with nothing in them', async () => {
+    atWidth(true)
+    tab()
+    const row = (await screen.findAllByText('Abraham'))[0]!.closest('tr')!
+    expect(row.closest('table')!.hasAttribute('data-phone-stack')).toBe(true)
+    const cell = (label: string) => row.querySelector<HTMLElement>(`[data-label="${label}"]`)!
+    await vi.waitFor(() => expect(cell('Unpaid').textContent).toBe('$840.00'))
+    expect(cell('Unpaid').hasAttribute('data-blank')).toBe(false)
+    expect(cell('Credits').hasAttribute('data-blank')).toBe(true)
+    expect(row.querySelector('[data-cell="end"]')!.textContent).toBe('pay $415.00')
+  })
+
+  it('Record payment in a person’s window goes to Payroll', async () => {
+    tab()
+    fireEvent.click((await screen.findAllByText('Abraham'))[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: 'Record payment' }))
+    // It said `tab=payroll`, which is no tab, so the window closed and nothing opened.
+    expect(new URLSearchParams(screen.getByTestId('where').textContent ?? '').get('tab')).toBe('pay_stubs')
+  })
+})

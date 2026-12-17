@@ -18,6 +18,8 @@ The columns are these:
 
 Charges, credits and reports are **all-time**, so an old charge can't hide behind a date filter. Hours can have a start day, which the next section covers. Rows needing the most attention sort first. Settled people sink to the bottom. A `*` means the person has unreported hours but no wage on file. So those hours aren't priced in. Archived people fold into a collapsed **Archived users** section below the table. Archived people are out of the way, but their balances don't vanish. The raw offset entry list lives under a collapsed **All offset entries** toggle at the bottom. The list has every backcharge, damage and credit, with its edit, apply and delete actions. Searching opens it automatically.
 
+On a phone each person is a row of their own. The name and the settle-up figure come first. The other figures stand under them, and a figure with nothing in it is left out. You tap a row for the person's ledger.
+
 ## The day pay is counted from
 
 Above the table one line says where the count begins.
