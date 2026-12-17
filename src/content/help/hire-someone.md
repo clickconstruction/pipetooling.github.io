@@ -7,7 +7,7 @@ order: 19
 ---
 You hire a new person with one form. It makes their invite, roster row, pay and workday in order and shows you each result.
 
-A new person used to be four separate jobs on four screens. The invite on Manage accounts. The roster row on People. The wage on People pay config. The workday on Your account. **Hire** is one form that does them in order and shows you each result.
+A new person used to be four separate jobs on four screens. The invite on Manage accounts. The roster row on People. The wage in Pay setup. The workday on Your account. **Hire** is one form that does them in order and shows you each result.
 
 ## Open it
 

@@ -173,7 +173,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
         <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 id="upcoming-payroll-modal-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>
-              Upcoming payroll — not yet reported
+              Weeks with no report yet
             </h2>
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)' }}>Current week: {currentWeekLabel}</p>
             <p

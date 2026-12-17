@@ -123,9 +123,9 @@ export function settleUpEmptyWords(s: { anyRows: boolean; query: string; clearSe
   return nobodyMatchesWords(s.query, s.clearSearch)
 }
 
-/** The Payroll forecast before any bar: + Add bar starts it. */
+/** Plan payouts before any bar: + Add bar starts it. */
 export function forecastBarsEmptyWords(addBar: Press): EmptyStateWords {
-  return { main: 'No bars yet.', next: { label: '+ Add bar', onPress: addBar }, tail: 'starts the forecast.' }
+  return { main: 'No bars yet.', next: { label: '+ Add bar', onPress: addBar }, tail: 'starts the plan.' }
 }
 
 /** The forecast's unpaid balances: empty is the good state. */

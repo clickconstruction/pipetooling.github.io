@@ -50,6 +50,7 @@ import {
   type PaidSegment,
 } from '../../lib/people/ledgerPaidSegments'
 import { AmountSmallCents } from '../AmountSmallCents'
+import { draftPayrollPressWords } from '../../lib/people/payWeekLinks'
 import { UpcomingWeekSessionsModal } from './UpcomingWeekSessionsModal'
 import { UpcomingPayrollModal } from './UpcomingPayrollModal'
 import { bandsByStartIndex, buildPayRunWeekBands } from '../../lib/payRunWeekBands'
@@ -134,7 +135,7 @@ export type PeoplePayStubsTabProps = {
    * else, who have no switch, and the tab draws its title and header as it always did.
    */
   headerSlot?: HTMLElement | null
-  /** Open the parent-owned People pay config modal (wages/salary setup — moved here from the Hours tab, v2.1257). */
+  /** Open the parent-owned Pay setup window (wages/salary setup — moved here from the Hours tab, v2.1257). */
   /** Open the parent-owned Payroll Forecast modal. */
   onOpenForecast: () => void
   forecastDisabled: boolean
@@ -606,7 +607,7 @@ export default function PeoplePayStubsTab({
                                 cursor: 'pointer',
                               }}
                             >
-                              {upcomingSummary.personWeekCount} upcoming: <AmountSmallCents value={upcomingSummary.estimatedGrossDollars} />
+                              {PAY_RUN_WORDS.noReport}: {upcomingSummary.personWeekCount}, about <AmountSmallCents value={upcomingSummary.estimatedGrossDollars} />
                             </button>
                           </>
                         ) : null}
@@ -691,8 +692,8 @@ export default function PeoplePayStubsTab({
                       disabled={forecastDisabled}
                       title={
                         forecastDisabled
-                          ? 'Nothing to forecast — all pay reports are fully paid.'
-                          : 'Plan how upcoming cash bars will be split across unpaid balances'
+                          ? 'Nothing to plan. Every pay report is fully paid.'
+                          : 'Plan which unpaid reports your incoming cash pays. Nothing here changes a report.'
                       }
                       style={{
                         ...headerPress,
@@ -725,7 +726,7 @@ export default function PeoplePayStubsTab({
                         fontWeight: 500,
                       }}
                     >
-                      {PAY_RUN_WORDS.draftPayroll}
+                      {draftPayrollPressWords()}
                     </button>
                   </div>
                 </div>,
@@ -735,7 +736,7 @@ export default function PeoplePayStubsTab({
                   type="search"
                   value={ledgerPersonSearch}
                   onChange={(e) => setLedgerPersonSearch(e.target.value)}
-                  placeholder="Name…"
+                  placeholder={PAY_RUN_WORDS.searchPlaceholder}
                   autoComplete="off"
                   aria-label="Search ledger by person name"
                   aria-describedby="ledger-person-search-hint"

@@ -13,7 +13,7 @@ Both are now **lenses** on People → Users. A lens is the same roster, grouped 
 
 Beside the search on People → Users you find {{button:outline|Contact}}, {{button:outline|Account}} and {{button:outline|Pay}}. Contact is the row you know. The Pay lens needs pay access. On a phone the roster stays on Contact.
 
-The Payroll tab's {{button:outline|People pay config ↗}} button opens the Pay lens directly. The address `/people?tab=users&lens=pay` is the same door.
+The Payroll tab's {{button:outline|Pay setup ↗}} button opens the Pay lens directly. The address `/people?tab=users&lens=pay` is the same door.
 
 ## The Pay lens
 

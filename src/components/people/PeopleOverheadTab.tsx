@@ -2366,7 +2366,7 @@ export default function PeopleOverheadTab({
               <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.875rem', color: 'var(--text-600)', lineHeight: 1.45 }}>
                 Daily labor overhead from <strong>recorded</strong> clock sessions (closed, not rejected or revoked — approved or still awaiting approval): time on the office job below,
                 and time on <strong>bids</strong>. If both job and bid are set on a session, the <strong>office job</strong>{' '}
-                wins. Amounts use session hours × <strong>hourly wage</strong> from People pay config (same name as clock
+                wins. Amounts use session hours × <strong>hourly wage</strong> from Pay setup (same name as clock
                 user); for dual-rate people (an <strong>office hourly wage</strong> set in pay config), office and bid
                 labor is valued at the <strong>office rate</strong> — matching what payroll pays for that time.{' '}
                 <strong>Office parts ($)</strong> sums materials on the office job (Mercury allocations by posted

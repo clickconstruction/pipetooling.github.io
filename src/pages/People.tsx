@@ -162,7 +162,7 @@ import {
   summarizePeopleHoursPendingByCell,
   type PeopleHoursPendingCellEntry,
 } from '../lib/peopleHoursPendingByCell'
-import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
+import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek, previousCompletePayWeek } from '../lib/payWeekAnchor'
 import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
 import { companyWeekRangeAt } from '../utils/companyWeek'
 import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
@@ -1668,20 +1668,10 @@ export default function People() {
     setHoursDateEnd(clamped.end)
   }
 
-  /** Prior full Sun–Sat week from local today (en-CA), for Draft Payroll default period. */
+  /** Draft Payroll's default period: the last full Sun–Sat week, the same one its press names. */
   function getPriorWeekPayStubRangeEnCa(): { periodStart: string; periodEnd: string } {
-    const d = new Date()
-    const day = d.getDay()
-    const sundayThisWeek = new Date(d)
-    sundayThisWeek.setDate(d.getDate() - day)
-    const priorSunday = new Date(sundayThisWeek)
-    priorSunday.setDate(sundayThisWeek.getDate() - 7)
-    const priorSaturday = new Date(priorSunday)
-    priorSaturday.setDate(priorSunday.getDate() + 6)
-    return {
-      periodStart: localCalendarDayKey(priorSunday),
-      periodEnd: localCalendarDayKey(priorSaturday),
-    }
+    const week = previousCompletePayWeek()
+    return { periodStart: week.start, periodEnd: week.end }
   }
 
   function shiftPayStubWeek(delta: number) {

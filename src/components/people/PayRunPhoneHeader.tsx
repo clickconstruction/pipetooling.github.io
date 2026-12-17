@@ -5,6 +5,7 @@ import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { PAY_RUN_WORDS, payRunMoreRows, type PayRunMoreKey } from '../../lib/pay/payRunPressWords'
+import { draftPayrollPressWords } from '../../lib/people/payWeekLinks'
 import type { PaidSegment, PaidSegmentCounts } from '../../lib/people/ledgerPaidSegments'
 
 const PRESS: CSSProperties = { minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0.5rem 0.875rem', borderRadius: 8, fontFamily: 'inherit', fontSize: '0.9375rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }
@@ -16,7 +17,7 @@ const SEGMENTS: ReadonlyArray<{ key: PaidSegment; label: string }> = [
 ]
 
 /**
- * The Pay run's header on a phone (punch list #516): what is left to pay (the Open filter holds the count), **Draft Payroll** with
+ * The Pay run's header on a phone (punch list #516): what is left to pay (the Open filter holds the count), **Draft payroll** and its week with
  * **More** beside it, then the filter and the name search on one line. The desktop header's other three presses are
  * the rows of More. At 375 px it stands about half as tall as the desktop header did when it wrapped.
  */
@@ -63,14 +64,14 @@ export function PayRunPhoneHeader({
           </span>
           {upcoming ? (
             <button type="button" onClick={onUpcoming} style={{ minHeight: PHONE_PRESS_MIN_HEIGHT, padding: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: '0.9375rem', color: 'var(--text-amber-700)', textDecoration: 'underline dotted', textUnderlineOffset: '3px', cursor: 'pointer' }}>
-              {upcoming.count} {PAY_RUN_WORDS.upcoming} <Money amount={upcoming.amount} />
+              {PAY_RUN_WORDS.noReport}: {upcoming.count}, about <Money amount={upcoming.amount} />
             </button>
           ) : null}
         </div>
       ) : null}
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <button type="button" onClick={onDraftPayroll} disabled={dead} style={{ ...PRESS, flex: '1 1 auto', border: 'none', background: dead ? DEAD_PRESS_FILL : '#2563eb', color: dead ? DEAD_PRESS_TEXT : '#fff', cursor: dead ? 'not-allowed' : 'pointer' }}>
-          {PAY_RUN_WORDS.draftPayroll}
+          {draftPayrollPressWords()}
         </button>
         <button type="button" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} style={{ ...PRESS, flex: '0 0 auto', border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-base)' }}>
           More

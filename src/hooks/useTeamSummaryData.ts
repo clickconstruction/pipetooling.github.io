@@ -165,7 +165,7 @@ export function useTeamSummaryData({
         setTeamSummaryError(null)
         setTeamSummaryLoading(false)
       } else {
-        showToast('No people in pay config. Add people in People pay config (Payroll tab) first.', 'warning')
+        showToast('Nobody has a pay setup yet. Add people in Pay setup (People → Users → Pay) first.', 'warning')
       }
       return
     }

@@ -40,7 +40,7 @@ export function PaySourcePicker({ kind, onKind, cashAppId, onCashAppId, disabled
               id: `${idPrefix}-cashapp-id`,
               label: 'Cash App transaction id (optional)',
               placeholder: '#D-3V3MVPKVP',
-              title: 'Paste the Transaction ID from the activity export or the app — it goes on the payment and into the memo, so the Cash App reconcile matches this payment exactly.',
+              title: 'Paste the Transaction ID from the activity export or the app — it goes on the payment and into the memo, so Match Cash App finds this payment exactly.',
             }
           : null
       }
