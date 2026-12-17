@@ -55,8 +55,6 @@ type Props = {
   authRole: string | null
   /** Payroll viewers may pick any person; everyone else sees themselves. */
   canPickPerson: boolean
-  /** The `tab=` value the host page uses for this view: People's `day_book` (default) or Bids' `day-book` (v2.3735). */
-  tabKey?: 'day_book' | 'day-book'
   /**
    * The host page's memory of where this view was left. The tab unmounts when another tab
    * opens and its params leave the URL with it (`dropDayBookDoorParams`), so the page keeps
@@ -104,7 +102,7 @@ const navButtonStyle: React.CSSProperties = {
   cursor: 'pointer',
 }
 
-export default function PeopleDayBookTab({ authUserId, authRole, canPickPerson, tabKey = 'day_book', memory }: Props) {
+export default function PeopleDayBookTab({ authUserId, authRole, canPickPerson, memory }: Props) {
   const [searchParams, setSearchParams] = useSearchParams()
   const today = useMemo(() => todayYmd(), [])
   const door = useMemo(() => parseDayBookDoor(searchParams.toString()), [searchParams])
@@ -139,7 +137,7 @@ export default function PeopleDayBookTab({ authUserId, authRole, canPickPerson, 
     setSearchParams(
       (p) => {
         const next = new URLSearchParams(p)
-        next.set('tab', tabKey)
+        next.set('tab', 'day_book')
         next.set('dayb_from', range.from)
         next.set('dayb_to', range.to)
         if (person) next.set('dayb_person', person)
@@ -152,7 +150,7 @@ export default function PeopleDayBookTab({ authUserId, authRole, canPickPerson, 
     )
     // `door` is derived from searchParams; re-running on it would loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range.from, range.to, person, viewMode, tabKey, setSearchParams])
+  }, [range.from, range.to, person, viewMode, setSearchParams])
 
   const load = useCallback(async () => {
     setState('loading')

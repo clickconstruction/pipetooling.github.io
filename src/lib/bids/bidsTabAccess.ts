@@ -14,6 +14,7 @@
  */
 import { isAssistantLike } from '../subcontractorLikeRole'
 import { canOpenDayBook } from '../people/dayBookAccess'
+import { DAY_BOOK_BIDS_TAB } from '../people/dayBookDoor'
 import { canSeeBidCosts } from './bidPursuit'
 
 type Role = string | null | undefined
@@ -31,7 +32,6 @@ export const BIDS_TABS = [
   'call-queue',
   'working',
   'bid-costs',
-  'day-book',
   'estimators',
   'counts',
   'takeoffs',
@@ -103,7 +103,7 @@ export function bidsClosedWords(role: Role, online: boolean): string {
 
 /**
  * What the router does with a tab this role may not open:
- * - `silent` — rewrite to the Bid board without a word (dev-only robot lenses, Day book, Bid Costs);
+ * - `silent` — rewrite to the Bid board without a word (dev-only robot lenses, an old Day book link, Bid Costs);
  * - `announced` — say so first through the role gate (`bids-office-tab`, v2.2882), then land on the board.
  * `null` lets the tab stand. A role that has not loaded yet (`null`) is never bounced.
  *
@@ -114,7 +114,8 @@ export type BidsTabBounce = 'silent' | 'announced'
 export function bidsTabBounce(tab: string | null | undefined, role: Role): BidsTabBounce | null {
   if (!tab || role == null) return null
   if ((tab === 'robot-queue' || tab === 'robot-console') && role !== 'dev') return 'silent'
-  if (tab === 'day-book' && !canOpenDayBook(role)) return 'silent'
+  // The Day book left Bids for People → Review. Whoever may open it is sent there before this is asked (`dayBookHrefFromBids`).
+  if (tab === DAY_BOOK_BIDS_TAB && !canOpenDayBook(role)) return 'silent'
   if (tab === 'bid-costs' && !canSeeBidCosts(role)) return 'silent'
   if (role === 'primary' && !(PRIMARY_BIDS_TABS as readonly string[]).includes(tab)) return 'announced'
   if (role === 'superintendent' && (SUPERINTENDENT_OFFICE_BIDS_TABS as readonly string[]).includes(tab)) return 'announced'

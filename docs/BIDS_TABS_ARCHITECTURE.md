@@ -8,7 +8,7 @@ covers:
   - src/pages/Bids.tsx
 mapped_at: f423bd6e5
 audience: Developers, AI Agents
-last_updated: 2026-12-09
+last_updated: 2026-12-17
 ---
 
 > **v2.5520 (after `mapped_at`) — CountTooling projects on the bid:** `Bids.tsx` reads `bid_count_sources` once for every bid on the board (`useBidCountSourcesByBid`, chunked) and hands the projects to the board's links cluster and to the Counts tab's *From* tile and column (`BidsCountsTab.tsx`, `sheetFromFilter`, `countRowFrom`), both drawn only once the bid has a project (`docs/recent-features/v2.5520.md`).
@@ -35,14 +35,14 @@ The tabs are switched on a single `activeTab` state (195), typed `BidsTabKey` fr
 
 ```
 'bid-board' | 'robot-board' | 'audits' | 'robot-shadows' | 'robot-queue' | 'robot-scoreboard' | 'robot-console'
-| 'builder-review' | 'call-queue' | 'working' | 'bid-costs' | 'day-book' | 'estimators'
+| 'builder-review' | 'call-queue' | 'working' | 'bid-costs' | 'estimators'
 | 'counts' | 'takeoffs' | 'labor' | 'pricing' | 'cover-letter' | 'submittals' | 'submission-followup'
 | 'why-we-lost' | 'waiting-to-hear' | 'job-accounts' | 'money' | 'permit-news' | 'rfi' | 'change-order' | 'lien-release'
 ```
 
 ### Header / tab navigation (v2.1331)
 
-Trades render as a compact segmented control (`bidsTradeSegments`, 1471–1514), New Bid pins top-right (`bidsNewBidButton`, 1516–1533; every bid-making role has Layout's header **Bid** press on this page, `showHeaderNewBidButton`, which since v2.6839 no other page draws, and below the wide header — where the page's own used to wrap onto a row under the trades — the page draws none of its own; the strips then sit 0.25rem apart and the detail row's rule 0.75rem above the body), and both tab rows render through [`ScrollableTabStrip`](../src/components/ScrollableTabStrip.tsx): the board strip `bidsBoardTabsStrip` (1300–1398 — Bid Board, the 🤖 group tab, Followup, Unsent/Working, Bid Costs, Estimators, Day book; a `primary` sees only Bid Board) and the bid-detail strip (1613–1699 — Counts … Lien Release). One row ≥1151px (`wideBidsHeader` via `useMatchMedia`, 152; the header block is 1574–1608). Every tab click routes through `selectBidsTab` (1181–1193: state + `?tab=`, drops `bidId` and, off the Day book, its week and person). Two **lens bars** sit under the strips: the 🤖 Robots bar (1714–1723: Robot Board · Audits · Robot scoreboard, dev Queue + Console; `RobotGroupStrip` under it, 1725–1735) and the Followup bar (1862–1885: Call queue · By builder · By status · Why we lost · Waiting to hear · Job accounts, plus the "N need a reason" chip). Group membership is two sets in `lib/bids/bidsTabAccess.ts` (v2.3903): `ROBOT_LENS_KEYS` / `isRobotLens` and `FOLLOWUP_LENS_KEYS` / `isFollowupLens`; both strips' role conditions read `bidsTabOpenFor(tab, role)`, the rule the router bounces on.
+Trades render as a compact segmented control (`bidsTradeSegments`, 1471–1514), New Bid pins top-right (`bidsNewBidButton`, 1516–1533; every bid-making role has Layout's header **Bid** press on this page, `showHeaderNewBidButton`, which since v2.6839 no other page draws, and below the wide header — where the page's own used to wrap onto a row under the trades — the page draws none of its own; the strips then sit 0.25rem apart and the detail row's rule 0.75rem above the body), and both tab rows render through [`ScrollableTabStrip`](../src/components/ScrollableTabStrip.tsx): the board strip `bidsBoardTabsStrip` (1300–1398 — Bid Board, the 🤖 group tab, Followup, Unsent/Working, Bid Costs, Estimators; a `primary` sees only Bid Board) and the bid-detail strip (1613–1699 — Counts … Lien Release). One row ≥1151px (`wideBidsHeader` via `useMatchMedia`, 152; the header block is 1574–1608). Every tab click routes through `selectBidsTab` (1181–1193: state + `?tab=`, drops `bidId` and, off the Day book, its week and person). Two **lens bars** sit under the strips: the 🤖 Robots bar (1714–1723: Robot Board · Audits · Robot scoreboard, dev Queue + Console; `RobotGroupStrip` under it, 1725–1735) and the Followup bar (1862–1885: Call queue · By builder · By status · Why we lost · Waiting to hear · Job accounts, plus the "N need a reason" chip). Group membership is two sets in `lib/bids/bidsTabAccess.ts` (v2.3903): `ROBOT_LENS_KEYS` / `isRobotLens` and `FOLLOWUP_LENS_KEYS` / `isFollowupLens`; both strips' role conditions read `bidsTabOpenFor(tab, role)`, the rule the router bounces on.
 
 ### How to read a dossier
 Each per-tab section lists: render location, **parent-owned state** for the tab, **props/callbacks** it gets, **data the parent loads for it**, sub-components, external coupling, and **status + risk**. Tabs that have their own map get the parent-seam view only.
@@ -132,7 +132,6 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 | `money` | Followup → Money (v2.5651, punch list #129) | after the stamp | `BidsMoneyLens` over `lib/bids/moneyLens.ts` | extracted | — (`moneyStrips` is `useBidBoardScope`'s, one `list_bid_money_strip` read) | low | No | Done |
 | `permit-news` | Followup → Permit news (v2.7941, punch list #401) | after the stamp | `BidsPermitNewsLens` over `lib/research/permitNewsCard.ts` | extracted | `permitNews` (`useBidPermitNews`, one read per city, also the board's chips), `permitNewsInbox`, the red count beside Followup | low | No | Done |
 | `working` | Unsent/Working | 1966–1987 | `BidsWorkingBoard` (898) | extracted | archive confirm + busy id, the three memos (the deep-link id is `useBidsDeepLinks`') | low-med | No | Done |
-| `day-book` | Day book | 1990–1994 | `PeopleDayBookTab` (486, shared with People) | extracted | `dayBookMemoryRef` | low | No | Done |
 | `bid-costs` | Bid Costs | 1997–2010 | `BidsBidCostsTab` (538) | extracted | — | low | reads engine data | Done |
 | `estimators` | Estimators | 2013–2023 | `BidsEstimatorsTab` (670) | extracted | — | low | No | Done |
 | `counts` | Counts | 2026–2057 | `BidsCountsTab` (1,449) | extracted | selection, `countsImportRequest`, `bidTabRowJump` | high | Yes | Done |
@@ -207,13 +206,9 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 - **Data:** `teamLaborDataForBids` and `bidAssignedCosts` load inside `useBidPricingEngine` (its effects gate on `pricing`/`labor`/`bid-costs` and `bid-costs`), not in the parent.
 - **Status:** **Done.** Lens internals (pursuit, cost-to-win, bid-vs-actual, forecast) are in the child over `lib/bids/bidPursuit.ts`, `bidCostToWin.ts`, `bidVsActual.ts`, `bidForecast.ts`; Bid vs actual's **Priced** column (v2.5043) reads `pricedMargin.ts` through `useBidVsActual`, and its **Direct** column and opened rows (v2.5046) read `bidVsActualBurn.ts` and `stageEarnedValue.ts` through `useBidVsActualBurnInputs` and `useJobStageEarnedValue` (`BidVsActualRowDetail`).
 
-### `day-book` — Day book (v2.3735)
-
-- **Render location:** 1990–1994; `PeopleDayBookTab` is People's tab mounted here under the same `canOpenDayBook` gate (`bidsTabBounce` sends others to the board without a word). The page holds `dayBookMemoryRef` (1179) so the tab reopens on the week it was left on, and `selectBidsTab` drops its week and person from the URL on leaving. **Done.**
-
 ### `estimators` — Estimators
 
-- **Render location:** 2013–2023. Parent passes `active`, `viewerRole` (`controller` → `assistant`), and `onOpenBidPreview` (opens the Bid window when the bid is loaded, else the global preview). No parent state. **Done.**
+- **Render location:** 2013–2023. Parent passes `active`, `viewerRole` (`controller` → `assistant`), `showDayBookDoor` (the link to People → Review → Day book, v2.9833; the Day book's own tab here is retired), and `onOpenBidPreview` (opens the Bid window when the bid is loaded, else the global preview). No parent state. **Done.**
 
 ### `counts` — Counts
 
@@ -363,7 +358,7 @@ These primitives are touched by many tabs; any extracted piece must be handed th
 
 ## Test coverage by region
 
-The parent has a render smoke, [`Bids.render.test.tsx`](../src/pages/Bids.render.test.tsx) (46 `it` blocks, two of them `it.each` over the seven roles and the nine workflow tabs): the default landing, every `?tab=` key for every role, the refused links and the two old slugs, a link to a bid, Counts with an alternate, the Day book's params, and *Edit Bid writes* (autosave, the close guard, delete, Go/no-go, Open Counts, New Bid). `Bids.followupDoors.render.test.tsx` (3) pins the two state-only doors into By status. e2e touches the page through `e2e/deep-links.spec.ts` (`/bids?newBid=true&project=…`) and `e2e/viewport-smoke.spec.ts` (`/bids?tab=bid-board`, `/bids?tab=labor`).
+The parent has a render smoke, [`Bids.render.test.tsx`](../src/pages/Bids.render.test.tsx) (46 `it` blocks, two of them `it.each` over the seven roles and the nine workflow tabs): the default landing, every `?tab=` key for every role, the refused links and the two old slugs, a link to a bid, Counts with an alternate, an old link to the Day book, and *Edit Bid writes* (autosave, the close guard, delete, Go/no-go, Open Counts, New Bid). `Bids.followupDoors.render.test.tsx` (3) pins the two state-only doors into By status. e2e touches the page through `e2e/deep-links.spec.ts` (`/bids?newBid=true&project=…`) and `e2e/viewport-smoke.spec.ts` (`/bids?tab=bid-board`, `/bids?tab=labor`).
 
 | Region | Kernels it leans on — tested | Untested in or behind the region |
 |---|---|---|
@@ -393,7 +388,6 @@ graph TD
         WK[working]
         BC[bid-costs]
         ES[estimators]
-        DB[day-book]
     end
 
     subgraph robots["🤖 Robots group (BidsLensBar + RobotGroupStrip)"]

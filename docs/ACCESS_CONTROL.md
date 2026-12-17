@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-12-13
+last_updated: 2026-12-17
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -3404,7 +3404,7 @@ The window's **Open your portal** is drawn only while the person has a live port
 
 **Bids (estimator)**
 - Estimators can open the estimating workflow and see [Bid Costs](./BIDS_SYSTEM.md#bid-costs-tab) in hours.
-- Day book and the dev-only robot Queue and Console are unavailable to estimators (see [Bids role access](./BIDS_SYSTEM.md#role-access) and the [route tests](../src/lib/bids/bidsTabAccess.test.ts)).
+- The dev-only robot Queue and Console are unavailable to estimators, and so is the link to the Day book on Estimators (see [Bids role access](./BIDS_SYSTEM.md#role-access) and the [route tests](../src/lib/bids/bidsTabAccess.test.ts)).
 - Create, edit, and delete bids
 - Enter counts, map templates, calculate costs
 - Manage price book assignments;
@@ -4010,7 +4010,7 @@ The `merge-customers` bed holds the refusals: nobody signed out, an estimator, a
 | Contracts tab (templates, assignments, document status per person) | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Writeups tab (`?tab=writeups`): custom form templates, writeups about a subject user, Discussed vs Withheld disclosure; submitted rows immutable; the owner or a dev deletes a submitted one behind the typed word DELETE since v2.6765 (punch list #188 row 79, `20261109007000_dev_gates_typed_confirm_deletes.sql`; dev-only before); **unified list** also shows **read-only** NCNS rows from **`attendance_incidents`** (same RLS as incidents); legacy `?tab=contracts&contracts_sub=writeups` redirects to `tab=writeups` | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Activity tab (first-party app usage: org-wide UTC table; the owner or a dev grants assistant / primary since v2.6757, punch list #188 row 58, `20261109002500_dev_gates_people_page.sql`: `user_app_activity_viewers` and `user_app_activity_daily` admit `is_master_or_dev()`) | ✅ + manage grants | ✅ + manage grants | ✅ if granted | ❌ | ❌ | ✅ if granted | ❌ |
-| Day book tab (what each office person and estimator got done per day, from actor-stamped records — v2.3542, estimators v2.3727; estimators have no door into People themselves (route dropped v2.2920), their rows are read by the roles below; `get_day_book_payload` enforces the same gate server-side; **devs and controllers only since v2.3732 — the owner's decision 2, 2026-09-22 — the rest is refused, the tab, the Who worked line and the Bids door hidden**) | ✅ everyone, with amounts | ❌ | ❌ (controller: ✅ everyone, with amounts) | ❌ | ❌ | ❌ | ❌ |
+| Day book tab (what each office person and estimator got done per day, from actor-stamped records — v2.3542, estimators v2.3727; estimators have no door into People themselves (route dropped v2.2920), their rows are read by the roles below; `get_day_book_payload` enforces the same gate server-side; **devs and controllers only since v2.3732 — the owner's decision 2, 2026-09-22 — the rest is refused, the tab, the Who worked line and the link on Bids → Estimators hidden**; under People → Review since v2.9833, when its tab on Bids was retired) | ✅ everyone, with amounts | ❌ | ❌ (controller: ✅ everyone, with amounts) | ❌ | ❌ | ❌ | ❌ |
 | Who's where tab (`?tab=whos_where`, v2.3607 / v2.3609): the week as crews (heads clustered by who shared a job, the lead read off the schedule — a crown, not a button) and, on a strip tap, the day as job islands with a head per person (solid = clocked in at the minute under the scrubber, hollow = listed but not clocked in) with the lanes below; nothing written, the Team leads list untouched. Reads `clock_sessions` + `job_schedule_blocks` under their existing SELECT policies, no wages; assistants floored by `assistant_hours_window_weeks_v1` like Hours | ✅ | ✅ | ✅ (controller too) | ❌ | ❌ | ❌ | ❌ |
 | Spending tab (`?tab=spending`, v2.4602): card spend by person for a period — card spend, ⛽ fuel, on jobs, not on a job, Company cards, Not tied to anyone — read through `list_card_charges_window` (definer, `is_office_staff()`); *Put on a job* opens the Assign window and saves through the Team purchases write for a held card (the holder's circle, `staff_can_view_user_for_tally_followup`; the button is not drawn where it would refuse) or Banking's write for any other card; the Payroll column and the payroll-marked charges only with payroll access (`has_payroll_access()`) | ✅ | ✅ (payroll-marked charges only when pay-approved) | ✅ (controller too, with the Payroll column; a plain assistant gets no payroll-marked charges) | ❌ | ❌ | ❌ | ❌ |
 | Utilization tab (`?tab=utilization`, v2.6708): each person's drawn week (`person_available_hours`, v2.6707) against recorded `clock_sessions` by pay week — bars, days over 8 h, hours outside the drawn week, the verdicts; Set hours / Change writes an answer for anyone (INSERT policy: the clock's readers, stamped with the caller). Hours only, never a wage; gate `canOpenHoursTab` (= the roles that read other people's sessions); assistants' week chips capped by `assistant_hours_window_weeks_v1` | ✅ | ✅ pay-approved only | ✅ | ✅ (controller too) | ❌ | ❌ | ❌ | ❌ |
@@ -4613,7 +4613,7 @@ Row 97's signal is held by the database too since v2.8532: on the private Realti
 | 100 | **Punch list** · `/punch-list` | owner or dev | already the owner's; the board names unbuilt work and open decisions |
 | 101 | People → **HR** · `/people?tab=hr`; the person desk's **Records** row; End employment → **Note to HR file**; Needs you → **HR reports pending** | dev | confidential HR files, held by RLS |
 | 102 | People → **Feedback** · `/people?tab=feedback` | dev | anonymity promised to the crew |
-| 103 | People → **Day book**; Bids → **Day book**; the Who worked line · `/people?tab=day_book` | dev and controller | the owner's decision 2 of 2026-09-22 stands until he says otherwise |
+| 103 | People → Review → **Day book**; the link on Bids → **Estimators**; the Who worked line · `/people?tab=day_book` | dev and controller | the owner's decision 2 of 2026-09-22 stands until he says otherwise |
 | 104 | People → **Payroll**, **Offsets**, **Employment**, **Housing** · `/people?tab=pay_stubs` | dev, controller, pay-approved owner | already a role (pay approval); the Tally pay bar reads the same gate |
 | 105 | People → Users → **Invite as user**, and the same press on the person desk's *No login* banner (v2.9262); Hire → **Send the invite** | dev | makes a login; the edge function holds the line |
 | 106 | People → **Imitate** (drawn only on a person whose login is attached, v2.7813), and since v2.7786 the **View as <first name>** line in the Task Mode look window on Review (`lookOffersViewAs`, punch list #381); the person desk's **account rows** (role, sign-in email, password, access flags) and **Merge a duplicate…** | dev | a role change or a merge is not undone by a confirm |

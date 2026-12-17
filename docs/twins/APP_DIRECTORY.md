@@ -5,7 +5,7 @@ file: docs/twins/APP_DIRECTORY.md
 type: Twin reference / Directory
 purpose: Route-level map of the app for role-impersonating agents — where everything lives, who sees it, and a task→URL index. Shared by every docs/twins/<role>.md brief.
 audience: Digital Twins, AI Agents, Developers
-last_updated: 2026-12-13
+last_updated: 2026-12-17
 authority: Routes from src/App.tsx; role gates from src/lib/layoutRouteAccess.ts + docs/ACCESS_CONTROL.md (Page Access Matrix). When this file and the app disagree, the app wins — report the drift.
 ---
 
@@ -302,8 +302,7 @@ only (no Pricing / Cover Letter / Submission); no subs/helpers.
   wait on you.
 - `?tab=working` — **Unsent/Working** kanban by owner: bids still being built.
 - `?tab=bid-costs` — clocked estimating cost per bid. Roles: dev only.
-- `?tab=day-book` — the Day book (the same view as People → Day book: what each estimator and office person got done per day, the Month rhythm grid, the estimating strip for a picked person), mounted on Bids as the estimating side's door (v2.3735). Roles: dev, controller — the Day book's own gate. Help: `see-what-the-office-got-done`.
-- `?tab=estimators` — cross-bid pivot of estimator clock time and output.
+- `?tab=estimators` — cross-bid pivot of estimator clock time and output. A dev or a controller also gets a link to the Day book (`/people?tab=day_book`, People → Review: what each estimator and office person got done per day); an old `?tab=day-book` link goes there (v2.9833). Help: `see-what-the-office-got-done`.
 - `?tab=counts` — count fixtures per plan for the selected bid (per GC packet). Once a bid's robot run is sealed the head shows **Robot fixtures · N** (v2.6188) and the steps pill *Robot · fixtures ready · N* (v2.9548, six boxes from Plans to The number, her standing over the robot's): the window lists what the robot found with its price, **Add N fixtures** lands the ticked rows shaded with a *Robot* pill, a robot row's trash can reads **Set aside** and **Put back** returns it; the same window opens from the Bid Board robot icon's **Fixtures ready · N · Review them** (v2.6225). A bid she took fixtures on reads *assisted* and leaves the gate (v2.6237). Guide `add-the-robots-fixtures-to-your-count`.
 - `?tab=takeoffs` — takeoff book quantities for the selected bid. **Price sheet ▾** in the title row (v2.6908) reads a supply house's quote dropped or pasted on the tab, files its rows into the parts book and places its fixtures on the takeoff; a draft the pricing twin left (`put_price_sheet`) shows as a chip ending *twin*. Guide `read-a-supply-houses-price-sheet`.
 - `?tab=labor` — labor cost estimate for the selected bid; in **Direct costs** the GC difficulty lines with the chip *difficulty*, read only (v2.7301, punch list #357; guide `set-what-difficulty-costs`).

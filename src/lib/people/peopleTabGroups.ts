@@ -50,7 +50,6 @@ export const PEOPLE_TABS: readonly PeopleTab[] = [
   'subs',
   'person',
   'spending',
-  'day_book',
   'whos_where',
   'utilization',
   'hours',
@@ -67,6 +66,7 @@ export const PEOPLE_TABS: readonly PeopleTab[] = [
   'review',
   'scoreboard',
   'scores',
+  'day_book',
   'activity',
   'feedback',
 ]
@@ -99,11 +99,11 @@ export const PEOPLE_TAB_LABELS: Record<PeopleTab, string> = {
 }
 
 export const PEOPLE_TAB_GROUPS: readonly PeopleTabGroup[] = [
-  { id: 'people', label: 'People', views: ['users', 'subs', 'person', 'spending', 'day_book', 'whos_where', 'utilization'] },
+  { id: 'people', label: 'People', views: ['users', 'subs', 'person', 'spending', 'whos_where', 'utilization'] },
   { id: 'pay', label: 'Pay', views: ['hours', 'pay_stubs', 'offsets', 'employment', 'overhead'] },
   { id: 'paperwork', label: 'Paperwork', views: ['contracts', 'licenses', 'writeups', 'hr'] },
   { id: 'fleet', label: 'Fleet & Housing', views: ['vehicles', 'housing'] },
-  { id: 'review', label: 'Review', views: ['review', 'scoreboard', 'scores', 'activity'] },
+  { id: 'review', label: 'Review', views: ['review', 'scoreboard', 'scores', 'day_book', 'activity'] },
   { id: 'feedback', label: 'Feedback', views: ['feedback'] },
 ]
 

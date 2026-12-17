@@ -10,21 +10,22 @@ The People page is one page with six tabs across the top. Each tab opens a row o
 Nothing moved off the page. The old tabs are the views in that row.
 
 :::example The six tabs and their views
-{{button:blue|People}} Users · Subs · Person · Day book
+{{button:blue|People}} Users · Subs · Person
 {{button:outline|Pay}} Hours · Payroll · Offsets · Employment · Overhead
 {{button:outline|Paperwork}} Contracts · Licenses · Writeups · HR
 {{button:outline|Fleet & Housing}} Vehicles · Housing
-{{button:outline|Review}} Review · Scoreboard · Activity
+{{button:outline|Review}} Review · Scoreboard · Scores · Day book · Activity
 {{button:outline|Feedback}} (opens straight to its settings)
 :::
 
 ## Which tab has what
 
-- **People** is who is here. **Users** is the roster with logins and chips. **Subs** is the subcontractor list. **Person** is one person's whole desk as a page. **Day book** is what each office person got done on any day, read from the app's own records. See *see what the office got done on any day*.
+- **People** is who is here. **Users** is the roster with logins and chips. **Subs** is the subcontractor list. **Person** is one person's whole desk as a page.
 - **Pay** is the money side of people. **Hours** is the timesheet grid and clock sessions. **Payroll** is the pay reports and ledger. **Offsets** is deductions and balances. **Employment** is start and end dates and time off. **Overhead** is office labor on the overhead job.
 - **Paperwork** is what people sign and hold. **Contracts** is the Contract library, packets, and signing status. **Licenses** lists the expired licenses first with the days since, then the ones expiring in the next 30 days. Every morning Dispatch hears of each license expiring within 30 days, whether or not anyone saved it. **Writeups** and the dev-only **HR** files sit beside it. Writeups also draws one person's attendance as a strip of days. See [see a person's lates and start a write-up](/help/see-a-persons-lates-and-start-a-write-up).
 - **Fleet & Housing** holds **Vehicles**, the fleet board, and **Housing**.
-- **Review** appears for the owner and devs. **Feedback** appears for devs only.
+- **Review** looks back at how the work went. Its views differ by role. **Day book** is what each office person got done on any day. Devs and controllers can open it. See [see what the office got done on any day](/help/see-what-the-office-got-done).
+- **Feedback** appears for devs only.
 
 You only see the tabs and views your role could open before. A tab with a single view for you skips the row and opens that view directly.
 

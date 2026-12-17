@@ -30,10 +30,8 @@ export function usePeopleAccess(authUserId: string | undefined, options?: { acti
   const [isAssistant, setIsAssistant] = useState(false)
   const [canSeePushStatus, setCanSeePushStatus] = useState(false)
   /**
-   * People → Day book (to-dos/day-book). Every office role may open it and read
-   * their own days; picking another person and seeing amounts follows the payroll
-   * gate (dev, controller, pay-approved master). The RPC enforces the same rule
-   * server-side, so these only shape the toolbar.
+   * People → Review → Day book: devs and controllers, who may pick any person
+   * (`canOpenDayBook`). The RPC enforces the same rule server-side.
    */
   const [canSeeDayBook, setCanSeeDayBook] = useState(false)
   const [canPickDayBookPerson, setCanPickDayBookPerson] = useState(false)

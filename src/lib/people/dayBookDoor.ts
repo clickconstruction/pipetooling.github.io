@@ -38,12 +38,28 @@ export function dropDayBookDoorParams(params: URLSearchParams): URLSearchParams 
   return params
 }
 
+/** The Day book's `?tab=` on Bids, where it had a second door from v2.3735 until it moved to People → Review alone. */
+export const DAY_BOOK_BIDS_TAB = 'day-book'
+
+/**
+ * Where an old Bids link to the Day book goes now: the People view on the same week, person and look. Null for any
+ * other Bids address. Nothing else rides along, so a bid's id stays on Bids.
+ */
+export function dayBookHrefFromBids(search: string): string | null {
+  const from = new URLSearchParams(search)
+  if (from.get('tab') !== DAY_BOOK_BIDS_TAB) return null
+  const to = new URLSearchParams({ tab: 'day_book' })
+  for (const name of DAY_BOOK_DOOR_PARAMS) {
+    const value = from.get(name)
+    if (value) to.set(name, value)
+  }
+  return `/people?${to.toString()}`
+}
+
 /** The door's params from a search string, or null when the range is missing or malformed. */
 export function parseDayBookDoor(search: string): DayBookDoor | null {
   const q = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
-  // People spells the tab `day_book`; Bids mounts the same view as `day-book` (v2.3735).
-  const tab = q.get('tab')
-  if (tab !== 'day_book' && tab !== 'day-book') return null
+  if (q.get('tab') !== 'day_book') return null
   const from = q.get('dayb_from') ?? ''
   const to = q.get('dayb_to') ?? ''
   if (!YMD.test(from) || !YMD.test(to)) return null

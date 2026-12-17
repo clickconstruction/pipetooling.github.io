@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
@@ -65,6 +66,8 @@ export type BidsEstimatorsTabProps = {
   active: boolean
   /** Current viewer role; controls visibility of the "Manage columns" action. */
   viewerRole: Database['public']['Enums']['user_role'] | null
+  /** Draws the link to People → Day book, for whoever may open it. */
+  showDayBookDoor?: boolean
   /** Opens the bid preview modal when a bid chip is clicked. */
   onOpenBidPreview: (bidId: string) => void
 }
@@ -116,6 +119,7 @@ function canManageColumns(role: Database['public']['Enums']['user_role'] | null)
 export function BidsEstimatorsTab({
   active,
   viewerRole,
+  showDayBookDoor = false,
   onOpenBidPreview,
 }: BidsEstimatorsTabProps) {
   const { showToast } = useToastContext()
@@ -348,6 +352,11 @@ export function BidsEstimatorsTab({
       >
         <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Estimators</h2>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          {showDayBookDoor ? (
+            <Link to="/people?tab=day_book" title="What each estimator and office person got done, day by day" style={{ padding: '0.4rem 0.35rem', fontSize: '0.8125rem', color: 'var(--text-link)', whiteSpace: 'nowrap' }}>
+              Day book →
+            </Link>
+          ) : null}
           {showCostModeToggle ? (
             <label
               style={{
