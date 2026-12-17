@@ -2,7 +2,7 @@
 name: "Messages and the estimator's own mailbox: an answer the app never saw, the email's shape, the noreply sender and the Sent folder (Wendi's findings, 2026-10-27)"
 number: 207
 group: close
-status: proposed 2026-10-27 from Wendi's five findings on the Messages page · finding 5 built as its own PR the same day · findings 1 to 4 read against the code, the email's shape mocked up, six calls at the foot with a recommendation each · PR 1, the shape and the words, built 2026-10-28 as v2.6038 (calls 3 and 4 at their recommendation) · the owner answered calls 1, 5 and 6 on 2026-11-08 · PR 2, the sender through Gmail as the box, built 2026-11-08 as v2.6702 · PR 3, the boxes' own Sent read as ours, built 2026-11-08 as v2.6731 · the thread's *Answered from my own mailbox* press, in place of PR 4, built 2026-11-08 as v2.6745 · 2026-12-13 owner review — The owner had verified neither path and requested both checks
+status: proposed 2026-10-27 from Wendi's five findings on the Messages page · finding 5 built as its own PR the same day · findings 1 to 4 read against the code, the email's shape mocked up, six calls at the foot with a recommendation each · PR 1, the shape and the words, built 2026-10-28 as v2.6038 (calls 3 and 4 at their recommendation) · the owner answered calls 1, 5 and 6 on 2026-11-08 · PR 2, the sender through Gmail as the box, built 2026-11-08 as v2.6702 · PR 3, the boxes' own Sent read as ours, built 2026-11-08 as v2.6731 · the thread's *Answered from my own mailbox* press, in place of PR 4, built 2026-11-08 as v2.6745 · 2026-12-13 owner review — The owner had verified neither path and requested both checks · 2026-12-15 draft codex/sent-job-guard — Save it asks which job when a reply could go to more than one job or the selection changed. Synthetic checks only. Live verification remains open.
 summary: >
   Wendi tested Messages on 2026-10-27, emailing herself from the app and replying from her own
   mailbox. She found four things the code confirms. A bid request she already answered from
@@ -354,8 +354,8 @@ guide's words, `docs/MESSAGES_ARCHITECTURE.md` and `docs/EDGE_FUNCTIONS.md` amen
   `courtOf` reads ours and not owed. One strip: *Answered them from your own mailbox?* with **Find my sent mail** and
   **I answered, write it down**. Find: `myMailIo.list({ view: 'toTag', labels: ['SENT'], q: 'to:<each of their
   addresses> newer_than:30d' })` as the person (nothing when their `users.my_mail_on` is off or the function refuses);
-  each row not tagged and not held by a line gets **Tag it**, which is `myMailIo.tag({ threadId, job })` onto the
-  thread's `jobFilter`, else the person's star, else the job picker; nothing found says so and offers the hand record.
+  **Save it** calls `myMailIo.tag({ threadId, job })` with the displayed job or a choice from the picker.
+  A current filter or sole starred job must still match the destination at search time. Otherwise the picker opens.
   Write it down: one optional line of words, then the RPC, then `useMessagesReread`. The pure kernel
   (`src/lib/messages/ownMailboxAnswer.ts`) decides when the strip shows and the words; a render test over a fake io.
 - The guide *reply to a person from their thread* gains **Say you answered from your own mailbox**.

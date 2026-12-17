@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import type { MyMailRow } from '../myMail/contract'
-import { answerBody, answerWhoText, contactEmailAddresses, OWN_MAILBOX_DEFAULT_BODY, OWN_MAILBOX_WORDS, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor } from './ownMailboxAnswer'
+import { answerBody, answerWhoText, contactEmailAddresses, OWN_MAILBOX_DEFAULT_BODY, OWN_MAILBOX_WORDS, sentJobKey, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor } from './ownMailboxAnswer'
 
 const row = (over: Partial<MyMailRow> = {}): MyMailRow => ({
   gmailId: 'g-1',
@@ -51,10 +51,22 @@ describe('sentMailQuery: the search over the person\'s own Sent', () => {
 })
 
 describe('tagJobFor and sentOffers', () => {
-  it('tags onto the job in view, else the star, else asks', () => {
+  it('keeps the hand-written answer on the job in view or the star', () => {
     expect(tagJobFor('bid:b-1', 'pipeline:j-1')).toEqual({ kind: 'bid', id: 'b-1' })
     expect(tagJobFor(null, 'pipeline:j-1')).toEqual({ kind: 'pipeline', id: 'j-1' })
     expect(tagJobFor(null, null)).toBeNull()
+  })
+
+  it('only saves directly to a current filter or the sole starred job, including unloaded ties', () => {
+    const star = 'pipeline:harbor'
+    const elm = 'pipeline:elm'
+    const contact = { defaultJobId: star, jobIds: [star] }
+    expect(sentJobKey(null, contact, [star])).toBe(star)
+    expect(sentJobKey(null, contact, [star, elm])).toBeNull()
+    expect(sentJobKey(null, { ...contact, jobIds: [star, elm] }, [star])).toBeNull()
+    expect(sentJobKey(elm, contact, [star])).toBeNull()
+    expect(sentJobKey(elm, contact, [star, elm])).toBe(elm)
+    expect(sentJobKey(null, { ...contact, jobIds: [elm] }, [elm])).toBeNull()
   })
 
   it('offers a tag on a sent mail not yet on a thread, says so on one tagged or held by a line, and leaves mail in out', () => {
