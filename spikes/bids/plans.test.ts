@@ -1,5 +1,11 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { planSource, findSheets, readPlans } from './planSources'
+import {
+  planSource,
+  findSheets,
+  readPlans,
+  readDrawing,
+  fetchBidDrawing,
+} from './planSources'
 import { columns } from './worksheet'
 import { views } from './tabs'
 const source = (url: string) =>
@@ -10,22 +16,12 @@ describe('Plans', () => {
     expect(columns[0]).toEqual({ label: 'Plans', tool: 'Plans', index: 0 })
     expect(views.filter((v) => v === 'Plans')).toHaveLength(1)
   })
-  it('embeds only a Drive file, while preserving its resource key and the original link', () => {
-    const url =
-      'https://drive.google.com/file/d/fixture_7-X/view?usp=sharing&resourcekey=example'
-    expect(source(url)).toMatchObject({
-      url,
-      preview:
-        'https://drive.google.com/file/d/fixture_7-X/preview?resourcekey=example',
-      folder: false,
-    })
-    expect(source('https://drive.google.com/drive/folders/abc')).toMatchObject({
-      folder: true,
-      preview: null,
-    })
-    expect(
-      source('https://drive.google.com.example.org/file/d/abc/view')?.preview,
-    ).toBeNull()
+  it('keeps HTTPS originals for optional external access', () => {
+    expect(source('https://drive.google.com/drive/folders/abc')?.folder).toBe(
+      true,
+    )
+    expect(source('https://example.org/drive/folders/abc')?.folder).toBe(false)
+    expect(source('https://user:pass@example.org')).toBeNull()
     expect(source('javascript:void(0)')).toBeNull()
     expect(source('http://example.org')).toBeNull()
     expect(source('bad link')).toBeNull()
@@ -59,5 +55,44 @@ describe('Plans', () => {
       }),
     )
     await expect(readPlans('old-key', signal)).rejects.toThrow()
+  })
+
+  it('asks the app for the selected bid only and rejects failed responses', async () => {
+    const pdf = new Blob(['%PDF-1.7'])
+    const invoke = vi
+      .fn()
+      .mockResolvedValueOnce({ data: pdf, error: null })
+      .mockResolvedValueOnce({ data: pdf, error: {} })
+    const client = { functions: { invoke } }
+    expect(await fetchBidDrawing(client, 'fixture')).toBe(pdf)
+    expect(invoke).toHaveBeenCalledWith('plan-fetch', {
+      body: { bid: 'fixture' },
+    })
+    await expect(fetchBidDrawing(client, 'unavailable')).rejects.toThrow()
+  })
+
+  it('requests PDF bytes with the temporary key, rejecting non-PDF responses', async () => {
+    const mock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response('%PDF-1.7', {
+          headers: { 'Content-Type': 'application/pdf' },
+        }),
+      )
+      .mockResolvedValueOnce(new Response('<html>Sign in</html>'))
+    vi.stubGlobal('fetch', mock)
+    const signal = new AbortController().signal
+    expect((await readDrawing('example', signal)).byteLength).toBe(8)
+    expect(mock).toHaveBeenCalledWith(
+      '/bid-pdf',
+      expect.objectContaining({
+        method: 'POST',
+        signal,
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { 'X-Bids-Preview': '1', 'X-Plan-Key': 'example' },
+      }),
+    )
+    await expect(readDrawing('old-key', signal)).rejects.toThrow()
   })
 })

@@ -18,9 +18,6 @@
   color: var(--ink);
   max-width: 100%;
 }
-.current .toolbar small {
-  margin-left: auto;
-}
 .current .late {
   color: var(--text-red-800);
   background: var(--bg-red-tint);

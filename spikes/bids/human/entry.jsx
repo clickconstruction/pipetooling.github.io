@@ -1,3 +1,4 @@
+import { HumanModeSwitch } from '../BidMode'
 import { workspace } from './fixture'
 import { useEffect, useState } from 'react'
 import { tabPath, tabFromKey } from '../tabs'
@@ -96,7 +97,10 @@ createRoot(document.getElementById('root')).render(
                   workspace ? (
                     <Navigate replace to={workspace.path} />
                   ) : (
-                    <GcProjects />
+                    <>
+                      <HumanModeSwitch />
+                      <GcProjects />
+                    </>
                   )
                 }
               />

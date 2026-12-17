@@ -2,7 +2,7 @@ import { BidDetailHeader } from './BidDetailHeader'
 import { useWorksheets } from './useWorksheets'
 import { Shortcuts, ToolButton } from './BidWorksheet'
 import { columns, type Tool } from './worksheet'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   CalendarClock,
@@ -65,7 +65,7 @@ function Facts({ bid: b }: { bid: CurrentBid }) {
     </dl>
   )
 }
-function Display({ data }: { data: Snapshot }) {
+function Display({ data, mode }: { data: Snapshot; mode: ReactNode }) {
   const workspace = useWorksheets()
   function launch(b: CurrentBid, tool: Tool) {
     if (!b.sheets?.length) return
@@ -180,6 +180,7 @@ function Display({ data }: { data: Snapshot }) {
         <small role="status">
           {rows.length} of {data.bids.length} bids
         </small>
+        {mode}
       </div>
       <div className="layout">
         <div className="board" ref={board}>
@@ -358,7 +359,7 @@ function Display({ data }: { data: Snapshot }) {
     </main>
   )
 }
-export function CurrentBoard() {
+export function CurrentBoard({ mode }: { mode: ReactNode }) {
   const [snapshot, set] = useState<Snapshot | null>(null)
   const [error, fail] = useState(false)
   useEffect(() => {
@@ -387,15 +388,17 @@ export function CurrentBoard() {
   if (error)
     return (
       <div className="wrap heading" role="alert">
+        {mode}
         The local snapshot is unavailable.{' '}
         <button onClick={() => location.reload()}>Retry</button>
       </div>
     )
   return snapshot ? (
-    <Display data={snapshot} />
+    <Display data={snapshot} mode={mode} />
   ) : (
-    <p className="wrap heading" role="status">
+    <div className="wrap heading" role="status">
+      {mode}
       Loading the read-only snapshot…
-    </p>
+    </div>
   )
 }

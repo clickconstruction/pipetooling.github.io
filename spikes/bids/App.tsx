@@ -14,7 +14,6 @@ import {
   Plus,
   RotateCcw,
   Sparkles,
-  UserRound,
   X,
   Undo2,
   ClipboardList,
@@ -40,6 +39,7 @@ import {
   storageKey,
   tick,
 } from './board'
+import { BidMode } from './BidMode'
 import { Human } from './Human'
 import { CurrentBoard } from './CurrentBoard'
 import { Inspector } from './Evidence'
@@ -274,6 +274,9 @@ export function App() {
   const [offline, setOffline] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
   const { human, paused, selected } = board
+  const selectMode = (value: boolean) =>
+    set((prev) => ({ ...prev, human: value }))
+  const mode = <BidMode human={human} onChange={selectMode} />
   const bids = sorted(board.bids)
   const current = bids.find((b) => b.id === selected)!
   const next = nextReview(board)
@@ -418,22 +421,6 @@ export function App() {
             <b>ClickTooling</b>
             <span className="slash">/</span>Bids
           </div>
-          <div className="modes" role="group" aria-label="Bid mode">
-            <button
-              aria-pressed={human}
-              onClick={() => set({ ...board, human: true })}
-            >
-              <UserRound />
-              Human
-            </button>
-            <button
-              aria-pressed={!human}
-              onClick={() => set({ ...board, human: false })}
-            >
-              <Sparkles />
-              AI mode
-            </button>
-          </div>
         </div>
       </header>
       <div className="workspace" hidden={!human}>
@@ -441,12 +428,14 @@ export function App() {
           <LockKeyhole />
           Sample bids · Read-only preview
         </div>
-        {(!currentPreview || human) && <Human bids={bids} />}
+        {(!currentPreview || human) && (
+          <Human bids={bids} onMode={selectMode} />
+        )}
       </div>
       {workspace.modal}
       {currentPreview && (
         <div hidden={human}>
-          <CurrentBoard />
+          <CurrentBoard mode={mode} />
         </div>
       )}
       {!human && !currentPreview && (
@@ -467,6 +456,7 @@ export function App() {
               </button>
             </div>
           </div>
+          <div className="sampleModeRow">{mode}</div>
           <div className="layout">
             <div className="board">
               <div className="line labels">

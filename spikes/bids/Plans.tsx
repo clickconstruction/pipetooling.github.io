@@ -6,6 +6,7 @@ import {
   Search,
   RotateCcw,
 } from 'lucide-react'
+import { DrawingPdf } from './DrawingPdf'
 import { Drawing } from './Evidence'
 import {
   findSheets,
@@ -17,7 +18,15 @@ import {
 import type { Target } from './worksheet'
 import './plans.css'
 
-function SheetIndex({ pages }: { pages: SheetIndexRow[] }) {
+function SheetIndex({
+  pages,
+  page,
+  go,
+}: {
+  pages: SheetIndexRow[]
+  page?: number
+  go?: (p: number) => void
+}) {
   const [q, set] = useState('')
   const shown = findSheets(pages, q)
   return (
@@ -33,27 +42,35 @@ function SheetIndex({ pages }: { pages: SheetIndexRow[] }) {
           onChange={(e) => set(e.target.value)}
         />
       </label>
-      <small>Use the page number in the drawing viewer.</small>
+
       {shown.length === 0 && <p>No matching sheets.</p>}
       <ol>
         {shown.map((p) => (
           <li key={p.page}>
-            <div>
-              <b>{p.sheet || 'Sheet ' + p.page}</b>
-              {p.title && <span>{p.title}</span>}
-            </div>
-            <span>p. {p.page}</span>
+            <button
+              type="button"
+              disabled={!go}
+              aria-current={page === p.page ? 'page' : undefined}
+              onClick={() => go?.(p.page)}
+            >
+              <div>
+                <b>{p.sheet || 'Sheet ' + p.page}</b>
+                {p.title && <span>{p.title}</span>}
+              </div>
+              <span>p. {p.page}</span>
+            </button>
           </li>
         ))}
       </ol>
     </details>
   )
 }
-function Viewer({ data }: { data: PlanSet }) {
+function Viewer({ data, planKey }: { data: PlanSet; planKey: string }) {
   const sources = data.links.map(planSource).filter((s) => s !== null)
   const [index, choose] = useState(0)
   const source = sources[index]
-  const pages = source?.label === 'Main plan set' ? data.pages : []
+  const [page, go] = useState(1)
+  const pages = source?.main ? data.pages : []
   if (!source)
     return (
       <div className="planNotice">
@@ -82,31 +99,14 @@ function Viewer({ data }: { data: PlanSet }) {
             ))}
           </select>
         )}
-        {source.preview && (
-          <small>
-            If the preview is unavailable, open the original with your Google
-            account.
-          </small>
-        )}
         <a href={source.url} target="_blank" rel="noopener noreferrer">
-          {source.preview
-            ? 'Open in Drive'
-            : source.folder
-              ? 'Open folder'
-              : 'Open original'}{' '}
-          <ExternalLink />
+          {source.folder ? 'Open folder' : 'Open original'} <ExternalLink />
         </a>
       </div>
       <div className="planBody">
-        {pages.length > 0 && <SheetIndex pages={pages} />}
-        {source.preview ? (
-          <iframe
-            key={source.preview}
-            title="Drawing preview"
-            referrerPolicy="no-referrer"
-            src={source.preview}
-            allowFullScreen
-          />
+        {pages.length > 0 && <SheetIndex pages={pages} page={page} go={go} />}
+        {source.main ? (
+          <DrawingPdf planKey={planKey} page={page} go={go} />
         ) : (
           <div className="planNotice">
             <FolderOpen />
@@ -176,5 +176,5 @@ export function Plans({ target }: { target: Target }) {
         Opening drawings…
       </div>
     )
-  return <Viewer data={data} />
+  return <Viewer data={data} planKey={key} />
 }

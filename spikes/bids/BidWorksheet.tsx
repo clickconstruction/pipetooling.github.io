@@ -397,7 +397,12 @@ export function Worksheet({
         </div>
         <div className="wsSave">
           <LockKeyhole />
-          {note} · {edited ? 'Edits clear on reload' : 'Production read-only'}
+          {note} ·{' '}
+          {showPlans && target.planKey
+            ? 'Access status may update'
+            : edited
+              ? 'Edits clear on reload'
+              : 'Production read-only'}
         </div>
         {edited && (
           <button onClick={() => ask(true)}>

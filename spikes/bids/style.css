@@ -153,27 +153,6 @@ header .wrap {
   color: var(--border-strong);
   font-weight: 400;
 }
-.modes {
-  display: inline-flex;
-  border: 1px solid var(--text-violet-700);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.modes button {
-  background: var(--surface);
-  color: var(--text-violet-700);
-  border: none;
-  border-radius: 0;
-  font-weight: 600;
-  padding: 0.4rem 0.9rem;
-}
-.modes button:focus-visible {
-  outline-offset: -3px;
-}
-.modes [aria-pressed='true'] {
-  background: var(--text-violet-700);
-  color: var(--surface);
-}
 #root:has(.workspace:not([hidden])) {
   height: 100dvh;
   display: flex;
@@ -708,8 +687,7 @@ input {
     margin: 14px 0;
     gap: 6px;
   }
-  .heading button,
-  .modes button {
+  .heading button {
     padding-inline: 8px;
     font-size: 12px;
     gap: 4px;
@@ -777,7 +755,6 @@ input {
 }
 @media (max-width: 370px) {
   .heading button svg,
-  .modes button svg,
   .historyRow button svg {
     display: none;
   }
@@ -796,10 +773,11 @@ input {
 }
 @media (pointer: coarse) {
   button,
-  .modes button,
   button.link,
   .historyRow button,
   .notice button {
     min-height: 44px;
   }
 }
+
+.sampleModeRow { margin: -6px 0 14px; }

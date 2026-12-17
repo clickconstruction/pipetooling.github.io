@@ -12,11 +12,16 @@ export function focusedTab(code, id) {
   if (id.endsWith('/pages/Bids.tsx')) {
     const start = code.indexOf('<div style={{ marginBottom: wideBidsHeader')
     const end = code.indexOf('<BidPlansPanel', start)
+    const narrow = '{bidsBoardTabsStrip}\n          </>'
+    const plans =
+      '<BidPlansButton bid={plansBid} onOpen={() => setPlansPanelOpen(true)} />'
     const header = code.slice(start, end)
     if (
       start < 0 ||
       end < 0 ||
-      !header.includes('{bidsBoardTabsStrip}') ||
+      !code.includes('const headerHasNewBid = showHeaderNewBidButton(') ||
+      !header.includes(narrow) ||
+      !header.includes(plans) ||
       !header.includes('ariaLabel="Bid detail tabs"') ||
       !code.includes('function closeSharedBidAndClearUrl() {')
     )
@@ -24,14 +29,28 @@ export function focusedTab(code, id) {
         'Check the native Bids header and close handler in the spike',
       )
     return (
+      "import { HumanModeSwitch } from '../../spikes/bids/BidMode'\n" +
       prelude +
       (
         code.slice(0, start) +
         '{!inBidDialog && <>' +
-        header +
+        header
+          .replace(
+            narrow,
+            `<div style={{display:'flex',alignItems:'center',gap:8}}>
+          <div style={{minWidth:0,flex:1}}>{bidsBoardTabsStrip}</div>
+          <HumanModeSwitch />
+        </div></>`,
+          )
+          .replace(plans, '$&{wideBidsHeader && <HumanModeSwitch />}') +
         '</>}' +
         code.slice(end)
       )
+        // The spike omits the app bar that normally owns New Bid on phones.
+        .replace(
+          'const headerHasNewBid = showHeaderNewBidButton(',
+          'const headerHasNewBid = false && showHeaderNewBidButton(',
+        )
         .replace(
           'function closeSharedBidAndClearUrl() {',
           '$&\n    if (inBidDialog) return window.frameElement.bidPreview.back()',
