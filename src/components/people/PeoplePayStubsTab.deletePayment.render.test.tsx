@@ -6,7 +6,7 @@
  * payment. Every name and amount here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import PeoplePayStubsTab, { type PayStubRow, type PeoplePayStubsTabProps } from './PeoplePayStubsTab'
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
@@ -100,18 +100,33 @@ afterEach(cleanup)
 const details = () => screen.getByRole('dialog', { name: 'Payment details' })
 const askWindow = () => screen.queryByRole('alertdialog', { name: 'Delete this payment?' })
 
+/**
+ * Draw the tab with its own mount read behind it. The tab reads 80 ms after it mounts and swaps its rows for
+ * *Loading…* and back, so a row found before that read can be replaced by a new one before it is pressed. The press
+ * then lands on nothing and no wait for the window is long enough (the merge queue, 2026-12-02, and a loaded Mac,
+ * 2026-12-17). The 80 ms pass on a fake clock, inside `act`, so every row on the page afterwards is there to stay.
+ */
+async function drawTab() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    renderWithProviders(<PeoplePayStubsTab {...props} />)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(80)
+    })
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(loadPayStubs).toHaveBeenCalledTimes(1)
+}
+
 /** Open the tab, then the row's Payment details, and press Delete beside the one payment. */
 async function pressDelete() {
-  renderWithProviders(<PeoplePayStubsTab {...props} />)
-  // The tab reads as it mounts, and a loaded runner had drawn no window when this read it at once (the merge queue,
-  // 2026-12-02: *Unable to find … "Payment details"*). So the tab settles first, and each window is waited for.
-  await screen.findByRole('button', { name: 'View payment details' })
-  await settle()
+  await drawTab()
   fireEvent.click(screen.getByRole('button', { name: 'View payment details' }))
-  const window = await screen.findByRole('dialog', { name: 'Payment details' }, { timeout: 5000 })
-  fireEvent.click(within(window).getByRole('button', { name: 'Delete' }))
-  await waitFor(() => expect(askWindow()).toBeTruthy(), { timeout: 5000 })
   await settle()
+  fireEvent.click(within(details()).getByRole('button', { name: 'Delete' }))
+  await settle()
+  expect(askWindow()).toBeTruthy()
 }
 
 describe("Pay run, a payment's Delete asks first", () => {
@@ -157,9 +172,8 @@ describe("Pay run, a payment's Delete asks first", () => {
     await settle()
     await settle()
     expect(db.deletes).toEqual([{ table: 'pay_stub_payments', id: 'pay-1' }])
-    // At least once: on a slow runner a read the tab's own mount started lands after `readsBefore` was counted, so an
-    // exact count failed a merge-queue build of a change that touched none of this (2026-12-02).
-    expect(loadPayStubs.mock.calls.length).toBeGreaterThan(readsBefore)
+    // Once, exactly: `drawTab` put the tab's own mount read behind `readsBefore`.
+    expect(loadPayStubs.mock.calls.length).toBe(readsBefore + 1)
     expect(askWindow()).toBeNull()
   })
 })
@@ -168,21 +182,21 @@ describe("Pay run, a payment's Delete on a phone (finding 845)", () => {
   /** A window as wide as a phone, or a desk: the tab asks matchMedia once for 640 px and under. */
   const atWidth = (narrow: boolean) =>
     vi.stubGlobal('matchMedia', () => ({ matches: narrow, addEventListener: () => {}, removeEventListener: () => {} }))
-  /** As `pressDelete` does: the tab settles first and the window is waited for, so a loaded runner draws it in time. */
+  /** As `pressDelete` does: the tab's own read is behind it before the door is pressed. */
   const openDetails = async (door: () => Promise<void>) => {
-    renderWithProviders(<PeoplePayStubsTab {...props} />)
+    await drawTab()
     await door()
     await settle()
-    const window = await screen.findByRole('dialog', { name: 'Payment details' }, { timeout: 5000 })
-    return within(window).getByRole('button', { name: 'Delete' })
+    return within(details()).getByRole('button', { name: 'Delete' })
   }
 
   it('stands a fingertip tall on a phone', async () => {
     atWidth(true)
     // On a phone the door stands on the report's sheet (punch list #516).
     const press = await openDetails(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: /^Ada Example, / }, { timeout: 5000 }))
-      fireEvent.click(await screen.findByRole('button', { name: 'Payment details' }))
+      fireEvent.click(screen.getByRole('button', { name: /^Ada Example, / }))
+      await settle()
+      fireEvent.click(screen.getByRole('button', { name: 'Payment details' }))
     })
     expect(press.style.minHeight).toBe('44px')
     expect(press.style.minWidth).toBe('44px')
@@ -192,7 +206,7 @@ describe("Pay run, a payment's Delete on a phone (finding 845)", () => {
   it('takes no floor at a desk', async () => {
     atWidth(false)
     const press = await openDetails(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'View payment details' }, { timeout: 5000 }))
+      fireEvent.click(screen.getByRole('button', { name: 'View payment details' }))
     })
     expect(press.style.minHeight).toBe('')
     vi.unstubAllGlobals()
