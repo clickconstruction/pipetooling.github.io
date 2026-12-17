@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database'
-import { loadPayCalendars, loadPayerPayCalendars, savePayCalendar } from './payCalendarIo'
+import { loadPayCalendars, loadPayerPayCalendars, loadPayerReceipts, savePayCalendar } from './payCalendarIo'
 import { PAY_CALENDAR_DEFAULT } from './payCalendar'
 
 type Answer = { data: unknown[] | null; error: { code?: string; message: string } | null }
@@ -14,7 +14,7 @@ type Answer = { data: unknown[] | null; error: { code?: string; message: string 
 /** A client whose table reads are answered by `answer(table, columns)`, and whose rpc calls are recorded. */
 function fakeDb(answer: (table: string, columns: string) => Answer) {
   const selects: Array<{ table: string; columns: string; payerId: string | null }> = []
-  const rpc = vi.fn(async () => ({ data: null, error: null }))
+  const rpc = vi.fn(async (): Promise<{ data: unknown; error: Answer['error'] }> => ({ data: null, error: null }))
   const db = {
     from: (table: string) => ({
       select: (columns: string) => {
@@ -81,6 +81,37 @@ describe('loadPayCalendars', () => {
     const rows = await loadPayerPayCalendars(db, 'lark')
     expect(rows).toHaveLength(1)
     expect(selects.map((c) => [c.table, c.payerId])).toEqual([['payer_pay_calendars', 'lark']])
+  })
+})
+
+describe('loadPayerReceipts', () => {
+  const receipt = { billedYmd: '2026-10-06', paidYmd: '2026-11-10', gapDays: 35, jobId: 'job-2' }
+
+  it('keeps a confirmed empty history distinct from an unreadable one', async () => {
+    const { db, rpc } = fakeDb(() => ({ data: [], error: null }))
+    rpc.mockResolvedValueOnce({ data: { receipts: {} }, error: null })
+    expect(await loadPayerReceipts(db, 'lark')).toEqual([])
+    expect(rpc).toHaveBeenCalledWith('get_customer_pay_speeds', { p_customer_ids: ['lark'] })
+    rpc.mockResolvedValueOnce({ data: { receipts: { lark: [] } }, error: null })
+    expect(await loadPayerReceipts(db, 'lark')).toEqual([])
+    rpc.mockResolvedValueOnce({ data: { receipts: { lark: [receipt] } }, error: null })
+    expect(await loadPayerReceipts(db, 'lark')).toEqual([{ billedYmd: '2026-10-06', paidYmd: '2026-11-10', jobId: 'job-2' }])
+  })
+
+  it('rejects an RPC error, a thrown failure, a refusal and unusable or incomplete receipts', async () => {
+    const { db, rpc } = fakeDb(() => ({ data: [], error: null }))
+    rpc.mockResolvedValueOnce({ data: { receipts: {} }, error: { code: '42501', message: 'Access denied' } })
+    await expect(loadPayerReceipts(db, 'lark')).rejects.toThrow()
+    rpc.mockRejectedValueOnce(new Error('Read interrupted'))
+    await expect(loadPayerReceipts(db, 'lark')).rejects.toThrow('Read interrupted')
+    for (const data of [
+      null, {}, { receipts: [] }, { receipts: { other: [receipt] } }, { receipts: { lark: null } },
+      { receipts: { lark: [receipt, {}] } },
+      { receipts: { lark: [{ ...receipt, paidYmd: '2026-02-30' }] } },
+    ]) {
+      rpc.mockResolvedValueOnce({ data, error: null })
+      await expect(loadPayerReceipts(db, 'lark')).rejects.toThrow('Could not read payment history')
+    }
   })
 })
 

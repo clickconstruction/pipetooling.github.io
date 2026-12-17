@@ -8,7 +8,7 @@
  * Save; a read that fails says why. Every name is made up.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import type { PayCalendarRow } from '../../lib/jobs/payCalendar'
 
 const { io, auth } = vi.hoisted(() => ({
@@ -238,13 +238,61 @@ describe('PayCalendarModal', () => {
     io.loadPayerReceipts.mockResolvedValue([])
     open()
     await waitFor(() => expect(record()).toContain('No payment on record yet. The due day is the best guess there is.'))
+    expect(preview()).toContain('Nov 30')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save pay calendar' }).disabled).toBe(false)
+  })
+
+  function expectUnverified() {
+    expect(screen.queryByTestId('pay-calendar-preview')).toBeNull()
+    expect(screen.queryByTestId('pay-calendar-record')).toBeNull()
+    expect(screen.queryByLabelText('Bills must be in by')).toBeNull()
+    expect(screen.queryByText(/No payment on record/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove the pay calendar' })).toBeNull()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save pay calendar' }).disabled).toBe(true)
+    expect(io.savePayCalendar).not.toHaveBeenCalled()
+  }
+
+  it('withholds dates and Save on a history failure and until Retry finishes', async () => {
+    let finish!: (rows: typeof RECEIPTS) => void
+    const pending = new Promise<typeof RECEIPTS>((resolve) => { finish = resolve })
+    io.loadPayerReceipts.mockRejectedValueOnce(new Error('Could not read payment history.')).mockReturnValueOnce(pending)
+    io.loadPayerPayCalendars.mockResolvedValue([STORED])
+    open()
+    expectUnverified()
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not read payment history')
+    expectUnverified()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('status')).toBeTruthy()
+    expectUnverified()
+    await act(async () => { finish(RECEIPTS) })
+    expect(record()).toContain('Their last 4 payments')
+    expect(preview()).toContain('Nov 25')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save pay calendar' }).disabled).toBe(false)
+    expect(io.savePayCalendar).not.toHaveBeenCalled()
+  })
+
+  it('clears old dates immediately and ignores a late result after switching payers', async () => {
+    let finish!: (rows: typeof RECEIPTS) => void
+    const pending = new Promise<typeof RECEIPTS>((resolve) => { finish = resolve })
+    const modal = (id: string) => <PayCalendarModal payerId={id} payerName={id} onClose={vi.fn()} />
+    const view = renderWithProviders(modal('Larkfield'))
+    await waitFor(() => expect(record()).toContain('Their last 4 payments'))
+    io.loadPayerReceipts.mockReturnValueOnce(pending).mockResolvedValueOnce([])
+    view.rerender(modal('Birch'))
+    expectUnverified()
+    view.rerender(modal('Fern'))
+    await waitFor(() => expect(record()).toContain('No payment on record yet.'))
+    await act(async () => { finish(RECEIPTS) })
+    expect(record()).toContain('No payment on record yet.')
+    expect(io.savePayCalendar).not.toHaveBeenCalled()
   })
 
   it('says why when the calendar cannot be read, and holds the save', async () => {
     io.loadPayerPayCalendars.mockRejectedValue({ message: 'permission denied for table payer_pay_calendars' })
     open()
     expect((await screen.findByRole('alert')).textContent).toContain('permission denied for table payer_pay_calendars')
-    expect((screen.getByRole('button', { name: 'Save pay calendar' }) as HTMLButtonElement).disabled).toBe(true)
+    expectUnverified()
   })
 
   it('starts from a paper’s clause and words when nothing is stored, and draws above the window that opened it (PR 7)', async () => {
