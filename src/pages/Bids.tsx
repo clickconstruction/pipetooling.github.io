@@ -1,6 +1,21 @@
 import { AiBidBoard, BidModeSwitch } from '../components/bids/AiBidBoard'
 import { AiBidWorkspace } from '../components/bids/AiBidWorkspace'
-import { canUseAiBoard, type AiView } from '../lib/bids/aiBoard'
+import { canUseAiBoard, onAiBoard, type AiView } from '../lib/bids/aiBoard'
+import {
+  AI_MODE_PARAM,
+  aiListPlaceFor,
+  aiModeOn,
+  aiOpenBidIn,
+  asksForHumanBoard,
+  emptyAiListPlace,
+  readAiMode,
+  withAiMode,
+  withAiOpenBid,
+  withoutAiPlans,
+  writeAiMode,
+  type AiOpenBid,
+} from '../lib/bids/aiModePlace'
+import { holdBack, pushKeepingScroll } from '../lib/holdBack'
 import { useAstraSurface } from '../components/bids/useAstraSurface'
 import { AstraSurfaceContext } from '../components/bids/AstraSurface'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -246,12 +261,18 @@ export default function Bids() {
   }, [estimatorUsers])
   const [activeTab, setActiveTab] = useState<BidsTabKey>('bid-board')
   
-  const [aiMode, setAiMode] = useState(false)
-  const [workspace, setWorkspace] = useState<{ id: string; plans: boolean } | null>(null)
+  // AI mode's place (punch list #517, PR 3): `lib/bids/aiModePlace` holds the rules, the address holds the open bid.
+  const [aiPressed, setAiPressed] = useState<boolean | null>(null)
+  const aiRemembered = useMemo(() => readAiMode(authUser?.id), [authUser?.id])
+  const [aiListPlace, setAiListPlace] = useState(() => emptyAiListPlace(''))
+  const [workspace, setWorkspace] = useState<AiOpenBid | null>(null)
+  const workspaceClosing = useRef(false)
   const [tabSaving, setTabSaving] = useState(false)
   const canSwitch = canUseAiBoard(myRole)
-  const aiBoard = canSwitch && aiMode
+  const aiBoard = canSwitch && aiModeOn(location.search, aiPressed, aiRemembered)
   const boardOpen = activeTab === 'bid-board'
+  // A strip with no peek scrolls the whole page up to itself when the tab changes, which loses the AI board's place.
+  const stripPeek = aiBoard && (boardOpen || workspace) ? 0 : undefined
 
   // Service Types state
   
@@ -841,35 +862,80 @@ export default function Bids() {
     setSelectedBidForLienRelease(bid)
   }
 
+  const sayWaitForSave = () => showToast('Wait for the current tab to finish saving.', 'info')
+  const waitForSave = tabSaving && !!workspace
+  useEffect(
+    () => (waitForSave ? holdBack(() => showToast('Wait for the current tab to finish saving.', 'info')) : undefined),
+    [waitForSave, showToast],
+  )
+
+  function pressAiMode(ai: boolean) {
+    setAiPressed(ai)
+    writeAiMode(authUser?.id, ai)
+    setSearchParams((p) => withAiMode(p, ai), { replace: true })
+  }
+
+  /** The open bid closes the way the browser's Back does: the address goes back to the board, and the effect below closes it. */
   function closeWorkspace() {
-    if (tabSaving) {
-      showToast('Wait for the current tab to finish saving.', 'info')
-      return
+    if (tabSaving) return sayWaitForSave()
+    if (workspaceClosing.current) return
+    if ((location.state as { aiBoardBelow?: boolean } | null)?.aiBoardBelow) {
+      workspaceClosing.current = true
+      navigate(-1)
+    } else setSearchParams({ tab: 'bid-board', [AI_MODE_PARAM]: 'ai' }, { replace: true })
+  }
+
+  /** Open a bid over the AI board, or move the open one to another tab. Opening adds one entry to the browser's history; moving adds none. */
+  function goToWorkspace(bid: BidWithBuilder, view: AiView) {
+    setAiPressed(true)
+    setWorkspace({ id: bid.id, view })
+    if (view !== 'plans') {
+      setActiveTab(view)
+      setSharedBid(bid)
     }
-    setWorkspace(null)
-    setSharedBid(null)
-    setActiveTab('bid-board')
-    setSearchParams({ tab: 'bid-board' }, { replace: true })
-    refreshBidFiles()
-    astra?.refresh?.()
+    const open = (p: URLSearchParams) => withAiOpenBid(p, { id: bid.id, view })
+    if (workspace) setSearchParams(open, { replace: true, state: location.state })
+    else pushKeepingScroll(() => setSearchParams(open, { state: { aiBoardBelow: true } }))
   }
 
   function openWorkspace(bid: BidWithBuilder, tab: AiView) {
     if (!aiBoard || (tab !== 'plans' && !bidsTabOpenFor(tab, myRole))) return
-    if (tabSaving && tab !== 'plans' && tab !== activeTab) {
-      showToast('Wait for the current tab to finish saving.', 'info')
+    if (tabSaving && tab !== 'plans' && tab !== activeTab) return sayWaitForSave()
+    goToWorkspace(bid, tab)
+  }
+
+  // The address says which bid is open over the AI board: a reload comes back to it, and the browser's Back closes it.
+  useEffect(() => {
+    const open = canSwitch ? aiOpenBidIn(location.search) : null
+    workspaceClosing.current = false
+    if (open) {
+      setAiPressed(true)
+      setWorkspace((was) => (was?.id === open.id && was.view === open.view ? was : open))
       return
     }
-    setWorkspace({ id: bid.id, plans: tab === 'plans' })
-    if (tab !== 'plans') {
-      setActiveTab(tab)
-      selectBidAndSyncUrl(bid, tab)
-    }
-  }
+    // A link only Human's board can answer shows Human for this visit. What the device remembers stays.
+    if (asksForHumanBoard(location.search)) setAiPressed(false)
+    if (!workspace) return
+    setWorkspace(null)
+    setTabSaving(false)
+    window.history.scrollRestoration = 'auto'
+    if (new URLSearchParams(location.search).get('tab') !== 'bid-board') return
+    setSharedBid(null)
+    refreshBidFiles()
+    astra?.refresh?.()
+    // Runs when the address changes, never when a bid, a file or Astra's work is read again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search, canSwitch])
+
+  useEffect(() => {
+    if (!myRole) return
+    const next = withoutAiPlans(new URLSearchParams(location.search), canSwitch)
+    if (next) setSearchParams(next, { replace: true })
+  }, [location.search, myRole, canSwitch, setSearchParams])
 
   /** Clear bid selection and remove bidId from URL so tab switches don't restore the old bid. */
   function closeSharedBidAndClearUrl() {
-    if (workspace && aiBoard) return closeWorkspace()
+    if (focusedBid) return closeWorkspace()
     setSharedBid(null)
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
@@ -880,9 +946,11 @@ export default function Bids() {
 
   /** Select a bid and sync URL so tab switches show the same bid. */
   function selectBidAndSyncUrl(bid: BidWithBuilder, tab: typeof activeTab) {
+    if (aiBoard && (boardOpen || focusedBid) && isBidWorkflowTab(tab) && peopleBidById.has(bid.id)) return goToWorkspace(bid, tab)
     setSharedBid(bid)
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
+      next.delete(AI_MODE_PARAM)
       next.set('tab', tab)
       next.set('bidId', bid.id)
       return next
@@ -1326,7 +1394,9 @@ export default function Bids() {
 
   function openCountsForBid(bidId: string, rows: BidWithBuilder[]) {
     const bid = rows.find((b) => b.id === bidId)
-    if (bid) {
+    if (bid && aiBoard && (boardOpen || focusedBid)) {
+      goToWorkspace(bid, 'counts')
+    } else if (bid) {
       setSharedBid(bid)
       setActiveTab('counts')
       setSearchParams((p) => {
@@ -1404,9 +1474,13 @@ export default function Bids() {
 
   /** One place for tab switches: state + the ?tab= URL param (v2.1331 dedupe). */
   const selectBidsTab = (tab: typeof activeTab) => {
+    if (focusedBid && isBidWorkflowTab(tab)) return goToWorkspace(focusedBid, tab)
     setActiveTab(tab)
+    // The mode leaves the address with the board; the page keeps it for the way back.
+    if (canSwitch && boardOpen && !asksForHumanBoard(location.search)) setAiPressed(aiBoard)
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
+      next.delete(AI_MODE_PARAM)
       next.set('tab', tab)
       // Clicking a tab yourself means "take me to the page", never "replay my
       // old deep-link jump" (v2.2043) — drop any lingering bidId.
@@ -1526,7 +1600,7 @@ export default function Bids() {
 
   /** The five board tabs as one single-row strip (centers when it fits, scrolls when it doesn't). */
   const bidsBoardTabsStrip = (
-    <ScrollableTabStrip activeKey={activeTab} ariaLabel="Bid boards">
+    <ScrollableTabStrip activeKey={activeTab} activePeek={stripPeek} ariaLabel="Bid boards">
       <button
         type="button"
         data-tabkey="bid-board"
@@ -1820,17 +1894,21 @@ export default function Bids() {
     { tab: activeTab, bidId: clickBidId },
   )
 
-  const focusedBid = aiBoard && workspace && (boardOpen || isBidWorkflowTab(activeTab))
+  const focusedView = !workspace ? null : workspace.view === 'plans' ? 'plans' : isBidWorkflowTab(activeTab) ? activeTab : null
+  const focusedBid = aiBoard && workspace && focusedView && (boardOpen || focusedView === 'plans' || plansBid?.id === workspace.id)
     ? peopleBidById.get(workspace.id) : undefined
-  const focusedView = workspace?.plans ? 'plans' : isBidWorkflowTab(activeTab) ? activeTab : null
   // The workspace has the one way back, so a tab inside it draws no × of its own.
   const closeTab = focusedBid && focusedView ? undefined : closeSharedBidAndClearUrl
+
+  // A link to a bid the AI board leaves out (sent, won, lost) opens it in Human, for this visit.
   useEffect(() => {
-    if (workspace && (!focusedBid || !focusedView || (!boardOpen && plansBid?.id !== workspace.id))) {
-      setWorkspace(null)
-      setTabSaving(false)
-    }
-  }, [workspace, focusedBid, focusedView, boardOpen, plansBid?.id])
+    const bid = bidBoardDeepLinkHighlightId ? peopleBidById.get(bidBoardDeepLinkHighlightId) : undefined
+    if (!aiBoard || !boardOpen || !bid || onAiBoard(bid, selectedServiceTypeId, gcPacketsByBid[bid.id])) return
+    setAiPressed(false)
+    showToast('AI mode lists open bids only, so this bid opened in Human.', 'info')
+    // Once for each landing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bidBoardDeepLinkHighlightId, bidBoardDeepLinkHighlightGen])
 
   if (loading) {
     return (
@@ -1859,7 +1937,7 @@ export default function Bids() {
     onOpenTwinBid: (twin, source) => setRobotComparePair({ source, twin }),
     onOpenLeft: setRobotLeftBid,
   }
-  const switcher = canSwitch && boardOpen ? <BidModeSwitch ai={aiBoard} change={setAiMode} /> : null
+  const switcher = canSwitch && boardOpen ? <BidModeSwitch ai={aiBoard} change={pressAiMode} /> : null
   const inWorkspace = (tabs: React.ReactNode) => focusedBid && focusedView ? (
     <AiBidWorkspace key={focusedBid.id} bid={focusedBid} role={myRole} view={focusedView}
       close={closeWorkspace} change={(tab) => openWorkspace(focusedBid, tab)} saving={tabSaving}
@@ -1941,7 +2019,7 @@ export default function Bids() {
           button at the row's end opens the Plans panel on the bid the tab holds. */}
       <div style={{ borderBottom: '2px solid var(--border)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-        <ScrollableTabStrip activeKey={activeTab} ariaLabel="Bid detail tabs">
+        <ScrollableTabStrip activeKey={activeTab} activePeek={stripPeek} ariaLabel="Bid detail tabs">
         {bidsTabOpenFor('counts', myRole) && (
         <>
         <button
@@ -2152,7 +2230,9 @@ export default function Bids() {
       {aiBoard && (boardOpen || focusedBid) && (
         !bidsLoaded || (bidsReadFailure && !peopleBids.length) ?
           bidsReadFailure ? <OfflineRetryPanel failure={bidsReadFailure} surface="ai-board" idempotent onRetry={() => void loadBids()} /> : <p role="status">Loading bids…</p> :
-          <AiBidBoard key={selectedServiceTypeId} trade={selectedServiceTypeId} visible={boardOpen && !focusedBid}
+          <AiBidBoard key={selectedServiceTypeId} trade={selectedServiceTypeId} openBidId={focusedBid?.id ?? null}
+            place={aiListPlaceFor(selectedServiceTypeId, aiListPlace)} setPlace={setAiListPlace}
+            landOn={bidBoardDeepLinkHighlightId} landing={bidBoardDeepLinkHighlightGen}
             bids={peopleBids} robot={robotLineDoors} sets={bidBoardPlanSets} packets={gcPacketsByBid}
             open={openWorkspace} edit={openEditBid}
             reads={{ ...robot.robotReads, astra: connected.read }} readAgain={readAiBoardAgain}

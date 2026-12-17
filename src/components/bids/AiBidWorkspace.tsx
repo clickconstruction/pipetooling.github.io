@@ -21,7 +21,10 @@ const WINDOWS =
 /** A window on screen over the open bid. One left open in a tab that is now hidden does not count. */
 function windowOver(root: HTMLElement, within: ParentNode) {
   return Array.from(within.querySelectorAll(WINDOWS)).some(
-    (el) => !el.contains(root) && (el.checkVisibility?.() ?? true),
+    (el) =>
+      !el.contains(root) &&
+      // The board stays drawn under the open bid with `visibility: hidden`, which counts as visible unless asked.
+      (el.checkVisibility?.({ visibilityProperty: true }) ?? true),
   )
 }
 

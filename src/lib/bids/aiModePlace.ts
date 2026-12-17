@@ -1,0 +1,108 @@
+/**
+ * Where a person is in AI mode on Bids (punch list #517, PR 3): whether the mode is on, which bid is open over the
+ * board, and what the list was narrowed to. Pure, apart from the two lines that read and write the device.
+ *
+ * - The device remembers the mode for each person. The first visit opens in Human (pick 3 on the card, answered
+ *   2026-12-17).
+ * - The address carries it too: `mode=ai`. With a tab and a `bidId` it names the bid open over the board, so a reload
+ *   comes back to it and the browser's Back closes it. Plans is not a tab of the page, so `tab=plans` is AI mode's own.
+ * - A link that asks for something only Human's board draws opens Human, and changes nothing the device remembers.
+ */
+import { DEVELOPMENT_FILTER_PARAM } from '../developments/developmentFilterMenu'
+import { PRICING_RULES_FLAG } from './pricingRulesAddress'
+import { PULSE_BREAKDOWN_PARAM } from './pulsePersonBreakdown'
+import { isBidWorkflowTab } from './bidsTabAccess'
+import type { AiView } from './aiBoard'
+
+export const AI_MODE_PARAM = 'mode'
+/** AI mode's own Plans view. No tab of the page has this key. */
+export const AI_PLANS_TAB = 'plans'
+const HUMAN_BOARD_PARAMS = [DEVELOPMENT_FILTER_PARAM, PRICING_RULES_FLAG, PULSE_BREAKDOWN_PARAM, 'lostSummary']
+
+export type AiOpenBid = { id: string; view: AiView }
+
+/** The address names something only Human's board draws. */
+export function asksForHumanBoard(search: string): boolean {
+  const p = new URLSearchParams(search)
+  return HUMAN_BOARD_PARAMS.some((key) => p.has(key))
+}
+
+/**
+ * Is the mode on? A link only Human can answer comes first, then what the person pressed since the page opened, then
+ * the address, then what the device remembers.
+ */
+export function aiModeOn(search: string, pressed: boolean | null, remembered: boolean | null): boolean {
+  if (asksForHumanBoard(search)) return false
+  if (pressed != null) return pressed
+  if (new URLSearchParams(search).get(AI_MODE_PARAM) === 'ai') return true
+  return remembered ?? false
+}
+
+/** The bid the address says is open over the AI board. */
+export function aiOpenBidIn(search: string): AiOpenBid | null {
+  const p = new URLSearchParams(search)
+  const id = p.get('bidId')
+  const tab = p.get('tab')
+  if (p.get(AI_MODE_PARAM) !== 'ai' || !id) return null
+  return tab === AI_PLANS_TAB || isBidWorkflowTab(tab) ? { id, view: tab } : null
+}
+
+/** `tab=plans` with no AI mode to draw it: the Bid Board shows the bid instead. Null when the address stands. */
+export function withoutAiPlans(params: URLSearchParams, canUseAi: boolean): URLSearchParams | null {
+  if (params.get('tab') !== AI_PLANS_TAB || (canUseAi && aiOpenBidIn(params.toString()))) return null
+  const next = new URLSearchParams(params)
+  next.set('tab', 'bid-board')
+  next.delete(AI_MODE_PARAM)
+  return next
+}
+
+/** The board's address once a person presses Human or AI mode. */
+export function withAiMode(params: URLSearchParams, ai: boolean): URLSearchParams {
+  const next = new URLSearchParams(params)
+  next.set('tab', 'bid-board')
+  next.delete('bidId')
+  if (ai) {
+    next.set(AI_MODE_PARAM, 'ai')
+    for (const key of HUMAN_BOARD_PARAMS) next.delete(key)
+  } else next.delete(AI_MODE_PARAM)
+  return next
+}
+
+/** The address of one bid open over the AI board. */
+export function withAiOpenBid(params: URLSearchParams, open: AiOpenBid): URLSearchParams {
+  const next = new URLSearchParams(params)
+  next.set('tab', open.view)
+  next.set('bidId', open.id)
+  next.set(AI_MODE_PARAM, 'ai')
+  return next
+}
+
+/** What the list is narrowed to and which bid is picked. It belongs to one trade: another trade starts clear. */
+export type AiListPlace = { trade: string; query: string; person: string; choice: string }
+export const emptyAiListPlace = (trade: string): AiListPlace => ({ trade, query: '', person: '', choice: '' })
+export const aiListPlaceFor = (trade: string, kept: AiListPlace): AiListPlace =>
+  kept.trade === trade ? kept : emptyAiListPlace(trade)
+
+export const aiRowId = (bidId: string) => `ai-board-row-${bidId}`
+
+export const aiModeKey = (userId: string) => `bids_ai_mode_${userId}`
+
+/** Null when this person has never pressed the switch on this device. */
+export function readAiMode(userId: string | null | undefined): boolean | null {
+  if (!userId) return null
+  try {
+    const raw = localStorage.getItem(aiModeKey(userId))
+    return raw === '1' ? true : raw === '0' ? false : null
+  } catch {
+    return null
+  }
+}
+
+export function writeAiMode(userId: string | null | undefined, ai: boolean): void {
+  if (!userId) return
+  try {
+    localStorage.setItem(aiModeKey(userId), ai ? '1' : '0')
+  } catch {
+    // Storage can be full or off. The mode still holds until the page closes.
+  }
+}

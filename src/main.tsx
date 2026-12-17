@@ -4,6 +4,7 @@ import './lib/lens/seal'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { installHoldBack } from './lib/holdBack'
 import App from './App'
 import { AuthProvider } from './hooks/useAuth'
 import { startChunkRecoveryReload } from './lib/chunkLoadRecovery'
@@ -47,6 +48,9 @@ window.addEventListener('vite:preloadError', (event) => {
 // and clears that hash asynchronously (after this module body), so remember the arrival now:
 // /accept-invite only offers the set-password form to a session that came in through the invite.
 markInvitePendingFromHash(window.location.hash, safeSessionStorage())
+
+// Before the router adds its own listener, so a save that is still out can hold the browser's Back.
+installHoldBack()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

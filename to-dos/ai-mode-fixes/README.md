@@ -2,20 +2,20 @@
 name: "AI mode on Bids: point at the bids that need someone, and mend what the review found"
 number: 517
 group: gated
-status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · PR 4 built as v2.9850 on `claude/ai-mode-open-bid` (findings 7, 8, 9 and 20) · four PRs left, none taken
+status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · PR 4 built as v2.9850 on `claude/ai-mode-open-bid` (findings 7, 8, 9 and 20) · pick 3 answered the same day, *Yes, remember it* · PR 3 built as v2.9851 on `claude/ai-mode-keep-place` (findings 4, 5 and 10) · three PRs left, all behind pick 2
 summary: >
   AI mode lists the open bids of a trade and says what each one needs next. The review made 21
   findings. PR 1 mended the first four: "Needs your attention" holds the bids the robot cannot start,
   and the next step is right and opens what it names. PR 2 made the board say what it could not read.
-  PR 4 mended the open bid: a phone shows it whole, Escape always closes it and it has one way back.
-  Still open: a person loses their place on the way back to the board, and a reload forgets the mode. This card
-  holds the findings with the file and line of each, the three picks that are a person's, and a
-  train of seven small PRs that any session can take one at a time.
-next: PR 3, keep my place (findings 4, 5 and 10), once pick 3 is answered. PR 5, the board's look and filters, waits on pick 2, and PRs 6 and 7 follow it.
-ask: owner · decide · Should the app remember AI mode on each device, with Human on a first visit?
-size: M · four PRs left of seven (M · M · M · M)
-blocker: None in the code. The four left wait on two picks, listed on the card: PR 3 on pick 3, and PR 5 on pick 2 with PRs 6 and 7 after it.
-opinion: build — the four left are small, and PR 3 keeps a person's place on the board
+  PR 3 keeps a person's place and remembers the mode. PR 4 mended the open bid: a phone shows it whole,
+  Escape always closes it and it has one way back. Still open: the board has no filters, its details sit
+  under the whole list on a phone, and Plans lacks Human's tools. This card holds the findings with the file
+  and line of each, the three picks that are a person's, and a train of seven small PRs.
+next: PR 5, the board's look and filters (findings 16 to 19 and 21), once pick 2 is answered. PRs 6 and 7 follow it.
+ask: owner · decide · Should an estimator start on their own bids in AI mode, and the office on everyone's?
+size: M · three PRs left of seven (M · M · M)
+blocker: None in the code. The three left wait on pick 2, listed on the card. PR 5 waits on it, with PRs 6 and 7 after.
+opinion: build — the three left are ordinary PRs, and PR 5 lets a person see only their own bids
 ---
 
 # AI mode on Bids: the review's findings (#517)
@@ -34,7 +34,7 @@ Then, with the report in hand:
 
 ## Where it stands
 
-PRs 1, 2 and 4 are built as v2.9847, v2.9848 and v2.9850, and their findings are struck below. The other four PRs are not taken. Take one
+PRs 1 to 4 are built as v2.9847, v2.9848, v2.9851 and v2.9850, and their findings are struck below. The other three PRs are not taken. Take one
 PR of the train, put your branch in `status:`, and strike its findings here when it merges. Read the
 line numbers as of v2.9830.
 
@@ -89,12 +89,12 @@ the progress read refused, bids with a date ahead say *Check progress*, with no 
 *Mend:* each hook hands back its failure, worded by `formatErrorMessage`. The board says which part
 could not be read and offers Retry, and it does not print a count it could not read.
 
-**4. *Back to board* loses your place (S).** `Bids.tsx:2187`.
+**4. ~~*Back to board* loses your place (S).~~** Done in v2.9851. `Bids.tsx:2187`.
 The board is `hidden` while a bid is open, so the page shrinks and the scroll goes to 0. Scrolled to
 1,166 px, both ways out came back to the top, and the focus fell to the page body.
 *Mend:* keep the scroll when a bid opens, put it back on the way out, and focus the row it came from.
 
-**5. The mode and the way back are forgotten (M).** `Bids.tsx:248`, `Bids.tsx:845`, `Bids.tsx:875`.
+**5. ~~The mode and the way back are forgotten (M).~~** Done in v2.9851. `Bids.tsx:248`, `Bids.tsx:845`, `Bids.tsx:875`.
 A reload, or leaving Bids, returns to Human. A reload inside an open bid lands in Human's tab. The
 browser's Back leaves Bids, because every change of the address uses `replace: true`. Switching to
 Human and back clears the search and the estimator.
@@ -120,7 +120,7 @@ The button hides the foot of the sheet index and the lower left of each tab. Pag
 the `--tell-the-dev-reach` variable, and the workspace does not read it.
 *Mend:* leave that room in the workspace too.
 
-**10. A link to a bid selects nothing in AI mode (S).** `AiBidBoard.tsx`, `choice`.
+**10. ~~A link to a bid selects nothing in AI mode (S).~~** Done in v2.9851. `AiBidBoard.tsx`, `choice`.
 Already in AI mode, a change of `bidId` in the address shows nothing on the board. This was tried by
 changing the address, not by a real link.
 *Mend:* select the bid the address names, and scroll to it.
@@ -165,15 +165,15 @@ A bid sent to one GC and still owed to another leaves AI mode. Human keeps it (`
 
 ## The picks that are a person's
 
-Pick 1 is answered. Picks 2 and 3 are not, so build those on the recommendation only once they are.
+Picks 1 and 3 are answered. Pick 2 is not, so build it on the recommendation only once it is.
 
 1. **What counts as "needs you"?** Answered 2026-12-17 by the person at the keyboard: *Yes, as
    recommended.* "Needs your attention" includes the bids the robot cannot start, and drops the sealed
    ones with no open question.
 2. **Whose bids show first?** Recommended: an estimator starts on their own bids, and the office on
    everyone's. PR 5 waits on this one.
-3. **Does the app remember AI mode?** Recommended: yes, on each device, with Human on a first visit.
-   PR 3 waits on this one.
+3. **Does the app remember AI mode?** Answered 2026-12-17 by the person at the keyboard: *Yes, remember
+   it.* Each device keeps it, with Human on a first visit.
 
 ## The train
 
@@ -183,7 +183,7 @@ Each PR stands alone and can be taken in any order, except where it says.
 |---|---|---|---|---|
 | ~~1 · Right bids, right next step~~ · v2.9847 | 1, 2, 11, 12 | M | `aiBoard.ts` and its test, `AiBidBoard.tsx`, the doors in `Bids.tsx` | nothing |
 | ~~2 · Honest reads and Refresh~~ · v2.9848 | 3, 6 | M | the three hooks, `AiBidBoard.tsx`, `Bids.tsx` | nothing |
-| 3 · Keep my place | 4, 5, 10 | M | `Bids.tsx`, `AiBidBoard.tsx` | pick 3 |
+| ~~3 · Keep my place~~ · v2.9851 | 4, 5, 10 | M | `Bids.tsx`, `AiBidBoard.tsx`, `aiModePlace.ts`, `holdBack.ts` | pick 3 |
 | ~~4 · The open bid's faults~~ · v2.9850 | 7, 8, 9, 20 | S | `AiBidWorkspace.tsx`, `aiBoard.css`, `aiPlans.css`, the × of the nine bid tabs | nothing |
 | 5 · The board's look and filters | 16, 17, 18, 19, 21 | M | `AiBidBoard.tsx`, `aiBoard.ts`, `aiBoard.css` | PR 1, pick 2 |
 | 6 · Phone details | 13, 15 | M | `AiBidBoard.tsx`, `AiBidPlans.tsx`, the styles | PR 5 |

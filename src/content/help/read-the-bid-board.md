@@ -10,6 +10,7 @@ If you have both views, the Bid Board opens in **Team board** the first time. Th
 ## See which bids need you
 
 Choose **AI mode** on the second row of the Bid Board. Open bids appear under the step that needs your attention or their due date.
+This device remembers the mode you choose. Your first visit opens in **Human**.
 **Needs your attention** comes first. It holds each bid where the robot has a question or cannot start. It also holds work that waits for your check. A line under the bid's name says why.
 
 Press the button under **Next step** to do the next thing. **Add plans** opens the bid with your cursor in the plans field. **Answer 2 questions** opens the robot's questions. **Open Counts** opens that tab.
@@ -26,8 +27,9 @@ Press **Plans** to read the main drawing with your Bids sign in. Choose a sheet 
 Press **Counts**, **Takeoffs**, **Labor**, **Pricing** or **Cover Letter** to open that part of the bid.
 Your edits save the same way they do in **Human** mode.
 
-Choose the tab name at the top to switch tabs. Press **Back to board** to return to your list. The Escape key does the same.
+Choose the tab name at the top to switch tabs. Press **Back to board** to return to the same place in your list. The Escape key and your browser's back button do the same.
 If you were typing, press Escape twice. The first press only leaves the field.
+Wait for a tab to finish saving before you go back. The app tells you when it is still saving.
 Choose **Human** for the usual board. Switching modes never starts a robot or sends a bid.
 
 ## Switch to another trade

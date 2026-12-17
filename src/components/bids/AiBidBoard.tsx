@@ -25,11 +25,20 @@ import {
   type AiReadName,
   type AiReads,
 } from '../../lib/bids/aiBoardReads'
+import {
+  aiListPlaceFor,
+  aiRowId,
+  type AiListPlace,
+} from '../../lib/bids/aiModePlace'
 import { landOnBidFlowTarget } from '../../lib/bids/bidFlowLanding'
 import type { BidFormFocus } from '../../lib/bids/bidFormFocus'
 import type { GcPacket } from '../../lib/bids/gcPackets'
 import { plainSentence } from '../../lib/valuesInPlace'
 import { robotLinePlain } from '../../lib/bids/robotLine'
+import {
+  isBodyScrollLockHeld,
+  subscribeBodyScrollLock,
+} from '../../lib/bodyScrollLock'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { AiBoardFailedReads } from './AiBoardFailedReads'
 import { BidRobotLine, type BidRobotLineDoors } from './BidRobotLine'
@@ -88,7 +97,13 @@ type Props = {
   packets: Readonly<Record<string, GcPacket[]>>
   robot: BidRobotLineDoors
   open: Open
-  visible: boolean
+  /** The bid open over the board. The board stays drawn under it, so the page keeps its length and its scroll. */
+  openBidId: string | null
+  place: AiListPlace
+  setPlace: (next: (was: AiListPlace) => AiListPlace) => void
+  /** The bid a link just named, and a count of landings, so the same bid can be named twice. */
+  landOn: string | null
+  landing: number
   edit: (bid: BidWithBuilder, opts?: { focus?: BidFormFocus }) => void
   refresh: () => void
   /** Where the page's own reads stand. The steps on file are the board's own read. */
@@ -163,21 +178,57 @@ export function AiBidBoard({
   packets,
   robot,
   open,
-  visible,
+  openBidId,
+  place,
+  setPlace,
+  landOn,
+  landing,
   edit,
   refresh,
   reads: pageReads,
   readAgain,
 }: Props) {
-  const [query, search] = useState('')
-  const [person, filter] = useState('')
-  const [choice, select] = useState('')
+  const { query, person, choice } = place
+  const keep = (patch: Partial<AiListPlace>) =>
+    setPlace((was) => ({ ...aiListPlaceFor(trade, was), ...patch }))
+  const search = (query: string) => keep({ query })
+  const filter = (person: string) => keep({ person })
+  const select = (choice: string) => keep({ choice })
+  const visible = !openBidId
   const [generation, reload] = useState(0)
-  const wasVisible = useRef(visible)
+  const pressed = useRef<HTMLElement | null>(null)
+  const lastOpen = useRef(openBidId)
   useEffect(() => {
-    if (visible && !wasVisible.current) reload((n) => n + 1)
-    wasVisible.current = visible
-  }, [visible])
+    const closed = lastOpen.current
+    lastOpen.current = openBidId
+    if (openBidId || !closed) return
+    reload((n) => n + 1)
+    keep({ choice: closed })
+    // The way back: the press that opened the bid, or the bid's row when that press is gone or was for another bid.
+    const from = pressed.current
+    const row = document.getElementById(aiRowId(closed))
+    const back =
+      from?.isConnected && from.closest('[data-click-bid]')?.getAttribute('data-click-bid') === closed
+        ? from
+        : row?.querySelector('button')
+    if (!back) return
+    back.focus({ preventScroll: true })
+    // The page gets its scroll back as the last hold on it lets go, so look for the row after that.
+    const show = () => {
+      if (isBodyScrollLockHeld()) return false
+      const box = back.getBoundingClientRect()
+      if (box.top < 0 || box.bottom > window.innerHeight)
+        back.scrollIntoView({ block: 'center' })
+      return true
+    }
+    if (show()) return
+    const stop = subscribeBodyScrollLock(() => {
+      if (show()) stop()
+    })
+    return stop
+    // Runs when a bid opens or closes over the board, and only then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openBidId])
   const panel = useRef<HTMLElement>(null)
   const board = useRef<HTMLDivElement>(null)
   const scoped = useMemo(
@@ -210,6 +261,16 @@ export function AiBidBoard({
         r.search.includes(query.trim().toLowerCase()),
     )
     .sort(orderRows)
+  useEffect(() => {
+    if (!landOn || !all.some((r) => r.bid.id === landOn)) return
+    keep(
+      rows.some((r) => r.bid.id === landOn)
+        ? { choice: landOn }
+        : { choice: landOn, query: '', person: '' },
+    )
+    // Once for each landing: the reader may pick another bid, or narrow the list, right after it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [landOn, landing])
   const current = rows.find((r) => r.bid.id === choice) ?? rows[0]
   const needs = all.filter((r) => r.group === 0).length
   const show = (row: AiRow) => {
@@ -230,7 +291,15 @@ export function AiBidBoard({
     }
   }
   return (
-    <section aria-label="AI bid board" className="aiBoard" hidden={!visible}>
+    <section
+      aria-label="AI bid board"
+      className="aiBoard"
+      style={visible ? undefined : { visibility: 'hidden' }}
+      onClickCapture={(e) => {
+        pressed.current =
+          e.target instanceof Element ? e.target.closest('button') : null
+      }}
+    >
       <div className="aiTools">
         <div>
           <b>{all.length} open bids</b>
@@ -297,6 +366,7 @@ export function AiBidBoard({
                 {items.map((row) => (
                   <div
                     key={row.bid.id}
+                    id={aiRowId(row.bid.id)}
                     className="aiLine aiJob"
                     data-selected={row === current}
                     data-click-bid={row.bid.id}
@@ -354,8 +424,7 @@ export function AiBidBoard({
                   next={{
                     label: 'Clear filters',
                     onPress: () => {
-                      search('')
-                      filter('')
+                      keep({ query: '', person: '' })
                     },
                   }}
                 />
