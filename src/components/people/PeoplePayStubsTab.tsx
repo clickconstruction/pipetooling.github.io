@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { PAYROLL_TITLE_UNDRAWN, payrollHeaderPlace } from './payrollHeaderLine'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { salariedFlatDayHours, salariedWeekOf } from '../../lib/salariedEffectiveHours'
 import { USERS_TAB_PAY_LENS_PATH } from '../../lib/people/usersTabLens'
 import { EMPTY_HOURS_ROSTER_MESSAGE } from '../../lib/people/hoursGridRoster'
@@ -16,10 +16,7 @@ import { payStubPaymentDeleteAsk } from '../../lib/pay/payStubPaymentDeleteAsk'
 import type { PayConfigRow } from '../../types/peoplePayConfig'
 import type { UserRow } from '../../hooks/usePeopleRoster'
 import {
-  isPayStubFullyPaid,
-  lastPayStubPaymentPaidAt,
   localYmdFromDate,
-  payStubPaymentDelay,
   remainingPayStubBalance,
   sumPayStubPaymentAmounts,
   type PayStubPaymentRow,
@@ -38,7 +35,7 @@ import {
   type RateSplitSessionRow,
 } from '../../lib/officeJobRateSplit'
 import { fetchOverheadOfficeJobLedgerIdFromAppSettings } from '../../lib/overheadOfficeJobSettings'
-import { isoWeekNumberFromGregorianYmd, localCalendarDayKey, ymdAddDays } from '../../utils/dateUtils'
+import { localCalendarDayKey, ymdAddDays } from '../../utils/dateUtils'
 import {
   buildUpcomingPayrollSummary,
   payWeekStartYmd,
@@ -53,6 +50,7 @@ import {
   type PaidSegment,
 } from '../../lib/people/ledgerPaidSegments'
 import { AmountSmallCents } from '../AmountSmallCents'
+import { draftPayrollPressWords } from '../../lib/people/payWeekLinks'
 import { UpcomingWeekSessionsModal } from './UpcomingWeekSessionsModal'
 import { UpcomingPayrollModal } from './UpcomingPayrollModal'
 import { bandsByStartIndex, buildPayRunWeekBands } from '../../lib/payRunWeekBands'
@@ -68,6 +66,12 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import type { PayStubRow } from '../../lib/pay/payStubsData'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+import { ledgerPayPeriodShortLabel, payWeekNumberWord } from '../../lib/pay/payPeriodShortLabel'
+import { PAY_RUN_STATE_WORDS, payRunReportFigures, type PayRunReportFigures } from '../../lib/pay/payRunReport'
+import { PAY_RUN_WORDS } from '../../lib/pay/payRunPressWords'
+import { PayRunPhoneHeader } from './PayRunPhoneHeader'
+import { PayRunPhoneList } from './PayRunPhoneList'
+import { PayRunReportSheet } from './PayRunReportSheet'
 
 /** Compact "7/2" (local month/day, no year) for the ledger's Created / Last Paid cells; full date stays in the title tooltip. */
 function shortMonthDay(timestamp: string): string {
@@ -87,22 +91,8 @@ export type { PayStubRow }
 /** Pay History overlays: base layer; nested dialogs must be higher. */
 const Z_PEOPLE_PAY_MODAL = 1100
 
-/**
- * Pay History Ledger period label: M/D range without year, end month elided when it matches the
- * start (e.g. `6/21–27`, cross-month `6/28–7/4`), plus the ISO week number — anchored at
- * periodStart+4 (midweek) like the Draft Payroll print header — e.g. `6/21–27 (w26)`.
- */
-export function ledgerPayPeriodShortLabel(periodStartYmd: string, periodEndYmd: string, includeWeek = true): string {
-  const start = new Date(periodStartYmd + 'T12:00:00')
-  const end = new Date(periodEndYmd + 'T12:00:00')
-  const startLabel = `${start.getMonth() + 1}/${start.getDate()}`
-  const endLabel = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()
-    ? `${end.getDate()}`
-    : `${end.getMonth() + 1}/${end.getDate()}`
-  if (!includeWeek) return `${startLabel}–${endLabel}`
-  const weekNum = isoWeekNumberFromGregorianYmd(ymdAddDays(periodStartYmd, 4))
-  return `${startLabel}–${endLabel}${weekNum === null ? '' : ` (w${weekNum})`}`
-}
+/** Lives in `src/lib/pay/payPeriodShortLabel.ts` (punch list #516); exported again here for the views that read it from this file. */
+export { ledgerPayPeriodShortLabel }
 
 export type PeoplePayStubsTabProps = {
   payStubs: PayStubRow[]
@@ -145,7 +135,7 @@ export type PeoplePayStubsTabProps = {
    * else, who have no switch, and the tab draws its title and header as it always did.
    */
   headerSlot?: HTMLElement | null
-  /** Open the parent-owned People pay config modal (wages/salary setup — moved here from the Hours tab, v2.1257). */
+  /** Open the parent-owned Pay setup window (wages/salary setup — moved here from the Hours tab, v2.1257). */
   /** Open the parent-owned Payroll Forecast modal. */
   onOpenForecast: () => void
   forecastDisabled: boolean
@@ -197,6 +187,9 @@ export default function PeoplePayStubsTab({
   const headerPress: CSSProperties = headerShort ? { padding: '0.25rem 0.7rem', fontSize: '0.8125rem', lineHeight: 1.4, minHeight: 28, boxSizing: 'border-box' } : { padding: '0.5rem 1rem', fontSize: '0.9375rem' }
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
+  const navigate = useNavigate()
+  /** The report whose sheet is open on a phone, by id, so the sheet reads the new figures after a payment. A deleted report closes it. */
+  const [sheetStubId, setSheetStubId] = useState<string | null>(null)
 
   const [payStubsLoading, setPayStubsLoading] = useState(false)
   const [payStubLessModalStub, setPayStubLessModalStub] = useState<PayStubRow | null>(null)
@@ -240,24 +233,29 @@ export default function PeoplePayStubsTab({
   // the table names how many rows the current segment hides — so paid history is never
   // silently missing. Same net/paid math as the rows and the open-balance summary.
   const [paidSegment, setPaidSegment] = useState<PaidSegment>('open')
-  const ledgerPaidStubIds = useMemo(() => {
-    const ids = new Set<string>()
-    for (const stub of ledgerFilteredPayStubs) {
-      const paidSum = sumPayStubPaymentAmounts(payStubPaymentsByStubId[stub.id] ?? [])
-      const net = stubNetPay(
-        stub.gross_pay,
-        sumPayStubDeductionAmounts(payStubDeductionsByStubId[stub.id] ?? []),
-        sumPayStubAdditionalAmounts(payStubAdditionalByStubId[stub.id] ?? []),
+  // Local calendar day for the Payment Delay column's days-outstanding math.
+  const todayYmd = localYmdFromDate(new Date())
+  /** Every report's figures, once: the table, the phone's rows, its sheet and the header's count all read these (punch list #516). */
+  const figuresById = useMemo(() => {
+    const byId = new Map<string, PayRunReportFigures>()
+    for (const stub of payStubs) {
+      byId.set(
+        stub.id,
+        payRunReportFigures({
+          report: stub,
+          payments: payStubPaymentsByStubId[stub.id],
+          deductions: payStubDeductionsByStubId[stub.id],
+          additional: payStubAdditionalByStubId[stub.id],
+          todayYmd,
+        }),
       )
-      if (isPayStubFullyPaid(net, paidSum)) ids.add(stub.id)
     }
-    return ids
-  }, [
-    ledgerFilteredPayStubs,
-    payStubPaymentsByStubId,
-    payStubDeductionsByStubId,
-    payStubAdditionalByStubId,
-  ])
+    return byId
+  }, [payStubs, payStubPaymentsByStubId, payStubDeductionsByStubId, payStubAdditionalByStubId, todayYmd])
+  const ledgerPaidStubIds = useMemo(
+    () => new Set(ledgerFilteredPayStubs.filter((s) => figuresById.get(s.id)?.state === 'paid').map((s) => s.id)),
+    [ledgerFilteredPayStubs, figuresById],
+  )
   const ledgerSegmentCounts = useMemo(
     () => paidSegmentCounts(ledgerFilteredPayStubs, ledgerPaidStubIds),
     [ledgerFilteredPayStubs, ledgerPaidStubIds],
@@ -275,9 +273,6 @@ export default function PeoplePayStubsTab({
     [ledgerVisiblePayStubs, ledgerPaidStubIds],
   )
 
-  // Local calendar day for the Payment Delay column's days-outstanding math.
-  const todayYmd = localYmdFromDate(new Date())
-
   // "Upcoming payroll": clock sessions (approved + pending; rejected/revoked excluded) since the
   // earliest week any person could still owe a pay report for. null = not loaded yet.
   const [upcomingSessions, setUpcomingSessions] = useState<UpcomingClockSessionRow[] | null>(null)
@@ -287,16 +282,14 @@ export default function PeoplePayStubsTab({
   /** Every report with what it can still take — the Record action's pick list (v2.3327). */
   const cashAppOpenReports = useMemo(
     () =>
-      payStubs.map((stub) => {
-        const net = stubNetPay(
-          stub.gross_pay,
-          sumPayStubDeductionAmounts(payStubDeductionsByStubId[stub.id] ?? []),
-          sumPayStubAdditionalAmounts(payStubAdditionalByStubId[stub.id] ?? []),
-        )
-        const paid = sumPayStubPaymentAmounts(payStubPaymentsByStubId[stub.id] ?? [])
-        return { id: stub.id, personName: stub.person_name.trim(), periodStart: stub.period_start, periodEnd: stub.period_end, remaining: Math.max(0, Math.round((net - paid) * 100) / 100) }
-      }),
-    [payStubs, payStubPaymentsByStubId, payStubDeductionsByStubId, payStubAdditionalByStubId],
+      payStubs.map((stub) => ({
+        id: stub.id,
+        personName: stub.person_name.trim(),
+        periodStart: stub.period_start,
+        periodEnd: stub.period_end,
+        remaining: figuresById.get(stub.id)?.remaining ?? 0,
+      })),
+    [payStubs, figuresById],
   )
   /** Person-week whose per-day drilldown modal is open (nested above the Upcoming payroll modal). */
   const [upcomingWeekDetail, setUpcomingWeekDetail] = useState<UpcomingPayrollLine | null>(null)
@@ -377,26 +370,13 @@ export default function PeoplePayStubsTab({
     let openCount = 0
     let totalRemaining = 0
     for (const stub of ledgerFilteredPayStubs) {
-      const payRows = payStubPaymentsByStubId[stub.id] ?? []
-      const paidSum = sumPayStubPaymentAmounts(payRows)
-      const lessSum = sumPayStubDeductionAmounts(payStubDeductionsByStubId[stub.id] ?? [])
-      const addSumLedger = sumPayStubAdditionalAmounts(payStubAdditionalByStubId[stub.id] ?? [])
-      const netPayLedger = stubNetPay(stub.gross_pay, lessSum, addSumLedger)
-      const rem = remainingPayStubBalance(netPayLedger, paidSum)
-      const fully = isPayStubFullyPaid(netPayLedger, paidSum)
-      if (!fully) openCount += 1
-      totalRemaining += rem
+      const f = figuresById.get(stub.id)
+      if (!f) continue
+      if (f.state !== 'paid') openCount += 1
+      totalRemaining += f.remaining
     }
-    return {
-      openCount,
-      totalRemaining: Math.round(totalRemaining * 100) / 100,
-    }
-  }, [
-    ledgerFilteredPayStubs,
-    payStubPaymentsByStubId,
-    payStubDeductionsByStubId,
-    payStubAdditionalByStubId,
-  ])
+    return { openCount, totalRemaining: Math.round(totalRemaining * 100) / 100 }
+  }, [ledgerFilteredPayStubs, figuresById])
 
   // On mount (the tab only renders when active + canAccessPay), prime the
   // pay-config + pay-stub data layers. Verbatim from the parent's
@@ -441,6 +421,19 @@ export default function PeoplePayStubsTab({
     })
     if (!(await confirmDialog(ask))) return
     await deletePayStubPayment(payment.id)
+  }
+
+  async function copyBalance(amount: number) {
+    if (!navigator.clipboard?.writeText) {
+      showToast('Clipboard not available.', 'warning')
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(formatCurrency(amount))
+      showToast('Balance copied.', 'success')
+    } catch {
+      showToast('Could not copy balance.', 'error')
+    }
   }
 
   async function deletePayStubPayment(paymentId: string) {
@@ -538,6 +531,9 @@ export default function PeoplePayStubsTab({
     setPayStubCalendarData({ earnedByDate, paidByDate })
   }
 
+  const sheetStub = sheetStubId === null ? null : (payStubs.find((s) => s.id === sheetStubId) ?? null)
+  const sheetFigures = sheetStub ? figuresById.get(sheetStub.id) : undefined
+
   return (
     <>
       <div>
@@ -549,6 +545,29 @@ export default function PeoplePayStubsTab({
             <section>
               <div style={{ marginBottom: '0.75rem' }}>
                 {headerInLine ? <h2 className="sr-only" style={PAYROLL_TITLE_UNDRAWN}>Pay run</h2> : null}
+                {isMobile && !headerInLine ? <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.125rem' }}>Pay run</h2> : null}
+                {isMobile ? (
+                  <PayRunPhoneHeader
+                    openCount={ledgerOpenBalanceSummary.openCount}
+                    openAmount={ledgerOpenBalanceSummary.totalRemaining}
+                    hasReports={ledgerFilteredPayStubs.length > 0}
+                    upcoming={upcomingSummary && upcomingSummary.personWeekCount > 0 ? { count: upcomingSummary.personWeekCount, amount: upcomingSummary.estimatedGrossDollars } : null}
+                    onUpcoming={() => setUpcomingModalOpen(true)}
+                    segment={paidSegment}
+                    counts={ledgerSegmentCounts}
+                    onSegment={setPaidSegment}
+                    search={ledgerPersonSearch}
+                    onSearch={setLedgerPersonSearch}
+                    onDraftPayroll={onOpenDraftPayroll}
+                    draftPayrollDeadWhy={draftPayrollDisabled ? EMPTY_HOURS_ROSTER_MESSAGE : null}
+                    forecastDisabled={forecastDisabled}
+                    onMore={(key) => {
+                      if (key === 'forecast') onOpenForecast()
+                      else if (key === 'cashApp') setCashAppOpen(true)
+                      else navigate(USERS_TAB_PAY_LENS_PATH)
+                    }}
+                  />
+                ) : (<>
                 {payrollHeaderRow(
                 <div
                   data-pay-run-header
@@ -588,7 +607,7 @@ export default function PeoplePayStubsTab({
                                 cursor: 'pointer',
                               }}
                             >
-                              {upcomingSummary.personWeekCount} upcoming: <AmountSmallCents value={upcomingSummary.estimatedGrossDollars} />
+                              {PAY_RUN_WORDS.noReport}: {upcomingSummary.personWeekCount}, about <AmountSmallCents value={upcomingSummary.estimatedGrossDollars} />
                             </button>
                           </>
                         ) : null}
@@ -658,14 +677,14 @@ export default function PeoplePayStubsTab({
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      Cash App…
+                      {PAY_RUN_WORDS.cashApp}
                     </button>
                     <Link
                       to={USERS_TAB_PAY_LENS_PATH}
                       title="Wages, office rates, salary and the vehicle deal live on People → Users → Pay (v2.3702)"
                       style={{ ...headerPress, background: 'var(--bg-subtle)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 6, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
                     >
-                      People pay config ↗
+                      {PAY_RUN_WORDS.payConfig} ↗
                     </Link>
                     <button
                       type="button"
@@ -673,8 +692,8 @@ export default function PeoplePayStubsTab({
                       disabled={forecastDisabled}
                       title={
                         forecastDisabled
-                          ? 'Nothing to forecast — all pay reports are fully paid.'
-                          : 'Plan how upcoming cash bars will be split across unpaid balances'
+                          ? 'Nothing to plan. Every pay report is fully paid.'
+                          : 'Plan which unpaid reports your incoming cash pays. Nothing here changes a report.'
                       }
                       style={{
                         ...headerPress,
@@ -686,7 +705,7 @@ export default function PeoplePayStubsTab({
                         fontWeight: 500,
                       }}
                     >
-                      Forecast
+                      {PAY_RUN_WORDS.forecast}
                     </button>
                     <button
                       type="button"
@@ -707,7 +726,7 @@ export default function PeoplePayStubsTab({
                         fontWeight: 500,
                       }}
                     >
-                      Draft Payroll
+                      {draftPayrollPressWords()}
                     </button>
                   </div>
                 </div>,
@@ -717,7 +736,7 @@ export default function PeoplePayStubsTab({
                   type="search"
                   value={ledgerPersonSearch}
                   onChange={(e) => setLedgerPersonSearch(e.target.value)}
-                  placeholder="Name…"
+                  placeholder={PAY_RUN_WORDS.searchPlaceholder}
                   autoComplete="off"
                   aria-label="Search ledger by person name"
                   aria-describedby="ledger-person-search-hint"
@@ -734,6 +753,7 @@ export default function PeoplePayStubsTab({
                 <p id="ledger-person-search-hint" style={{ margin: '0.35rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                   Search filters the ledger by person name.
                 </p>
+                </>)}
               </div>
               {payStubs.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>
@@ -763,6 +783,8 @@ export default function PeoplePayStubsTab({
                   </button>{' '}
                   to see them.
                 </p>
+              ) : isMobile ? (
+                <PayRunPhoneList reports={ledgerVisiblePayStubs} bands={ledgerWeekBands} figuresById={figuresById} onOpen={(stub) => setSheetStubId(stub.id)} />
               ) : (
                 <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
@@ -839,10 +861,7 @@ export default function PeoplePayStubsTab({
                                 {ledgerPayPeriodShortLabel(band.periodStart, band.periodEnd, false)}
                               </span>
                               <span style={{ marginLeft: '0.6rem', fontFamily: 'ui-monospace, Menlo, monospace', color: 'var(--text-muted)' }}>
-                                {(() => {
-                                  const w = isoWeekNumberFromGregorianYmd(ymdAddDays(band.periodStart, 4))
-                                  return w === null ? '' : `w${w}`
-                                })()}
+                                {payWeekNumberWord(band.periodStart)}
                               </span>
                               <span style={{ marginLeft: '0.75rem', color: 'var(--text-muted)' }}>
                                 {band.count} report{band.count === 1 ? '' : 's'} · <b style={{ color: 'var(--text-700)', fontVariantNumeric: 'tabular-nums' }}>{band.hours.toFixed(2)} h</b> ·{' '}
@@ -854,21 +873,12 @@ export default function PeoplePayStubsTab({
                             </td>
                           </tr>
                         ) : null
-                        const payRows = payStubPaymentsByStubId[stub.id] ?? []
-                        const paidSum = sumPayStubPaymentAmounts(payRows)
-                        const lessSum = sumPayStubDeductionAmounts(payStubDeductionsByStubId[stub.id] ?? [])
-                        const addSumLedger = sumPayStubAdditionalAmounts(payStubAdditionalByStubId[stub.id] ?? [])
-                        const netPayLedger = stubNetPay(stub.gross_pay, lessSum, addSumLedger)
-                        const rem = remainingPayStubBalance(netPayLedger, paidSum)
-                        const fully = isPayStubFullyPaid(netPayLedger, paidSum)
-                        const partial = paidSum > 0 && !fully
-                        const paymentLabel = fully ? 'Paid' : partial ? 'Partial' : 'Unpaid'
-                        const paymentColor = fully ? '#059669' : partial ? '#ca8a04' : '#6b7280'
-                        // Legacy stubs marked paid before per-payment rows existed only have stub.paid_at.
-                        const lastPaidAt = lastPayStubPaymentPaidAt(payRows) ?? stub.paid_at
-                        const paymentDelay = payStubPaymentDelay(stub.period_end, lastPaidAt, todayYmd)
-                        const showPayDetail =
-                          payRows.length > 0 || Boolean(stub.paid_note?.trim()) || Boolean(stub.paid_at)
+                        const f = figuresById.get(stub.id)
+                        if (!f) return bandRow ? [bandRow] : []
+                        const { less: lessSum, additional: addSumLedger, net: netPayLedger, paid: paidSum, remaining: rem, lastPaidAt, delay: paymentDelay, hasPaymentDetails: showPayDetail } = f
+                        const fully = f.state === 'paid'
+                        const paymentLabel = PAY_RUN_STATE_WORDS[f.state]
+                        const paymentColor = fully ? '#059669' : f.state === 'partial' ? '#ca8a04' : '#6b7280'
                         const rowEl = (
                         <tr key={stub.id} style={{ borderBottom: '1px solid var(--border)' }}>
                           <td style={{ padding: '0.5rem 0.75rem' }}>
@@ -971,21 +981,7 @@ export default function PeoplePayStubsTab({
                                 type="button"
                                 title="Copy balance"
                                 aria-label={`Copy balance ${formatCurrency(rem)} for ${stub.person_name}, ${ledgerPayPeriodShortLabel(stub.period_start, stub.period_end)}`}
-                                onClick={() => {
-                                  void (async () => {
-                                    const text = formatCurrency(rem)
-                                    try {
-                                      if (!navigator.clipboard?.writeText) {
-                                        showToast('Clipboard not available.', 'warning')
-                                        return
-                                      }
-                                      await navigator.clipboard.writeText(text)
-                                      showToast('Balance copied.', 'success')
-                                    } catch {
-                                      showToast('Could not copy balance.', 'error')
-                                    }
-                                  })()
-                                }}
+                                onClick={() => void copyBalance(rem)}
                                 style={{
                                   display: 'inline-flex',
                                   alignItems: 'center',
@@ -1158,6 +1154,26 @@ export default function PeoplePayStubsTab({
           </>
         )}
       </div>
+
+      {isMobile && sheetStub && sheetFigures ? (
+        <PayRunReportSheet
+          report={sheetStub}
+          figures={sheetFigures}
+          recording={markingPayStubId === sheetStub.id}
+          canDelete={canDeletePayReports}
+          deleting={deletingPayStubId === sheetStub.id}
+          onRecordPayment={() => onRecordPayment(sheetStub)}
+          onCopyBalance={() => void copyBalance(sheetFigures.remaining)}
+          onView={() => onViewStub(sheetStub)}
+          onPrint={() => onPrintStub(sheetStub)}
+          onLess={() => setPayStubLessModalStub(sheetStub)}
+          onAdditional={() => setPayStubAdditionalModalStub(sheetStub)}
+          onPaymentDetails={() => openPayStubNoteDetail(sheetStub)}
+          onCalendar={() => setPayStubCalendarPerson(sheetStub.person_name)}
+          onDelete={() => onRequestDeleteStub(sheetStub)}
+          onClose={() => setSheetStubId(null)}
+        />
+      ) : null}
 
       {cashAppOpen ? (
         <CashAppReconcileModal
@@ -1336,7 +1352,7 @@ export default function PeoplePayStubsTab({
 
       {payStubCalendarPerson && (
         <div
-          style={{ position: 'fixed', padding: 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1001 }}
+          style={{ position: 'fixed', padding: 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: Z_PEOPLE_PAY_MODAL }}
           onClick={() => setPayStubCalendarPerson(null)}
         >
           <div role="dialog" aria-modal="true"

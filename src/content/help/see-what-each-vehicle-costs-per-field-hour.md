@@ -9,9 +9,9 @@ Some people drive their own truck and the company pays their fuel. Others drive 
 
 Those are two different deals. **Wheels** on People → Vehicles shows what each one costs per field hour. So they can be compared honestly.
 
-## Set the deal on Pay config
+## Set the deal in Pay setup
 
-You open Payroll → {{button:outline|Pay config}} and pick a **Vehicle** for each person:
+You open Payroll → {{button:outline|Pay setup ↗}} and pick a **Vehicle** for each person:
 
 - {{chip:blue|🚗 Own vehicle · fuel paid}} means the company pays the fuel for their own truck.
 - {{chip:green|🚚 Company truck}} means they drive a truck the company owns. The truck has fixed costs. Those are insurance while on a plan, registration, service and wear.

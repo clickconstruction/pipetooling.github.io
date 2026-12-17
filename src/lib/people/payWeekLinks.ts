@@ -41,6 +41,14 @@ export function hoursApprovedChipCopy(nudge: HoursApprovedNudge): { lead: string
   return { lead, action: `Draft payroll for ${formatPayWeekLabel(nudge.week)} →` }
 }
 
+/** Pay run's main press: "Draft payroll Dec 6–12", the week its window opens on. `week` alone is the value in it. */
+export function draftPayrollPressWeek(now: Date = new Date()): string {
+  return formatPayWeekLabel(previousCompletePayWeek(now))
+}
+export function draftPayrollPressWords(now: Date = new Date()): string {
+  return `Draft payroll ${draftPayrollPressWeek(now)}`
+}
+
 /** After Generate on Draft Payroll: every person with hours has a report for the period. */
 export function draftPayrollAllGenerated(input: { peopleCount: number; missingCount: number; stubsInPeriod: number }): boolean {
   return input.peopleCount > 0 && input.missingCount === 0 && input.stubsInPeriod > 0

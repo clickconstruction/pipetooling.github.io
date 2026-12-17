@@ -1246,7 +1246,7 @@ export function OverheadLaborBody(props: { entry: TeamSummaryBreakdown }) {
         <p className="caption" style={{ color: 'var(--text-amber-700)' }}>
           No <code>hourly_wage</code> is set for this person in{' '}
           <code>people_pay_config</code>, so the cost columns above show as
-          $0. Set their wage on the People &rarr; Hours &rarr; Pay config row
+          $0. Set their wage in Pay setup (People &rarr; Users &rarr; Pay)
           to make this column meaningful.
         </p>
       ) : null}

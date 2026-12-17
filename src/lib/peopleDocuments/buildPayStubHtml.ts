@@ -115,6 +115,8 @@ export function buildPayStubHtml(ctx: PayStubHtmlContext): string {
       th { background: #f5f5f5; }
       .meta { margin-bottom: 0.5rem; color: #666; }
       @media print { body { margin: 0.5in; } }
+      /* Read on a phone (punch list #516): a paper's margins would leave a column two words wide. The print keeps its own. */
+      @media screen and (max-width: 640px) { body { margin: 1rem; } th, td { padding: 0.375rem; overflow-wrap: anywhere; } }
     </style></head><body>
       <div class="pay-report-employer-header">
         <div class="pay-report-employer-name">${PAY_REPORT_EMPLOYER_NAME}</div>
@@ -195,9 +197,9 @@ export function buildPayStubHtml(ctx: PayStubHtmlContext): string {
   return html
 }
 
-export function openPayStubWindow(html: string, doPrint: boolean): void {
+export function openPayStubWindow(html: string, doPrint: boolean): boolean {
   const win = window.open('', '_blank')
-  if (!win) return
+  if (!win) return false
   win.document.write(html)
   win.document.close()
   win.focus()
@@ -205,4 +207,5 @@ export function openPayStubWindow(html: string, doPrint: boolean): void {
     win.print()
     win.onafterprint = () => win.close()
   }
+  return true
 }

@@ -1176,7 +1176,7 @@ export function buildTeamSummaryHtml(ctx: TeamSummaryHtmlContext): string {
           html += '</tbody>';
           html += '</table>';
           if (wage <= 0) {
-            html += '<p class="caption" style="color:#b45309;">No <code>hourly_wage</code> is set for this person in <code>people_pay_config</code>, so the cost columns above show as $0. Set their wage on the People \u2192 Hours \u2192 Pay config row to make this column meaningful.</p>';
+            html += '<p class="caption" style="color:#b45309;">No <code>hourly_wage</code> is set for this person in <code>people_pay_config</code>, so the cost columns above show as $0. Set their wage in Pay setup (People \u2192 Users \u2192 Pay) to make this column meaningful.</p>';
           }
           html += '<p class="caption">Overhead labor is what the company paid this person for hours that are <strong>not</strong> billed to a field job \u2014 the configured Office job and any time clocked into a bid. Field labor is excluded here on purpose: it is already subtracted at the per-job level inside Net Revenue (<code>job net = revenue \u2212 parts \u2212 total labor</code>), so showing it again would visually double-count.</p>';
           html += '<p class="caption">Split overhead model: this person\\'s own office + bid wages (this column) are deducted directly in &ldquo;Profit (after overhead)&rdquo;, and the non-labor pool (office parts) is spread across field hours as the Overhead Burden column. Office and bid wages are charged to whoever logged them &mdash; they are not spread across the team.</p>';

@@ -2,12 +2,12 @@
 title: reconcile Cash App payments against pay reports
 category: Office
 roles: dev, controller
-keywords: cash app, cashapp, reconcile, import, export, csv, payments, recorded, forgot to record, pay run, aliases, advance
+keywords: match cash app, cash app, cashapp, reconcile, import, export, csv, payments, recorded, forgot to record, pay run, aliases, advance
 order: 60
 ---
-Staff paid through Cash App get their payment recorded on the pay report by hand, and sometimes it is not. The Cash App reconcile finds the sends with no recorded payment.
+Staff paid through Cash App get their payment recorded on the pay report by hand, and sometimes it is not. **Match Cash App** finds the sends with no recorded payment.
 
-The reconcile reads the Cash App activity export. It tells you which sends have no recorded payment.
+It reads the Cash App activity export. It tells you which sends have no recorded payment.
 
 ## Get the export
 
@@ -15,7 +15,7 @@ In Cash App you open **Activity → Statements → Export CSV**. Any date range 
 
 ## Upload it
 
-You open **People → Pay → Payroll → Pay run**, then press {{button:outline|Cash App…}}. The first step reads the file. It says how many rows are new and how many are sends to staff.
+You open **People → Pay → Payroll → Pay run**, then press {{button:outline|Match Cash App}}. The first step reads the file. It says how many rows are new and how many are sends to staff.
 
 :::example After choosing the file
 cash_app_report.csv · 2,360 rows · **31 new** (28 sends to staff) · 2,329 already imported
