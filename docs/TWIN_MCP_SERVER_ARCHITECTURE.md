@@ -8,7 +8,7 @@ covers:
   - supabase/functions/twin-mcp/index.ts
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-12-09
+last_updated: 2026-12-17
 ---
 
 ## Overview
@@ -24,6 +24,8 @@ last_updated: 2026-12-09
 > **v2.6923 (after `mapped_at`) — `put_price_sheet` (twin-mcp 1.12.0):** a pricer-seat write that leaves a supply house's quote as a price sheet draft (one `supply_papers` row with its `supply_paper_groups` and `supply_paper_lines`, service role, held to a request the twin claimed) and files nothing. It is in the Pricer seat row and `PRICER_VERBS` above. The live `TOOLS` array holds 54 at v2.6923; the census table predates `put_plan_text`, `next_plan_question`, `put_plan_answer`, `put_fixtures` and `put_plan_memo` (`docs/recent-features/v2.6923.md`).
 
 > **v2.9580 (after `mapped_at`) — a run in steps (twin-mcp 1.13.0):** on a bid set *Beside me* `put_fixtures` answers `stop: true` and the session ends, the new read `get_fixtures_check` answers `wait`, `go_on` or `closed`, `next_shadow` first hands back a stopped shell that may go on, and `ct_finish_takeoff`, `paste_counts` and `lock_shadow` refuse until the fixtures are in and the run has gone on. The database decides it through `robot_fixtures_stop`, `robot_fixtures_go_on` and `robot_run_hold` (`20261209021500_robot_run_in_steps.sql`), so a robot on an old kickoff is held to the same order (`EDGE_FUNCTIONS.md` → *twin-mcp*, `docs/recent-features/v2.9580.md`, punch list #468).
+
+> **v2.9742 (after `mapped_at`) — `astra_round`:** the one verb of the dedicated Astra seat (`claim`, `inputs`, `pulse`, `finish`, `fail`), behind a gate both ways on `twin_credentials.astra_only`, so it belongs to no family in the table below. The live `TOOLS` array holds 56 with it (`docs/recent-features/v2.9742.md`).
 
 **What this surface is.** [`supabase/functions/twin-mcp/index.ts`](../supabase/functions/twin-mcp/index.ts) has **3,362 lines**. It is a Deno edge function, not React: the stateless JSON-RPC MCP server that lets any MCP-capable agent hold a digital-twin seat. It has 0 components, 0 hooks and 22 module functions. Churn is **42 commits in 90 days**; the last was `67e865b14` on 2026-09-20 (v2.3630). The purpose, endpoint, auth, secrets and every verb's contract are documented in [EDGE_FUNCTIONS.md → twin-mcp](./EDGE_FUNCTIONS.md#twin-mcp). This map links there and does not restate verb behavior.
 

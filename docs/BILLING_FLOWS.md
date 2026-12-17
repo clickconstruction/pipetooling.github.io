@@ -5,7 +5,7 @@ file: BILLING_FLOWS.md
 type: System Documentation
 purpose: End-to-end map of the billing system — job lifecycle, invoices, the three billing channels, Stripe test/live plumbing, payments, send-backs, routes, cleanup — plus a live-test safety brief and optimization candidates
 audience: Developers, AI Agents, anyone running a live end-to-end billing test (there is no staging)
-last_updated: 2026-11-28
+last_updated: 2026-12-17
 
 key_sections:
   - name: "Job billing lifecycle"
@@ -106,6 +106,8 @@ Audit table (baseline): `job_id` FK CASCADE, `from_status`, `to_status`, `change
 ## Invoices (`jobs_ledger_invoices`)
 
 [Verified job closeout](./dev-mcp/README.md#verified-job-closeout) covers evidenced final bill corrections and matching existing deposits to Stripe without creating a receipt.
+
+A dev's agent can also collect a job's open bills on one Stripe invoice (v2.9769, `plan_bill_consolidation` → `apply_bill_consolidation`, one a job): the original invoices are voided and the payment is shared across the bills they stood for ([notes](migrations/20261215044423_job_bill_consolidations.md)).
 
 ### Shape and statuses
 

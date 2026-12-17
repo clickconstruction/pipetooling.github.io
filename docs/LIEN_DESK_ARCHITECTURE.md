@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/LienDesk.tsx
 mapped_at: bc5f56a52b
 audience: Developers, AI Agents
-last_updated: 2026-12-08
+last_updated: 2026-12-17
 ---
 
 The run and the two delivery functions check signed unconditional final waivers and closeout holds before new notice dispatches.
@@ -57,6 +57,8 @@ A grouped run requires a job selection.
 > `runEnvelopeHold` holds the envelope, `runNoticeProblems` holds the checklist row, and `combineNoticesByProperty` carries the hold from any job on the paper.
 > A notice already printed is exempt from the money hold.
 > Since v2.9770 the [owner review](migrations/20261215064406_lien_owner_review.md) holds even a signed or printed notice until its owner and parcel are reviewed and any outdated paper is taken back.
+> `useLienOwnerReview` is the one confirm behind the timeline, the gate and the owner pane, and `ownerGatePrompt` in `lienOwnerPrompt.ts` words the gate by what is missing: the owner mailing address, the parcel ID, the review itself or the site address (v2.9807).
+> `lienRecordFieldGaps` counts the parcel ID as the record's fifth field since v2.9807.
 > The way back is v2.7520: `LienDesk.tsx` draws a band over a parted paper past a draft (`data-lien-desk-parted`, `lienNoticePartedBand` in [`lienNoticeRedraw.ts`](../src/lib/jobs/lienNoticeRedraw.ts)) and **Redraw from the bills ▸** (`data-lien-desk-redraw`, `canRedrawItem`: awaiting, approved or held, not printed), which asks (`lienNoticeRedrawConfirm`), then `redrawLienDeskItem` in `lienDeskIo.ts` writes `fieldsRedrawn` (today's paper and `fields.redrawn`) with `LIEN_DESK_SIGNATURE_CLEAR`;
 > the status stands.
 > The desk's signing presses sign what the pane shows (`fieldsToSign` over `lienNoticeSignFields`, the row rewritten first when its hash differs), and the notice's date is today's until the paper is signed, printed or sent (`paperDateStands`).
@@ -69,6 +71,8 @@ A grouped run requires a job selection.
 > [`LienRetainageUnrecorded.tsx`](../src/components/jobs/LienRetainageUnrecorded.tsx) draws the rows above the retainage piles (*Looks held · not on the job*), hidden while a pile or the find box narrows the list;
 > `buildLienNextUp` adds a row a job (`retainage-unrecorded:<job>`, action `record_retainage`, target `retainage_unrecorded`, which opens the Retainage list and rings the job), `lienBoardRetainageLine` ends on their count, and the Retainage tab's count adds them.
 > Edit Job's `JobFormLienContractRow` offers the same figure through `useJobRetainage`.
+> Since v2.9741 the monthly notice pane edits the job's whole retainage held in place (`NoticeRetainage.tsx`), with a preview of what falls inside the claim, and locks it when the figure comes from a pay application.
+> The affidavit pane draws the owner's call by line through `ownerCallParts` (v2.9741).
 
 > **v2.7502 (Sign it again, the owner's *Yes, build it* of 2026-11-16):** [`lienSignAgain.ts`](../src/lib/jobs/lienSignAgain.ts) is the kernel behind the Ready footer's link *Sign it again…* (`data-lien-desk-sign-again`): `signAgainOffered` (the lien office or a leader;
 > approved, unprinted, live, signed as it stands;

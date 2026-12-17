@@ -1,5 +1,7 @@
 # Astra review timing and PDF sources
 
+**Applied**: the drift check CI ran on 2026-12-16 at 22:36 UTC found it in the ledger, with 1634 local files and 1634 remote versions.
+
 This migration adds fields to two existing JSON responses.
 The fleet query returns the request time and the original review timestamp for early drafts without either worker stamp.
 Only the review state has a reliable legacy transition time.

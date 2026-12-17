@@ -1,5 +1,7 @@
 # Customer call review and history
 
+**Applied**: the drift check CI ran on 2026-12-16 at 22:36 UTC found it in the ledger, with 1634 local files and 1634 remote versions.
+
 This migration preserves the existing message and task tables. It changes log_call to keep promises without settling any task. Older deployments can still call call_tasks_close_by_call, which returns zero. Only a deliberate selection through call_task_done closes an existing task.
 
 A trigger on incoming provider calls adds a callback on a new missed call or voicemail. Each contact, job and mailbox shares one open callback through the existing partial unique index. The trigger ignores historical imports and the transition from missed call to voicemail. There is no retrospective task backfill.
