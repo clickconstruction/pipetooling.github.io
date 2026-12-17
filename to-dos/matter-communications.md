@@ -2,7 +2,7 @@
 name: Private Legal Desk communications for a standalone job
 number: 515
 group: ready
-status: codex/matter-communications · verify the restricted archive and finish connector coverage
+status: built 2026-12-14 (v2.9767), both migrations on prod · left, verify the restricted archive and finish connector coverage
 summary: Preserve selected mail and texts on a restricted internal review without tagging the job or disclosing a thread to a firm.
 next: Verify applied access and source coverage. Extend native provider pagination, large Drive transfers and page extraction under the same authorization.
 size: L

@@ -1,5 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { AmountSmallCents } from '../AmountSmallCents'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import type { UpcomingPayrollLine } from '../../lib/upcomingPayrollSummary'
 import {
   groupUpcomingPayrollByPerson,
@@ -67,6 +69,7 @@ const linkButton: CSSProperties = {
  * Amount / Name / Hours reorders chips and groups together; weeks never leave their person.
  */
 export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zIndex, onClose, onOpenWeek }: UpcomingPayrollModalProps) {
+  const narrow = useNarrowViewport640()
   const [sort, setSort] = useState<UpcomingSort>(readStoredSort)
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(() => new Set())
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set())
@@ -152,7 +155,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
       }}
     >
       <div
-        role="dialog"
+        role="dialog" data-pay-window
         aria-modal="true"
         aria-labelledby="upcoming-payroll-modal-title"
         onClick={(e) => e.stopPropagation()}
@@ -234,7 +237,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
                   title={off ? `Include ${g.personName} in the estimate` : `Leave ${g.personName} out of the estimate`}
                   style={{
                     display: 'inline-flex',
-                    alignItems: 'baseline',
+                    alignItems: narrow ? 'center' : 'baseline',
                     gap: '0.375rem',
                     padding: '0.25rem 0.5rem 0.25rem 0.6rem',
                     background: 'none',
@@ -264,6 +267,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
                   aria-label={`Open ${g.personName}'s weeks`}
                   style={{
                     padding: '0 0.45rem',
+                    minWidth: narrow ? PHONE_PRESS_MIN_HEIGHT : undefined,
                     background: off ? 'transparent' : 'var(--bg-subtle)',
                     border: 'none',
                     borderLeft: '1px solid var(--border)',
@@ -325,7 +329,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
 
         {/* Grouped table: subtotal row per person, weeks underneath */}
         <div style={{ padding: '0.75rem 1.25rem 1rem' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
             <thead>
               <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                 {sortHeader('name', 'Person', 'left')}
@@ -347,7 +351,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
                     onClick={() => toggleFold(g.personName)}
                     style={{ background: off ? 'var(--bg-amber-tint)' : 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', fontWeight: 600, cursor: 'pointer', ...muted }}
                   >
-                    <td style={{ padding: '0.5rem 0.65rem', whiteSpace: 'nowrap' }}>
+                    <td data-cell="title" style={{ padding: '0.5rem 0.65rem', whiteSpace: 'nowrap' }}>
                       <span aria-hidden="true" style={{ display: 'inline-block', width: 12, fontSize: '0.65em', color: 'var(--text-faint)', marginRight: 4 }}>
                         {isFolded ? '▶' : '▼'}
                       </span>
@@ -366,8 +370,8 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
                       </span>
                     </td>
                     <td />
-                    <td style={cellRight}>{g.hours.toFixed(2)}</td>
-                    <td style={{ ...cellRight, ...struck }}>
+                    <td data-label="Hours" style={cellRight}>{g.hours.toFixed(2)}</td>
+                    <td data-cell="end" style={{ ...cellRight, ...struck }}>
                       <AmountSmallCents value={g.estimatedGrossDollars} />
                     </td>
                   </tr>,
@@ -376,7 +380,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
                     : g.lines.map((l) => (
                         <tr key={`${l.personName}:${l.weekStartYmd}`} style={{ borderBottom: '1px solid var(--border)', ...muted }}>
                           <td />
-                          <td style={{ padding: '0.45rem 0.65rem', whiteSpace: 'nowrap' }}>
+                          <td data-cell="title" style={{ padding: '0.45rem 0.65rem', whiteSpace: 'nowrap' }}>
                             <button
                               type="button"
                               onClick={() => onOpenWeek(l)}
@@ -387,8 +391,8 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
                               {formatPeriod(l.weekStartYmd, l.weekEndYmd)}
                             </button>
                           </td>
-                          <td style={cellRight}>{l.hours.toFixed(2)}</td>
-                          <td style={{ ...cellRight, ...struck }}>
+                          <td data-label="Hours" style={cellRight}>{l.hours.toFixed(2)}</td>
+                          <td data-cell="end" style={{ ...cellRight, ...struck }}>
                             <AmountSmallCents value={l.estimatedGrossDollars} />
                           </td>
                         </tr>
@@ -398,7 +402,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
             </tbody>
             <tfoot>
               <tr style={{ borderTop: '2px solid var(--border)', fontWeight: 600 }}>
-                <td style={{ padding: '0.5rem 0.65rem' }} colSpan={2}>
+                <td data-cell="title" style={{ padding: '0.5rem 0.65rem' }} colSpan={2}>
                   Total
                   {totals.excludedPeople > 0 ? (
                     <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>
@@ -407,8 +411,8 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
                     </span>
                   ) : null}
                 </td>
-                <td style={cellRight}>{totals.hours.toFixed(2)}</td>
-                <td style={cellRight}>
+                <td data-label="Hours" style={cellRight}>{totals.hours.toFixed(2)}</td>
+                <td data-cell="end" style={cellRight}>
                   <AmountSmallCents value={totals.estimatedGrossDollars} />
                 </td>
               </tr>

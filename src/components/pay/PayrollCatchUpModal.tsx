@@ -75,7 +75,7 @@ export function PayrollCatchUpModal({
 
   return (
     <div
-      role="dialog"
+      role="dialog" data-pay-window
       aria-modal="true"
       aria-labelledby="payroll-catchup-title"
       style={{
@@ -130,7 +130,7 @@ export function PayrollCatchUpModal({
         </p>
         {rows.length > 0 ? (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.875rem' }}>
+            <table data-phone-stack style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                   <th style={{ padding: '0.45rem 0.6rem', textAlign: 'left', fontSize: '0.78rem' }}>Person</th>
@@ -160,7 +160,7 @@ export function PayrollCatchUpModal({
                   const weekNum = isoWeekNumberFromGregorianYmd(ymdAddDays(r.weekStart, 4))
                   return (
                     <tr key={key} style={{ borderBottom: '1px solid var(--border)' }}>
-                      <td style={{ padding: '0.45rem 0.6rem', verticalAlign: 'middle' }}>
+                      <td data-cell="title" style={{ padding: '0.45rem 0.6rem', verticalAlign: 'middle' }}>
                         {r.personName}{' '}
                         {stub ? (
                           <span
@@ -182,13 +182,13 @@ export function PayrollCatchUpModal({
                         {weekLabel(r)}{' '}
                         {weekNum != null ? <small style={{ color: 'var(--text-faint)', fontSize: '0.72rem' }}>W{weekNum}</small> : null}
                       </td>
-                      <td style={{ padding: '0.45rem 0.6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', verticalAlign: 'middle' }}>
+                      <td data-label="Hours" style={{ padding: '0.45rem 0.6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', verticalAlign: 'middle' }}>
                         {r.hours.toFixed(2)}
                       </td>
-                      <td style={{ padding: '0.45rem 0.6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', verticalAlign: 'middle' }}>
+                      <td data-cell="end" style={{ padding: '0.45rem 0.6rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', verticalAlign: 'middle' }}>
                         <Money amount={stub ? stub.gross_pay : r.estGross} />
                       </td>
-                      <td style={{ padding: '0.45rem 0.6rem', verticalAlign: 'middle' }}>
+                      <td data-cell="whole" style={{ padding: '0.45rem 0.6rem', verticalAlign: 'middle' }}>
                         {stub ? (
                           <span style={{ display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                             <button

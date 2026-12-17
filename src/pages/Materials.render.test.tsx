@@ -17,7 +17,7 @@
  * empty-list stub responses) exactly as on a fresh account.
  */
 import type { ReactElement, ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '../contexts/ToastContext'
@@ -25,14 +25,20 @@ import { ConfirmDialogProvider } from '../contexts/ConfirmDialogContext'
 
 // Mutable holder the hoisted vi.mock factory can close over: tests flip the
 // role between renders (vi.mock factories cannot reference other top-levels).
-const smoke = vi.hoisted(() => ({ role: 'dev' as string }))
+const smoke = vi.hoisted(() => ({
+  role: 'dev' as string,
+  /** The trades the account has; one, unless a test gives it more. */
+  trades: [{ id: 'st-1', name: 'Plumbing', sequence_order: 1 }] as Array<Record<string, unknown>>,
+  /** The trade of every parts read, in order. */
+  partsTrades: [] as unknown[],
+}))
 
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../test/renderSmokeMocks')
   const generic = makeSupabaseStub()
 
   /** Chainable builder that resolves `rows` (list) / `rows[0] ?? null` (single). */
-  function makeTableBuilder(rows: () => Array<Record<string, unknown>>): Record<string, unknown> {
+  function makeTableBuilder(rows: () => Array<Record<string, unknown>>, onEq?: (col: unknown, val: unknown) => void): Record<string, unknown> {
     const build = (single: boolean): Record<string, unknown> => {
       const result = () =>
         Promise.resolve({
@@ -47,7 +53,10 @@ vi.mock('../lib/supabase', async () => {
         'is', 'in', 'or', 'not', 'contains', 'filter',
         'order', 'range', 'limit', 'abortSignal',
       ]) {
-        b[m] = () => b
+        b[m] = (...args: unknown[]) => {
+          if (m === 'eq') onEq?.(args[0], args[1])
+          return b
+        }
       }
       b.single = () => build(true)
       b.maybeSingle = () => build(true)
@@ -66,13 +75,14 @@ vi.mock('../lib/supabase', async () => {
       primary_service_type_ids: null,
       superintendent_service_type_ids: null,
     }],
-    service_types: () => [{ id: 'st-1', name: 'Plumbing', sequence_order: 1 }],
+    service_types: () => smoke.trades,
   }
 
   return {
     supabase: {
       ...generic,
       from: (table: string) => {
+        if (table === 'material_parts') return makeTableBuilder(() => [], (col, val) => { if (col === 'service_type_id') smoke.partsTrades.push(val) })
         const rows = TABLE_ROWS[table]
         return rows ? makeTableBuilder(rows) : (generic.from as () => unknown)()
       },
@@ -208,13 +218,41 @@ describe('Materials page render smoke — dev sees every tab', () => {
   })
 })
 
+describe('Materials page render smoke — the trade picker over the tabs', () => {
+  const ONE = smoke.trades
+  afterEach(() => {
+    smoke.trades = ONE
+    smoke.partsTrades = []
+  })
+
+  it('a pick reads that trade’s parts, keeps the tab and the focus; Supply houses has no picker', async () => {
+    smoke.trades = [...ONE, { id: 'st-2', name: 'Electrical', sequence_order: 2 }, { id: 'st-3', name: 'HVAC', sequence_order: 3 }]
+    renderMaterialsAt('/materials', 'dev')
+    fireEvent.click(await screen.findByRole('button', { name: 'Trade: Plumbing' }))
+    expect(screen.getAllByRole('menuitemradio').map((r) => r.textContent)).toEqual(['Plumbing', 'Electrical', 'HVAC'])
+    expect(smoke.partsTrades).not.toContain('st-2')
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Electrical' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Trade: Electrical' }))
+    await waitFor(() => expect(smoke.partsTrades[smoke.partsTrades.length - 1]).toBe('st-2'))
+    expect(await screen.findByPlaceholderText(PARTS_BOOK_ANCHOR)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Supply houses' }))
+    await waitFor(() => expect(document.querySelector('[aria-label^="Trade: "]')).toBeNull())
+  })
+
+  it('one trade is a label with nothing to press', async () => {
+    renderMaterialsAt('/materials', 'dev')
+    expect(await screen.findByRole('group', { name: 'Trade: Plumbing' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Trade: / })).toBeNull()
+  })
+})
+
 describe('Materials page render smoke — On site and its presses (punch list #304)', () => {
   it('the office: ?tab=on-site mounts the search and the Materials desk', async () => {
     renderMaterialsAt('/materials?tab=on-site', 'dev')
     expect(await screen.findByPlaceholderText('Find a part or a box on any job')).toBeTruthy()
     expect(await screen.findByRole('heading', { name: 'Materials desk' })).toBeTruthy()
-    // The service type chips do not filter boxes.
-    expect(screen.queryByRole('button', { name: 'Plumbing' })).toBeNull()
+    // The trade does not filter boxes, so there is no picker.
+    expect(document.querySelector('[aria-label^="Trade: "]')).toBeNull()
   })
 
   it('a primary: On site lists their jobs with boxes, with no desk and no Purchase group', async () => {
@@ -242,8 +280,8 @@ describe('Materials page render smoke — Deliveries (punch list #502)', () => {
     renderMaterialsAt('/materials?tab=deliveries', 'dev')
     await waitFor(() => expect(document.querySelector('[data-testid="materials-deliveries-tab"] [data-empty-state]')?.textContent).toContain('Nothing waiting on a delivery.'))
     expect(screen.getByRole('button', { name: 'Deliveries' }).getAttribute('aria-current')).toBe('page')
-    // The service type chips do not filter loads, and On site's presses stay on Track's row.
-    expect(screen.queryByRole('button', { name: 'Plumbing' })).toBeNull()
+    // The trade does not filter loads, so there is no picker, and On site's presses stay on Track's row.
+    expect(document.querySelector('[aria-label^="Trade: "]')).toBeNull()
     expect(within(screen.getByRole('group', { name: 'Track' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['On site', 'Deliveries', 'Scan a label', 'Print labels', 'Print future stickers'])
   })
 

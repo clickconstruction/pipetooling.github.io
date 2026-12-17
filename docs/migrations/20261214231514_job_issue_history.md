@@ -1,5 +1,7 @@
 # Job issue history
 
+**Applied**: the drift check CI ran on 2026-12-16 at 22:36 UTC found it in the ledger, with 1634 local files and 1634 remote versions.
+
 The job UUID identifies the case before its first entry.
 The job_issue_entries table stores office-only entries with a server timestamp, author, kind, body, sequential reading order and request UUID.
 The client can supply only the request UUID, job, kind and body.

@@ -1,5 +1,7 @@
 # 20261214082811_astra_counts_review.sql (2026-12-14, v2.9746)
 
+**Applied**: the drift check CI ran on 2026-12-16 at 22:36 UTC found it in the ledger, with 1634 local files and 1634 remote versions.
+
 Apply once from main after Astra request rounds and fleet.
 The trigger on astra_runs captures row IDs, normalized names and revision fingerprints at request time.
 Older drafts with an existing worksheet stay manual.

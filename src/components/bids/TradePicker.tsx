@@ -1,5 +1,5 @@
 /**
- * The trade picker in the Bids header: one button with the trade on screen, its icon and an arrow,
+ * The trade picker in the Bids header and over the tabs of Materials: one button with the trade on screen, its icon and an arrow,
  * and under it a menu of the trades the person may see. It took the place of a button for each trade.
  *
  * Enter, Space, ↓ or ↑ on the button opens the menu on the trade that is on. ↑ and ↓ walk it, Home and

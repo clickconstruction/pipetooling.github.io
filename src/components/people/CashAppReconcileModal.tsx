@@ -24,6 +24,7 @@ import {
   type StubForInputs,
 } from '../../lib/cashapp/cashAppReconcileInputs'
 import { advanceOffsetInsert, cashAppPaymentMemo, clampRecordAmount, suggestReportForSend, type OpenReportForSend } from '../../lib/cashapp/cashAppDecisions'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 
 type TxRow = Database['public']['Tables']['cashapp_transactions']['Row']
@@ -101,6 +102,7 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
   const [aliasRows, setAliasRows] = useState<AliasRow[]>([])
   const [parsed, setParsed] = useState<{ fileName: string; rows: CashAppCsvRow[]; warnings: string[] } | null>(null)
   const [aliasDraft, setAliasDraft] = useState<Record<string, AliasDraft>>({})
+  const narrow = useNarrowViewport640()
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   /** The review row whose Record editor is open, and its draft. */
@@ -428,7 +430,7 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex, padding: 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}
     >
       <div
-        role="dialog"
+        role="dialog" data-pay-window
         aria-modal="true"
         aria-labelledby="cashapp-reconcile-title"
         onClick={(e) => e.stopPropagation()}
@@ -437,8 +439,8 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
         }}
         style={{ background: 'var(--surface)', borderRadius: 8, maxWidth: 960, width: '100%', maxHeight: 'min(92vh, 100%)', overflow: 'auto', boxShadow: '0 10px 40px rgba(0,0,0,0.15)' }}
       >
-        <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: narrow ? 'wrap' : undefined, alignItems: narrow ? 'flex-start' : 'center', gap: '0.75rem' }}>
+          <div style={{ flex: narrow ? '1 1 70%' : 1, minWidth: 0 }}>
             <h2 id="cashapp-reconcile-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>
               Match Cash App
             </h2>
@@ -446,7 +448,7 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
               Upload the Cash App activity export; sends to staff are matched to recorded pay-report payments, and what's left is listed to review.
             </p>
           </div>
-          <div style={{ display: 'inline-flex', gap: '0.3rem' }}>
+          <div style={{ display: 'inline-flex', gap: '0.3rem', order: narrow ? 1 : undefined }}>
             {stepPill('upload', '1 Upload')}
             {stepPill('names', '2 Names')}
             {stepPill('summary', '3 Summary')}
@@ -513,7 +515,7 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
                       <option key={n} value={n} />
                     ))}
                   </datalist>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+                  <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                     <thead>
                       <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                         <th style={{ ...cell, textAlign: 'left' }}>Cash App name</th>
@@ -528,13 +530,13 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
                         const d = aliasDraft[u.counterparty] ?? { personName: '', notStaff: false, proxy: false, noteContains: '', notePersonName: '' }
                         return (
                           <tr key={u.counterparty} style={{ borderBottom: '1px solid var(--border)' }}>
-                            <td style={cell}>{u.counterparty}</td>
-                            <td style={cellRight}>{u.count}</td>
-                            <td style={cellRight}>
+                            <td data-cell="title" style={cell}>{u.counterparty}</td>
+                            <td data-label="Sends" style={cellRight}>{u.count}</td>
+                            <td data-cell="end" style={cellRight}>
                               <AmountSmallCents value={u.total} />
                             </td>
                             <td style={{ ...cell, color: 'var(--text-muted)', fontSize: '0.75rem' }}>{u.notes.join(' · ')}</td>
-                            <td style={{ ...cell, whiteSpace: 'nowrap' }}>
+                            <td data-cell="whole" style={{ ...cell, whiteSpace: 'nowrap' }}>
                               <input list="cashapp-person-names" value={d.personName} disabled={d.notStaff} placeholder="Person…" aria-label={`Person for ${u.counterparty}`} onChange={(e) => setDraft(u.counterparty, { personName: e.target.value, notStaff: false })} style={{ ...inputStyle, width: 150 }} />
                               <label style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)', cursor: 'pointer' }}>
                                 <input type="checkbox" checked={d.notStaff} onChange={(e) => setDraft(u.counterparty, { personName: '', notStaff: e.target.checked, proxy: false })} /> not staff
@@ -585,7 +587,7 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
                   </button>
                 </p>
               ) : null}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', flexWrap: narrow ? 'wrap' : undefined, justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
                 <h3 style={{ margin: '0.25rem 0 0.4rem', fontSize: '0.9375rem' }}>To review · {reviewRows.length}</h3>
                 <span style={{ display: 'inline-flex', gap: '0.5rem' }}>
                   <button type="button" style={btn} onClick={() => void copySummary()}>
@@ -602,8 +604,8 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
               {reviewRows.length === 0 ? (
                 <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Nothing waiting. Every send to staff is recorded, filed, or before records began.</p>
               ) : (
-                <div style={{ maxHeight: 420, overflow: 'auto', border: '1px solid var(--border)', borderRadius: 6 }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+                <div style={{ maxHeight: narrow ? undefined : 420, overflow: 'auto', border: '1px solid var(--border)', borderRadius: 6 }}>
+                  <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                     <thead>
                       <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                         <th style={{ ...cell, textAlign: 'left' }}>Date</th>
@@ -623,8 +625,8 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
                         return (
                           <tr key={t.id} style={{ borderBottom: '1px solid var(--border)', opacity: isBusy ? 0.6 : 1 }}>
                             <td style={{ ...cell, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{t.occurred_date}</td>
-                            <td style={cell}>{t.person_name ?? <span style={{ color: 'var(--text-amber-700)' }}>? {t.counterparty}</span>}</td>
-                            <td style={cellRight}>
+                            <td data-cell="title" style={cell}>{t.person_name ?? <span style={{ color: 'var(--text-amber-700)' }}>? {t.counterparty}</span>}</td>
+                            <td data-cell="end" style={cellRight}>
                               <AmountSmallCents value={Math.abs(Number(t.amount))} />
                             </td>
                             <td style={cell}>
@@ -632,9 +634,9 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
                               {kind !== 'pay' ? <span style={{ marginLeft: 6, fontSize: '0.7rem', color: 'var(--text-muted)' }}>({kind})</span> : null}
                             </td>
                             <td style={{ ...cell, fontFamily: 'ui-monospace, Menlo, monospace', fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{t.id}</td>
-                            <td style={{ ...cell, whiteSpace: 'nowrap' }}>
+                            <td data-cell="whole" style={{ ...cell, whiteSpace: 'nowrap' }}>
                               {editing && recordSplit ? (
-                                <div style={{ minWidth: 360 }}>
+                                <div style={{ minWidth: narrow ? 0 : 360 }}>
                                   <PaymentSplitEditor amount={Math.abs(Number(t.amount))} rows={splitRowsFor(t)} edits={recordSplit} onChange={setRecordSplit} disabled={isBusy} idPrefix={`cashapp-split-${t.id}`} />
                                   <span style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', marginTop: 6 }}>
                                     <button type="button" style={btnSmGreen} disabled={isBusy} onClick={() => void recordSplitPayments(t)}>
@@ -671,7 +673,7 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
                                   </button>
                                 </span>
                               ) : (
-                                <span style={{ display: 'inline-flex', gap: '0.3rem' }}>
+                                <span style={{ display: 'inline-flex', flexWrap: narrow ? 'wrap' : undefined, gap: '0.3rem' }}>
                                   <button type="button" style={btnSmGreen} disabled={isBusy || !t.person_name} title={t.person_name ? 'Record this send as a payment on one of their reports' : 'Tie the name to a person first'} onClick={() => openRecordEditor(t)}>
                                     Record
                                   </button>

@@ -16,7 +16,7 @@ const SHORT_BOX: CSSProperties = { padding: '0.35rem', border: '1px solid var(--
 export function RecordPaymentShell({ title, zIndex, children, testId }: { title: string; zIndex: number; children: ReactNode; testId?: string }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-      <div role="dialog" aria-modal="true" aria-label={title} data-testid={testId} style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 440, width: '100%', maxHeight: 'calc(100dvh - var(--app-top-chrome, 0px) - 1rem)', overflowY: 'auto', boxSizing: 'border-box' }}>
+      <div role="dialog" data-pay-window aria-modal="true" aria-label={title} data-testid={testId} style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 440, width: '100%', maxHeight: 'calc(100dvh - var(--app-top-chrome, 0px) - 1rem)', overflowY: 'auto', boxSizing: 'border-box' }}>
         <h2 style={{ margin: '0 0 0.75rem', fontSize: '1.25rem' }}>{title}</h2>
         {children}
       </div>

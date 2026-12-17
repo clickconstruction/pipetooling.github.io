@@ -6,8 +6,9 @@
  * a line under the figure, an amber dot on the rows whose clock sessions still wait and one chip
  * in the button row, and the Open Tally note under the table.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { stubPhoneWidth } from '../../test/phoneWidth'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { DraftPayrollModal, type DraftPayrollModalProps } from './DraftPayrollModal'
 
@@ -157,5 +158,55 @@ describe('DraftPayrollModal', () => {
     renderWithProviders(<DraftPayrollModal {...props({ peopleNames: [], payStubs: [] })} />)
     expect(screen.getByText(/People → Users → Pay/)).toBeTruthy()
     expect(screen.queryByTestId('draft-payroll-period-bar')).toBeNull()
+  })
+})
+
+describe('DraftPayrollModal on a phone (punch list #516)', () => {
+  beforeEach(() => stubPhoneWidth(true))
+  afterEach(() => stubPhoneWidth(false))
+
+  it('draws a row a person in place of the table, each with its own next press', () => {
+    const p = props({ onGenerateReport: vi.fn(), onViewStub: vi.fn() })
+    renderWithProviders(<DraftPayrollModal {...p} />)
+    expect(screen.queryByRole('table')).toBeNull()
+    const row = (person: string) => within(document.querySelector<HTMLElement>(`[data-draft-payroll-phone-row="${person}"]`)!)
+
+    // Paid in full: nothing to record.
+    expect(row('Hal Sample').queryByRole('button', { name: 'Record payment' })).toBeNull()
+    fireEvent.click(row('Hal Sample').getByRole('button', { name: 'View' }))
+    expect(p.onViewStub).toHaveBeenCalledWith(expect.objectContaining({ id: 's-hal' }))
+    // Part paid, and not paid at all: both are still owed.
+    expect(row('Paco Sample').getByRole('button', { name: 'Record payment' })).toBeTruthy()
+    fireEvent.click(row('Sid Sample').getByRole('button', { name: 'Record payment' }))
+    expect(p.onRecordPayment).toHaveBeenCalledWith(expect.objectContaining({ id: 's-sid' }))
+    // No report yet.
+    expect(row('Rosa Sample').queryByRole('button', { name: 'View' })).toBeNull()
+    fireEvent.click(row('Rosa Sample').getByRole('button', { name: 'Report' }))
+    expect(p.onGenerateReport).toHaveBeenCalledWith('Rosa Sample')
+  })
+
+  it('keeps Delete from someone who may not delete a report', () => {
+    renderWithProviders(<DraftPayrollModal {...props({ canDeletePayReports: false })} />)
+    expect(screen.queryByRole('button', { name: /pay report$/ })).toBeNull()
+  })
+
+  it('moves by the week, and opens the two days from the week itself', () => {
+    const p = props({ onShiftWeek: vi.fn(), onChangePeriodStart: vi.fn() })
+    renderWithProviders(<DraftPayrollModal {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Last week' }))
+    expect(p.onShiftWeek).toHaveBeenCalledWith(-1)
+    expect(screen.queryByLabelText('Start')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^10\/18/ }))
+    fireEvent.change(screen.getByLabelText('Start'), { target: { value: '2026-10-19' } })
+    expect(p.onChangePeriodStart).toHaveBeenCalledWith('2026-10-19')
+  })
+
+  it('prints in the app, never in a new tab', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    renderWithProviders(<DraftPayrollModal {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open a printable summary' }))
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: /^Draft Payroll \(/ })).toBeTruthy()
+    open.mockRestore()
   })
 })

@@ -203,7 +203,7 @@ export function UpcomingWeekSessionsModal({
       }}
     >
       <div
-        role="dialog"
+        role="dialog" data-pay-window
         aria-modal="true"
         aria-labelledby="upcoming-week-sessions-title"
         onClick={(e) => e.stopPropagation()}
