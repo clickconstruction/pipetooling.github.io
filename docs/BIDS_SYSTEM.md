@@ -173,7 +173,8 @@ A sent bid that still owes another GC its letter stays, by the rule Team board r
 Five filters sit over the list, one on at a time: **All**, **Needs you**, **Robot working**, **Past due** and **My bids** (`aiFilters` and `inFilter` in `src/lib/bids/aiBoard.ts`).
 *Needs you* is the first group's own rule, *Past due* is every bid whose date has gone by whatever its group, and *My bids* is the page's `isMyBid`: the estimator, the account manager or a bid someone marked for you.
 Each count is what a press would show, so the search and the estimator narrow it first, and the count over the list says how many of the open bids are on screen.
-The filter on before a person presses one is `startingFilter`: **All**, for every person.
+The filter on before a person presses one is `startingFilter`: **My bids** for an estimator, **All** for everyone else.
+A link straight into a bid that starting filter hides, or into its details, widens it to **All**, so the way back finds the row.
 The browser tab keeps the search, the estimator, the filter and the picked bid for each person (`useAiListPlace`), so a reload and a visit to another page come back to them.
 A row shows the GC, the address, the amount and how late the bid is in words (`aiDue`), with the date under them, and each of the six steps by name.
 The search takes the words in any order and reads the project, the bid number, the GC, the estimator and the address (`matchesSearch`).

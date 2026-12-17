@@ -511,8 +511,10 @@ describe('AI Bid Board', () => {
       for (const f of aiFilters) expect(counts[f]).toBe(ids(f).length)
       expect(countFilters([], mine).all).toBe(0)
     })
-    it('starts on every bid, for every person', () => {
-      expect(startingFilter()).toBe('all')
+    it('starts an estimator on their own bids and everyone else on all of them', () => {
+      expect(startingFilter('estimator')).toBe('mine')
+      for (const role of ['dev', 'master_technician', 'assistant', 'controller', null])
+        expect(startingFilter(role)).toBe('all')
     })
   })
 })
