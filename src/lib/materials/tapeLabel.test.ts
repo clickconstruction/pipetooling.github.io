@@ -74,7 +74,7 @@ describe('the tape label (v2.6801)', () => {
     expect(labelCountWords('tape', 6, false)).toBe('6 boxes, one strip each.')
     expect(labelCountWords('tape', 1, false)).toBe('1 box, one strip each.')
     expect(labelCountWords('tape', 1, true)).toBe('One strip: the QR, the stencil and the code.')
-    expect(labelCountWords('sheet', 2, false)).toBe('2 labels, one a sheet. The camera opens the box from the code.')
+    expect(labelCountWords('sheet', 2, false)).toBe('2 labels. Long lists continue on numbered sheets.')
   })
 
   it('names the steps for printing straight over USB, and the run as it goes (v2.6865)', () => {

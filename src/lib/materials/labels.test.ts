@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boxAddress, boxAddressWords, boxClipboardWords, boxCode, boxCodeWords, boxUrl, copiedLabelWords, dashedCode, labelPlate, labelPrintName, labelPrintNames, labelRows, normalizeBoxCode, shortenedLabelsNote } from './labels'
+import { boxAddress, boxAddressWords, boxClipboardWords, boxCode, boxCodeWords, boxUrl, copiedLabelWords, dashedCode, labelPlate, labelPrintName, labelPrintNames, labelRows, labelSheetEnds, normalizeBoxCode, paperLabelPlan, shortenedLabelsNote } from './labels'
 
 const ID = '1a2b3c4d-0000-4000-8000-000000009003'
 
@@ -111,8 +111,71 @@ describe('what a label prints in large type (v2.7195)', () => {
   it('says under the pick which labels print shorter, and nothing when none does', () => {
     const all = [b('1', 'R74 3/4 PEX'), b('2', 'R12'), b('3', 'R76 TOILETS'), b('4', 'CONCRETE MIX')]
     const names = labelPrintNames(all)
-    expect(shortenedLabelsNote(all, names)).toBe('R74 3/4 PEX prints as R74, and 1 more like it. A label carries the letter and number alone.')
-    expect(shortenedLabelsNote([all[0]!], names)).toBe('R74 3/4 PEX prints as R74. A label carries the letter and number alone.')
+    expect(shortenedLabelsNote(all, names)).toBe('R74 3/4 PEX prints as R74, and 1 more like it. The large type shows just the letters and number.')
+    expect(shortenedLabelsNote([all[0]!], names)).toBe('R74 3/4 PEX prints as R74. The large type shows just the letters and number.')
     expect(shortenedLabelsNote([all[1]!, all[3]!], names)).toBeNull()
+  })
+})
+
+
+describe('labelSheetEnds', () => {
+  it('keeps the final part with the writing lines instead of printing a blank continuation', () => {
+    expect(labelSheetEnds(Array(25).fill(30), 21, 720)).toEqual([20, 25])
+    expect(labelSheetEnds(Array(24).fill(30), 20, 720)).toEqual([24])
+    expect(labelSheetEnds(Array(10).fill(30), 0, 720)).toEqual([10])
+  })
+
+  it('uses the height of wrapped rows and keeps their input order', () => {
+    expect(labelSheetEnds([80, 30, 50, 90, 20, 20], 4, 130)).toEqual([2, 3, 6])
+    expect(labelSheetEnds(Array(249).fill(30.4), 245, 730)).toEqual([24, 48, 72, 96, 120, 144, 168, 192, 216, 240, 249])
+  })
+
+  it('stops for a heading or a single row that cannot fit, including a later row', () => {
+    expect(labelSheetEnds([30], 1, 0)).toBeNull()
+    expect(labelSheetEnds([30, 100, 30], 2, 99)).toBeNull()
+    expect(labelSheetEnds([100, 30], 1, 100)).toEqual([1])
+    expect(labelSheetEnds([30, 30], 0, 59)).toBeNull()
+    expect(labelSheetEnds([30, 30], 0, 60)).toEqual([2])
+  })
+
+  it('keeps every part when the last one leaves room for fewer spare lines', () => {
+    expect(labelSheetEnds([120, 648, 30, 30, 30, 30], 2, 760)).toEqual([1, 5])
+    expect(labelSheetEnds([538, ...Array(9).fill(30)], 1, 760)).toEqual([8])
+  })
+})
+
+describe('paperLabelPlan', () => {
+  const fits = { id: ID, label: 'G6', heights: [30, 30, 30, 30], filled: 2, available: 120 }
+  const tooTall = { ...fits, id: 'baad0001-0000-4000-8000-000000000001', available: -15 }
+  const latePart = { ...fits, id: 'baad0002-0000-4000-8000-000000000002', heights: [30, 121, 30, 30] }
+
+  it('keeps every ready container in selection order through holds, with breaks keyed by full ID', () => {
+    const sameStencilAndCode = { ...fits, id: ID + '2', available: 90 }
+    const plan = paperLabelPlan([tooTall, fits, latePart, sameStencilAndCode])
+    expect(plan.ready).toEqual([ID, sameStencilAndCode.id])
+    expect([...plan.sheets]).toEqual([[ID, [4]], [sameStencilAndCode.id, [1, 4]]])
+    expect(plan.held.map(h => h.id)).toEqual([tooTall.id, latePart.id])
+    expect(plan.held[0]?.reason).toMatch(/Selected label 1, G6 .*BAAD-0001.*heading.*Shorten.*location/)
+    expect(plan.held[1]?.reason).toMatch(/Selected label 3, G6 .*BAAD-0002.*part 2.*Shorten the part/)
+  })
+
+  it('reports every failure, including an empty writing grid, and produces no sheets for an empty pick', () => {
+    const empty = { ...fits, filled: 0, available: 119 }
+    const plan = paperLabelPlan([empty, tooTall, latePart])
+    expect(plan.sheets.size).toBe(0)
+    expect(plan.ready).toEqual([])
+    expect(plan.held.map(h => h.id)).toEqual([empty.id, tooTall.id, latePart.id])
+    expect(plan.held[0]?.reason).toMatch(/1A2B-3C4D.*writing.*Shorten/)
+    expect(paperLabelPlan([])).toEqual({ ready: [], sheets: new Map(), held: [] })
+  })
+
+  it('can retry only the held picks and admit each corrected label independently', () => {
+    const first = paperLabelPlan([fits, tooTall, latePart])
+    const held = new Set(first.held.map(h => h.id))
+    const retry = paperLabelPlan([fits, { ...tooTall, available: 120 }, latePart].filter(l => held.has(l.id)))
+    expect(retry.ready).toEqual([tooTall.id])
+    expect(retry.held.map(h => h.id)).toEqual([latePart.id])
+    expect(retry.held[0]?.reason).toContain('Selected label 2')
+    expect(retry.sheets.has(ID)).toBe(false)
   })
 })
