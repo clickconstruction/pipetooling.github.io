@@ -39,8 +39,13 @@ describe('native Bids preview', () => {
     expect(tabFromKey('bid-board')).toBeUndefined()
     expect(tabFromKey(null)).toBeUndefined()
   })
-  it('opens all five native tabs without changing the existing progress signals', () => {
-    expect(columns.flatMap((c) => (c.tool ? [tabKey(c.tool)] : []))).toEqual([
+  it('opens Plans and all five editors without changing the existing progress signals', () => {
+    expect(
+      columns.flatMap((c) =>
+        c.tool ? [c.tool === 'Plans' ? 'plans' : tabKey(c.tool)] : [],
+      ),
+    ).toEqual([
+      'plans',
       'counts',
       'takeoffs',
       'labor',

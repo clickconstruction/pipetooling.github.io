@@ -2,6 +2,7 @@ import { useBodyScrollLock } from '../../src/hooks/useBodyScrollLock'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  Map as MapIcon,
   Check,
   ChevronDown,
   ClipboardList,
@@ -17,9 +18,11 @@ import {
   Tag,
   X,
 } from 'lucide-react'
+import { Plans } from './Plans'
 import type { Target } from './worksheet'
 import {
-  bidTabs,
+  views,
+  type View,
   tabPath,
   tabFromKey,
   tools,
@@ -34,6 +37,7 @@ import './worksheet.css'
 const takeoffView = 'bids_takeoff_view_v1'
 let preference: string | undefined
 const icons = {
+  Plans: MapIcon,
   Counts: ClipboardList,
   Takeoffs: Layers3,
   Labor: Clock3,
@@ -106,13 +110,13 @@ function BidTabMenu({
 }: {
   title: string
   ready: boolean
-  select: (tab: BidTab) => void
+  select: (tab: View) => void
 }) {
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const id = useId()
-  const current = bidTabs.find((t) => t === title)
+  const current = views.find((t) => t === title)
   const Icon = current ? icons[current] : ClipboardList
   function dismiss() {
     setOpen(false)
@@ -211,7 +215,7 @@ function BidTabMenu({
             }
           }}
         >
-          {bidTabs.map((tab) => {
+          {views.map((tab) => {
             const TabIcon = icons[tab]
             return (
               <button
@@ -241,12 +245,12 @@ function BidTabMenu({
 
 type Props = {
   target: Target
-  tool: BidTab
+  tool: View
   tables: Tables
   edited: boolean
   close: () => void
   save: () => void
-  discard: (tool: BidTab) => void
+  discard: (tool: View) => void
 }
 export function Worksheet({
   target,
@@ -259,11 +263,20 @@ export function Worksheet({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
-  const [title, setTitle] = useState<string>(tool)
+  const [entry, setEntry] = useState(tool)
+  // Mount the external viewer only on request. Keep it alive across tab
+  // switches so the drawing retains its page, zoom and index search.
+  const [plansState, setPlansState] = useState<'closed' | 'open' | 'hidden'>(
+    tool === 'Plans' ? 'open' : 'closed',
+  )
+  const showPlans = plansState === 'open'
+  const [editorTitle, setTitle] = useState<string>(tool)
+  const title = showPlans ? 'Plans' : editorTitle
   const switchTab = useRef<((tab: BidTab) => void) | null>(null)
-  const active = bidTabs.find((t) => t === title)
-  const note =
-    title === 'Labor'
+  const active = views.find((t) => t === title)
+  const note = showPlans
+    ? 'Drawings'
+    : title === 'Labor'
       ? 'Saved hours not included'
       : title === 'Cover Letter'
         ? 'Saved wording not included'
@@ -287,10 +300,11 @@ export function Worksheet({
     }
   }, [])
   useEffect(() => {
+    if (entry === 'Plans') return
     const el = frame.current!
     let active = true
     setStatus('opening')
-    setTitle(tool)
+    setTitle(entry)
     const timer = window.setTimeout(() => {
       if (active) setStatus((v) => (v === 'opening' ? 'failed' : v))
     }, 20000)
@@ -302,7 +316,7 @@ export function Worksheet({
     const bridge = {
       preferences,
       ...client,
-      path: tabPath(tool, String(tables.bids![0]!.id)),
+      path: tabPath(entry, String(tables.bids![0]!.id)),
       connect(listener: (tab: BidTab) => void) {
         if (active) switchTab.current = listener
         return () => {
@@ -340,7 +354,7 @@ export function Worksheet({
       active = false
       clearTimeout(timer)
     }
-  }, [tables, tool, reload])
+  }, [tables, entry, reload])
   return (
     <dialog
       ref={dialog}
@@ -359,8 +373,21 @@ export function Worksheet({
         </button>
         <BidTabMenu
           title={title}
-          ready={status === 'ready' && !confirm}
-          select={(tab) => switchTab.current?.(tab)}
+          ready={(showPlans || status === 'ready') && !confirm}
+          select={(tab) => {
+            setPlansState((prev) =>
+              tab === 'Plans'
+                ? 'open'
+                : prev === 'closed'
+                  ? 'closed'
+                  : 'hidden',
+            )
+            if (tab === 'Plans') return
+            if (entry === 'Plans') {
+              setEntry(tab)
+              setTitle(tab)
+            } else switchTab.current?.(tab)
+          }}
         />
         <div className="wsTitle">
           <strong title={target.name}>{target.name}</strong>
@@ -397,10 +424,15 @@ export function Worksheet({
           </button>
         </div>
       )}
-      {status !== 'ready' && (
+      {plansState !== 'closed' && (
+        <div className="plansSlot" hidden={!showPlans}>
+          <Plans target={target} />
+        </div>
+      )}
+      {!showPlans && status !== 'ready' && (
         <div className="wsLoading" role="status">
           {status === 'opening' ? (
-            'Opening ' + tool + '…'
+            'Opening ' + entry + '…'
           ) : (
             <>
               Couldn’t open this tab.
@@ -409,12 +441,15 @@ export function Worksheet({
           )}
         </div>
       )}
-      <iframe
-        ref={frame}
-        key={reload}
-        title={title + ' for ' + target.name}
-        sandbox="allow-same-origin allow-scripts allow-downloads allow-modals"
-      />
+      {entry !== 'Plans' && (
+        <iframe
+          style={showPlans ? { display: 'none' } : undefined}
+          ref={frame}
+          key={reload}
+          title={editorTitle + ' for ' + target.name}
+          sandbox="allow-same-origin allow-scripts allow-downloads allow-modals"
+        />
+      )}
     </dialog>
   )
 }

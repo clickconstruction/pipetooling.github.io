@@ -76,6 +76,7 @@ function Display({ data }: { data: Snapshot }) {
         number: numberText(b),
         name: b.name,
         sheets: b.sheets,
+        planKey: b.planKey,
         builder: b.builder,
         due: b.due,
       },
@@ -140,10 +141,10 @@ function Display({ data }: { data: Snapshot }) {
         </span>
       </div>
       {workspace.modal}
-      {location.port === '5194' && (
+      {location.port !== '5198' && (
         <div className="previewNote">
-          <a href="http://127.0.0.1:5196/">
-            Open the updated snapshot with all five bid tools
+          <a href="http://127.0.0.1:5198/">
+            Open the updated snapshot with bid drawings
           </a>
         </div>
       )}

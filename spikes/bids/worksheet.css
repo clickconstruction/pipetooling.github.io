@@ -1,14 +1,11 @@
 .jumpTools {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
   margin: 8px 0 12px;
 }
-.jumpTools button:nth-of-type(n + 4) {
-  grid-column: span 3;
-}
 .jumpTools button {
-  grid-column: span 2;
+  min-width: 0;
   font-size: 12px;
   padding: 7px 4px;
   color: var(--blue);
@@ -16,13 +13,18 @@
   background: var(--wash);
   border-color: var(--border-blue);
 }
-@container (min-width: 520px) {
+@container (min-width: 570px) {
   .jumpTools {
-    grid-template-columns: repeat(4, 1fr) 1.25fr;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 1.3fr;
   }
-  .jumpTools button,
-  .jumpTools button:nth-of-type(n + 4) {
-    grid-column: auto;
+}
+@container (max-width: 355px) {
+  .jumpTools button {
+    font-size: 11.5px;
+    padding-inline: 2px;
+  }
+  .jumpTools button:last-of-type svg {
+    display: none;
   }
 }
 .jumpTools button:hover {
@@ -192,7 +194,7 @@ dialog.worksheet[open] {
   background: var(--bg-muted);
   outline-offset: -2px;
 }
-.wsMenu button:nth-child(7) {
+.wsMenu button:nth-child(8) {
   margin-top: 7px;
   box-shadow: 0 -4px 0 -3px var(--rule);
 }

@@ -2,6 +2,7 @@
 // question text, or database IDs. It never enters the editable simulation.
 import type { Sheet } from './worksheet'
 export interface CurrentBid {
+  planKey?: string
   sheets?: Sheet[]
   number: string | null
   name: string

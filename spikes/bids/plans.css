@@ -1,0 +1,140 @@
+.plansSlot:not([hidden]),
+.planViewer,
+.planBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.planViewer {
+  flex-direction: column;
+}
+.planBar {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 9px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.planBar select {
+  max-width: min(100%, 380px);
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px;
+}
+.planBar a,
+.planNotice a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+}
+.planBar a {
+  margin-left: auto;
+}
+.planBody iframe {
+  background: var(--bg-muted);
+  min-width: 0;
+}
+.planIndex {
+  width: 265px;
+  max-width: 100%;
+  background: var(--surface);
+  padding: 12px;
+  overflow: auto;
+  border-right: 1px solid var(--rule);
+}
+.planIndex:not([open]) {
+  width: auto;
+}
+.planIndex summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.planIndex label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 8px;
+}
+.planIndex input {
+  min-width: 0;
+  flex: 1;
+}
+.planIndex ol {
+  padding: 0;
+  margin: 10px 0;
+}
+.planIndex li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  color: var(--quiet);
+}
+.planIndex li b {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.planIndex li > span {
+  white-space: nowrap;
+}
+.planSample {
+  padding: 16px;
+  overflow: auto;
+  width: min(100%, 1150px);
+  margin: 0 auto;
+}
+.planSample .drawing {
+  margin-top: 8px;
+}
+.planNotice {
+  margin: auto;
+  text-align: center;
+  padding: 30px;
+  overflow: auto;
+  max-height: 100%;
+}
+.planNotice > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--blue);
+}
+.planNotice button {
+  margin: auto;
+}
+@media (max-width: 760px) {
+  .planBar {
+    padding: 8px 10px;
+  }
+  .planBar small {
+    order: 3;
+    width: 100%;
+  }
+  .planBar select {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .planBody {
+    flex-direction: column;
+  }
+  .planIndex,
+  .planIndex:not([open]) {
+    width: 100%;
+    max-height: 27%;
+    border-bottom: 1px solid var(--rule);
+    padding: 8px 10px;
+  }
+}

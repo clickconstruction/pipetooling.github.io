@@ -264,6 +264,7 @@ function Row({
 const currentPreview = [
   'http://127.0.0.1:5194',
   'http://127.0.0.1:5196',
+  'http://127.0.0.1:5198',
 ].includes(window.location.origin)
 export function App() {
   const workspace = useWorksheets()

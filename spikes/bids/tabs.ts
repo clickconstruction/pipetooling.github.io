@@ -1,5 +1,5 @@
 // Board shortcuts are a subset of the native bid-detail tabs.
-export const tools = [
+const nativeTools = [
   'Counts',
   'Takeoffs',
   'Labor',
@@ -7,12 +7,16 @@ export const tools = [
   'Cover Letter',
 ] as const
 export const bidTabs = [
-  ...tools,
+  ...nativeTools,
   'Submittals',
   'RFI',
   'Change Order',
   'Lien Release',
 ] as const
+// Plans is a read-only document viewer, separate from the editor router.
+export const tools = ['Plans', ...nativeTools] as const
+export const views = ['Plans', ...bidTabs] as const
+export type View = (typeof views)[number]
 export type Tool = (typeof tools)[number]
 export type BidTab = (typeof bidTabs)[number]
 export function tabKey(tab: BidTab) {

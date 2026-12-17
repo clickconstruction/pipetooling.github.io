@@ -20,7 +20,7 @@ import {
   work,
 } from './board'
 
-function Drawing() {
+export function Drawing() {
   const [schedule, setSchedule] = useState(false)
   return (
     <div className="drawing">

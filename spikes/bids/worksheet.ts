@@ -1,10 +1,10 @@
 import { estimate, stages, type Bid } from './board'
-import { tools, type BidTab } from './tabs'
+import { tools, type View } from './tabs'
 export { type Tool } from './tabs'
 // Only the five original stages carry progress. A tool without a recorded
 // stage still opens its editor without claiming the bid has reached it.
-export const columns = [stages[0], ...tools, stages[4]].map((label) => {
-  const index = stages.findIndex((s) => s === label)
+export const columns = [...tools, stages[4]].map((label) => {
+  const index = label === 'Plans' ? 0 : stages.findIndex((s) => s === label)
   return { label, index, tool: tools.find((t) => t === label) }
 })
 export type Fixture = {
@@ -30,6 +30,8 @@ export type Sheet = {
   books: { name: string; rates: Rate[] }[]
 }
 export type Target = {
+  planKey?: string
+  sample?: boolean
   builder?: string | null
   due?: string | null
   id: number
@@ -52,6 +54,7 @@ export function sampleTarget(b: Bid): Target {
     }),
   )
   return {
+    sample: true,
     id: b.id,
     name: b.name,
     number: 'B-' + b.id,
@@ -80,9 +83,9 @@ export function sampleTarget(b: Bid): Target {
   }
 }
 
-export function initialVersion(t: Target, tool: BidTab) {
+export function initialVersion(t: Target, tool: View) {
   const has = (s: Sheet) =>
-    tool === 'Counts' || tool === 'Labor'
+    tool === 'Counts' || tool === 'Labor' || tool === 'Plans'
       ? s.counts.length
       : tool === 'Takeoffs'
         ? s.parts.length
