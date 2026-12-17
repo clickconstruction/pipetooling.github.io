@@ -7,17 +7,19 @@
  * `messages/ownMailboxAnswer.ts` decides when the strip shows and the words; `ownMailboxAnswerIo.ts` calls. Drawn for
  * the office team alone, and only while a thread is open under the page's providers.
  */
-import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { useOptionalAuth } from '../../hooks/useAuth'
 import type { Contact } from '../../lib/contacts/kernel'
 import { isOptedOut } from '../../lib/contacts/kernel'
 import { owedStore } from '../../lib/followUp/owedStore'
 import { canOpenGcProjects } from '../../lib/gc/access'
+import { MY_MAIL_REFUSAL_WORDS } from '../../lib/myMail/contract'
+import { MY_MAIL_NOT_SIGN_IN_WORDS } from '../../lib/myMail/imitation'
 import { isMyMailRefusal, myMailRefusalDrawn } from '../../lib/myMail/myMailIo'
 import { jobRefOf } from '../../lib/messages/jobKeys'
 import { contactEmailAddresses, OWN_MAILBOX_WORDS, sentMailQuery, sentOffers, showOwnMailboxStrip, tagJobFor, type SentOffer } from '../../lib/messages/ownMailboxAnswer'
-import { supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
-import { courtOf } from '../../lib/messages/thread'
+import { SENT_SAVE_UNCONFIRMED, supabaseOwnMailboxAnswerIo, type OwnMailboxAnswerIo } from '../../lib/messages/ownMailboxAnswerIo'
+import { courtOf, NOTHING_WAITS } from '../../lib/messages/thread'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { JobPickerWindow } from '../gc/messages/JobPickerWindow'
 import { useOpenThread } from '../gc/messages/openThread'
@@ -49,12 +51,58 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState<string | null>(null)
 
+  // An immediate retry can settle with the same status in one render, without
+  // ever showing busy. Run the focus check once for every completed attempt.
+  const [settledTags, setSettledTags] = useState(0)
+  const saveFocus = useRef<{ button: HTMLButtonElement; item: HTMLLIElement; waiting: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const target = saveFocus.current
+    if (!target) return
+    const { button, item } = target
+    if (picking) {
+      // Start on Close, without opening the phone keyboard.
+      item.closest('[data-own-mailbox]')?.querySelector<HTMLButtonElement>('[data-job-picker] button')?.focus()
+      return
+    }
+
+    // Closing the picker drops focus on the body. While saving, keep it on this
+    // message, and return to Save it on refusal only if the user stayed here.
+    const active = document.activeElement
+    const restore = active === item || (!target.waiting && (active === document.body || active === button))
+    if (!busy || !restore || !item.isConnected) saveFocus.current = null
+    if (!restore || !item.isConnected) return
+    target.waiting = busy
+    if (button.isConnected && !button.disabled) button.focus()
+    else item.focus()
+  }, [picking, busy, settledTags])
+
   const owed = snap.open?.contactId === contact.id ? snap.open.owed : null
   const court = useMemo(
     () => (open ? courtOf(open.lines, contact.id, open.nowIso, { optedOut: isOptedOut(contact), owed: owed ? { what: owed.what, by: owed.byWords ?? owed.byYmd } : null }) : null),
     [open, contact, owed],
   )
-  if (!open || !showOwnMailboxStrip(court)) return null
+  const visible = showOwnMailboxStrip(court)
+  const stripNode = useRef<HTMLDivElement | null>(null)
+  const removedFocus = useRef(false)
+  // React detaches the ref before removing the strip. Check actual focus then,
+  // so moving to Reply or another window cancels the handoff, even mid-save.
+  const trackStrip = useCallback((node: HTMLDivElement | null) => {
+    removedFocus.current = !node && !!stripNode.current?.contains(document.activeElement)
+    stripNode.current = node
+  }, [])
+
+  useLayoutEffect(() => {
+    if (visible) return
+    saveFocus.current = null
+    if (picking) setPicking(null)
+    const lost = removedFocus.current
+    removedFocus.current = false
+    if (lost && document.activeElement === document.body && open?.contact.id === contact.id
+      && (court?.side === 'theirs' || court?.word === NOTHING_WAITS)) {
+      open.focusThread?.()
+    }
+  }, [visible, picking, open, contact.id, court])
+  if (!open || !visible) return null
 
   const addresses = contactEmailAddresses(contact)
   const theirs = open.rail.map((k) => open.tiles[k]).filter((t): t is NonNullable<typeof t> => Boolean(t))
@@ -96,27 +144,56 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
     if (!job) return
     setBusy(true)
     setStatus(null)
+    let answer: Awaited<ReturnType<OwnMailboxAnswerIo['tag']>>
     try {
-      const answer = await io.tag(threadId, job)
-      if (isMyMailRefusal(answer)) {
-        setStatus(answer.words)
-        myMailRefusalDrawn(answer)
-        return
-      }
-      setOffers((prev) => prev.map((o) => (o.row.threadId === threadId ? { ...o, offer: 'onThread' } : o)))
-      setStatus(OWN_MAILBOX_WORDS.tagged)
-      reread()
-    } catch (e) {
-      setStatus(formatErrorMessage(e))
+      answer = await io.tag(threadId, job)
+    } catch {
+      // A lost reply cannot tell us whether the save landed.
+      setStatus(SENT_SAVE_UNCONFIRMED)
+      return
     } finally {
       setBusy(false)
+      setSettledTags((count) => count + 1)
+    }
+    if (isMyMailRefusal(answer)) {
+      // Only show local guidance. A provider detail may describe a partial save.
+      const words = answer.words.trim()
+      const standard = MY_MAIL_REFUSAL_WORDS[answer.error]
+      let guidance = SENT_SAVE_UNCONFIRMED
+      if (words === standard) guidance = standard
+      if (answer.error === 'offWorkspace') {
+        if (words === MY_MAIL_NOT_SIGN_IN_WORDS) guidance = MY_MAIL_NOT_SIGN_IN_WORDS
+        // The service can append a provider diagnostic to the workspace refusal.
+        if (words.startsWith(standard + ' ')) guidance = standard
+      }
+      setStatus(guidance)
+      myMailRefusalDrawn(answer)
+      return
+    }
+    setOffers((prev) => prev.map((o) => (o.row.threadId === threadId ? { ...o, offer: 'onThread' } : o)))
+    setStatus(OWN_MAILBOX_WORDS.tagged)
+    try {
+      reread()
+    } catch {
+      setStatus(`${OWN_MAILBOX_WORDS.tagged} Reopen the thread to see the update.`)
     }
   }
 
-  const tag = (threadId: string) => {
+  const tag = (threadId: string, button: HTMLButtonElement) => {
     const job = tagJobFor(open.jobFilter, contact.defaultJobId)
-    if (job) void tagOnto(threadId, `${job.kind}:${job.id}`)
-    else setPicking(threadId)
+    const item = button.closest('li')
+    if (job) {
+      // Disabling a focused button can blur it before the refresh arrives.
+      if (item && document.activeElement === button) {
+        saveFocus.current = { button, item, waiting: true }
+        item.focus()
+      }
+      void tagOnto(threadId, `${job.kind}:${job.id}`)
+    } else {
+      setStatus(null)
+      if (item) saveFocus.current = { button, item, waiting: false }
+      setPicking(threadId)
+    }
   }
 
   const write = async () => {
@@ -137,7 +214,7 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
   }
 
   return (
-    <div data-own-mailbox style={strip}>
+    <div ref={trackStrip} data-own-mailbox style={strip}>
       <div style={row}>
         <span>{OWN_MAILBOX_WORDS.ask}</span>
         {mode !== 'writing' && (
@@ -155,12 +232,12 @@ export function OwnMailboxStrip({ contact, io }: { contact: Contact; io: OwnMail
       {mode === 'found' && offers.length > 0 && (
         <ul data-own-mailbox-sent style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {offers.map((o) => (
-            <li key={o.row.gmailId} style={mailRow}>
+            <li key={o.row.gmailId} style={mailRow} tabIndex={-1} aria-label={o.row.subject || o.row.who.name || o.row.who.address}>
               <span style={muted}>{dayWords(o.row.at)}</span>
               <span style={{ fontWeight: 600 }}>{o.row.subject}</span>
               <span style={muted}>to {o.row.who.name || o.row.who.address}</span>
               {o.offer === 'tag' ? (
-                <button type="button" style={door} disabled={busy} onClick={() => tag(o.row.threadId)}>
+                <button type="button" style={door} disabled={busy} onClick={(e) => tag(o.row.threadId, e.currentTarget)}>
                   {OWN_MAILBOX_WORDS.tag}
                 </button>
               ) : (

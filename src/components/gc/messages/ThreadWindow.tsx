@@ -233,10 +233,11 @@ export function ThreadWindow({ contactId, at = null, onClose, slots: slotsGiven,
   }
   // The open thread for a slot's component (cut 3's reply box): given around everything the panel draws.
   const searchJobs = writes.searchJobs
+  const moreRef = useRef<HTMLButtonElement>(null)
   const openThread = useMemo<OpenThread | null>(
     () =>
       contact && view
-        ? { contact, lines: allLines, jobFilter, rail: view.rails[contact.id] ?? [], tiles: view.tiles, userNames: view.userNames, nowIso, searchJobs, short, beside, foldCard: folds.card, foldBox: folds.box }
+        ? { contact, focusThread: () => moreRef.current?.focus(), lines: allLines, jobFilter, rail: view.rails[contact.id] ?? [], tiles: view.tiles, userNames: view.userNames, nowIso, searchJobs, short, beside, foldCard: folds.card, foldBox: folds.box }
         : null,
     [contact, view, allLines, jobFilter, nowIso, searchJobs, short, beside, folds.card, folds.box],
   )
@@ -434,6 +435,7 @@ export function ThreadWindow({ contactId, at = null, onClose, slots: slotsGiven,
                       type="button"
                       aria-haspopup="menu"
                       aria-expanded={menuOpen}
+                      ref={moreRef}
                       aria-label="More"
                       onClick={() => setMenuOpen((v) => !v)}
                       className="thread-head-control"
