@@ -162,7 +162,7 @@ import {
   summarizePeopleHoursPendingByCell,
   type PeopleHoursPendingCellEntry,
 } from '../lib/peopleHoursPendingByCell'
-import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
+import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek, previousCompletePayWeek } from '../lib/payWeekAnchor'
 import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
 import { companyWeekRangeAt } from '../utils/companyWeek'
 import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
@@ -472,7 +472,7 @@ export default function People() {
   const recordPayment = useRecordPayStubPayment({ authUserId: authUser?.id, payStubLineMaps, loadPayStubs, setError })
   const { markingPayStubId, openPayStubMarkPaidModal } = recordPayment
   // Ledger Actions → View: in-app pay-stub viewer (full built HTML document + modal title).
-  const [payStubViewModal, setPayStubViewModal] = useState<{ title: string; html: string } | null>(null)
+  const [payStubViewModal, setPayStubViewModal] = useState<{ title: string; html: string; printOnOpen?: boolean } | null>(null)
   const [payStubPeriodStart, setPayStubPeriodStart] = useState(() => {
     const d = new Date()
     const day = d.getDay()
@@ -1241,16 +1241,23 @@ export default function People() {
 
   /** Ledger Actions → View: same document as viewPayStub, shown in an in-app modal with a Print button. */
   async function viewPayStubInModal(stub: PayStubRow) {
-    const html = await buildPayStubViewHtml(stub)
+    showPayStubInModal(stub, await buildPayStubViewHtml(stub), false)
+  }
+
+  function showPayStubInModal(stub: PayStubRow, html: string, printOnOpen: boolean) {
     setPayStubViewModal({
       title: `Pay report — ${stub.person_name} (${stub.period_start} – ${stub.period_end})`,
       html,
+      printOnOpen,
     })
   }
 
   /** Ledger Actions → Print: the same document as viewPayStub, sent to the print dialog (one builder since v2.3874). */
   async function printPayStub(stub: PayStubRow) {
-    openPayStubWindow(await buildPayStubViewHtml(stub), true)
+    const html = await buildPayStubViewHtml(stub)
+    // An iPhone refuses a tab that opens after the report is read, and says nothing (punch list #516). On a phone, and
+    // wherever the tab is refused, the report opens in the app's own window and prints from there.
+    if (narrowViewport || !openPayStubWindow(html, true)) showPayStubInModal(stub, html, true)
   }
 
   async function loadHoursDisplayOrder() {
@@ -1661,20 +1668,10 @@ export default function People() {
     setHoursDateEnd(clamped.end)
   }
 
-  /** Prior full Sun–Sat week from local today (en-CA), for Draft Payroll default period. */
+  /** Draft Payroll's default period: the last full Sun–Sat week, the same one its press names. */
   function getPriorWeekPayStubRangeEnCa(): { periodStart: string; periodEnd: string } {
-    const d = new Date()
-    const day = d.getDay()
-    const sundayThisWeek = new Date(d)
-    sundayThisWeek.setDate(d.getDate() - day)
-    const priorSunday = new Date(sundayThisWeek)
-    priorSunday.setDate(sundayThisWeek.getDate() - 7)
-    const priorSaturday = new Date(priorSunday)
-    priorSaturday.setDate(priorSunday.getDate() + 6)
-    return {
-      periodStart: localCalendarDayKey(priorSunday),
-      periodEnd: localCalendarDayKey(priorSaturday),
-    }
+    const week = previousCompletePayWeek()
+    return { periodStart: week.start, periodEnd: week.end }
   }
 
   function shiftPayStubWeek(delta: number) {
@@ -3068,6 +3065,7 @@ export default function People() {
         <PayStubViewModal
           title={payStubViewModal.title}
           html={payStubViewModal.html}
+          printOnOpen={payStubViewModal.printOnOpen}
           zIndex={Z_PEOPLE_PAY_MODAL}
           onClose={() => setPayStubViewModal(null)}
         />

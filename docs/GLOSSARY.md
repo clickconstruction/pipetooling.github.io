@@ -2824,7 +2824,7 @@ A shadow run on a bid the estimator took robot fixtures on (`twin_shadow_runs.as
 The run keeps its sealed total and its dollar score at send (the owner's pick, 2026-10-30) but leaves the gate, sitting beside the practice-teacher runs on the Scoreboard;
 the fixtures themselves are scored against her final list (`fixtures_score`: taken, changed, set aside, left, missed).
 
-### Cash App reconcile (People → Pay → Payroll → Pay run → Cash App…)
+### Match Cash App (People → Pay → Payroll → Pay run → Match Cash App)
 The tool (v2.3321–v2.3327) that reads the owner's Cash App activity export and matches every send to staff against payments recorded on pay reports.
 Tables `cashapp_transactions` (the export, keyed by Cash App's Transaction ID) and `cashapp_aliases` (Cash App name → person, not-staff, proxy note rule).
 Lanes: **recorded** (matched by id in memo / person + amount ±7d / split-sum, or recorded from the list — one report, or since v2.3693 *Split oldest first*: one payment per open week the send reaches, via the shared `PaymentSplitEditor` and `splitSend`), **review**, **advance** (a pending `person_offsets` row of type `advance`), **expense** (not pay), **before_records** (sent before that person's first pay report), **not_staff**, **ignored**.
@@ -2832,7 +2832,7 @@ Kernels in `src/lib/cashapp/`.
 Guide: `reconcile-cash-app-payments.md`.
 
 ### Pay run (People → Pay → Payroll)
-The weekly payroll work view (was **Pay reports** until v2.3317): Draft Payroll generates the week's pay reports, the table lists each report with its balance and **Record payment**, and the amber "N upcoming" link names weeks with clocked time and no report.
+The weekly payroll work view (was **Pay reports** until v2.3317): Draft Payroll generates the week's pay reports, the table lists each report with its balance and **Record payment**, and the amber "No report yet" press names weeks with clocked time and no report.
 Since v2.6155 (punch list #217, people-docs-1) the Draft Payroll window shows its money as bars instead of the *Total | Left* sentence and the Status and Paid columns: a period bar captioned *This period · $11,482.50 · 4 of 9 paid* (paid against the people with pay due, not the whole roster) with its parts *paid · owed · withheld · no report* and each part's share, one **Cash due** column per row with a bar of the same parts (an estimate hatched, a report's deductions as *withheld*) or a blue **Record payment** for a report with nothing paid on it, **$** with the cents drawn smaller and the salaried chip under a salaried figure, an amber dot (*● 2 waiting*, a press to Hours) on a row with sessions awaiting approval, and *N sessions await approval ›* as a chip in the button row;
 the $ column is still `draftPayrollRowCashDue`, and the print summary keeps the old words.
 Kernel `lib/pay/draftPayrollBars.ts`;
@@ -2842,6 +2842,9 @@ The salaried chip names the person's own set week (`salaryFlatHoursShortChip`, v
 Unit = the pay report, clock = the week.
 Since v2.9185 (punch list #481, finding 807) **Delete** beside a payment in a row's **Payment details** asks first: the confirm window *Delete this payment?* names the amount, the day paid, the person and the week, opens on **Cancel**, and its button reads **Delete payment** (`payStubPaymentDeleteAsk` in `lib/pay/payStubPaymentDeleteAsk.ts`).
 Since v2.9241 (finding 845) that **Delete**, and each icon press on a row of Offsets' **All offset entries**, takes a floor of 44 px tall and wide at 640 px wide and under, and a desk takes none (`PHONE_PRESS_MIN_HEIGHT`).
+Since v2.9831 (punch list #516) a phone draws the Pay run as rows under the same week bands (`PayRunPhoneList`), and a row opens the report's sheet (`PayRunReportSheet`) with every press of the desktop row, **Record payment** first and on the sheet alone.
+There the header is what is left to pay, **Draft payroll** and its week with **More** beside it (Plan payouts, Match Cash App and Pay setup, `payRunMoreRows`) and the filter with the search (`PayRunPhoneHeader`), and every width reads a report's figures from one kernel, `lib/pay/payRunReport.ts`.
+On a phone, and wherever the browser refuses the new tab, **Print** opens the report in the app's own window and prints it from there.
 Sibling view: **Balances**.
 
 ### Balances (People → Pay → Payroll)
@@ -5961,7 +5964,7 @@ Each part, template, purchase order, and bid must be assigned a service type.
 
 **Management**: Devs can add, edit, delete (if not in use), and reorder service types in Settings
 
-**UI**: Filter buttons above tabs in Materials and Bids sections show only items of selected type
+**UI**: The trade picker in the Bids header (one button and its menu, also called the trade pill) and the filter buttons above the tabs in Materials show only items of selected type
 
 ### Assembly
 A named, nestable kit of material parts (e.g. "Toilet rough-in") — the canonical word app-wide since the 2026-08-01 naming audit (N12).
@@ -7061,7 +7064,7 @@ The **line of time** (v2.8111) is the Schedule look's stages on one line of days
 ### Users lenses (People → Users)
 People → Users (**v2.3702**, People spine PR 5): one roster, four column sets — **Contact** (email, phone, note, the needs rail), **Account** (role, last sign-in, training mode, supervision, a *Desk* door to the person's Access & account, where name, email, trades, extra access, password and archive live since v2.4343) and **Pay** (wage, office rate, salary, record hours, vehicle deal, *Workday…*).
 `?lens=` on the URL;
-the Payroll tab's *People pay config* button is a link to the Pay lens;
+the Payroll tab's *Pay setup* button is a link to the Pay lens;
 the pay lens needs pay access and keeps people without a login visible.
 The fourth, **Sites** (v2.8657), is a dev's alone: each person's seat on CountTooling and on TakeoffTooling (no seat, active or retired, the role there, a robot's seat, the last sign-in where the site sends it, a chip when the site holds another address), read over `ct-bridge` and `tt-bridge` with the `roster` verb while the lens is open, and it changes nothing.
 A person is matched by `users.counttooling_user_id` where the row holds one and by address otherwise (`siteSeatFor` in [`siteAccounts.ts`](../src/lib/people/siteAccounts.ts)), a line above the list counts each site's accounts that match nobody here, and a site that cannot be read says why without blanking the other.

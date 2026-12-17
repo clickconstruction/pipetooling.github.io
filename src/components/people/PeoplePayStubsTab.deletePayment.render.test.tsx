@@ -169,18 +169,21 @@ describe("Pay run, a payment's Delete on a phone (finding 845)", () => {
   const atWidth = (narrow: boolean) =>
     vi.stubGlobal('matchMedia', () => ({ matches: narrow, addEventListener: () => {}, removeEventListener: () => {} }))
   /** As `pressDelete` does: the tab settles first and the window is waited for, so a loaded runner draws it in time. */
-  const openDetails = async () => {
+  const openDetails = async (door: () => Promise<void>) => {
     renderWithProviders(<PeoplePayStubsTab {...props} />)
-    await screen.findByRole('button', { name: 'View payment details' })
+    await door()
     await settle()
-    fireEvent.click(screen.getByRole('button', { name: 'View payment details' }))
     const window = await screen.findByRole('dialog', { name: 'Payment details' }, { timeout: 5000 })
     return within(window).getByRole('button', { name: 'Delete' })
   }
 
   it('stands a fingertip tall on a phone', async () => {
     atWidth(true)
-    const press = await openDetails()
+    // On a phone the door stands on the report's sheet (punch list #516).
+    const press = await openDetails(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: /^Ada Example, / }, { timeout: 5000 }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Payment details' }))
+    })
     expect(press.style.minHeight).toBe('44px')
     expect(press.style.minWidth).toBe('44px')
     vi.unstubAllGlobals()
@@ -188,7 +191,9 @@ describe("Pay run, a payment's Delete on a phone (finding 845)", () => {
 
   it('takes no floor at a desk', async () => {
     atWidth(false)
-    const press = await openDetails()
+    const press = await openDetails(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'View payment details' }, { timeout: 5000 }))
+    })
     expect(press.style.minHeight).toBe('')
     vi.unstubAllGlobals()
   })

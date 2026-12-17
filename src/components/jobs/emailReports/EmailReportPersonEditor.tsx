@@ -247,7 +247,7 @@ export function EmailReportPersonEditor({
                         </select>
                       </td>
                       <td style={{ padding: 6, whiteSpace: 'nowrap' }}>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.8125rem', color: 'var(--text-muted)' }} title="Add a Cost column: hours × hourly wage from People pay config">
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.8125rem', color: 'var(--text-muted)' }} title="Add a Cost column: hours × hourly wage from Pay setup">
                           <input type="checkbox" checked={d.includeCosts} disabled={!d.on} onChange={(e) => patchDigest(s.id, { includeCosts: e.target.checked })} aria-label={`Costs on ${s.name}`} />
                           costs
                         </label>

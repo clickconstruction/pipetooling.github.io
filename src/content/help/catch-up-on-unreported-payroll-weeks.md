@@ -2,7 +2,7 @@
 title: catch up on payroll weeks that never got a report
 category: Office
 roles: dev, controller
-keywords: payroll, draft payroll, unreported, pay report, catch up, missed week, earlier weeks
+keywords: payroll, no report yet, upcoming, draft payroll, unreported, pay report, catch up, missed week, earlier weeks
 order: 59
 ---
 Draft Payroll shows one week at a time, and the Pay run table only lists reports that exist. The catch-up scan finds the weeks where someone worked but nobody made a report.
@@ -31,11 +31,11 @@ Zach W · Apr 26 – May 2 (W18) · 42.76 hours · $641.39
 
 Estimates use each person's current pay config. The generated report is the authoritative number. That is exactly like the Cash Due preview on the current week.
 
-## Sizing up what is still upcoming
+## Sizing up the weeks with no report yet
 
-The header on **Payroll → Pay run** carries an amber {{chip:yellow|29 upcoming: $19,743.79}} link. It counts every week with clocked time and no pay report yet. Each week is estimated at hours times wage. Tap it to open the list.
+**Payroll → Pay run** carries an amber {{chip:yellow|No report yet: 29, about $19,743.79}} press. It counts every week with clocked time and no pay report yet. Each week is estimated at hours times wage. Tap it to open the list.
 
-:::example The upcoming list, one chip per person
+:::example The list, one chip per person
 Malachi $6,699.89 3w · Abraham $2,521.67 2w · Michael A $2,298.83 3w · … · William $7.46 2w
 :::
 

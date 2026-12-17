@@ -60,7 +60,7 @@ Profit after overhead **$20,175** · ÷ 176 clocked hours = **$115/hr**
 
 ### The vehicle deal
 
-Each person's **Vehicle** on Pay config decides one more line. Their fuel stays on the jobs it was put on, like everyone's. It shows in the ⛽ line, shared like every job cost. So the vehicle line charges only what is not on a job.
+Each person's **Vehicle** in Pay setup decides one more line. Their fuel stays on the jobs it was put on, like everyone's. It shows in the ⛽ line, shared like every job cost. So the vehicle line charges only what is not on a job.
 
 - {{chip:green|🚚 $2.24/h fixed}} means a company truck. The line is the truck's insurance, registration, service and wear per field hour. It adds their fuel that is on no job.
 - {{chip:blue|🚗 own}} means their own vehicle with fuel paid. The line is their fuel that is on no job.

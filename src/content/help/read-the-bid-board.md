@@ -2,7 +2,7 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
@@ -18,6 +18,12 @@ Your edits save the same way they do in **Human** mode.
 
 Choose the tab name at the top to switch tabs. Press **Back to board** to return to your list.
 Choose **Human** for the usual board. Switching modes never starts a robot or sends a bid.
+
+## Switch to another trade
+
+The button beside **Trades** and **GC** names the trade you are on, for example **Plumbing**. Press it and choose another trade. Every Bids tab then shows that trade. An open bid closes when you switch.
+
+If you work in one trade, you see its name with nothing to press.
 
 ## Find a sent bid
 
@@ -76,7 +82,7 @@ A pill row stays pinned at the top of the board:
 
 You tap a pill to jump straight to that section. It opens automatically if it was collapsed. **Health** takes you to the Estimating Pulse at the bottom. Each pill shows the live bid count. **Pending** is highlighted because it is usually where the action is.
 
-**The counts follow the trade pill, and the row says so.** The word at the front of the pill row names the trade every number on this page is for. It reads **Plumbing:**, **Electrical:** and so on, or **all trades:** when no pill is selected. You switch the trade pill and that word, the board and its counts switch together. **Every count is a count of bids**. A bid you sent to three GCs, general contractors, is one bid in Pending, not three. The GC lines under its row keep the per-GC detail. The lost-bids card on the **Dashboard** counts the whole company and says *· all trades* on its number. So *59 need a reason · Plumbing* here and *60 lost bids … · all trades* there are both right. The labels tell you which question each answers.
+**The counts follow the trade you picked, and the row says so.** The word at the front of the pill row names the trade every number on this page is for. It reads **Plumbing:**, **Electrical:** and so on, or **all trades:** when no trade is picked. You switch the trade and that word, the board and its counts switch together. **Every count is a count of bids**. A bid you sent to three GCs, general contractors, is one bid in Pending, not three. The GC lines under its row keep the per-GC detail. The lost-bids card on the **Dashboard** counts the whole company and says *· all trades* on its number. So *59 need a reason · Plumbing* here and *60 lost bids … · all trades* there are both right. The labels tell you which question each answers.
 
 The two biggest sections, **Not yet won or lost** and **Lost**, start with their first 25 bids showing. You use {{button:outline-blue|Show all N ▾}} at the bottom of the list to see the rest. Search always looks through every bid either way.
 
