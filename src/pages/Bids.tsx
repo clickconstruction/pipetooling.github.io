@@ -47,6 +47,7 @@ import type { BreakdownJumpTarget } from '../lib/bids/bidTabRowJump'
 import { useChecklistAddModal } from '../contexts/ChecklistAddModalContext'
 import { BidsWorkingBoard } from '../components/bids/BidsWorkingBoard'
 import { BidsModeToggle } from '../components/gc/BidsModeToggle'
+import { TradePicker } from '../components/bids/TradePicker'
 import { canOpenGcProjects } from '../lib/gc/access'
 import { BidPartyDetailModal } from '../components/bids/BidPartyDetailModal'
 import { BidFormModal } from '../components/bids/BidFormModal'
@@ -1747,50 +1748,19 @@ export default function Bids() {
         ? serviceTypes.filter((st) => superintendentServiceTypeIds.includes(st.id))
         : serviceTypes
 
-  /** Trades as a compact segmented control; grayed on Builder Review (all-trade roster). */
-  const bidsTradeOnlySegments =
+  /** The trades as one picker; dimmed on Builder Review (all-trade roster). */
+  const bidsTradePicker =
     visibleServiceTypes.length > 0 ? (
-      <div
-        role="group"
-        aria-label="Trade"
-        style={{
-          display: 'inline-flex',
-          flexShrink: 0,
-          border: '1px solid var(--border-strong)',
-          borderRadius: 6,
-          overflow: 'hidden',
-          opacity: activeTab === 'builder-review' ? 0.5 : 1,
-          pointerEvents: activeTab === 'builder-review' ? 'none' : 'auto',
+      <TradePicker
+        trades={visibleServiceTypes}
+        selectedId={selectedServiceTypeId}
+        onPick={(id) => {
+          setSelectedServiceTypeId(id)
+          closeSharedBidAndClearUrl()
         }}
-      >
-        {visibleServiceTypes.map((st, i) => {
-          const active = selectedServiceTypeId === st.id
-          return (
-            <button
-              key={st.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                if (st.id !== selectedServiceTypeId) {
-                  setSelectedServiceTypeId(st.id)
-                  closeSharedBidAndClearUrl()
-                }
-              }}
-              style={{
-                padding: '0.45rem 0.85rem',
-                border: 'none',
-                borderLeft: i > 0 ? '1px solid var(--border)' : 'none',
-                background: active ? 'var(--bg-blue-tint)' : 'var(--surface)',
-                color: active ? 'var(--text-blue-500)' : 'var(--text-muted)',
-                fontWeight: active ? 600 : 400,
-                cursor: 'pointer',
-              }}
-            >
-              {st.name}
-            </button>
-          )
-        })}
-      </div>
+        off={activeTab === 'builder-review'}
+        phone={narrowViewport640}
+      />
     ) : null
 
   /**
@@ -1801,10 +1771,10 @@ export default function Bids() {
   const bidsTradeSegments = canOpenGcProjects(myRole) ? (
     <div style={{ display: wideBidsHeader ? 'flex' : 'contents', alignItems: 'center', gap: '0.6rem' }}>
       <BidsModeToggle mode="trades" />
-      {bidsTradeOnlySegments && <div style={{ display: 'flex', marginRight: 'auto' }}>{bidsTradeOnlySegments}</div>}
+      {bidsTradePicker && <div style={{ display: 'flex', marginRight: 'auto' }}>{bidsTradePicker}</div>}
     </div>
   ) : (
-    bidsTradeOnlySegments
+    bidsTradePicker
   )
 
   // The header's New Bid, and the same press for the empty lists that name it (punch list #184, sweep C).
@@ -1911,8 +1881,8 @@ export default function Bids() {
         )}
 
 
-      {/* Header (v2.1331): trades (segmented) + board tabs + New Bid. One row on wide
-          screens; below ~1150px trades + New Bid share a row and the board tabs drop
+      {/* Header (v2.1331): the trade picker + board tabs + New Bid. One row on wide
+          screens; below ~1150px the picker + New Bid share a row and the board tabs drop
           to their own single-row scrollable strip. */}
       {/* v2.6167: below the wide header the strips stack, so the gap between them is a hair, not a row. */}
       <div style={{ marginBottom: wideBidsHeader ? '0.65rem' : '0.25rem' }}>
