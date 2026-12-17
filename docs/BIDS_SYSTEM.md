@@ -390,6 +390,14 @@ Who works on bids, and which bids their week went to. One block a person, one co
 - When `list_bid_hours` is refused, the page says the hours are missing, with the reason, and draws the time seen.
 - On a phone the days fold under **Show the week by day**.
 
+### What is due, and bids nobody is working
+Drawn on this week, while no search is on, from every bid with no send date that is not archived from the working board, adopted, a robot's or a ZZ test (`useOpenBidsToSend`, across the trades). The rules are in [`estimatorDue.ts`](../src/lib/bids/estimatorDue.ts).
+- **Every open bid lands in one place** (`placeOpenBids`): with its estimator when they are on the page, else with whoever had it on their day last in the 30 days, else under **bids with nobody working them**.
+- **Under a name**: the person's bids to send, the soonest due first, the undated ones folded. Each says when it is or was due and how far along it is: **Priced, not sent** (a bid value), **Counted, not priced** (count rows) or **Not counted**.
+- **Three counts** over the page: due by the next office day and not priced, past due and not sent, and bids nobody is working. The first two open their bids under the counts; the third goes to its list.
+- **Nobody is working them** goes by the clock-out lists and the clock alone. A person who keeps no list, such as one on a salary, can have a bid in hand that shows here until **Always show…** names them.
+- **Pick an estimator** writes `bids.estimator_id` from the row (dev, master_technician, assistant, controller and estimator). The write holds only over the estimator the page shows, so a pick made elsewhere stands. A superintendent reads the name.
+
 ### Search
 **Find a bid by number, project or GC** looks through all 30 days read, not the week alone, and draws each person's days on the bids it found. The match is a case-insensitive substring of the ledger label, the bid number, the project name or the GC (`customers.name`, else `bids_gc_builders.name`): `bidEstimatorsBidMatchesSearch` in [`bidEstimatorsTab.ts`](../src/lib/bidEstimatorsTab.ts).
 
@@ -397,7 +405,7 @@ Who works on bids, and which bids their week went to. One block a person, one co
 A toggle gated on **`viewerRole`** `dev` or `master_technician` (v2.6764). Each bid's line adds **21k of 72k**: the day's part of the bid's value, by its part of the bid's whole hours (`estimatorEntryShare`), of the whole value. A line with only time seen says the whole value. A bid with no value says **no bid value** in red. It is a picture of where value is being worked on, not payroll or billing.
 
 ### Files
-[`BidsEstimatorsTab.tsx`](../src/components/bids/BidsEstimatorsTab.tsx) draws the page, [`EstimatorPersonBlock.tsx`](../src/components/bids/EstimatorPersonBlock.tsx) a person, [`useEstimatorWeek.ts`](../src/hooks/useEstimatorWeek.ts) does the reads and [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts) holds the rules. [`Bids.tsx`](../src/pages/Bids.tsx) passes `onOpenBidPreview`. `list_bid_estimators_all_time_hours` is no longer called by the app. Guide: `see-who-is-working-on-which-bid`.
+[`BidsEstimatorsTab.tsx`](../src/components/bids/BidsEstimatorsTab.tsx) draws the page, [`EstimatorPersonBlock.tsx`](../src/components/bids/EstimatorPersonBlock.tsx) a person, [`EstimatorOpenBids.tsx`](../src/components/bids/EstimatorOpenBids.tsx) the bids to send. [`useEstimatorWeek.ts`](../src/hooks/useEstimatorWeek.ts) and [`useOpenBidsToSend.ts`](../src/hooks/useOpenBidsToSend.ts) do the reads, and [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts) and [`estimatorDue.ts`](../src/lib/bids/estimatorDue.ts) hold the rules. [`Bids.tsx`](../src/pages/Bids.tsx) passes `onOpenBidPreview`. `list_bid_estimators_all_time_hours` is no longer called by the app. Guide: `see-who-is-working-on-which-bid`.
 
 ---
 

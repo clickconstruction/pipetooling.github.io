@@ -4331,7 +4331,8 @@ A bid's time reads **3 h 10 min** for approved clock hours (`list_bid_hours`) an
 **Always show…** (dev / master_technician / assistant / controller, *Manage columns* before v2.9836) edits the one list everyone shares, **`bid_estimators_extra_users`**.
 **Cost mode** (the owner or a dev since v2.6764) adds the day's part of the bid's value, **21k of 72k**, or **no bid value** in red.
 **Find a bid** looks through all 30 days by number, project or GC.
-Kernel: [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts).
+Since v2.9841 a person's bids to send sit under their name, three counts sit over the page, and **bids with nobody working them** lists the open bids on nobody's day in 30 days whose estimator is not on the page, each with **Pick an estimator**.
+Kernels: [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts) and [`estimatorDue.ts`](../src/lib/bids/estimatorDue.ts).
 See **`BIDS_SYSTEM.md`** → Estimators Tab.
 
 ### GC / Builder / General Contractor
