@@ -28,9 +28,9 @@ export function parseUsersTabLens(raw: string | null | undefined): UsersTabLens 
   return raw === 'account' || raw === 'pay' || raw === 'sites' ? raw : 'contact'
 }
 
-/** The lenses this viewer may switch to (the pay lens needs pay access, the sites lens a dev; a phone shows contact only). */
+/** The lenses this viewer may switch to (the pay lens needs pay access, the sites lens a dev; a phone has Contact and, with pay access, Pay). */
 export function usersTabLensesFor(viewer: { canAccessPay: boolean; narrowViewport: boolean; isDev?: boolean }): UsersTabLens[] {
-  if (viewer.narrowViewport) return ['contact']
+  if (viewer.narrowViewport) return viewer.canAccessPay ? ['contact', 'pay'] : ['contact']
   const lenses: UsersTabLens[] = viewer.canAccessPay ? ['contact', 'account', 'pay'] : ['contact', 'account']
   if (viewer.isDev) lenses.push('sites')
   return lenses

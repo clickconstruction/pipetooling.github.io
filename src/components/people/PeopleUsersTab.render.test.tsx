@@ -4,7 +4,8 @@
  * own row signals (v2.3912) — the active projects a name is assigned to arrive from the
  * tab's load, not from a prop.
  */
-import { describe, expect, it, vi } from 'vitest'
+import type { ComponentProps } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { PeopleUsersTab } from './PeopleUsersTab'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
@@ -16,6 +17,19 @@ const desk = vi.hoisted(() => ({ changeKey: 0 }))
 vi.mock('../../contexts/PersonDeskContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../contexts/PersonDeskContext')>()
   return { ...actual, useOptionalPersonDesk: () => ({ open: () => {}, close: () => {}, payload: null, changeKey: desk.changeKey, markChanged: () => {}, canOpen: false }) }
+})
+
+/** Pay access, for the Pay lens on a phone: the hook's own answer unless a test sets one. */
+const access = vi.hoisted(() => ({ canAccessPay: undefined as boolean | undefined }))
+vi.mock('../../hooks/usePeopleAccess', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../hooks/usePeopleAccess')>()
+  return {
+    ...actual,
+    usePeopleAccess: (...args: Parameters<typeof actual.usePeopleAccess>) => {
+      const own = actual.usePeopleAccess(...args)
+      return access.canAccessPay === undefined ? own : { ...own, canAccessPay: access.canAccessPay }
+    },
+  }
 })
 
 vi.mock('../../hooks/useAuth', async () => {
@@ -69,7 +83,7 @@ const TAGS = { showUsersTabTags: false, showUsersTabTagOrgSignals: false } as un
 /** A roster row with an email and no login: the one row the ⋯ menu offers Invite as user on. */
 const ROSTER_ONLY: Person = { id: 'p1', master_user_id: 'u2', kind: 'helper', name: 'Rio Vance', email: 'rio@example.com', phone: null, notes: null, account_user_id: null }
 
-function renderTab(extra: { setTrainingMode?: (userId: string, on: boolean) => void; isDev?: boolean; people?: Person[]; users?: UserRow[]; onOpenHire?: (kind?: string) => void; openAdd?: (kind: string) => void; reloadRoster?: () => void; deleteFreshPerson?: (row: { userId: string; name: string }) => void } = {}) {
+function renderTab(extra: { setTrainingMode?: (userId: string, on: boolean) => void; isDev?: boolean; people?: Person[]; users?: UserRow[]; narrowViewport?: boolean; payLens?: ComponentProps<typeof PeopleUsersTab>['payLens']; onOpenHire?: (kind?: string) => void; openAdd?: (kind: string) => void; reloadRoster?: () => void; deleteFreshPerson?: (row: { userId: string; name: string }) => void } = {}) {
   const ui = () => (
     <PeopleUsersTab
       isDev={false}
@@ -279,5 +293,62 @@ describe('PeopleUsersTab', () => {
       delete TABLE_ROWS.people
       delete TABLE_ROWS.away_notes
     }
+  })
+})
+
+describe('the Pay lens on a phone (punch list #516)', () => {
+  afterEach(() => {
+    access.canAccessPay = undefined
+  })
+
+  const wages = () => ({
+    payConfig: {
+      'Alex Rivera': { person_name: 'Alex Rivera', hourly_wage: 41.5, office_hourly_wage: null, is_salary: false, record_hours_but_salary: false, vehicle_arrangement: 'none' as const },
+      'Sam Lee': { person_name: 'Sam Lee', hourly_wage: 30, office_hourly_wage: null, is_salary: true, record_hours_but_salary: false, vehicle_arrangement: 'none' as const },
+    },
+    payConfigDraft: {},
+    payConfigOfficeWageDraft: {},
+    payConfigSaving: false,
+    salaryTemplateByPersonName: {},
+    onUpsertPayConfig: vi.fn(),
+    onHourlyWageChange: vi.fn(),
+    onOfficeHourlyWageChange: vi.fn(),
+  })
+  const row = (name: string) => document.querySelector<HTMLElement>(`[data-pay-lens-phone-row="${name}"]`)!
+
+  it('lists each wage, says who has none, and changes a wage only on Keep', async () => {
+    access.canAccessPay = true
+    const payLens = wages()
+    renderTab({ narrowViewport: true, payLens })
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay' }))
+    expect(row('Alex Rivera').textContent).toContain('$41.50')
+    expect(within(row('Kai Moss')).getByText('Wage not set')).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Filter people' })).toBeNull()
+
+    fireEvent.click(row('Alex Rivera'))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Pay setup for Alex Rivera' }))
+    fireEvent.click(sheet.getByRole('button', { name: /hourly wage/ }))
+    fireEvent.change(sheet.getByRole('spinbutton'), { target: { value: '43' } })
+    expect(payLens.onHourlyWageChange).not.toHaveBeenCalled()
+    fireEvent.click(sheet.getByRole('button', { name: 'Keep' }))
+    expect(payLens.onHourlyWageChange).toHaveBeenCalledWith('Alex Rivera', '43')
+  })
+
+  it('a salaried person has Record hours and Workday, and no office wage to change', async () => {
+    access.canAccessPay = true
+    renderTab({ narrowViewport: true, payLens: wages() })
+    fireEvent.click(await screen.findByRole('button', { name: 'Pay' }))
+    fireEvent.click(row('Sam Lee'))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Pay setup for Sam Lee' }))
+    expect(sheet.getByText('Record hours')).toBeTruthy()
+    expect(sheet.getByRole('button', { name: 'Workday…' })).toBeTruthy()
+    expect(sheet.queryByRole('button', { name: /office wage/ })).toBeNull()
+  })
+
+  it('offers no Pay to someone without pay access', async () => {
+    access.canAccessPay = false
+    renderTab({ narrowViewport: true, payLens: wages() })
+    await screen.findAllByText('Alex Rivera')
+    expect(screen.queryByRole('group', { name: 'Roster lens' })).toBeNull()
   })
 })

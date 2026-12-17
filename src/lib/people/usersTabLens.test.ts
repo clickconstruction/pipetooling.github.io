@@ -9,10 +9,14 @@ describe('Users tab lenses', () => {
     expect(parseUsersTabLens(null)).toBe('contact')
   })
 
-  it('the pay lens is for pay viewers; a phone shows contact only', () => {
+  it('the pay lens is for pay viewers, on a phone too; the wide account lens stays at a desk', () => {
     expect(usersTabLensesFor({ canAccessPay: true, narrowViewport: false })).toEqual(['contact', 'account', 'pay'])
     expect(usersTabLensesFor({ canAccessPay: false, narrowViewport: false })).toEqual(['contact', 'account'])
-    expect(usersTabLensesFor({ canAccessPay: true, narrowViewport: true })).toEqual(['contact'])
+    expect(usersTabLensesFor({ canAccessPay: true, narrowViewport: true })).toEqual(['contact', 'pay'])
+    expect(usersTabLensesFor({ canAccessPay: false, narrowViewport: true })).toEqual(['contact'])
+    expect(resolveUsersTabLens('pay', { canAccessPay: true, narrowViewport: true })).toBe('pay')
+    expect(resolveUsersTabLens('pay', { canAccessPay: false, narrowViewport: true })).toBe('contact')
+    expect(resolveUsersTabLens('account', { canAccessPay: true, narrowViewport: true })).toBe('contact')
   })
 
   it('a lens the viewer may not use resolves to contact, never a blank roster', () => {
@@ -25,7 +29,7 @@ describe('Users tab lenses', () => {
     expect(parseUsersTabLens('sites')).toBe('sites')
     expect(usersTabLensesFor({ canAccessPay: true, narrowViewport: false, isDev: true })).toEqual(['contact', 'account', 'pay', 'sites'])
     expect(usersTabLensesFor({ canAccessPay: false, narrowViewport: false, isDev: true })).toEqual(['contact', 'account', 'sites'])
-    expect(usersTabLensesFor({ canAccessPay: true, narrowViewport: true, isDev: true })).toEqual(['contact'])
+    expect(usersTabLensesFor({ canAccessPay: true, narrowViewport: true, isDev: true })).toEqual(['contact', 'pay'])
     expect(resolveUsersTabLens('sites', { canAccessPay: true, narrowViewport: false, isDev: true })).toBe('sites')
     expect(resolveUsersTabLens('sites', { canAccessPay: true, narrowViewport: false, isDev: false })).toBe('contact')
     expect(resolveUsersTabLens('sites', { canAccessPay: true, narrowViewport: false })).toBe('contact')
