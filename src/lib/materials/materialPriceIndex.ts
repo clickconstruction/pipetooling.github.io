@@ -373,6 +373,26 @@ export function verdictText(index: Pick<MaterialPriceIndex, 'sinceBase' | 'baseM
   return `${words.kind === 'up' ? 'Up' : 'Down'} ${words.pct} since ${base}`
 }
 
+/**
+ * How far off a price that looks wrong is: "▼ 74%", "▲ 97%", "▲ 50×" from ten times up, "not a real
+ * price" for a stand-in. Null when there is no earlier price to measure from.
+ */
+export function suspectChangeText(x: Pick<SuspectPrice, 'price' | 'previousPrice' | 'reason'>): string | null {
+  if (x.reason === 'stand-in') return 'not a real price'
+  if (x.previousPrice == null || !(x.previousPrice > 0)) return null
+  const ratio = x.price / x.previousPrice
+  if (ratio >= 10) return `▲ ${Math.round(ratio)}×`
+  return `${ratio >= 1 ? '▲' : '▼'} ${Math.round(Math.abs(ratio - 1) * 100)}%`
+}
+
+/** Where a price that looks wrong sits: "Reece · Aug 21 · BP330, BP385, BP486 +4". The day comes in already written. */
+export function suspectWhereText(x: Pick<SuspectPrice, 'houseName' | 'openBidLabels'>, day: string | null): string {
+  const named = x.openBidLabels.slice(0, 3).join(', ')
+  const more = x.openBidLabels.length - 3
+  const bids = named ? `${named}${more > 0 ? ` +${more}` : ''}` : 'no open bid'
+  return [x.houseName, day, bids].filter(Boolean).join(' · ')
+}
+
 /** The phone card's one line on age (v2.9853): the share of bid spend on a price not checked in 90 days. */
 export function oldPricesText(freshness: Pick<MaterialPriceIndex['freshness'], 'older'>): string {
   return `${Math.round(freshness.older * 100)}% of bid on old prices`
