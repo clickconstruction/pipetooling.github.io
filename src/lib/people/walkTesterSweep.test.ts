@@ -92,11 +92,13 @@ describe('the walk tester hides wherever a sample does', () => {
 
   it('names the files it sweeps, so a new one is a decision', () => {
     expect(swept.map((f) => f.path)).toEqual([
+      'src/components/bids/BidsEstimatorsExtraUsersModal.tsx',
       'src/components/bids/RobotsBesideCard.tsx',
       'src/components/people/PeopleUsersTab.tsx',
       'src/components/personDesk/sections/MergeDuplicateDialog.tsx',
       'src/components/prospects/TeamProspectsTab.tsx',
       'src/components/settings/WhoCountsAsWhatList.tsx',
+      'src/hooks/useEstimatorWeek.ts',
       'src/hooks/useLienDeskLeaderName.ts',
       'src/hooks/usePeopleRoster.ts',
       // Cards and footers for the team (punch list #313): the list makes a card for nobody who is a sample, a twin or the walk tester.
