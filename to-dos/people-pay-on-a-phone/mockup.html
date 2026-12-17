@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>People pay on a phone: the mock-up</title>
+<style>:root{--surface-0:#e5e7eb;--surface-1:#fff;--surface-2:#fff;--bg-neutral:#f3f4f6;--border:#e5e7eb;--border-strong:#c4c9d1;--border-stronger:#9ca3af;--text-primary:#111827;--text-secondary:#5b6472;--text-muted:#6b7280;--text-warning:#92400e;--text-danger:#b91c1c;--text-accent:#1d4ed8;--bg-accent:#eff6ff;--fill-accent:#2563eb;--on-accent:#fff;--fill-primary:#111827;--on-primary:#fff;--fill-success:#15803d;--on-success:#fff}
+body{margin:0;padding:24px 12px;font-family:system-ui,-apple-system,sans-serif;background:#fafafa;color:#111827}.cap{max-width:680px;margin:0 auto 16px;font-size:14px;color:#5b6472}</style></head><body>
+<p class="cap">Two phone screens: the Pay run list with one short row per report, and the sheet that opens when a row is pressed. All names and amounts are invented.</p>
+<style>
+.ph{width:320px;background:var(--surface-1);border:0.5px solid var(--border-strong);border-radius:16px;overflow:hidden;color:var(--text-primary);font-size:14px;line-height:1.35}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:0.5px solid var(--border);font-weight:500;font-size:16px}
+.line{display:flex;gap:6px;padding:8px 12px 0;white-space:nowrap;overflow:hidden;align-items:center}
+.pill{border:0.5px solid var(--border-strong);border-radius:99px;padding:5px 10px;font-size:13px}
+.on{background:var(--fill-accent);color:var(--on-accent);border-color:transparent}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:56px;box-sizing:border-box;border-top:0.5px solid var(--border)}
+.band{padding:7px 12px;background:var(--bg-neutral);font-size:12px;color:var(--text-secondary);border-top:0.5px solid var(--border)}
+.sub{font-size:12px;color:var(--text-secondary)}
+.amt{text-align:right;margin-left:auto;font-weight:500;font-size:16px;white-space:nowrap}
+.c{font-size:11px}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-top:0.5px solid var(--border)}
+.ch{color:var(--text-accent);background:var(--bg-accent);border-bottom:1px solid var(--text-accent);padding:0 4px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0.5px solid var(--border-strong);border-radius:8px;flex:1;font-size:14px}
+</style>
+<div style="display:flex;flex-wrap:wrap;gap:20px;justify-content:center;background:var(--bg-neutral);border-radius:12px;padding:16px 8px">
+<div class="ph">
+<div class="bar"><span  aria-hidden="true">☰</span><span  aria-hidden="true">⌂</span>People<span style="margin-left:auto" aria-hidden="true">⌕</span><span  aria-hidden="true">⚙</span></div>
+<div class="line"><span style="padding:5px 10px">People</span><span class="on" style="padding:5px 14px">Pay</span><span style="padding:5px 10px">Paperwork</span><span style="padding:5px 10px">Fleet</span><span style="margin-left:auto" aria-hidden="true">›</span></div>
+<div class="line"><span class="pill">Hours</span><span class="pill" style="background:var(--fill-primary);color:var(--on-primary)">Payroll</span><span class="pill">Offsets</span><span class="pill">Employ</span><span style="margin-left:auto" aria-hidden="true">›</span></div>
+<div class="line"><span class="pill on" style="border-radius:8px">Pay run</span><span class="pill" style="border-radius:8px">Balances</span><span class="pill" style="border-radius:8px">Payments</span></div>
+<div style="padding:10px 12px 0"><span style="font-weight:500">9 open</span> <span class="sub">· $7,412<span class="c">.50</span> remaining</span><br><span style="color:var(--text-warning);font-size:13px;text-decoration:underline">3 upcoming · $2,180<span class="c">.00</span></span></div>
+<div style="display:flex;gap:8px;padding:10px 12px"><span class="btn on" style="flex:1">Draft Payroll</span><span class="btn" style="flex:0 0 90px">More<span  aria-hidden="true">⌄</span></span></div>
+<div class="line" style="padding:0 12px 10px"><span class="pill on">Open 9</span><span class="pill">Paid 41</span><span class="pill">All 50</span><span class="pill" style="margin-left:auto"><span  aria-hidden="true">⌕</span> Name</span></div>
+<div class="band"><span style="font-weight:500;color:var(--text-primary)">12/6–12</span> · w50 · 4 reports · 4 open<br>158.50 h · $3,406<span class="c">.00</span> gross</div>
+<div class="row"><div><div style="font-weight:500">Ana Reyes</div><div class="sub">40.00 h · net $1,040<span class="c">.00</span></div></div><div class="amt">$1,040<span class="c">.00</span><div class="sub" style="font-weight:400">Unpaid · 5d</div></div><span  aria-hidden="true">›</span></div>
+<div class="row"><div><div style="font-weight:500">Ben Ortiz</div><div class="sub">38.50 h · net $924<span class="c">.00</span> · paid $300<span class="c">.00</span></div></div><div class="amt">$624<span class="c">.00</span><div style="font-weight:400;font-size:12px;color:var(--text-warning)">Partial</div></div><span  aria-hidden="true">›</span></div>
+<div class="row"><div><div style="font-weight:500">Cal Whitman</div><div class="sub">40.00 h · net $882<span class="c">.00</span></div></div><div class="amt">$882<span class="c">.00</span><div class="sub" style="font-weight:400">Unpaid · 5d</div></div><span  aria-hidden="true">›</span></div>
+</div>
+<div class="ph" style="background:var(--surface-0);display:flex;flex-direction:column;justify-content:flex-end">
+<div style="padding:12px 14px;color:var(--text-muted)">Pay run</div>
+<div style="background:var(--surface-2);border-top:0.5px solid var(--border-strong);border-radius:14px 14px 0 0;padding:8px 14px 16px">
+<div style="width:38px;height:4px;border-radius:2px;background:var(--border-stronger);margin:0 auto 8px"></div>
+<div style="display:flex;align-items:center"><div><div style="font-weight:500;font-size:16px">Ben Ortiz</div><div class="sub">12/6–12 · w50 · Partial</div></div><span style="margin-left:auto" aria-hidden="true">×</span></div>
+<div style="display:flex;align-items:center;margin:10px 0 8px"><div><div class="sub">Balance</div><div style="font-size:24px;font-weight:500">$624<span style="font-size:14px">.00</span></div></div><span class="btn" style="flex:0 0 90px;margin-left:auto"><span  aria-hidden="true">⧉</span>Copy</span></div>
+<div class="btn" style="background:var(--fill-success);color:var(--on-success);border-color:transparent;font-weight:500;margin-bottom:8px">Record payment</div>
+<div style="display:flex;gap:8px;margin-bottom:10px"><span class="btn">View</span><span class="btn">Print</span></div>
+<div class="kv"><span>Hours</span><span style="font-weight:500">38.50</span></div>
+<div class="kv"><span>Gross pay</span><span style="font-weight:500">$962<span class="c">.50</span></span></div>
+<div class="kv"><span>Less</span><span class="ch">−$38<span class="c">.50</span></span></div>
+<div class="kv"><span>Additional</span><span class="ch">$0<span class="c">.00</span></span></div>
+<div class="kv"><span>Net pay</span><span style="font-weight:500">$924<span class="c">.00</span></span></div>
+<div class="kv"><span>Paid to date</span><span class="ch">$300<span class="c">.00</span></span></div>
+<div class="kv"><span>Created</span><span style="font-weight:500">12/14</span></div>
+<div class="kv"><span>Last paid</span><span style="font-weight:500">12/15 · 3 days</span></div>
+<div class="kv" style="color:var(--text-accent)"><span>Year, paid day by day</span><span  aria-hidden="true">›</span></div>
+<div class="kv" style="color:var(--text-danger)"><span>Delete pay report</span><span  aria-hidden="true">·</span></div>
+</div></div></div>
+</body></html>

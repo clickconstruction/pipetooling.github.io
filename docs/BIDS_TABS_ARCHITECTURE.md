@@ -133,7 +133,7 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 | `permit-news` | Followup → Permit news (v2.7941, punch list #401) | after the stamp | `BidsPermitNewsLens` over `lib/research/permitNewsCard.ts` | extracted | `permitNews` (`useBidPermitNews`, one read per city, also the board's chips), `permitNewsInbox`, the red count beside Followup | low | No | Done |
 | `working` | Unsent/Working | 1966–1987 | `BidsWorkingBoard` (898) | extracted | archive confirm + busy id, the three memos (the deep-link id is `useBidsDeepLinks`') | low-med | No | Done |
 | `bid-costs` | Bid Costs | 1997–2010 | `BidsBidCostsTab` (538) | extracted | — | low | reads engine data | Done |
-| `estimators` | Estimators | 2013–2023 | `BidsEstimatorsTab` (670) | extracted | — | low | No | Done |
+| `estimators` | Estimators | 2013–2023 | `BidsEstimatorsTab` (216) | extracted | — | low | No | Done |
 | `counts` | Counts | 2026–2057 | `BidsCountsTab` (1,449) | extracted | selection, `countsImportRequest`, `bidTabRowJump` | high | Yes | Done |
 | `takeoffs` | Takeoffs | 2060–2110 | `BidsTakeoffTab` (2,094) | extracted | selection, shared tax %, `bidTabRowJump` | high | Yes | [`BIDS_TAKEOFF_TAB_ARCHITECTURE.md`](./BIDS_TAKEOFF_TAB_ARCHITECTURE.md) |
 | `labor` | Labor | 2113–2188 | `BidsLaborTab` (1,234) | extracted | selection, tax %, distance, cost-estimate loader, `laborPanel`, `bidTabRowJump` | high | Yes | [`BIDS_PRICING_LABOR_TABS_ARCHITECTURE.md`](./BIDS_PRICING_LABOR_TABS_ARCHITECTURE.md) |

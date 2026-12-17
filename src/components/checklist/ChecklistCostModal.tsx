@@ -330,7 +330,7 @@ export default function ChecklistCostModal({
                   {personUserId === ''
                     ? ' '
                     : configuredWage != null
-                      ? `Pay config: $${configuredWage}/hr`
+                      ? `Pay setup: $${configuredWage}/hr`
                       : 'No wage in pay config — enter one'}
                 </div>
               </div>

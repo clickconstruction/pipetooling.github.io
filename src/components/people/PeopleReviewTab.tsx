@@ -612,7 +612,7 @@ export default function PeopleReviewTab({
           )}
 
           {showPeopleForReview.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', padding: '1rem', margin: 0 }}>No people in pay config. Add people in People pay config (Payroll tab) first.</p>
+            <p style={{ color: 'var(--text-muted)', padding: '1rem', margin: 0 }}>Nobody has a pay setup yet. Add people in Pay setup (People → Users → Pay) first.</p>
           ) : (
             <PeopleReviewPersonPanel
               selectedPersonName={showPeopleForReview[selectedReviewPersonIndex]}

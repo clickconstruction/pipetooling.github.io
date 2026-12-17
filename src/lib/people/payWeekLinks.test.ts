@@ -3,6 +3,8 @@ import {
   TALLY_PAYROLL_HREF,
   canMarkTallyPayroll,
   draftPayrollAllGenerated,
+  draftPayrollPressWeek,
+  draftPayrollPressWords,
   foldHoursApproved,
   hoursApprovedChipCopy,
 } from './payWeekLinks'
@@ -50,5 +52,17 @@ describe('draft payroll → tally pointer', () => {
   })
   it('lands on the Tally transactions view', () => {
     expect(TALLY_PAYROLL_HREF).toBe('/tally?tab=transactions')
+  })
+})
+
+describe("Pay run's Draft payroll press", () => {
+  it('names the last full Sun–Sat week, the one its window opens on', () => {
+    expect(draftPayrollPressWords(new Date('2026-12-17T18:00:00Z'))).toBe('Draft payroll Dec 6–12')
+    expect(draftPayrollPressWeek(new Date('2026-12-17T18:00:00Z'))).toBe('Dec 6–12')
+  })
+
+  it('moves on when the new week starts, not before', () => {
+    expect(draftPayrollPressWeek(new Date('2026-12-20T03:00:00Z'))).toBe('Dec 6–12')
+    expect(draftPayrollPressWeek(new Date('2026-12-20T18:00:00Z'))).toBe('Dec 13–19')
   })
 })

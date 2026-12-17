@@ -249,7 +249,7 @@ export function PayStubLessModal({
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1110, paddingTop: 'var(--app-top-chrome, 0px)' }}
     >
       <div
-        role="dialog"
+        role="dialog" data-pay-window
         aria-labelledby="pay-stub-less-title"
         style={{
           background: 'var(--surface)',

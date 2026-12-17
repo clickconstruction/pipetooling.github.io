@@ -87,7 +87,7 @@ export function RecordSplitPaymentModal({ personName, rows, weekLabel, defaultAm
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex, padding: 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}
     >
       <div
-        role="dialog"
+        role="dialog" data-pay-window
         aria-modal="true"
         aria-labelledby="record-split-title"
         onClick={(e) => e.stopPropagation()}

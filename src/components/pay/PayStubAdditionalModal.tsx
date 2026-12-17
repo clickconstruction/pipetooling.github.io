@@ -419,7 +419,7 @@ export function PayStubAdditionalModal({
     >
       <div
         className="payStubAdditionalModal"
-        role="dialog"
+        role="dialog" data-pay-window
         aria-labelledby="pay-stub-additional-title"
         style={{
           background: 'var(--surface)',
@@ -637,7 +637,7 @@ export function PayStubAdditionalModal({
           </p>
           {baseHourlyWage <= 0 ? (
             <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', color: 'var(--text-amber-700)', fontWeight: 600 }}>
-              Base hourly rate is $0 — set hourly wage in People pay config (Hours tab) before using prevailing top-ups.
+              Base hourly rate is $0 — set the hourly wage in Pay setup (People → Users → Pay) before using prevailing top-ups.
             </p>
           ) : null}
           {!subjectUserId?.trim() ? (
@@ -670,7 +670,7 @@ export function PayStubAdditionalModal({
             <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>No clock sessions in this period.</p>
           ) : pwSessions.length > 0 ? (
             <div style={{ overflowX: 'auto', marginTop: '0.5rem' }}>
-              <table className="pwSessionsTable" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
+              <table data-phone-stack className="pwSessionsTable" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
                 <thead>
                   <tr style={{ background: 'var(--bg-amber-100)', borderBottom: '1px solid var(--border-amber)' }}>
                     <th style={{ padding: '0.35rem 0.5rem', textAlign: 'left' }}>Date & time</th>
@@ -785,7 +785,7 @@ export function PayStubAdditionalModal({
                     return (
                       <Fragment key={s.id}>
                       <tr className="pwSessionRow">
-                        <td style={{ padding: '0.35rem 0.5rem', verticalAlign: 'top' }}>
+                        <td data-cell="title" style={{ padding: '0.35rem 0.5rem', verticalAlign: 'top' }}>
                           <div style={{ lineHeight: 1.35 }}>{dateLine}</div>
                           <div style={{ whiteSpace: 'nowrap', fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.35 }}>
                             {t0}–{t1}
@@ -794,13 +794,13 @@ export function PayStubAdditionalModal({
                         <td className="pwCol--jobNotes" style={{ padding: '0.35rem 0.5rem', verticalAlign: 'top', maxWidth: 280 }}>
                           {jobNotesBlock}
                         </td>
-                        <td style={{ padding: '0.35rem 0.5rem', textAlign: 'right', verticalAlign: 'top' }}>
+                        <td data-label="Hours and base" style={{ padding: '0.35rem 0.5rem', textAlign: 'right', verticalAlign: 'top' }}>
                           <div style={{ lineHeight: 1.35 }}>{closed ? hrs.toFixed(2) : '—'}</div>
                           <div style={{ lineHeight: 1.35, fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                             <Money amount={base} />
                           </div>
                         </td>
-                        <td style={{ padding: '0.35rem 0.5rem', textAlign: 'right' }}>{closed ? <Money amount={atBase} /> : '—'}</td>
+                        <td data-label="At base" style={{ padding: '0.35rem 0.5rem', textAlign: 'right' }}>{closed ? <Money amount={atBase} /> : '—'}</td>
                         <td style={{ padding: '0.35rem 0.5rem' }}>
                           {s.approved_at ? (
                             <span style={{ color: 'var(--text-green-600)' }}>Approved</span>
@@ -809,7 +809,7 @@ export function PayStubAdditionalModal({
                           )}
                           {hasLine ? <span style={{ marginLeft: 6, color: 'var(--text-link)' }}>· Line</span> : null}
                         </td>
-                        <td style={{ padding: '0.35rem 0.5rem', textAlign: 'right' }}>
+                        <td data-cell="end" style={{ padding: '0.35rem 0.5rem', textAlign: 'right' }}>
                           <button
                             type="button"
                             disabled={!canAdd}
@@ -838,7 +838,7 @@ export function PayStubAdditionalModal({
                         </td>
                       </tr>
                       <tr className="pwSessionJobRow">
-                        <td colSpan={6} style={{ padding: '0 0.5rem 0.5rem', verticalAlign: 'top' }}>
+                        <td data-cell="whole" colSpan={6} style={{ padding: '0 0.5rem 0.5rem', verticalAlign: 'top' }}>
                           {jobNotesBlock}
                         </td>
                       </tr>

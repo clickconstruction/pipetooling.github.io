@@ -1,5 +1,7 @@
 # 20261214090343_delivery_inventory_recovery.sql (2026-12-14, v2.9751)
 
+**Applied**: the drift check CI ran on 2026-12-16 at 22:36 UTC found it in the ledger, with 1634 local files and 1634 remote versions.
+
 Apply after merge before deploying the new client.
 The existing arrival and landing calls keep their signatures and role checks.
 No historical data is updated.

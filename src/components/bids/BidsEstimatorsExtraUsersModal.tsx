@@ -5,23 +5,24 @@ import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling
 import type { Database } from '../../types/database'
 import { EmptyState } from '../EmptyState'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
+import { humanRoleLabel } from '../../lib/roleLabels'
+import { ESTIMATOR_WINDOW_DAYS, canBeOnEstimatorsPage } from '../../lib/bids/estimatorWeek'
 
 type UserRow = Pick<
   Database['public']['Tables']['users']['Row'],
-  'id' | 'name' | 'role'
+  'id' | 'name' | 'role' | 'archived_at' | 'is_digital_twin' | 'is_sample' | 'is_walk_tester'
 >
 
 export type BidsEstimatorsExtraUsersModalProps = {
   open: boolean
   onClose: () => void
-  /** Called after a successful add or remove so the parent can refresh the column set. */
+  /** Called after a successful add or remove so the parent can refresh who is shown. */
   onChanged: () => void
 }
 
 /**
- * Dev / master_technician / assistant only — manages the org-wide augmentation list
- * `bid_estimators_extra_users` for the Bids → Estimators tab. Users with role
- * `estimator` are always shown as columns and not listed here.
+ * Dev / master_technician / assistant only — the people Bids → Estimators always shows (`bid_estimators_extra_users`),
+ * the same list for everyone. Whoever worked on a bid lately is on the page without it, whatever their role.
  */
 export function BidsEstimatorsExtraUsersModal({
   open,
@@ -43,7 +44,7 @@ export function BidsEstimatorsExtraUsersModal({
           async () =>
             supabase
               .from('users')
-              .select('id, name, role')
+              .select('id, name, role, archived_at, is_digital_twin, is_sample, is_walk_tester')
               .is('archived_at', null)
               .order('name', { ascending: true, nullsFirst: false }),
           'bid estimators extras: load users',
@@ -53,14 +54,11 @@ export function BidsEstimatorsExtraUsersModal({
           'bid estimators extras: load existing',
         ),
       ])
-      const usersTyped = ((usersRaw ?? []) as UserRow[]).filter(
-        (u) => (u.name?.trim().toLowerCase() ?? '') !== 'delete',
-      )
-      setAllUsers(usersTyped)
+      setAllUsers((usersRaw ?? []).filter((u) => canBeOnEstimatorsPage(u, { includeDev: true })))
       const extras = ((extrasRaw ?? []) as { user_id: string }[]).map((r) => r.user_id)
       setExtraIds(new Set(extras))
     } catch (e: unknown) {
-      showToast(formatErrorMessage(e, 'Failed to load estimator column list'), 'error')
+      showToast(formatErrorMessage(e, 'Failed to load who is always shown'), 'error')
     } finally {
       setLoading(false)
     }
@@ -72,20 +70,15 @@ export function BidsEstimatorsExtraUsersModal({
   }, [open, load])
 
   const candidateUsers = useMemo(() => {
-    // Exclude helpers (never columns) and estimators (always columns, not toggleable here).
-    return allUsers.filter((u) => u.role !== 'helpers' && u.role !== 'estimator')
-  }, [allUsers])
+    // A helper or a sub is listed only while they are on it, so they can be taken off.
+    return allUsers.filter((u) => (u.role !== 'helpers' && u.role !== 'subcontractor') || extraIds.has(u.id))
+  }, [allUsers, extraIds])
 
   const filteredCandidates = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return candidateUsers
     return candidateUsers.filter((u) => (u.name ?? '').toLowerCase().includes(q))
   }, [candidateUsers, search])
-
-  const estimatorRoleUsers = useMemo(
-    () => allUsers.filter((u) => u.role === 'estimator'),
-    [allUsers],
-  )
 
   const toggle = useCallback(
     async (userId: string, on: boolean) => {
@@ -121,7 +114,7 @@ export function BidsEstimatorsExtraUsersModal({
         }
         onChanged()
       } catch (e: unknown) {
-        showToast(formatErrorMessage(e, 'Failed to update estimator column list'), 'error')
+        showToast(formatErrorMessage(e, 'Failed to change who is always shown'), 'error')
       } finally {
         setBusyUserId(null)
       }
@@ -173,7 +166,7 @@ export function BidsEstimatorsExtraUsersModal({
           }}
         >
           <h2 id="bid-estimators-extras-modal-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>
-            Manage Estimators columns
+            Always show
           </h2>
           <button
             type="button"
@@ -191,45 +184,20 @@ export function BidsEstimatorsExtraUsersModal({
         </div>
         <div style={{ padding: '0.75rem 1.25rem 1.25rem', overflow: 'auto', flex: 1 }}>
           <p style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--text-700)' }}>
-            Users with role <strong>Estimator</strong> are always columns. Add anyone else from your team
-            below to also show their bid-clock time. Changes are visible to everyone.
+            Anyone who worked on a bid in the last {ESTIMATOR_WINDOW_DAYS} days is on the page already. Check a person to keep
+            them on it every week. Everyone sees the same people.
           </p>
           {loading ? (
             <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Loading…</p>
           ) : (
             <>
-              {estimatorRoleUsers.length > 0 ? (
-                <div style={{ marginTop: '0.5rem' }}>
-                  <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
-                    Always included
-                  </div>
-                  <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                    {estimatorRoleUsers.map((u) => (
-                      <li key={u.id} style={{ padding: '0.35rem 0.5rem', fontSize: '0.875rem', color: 'var(--text-700)', background: 'var(--bg-muted)', borderRadius: 4 }}>
-                        {u.name?.trim() || '—'}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <div style={{ marginTop: '1rem' }}>
-                <div
-                  style={{
-                    fontSize: '0.75rem',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    color: 'var(--text-muted)',
-                    marginBottom: '0.25rem',
-                  }}
-                >
-                  Also include
-                </div>
+              <div>
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by name…"
-                  aria-label="Search users to add"
+                  aria-label="Search people to always show"
                   style={{
                     width: '100%',
                     padding: '0.4rem 0.6rem',
@@ -242,10 +210,9 @@ export function BidsEstimatorsExtraUsersModal({
                 />
                 {filteredCandidates.length === 0 ? (
                   search.trim() ? (
-                    <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'users', query: search }), { onPress: () => setSearch('') })} />
+                    <EmptyState compact {...emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'people', query: search }), { onPress: () => setSearch('') })} />
                   ) : (
-                    // Estimators are always columns and helpers never are, so nobody else is left to add.
-                    <EmptyState compact main="No other users to add." />
+                    <EmptyState compact main="Nobody else to add." />
                   )
                 ) : (
                   <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
@@ -283,7 +250,7 @@ export function BidsEstimatorsExtraUsersModal({
                               onChange={(e) => void toggle(u.id, e.target.checked)}
                             />
                             <span style={{ color: 'var(--text-strong)' }}>{u.name?.trim() || '—'}</span>
-                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{labelForRole(u.role)}</span>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{humanRoleLabel(u.role)}</span>
                           </label>
                           {busy ? <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>…</span> : null}
                         </li>
@@ -298,31 +265,4 @@ export function BidsEstimatorsExtraUsersModal({
       </div>
     </div>
   )
-}
-
-function labelForRole(role: Database['public']['Enums']['user_role']): string {
-  switch (role) {
-    case 'dev':
-      return 'Dev'
-    case 'master_technician':
-      return 'Leader'
-    case 'master':
-      return 'Leader'
-    case 'owner':
-      return 'Owner'
-    case 'assistant':
-      return 'Assistant'
-    case 'subcontractor':
-      return 'Sub'
-    case 'helpers':
-      return 'Helper'
-    case 'estimator':
-      return 'Estimator'
-    case 'primary':
-      return 'Primary'
-    case 'superintendent':
-      return 'Super'
-    default:
-      return ''
-  }
 }

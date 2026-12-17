@@ -93,6 +93,7 @@ export function DraftPayrollRowBarCell({ bar, onReview }: { bar: RowBar; onRevie
       {onReview ? (
         <button
           type="button"
+          data-press-in-line
           onClick={(e) => {
             e.stopPropagation()
             onReview()

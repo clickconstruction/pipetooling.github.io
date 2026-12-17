@@ -2,7 +2,7 @@
 title: run the pay week from Hours to Tally
 category: Office
 roles: dev, master_technician, controller
-keywords: pay week, payroll, hours, approve, draft payroll, generate, pay reports, pay run, week band, tally, mark payroll, checklist, next step, weekly
+keywords: phone, mobile, pay week, payroll, hours, approve, draft payroll, generate, pay reports, pay run, week band, tally, mark payroll, checklist, next step, weekly
 order: 62
 ---
 
@@ -22,7 +22,7 @@ You tap the link and land on the next stop with the pay week already selected. T
 
 ## 2. Generate the pay reports
 
-You open **People → Pay Stubs → Draft Payroll**. The period is the last complete Sun to Sat pay week. You tap {{button:blue|Generate 6 reports}} to make a report for everyone with pay due and no report yet. The button counts them. A report that does not generate stays in the window with the reason and {{button:outline|Try again ▸}}. The rest still generate. You tap {{button:blue|Report}} on a row to make one person's. Either way nothing opens on its own. The row turns into {{button:outline|View}} and {{button:green|Record payment}}. A toast, a small popup note, says the report is there. A salaried person whose whole week is unpaid time off comes to $0 and is left out. So does one who had not started yet. The count beside the button is the list the button uses.
+You open **People → Pay → Payroll** and press {{button:blue|Draft payroll Aug 24–30}}. The button names the week it opens on. The period is the last complete Sun to Sat pay week. You tap {{button:blue|Generate 6 reports}} to make a report for everyone with pay due and no report yet. The button counts them. A report that does not generate stays in the window with the reason and {{button:outline|Try again ▸}}. The rest still generate. You tap {{button:blue|Report}} on a row to make one person's. Either way nothing opens on its own. The row turns into {{button:outline|View}} and {{button:green|Record payment}}. A toast, a small popup note, says the report is there. A salaried person whose whole week is unpaid time off comes to $0 and is left out. So does one who had not started yet. The count beside the button is the list the button uses.
 
 **The window reads as bars.** The bar under the dates adds the period up. Green is paid, blue is owed, and hatched is no report yet. Each part names its figure and its share. The caption counts paid against the people with pay due this period. Each row's **Cash due** is a small bar of the same colours. It reads *paid Fri* when the report is paid. A report with nothing paid on it shows {{button:blue|Record payment}} there instead. A row whose days still need the Correct mark shows *Review* beside the bar. The $ column draws the cents smaller. A small line under a salaried figure names the hours that person's set week pays. The line reads *salary 8h* for 8 hours on weekdays. A set week of 6-hour days reads *salary 6h*. A week whose days differ reads its total, such as *salary 36h wk*. Those hours come from the set week and never from the clock. An amber dot on a row means that person has a clock session still waiting on approval. The chip {{chip:yellow|3 sessions await approval ›}} in the button row opens the Hours tab on the period.
 
@@ -47,6 +47,34 @@ You open **Job Parts Tally → Transactions**. The payroll run shows up as a ban
 - The band names the period and its week number. Then it shows the run's report count, hours and gross pay, the pay before anything comes off. Last it shows how many of those reports are still open, meaning unpaid or partial.
 - Bands follow the rows as they sit. {{chip:gray|Open}}, {{chip:gray|Paid}} and {{chip:gray|All}} each band their own rows. A name search leaves one band per week that person was paid in.
 - A report generated late for an earlier week sits where it was created. It opens its own band for that week. The table never re-sorts your history.
+
+## Doing it on a phone
+
+On a phone the Pay run is a list of rows under the same week bands. Each row shows the name, the hours, what is left to pay and whether it was paid. You tap a row and the report opens from the bottom of the screen.
+
+:::example A report on a phone
+**Ben Sample** · 12/6–12 · Partial
+
+Balance **$624.00** &nbsp; {{button:outline|Copy}}
+
+{{button:green|Record payment}}
+
+{{button:outline|View}} {{button:outline|Print}}
+:::
+
+- {{button:green|Record payment}} is on the report and never on the row. A scroll cannot press it by accident.
+- The report stays open after you record a payment, so you see the new balance.
+- You tap the amount beside **Less** or **Additional** to change its lines.
+- {{button:outline|Payment details}}, {{button:outline|Year calendar}} and {{button:outline|Delete pay report}} are further down the report.
+- {{button:blue|Draft payroll}} is at the top of the page and names its week. {{button:outline|More}} beside it holds **Plan payouts**, **Match Cash App** and **Pay setup**.
+
+**Draft Payroll on a phone** fills the screen, one row a person. {{button:outline|‹}} and {{button:outline|›}} move a week at a time. You tap the week between them to pick other days. Each row ends in the press that person needs next:
+
+- {{button:blue|Report}} when there is no report yet.
+- {{button:green|Record payment}} when the report is not fully paid.
+- {{button:outline|View}} on any report.
+
+Every other pay window fits the phone too. {{button:outline|Print}} opens the summary in the app, with its own {{button:outline|Print}} button.
 
 ## If a stop doesn't offer the next
 

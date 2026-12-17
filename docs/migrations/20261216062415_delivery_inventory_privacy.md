@@ -1,5 +1,7 @@
 # 20261216062415_delivery_inventory_privacy.sql (2026-12-15, v2.9788)
 
+**Applied**: the drift check CI ran on 2026-12-16 at 22:36 UTC found it in the ledger, with 1634 local files and 1634 remote versions.
+
 Receiving a delivery and reading the purchase order have separate permissions.
 The existing public `delivery_land_order(uuid)` now runs as the caller.
 It returns exactly `landed`, `order` and `why`.

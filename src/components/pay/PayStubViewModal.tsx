@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 export type PayStubViewModalProps = {
   /** Dialog title, e.g. "Pay report — Taunya (6/22 – 6/28)". */
@@ -6,6 +8,8 @@ export type PayStubViewModalProps = {
   /** Full pay-stub HTML document from buildPayStubHtml — rendered in a sandboxed-by-origin iframe. */
   html: string
   zIndex: number
+  /** Start the print as soon as the report is drawn: a phone's **Print**. The window's own Print stays for a second copy. */
+  printOnOpen?: boolean
   onClose: () => void
 }
 
@@ -14,8 +18,12 @@ export type PayStubViewModalProps = {
  * (it is a complete `<!DOCTYPE html>` document with its own styles), and Print calls the
  * iframe window's print() so only the stub prints — not the app page.
  */
-export function PayStubViewModal({ title, html, zIndex, onClose }: PayStubViewModalProps) {
+export function PayStubViewModal({ title, html, zIndex, printOnOpen = false, onClose }: PayStubViewModalProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
+  const printed = useRef(false)
+  /** On a phone the window takes the whole screen, so the report has all the width there is. */
+  const narrow = useNarrowViewport640()
+  const thumb = narrow ? { minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT } : null
 
   // Document-level Escape: the dialog's own onKeyDown only fires with focus
   // inside it, which a click-opened modal doesn't have.
@@ -48,7 +56,7 @@ export function PayStubViewModal({ title, html, zIndex, onClose }: PayStubViewMo
         alignItems: 'center',
         justifyContent: 'center',
         zIndex,
-        padding: 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem',
+        padding: narrow ? 'var(--app-top-chrome, 0px) 0 0' : 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem',
         boxSizing: 'border-box',
       }}
     >
@@ -62,10 +70,10 @@ export function PayStubViewModal({ title, html, zIndex, onClose }: PayStubViewMo
         }}
         style={{
           background: 'var(--surface)',
-          borderRadius: 8,
+          borderRadius: narrow ? 0 : 8,
           maxWidth: 900,
           width: '100%',
-          height: 'min(90vh, 100%)',
+          height: narrow ? '100%' : 'min(90vh, 100%)',
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
@@ -74,21 +82,22 @@ export function PayStubViewModal({ title, html, zIndex, onClose }: PayStubViewMo
       >
         <div
           style={{
-            padding: '0.75rem 1.25rem',
+            padding: narrow ? '0.5rem 0.75rem' : '0.75rem 1.25rem',
             borderBottom: '1px solid var(--border)',
             display: 'flex',
             alignItems: 'center',
             gap: '0.5rem',
-            flexWrap: 'wrap',
+            flexWrap: narrow ? 'nowrap' : 'wrap',
           }}
         >
-          <h2 id="pay-stub-view-modal-title" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600, flex: 1, minWidth: 200 }}>
+          <h2 id="pay-stub-view-modal-title" style={{ margin: 0, fontSize: narrow ? '0.9375rem' : '1.05rem', fontWeight: 600, flex: 1, minWidth: narrow ? 0 : 200 }}>
             {title}
           </h2>
           <button
             type="button"
             onClick={handlePrint}
             style={{
+              ...thumb,
               padding: '0.4rem 0.9rem',
               background: '#2563eb',
               color: 'white',
@@ -107,6 +116,7 @@ export function PayStubViewModal({ title, html, zIndex, onClose }: PayStubViewMo
             title="Close"
             aria-label="Close"
             style={{
+              ...thumb,
               padding: '0.4rem 0.7rem',
               background: 'var(--surface)',
               border: '1px solid var(--border-strong)',
@@ -122,6 +132,11 @@ export function PayStubViewModal({ title, html, zIndex, onClose }: PayStubViewMo
           ref={iframeRef}
           title={title}
           srcDoc={html}
+          onLoad={() => {
+            if (!printOnOpen || printed.current) return
+            printed.current = true
+            handlePrint()
+          }}
           style={{ flex: 1, width: '100%', border: 'none', background: 'var(--surface)' }}
         />
       </div>

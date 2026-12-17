@@ -146,7 +146,7 @@ These rules cover navigation. Database policies and functions determine what dat
 
 The **Followup** group includes **By builder** (per-customer call-queue cards), **Call queue** (the calls to make as one list), **By status** (outcome tables), **Why we lost** (loss-reason call mode), **Waiting to hear** (recent pending-bid chase with per-GC recipient expansion, v2.1990/v2.1992/v2.1995), **Job accounts** (the won jobs' supply-house accounts), **Money** (the won jobs' open money for the job's people, v2.5651) and **Permit news** (what the city filed on the addresses of the reader's undecided bids, answered a card at a time, v2.7941).
 
-**Unsent/Working** (per-user kanban), **[Bid Costs](#bid-costs-tab)** (hours or dollars by role) and **Estimators** (cross-bid clock-time pivot) sit outside the per-bid workflow.
+**Unsent/Working** (per-user kanban), **[Bid Costs](#bid-costs-tab)** (hours or dollars by role) and **[Estimators](#estimators-tab)** (each person's week on bids) sit outside the per-bid workflow.
 
 Multi-GC sends are recorded in **`bid_gc_recipients`** (v2.1994, Edit Bid "Also sent to" row + version-GC sync) and expand the followup queues per GC.
 
@@ -186,7 +186,7 @@ The recorded sent date comes from the bid. Check the saved changes or send recor
 ### Purpose
 **Automatic Astra pickup** (v2.9752) is a dev switch on the Bid Board. On each idle check the worker can claim one ready plumbing bid, including an unassigned bid, after manual work. The estimator visibility slider controls access to questions and counts. Choose later and Show me at the end withhold the result until sending or an allowed change to Bid beside me. A changed plan or fixture book starts a fresh automatic count. See [the pickup migration](migrations/20261214174501_astra_auto_pickup.md).
 
-**Robot pipeline** (v2.9747) opens from either board. The assigned estimator can opt a saved plumbing bid into Beside me and request a fixture count. Astra uses server positions across the queue, including private work. Pickup and finish times are recorded at claim and draft completion. Existing robot estimates use claim and lock times. Team filters intersect owner or stage with robot status.
+**Robot pipeline** (v2.9747) opens from either board. The assigned estimator can opt a saved plumbing bid into Beside me and request a test bid, the counts first and since v2.9760 the takeoff and the price after them. Astra uses server positions across the queue, including private work. Pickup and finish times are recorded at claim and draft completion. Existing robot estimates use claim and lock times. Team filters intersect owner or stage with robot status.
 
 **Team board** opens by default when both views are available (v2.9748). The browser remembers a choice of **Classic** for the signed-in account. A link to a bid keeps Classic open for that visit without changing the saved choice. It shares the board's trade, development, search, marks, archive exclusions and role checks. Worklist groups the outgoing bids, including separate GC letters still to send. A personal Pass hides a row only in Worklist. **Sent bids** (v2.9762) shows one row per bid with a recorded sent date, newest first, across all outcomes. A partly sent bid with a separate letter outstanding stays in both lists. Worklist searches offer a shortcut to sent matches. The board keeps the search and team member selection when switching lists. Pipeline retains all stages. Followup owns the call queue.
 
@@ -198,7 +198,7 @@ Central hub for viewing and managing all bids. Provides high-level overview of b
 ### Features
 
 #### Service Type Filtering
-- **One picker** ([`TradePicker`](../src/components/bids/TradePicker.tsx) over [`tradePicker.ts`](../src/lib/bids/tradePicker.ts)) stands above all tabs (Bid Board, Counts, Takeoffs, etc.): a button with the trade on screen, its icon and an arrow, and a menu of the trades under it. Other docs call it the trade pill
+- **One picker** ([`TradePicker`](../src/components/bids/TradePicker.tsx) over [`tradePicker.ts`](../src/lib/bids/tradePicker.ts)) stands above all tabs (Bid Board, Counts, Takeoffs, etc.): a button with the trade on screen, its icon and an arrow, and a menu of the trades under it. Other docs call it the trade pill, and Materials draws the same one
 - **Displays** every service type the person may see, in the Settings order, each with its icon ([`TradeIcon`](../src/components/icons/TradeIcon.tsx): drops, bolt, fan, and a hammer for a type with none of its own). A person with one trade reads a plain label
 - **Picking a trade** reads its bids, closes the open bid and drops `bidId` from the address. The tab stays, and the pick is not remembered
 - **Filters all tabs**: When a service type is selected, all bid-related tabs show only bids of that type
@@ -357,99 +357,36 @@ URL: **`?tab=bid-costs`**. The **pursuit ledger** (v2.3336): what it costs us to
 
 ## Estimators Tab
 
-URL: **`?tab=estimators`**. This cross-bid analytics view opens to every [Bids role](#role-access) except `primary`. It follows Bid Costs when both are visible.
+URL: **`?tab=estimators`**. This view opens to every [Bids role](#role-access) except `primary`. It follows Bid Costs when both are visible.
 
 ### Purpose
-Pivot of **`clock_sessions`** linked to **bids** over the last **30 days**, organised as **days (rows) × estimators (columns)**. Each cell stacks one chip per bid the column user clocked into on that row's day, with their share of the bid's lifetime team clock time so anyone can see at a glance where estimator time is going across the pipeline.
+Who works on bids, and which bids their week went to. One block a person, one company week at a time. It reads the bids people keep on their day's list at clock out (`bid_day_entries`) and the hours `list_bid_hours` splits onto them, since estimators clock in to the office job and almost never onto a bid (v2.9836; before it the page was a 30-day grid of clock sessions put on a bid).
 
-### Layout
-- **Title** **`Estimators`**. Beside it: **Cost mode** toggle (the owner or a dev) and **Manage columns** (dev / master_technician / assistant).
-- **Search bar** (**v2.534**, full-width below the title row) — see [Search](#search).
-- **Sticky-left day column** with **MM/DD** + short weekday (`America/Chicago`); today's row gets a soft amber tint (**`#fffbeb`**).
-- **Estimator columns**, sticky to the corner header; column count is `estimator-role users + extras list` (see [Columns](#columns)).
-- **Cells**: a `<ul>` of chips, one per bid for that user×day, ordered by **hours desc, then `bid_id`** for stability. Empty cell renders a faint **`·`** placeholder.
+### Who is on the page
+`estimatorPeople` in [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts):
+- **Shown**: anyone with a kept bid or time clocked onto one in the 30 days that end with the week on screen, whatever their role, and anyone on **Always show…**.
+- **Never shown**: robots, sample accounts, the walk tester (`isActiveRosterPerson`), a name that starts with ZZ, and archived people. A dev shows only when **Always show…** names them.
+- **Folded**: an estimator by role with no bid work in those days, under *Quiet for 30 days*. The robots are a count with a link to the Robot Board.
 
-### Cell chip format
-Each chip renders as one line:
+**Always show…** (dev, master_technician, assistant and controller) opens [`BidsEstimatorsExtraUsersModal.tsx`](../src/components/bids/BidsEstimatorsExtraUsersModal.tsx), one list for everyone, kept in **`bid_estimators_extra_users(user_id, added_at, added_by)`**. RLS on that table: authenticated **read**; dev / master_technician / assistant / controller **insert/delete** (inline role check, `primary` intentionally excluded). Migrations `20260515102040_bid_estimators_tab.sql` and the [controller policy update](../supabase/migrations/20260927210000_controller_reads_bids_and_estimates.sql).
 
-```
-{N}%  —  {label}  ({project clip})
-```
-
-- **`{N}%`** = `userHoursThatDay / bidAllTimeHours × 100`, rounded to whole percent. Lifetime denominator means the cell is a fraction of *all-time* team effort on the bid, not the bid's effort that day. **`100%`** means the user is the only one who has clocked any time to that bid, ever.
-- **`{label}`** = the trade-aware bid ledger label from **[`formatBidLedgerNumberLabel`](../src/lib/ledgerDisplayPrefixes.ts)** + **`resolveBidLedgerPrefix(service_type_id, …)`** — e.g. **`BE249`** when **`service_types.ledger_bid_prefix` = `BE`**, **`B412`** when blank. Click the label to open **Bid preview** via **`useBidPreview`**.
-- **`({project clip})`** = the bid's **`project_name`** clipped to the first **10** characters + `...` (omitted when the name is **≤10** chars or empty). Implemented by **`formatBidEstimatorsProjectNameClip`**.
-- **`title`** / **`aria-label`** expands the full chip text plus `{hours on day}h of {bid all-time}h total` for hover/screen-reader detail.
+### The week
+- **‹** and **›** move a company week, Sunday to Saturday; **Back to this week** returns.
+- Monday to Friday are drawn up to today. A Saturday or a Sunday is drawn only when somebody worked that day (`estimatorWeekDays`). Today is tinted.
+- A bid's line says its number, its project and one of three things (`estimatorEntryWords`): **3 h 10 min**, time on the clock that went to it; **seen 35 min**, the rough time the app had it in front, where there are no approved clock hours; **on the list**, where neither was kept.
+- `list_bid_hours` counts approved and closed clock sessions and leaves salaried people out, so this week mostly says *seen* until the days are approved. Time clocked straight onto a bid (`list_bid_estimators_window_hours`) stands in until its approved figure is there. The two are never added.
+- Lists of bids began Nov 30, 2026 (`BID_LISTS_BEGAN_YMD`). An older week says so.
+- When `list_bid_hours` is refused, the page says the hours are missing, with the reason, and draws the time seen.
+- On a phone the days fold under **Show the week by day**.
 
 ### Search
-A search bar above the table (placeholder **`Search bids — number, project name, or GC/Builder`**, `aria-label="Search bids on the Estimators tab"`) filters the visible day rows to bids matching the query. Match is **case-insensitive substring** across four fields per bid:
-- **Ledger label** (e.g. `BE249`, prefix or digits — so `BE` matches all bids of that trade, `249` matches the digits alone).
-- Raw **`bid_number`** digits.
-- **`project_name`**.
-- **GC/Builder name** — preferred **`customers.name`** via nested PostgREST select on the bids labels loader; legacy **`bids_gc_builders.name`** fallback when `customers` is null.
-
-When a query is active:
-- A live-region result counter (**`aria-live="polite"`**) reads **`{N} bid(s) · {K} day(s)`**.
-- A **Clear** button beside it resets the input.
-- Day rows that contain zero matching cells are not rendered.
-- Estimator **columns are NOT hidden** so the layout stays stable mid-typing.
-- In every visible row, **all chips render** (so context isn't lost), and **matching chips** get an amber pill (**`#fef3c7`** background, **`1px`** **`#fcd34d`** inset shadow) with the bid number bolded.
-- Empty match: the table is replaced with `No bids in the last 30 days match {query}.` — toolbar stays so the operator can refine without scrolling.
-
-Pure predicate **[`bidEstimatorsBidMatchesSearch`](../src/lib/bidEstimatorsTab.ts)** + **`normalizeBidEstimatorsSearchQuery`** are covered by **12** unit tests in **[`bidEstimatorsTab.test.ts`](../src/lib/bidEstimatorsTab.test.ts)** (label, prefix, digits, project, GC/builder, null fields, whitespace query). See **`RECENT_FEATURES.md`** **v2.534**.
+**Find a bid by number, project or GC** looks through all 30 days read, not the week alone, and draws each person's days on the bids it found. The match is a case-insensitive substring of the ledger label, the bid number, the project name or the GC (`customers.name`, else `bids_gc_builders.name`): `bidEstimatorsBidMatchesSearch` in [`bidEstimatorsTab.ts`](../src/lib/bidEstimatorsTab.ts).
 
 ### Cost mode (the owner or a dev)
-Toggle above the search bar (gated on **`viewerRole`** `dev` or `master_technician` since v2.6764). When **on**, each chip appends a suffix:
+A toggle gated on **`viewerRole`** `dev` or `master_technician` (v2.6764). Each bid's line adds **21k of 72k**: the day's part of the bid's value, by its part of the bid's whole hours (`estimatorEntryShare`), of the whole value. A line with only time seen says the whole value. A bid with no value says **no bid value** in red. It is a picture of where value is being worked on, not payroll or billing.
 
-```
-… {scaled}k | {total}k
-```
-
-- **`{total}k`** = the bid's **`bid_value`** formatted via **`formatBidValueK`** (e.g. `30k`, `121k`; sub-$1k shows one decimal `0.5k`).
-- **`{scaled}k`** = **`bid_value × (pct / 100)`** — the user's "share" of the bid value at today's percentage.
-- When **`bid_value`** is **`null`** / non-finite, the chip renders **`no bid value`** in **`#dc2626`** instead. (Same red as the Bid Board empty-bid-value alert — **v2.532**.)
-
-Cost mode is intended as an internal capacity-vs-pipeline snapshot, not payroll or billing.
-
-### Columns
-Estimator column set = **`role = 'estimator'` users** ∪ **`bid_estimators_extra_users`** (org-wide augmentation list). Archived users (**`archived_at` IS NOT NULL**) and users whose name is literally `delete` (case-insensitive, trimmed) are excluded — same filter as `loadEstimatorUsers` elsewhere in Bids.
-
-**Manage columns** button ([dev, master_technician, assistant and controller](../src/components/bids/BidsEstimatorsTab.tsx)) opens **[`BidsEstimatorsExtraUsersModal.tsx`](../src/components/bids/BidsEstimatorsExtraUsersModal.tsx)** which lists candidates (non-archived, non-helpers, non-estimator users) with a checkbox each. Toggling a checkbox writes to **`bid_estimators_extra_users(user_id, added_at, added_by)`**. RLS on that table: authenticated **read**; dev / master_technician / assistant / controller **insert/delete** (inline role check, not `is_dev_or_master_or_assistant()` — `primary` is intentionally excluded). Migration **`20260515102040_bid_estimators_tab.sql`** and [controller policy update](../supabase/migrations/20260927210000_controller_reads_bids_and_estimates.sql).
-
-### Server-side aggregation (RLS-safe)
-Two **`SECURITY DEFINER STABLE`** RPCs in **`20260515102040_bid_estimators_tab.sql`** expose only aggregated hours, so non pay-access roles can render the pivot without unlocking direct **`clock_sessions`** SELECT on other users' rows:
-
-- **`list_bid_estimators_window_hours(p_user_ids UUID[], p_start_date DATE, p_end_date DATE)`** → `(user_id, bid_id, work_date, hours NUMERIC)` per cell in the visible window.
-- **`list_bid_estimators_all_time_hours(p_bid_ids UUID[])`** → `(bid_id, hours NUMERIC)` lifetime team clock hours per bid (the denominator for the cell percentages).
-
-Both RPCs use the **same** filter: **`bid_id IS NOT NULL`**, **`rejected_at IS NULL`**, **`revoked_at IS NULL`**, **`COALESCE(clocked_out_at, now()) > clocked_in_at`** (open sessions clip at *now*). Drift between window and all-time totals therefore cannot happen for legitimate clock data.
-
-### Window and date math
-- Window length = **30 days** (constant **`BID_ESTIMATORS_TAB_DEFAULT_WINDOW_DAYS`** in **[`bidEstimatorsTab.ts`](../src/lib/bidEstimatorsTab.ts)**).
-- Today is computed once via **`calendarYmdInAppTzFromIso(new Date().toISOString())`** using **`APP_CALENDAR_TZ`** (no `'America/Chicago'` string literal).
-- **`buildBidEstimatorsWindowDays(today, 30)`** returns the 30 YYYY-MM-DD strings descending (today first); **`bidEstimatorsWindowStartYmd`** is the inclusive start.
-- Weekday short label per row uses an `Intl.DateTimeFormat` instance bound to **`APP_CALENDAR_TZ`**.
-
-### Pure helpers
-All filter / aggregate / format logic lives in **[`src/lib/bidEstimatorsTab.ts`](../src/lib/bidEstimatorsTab.ts)** (no React, no Supabase):
-
-- **`buildBidEstimatorsCellMap(windowRows, allTimeRows)`** — folds both RPC payloads into a `Map<userId::workDate, BidEstimatorsCellEntry[]>`, sorts entries by `hoursOnDay desc`, attaches `pctOfBidAllTime`.
-- **`lookupBidEstimatorsCell(map, userId, workDate)`** — O(1) cell lookup.
-- **`distinctBidIdsFromWindowRows(rows)`** — the bid-id set used to fetch labels and totals.
-- **`formatBidEstimatorsCellPercent(pct)`** / **`formatBidEstimatorsCellHours(h)`** / **`formatBidEstimatorsProjectNameClip(name, max=10)`**.
-- **`buildBidEstimatorsCostModeChip(bidValueDollars, pctOfBidAllTime)`** → `{ kind: 'value', scaledDollars, totalDollars }` or `{ kind: 'missing' }`.
-- **`formatBidValueK(dollars)`** — compact `$k` formatter shared with Cost mode.
-- **`normalizeBidEstimatorsSearchQuery`** / **`bidEstimatorsBidMatchesSearch`** — search.
-
-Test suite: **[`bidEstimatorsTab.test.ts`](../src/lib/bidEstimatorsTab.test.ts)** — **42** unit tests covering days, cell map, distinct ids, formatters, project clip, cost mode chip, and search.
-
-### Component file
-**[`src/components/bids/BidsEstimatorsTab.tsx`](../src/components/bids/BidsEstimatorsTab.tsx)** owns load orchestration, derived memos (`cellMap`, `matchedBidIds`, `visibleDays`), and the table render. **[`Bids.tsx`](../src/pages/Bids.tsx)** wires the tab into the tab strip and passes `onOpenBidPreview` from `useBidPreview`.
-
-### Related docs
-- **`RECENT_FEATURES.md`** → **v2.531** (tab added), **v2.534** (search bar).
-- **`MIGRATIONS.md`** → **`20260515102040_bid_estimators_tab.sql`**.
-- **`AGENTS.md`** → Estimators tab index row.
+### Files
+[`BidsEstimatorsTab.tsx`](../src/components/bids/BidsEstimatorsTab.tsx) draws the page, [`EstimatorPersonBlock.tsx`](../src/components/bids/EstimatorPersonBlock.tsx) a person, [`useEstimatorWeek.ts`](../src/hooks/useEstimatorWeek.ts) does the reads and [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts) holds the rules. [`Bids.tsx`](../src/pages/Bids.tsx) passes `onOpenBidPreview`. `list_bid_estimators_all_time_hours` is no longer called by the app. Guide: `see-who-is-working-on-which-bid`.
 
 ---
 
@@ -469,7 +406,7 @@ The ten workflow steps still expand in place.
 
 ### Astra status and timing (v2.9754)
 
-The five bars track plans, counts, takeoff, pricing and the final number.
+The five bars track plans, counts, takeoff, pricing and the final number, and all five are green once the robot bid is sealed (v2.9760).
 A question pauses Counts and a draft awaits review in amber.
 The running timer starts when the worker picks up the current turn.
 A finished draft shows elapsed time from the initial request until the draft is ready, including the queue and answers.
@@ -491,6 +428,12 @@ Undo checks for later edits and for work linked to a new row.
 The full draft shows the original quantities, rates and assumptions.
 Approving or cancelling closes review and leaves saved worksheet changes in place.
 [Database notes](migrations/20261214082811_astra_counts_review.md).
+
+After the counts Astra goes on to the takeoff and the price (v2.9760).
+**Compare full robot bid** opens `AstraEstimatePanel` in Counts: the building, the travel and the total, the sections, the labor and travel, and a box for the estimator's own total that compares and saves nothing.
+A comparison held until the bid is sent opens then.
+An automatic run whose first read of the plans failed is tried once more after ten minutes (v2.9759).
+[Full bid notes](migrations/20261214204145_astra_full_bid.md).
 
 ### The Count Sheet (v2.1909; sole view since v2.2707)
 The selected-bid card opens straight onto the **Count Sheet** (the Old / New pills, the `bids_counts_view_v2` preference, and the classic drag-sortable table — `CountRow.tsx` / `NewCountRow.tsx` — retired in v2.2707; **Clear all counts** moved onto the sheet's bottom row beside Export as .csv). The sheet: a summary strip (items · counts (ea) · line feet (ft) · [area sq ft] · [unscaled px, red] · no-plan-page (click-to-filter) · pages cited — units split by `src/lib/bids/countRowUnit.ts`, v2.2113), a **By plan page** audit grouping (kernel `src/lib/bids/countSheet.ts`), chip-driven **quick add** with Enter-flow, a **duplicate guard** with one-click merge, and two-tap delete. Reorder and inline edits live on the sheet (drag handle in List mode); downstream costed/priced badges are the planned iteration 2. **v2.4188:** a third view, **By group** (`buildCountSheetGroupGroups`: base groups alphabetical, *No group*, then the alternates), each heading with its totals and an **Alternate** switch (`toggleAlternateTag` → `bids.alternate_group_tags`), an **ALT** mark on every alternate row, an **Alternates** tile, and the *Base* / *+ <alternate>* foot (`countSheetAlternateTotals`); the duplicate guard compares within `alternateScopeKey`, so one fixture may sit in the base and in an alternate. **A row's kind, tags and split** (v2.5654, punch list #128 PR 2): `bids_count_rows.kind` (fixture · pipe · fitting · equipment · allowance, null = the guess `guessRowKind` makes from the name), `tags[]` (the estimator's own words, never on paper) and `split_material_cents` / `split_markup_pct` / `split_taxable` (the row's material as sold, its own markup, whether it is taxed), carried by a copied version (`clone_count_rows_to_bid_version`), read and written by `rowMarksIo.ts`, drawn on the Pricing Workbench from PR 3 on (`rowPriceSplit.ts`, `priceBreakdown.ts`).
@@ -617,11 +560,17 @@ Both Fixture and Count show:
 Map fixture counts to material assemblies, creating purchase orders for the bid. Supports multiple assemblies per fixture and staged material breakdowns. **The sales tax** (v2.5653, punch list #128 PR 1): the materials summary's Tax % box is the bid's own `bids.tax_rate_pct`, saved on blur (null = the company default, `app_settings` `bid_tax_rate_pct_v1`, 8.25, set on Settings → Bid Cover Letter Defaults; kernel `bidTaxRate.ts`), applied to each row's takeoff material on Pricing and, since the same version, counted in the bid's cost total, which used to leave it to the overhead line.
 
 ### Three views (parallel run since v2.2768 — `docs/TAKEOFFS_REFRESH_PLAN.md`)
-The first Combined bid opened on a device shows the **view chooser** (v2.3082, [`TakeoffViewChooser`](../src/components/bids/TakeoffViewChooser.tsx)): two cards with drawn previews (three until Old retired in v2.3588), keys 1 · 2, no dismiss without a pick; By Stage bids skip it. The pick is remembered and the box does not return (v2.3165, `hasStoredTakeoffView`) — later opens land straight in the remembered view. Then the **One at a time / Sheet** pills at the right end of the title row, beside **Print** (labels since v2.2990 — the build-time names were New 1 / New 2, and the stored ids `new1` / `new2` in per-device `bids_takeoff_view_v1` did not change; **Old retired in v2.3588** — default One at a time, a stored `old` lands there). **Old** was the Combined tab as documented below; its body survives only as the By Stage editor. **One at a time** (`new1`, [`TakeoffFocusView`](../src/components/bids/TakeoffFocusView.tsx), v2.2778) walks a Combined takeoff one fixture at a time — rail with done / to-do / $0 dots, the book entry and the last bids that costed the same fixture (`takeoff_fixture_history`, v2.2774) with **Use these lines**, the same line editor, **Remember for the book**, Done → next uncosted. **Sheet** (`new2`, [`TakeoffCostRailView`](../src/components/bids/TakeoffCostRailView.tsx), v2.2781) keeps the sheet with the book's suggestion inline and adds the rail: what Pricing sees, **Needs a price** → RFQ, **Copy fixtures from a previous bid**, the book's coverage. Both share the coverage strip (`summarizeTakeoffCoverage` — the Labor/Workbench materials number), `useTakeoffRoughLines` (one persistence path), and `renderRoughLinesTable` (the classic line editor). By Stage bids show no pills and keep the classic editor. A hop between views keeps the fixture you are on (v2.2998, [`takeoffHop.ts`](../src/lib/bids/takeoffHop.ts)): the last row touched in any view, else the row at the top of the viewport; One at a time opens on it, the sheets scroll to it and flash it.
+The first Combined bid opened on a device shows the **view chooser** (v2.3082, [`TakeoffViewChooser`](../src/components/bids/TakeoffViewChooser.tsx)): two cards with drawn previews (three until Old retired in v2.3588), keys 1 · 2, no dismiss without a pick; By Stage bids skip it. The pick is remembered and the box does not return (v2.3165, `hasStoredTakeoffView`) — later opens land straight in the remembered view. Then the **One at a time / Sheet** buttons at the right end of the title row, beside **Print**, under a visible **Switch view** label since v2.9757, each with an icon and reached with the arrow keys (labels since v2.2990 — the build-time names were New 1 / New 2, and the stored ids `new1` / `new2` in per-device `bids_takeoff_view_v1` did not change; **Old retired in v2.3588** — default One at a time, a stored `old` lands there). **Old** was the Combined tab as documented below; its body survives only as the By Stage editor. **One at a time** (`new1`, [`TakeoffFocusView`](../src/components/bids/TakeoffFocusView.tsx), v2.2778) walks a Combined takeoff one fixture at a time — rail with done / to-do / $0 dots, the book entry and the last bids that costed the same fixture (`takeoff_fixture_history`, v2.2774) with **Use these lines**, the same line editor, **Remember for the book**, Done → next uncosted. **Sheet** (`new2`, [`TakeoffCostRailView`](../src/components/bids/TakeoffCostRailView.tsx), v2.2781) keeps the sheet with the book's suggestion inline and adds the rail: what Pricing sees, **Needs a price** → RFQ, **Copy fixtures from a previous bid**, the book's coverage. Both share the coverage strip (`summarizeTakeoffCoverage` — the Labor/Workbench materials number), `useTakeoffRoughLines` (one persistence path), and `renderRoughLinesTable` (the classic line editor). By Stage bids show no pills and keep the classic editor. A hop between views keeps the fixture you are on (v2.2998, [`takeoffHop.ts`](../src/lib/bids/takeoffHop.ts)): the last row touched in any view, else the row at the top of the viewport; One at a time opens on it, the sheets scroll to it and flash it.
 
 ### Materials by stage — the schedule of values (v2.3671 storage + rules, v2.3672 the sheet)
 
 Wendi's schedule of values, on the takeoff sheet (the only way a bid stages its materials since By Stage retired, v2.4389). Every fixture or tie-in carries a **stage split** — three boxes **1 Rough In · 2 Top Out · 3 Trim Set** under the fixture name ([`StageSplitChips`](../src/components/bids/StageSplitChips.tsx)): one lit = that stage, two lit = `½ · ½` (click the text to type `70 / 30`), Shift-click = only that stage, the keys 1 / 2 / 3 on a focused row. Every part line follows the fixture (its boxes read dashed) until it gets its own (↺ returns it); every part inside an expanded assembly bundle has boxes too, so a bundle's parts can sit in different stages — the bundle's one price then splits by the parts' catalog value (an unpriced part counts as an average part). Scopes and inheritance: part → line → fixture → unassigned; storage `bid_takeoff_stage_splits` (one row per scope, three relative weights, `source` hand / rule / book / assembly; `docs/migrations/20260921163920_bid_takeoff_stage_splits.md`; a new version, a duplicate and an adopt carry the boxes with the rows they sit on, v2.4388). The rail's **Stages** panel ([`TakeoffStagesPanel`](../src/components/bids/TakeoffStagesPanel.tsx)) shows raw material per stage → × the **factor** (company default 1.5 in `app_settings` `bid_sov_material_factor_v1`, Settings → Templates & testing → Bid Cover Letter Defaults; per-bid override `bids.sov_material_factor` typed into the panel's field), the shares, how many costed fixtures are staged and how much money still has no stage, and **Fill from rules** (`planRuleFill`: waste pipe ½ · ½, water / gas / vent → Top Out, drains / cleanouts / floor sinks / interceptors / sample wells → Rough In, valves / arrestors → Top Out, set fixtures → Trim Set, allowances no stage; hand-set boxes are kept; the note says what happened). Kernel [`materialsByStage.ts`](../src/lib/bids/materialsByStage.ts) (tests pinned to Wendi's marked-up SkyLab page), IO [`materialsByStageIo.ts`](../src/lib/bids/materialsByStageIo.ts) — `loadMaterialsByStageForBid` is the one door the paper uses. **The paper (v2.3673)**: the panel's **Print schedule of values** ([`scheduleOfValues.ts`](../src/lib/bidDocuments/scheduleOfValues.ts) — page 1 the three stages with the fixtures named under each, raw → × factor → share, the footer naming unstaged money and whose factor it is; page 2 every fixture with its stage in margin words, `mixed` when its lines went their own way); the Rough Takeoff print carries `stage 2` / `stage 1 + 2 (½ · ½)` beside each count; the Cover Letter's **Materials by stage** pill (`bids.include_materials_by_stage`) adds a *Materials by stage:* section (one line per stage, the factored figure) after the payment schedule in the letter and the Approval PDF, both reading the rows through `loadMaterialsByStageForBid` for the active version; the **Schedule of values** pill (v2.4066, below) spreads the letter's amount by the same shares. **The memory (v2.3675, `20260921171921_takeoff_stage_split_defaults.sql`)**: `takeoff_book_entries.stage_split` (Remember on a fixture writes its split; Fill from rules & book applies it first, `source = 'book'`) and `material_template_items.stage_split` (*remember for ‹assembly›* on a bundle part; every bid that uses the assembly reads it as the part's default — the walk is part → line → assembly → fixture, so a bid's line split overrules the catalog); **Use stage shares** in the payment-schedule editor rewrites the three *before* rows from the stages' shares (`paymentRowsFromStageShares`, retainage kept). Distinct from the Cover Letter's *Schedule of Values (payment schedule)* below. Help: *stage a takeoff for a schedule of values*.
+
+### Fixture prices (a pilot, off until its build flag is set, v2.9756)
+
+**Fixture prices** ([`FixturePrices`](../src/components/bids/FixturePrices.tsx)) confirms the fixture schedule, looks up each specified model at two online stores through [`fixture-price-search`](./EDGE_FUNCTIONS.md#fixture-price-search), and files a chosen price in Parts, with a line on the bid if the estimator asks for one.
+It draws only in a build with `VITE_FIXTURE_PRICES` set to `true`, and `deploy.yml` does not set it, so the live site shows nothing yet.
+Offers stand in `fixture_price_offers` ([the migration](./migrations/20261216075202_fixture_price_comparison.md)); guide `compare-online-fixture-prices`.
 
 ### Takeoff Book System
 

@@ -125,7 +125,7 @@ export function DraftPayrollPersonHoursBreakdownModal({
       }}
     >
       <div
-        role="dialog"
+        role="dialog" data-pay-window
         aria-labelledby="draft-payroll-hours-breakdown-title"
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -157,7 +157,7 @@ export function DraftPayrollPersonHoursBreakdownModal({
             <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.875rem' }}>No days in this period.</p>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+              <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                 <thead>
                   <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                     <th style={{ padding: '0.5rem 0.65rem', textAlign: 'left' }}>Date &amp; Time</th>
@@ -169,7 +169,7 @@ export function DraftPayrollPersonHoursBreakdownModal({
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.date} style={{ borderBottom: '1px solid var(--border)', verticalAlign: 'top' }}>
-                      <td style={{ padding: '0.45rem 0.65rem', whiteSpace: 'nowrap' }}>
+                      <td data-cell="title" style={{ padding: '0.45rem 0.65rem', whiteSpace: 'nowrap' }}>
                         {!isSalary && onOpenDayEditor ? (
                           <button
                             type="button"
@@ -189,7 +189,7 @@ export function DraftPayrollPersonHoursBreakdownModal({
                           </span>
                         ) : null}
                       </td>
-                      <td style={{ padding: '0.45rem 0.65rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                      <td data-label="Hours" style={{ padding: '0.45rem 0.65rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                         {r.hours.toFixed(2)}
                         {r.salaryNote ? (
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
@@ -205,10 +205,11 @@ export function DraftPayrollPersonHoursBreakdownModal({
                           </div>
                         ) : null}
                       </td>
-                      <td style={{ padding: '0.45rem 0.65rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                      <td data-cell="end" style={{ padding: '0.45rem 0.65rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                         <Money amount={r.hours * hourlyWage} />
                       </td>
                       <td
+                        data-cell="whole"
                         style={{
                           padding: '0.45rem 0.65rem',
                           color: 'var(--text-700)',
@@ -223,8 +224,8 @@ export function DraftPayrollPersonHoursBreakdownModal({
                 </tbody>
                 <tfoot>
                   <tr style={{ borderTop: '2px solid var(--border)', fontWeight: 600 }}>
-                    <td style={{ padding: '0.5rem 0.65rem' }}>Period total</td>
-                    <td style={{ padding: '0.5rem 0.65rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    <td data-cell="title" style={{ padding: '0.5rem 0.65rem' }}>Period total</td>
+                    <td data-label="Hours" style={{ padding: '0.5rem 0.65rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                       {totalHours.toFixed(2)}
                       {totalPendingHours > 0 ? (
                         <div
@@ -235,7 +236,7 @@ export function DraftPayrollPersonHoursBreakdownModal({
                         </div>
                       ) : null}
                     </td>
-                    <td style={{ padding: '0.5rem 0.65rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                    <td data-cell="end" style={{ padding: '0.5rem 0.65rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                       <Money amount={totalGross} />
                     </td>
                     <td style={{ padding: '0.5rem 0.65rem' }} />

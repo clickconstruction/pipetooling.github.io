@@ -2,7 +2,7 @@
 name: "People → Subs shows what makes up what we owe each sub, by job and sheet, and a sheet with several names is counted once"
 number: 346
 group: close
-status: looked at 2026-11-13 on the live app and read on prod through the dev seat, nothing written; the counting rule is fixed in its own PR (#7974, client only); the rest is drawn, the page as it is beside the recommended design and one alternative, at desktop and phone width · built 2026-11-15 and 2026-11-16 as the sub labor train, on Taunya's walk of the design spike and her rule that a sheet naming one teammate and no sub is owed to that teammate · left: her press of the clean-up on prod · 2026-12-16: the clean-up has its yes, and the press is left
+status: looked at 2026-11-13 on the live app and read on prod through the dev seat, nothing written; the counting rule is fixed in its own PR (#7974, client only); the rest is drawn, the page as it is beside the recommended design and one alternative, at desktop and phone width · built 2026-11-15 and 2026-11-16 as the sub labor train, on Taunya's walk of the design spike and her rule that a sheet naming one teammate and no sub is owed to that teammate · left: her press of the clean-up on prod · 2026-12-16: the clean-up has its yes, and the press is left · a balance that could not be read is withheld with a Retry, 2026-12-15 (v2.9780, v2.9785)
 summary: >
   The owner asked to dig into what makes up what we owe each sub on People → Subs, as he can on
   Jobs → Subs → Pay, and passed on the office's report that the app encourages double counting
