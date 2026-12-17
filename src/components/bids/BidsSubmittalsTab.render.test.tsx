@@ -8,8 +8,8 @@
  */
 import { SUBMITTAL_STAGE_ABOUT } from '../../lib/submittals/submittalTour'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
-import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { installDomShims, renderWithProviders } from '../../test/renderSmokeMocks'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -111,6 +111,8 @@ const PARTS = [
 ]
 const PRICES = [{ id: 'pr-1', supply_house_id: 'h-reece', supply_houses: { name: 'Reece' } }]
 
+let beforeItemReply: ((request: Rec) => void | Promise<void>) | undefined
+
 function builder(table: string) {
   const rec: Rec = { table, op: 'select', payload: null, filters: [] }
   const b: Record<string, unknown> = {}
@@ -188,7 +190,7 @@ function builder(table: string) {
         const hit = (r: Record<string, unknown>) => (ids ? ids.includes(r.id as string) && r.review_decision == null : r.id === id)
         const taken = state.items.filter(hit).map((r) => ({ id: r.id }))
         state.items = state.items.map((r) => (hit(r) ? { ...r, ...(rec.payload as Record<string, unknown>) } : r))
-        if (ids) return { data: taken, error: null }
+        if (ids || id) return { data: taken, error: null }
       }
       if (rec.op === 'insert' && table === 'bid_submittal_rooms') return { data: { id: 'room-1', token: 'tok', status: 'open', closed_at: null, ...(rec.payload as Record<string, unknown>) }, error: null }
       if (rec.op === 'insert' && table === 'bid_submittal_people') return { data: { id: 'person-new', ...(rec.payload as Record<string, unknown>) }, error: null }
@@ -221,7 +223,12 @@ function builder(table: string) {
   }
   b.single = () => Promise.resolve((() => { const r = run(); return Array.isArray(r.data) ? { ...r, data: r.data[0] ?? null } : r })())
   b.maybeSingle = () => Promise.resolve(run())
-  b.then = (resolve: (v: unknown) => void, reject?: (e: unknown) => void) => Promise.resolve(run()).then(resolve, reject)
+  b.then = (resolve: (v: unknown) => void, reject?: (e: unknown) => void) => {
+    // Capture the rows at request time, even when the reply arrives after another bid opens.
+    const reply = run()
+    const pending = table === 'bid_submittal_items' && beforeItemReply?.(rec)
+    return (pending ? pending.then(() => reply) : Promise.resolve(reply)).then(resolve, reject)
+  }
   return b
 }
 
@@ -1795,4 +1802,94 @@ describe('BidsSubmittalsTab', () => {
       open.mockRestore()
     }
   })
+})
+
+describe('Procure refresh across bid visits', () => {
+  afterEach(() => {
+    beforeItemReply = undefined
+    localStorage.removeItem('submittals_procure_lens')
+  })
+
+  it.each(['direct switch', 'close and pick B', 'reopen A', 'A to B to A', 'late save', 'stay on A'])(
+    'only the current visit receives Set on results · %s',
+    async (route) => {
+      const bravo = { ...bid, id: 'b2', bid_number: '205', project_name: 'ZZ Fixture Bravo' }
+      const revision = (id: string, bid_id: string) => ({
+        id, bid_id, rev_number: 1, status: 'draft', title: 'Fixtures', note: null, package_path: null,
+        shared_at: null, created_at: '2026-09-15T00:00:00Z', source_files: [],
+      })
+      state.revisions = [revision('rev-1', bid.id)]
+      state.items = [
+        item({ id: 'item-a', tag: 'AAA', submitted_label: 'Alpha test', status: 'proposed', supply_house_id: null }),
+        item({ id: 'item-b', submittal_id: 'rev-2', tag: 'BBB', submitted_label: 'Bravo test', status: 'proposed', supply_house_id: null }),
+      ]
+      state.parts = []
+      state.writes = []
+      state.procRecords = []
+      localStorage.setItem('submittals_procure_lens', 'by_tag')
+      const reads: string[] = []
+      let armed = false
+      let release: (() => void) | undefined
+      const lateSave = route === 'late save'
+      beforeItemReply = (request) => {
+        const rev = request.filters.find(([column]) => column === 'submittal_id')?.[1]
+        if (request.op === 'select' && typeof rev === 'string') reads.push(rev)
+        if (!armed || !(lateSave ? request.op === 'update' : rev === 'rev-1')) return
+        armed = false
+        return new Promise<void>((resolve) => { release = resolve })
+      }
+
+      function tab(selectedBid: BidWithBuilder | null) {
+        return <BidsSubmittalsTab bids={[bid, bravo]} selectedBid={selectedBid} narrowViewport640={false} bidPreview={null}
+          onSelectBid={select} onClose={() => select(null)} onOpenPricing={() => {}} onlyMyBids={false} setOnlyMyBids={() => {}} isMyBid={() => true} />
+      }
+      function select(next: BidWithBuilder | null) {
+        view.rerender(tab(next))
+      }
+      const view = renderWithProviders(tab(bid))
+      async function pick(name: RegExp) {
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+        const hidden = screen.queryByRole('button', { name: 'Show them' })
+        if (hidden) fireEvent.click(hidden)
+        fireEvent.click(await screen.findByText(name))
+      }
+
+      fireEvent.click(await screen.findByLabelText('Pick AAA'))
+      fireEvent.change(screen.getByLabelText('Lead time, for every ticked line'), { target: { value: '3 wk' } })
+      armed = true
+      fireEvent.click(screen.getByTestId('procurement-bulk-set'))
+      await waitFor(() => expect(release).toBeTypeOf('function'))
+      const expectedReads = lateSave ? ['rev-1'] : ['rev-1', 'rev-1']
+      let current = 'AAA'
+      if (route !== 'stay on A' && route !== 'reopen A') {
+        state.revisions = [revision('rev-2', bravo.id)]
+        if (route === 'direct switch') select(bravo)
+        else await pick(/ZZ Fixture Bravo/)
+        await screen.findByLabelText('Pick BBB')
+        current = 'BBB'
+        expectedReads.push('rev-2')
+      }
+      if (route === 'reopen A' || route === 'A to B to A') {
+        // Same bid, revision and item IDs, but this visit already has newer data.
+        state.items = state.items.map((r) => r.id === 'item-a' ? { ...r, tag: 'NEW' } : r)
+        state.revisions = [revision('rev-1', bid.id)]
+        await pick(/ZZ Test/)
+        current = 'NEW'
+        expectedReads.push('rev-1')
+      }
+
+      const tick = await screen.findByLabelText('Pick ' + current)
+      if (route === 'stay on A') expect(screen.getByTestId('procurement-row').textContent).not.toContain('3 wk')
+      tick.focus()
+      expect(document.activeElement).toBe(tick)
+      await act(async () => { release!() })
+      expect(screen.getAllByTestId('procurement-tick').map((el) => el.getAttribute('aria-label'))).toEqual(['Pick ' + current])
+      expect(document.activeElement).toBe(tick)
+      if (route === 'stay on A') expect(screen.getByTestId('procurement-row').textContent).toContain('3 wk')
+      expect(reads).toEqual(expectedReads)
+      expect(state.writes.filter((w) => w.table === 'bid_submittal_items')).toEqual([
+        expect.objectContaining({ op: 'update', filters: expect.arrayContaining([['id', 'item-a']]), payload: { lead_time_days: 21 } }),
+      ])
+    },
+  )
 })

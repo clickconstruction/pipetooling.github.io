@@ -16,14 +16,19 @@ export async function loadItemParts(db: SupabaseClient, itemIds: ReadonlyArray<s
   const ids = [...new Set(itemIds)].filter(Boolean)
   if (ids.length === 0) return []
   try {
-    return await fetchAllRowsChunkedIn<SubmittalPartRow, string>(
-      ids,
-      (chunk, from, to) => db.from('bid_submittal_item_parts').select('*').in('item_id', chunk).order('item_id').order('sequence_order').order('id').range(from, to) as unknown as Page<SubmittalPartRow>,
-      'load submittal parts',
-    )
+    return await readParts(db, ids)
   } catch {
     return []
   }
+}
+
+// A failed read may stand in for no parts on display, never when saving a summary.
+function readParts(db: SupabaseClient, ids: string[]) {
+  return fetchAllRowsChunkedIn<SubmittalPartRow, string>(
+    ids,
+    (chunk, from, to) => db.from('bid_submittal_item_parts').select('*').in('item_id', chunk).order('item_id').order('sequence_order').order('id').range(from, to) as unknown as Page<SubmittalPartRow>,
+    'load submittal parts',
+  )
 }
 
 /**
@@ -178,6 +183,59 @@ export async function setLineFacts(
     if (error) throw error
   }
   return done
+}
+
+export type LineFactsPatch = Parameters<typeof setLineFacts>[2]
+type FactLine = { itemId: string; partKey: string | null; rollupOnly?: boolean }
+type FactResult<T> = { line: T; error?: unknown; rollupOnly?: boolean }
+
+/** The tick bar reports each line independently. Finish all part writes before
+ * reading each affected item once. A failed summary never repeats a saved part. */
+export async function setLineFactsBatch<T extends FactLine>(
+  db: SupabaseClient, lines: readonly T[], patch: LineFactsPatch,
+): Promise<FactResult<T>[]> {
+  const results: FactResult<T>[] = lines.map(line => ({ line }))
+  const parents = new Map<string, FactResult<T>[]>()
+  const confirmed = ({ data, error }: { data: { id: string }[] | null; error: unknown }, itemId?: string) => {
+    if (error) throw error
+    const id = data?.length === 1 && data[0]?.id
+    if (!id || (itemId && id !== itemId)) throw new Error('Could not confirm the change. Check the line before retrying.')
+  }
+  for (const result of results) {
+    const { itemId, partKey, rollupOnly } = result.line
+    try {
+      if (!partKey) {
+        if (rollupOnly || 'stage' in patch) throw new Error('Check the part before retrying.')
+        confirmed(await db.from('bid_submittal_items').update(patch).eq('id', itemId).select('id'), itemId)
+        continue
+      }
+      if (!rollupOnly) {
+        confirmed(await db.from('bid_submittal_item_parts').update({ ...patch, updated_at: new Date().toISOString() })
+          .eq('item_id', itemId).eq('procure_key', partKey).select('id'))
+      }
+      const group = parents.get(itemId) ?? []
+      group.push(result)
+      parents.set(itemId, group)
+    } catch (error) {
+      result.error = error ?? new Error('Could not confirm this line.')
+    }
+  }
+  for (const [itemId, group] of parents) {
+    try {
+      const parts = await readParts(db, [itemId])
+      const keys = new Set(parts.map(part => part.procure_key))
+      if (parts.some(part => part.item_id !== itemId) || group.some(({ line }) => !keys.has(line.partKey!))) {
+        throw new Error('Could not read the saved parts. Refresh the log and check the item.')
+      }
+      confirmed(await db.from('bid_submittal_items').update(rollUpFromParts(parts)).eq('id', itemId).select('id'), itemId)
+    } catch (error) {
+      for (const result of group) {
+        result.error = error ?? new Error('Could not confirm the item summary.')
+        result.rollupOnly = true
+      }
+    }
+  }
+  return results
 }
 
 /**

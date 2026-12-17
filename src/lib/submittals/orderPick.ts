@@ -1,3 +1,5 @@
+import type { ProcurementRecord, ProcurementRow } from './procurementLog'
+
 /**
  * The purchase order picked on a line of the order log (punch list #502, call 502-U2). The office types a supply
  * house's own number in the line's number box, and that names no Materials purchase order. So the line also carries
@@ -84,4 +86,32 @@ export function pickOptions(orders: ReadonlyArray<PickOrder>, pickedId: string |
 export function picksToRead(orders: ReadonlyArray<PickOrder>, picks: Readonly<Record<string, string>>): string[] {
   const have = new Set(orders.map((o) => o.id))
   return [...new Set(Object.values(picks))].filter((id) => id && !have.has(id)).sort()
+}
+
+/** Deliveries groups a bid's lines by typed supplier reference and stored expected day.
+ * A blank number makes a separate load. A date estimated from lead time is not stored. */
+export function orderLoadKey(ref: string, expected: string | null): string | null {
+  const normalized = ref.trim().toLowerCase()
+  return normalized ? (expected ?? '') + ':' + normalized : null
+}
+
+/** Preview the open loads sharing this Materials order, including unticked lines. */
+export function pickSpansLoads(
+  order: string, reference: string, chosen: readonly ProcurementRow[],
+  records: readonly ProcurementRecord[], picks: Readonly<Record<string, string>>,
+): boolean {
+  const selected = new Set(chosen.map(row => row.recordId))
+  const loads = new Set<string>()
+  const typed = reference.trim()
+  for (const row of chosen) {
+    const existing = row.recordId && picks[row.recordId]
+    if (row.deliveredOn || (existing && existing !== order)) continue
+    const key = orderLoadKey(typed || row.poRef, row.expectedSource === 'house' ? row.expectedOn : null)
+    loads.add(key ?? 'line:' + row.key)
+  }
+  for (const line of records) {
+    if (!line.id || selected.has(line.id) || !line.orderedOn || line.deliveredOn || picks[line.id] !== order) continue
+    loads.add(orderLoadKey(line.poRef, line.expectedOn) ?? 'record:' + line.id)
+  }
+  return loads.size > 1
 }
