@@ -20,7 +20,8 @@ import { bidTradeToSwitchTo } from '../lib/bids/bidTradeSwitch'
 import { isBidWorkflowTab, isBidsTabKey, resolveBidsTabRoute, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { readSharedBidId } from '../lib/bids/sharedBidPointer'
 import { scrollToRowAndHold } from '../lib/scrollToRowAndHold'
-import { dropDayBookDoorParams } from '../lib/people/dayBookDoor'
+import { canOpenDayBook } from '../lib/people/dayBookAccess'
+import { dayBookHrefFromBids, dropDayBookDoorParams } from '../lib/people/dayBookDoor'
 import { getSubmissionSectionKey, type SubmissionSectionKey } from '../lib/bids/submissionSections'
 import type { RoleGateDecision, RoleGateSurface } from '../lib/roleGate'
 import type { BidWithBuilder } from '../types/bidWithBuilder'
@@ -186,6 +187,13 @@ export function useBidsDeepLinks(input: {
       navigate('/bids', { replace: true })
       return
     }
+    // An old link to the Day book, which lives on People → Review: whoever may open it lands there on the same week.
+    // Anyone else falls through to the bounce below.
+    const dayBookHref = canOpenDayBook(myRole) ? dayBookHrefFromBids(location.search) : null
+    if (dayBookHref) {
+      navigate(dayBookHref, { replace: true })
+      return
+    }
     const bidId = params.get('bidId')
     // Aliases and role gates are one decision (lib/bids/bidsTabAccess): a renamed slug
     // (cost-estimate → labor, robot-shadows → robot-board) is written back into the URL.
@@ -216,7 +224,7 @@ export function useBidsDeepLinks(input: {
     if (route.bounce) {
       // A tab the role may not open lands on the Bid board. The office tabs a primary or a
       // superintendent followed a link to say so first (v2.2882, C25 J10-F12); the dev-only
-      // robot lenses, Day book and Bid Costs rewrite without a word.
+      // robot lenses, an old Day book link and Bid Costs rewrite without a word.
       if (route.bounce === 'announced') roleGateBounce('bids-office-tab', `/bids?tab=${tab}`)
       setSearchParams((p) => {
         const next = new URLSearchParams(p)

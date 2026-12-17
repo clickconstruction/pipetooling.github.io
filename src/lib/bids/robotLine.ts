@@ -82,6 +82,11 @@ export type RobotLine = {
   /** Recorded times for the draft or latest Astra turn, in company time. */
   timeHint?: string
   press: RobotLinePress | null
+  /**
+   * What the line waits on a person for, where its press is on its own sheet: the words of the button that
+   * opens the sheet, and why, in one sentence. Astra's line carries it.
+   */
+  asks?: { label: string; why: string }
   /** The five parts, or null where no robot's run has steps to draw. */
   bar: RobotLinePart[] | null
 }

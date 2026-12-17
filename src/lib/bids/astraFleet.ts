@@ -56,6 +56,30 @@ export function needsAstra(row: AstraRow) {
   return ['waiting', 'review', 'stale', 'held', 'reassigned'].includes(row.state)
 }
 
+/** What Astra waits on a person for: the words of the button that opens its sheet, and why. */
+export function astraAsks(row: AstraRow): { label: string; why: string } | null {
+  if (!row.mine) return null
+  const draft = row.priced ? 'bid' : 'count'
+  switch (row.state) {
+    case 'waiting':
+      return row.hidden
+        ? { label: 'Open Astra', why: 'Astra stopped on a question you chose to hide' }
+        : { label: 'Answer Astra', why: 'Astra has a question for you' }
+    case 'review':
+      return row.hidden
+        ? { label: 'Open Astra', why: `Astra’s ${draft} is ready and hidden, as you chose` }
+        : { label: `Check the ${draft}`, why: `Astra’s ${draft} is ready for you to check` }
+    case 'stale':
+      return { label: 'Check the change', why: 'The bid or its plans changed after Astra started' }
+    case 'held':
+      return { label: 'See what stopped it', why: 'Astra stopped before it finished' }
+    case 'reassigned':
+      return { label: 'Open Astra', why: 'The estimator changed, so Astra’s work needs a new start' }
+    default:
+      return null
+  }
+}
+
 export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
   const timing = astraTiming(row, f.asOf)
   const onPlans = row.step === 'fetching' || row.step === 'reading' || !row.step
@@ -116,6 +140,7 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
           ? 'blue'
           : 'gray',
     press: null,
+    asks: astraAsks(row) ?? undefined,
     bar: state === 'waiting' && row.step === 'takeoff' ? ['done', 'done', 'question', 'todo', 'todo']
       : state === 'queued' && row.step === 'takeoff' ? ['done', 'done', 'todo', 'todo', 'todo']
       : complete ? ['done', 'done', 'done', 'done', 'done']

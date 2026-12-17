@@ -2283,8 +2283,8 @@ Guide *see who is over their hours and who is light*.
 Capacity (Jobs → Job Summary) stays company-wide;
 the two read together.
 
-### Day book (People → People)
-A People view (v2.3542;
+### Day book (People → Review)
+A People view (v2.3542, under **Review** since v2.9833, when its second tab on Bids was retired;
 the to-do, #20, retired 2026-09-24 with every PR shipped — `docs/recent-features/v2.3542.md` … `v2.3801.md`;
 estimators and the **Estimating strip** v2.3727 — sent · after due date · decided · trailing-90-day hit rate by value (its denominator shown;
 grey under five) · lost with no reason · unfollowed · prices asked → in · robot delta · hours per $100k, each against the person's own previous window;
@@ -2844,6 +2844,7 @@ Kernel `lib/pay/draftPayrollBars.ts`;
 guide `run-the-pay-week`.
 The salaried chip names the person's own set week (`salaryFlatHoursShortChip`, v2.7829): *salary 8h* on the default week, *salary 6h* when every paid day is that long and *salary 36h wk* when the days differ.
 Unit = the pay report, clock = the week.
+At a desk its header is two lines (v2.9835, `PayRunDeskHeader.tsx`): the presses beside the switch, then the figures *Open*, *Paid* and *All* on the table as its filter, with *No report yet* and the search beside them.
 Since v2.9185 (punch list #481, finding 807) **Delete** beside a payment in a row's **Payment details** asks first: the confirm window *Delete this payment?* names the amount, the day paid, the person and the week, opens on **Cancel**, and its button reads **Delete payment** (`payStubPaymentDeleteAsk` in `lib/pay/payStubPaymentDeleteAsk.ts`).
 Since v2.9241 (finding 845) that **Delete**, and each icon press on a row of Offsets' **All offset entries**, takes a floor of 44 px tall and wide at 640 px wide and under, and a desk takes none (`PHONE_PRESS_MIN_HEIGHT`).
 Since v2.9831 (punch list #516) a phone draws the Pay run as rows under the same week bands (`PayRunPhoneList`), and a row opens the report's sheet (`PayRunReportSheet`) with every press of the desktop row, **Record payment** first and on the sheet alone.
@@ -2869,7 +2870,7 @@ Deep-link `?view=ledger&person=<name>` (the key kept its old name).
 Since v2.9151 (punch list #470) its header is one line under the Pay tabs: the Payroll view's switch at the left as the page's name (`PayrollViewSwitch`, the address by `payrollViewSwitch.ts`), *Counting pay from* and the day as the door to Offsets, and a round **?** that opens the description (`PayBalancesHeaderBits`), all drawn into the place the page hands the view beside its switch (`headerSlot`).
 Since v2.9164 (punch list #470, the owner's yes of 2026-12-02) the roster keeps archived people apart: the list is headed *Working here* and its two totals and four chips count that set alone, and the archived stand under an *Archived users* fold with their own count and totals, shut by default and remembered on the device, opened by a search or a link that lands inside.
 The roster's two sets of totals are `working` and `archived` on `buildPeopleLedgerRoster`, and the rule for who is archived (id first, as on Offsets) and the fold's state are in `people/payLedgerArchived`.
-Since v2.9157 Pay run and Payments draw their headers into the same place by one rule (`payrollHeaderPlace` in `payrollHeaderLine.tsx`): Pay run its count and its presses, at the switch's height at a desk, and Payments its line of totals, each keeping its title for a screen reader, and Pay run keeping its own title and header for someone who has no switch.
+Since v2.9157 Pay run and Payments draw their headers into the same place by one rule (`payrollHeaderPlace` in `payrollHeaderLine.tsx`): Pay run its presses, at the switch's height at a desk, and Payments its line of totals, each keeping its title for a screen reader, and Pay run keeping its own title and header for someone who has no switch.
 Sibling view: **Pay run**.
 
 ### Write someone up (Dashboard, v2.8160)
