@@ -19,6 +19,9 @@ import {
   type AiView,
   type AiRow,
 } from '../../lib/bids/aiBoard'
+import { landOnBidFlowTarget } from '../../lib/bids/bidFlowLanding'
+import type { BidFormFocus } from '../../lib/bids/bidFormFocus'
+import type { GcPacket } from '../../lib/bids/gcPackets'
 import { plainSentence } from '../../lib/valuesInPlace'
 import { robotLinePlain } from '../../lib/bids/robotLine'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -75,10 +78,11 @@ type Props = {
   bids: BidWithBuilder[]
   trade: string
   sets: ReadonlyMap<string, readonly unknown[]>
+  packets: Readonly<Record<string, GcPacket[]>>
   robot: BidRobotLineDoors
   open: Open
   visible: boolean
-  edit: (bid: BidWithBuilder) => void
+  edit: (bid: BidWithBuilder, opts?: { focus?: BidFormFocus }) => void
   refresh: () => void
 }
 
@@ -146,6 +150,7 @@ export function AiBidBoard({
   bids,
   trade,
   sets,
+  packets,
   robot,
   open,
   visible,
@@ -164,8 +169,8 @@ export function AiBidBoard({
   const panel = useRef<HTMLElement>(null)
   const board = useRef<HTMLDivElement>(null)
   const scoped = useMemo(
-    () => bids.filter((b) => onAiBoard(b, trade)),
-    [bids, trade],
+    () => bids.filter((b) => onAiBoard(b, trade, packets[b.id])),
+    [bids, trade, packets],
   )
   const ids = useMemo(() => scoped.map((b) => b.id), [scoped])
   const { factsByBid, loading } = useBidFlowFacts(ids, generation)
@@ -178,6 +183,7 @@ export function AiBidBoard({
       robot.inputFor(b).openQuestions ?? 0,
       robot.lineFor(b),
       today,
+      packets[b.id],
     ),
   )
   const people = Array.from(new Set(all.map((r) => r.owner))).sort()
@@ -194,6 +200,18 @@ export function AiBidBoard({
     select(row.bid.id)
     if (window.matchMedia('(max-width: 1050px)').matches)
       panel.current?.scrollIntoView({ block: 'start' })
+  }
+  const act = (row: AiRow) => {
+    const { door } = row.next
+    if (door.kind === 'details') return show(row)
+    select(row.bid.id)
+    if (door.kind === 'robot-needs') robot.onOpenNeeds(row.bid)
+    else if (door.kind === 'robot-status') robot.onOpenStatus(row.bid)
+    else if (door.kind === 'edit') edit(row.bid, { focus: door.focus })
+    else {
+      open(row.bid, door.tab)
+      landOnBidFlowTarget(door.target)
+    }
   }
   return (
     <section aria-label="AI bid board" className="aiBoard" hidden={!visible}>
@@ -264,10 +282,14 @@ export function AiBidBoard({
                       <small>
                         {row.number} · {due(row.bid)} · {row.owner}
                       </small>
-                      {row.line && (
-                        <small className="aiRobot">
-                          {plainSentence(row.line.head)}
-                        </small>
+                      {row.next.why ? (
+                        <small className="aiWhy">{row.next.why}</small>
+                      ) : (
+                        row.line && (
+                          <small className="aiRobot">
+                            {plainSentence(row.line.head)}
+                          </small>
+                        )
                       )}
                     </button>
                     <StageButtons
@@ -282,9 +304,11 @@ export function AiBidBoard({
                       type="button"
                       className="aiNext"
                       data-bid-action="AiBoard/next-step"
-                      onClick={() => show(row)}
+                      data-urgent={row.group === 0}
+                      aria-label={row.next.label + ' for ' + row.name}
+                      onClick={() => act(row)}
                     >
-                      {row.next}
+                      {row.next.label}
                       <ChevronRight size={15} />
                     </button>
                   </div>
@@ -368,14 +392,21 @@ export function AiBidBoard({
               <StageButtons row={current} open={open} />
             </div>
             <div className="aiStatus">
-              <strong>{current.next}</strong>
-              {current.questions > 0 && (
+              {current.next.why && (
+                <strong className="aiWhy">{current.next.why}</strong>
+              )}
+              {current.next.door.kind === 'details' ? (
+                <strong>{current.next.label}</strong>
+              ) : (
                 <button
                   type="button"
-                  data-bid-action="AiBoard/questions"
-                  onClick={() => robot.onOpenNeeds(current.bid)}
+                  className="aiNext"
+                  data-bid-action="AiBoard/details-next-step"
+                  data-urgent={current.group === 0}
+                  onClick={() => act(current)}
                 >
-                  View questions
+                  {current.next.label}
+                  <ChevronRight size={15} />
                 </button>
               )}
               {current.line && (

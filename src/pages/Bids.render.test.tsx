@@ -965,6 +965,17 @@ describe('AI mode on the live Bids page', () => {
     )
     expect(screen.queryByRole('region', { name: 'AI bid board' })).toBeNull()
   })
+  it('Add plans opens Edit Bid with the cursor in the plans field', async () => {
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    await pageAtRest()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText('AI mode'))
+    const board = screen.getByRole('region', { name: 'AI bid board' })
+    expect(within(board).getByText('Needs your attention · 1')).toBeTruthy()
+    fireEvent.click(within(board).getByRole('button', { name: 'Add plans for Penmoor Building 2' }))
+    expect(await screen.findByRole('heading', { name: 'Edit Bid' })).toBeTruthy()
+    await waitFor(() => expect(document.activeElement?.id).toBe('bid-form-plans-link'))
+    expect(smoke.writes.filter((w) => w.table === 'bids')).toEqual([])
+  })
   it.each(['primary', 'superintendent'])(
     'keeps the restricted %s board in Human',
     async (role) => {

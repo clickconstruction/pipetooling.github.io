@@ -2,19 +2,19 @@
 name: "AI mode on Bids: point at the bids that need someone, and mend what the review found"
 number: 517
 group: ready
-status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · no code written · no PR of the train taken yet
+status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · six PRs left, none taken
 summary: >
-  AI mode lists the open bids of a trade and says what each one needs next. The review found that it
-  does not yet do its main job. Most bids the robot cannot start are left out of "Needs your
-  attention", the next step is often wrong, and a failed read looks like good news. It also loses a
-  person's place on the way back to the board, and it is cut off at the edges on a phone. This card
-  holds the 21 findings with the file and line of each, the three picks that are a person's, and a
+  AI mode lists the open bids of a trade and says what each one needs next. The review made 21
+  findings. PR 1 mended the first four: "Needs your attention" holds the bids the robot cannot start,
+  and the next step is right and opens what it names. Still open: a failed read looks like good news,
+  a person loses their place on the way back to the board, and a phone cuts off the edges. This card
+  holds the findings with the file and line of each, the three picks that are a person's, and a
   train of seven small PRs that any session can take one at a time.
-next: PR 1, the right bids and the right next step (findings 1, 2, 11 and 12). Its pick is answered, so it can start now. PR 4, the open bid's faults, and PR 2, honest reads, wait on nothing.
+next: PR 2, honest reads and Refresh (findings 3 and 6). PR 4, the open bid's faults, waits on nothing either.
 ask: owner · decide · Should the app remember AI mode on each device, with Human on a first visit?
-size: L as a train of seven (M · M · M · S · M · M · M)
+size: M · six PRs left of seven (M · M · S · M · M · M)
 blocker: None in the code. PRs 3 and 5 each wait on one pick, listed on the card.
-opinion: build — PR 1 makes the board's first group mean what it says, and the other six are small and stand alone
+opinion: build — the six left are small and stand alone, and PR 2 keeps a failed read from looking like good news
 ---
 
 # AI mode on Bids: the review's findings (#517)
@@ -33,8 +33,9 @@ Then, with the report in hand:
 
 ## Where it stands
 
-Nothing is built. The review changed no code and no bid. Take one PR of the train below, put your
-branch in `status:`, and strike its findings here when it merges. Read the line numbers as of v2.9830.
+PR 1 is built as v2.9847, and its findings are struck below. The other six PRs are not taken. Take one
+PR of the train, put your branch in `status:`, and strike its findings here when it merges. Read the
+line numbers as of v2.9830.
 
 The drawing is [mockup.html](mockup.html): the board, a phone, the open bid and a failed read. Every
 bid in it is made up.
@@ -43,13 +44,13 @@ bid in it is made up.
 
 | Piece | Where |
 |---|---|
-| Which bids show, their group, their next step and their order | `src/lib/bids/aiBoard.ts` (`onAiBoard`, `priority`, `describeBid`, `orderRows`) and its test |
+| Which bids show, their group, their next step and their order | `src/lib/bids/aiBoard.ts` (`onAiBoard`, `priority`, `nextStep`, `describeBid`, `orderRows`) and its test |
 | The list and the details beside it | `src/components/bids/AiBidBoard.tsx`, `aiBoard.css` |
 | One bid, full screen, around the ordinary tabs | `src/components/bids/AiBidWorkspace.tsx` |
 | Plans | `src/components/bids/AiBidPlans.tsx`, `aiPlans.css` |
 | The switch, the open bid and the address | `src/pages/Bids.tsx` (`aiMode`, `workspace`, `openWorkspace`, `selectBidAndSyncUrl`) |
 | The robot's line and its groups | `src/lib/bids/robotLine.ts` (`none`, `working`, `waits`, `done`, `blind`, `left`) |
-| Astra's line | `src/lib/bids/astraFleet.ts` (its `press` is always `null`) |
+| Astra's line | `src/lib/bids/astraFleet.ts` (its `press` is always `null`; `astraAsks` says what it waits for) |
 | The progress reads | `src/hooks/useBidFlowFacts.ts`, `src/lib/bids/bidFlow.ts` |
 | The robot's questions | `src/hooks/useBidRobotLayer.ts` |
 
@@ -61,7 +62,7 @@ Both change with any PR here that changes what a person sees.
 All were reproduced in the app except 11, which was only read in the code. S is a few lines, M is one
 ordinary PR.
 
-**1. "Needs your attention" holds the wrong bids (S).** `aiBoard.ts:64`, `priority`.
+**1. ~~"Needs your attention" holds the wrong bids (S).~~** Done in v2.9847. `aiBoard.ts:64`, `priority`.
 On the day of the review the board said 1 bid needed attention, while 11 of its 20 plumbing bids said
 *No robot can start*. Those bids have the line's group `none`, which `priority` does not count. A bid
 whose robot price is sealed has the group `blind`, which it does count, though nobody can act on it
@@ -70,7 +71,7 @@ until the bid is sent.
 *No robot yet*, or a trade the robot does not bid. Drop `blind` unless a question is open. This is
 pick 1 below, and it is answered.
 
-**2. The next step is often wrong (S).** `aiBoard.ts:106`, `next` in `describeBid`.
+**2. ~~The next step is often wrong (S).~~** Done in v2.9847. `aiBoard.ts:106`, `next` in `describeBid`.
 16 of 20 bids said *Confirm deadline*, and 9 of those had no deadline at all. A bid due the next day
 with no plans said *Send RFQ*, because the plans step in `bidFlow.ts` is done by the Drive folder link
 alone. Every Astra item that waits on a person says *Review status*, an answer and a draft alike,
@@ -123,7 +124,8 @@ Already in AI mode, a change of `bidId` in the address shows nothing on the boar
 changing the address, not by a real link.
 *Mend:* select the bid the address names, and scroll to it.
 
-**11. A bid still owed to a second GC drops off (S, read in the code only).** `aiBoard.ts:53`,
+**11. ~~A bid still owed to a second GC drops off (S, read in the code only).~~** Done in v2.9847, held by
+tests; no live bid was like this. `aiBoard.ts:53`,
 `onAiBoard`.
 A bid sent to one GC and still owed to another leaves AI mode. Human keeps it (`teamTask` in
 `teamBoard.ts`). No live bid was like this on the day.
@@ -131,7 +133,7 @@ A bid sent to one GC and still owed to another leaves AI mode. Human keeps it (`
 
 ## What would make it work better
 
-- **12. The next step opens the thing it names (M).** Today a press only selects the bid (`onClick={() =>
+- **12. ~~The next step opens the thing it names (M).~~** Done in v2.9847. Today a press only selects the bid (`onClick={() =>
   show(row)}`). The doors exist: the edit window opens on the plans field through `openEditBid(bid,
   { focus: 'plansLink' })`, and the questions open through `robot.onOpenNeeds(bid)`. A step with a tab
   opens that tab.
@@ -178,7 +180,7 @@ Each PR stands alone and can be taken in any order, except where it says.
 
 | PR | Findings | Size | Touches | After |
 |---|---|---|---|---|
-| 1 · Right bids, right next step | 1, 2, 11, 12 | M | `aiBoard.ts` and its test, `AiBidBoard.tsx`, the doors in `Bids.tsx` | nothing |
+| ~~1 · Right bids, right next step~~ · v2.9847 | 1, 2, 11, 12 | M | `aiBoard.ts` and its test, `AiBidBoard.tsx`, the doors in `Bids.tsx` | nothing |
 | 2 · Honest reads and Refresh | 3, 6 | M | the three hooks, `AiBidBoard.tsx`, `Bids.tsx` | nothing |
 | 3 · Keep my place | 4, 5, 10 | M | `Bids.tsx`, `AiBidBoard.tsx` | pick 3 |
 | 4 · The open bid's faults | 7, 8, 9, 20 | S | `AiBidWorkspace.tsx`, `aiBoard.css`, `aiPlans.css` | nothing |
