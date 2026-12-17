@@ -133,7 +133,7 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 | `permit-news` | Followup → Permit news (v2.7941, punch list #401) | after the stamp | `BidsPermitNewsLens` over `lib/research/permitNewsCard.ts` | extracted | `permitNews` (`useBidPermitNews`, one read per city, also the board's chips), `permitNewsInbox`, the red count beside Followup | low | No | Done |
 | `working` | Unsent/Working | 1966–1987 | `BidsWorkingBoard` (898) | extracted | archive confirm + busy id, the three memos (the deep-link id is `useBidsDeepLinks`') | low-med | No | Done |
 | `bid-costs` | Bid Costs | 1997–2010 | `BidsBidCostsTab` (538) | extracted | — | low | reads engine data | Done |
-| `estimators` | Estimators | 2013–2023 | `BidsEstimatorsTab` (216) | extracted | — | low | No | Done |
+| `estimators` | Estimators | 2013–2023 | `BidsEstimatorsTab` (310) | extracted | — | low | No | Done |
 | `counts` | Counts | 2026–2057 | `BidsCountsTab` (1,449) | extracted | selection, `countsImportRequest`, `bidTabRowJump` | high | Yes | Done |
 | `takeoffs` | Takeoffs | 2060–2110 | `BidsTakeoffTab` (2,094) | extracted | selection, shared tax %, `bidTabRowJump` | high | Yes | [`BIDS_TAKEOFF_TAB_ARCHITECTURE.md`](./BIDS_TAKEOFF_TAB_ARCHITECTURE.md) |
 | `labor` | Labor | 2113–2188 | `BidsLaborTab` (1,234) | extracted | selection, tax %, distance, cost-estimate loader, `laborPanel`, `bidTabRowJump` | high | Yes | [`BIDS_PRICING_LABOR_TABS_ARCHITECTURE.md`](./BIDS_PRICING_LABOR_TABS_ARCHITECTURE.md) |
@@ -208,7 +208,7 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 
 ### `estimators` — Estimators
 
-- **Render location:** 2013–2023. Parent passes `active`, `viewerRole` (`controller` → `assistant`), `showDayBookDoor` (the link to People → Review → Day book, v2.9833; the Day book's own tab here is retired), and `onOpenBidPreview` (opens the Bid window when the bid is loaded, else the global preview). No parent state. **Done.**
+- **Render location:** 2013–2023. Parent passes `active`, `viewerRole` (`controller` → `assistant`), `showDayBookDoor` (the link to People → Review → Day book, v2.9833; the Day book's own tab here is retired), and `onOpenBidPreview` (opens the Bid window when the bid is loaded, else the global preview). No parent state. Since v2.9836 the tab is one block a person (`EstimatorPersonBlock`) and since v2.9841 it lists the bids to send (`EstimatorOpenBids`), both over reads of their own (`useEstimatorWeek`, `useOpenBidsToSend`); the rules are in [`BIDS_SYSTEM.md`](./BIDS_SYSTEM.md#estimators-tab). **Done.**
 
 ### `counts` — Counts
 
@@ -291,7 +291,7 @@ These primitives are touched by many tabs; any extracted piece must be handed th
 | URL deep-link restore | main router in [`useBidsDeepLinks`](../src/hooks/useBidsDeepLinks.ts) | `bidId` + a workflow tab (`BID_WORKFLOW_TABS`: `counts`, `takeoffs`, `labor`, `pricing`, `cover-letter`, `submittals`, `rfi`, `change-order`, `lien-release`) → `setSharedBid` + `setActiveTab`; a bid outside the loaded trade looks up its trade (`bidTradeToSwitchTo`) and switches |
 | Session pointer restore (v2.2905, J11-F2/N2) | same effect | A workflow tab with no `bidId` and no selection restores the remembered bid silently (`readSharedBidId`); `selectBidsTab` still strips `bidId` on purpose (v2.2043) |
 
-**Implication:** each extracted tab receives its `selectedBid` + `onSelectBid`/`onClose` as controlled props. Labor is the one exception (it also gets `setSelectedBidForCostEstimate`).
+**Implication:** each extracted tab receives its `selectedBid` + `onSelectBid`/`onClose` as controlled props. Labor is the one exception (it also gets `setSelectedBidForCostEstimate`). Since v2.9850 the nine tabs AI mode opens get no `onClose` while they stand in its workspace (`closeTab` in `Bids.tsx`), so each draws no × there and **Back to board** is the one way back.
 
 ### Top-level shared state
 
