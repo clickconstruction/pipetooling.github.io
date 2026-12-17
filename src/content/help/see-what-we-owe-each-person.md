@@ -16,7 +16,7 @@ Beside the switch the line can read *Counting pay from Apr 1, 2026*. Hours befor
 
 A round **?** stands at the right edge. You press it to read what the page shows and what + and − mean. You press it again to shut the words. Escape shuts them too.
 
-The other two views use the same line. On **Pay run** it holds the count of open reports and the presses, with **Draft Payroll** at the right. On a narrower screen the presses take a second row. On **Payments** it holds the totals for the dates you picked.
+The other two views use the same line. On **Pay run** it holds the presses, with **Draft payroll** and its week at the right. The counts and the dollars stand on the table. On **Payments** it holds the totals for the dates you picked.
 
 ## The roster
 
