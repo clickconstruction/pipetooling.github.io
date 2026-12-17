@@ -7,6 +7,18 @@ order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
 
+## See which bids need you
+
+Choose **AI mode** on the second row of the Bid Board. Open bids appear under the step that needs your attention or their due date.
+Select a project to see its status. A check means the bid has a record for that step. You still decide whether the work is ready.
+
+Press **Plans** to read the main drawing with your Bids sign in. Choose a sheet or use the page arrows.
+Press **Counts**, **Takeoffs**, **Labor**, **Pricing** or **Cover Letter** to open that part of the bid.
+Your edits save the same way they do in **Human** mode.
+
+Choose the tab name at the top to switch tabs. Press **Back to board** to return to your list.
+Choose **Human** for the usual board. Switching modes never starts a robot or sends a bid.
+
 ## Find a sent bid
 
 Choose **Sent bids** next to **Worklist**. The newest sent dates come first. You can search by project, GC or bid number. Choose **Awaiting decision** to see bids still waiting for an answer.

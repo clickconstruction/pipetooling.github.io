@@ -1,0 +1,416 @@
+import { EmptyState } from '../EmptyState'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Clock3,
+  Sparkles,
+  UserRound,
+} from 'lucide-react'
+import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { useBidFlowFacts } from '../../hooks/useBidFlowFacts'
+import {
+  describeBid,
+  groups,
+  onAiBoard,
+  orderRows,
+  viewNames,
+  type AiView,
+  type AiRow,
+} from '../../lib/bids/aiBoard'
+import { plainSentence } from '../../lib/valuesInPlace'
+import { robotLinePlain } from '../../lib/bids/robotLine'
+import type { BidWithBuilder } from '../../types/bidWithBuilder'
+import { BidRobotLine, type BidRobotLineDoors } from './BidRobotLine'
+import './aiBoard.css'
+
+export function BidModeSwitch({
+  ai,
+  change,
+}: {
+  ai: boolean
+  change: (ai: boolean) => void
+}) {
+  return (
+    <div className="bidModes" role="group" aria-label="Bid mode">
+      <button
+        type="button"
+        data-bid-action="Board/human-mode"
+        aria-pressed={!ai}
+        onClick={() => change(false)}
+      >
+        <UserRound size={15} /> Human
+      </button>
+      <button
+        type="button"
+        data-bid-action="Board/ai-mode"
+        aria-pressed={ai}
+        onClick={() => change(true)}
+      >
+        <Sparkles size={15} /> AI mode
+      </button>
+    </div>
+  )
+}
+
+const stages = [
+  'plans',
+  'counts',
+  'takeoffs',
+  'labor',
+  'pricing',
+  'cover-letter',
+] as const
+const evidence = {
+  plans: 'Plan or project link',
+  counts: 'Count rows',
+  takeoffs: 'Takeoff lines',
+  labor: 'Open labor',
+  pricing: 'Price assignments or bid value',
+  'cover-letter': 'Proposal room',
+} as const
+type Open = (bid: BidWithBuilder, view: AiView) => void
+type Props = {
+  bids: BidWithBuilder[]
+  trade: string
+  sets: ReadonlyMap<string, readonly unknown[]>
+  robot: BidRobotLineDoors
+  open: Open
+  visible: boolean
+  edit: (bid: BidWithBuilder) => void
+  refresh: () => void
+}
+
+function due(bid: BidWithBuilder) {
+  const d = bid.bid_due_date
+  if (!d) return 'No due date'
+  const date = new Date(d + 'T12:00:00').toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  })
+  const time = bid.bid_due_time?.match(/^(\d\d?):(\d\d)/)
+  return (
+    date +
+    (time
+      ? ' · ' +
+        (Number(time[1]) % 12 || 12) +
+        ':' +
+        time[2] +
+        (Number(time[1]) >= 12 ? ' PM' : ' AM')
+      : '')
+  )
+}
+function StageButtons({
+  row,
+  open,
+  compact,
+}: {
+  row: AiRow
+  open: Open
+  compact?: boolean
+}) {
+  return (
+    <>
+      {stages.map((key) => {
+        const value = row.signals[key]
+        const status =
+          key === 'labor'
+            ? ''
+            : value == null
+              ? ' · Unknown'
+              : value
+                ? ' · Recorded'
+                : ' · No record'
+        return (
+          <button
+            key={key}
+            type="button"
+            className="aiStage"
+            data-recorded={value === true}
+            data-bid-action={'AiBoard/' + key}
+            title={evidence[key] + status}
+            aria-label={'Open ' + viewNames[key] + ' for ' + row.name + status}
+            onClick={() => open(row.bid, key)}
+          >
+            {value === true ? <Check size={16} /> : <ChevronRight size={16} />}
+            <span hidden={compact}>{viewNames[key]}</span>
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
+export function AiBidBoard({
+  bids,
+  trade,
+  sets,
+  robot,
+  open,
+  visible,
+  edit,
+  refresh,
+}: Props) {
+  const [query, search] = useState('')
+  const [person, filter] = useState('')
+  const [choice, select] = useState('')
+  const [generation, reload] = useState(0)
+  const wasVisible = useRef(visible)
+  useEffect(() => {
+    if (visible && !wasVisible.current) reload((n) => n + 1)
+    wasVisible.current = visible
+  }, [visible])
+  const panel = useRef<HTMLElement>(null)
+  const board = useRef<HTMLDivElement>(null)
+  const scoped = useMemo(
+    () => bids.filter((b) => onAiBoard(b, trade)),
+    [bids, trade],
+  )
+  const ids = useMemo(() => scoped.map((b) => b.id), [scoped])
+  const { factsByBid, loading } = useBidFlowFacts(ids, generation)
+  const today = todayYmdInAppTz()
+  const all = scoped.map((b) =>
+    describeBid(
+      b,
+      factsByBid[b.id],
+      !!sets.get(b.id)?.length,
+      robot.inputFor(b).openQuestions ?? 0,
+      robot.lineFor(b),
+      today,
+    ),
+  )
+  const people = Array.from(new Set(all.map((r) => r.owner))).sort()
+  const rows = all
+    .filter(
+      (r) =>
+        (!person || r.owner === person) &&
+        r.search.includes(query.trim().toLowerCase()),
+    )
+    .sort(orderRows)
+  const current = rows.find((r) => r.bid.id === choice) ?? rows[0]
+  const needs = all.filter((r) => r.group === 0).length
+  const show = (row: AiRow) => {
+    select(row.bid.id)
+    if (window.matchMedia('(max-width: 1050px)').matches)
+      panel.current?.scrollIntoView({ block: 'start' })
+  }
+  return (
+    <section aria-label="AI bid board" className="aiBoard" hidden={!visible}>
+      <div className="aiTools">
+        <div>
+          <b>{all.length} open bids</b> · {needs} need attention
+        </div>
+        <input
+          aria-label="Search bids"
+          type="search"
+          placeholder="Search by project, builder or bid number"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        <select
+          aria-label="Estimator"
+          value={person}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All estimators</option>
+          {people.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          data-bid-action="AiBoard/refresh"
+          onClick={() => {
+            refresh()
+            reload((n) => n + 1)
+          }}
+        >
+          Refresh
+        </button>
+      </div>
+      <div className="aiLayout">
+        <div className="aiList" ref={board}>
+          <div className="aiLine aiLabels">
+            <span>Project</span>
+            {stages.map((k) => (
+              <span key={k}>{viewNames[k]}</span>
+            ))}
+            <span>Next step</span>
+          </div>
+          {groups.map((label, i) => {
+            const items = rows.filter((row) => row.group === i)
+            if (!items.length) return null
+            return (
+              <section key={label}>
+                <h3 data-urgent={i === 0 || i === 3}>
+                  {label} · {items.length}
+                </h3>
+                {items.map((row) => (
+                  <div
+                    key={row.bid.id}
+                    className="aiLine aiJob"
+                    data-selected={row === current}
+                    data-click-bid={row.bid.id}
+                  >
+                    <button
+                      type="button"
+                      className="aiName"
+                      aria-pressed={row === current}
+                      data-bid-action="AiBoard/details"
+                      onClick={() => show(row)}
+                    >
+                      <b>{row.name}</b>
+                      <small>
+                        {row.number} · {due(row.bid)} · {row.owner}
+                      </small>
+                      {row.line && (
+                        <small className="aiRobot">
+                          {plainSentence(row.line.head)}
+                        </small>
+                      )}
+                    </button>
+                    <StageButtons
+                      row={row}
+                      open={(bid, tab) => {
+                        select(bid.id)
+                        open(bid, tab)
+                      }}
+                      compact
+                    />
+                    <button
+                      type="button"
+                      className="aiNext"
+                      data-bid-action="AiBoard/next-step"
+                      onClick={() => show(row)}
+                    >
+                      {row.next}
+                      <ChevronRight size={15} />
+                    </button>
+                  </div>
+                ))}
+              </section>
+            )
+          })}
+          {!current && (
+            <div role="status">
+              {all.length ? (
+                <EmptyState
+                  main="No matching bids."
+                  next={{
+                    label: 'Clear filters',
+                    onPress: () => {
+                      search('')
+                      filter('')
+                    },
+                  }}
+                />
+              ) : (
+                <EmptyState
+                  main="No open bids for this trade."
+                  next={{ label: 'Refresh', onPress: refresh }}
+                  tail="to check for new bids."
+                />
+              )}
+            </div>
+          )}
+          <p className="aiHint">
+            {loading
+              ? 'Checking progress…'
+              : 'Checks show records on file. Review each step before relying on it.'}
+          </p>
+        </div>
+        {current && (
+          <aside
+            ref={panel}
+            className="aiPanel"
+            data-click-bid={current.bid.id}
+          >
+            <div className="aiTools">
+              <button
+                type="button"
+                className="aiBack"
+                onClick={() => board.current?.scrollIntoView()}
+              >
+                ↑ Back to board
+              </button>
+              <strong>{groups[current.group]}</strong>
+              {rows.length > 1 && (
+                <button
+                  type="button"
+                  data-bid-action="AiBoard/next-bid"
+                  onClick={() =>
+                    show(rows[(rows.indexOf(current) + 1) % rows.length]!)
+                  }
+                >
+                  Next bid <ArrowRight size={15} />
+                </button>
+              )}
+            </div>
+            <h2>{current.name}</h2>
+            <small>
+              {[current.number, current.builder, current.owner]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
+            <div className="aiDue">
+              <Clock3 size={14} />
+              {due(current.bid)}
+              <button
+                type="button"
+                data-bid-action="AiBoard/edit"
+                onClick={() => edit(current.bid)}
+              >
+                Edit bid
+              </button>
+            </div>
+            <div className="aiJumps">
+              <StageButtons row={current} open={open} />
+            </div>
+            <div className="aiStatus">
+              <strong>{current.next}</strong>
+              {current.questions > 0 && (
+                <button
+                  type="button"
+                  data-bid-action="AiBoard/questions"
+                  onClick={() => robot.onOpenNeeds(current.bid)}
+                >
+                  View questions
+                </button>
+              )}
+              {current.line && (
+                <div aria-label={robotLinePlain(current.line)}>
+                  <BidRobotLine
+                    bid={current.bid}
+                    doors={robot}
+                    onOpenCounts={(b) => open(b, 'counts')}
+                  />
+                </div>
+              )}
+            </div>
+            <dl>
+              {stages
+                .filter((k) => k !== 'labor')
+                .map((k) => (
+                  <div key={k}>
+                    <dt>{evidence[k]}</dt>
+                    <dd>
+                      {current.signals[k] === true
+                        ? 'On file'
+                        : current.signals[k] === false
+                          ? 'Missing'
+                          : 'Unknown'}
+                    </dd>
+                  </div>
+                ))}
+              <div>
+                <dt>Review</dt>
+                <dd>{current.bid.reviewed_at ? 'Recorded' : 'Pending'}</dd>
+              </div>
+            </dl>
+          </aside>
+        )}
+      </div>
+    </section>
+  )
+}

@@ -159,6 +159,7 @@ type BidsLaborTabProps = {
   loadLaborBookEntries: (versionId: string | null) => Promise<void>
   // Callbacks
   onSelectBid: (bid: BidWithBuilder) => void
+  onSavingChange?: (saving: boolean) => void
   onClose: () => void
   onEditBid: (bid: BidWithBuilder) => void
   ledgerPrefixMap: LedgerPrefixMap
@@ -238,6 +239,7 @@ export function BidsLaborTab({
   loadLaborBookVersions,
   loadLaborBookEntries,
   onSelectBid,
+  onSavingChange,
   onClose,
   onEditBid,
   ledgerPrefixMap,
@@ -284,6 +286,10 @@ export function BidsLaborTab({
   // J11-F8: per-cell save state for the autosaved inputs — each edit marks its key pending; the
   // autosave effect moves pending → saving → gone. The cell shows it (underline + title + aria-busy).
   const [cellSaves, setCellSaves] = useState<LaborCellSaveMap>(EMPTY_LABOR_CELL_SAVE_MAP)
+  useEffect(() => {
+    onSavingChange?.(costEstimateAutosaveStatus === 'saving' || (costEstimateAutosaveStatus !== 'invalid' && hasPendingLaborCellSaves(cellSaves)))
+    return () => onSavingChange?.(false)
+  }, [cellSaves, costEstimateAutosaveStatus, onSavingChange])
   const markCell = (key: string) => setCellSaves((m) => markLaborCellPending(m, key))
   /** Accessible name + live save state for one autosaved input. Spread onto the `<input>`. */
   const cellA11y = (key: string, label: string) => {

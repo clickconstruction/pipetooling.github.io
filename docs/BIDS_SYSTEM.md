@@ -154,6 +154,24 @@ Multi-GC sends are recorded in **`bid_gc_recipients`** (v2.1994, Edit Bid "Also 
 
 ## Bid Board Tab
 
+### AI mode
+
+The **Human / AI mode** switch on the second header row starts in Human.
+AI mode shows open people bids for the selected trade, excluding archived bids, adopted bids, twin copies and ZZ test projects.
+The first group collects estimator questions, waiting reviews and blocked work.
+The other groups use the Central calendar date.
+The board reads the same Astra status and bid flow facts as the human view.
+Checks mean a link or record exists.
+They never approve a step or start a run.
+
+A stage opens one native tab for the selected bid inside a full screen workspace.
+The tab menu keeps the bid, version controls and ordinary saves.
+Plans uses the signed-in plan-fetch function for the primary Drive set.
+The function can update readability, probe time and the probe note.
+The sheet index is read only here.
+Other links open externally.
+Returning to the board keeps the search and estimator filters and reloads the progress facts.
+
 ### Button history
 
 **Bid Board → Button history** reads the latest 500 recorded presses for a chosen bid or for page actions without a bid.

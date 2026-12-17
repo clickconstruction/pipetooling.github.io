@@ -1,3 +1,6 @@
+import { AiBidBoard, BidModeSwitch } from '../components/bids/AiBidBoard'
+import { AiBidWorkspace } from '../components/bids/AiBidWorkspace'
+import { canUseAiBoard, type AiView } from '../lib/bids/aiBoard'
 import { useAstraSurface } from '../components/bids/useAstraSurface'
 import { AstraSurfaceContext } from '../components/bids/AstraSurface'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -85,7 +88,7 @@ import { BidPlansButton, BidPlansPanel } from '../components/bids/BidPlansPanel'
 
 /** The lenses under the one 🤖 Robots tab (v2.2527); `robot-shadows` is a redirect alias, `robot-queue` / `robot-console` are dev-only. */
 import { BID_WORK_TABS, bidOpenOnBidsPage, setBidWindowInFront } from '../lib/bids/bidInFront'
-import { bidsClosedWords, bidsTabOpenFor, canOpenBids, isFollowupLens, isRobotLens, type BidsTabKey } from '../lib/bids/bidsTabAccess'
+import { bidsClosedWords, bidsTabOpenFor, canOpenBids, isFollowupLens, isRobotLens, isBidWorkflowTab, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { followupLensCaption, followupLenses, followupNeedsReasonChipShows, robotLensBarShows, robotLensCaption, robotLenses } from '../lib/bids/bidsLenses'
 import { BidsLensBar } from '../components/bids/BidsLensBar'
@@ -242,6 +245,13 @@ export default function Bids() {
   }, [estimatorUsers])
   const [activeTab, setActiveTab] = useState<BidsTabKey>('bid-board')
   
+  const [aiMode, setAiMode] = useState(false)
+  const [workspace, setWorkspace] = useState<{ id: string; plans: boolean } | null>(null)
+  const [tabSaving, setTabSaving] = useState(false)
+  const canSwitch = canUseAiBoard(myRole)
+  const aiBoard = canSwitch && aiMode
+  const boardOpen = activeTab === 'bid-board'
+
   // Service Types state
   
   // Helper function to find fixture_type_id by name
@@ -824,8 +834,35 @@ export default function Bids() {
     setSelectedBidForLienRelease(bid)
   }
 
+  function closeWorkspace() {
+    if (tabSaving) {
+      showToast('Wait for the current tab to finish saving.', 'info')
+      return
+    }
+    setWorkspace(null)
+    setSharedBid(null)
+    setActiveTab('bid-board')
+    setSearchParams({ tab: 'bid-board' }, { replace: true })
+    refreshBidFiles()
+    astra?.refresh?.()
+  }
+
+  function openWorkspace(bid: BidWithBuilder, tab: AiView) {
+    if (!aiBoard || (tab !== 'plans' && !bidsTabOpenFor(tab, myRole))) return
+    if (tabSaving && tab !== 'plans' && tab !== activeTab) {
+      showToast('Wait for the current tab to finish saving.', 'info')
+      return
+    }
+    setWorkspace({ id: bid.id, plans: tab === 'plans' })
+    if (tab !== 'plans') {
+      setActiveTab(tab)
+      selectBidAndSyncUrl(bid, tab)
+    }
+  }
+
   /** Clear bid selection and remove bidId from URL so tab switches don't restore the old bid. */
   function closeSharedBidAndClearUrl() {
+    if (workspace && aiBoard) return closeWorkspace()
     setSharedBid(null)
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
@@ -1817,6 +1854,16 @@ export default function Bids() {
     { tab: activeTab, bidId: clickBidId },
   )
 
+  const focusedBid = aiBoard && workspace && (boardOpen || isBidWorkflowTab(activeTab))
+    ? peopleBidById.get(workspace.id) : undefined
+  const focusedView = workspace?.plans ? 'plans' : isBidWorkflowTab(activeTab) ? activeTab : null
+  useEffect(() => {
+    if (workspace && (!focusedBid || !focusedView || (!boardOpen && plansBid?.id !== workspace.id))) {
+      setWorkspace(null)
+      setTabSaving(false)
+    }
+  }, [workspace, focusedBid, focusedView, boardOpen, plansBid?.id])
+
   if (loading) {
     return (
       <div style={{ padding: '2rem', textAlign: 'center' }}>
@@ -1844,6 +1891,14 @@ export default function Bids() {
     onOpenTwinBid: (twin, source) => setRobotComparePair({ source, twin }),
     onOpenLeft: setRobotLeftBid,
   }
+  const switcher = canSwitch && boardOpen ? <BidModeSwitch ai={aiBoard} change={setAiMode} /> : null
+  const inWorkspace = (tabs: React.ReactNode) => focusedBid && focusedView ? (
+    <AiBidWorkspace key={focusedBid.id} bid={focusedBid} role={myRole} view={focusedView}
+      close={closeWorkspace} change={(tab) => openWorkspace(focusedBid, tab)} saving={tabSaving}
+      sets={bidBoardPlanSets.get(focusedBid.id)}>
+      {tabs}
+    </AiBidWorkspace>
+  ) : tabs
   const robotLineSlot = (bidId: string) => {
     const bid = peopleBids.find((b) => b.id === bidId)
     return bid ? <BidRobotLine bid={bid} doors={robotLineDoors} onOpenCounts={(b) => selectBidAndSyncUrl(b, 'counts')} thumb={narrowViewport640} /> : null
@@ -1903,7 +1958,12 @@ export default function Bids() {
                 {bidsNewBidButton}
               </div>
             )}
-            {bidsBoardTabsStrip}
+            {switcher ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>{bidsBoardTabsStrip}</div>
+                {switcher}
+              </div>
+            ) : bidsBoardTabsStrip}
           </>
         )}
       </div>
@@ -2002,6 +2062,7 @@ export default function Bids() {
         </ScrollableTabStrip>
         </div>
         <BidPlansButton bid={plansBid} onOpen={() => setPlansPanelOpen(true)} />
+        {wideBidsHeader && switcher}
       </div>
       <BidPlansPanel
         bid={plansBid}
@@ -2038,8 +2099,8 @@ export default function Bids() {
         </BidsLensBar>
       )}
       {/* v2.4256: the group's header — the program in six numbers on every lens, each tile a door (was the Robot Board's alone). */}
-      {activeTab === 'bid-board' && myRole === 'dev' && <BidButtonHistory bids={peopleBids} />}
-      {activeTab === 'bid-board' && astra?.summary}
+      {boardOpen && !aiBoard && myRole === 'dev' && <BidButtonHistory bids={peopleBids} />}
+      {boardOpen && !aiBoard && astra?.summary}
       {activeTab === 'robot-board' && astra?.board}
       {activeTab === 'robot-console' && myRole === 'dev' && astra?.console}
       {astra && (activeTab === 'robot-board' || activeTab === 'robot-console') && <h3>Other robot activity</h3>}
@@ -2120,14 +2181,22 @@ export default function Bids() {
       )}
 
       {/* Bid Board Tab */}
-      {activeTab === 'bid-board' && plansWaitingBids(peopleBids, serviceTypes).length > 0 ? (
+      {aiBoard && (boardOpen || focusedBid) && (
+        !bidsLoaded || (bidsReadFailure && !peopleBids.length) ?
+          <p role="status">{bidsReadFailure ? <button type="button" onClick={() => void loadBids()}>Could not load bids. Retry</button> : 'Loading bids…'}</p> :
+          <AiBidBoard key={selectedServiceTypeId} trade={selectedServiceTypeId} visible={boardOpen && !focusedBid}
+            bids={peopleBids} robot={robotLineDoors} sets={bidBoardPlanSets}
+            open={openWorkspace} edit={openEditBid}
+            refresh={() => { void loadBids(); refreshBidFiles(); astra?.refresh?.() }} />
+      )}
+      {boardOpen && !aiBoard && plansWaitingBids(peopleBids, serviceTypes).length > 0 ? (
         // v2.4165 · the line the Robot Board already carries, on the board estimators live on.
         <div data-testid="plans-waiting-line" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', margin: '0 0 0.75rem', padding: '0.55rem 0.85rem', border: '1px solid var(--bg-amber-tint)', background: 'var(--bg-amber-tint)', borderRadius: 8, fontSize: '0.875rem', color: 'var(--text-amber-800)' }}>
           <span>{plansWaitingWords(plansWaitingBids(peopleBids, serviceTypes).length)}</span>
           <button type="button" onClick={() => selectBidsTab('robot-board')} style={{ font: 'inherit', fontSize: '0.82rem', fontWeight: 600, padding: '0.35rem 0.75rem', borderRadius: 5, border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}>Add the plans →</button>
         </div>
       ) : null}
-      {activeTab === 'bid-board' && (
+      {boardOpen && !aiBoard && (
         <BidsBidBoardTab
           permitNews={permitNewsDoors}
           contactPersonNameById={contactPersonNameById}
@@ -2404,6 +2473,7 @@ export default function Bids() {
       ) : null}
 
       {/* Bid history (punch list #73, PR 3): one read of the open bid's cell history, shared by the four tabs' cells while Past values is on. */}
+      {inWorkspace(<>
       <BidCellHistoryProvider bidId={activeTab === 'counts' ? selectedBidForCounts?.id : activeTab === 'takeoffs' ? selectedBidForTakeoff?.id : activeTab === 'labor' ? selectedBidForCostEstimate?.id : activeTab === 'pricing' ? selectedBidForPricing?.id : null}>
       {/* Counts Tab */}
       {activeTab === 'counts' && (
@@ -2498,6 +2568,7 @@ export default function Bids() {
       {/* Labor Tab */}
       {activeTab === 'labor' && (
         <BidsLaborTab
+          onSavingChange={focusedBid ? setTabSaving : undefined}
           onOpenBidFlowDoor={openBidFlowDoor}
           bidFlowDoorAllowed={bidFlowDoorAllowed}
           bids={bidsTyped}
@@ -2679,6 +2750,7 @@ export default function Bids() {
         <>
         {selectedBidForPricing && renderBidVersionPicker(selectedBidForPricing, { withResolvePanel: true })}
         <BidsCoverLetterTab
+          onSavingChange={focusedBid ? setTabSaving : undefined}
           onOpenBidFlowDoor={openBidFlowDoor}
           bidFlowDoorAllowed={bidFlowDoorAllowed}
           bids={bidsTyped}
@@ -2784,7 +2856,7 @@ export default function Bids() {
           isMyBid={isMyBid}
           selectedBid={selectedBidForRfi}
           onSelectBid={(bid) => selectBidAndSyncUrl(bid, 'rfi')}
-          onClose={() => setSelectedBidForRfi(null)}
+          onClose={focusedBid ? closeWorkspace : () => setSelectedBidForRfi(null)}
           onEditBid={(bid) => openEditBid(bid)}
         />
       )}
@@ -2816,6 +2888,8 @@ export default function Bids() {
           onEditBid={openEditBid}
         />
       )}
+
+      </>)}
 
       {/* New/Edit Bid Modal — editing an existing bid opens the tabbed Bid window
           (Bid · Edit, mirrors the Job window); New Bid keeps the plain form. */}
