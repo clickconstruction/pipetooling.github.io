@@ -198,7 +198,7 @@ Central hub for viewing and managing all bids. Provides high-level overview of b
 ### Features
 
 #### Service Type Filtering
-- **One picker** ([`TradePicker`](../src/components/bids/TradePicker.tsx) over [`tradePicker.ts`](../src/lib/bids/tradePicker.ts)) stands above all tabs (Bid Board, Counts, Takeoffs, etc.): a button with the trade on screen, its icon and an arrow, and a menu of the trades under it. Other docs call it the trade pill
+- **One picker** ([`TradePicker`](../src/components/bids/TradePicker.tsx) over [`tradePicker.ts`](../src/lib/bids/tradePicker.ts)) stands above all tabs (Bid Board, Counts, Takeoffs, etc.): a button with the trade on screen, its icon and an arrow, and a menu of the trades under it. Other docs call it the trade pill, and Materials draws the same one
 - **Displays** every service type the person may see, in the Settings order, each with its icon ([`TradeIcon`](../src/components/icons/TradeIcon.tsx): drops, bolt, fan, and a hammer for a type with none of its own). A person with one trade reads a plain label
 - **Picking a trade** reads its bids, closes the open bid and drops `bidId` from the address. The tab stays, and the pick is not remembered
 - **Filters all tabs**: When a service type is selected, all bid-related tabs show only bids of that type

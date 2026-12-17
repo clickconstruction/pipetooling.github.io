@@ -18,7 +18,7 @@ Each of the three PO-named tabs carries a one-line signpost at the top. It says 
 
 You open **Materials → PO Generator**. Devs, leaders, assistants and controllers can use it. It has four fields and a button:
 
-1. **Job**: you search by HCP #, job name or address. HCP # is the job's HouseCall Pro number. The job's trade has to match the trade pill you're on.
+1. **Job**: you search by HCP #, job name or address. HCP # is the job's HouseCall Pro number. The job's trade has to match the trade you are on. The button above the tabs names it, for example **Plumbing**. Press it to choose another trade.
 2. **Who the material is for** is the person picking it up.
 3. **Supply house** is optional.
 4. **What they said they need** is optional. The tech has just told you what the code is for. It might be *40 ft of ¾" PEX and two stop valves*, *a 2" drain machine* or *just fittings*. PEX is flexible water tubing. Write it down in their words. It shows on the ledger under **Said they need**. The ledger is the list of codes under the form. It comes back when the invoice arrives, as described below.
@@ -41,7 +41,7 @@ This lane makes a real document: parts, quantities, a chosen supply house per li
 
 1. **Materials → PO Builder.** Pick an assembly, a named kit such as "Toilet rough-in". Press {{button:blue|Create PO}} to start a draft from it. Or press {{button:outline|→ Add to PO}} to drop it into the draft you're already editing. Each part lands with the price on file at that moment and the supply house it came from.
 2. Edit the draft right there: quantity, supply house, price, notes. The supply house dropdown shows every house that has a price for that part. Rename it so the counter can read it.
-3. **Materials → Purchase Orders** lists every PO for the trade pill, Draft or Finalized. Open one to add notes or confirm prices. The **Confirmed** column shows who checked the number and how long ago. You can **Print** it. A draft prints every house's price beside the chosen one. The supply-house print shows just the chosen prices with tax. Or press {{button:outline|Duplicate as Draft}} for a repeat order.
+3. **Materials → Purchase Orders** lists every PO for the trade you are on, Draft or Finalized. Open one to add notes or confirm prices. The **Confirmed** column shows who checked the number and how long ago. You can **Print** it. A draft prints every house's price beside the chosen one. The supply-house print shows just the chosen prices with tax. Or press {{button:outline|Duplicate as Draft}} for a repeat order.
 4. {{button:green|Finalize}} locks it. The confirm says so: *It will become immutable.* A finalized PO can't be edited. Only a one-time note can be added. It becomes pickable as a line item on a project's Workflow and Forecast.
 
 One other door makes a PO in this lane without visiting PO Builder. **Job Parts Tally** turns a tallied job's parts into a PO with one tap. It is stamped with whoever tallied it.
