@@ -2,7 +2,7 @@
 title: run the pay week from Hours to Tally
 category: Office
 roles: dev, master_technician, controller
-keywords: pay week, payroll, hours, approve, draft payroll, generate, pay reports, pay run, week band, tally, mark payroll, checklist, next step, weekly
+keywords: phone, mobile, pay week, payroll, hours, approve, draft payroll, generate, pay reports, pay run, week band, tally, mark payroll, checklist, next step, weekly
 order: 62
 ---
 
@@ -47,6 +47,26 @@ You open **Job Parts Tally → Transactions**. The payroll run shows up as a ban
 - The band names the period and its week number. Then it shows the run's report count, hours and gross pay, the pay before anything comes off. Last it shows how many of those reports are still open, meaning unpaid or partial.
 - Bands follow the rows as they sit. {{chip:gray|Open}}, {{chip:gray|Paid}} and {{chip:gray|All}} each band their own rows. A name search leaves one band per week that person was paid in.
 - A report generated late for an earlier week sits where it was created. It opens its own band for that week. The table never re-sorts your history.
+
+## Doing it on a phone
+
+On a phone the Pay run is a list of rows under the same week bands. Each row shows the name, the hours, what is left to pay and whether it was paid. You tap a row and the report opens from the bottom of the screen.
+
+:::example A report on a phone
+**Ben Sample** · 12/6–12 · Partial
+
+Balance **$624.00** &nbsp; {{button:outline|Copy}}
+
+{{button:green|Record payment}}
+
+{{button:outline|View}} {{button:outline|Print}}
+:::
+
+- {{button:green|Record payment}} is on the report and never on the row. A scroll cannot press it by accident.
+- The report stays open after you record a payment, so you see the new balance.
+- You tap the amount beside **Less** or **Additional** to change its lines.
+- {{button:outline|Payment details}}, {{button:outline|Year calendar}} and {{button:outline|Delete pay report}} are further down the report.
+- {{button:blue|Draft Payroll}} is at the top of the page. {{button:outline|More}} beside it holds **Forecast**, **Cash App…** and **People pay config**.
 
 ## If a stop doesn't offer the next
 

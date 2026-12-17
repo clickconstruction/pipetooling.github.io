@@ -2842,6 +2842,9 @@ The salaried chip names the person's own set week (`salaryFlatHoursShortChip`, v
 Unit = the pay report, clock = the week.
 Since v2.9185 (punch list #481, finding 807) **Delete** beside a payment in a row's **Payment details** asks first: the confirm window *Delete this payment?* names the amount, the day paid, the person and the week, opens on **Cancel**, and its button reads **Delete payment** (`payStubPaymentDeleteAsk` in `lib/pay/payStubPaymentDeleteAsk.ts`).
 Since v2.9241 (finding 845) that **Delete**, and each icon press on a row of Offsets' **All offset entries**, takes a floor of 44 px tall and wide at 640 px wide and under, and a desk takes none (`PHONE_PRESS_MIN_HEIGHT`).
+Since v2.9831 (punch list #516) a phone draws the Pay run as rows under the same week bands (`PayRunPhoneList`), and a row opens the report's sheet (`PayRunReportSheet`) with every press of the desktop row, **Record payment** first and on the sheet alone.
+There the header is what is left to pay, **Draft Payroll** with **More** beside it (Forecast, Cash App… and People pay config, `payRunMoreRows`) and the filter with the search (`PayRunPhoneHeader`), and every width reads a report's figures from one kernel, `lib/pay/payRunReport.ts`.
+On a phone, and wherever the browser refuses the new tab, **Print** opens the report in the app's own window and prints it from there.
 Sibling view: **Balances**.
 
 ### Balances (People → Pay → Payroll)
