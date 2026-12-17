@@ -219,7 +219,7 @@ export function PeopleVehiclesWheelsSection({ users, onOpenPayConfig, onAddVehic
                     {activeRows.length === 0 ? (
                       <tr>
                         <td colSpan={9} style={{ ...td, color: 'var(--text-muted)' }}>
-                          Nobody has a vehicle deal yet. Set one per person on Payroll → Pay config → Vehicle.
+                          Nobody has a vehicle deal yet. Set one per person in Pay setup (People → Users → Pay), under Vehicle.
                         </td>
                       </tr>
                     ) : (
@@ -247,7 +247,7 @@ export function PeopleVehiclesWheelsSection({ users, onOpenPayConfig, onAddVehic
                     <>
                       {' '}
                       <button type="button" onClick={onOpenPayConfig} style={{ background: 'none', border: 0, padding: 0, color: 'var(--text-link)', cursor: 'pointer', font: 'inherit', fontSize: 'inherit', textDecoration: 'underline' }}>
-                        Set arrangements on Pay config
+                        Set vehicle deals in Pay setup
                       </button>
                     </>
                   ) : null}

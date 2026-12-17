@@ -9,6 +9,7 @@ import PeoplePayStubsTab, { type PayStubRow, type PeoplePayStubsTabProps } from 
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { stubPhoneWidth } from '../../test/phoneWidth'
+import { draftPayrollPressWords } from '../../lib/people/payWeekLinks'
 import { PAY_RUN_WORDS } from '../../lib/pay/payRunPressWords'
 
 vi.mock('../../lib/supabase', async () => {
@@ -122,9 +123,9 @@ describe('the Pay run on a phone', () => {
     expect(within(sheet('Ada Example')).queryByRole('button', { name: 'Delete pay report' })).toBeNull()
   })
 
-  it('keeps Draft Payroll on the page and the other presses under More', async () => {
+  it('keeps Draft payroll on the page and the other presses under More', async () => {
     await draw()
-    fireEvent.click(screen.getByRole('button', { name: PAY_RUN_WORDS.draftPayroll }))
+    fireEvent.click(screen.getByRole('button', { name: draftPayrollPressWords() }))
     expect(on.draft).toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: new RegExp(PAY_RUN_WORDS.forecast) })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'More' }))

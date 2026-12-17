@@ -39,7 +39,7 @@ It came with two pictures of People, Pay: one from a phone and one from a desk. 
 |---|---|---|
 | 1 | The Pay run's rows, the report's sheet, the short header with More | `PeoplePayStubsTab.tsx`, `PayRunPhone*.tsx`, `PayRunReportSheet.tsx`, `lib/pay/payRunReport.ts` |
 | 2 | Draft Payroll's rows, and presses a thumb tall in the pay windows | `components/pay/` |
-| 3 | People pay config: everyone's wage in a list | the Users tab's Pay lens, `lib/people/usersTabLens.ts` |
+| 3 | Pay setup: everyone's wage in a list | the Users tab's Pay lens, `lib/people/usersTabLens.ts` |
 | 4 | Offsets as rows | `PeopleOffsetsTab.tsx` |
 | 5 | Payments as rows | `PayRunPaymentsView.tsx` |
 | 6 | Employment: the list, then one person with a way back | `PeopleEmploymentTab.tsx` |

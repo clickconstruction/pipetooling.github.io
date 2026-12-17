@@ -105,7 +105,7 @@ describe('Pay run, the header', () => {
     expect(undrawn(await screen.findByRole('heading', { name: 'Pay run', level: 2 }))).toBe(false)
     const row = container.querySelector('[data-pay-run-header]')
     expect(row).not.toBeNull()
-    expect(row?.textContent).toContain('Draft Payroll')
+    expect(row?.textContent).toContain('Draft payroll')
   })
 
   it('draws its count and its presses beside the switch, and keeps the title for a screen reader', async () => {
@@ -113,7 +113,7 @@ describe('Pay run, the header', () => {
       const { container } = renderWithProviders(<PeoplePayStubsTab {...payRunProps} headerSlot={slot} />)
       await settle()
       expect(undrawn(await screen.findByRole('heading', { name: 'Pay run', level: 2 }))).toBe(true)
-      expect(slot.querySelector('[data-pay-run-header]')?.textContent).toContain('Draft Payroll')
+      expect(slot.querySelector('[data-pay-run-header]')?.textContent).toContain('Draft payroll')
       expect(container.querySelector('[data-pay-run-header]')).toBeNull()
       expect(screen.getAllByRole('heading', { name: 'Pay run' })).toHaveLength(1)
     })

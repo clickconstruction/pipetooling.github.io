@@ -196,7 +196,7 @@ export function PayrollForecastModal(props: {
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Payroll forecast</h2>
+            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Plan payouts</h2>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               Add bars for upcoming allowances, then check the unpaid balances you plan to pay from each bar.
               Bars fill as you check rows.
@@ -225,7 +225,7 @@ export function PayrollForecastModal(props: {
 
         {/* Bar chart section */}
         <section
-          aria-label="Forecast bars"
+          aria-label="Payout bars"
           style={{
             position: 'sticky',
             top: 0,
@@ -251,7 +251,7 @@ export function PayrollForecastModal(props: {
                 alignItems: 'center',
                 gap: '0.35rem',
               }}
-              title="Add a forecast bar (date + allowance)"
+              title="Add a bar: a date and the cash you expect"
             >
               <span aria-hidden style={{ fontSize: '1rem', lineHeight: 1 }}>+</span>
               Add bar

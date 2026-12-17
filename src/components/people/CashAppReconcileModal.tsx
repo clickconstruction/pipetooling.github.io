@@ -440,7 +440,7 @@ export function CashAppReconcileModal({ stubs, openReports, paymentsByStubId, us
         <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 id="cashapp-reconcile-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>
-              Cash App reconcile
+              Match Cash App
             </h2>
             <p style={{ margin: '0.3rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               Upload the Cash App activity export; sends to staff are matched to recorded pay-report payments, and what's left is listed to review.
