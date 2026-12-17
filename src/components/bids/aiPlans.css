@@ -24,6 +24,7 @@
   overflow: auto;
 }
 .aiPlans .planBody {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -124,17 +125,57 @@
   .aiPlans .planBar {
     padding: 8px 10px;
   }
-
   .aiPlans .planBody {
     flex-direction: column;
   }
-  .aiPlans .planIndex,
-  .aiPlans .planIndex:not([open]) {
+  .aiPlans .planIndex {
     width: 100%;
-    max-height: 27%;
-    border-bottom: 1px solid var(--rule);
-    padding: 8px 10px;
+    border-right: 0;
   }
+  .aiPlans .pdfControls {
+    padding: 6px;
+    gap: 5px;
+  }
+  .aiPlans .pdfControls svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+/* A phone: the sheets and the links lie over the drawing until one is picked. The drawing keeps its size under them, so
+   it is not drawn again. */
+.aiPlans .planFold {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  padding: 0 12px max(12px, var(--tell-the-dev-reach, 0px));
+  outline: none;
+}
+.aiPlans .planBody[data-unfolded] > :not(.planFold) {
+  visibility: hidden;
+}
+.aiPlans .planFoldTop {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--surface);
+}
+.aiPlans .planFoldTop button,
+.aiPlans .planUnfold {
+  padding: 7px 10px;
+  color: var(--blue);
+  font-weight: 600;
+}
+.aiPlans .planFold .planBar {
+  max-height: none;
+  padding: 4px 0 8px;
+}
+.aiPlans .planFold input {
+  font-size: 16px;
 }
 
 .aiPlans .planIndex li button[aria-current='page'] {
@@ -183,7 +224,10 @@
   .aiPlans .planBar {
     row-gap: 0;
   }
-  .aiPlans .planBar a {
+  .aiPlans .planBar a,
+  .aiPlans .pdfControls button,
+  .aiPlans .planFoldTop button,
+  .aiPlans .planFold li button {
     min-height: 44px;
   }
 }

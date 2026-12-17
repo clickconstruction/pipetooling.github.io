@@ -3,11 +3,14 @@ import { AiBidWorkspace } from '../components/bids/AiBidWorkspace'
 import { canUseAiBoard, onAiBoard, startingFilter, type AiView } from '../lib/bids/aiBoard'
 import {
   AI_MODE_PARAM,
+  aiDetailsIn,
   aiListPlaceFor,
   aiModeOn,
   aiOpenBidIn,
   asksForHumanBoard,
+  dropAiMode,
   readAiMode,
+  withAiDetails,
   withAiMode,
   withAiOpenBid,
   withoutAiPlans,
@@ -270,6 +273,7 @@ export default function Bids() {
   const [tabSaving, setTabSaving] = useState(false)
   const canSwitch = canUseAiBoard(myRole)
   const aiBoard = canSwitch && aiModeOn(location.search, aiPressed, aiRemembered)
+  const aiDetails = aiBoard ? aiDetailsIn(location.search) : null
   const boardOpen = activeTab === 'bid-board'
   // A strip with no peek scrolls the whole page up to itself when the tab changes, which loses the AI board's place.
   const stripPeek = aiBoard && (boardOpen || workspace) ? 0 : undefined
@@ -885,6 +889,21 @@ export default function Bids() {
     } else setSearchParams({ tab: 'bid-board', [AI_MODE_PARAM]: 'ai' }, { replace: true })
   }
 
+  /**
+   * A bid's details over the AI list, on a screen too narrow for both. They open and close as a bid does: the address
+   * names them, opening adds one entry, and *Next bid* adds none.
+   */
+  function showAiDetails(bidId: string | null) {
+    if (workspaceClosing.current) return
+    const put = (p: URLSearchParams) => withAiDetails(p, bidId)
+    if (bidId && aiDetails) setSearchParams(put, { replace: true, state: location.state })
+    else if (bidId) pushKeepingScroll(() => setSearchParams(put, { state: { aiListBelow: true } }))
+    else if ((location.state as { aiListBelow?: boolean } | null)?.aiListBelow) {
+      workspaceClosing.current = true
+      navigate(-1)
+    } else setSearchParams(put, { replace: true })
+  }
+
   /** Open a bid over the AI board, or move the open one to another tab. Opening adds one entry to the browser's history; moving adds none. */
   function goToWorkspace(bid: BidWithBuilder, view: AiView) {
     setAiPressed(true)
@@ -915,6 +934,7 @@ export default function Bids() {
     }
     // A link only Human's board can answer shows Human for this visit. What the device remembers stays.
     if (asksForHumanBoard(location.search)) setAiPressed(false)
+    if (!aiDetailsIn(location.search)) window.history.scrollRestoration = 'auto'
     if (!workspace) return
     setWorkspace(null)
     setTabSaving(false)
@@ -950,7 +970,7 @@ export default function Bids() {
     setSharedBid(bid)
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
-      next.delete(AI_MODE_PARAM)
+      dropAiMode(next)
       next.set('tab', tab)
       next.set('bidId', bid.id)
       return next
@@ -1480,7 +1500,7 @@ export default function Bids() {
     if (canSwitch && boardOpen && !asksForHumanBoard(location.search)) setAiPressed(aiBoard)
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
-      next.delete(AI_MODE_PARAM)
+      dropAiMode(next)
       next.set('tab', tab)
       // Clicking a tab yourself means "take me to the page", never "replay my
       // old deep-link jump" (v2.2043) — drop any lingering bidId.
@@ -2235,7 +2255,7 @@ export default function Bids() {
             landOn={bidBoardDeepLinkHighlightId} landing={bidBoardDeepLinkHighlightGen}
             isMine={isMyBid} start={startingFilter()}
             bids={peopleBids} robot={robotLineDoors} sets={bidBoardPlanSets} packets={gcPacketsByBid}
-            open={openWorkspace} edit={openEditBid}
+            open={openWorkspace} edit={openEditBid} details={aiDetails} showDetails={showAiDetails}
             reads={{ ...robot.robotReads, astra: connected.read }} readAgain={readAiBoardAgain}
             refresh={() => { void loadBids(); refreshBidFiles(); aiReadNames.forEach(readAiBoardAgain) }} />
       )}

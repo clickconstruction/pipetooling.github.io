@@ -5,7 +5,7 @@
  * says of a read that failed (PR 2), whose words are `lib/bids/aiBoardReads`. The filters, the search and what a row
  * shows (PR 5) are pinned here too; their rules are `lib/bids/aiBoard`.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { BidFlowFacts } from '../../lib/bids/bidFlow'
@@ -29,15 +29,18 @@ const land = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/bids/bidFlowLanding', () => ({ landOnBidFlowTarget: land }))
 
 import { useState, type ComponentProps } from 'react'
+import { stubWindowWidth } from '../../test/phoneWidth'
 import type { AiFilter } from '../../lib/bids/aiBoard'
 import { emptyAiListPlace } from '../../lib/bids/aiModePlace'
+import { isBodyScrollLockHeld } from '../../lib/bodyScrollLock'
 import { AiBidBoard } from './AiBidBoard'
 
 /** The page keeps the list's place, so the tests keep it the same way. */
-type KeptProps = Omit<ComponentProps<typeof AiBidBoard>, 'place' | 'setPlace' | 'start' | 'isMine'> & { start?: AiFilter; isMine?: (b: BidWithBuilder) => boolean }
+type KeptProps = Omit<ComponentProps<typeof AiBidBoard>, 'place' | 'setPlace' | 'start' | 'isMine' | 'details' | 'showDetails'> & { start?: AiFilter; isMine?: (b: BidWithBuilder) => boolean }
 function Kept({ start = 'all', isMine = () => false, ...props }: KeptProps) {
   const [place, setPlace] = useState(() => emptyAiListPlace('trade'))
-  return <AiBidBoard {...props} start={start} isMine={isMine} place={place} setPlace={setPlace} />
+  const [details, showDetails] = useState<string | null>(null)
+  return <AiBidBoard {...props} start={start} isMine={isMine} place={place} setPlace={setPlace} details={details} showDetails={showDetails} />
 }
 
 const bid = (id: string, extra: Partial<BidWithBuilder> = {}) =>
@@ -74,6 +77,7 @@ const refused = (what: string): ReadState => ({ kind: 'server', message: `You do
 const chip = (name: string) => within(screen.getByRole('group', { name: 'Filter bids' })).getByRole('button', { name: new RegExp(`^${name}`) })
 const next = (label: string, name: string) => screen.getByRole('button', { name: `${label} for ${name}` })
 
+beforeEach(() => stubWindowWidth(1280))
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -218,7 +222,6 @@ describe('AI mode · keeping your place', () => {
   })
 
   it('a link picks its bid, and clears a search that hides it', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
     const { rerender } = render(props(null))
     const box = screen.getByRole('searchbox') as HTMLInputElement
     fireEvent.change(box, { target: { value: 'elm' } })
@@ -230,6 +233,96 @@ describe('AI mode · keeping your place', () => {
     fireEvent.click(document.getElementById('ai-board-row-Elm Park')!.querySelector('button')!)
     rerender(props(null, null, 1))
     expect(picked()).toBe('ai-board-row-Elm Park')
+  })
+})
+
+describe('AI mode · a bid’s details on a phone', () => {
+  const opened = vi.fn()
+  const page = (open: string | null = null) => (
+    <Kept
+      bids={[bid('Elm Park'), bid('Harbor View'), bid('Maple Street')]} trade="trade" sets={new Map()} packets={{}}
+      openBidId={open} landOn={null} landing={0} open={opened} edit={vi.fn()} refresh={vi.fn()} reads={allRead} readAgain={vi.fn()}
+      robot={{
+        twinBidBySourceId: new Map(), lineFor: () => null, onOpenStatus: vi.fn(), onOpenNeeds: vi.fn(), onOpenTwinBid: vi.fn(),
+        inputFor: (b) => ({ bid: b, serviceTypeName: 'Plumbing', twinBidNumber: null, run: null, presence: null, openQuestions: 0 }) as RobotRowInput,
+      }}
+    />
+  )
+  const row = (name: string) => document.getElementById(`ai-board-row-${name}`)!
+  const nameOf = (name: string) => row(name).querySelector<HTMLButtonElement>('.aiName')!
+  const sheet = () => screen.queryByRole('dialog')
+  const marked = () => [...document.querySelectorAll('.aiJob[data-selected="true"]')].map((e) => e.id)
+  beforeEach(() => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    stubWindowWidth(375)
+  })
+
+  it('shows the list alone, with no bid marked, until a press on one', () => {
+    render(page())
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(sheet()).toBeNull()
+    expect(marked()).toEqual([])
+    fireEvent.click(nameOf('Maple Street'))
+    expect(sheet()!.getAttribute('aria-label')).toBe('Details · Maple Street')
+    expect(document.activeElement).toBe(within(sheet()!).getByRole('button', { name: 'Close' }))
+    expect(isBodyScrollLockHeld()).toBe(true)
+  })
+
+  it.each([
+    ['Close', () => fireEvent.click(within(sheet()!).getByRole('button', { name: 'Close' }))],
+    ['Escape', () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })],
+    ['a press beside it', () => fireEvent.click(sheet()!.parentElement!)],
+  ])('%s closes it, and the focus goes back to the row', (_way, leave) => {
+    render(page())
+    fireEvent.click(nameOf('Maple Street'))
+    leave()
+    expect(sheet()).toBeNull()
+    expect(document.activeElement).toBe(nameOf('Maple Street'))
+    expect(marked()).toEqual(['ai-board-row-Maple Street'])
+    expect(isBodyScrollLockHeld()).toBe(false)
+  })
+
+  it('a press inside it does not close it', () => {
+    render(page())
+    fireEvent.click(nameOf('Maple Street'))
+    fireEvent.click(within(sheet()!).getByRole('heading', { name: 'Maple Street' }))
+    expect(sheet()).toBeTruthy()
+  })
+
+  it('Next bid moves it along, and closing goes back to the bid it showed last', () => {
+    render(page())
+    fireEvent.click(nameOf('Elm Park'))
+    fireEvent.click(within(sheet()!).getByRole('button', { name: /^Next bid/ }))
+    expect(sheet()!.getAttribute('aria-label')).toBe('Details · Harbor View')
+    fireEvent.click(within(sheet()!).getByRole('button', { name: 'Close' }))
+    expect(document.activeElement).toBe(nameOf('Harbor View'))
+  })
+
+  it('stays under a bid opened from it, leaves that bid the keys, and takes the focus back', () => {
+    const { rerender } = render(page())
+    fireEvent.click(nameOf('Maple Street'))
+    const press = within(sheet()!).getByRole('button', { name: /^Open Counts for Maple Street/ })
+    fireEvent.click(press)
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ id: 'Maple Street' }), 'counts')
+    rerender(page('Maple Street'))
+    const shade = document.querySelector<HTMLElement>('.aiShade')!
+    expect(shade.style.visibility).toBe('hidden')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(document.querySelector('.aiShade')).toBe(shade)
+    rerender(page())
+    expect(shade.style.visibility).toBe('')
+    expect(document.activeElement).toBe(press)
+    fireEvent.keyDown(press, { key: 'Escape' })
+    expect(sheet()).toBeNull()
+    expect(document.activeElement).toBe(nameOf('Maple Street'))
+  })
+
+  it('opens no sheet at a desk, where the details stand beside the list', () => {
+    stubWindowWidth(1280)
+    render(page())
+    fireEvent.click(nameOf('Maple Street'))
+    expect(sheet()).toBeNull()
+    expect(within(screen.getByRole('complementary')).getByRole('heading', { name: 'Maple Street' })).toBeTruthy()
   })
 })
 

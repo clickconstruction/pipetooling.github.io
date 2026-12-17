@@ -162,6 +162,10 @@ Plans is no tab of the page, so `tab=plans` is AI mode's own, and someone withou
 Opening a bid adds one entry to the browser's history, and moving between its tabs adds none, so *Back to board*, Escape and the browser's Back all close it.
 While a tab is saving, all three wait (`src/lib/holdBack.ts`, installed in `main.tsx` before the router).
 The board stays drawn under an open bid, so the page keeps its scroll, and the press that opened the bid gets the focus back.
+Up to 1,050 px wide there is no room for a bid's details beside the list, so a press on its name opens them as a sheet over it (`AiBidSheet.tsx`).
+The address names them, `details=<bid>`, and they open and close as a bid does: one entry in the history, and **Close**, Escape, a press beside the sheet and the browser's Back all go back to the bid's row.
+*Next bid* moves the sheet along and adds no entry, and the way back is then the row of the bid it shows.
+The sheet stays drawn under a bid opened from it, so *Back to board* returns to the sheet first.
 A link to a bid picks it on the board and clears a search or a filter that hides it.
 A link to a bid the board leaves out, or to a development, *Pricing rules*, a person's breakdown or the lost summary, opens Human for that visit and changes nothing the device remembers.
 AI mode shows open people bids for the selected trade, excluding archived bids, adopted bids, twin copies and ZZ test projects.
@@ -193,10 +197,12 @@ They never approve a step or start a run.
 A stage opens one native tab for the selected bid inside a full screen workspace.
 The tab menu keeps the bid, version controls and ordinary saves.
 **Back to board** is its one way back, so `Bids.tsx` hands a tab no `onClose` there and the tab draws no × of its own.
-Escape does the same, also after a press on an empty area, and a window over the bid takes the key first.
+Escape does the same, also after a press on an empty area, and a window over the bid takes the key first (`useAiOverlayKeys`, which the sheet shares).
 After typing, the first Escape goes to **Back to board** and the second closes the bid.
 On a phone `.aiTabBody` carries the page's two gutters, which `bidDetailCardStyle` takes back.
-The tab, the sheet index and the drawing leave the room `--tell-the-dev-reach` asks for.
+The tab, the sheet index, the drawing and the details sheet leave the room `--tell-the-dev-reach` asks for.
+Up to 760 px wide Plans folds its links and its sheet index behind one button, **Sheets**, in the row of page arrows, and picking a sheet folds them again.
+They stay in sight where the bid has no Drive drawing to make room for.
 Plans uses the signed-in plan-fetch function for the primary Drive set.
 The function can update readability, probe time and the probe note.
 The sheet index is read only here.

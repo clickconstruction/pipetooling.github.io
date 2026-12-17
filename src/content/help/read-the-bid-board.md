@@ -28,8 +28,9 @@ Sometimes a part of the board cannot be read. A box over the list then names tha
 Press **Retry** in the box after a lost signal. The board also tries again by itself when the signal is back.
 
 Select a project to see its status. A check means the bid has a record for that step. You still decide whether the work is ready.
+On a phone the status opens over the list. Press **Close** to go back to the same bid in the list. Press **Next bid** to see the one after it.
 
-Press **Plans** to read the main drawing with your Bids sign in. Choose a sheet or use the page arrows.
+Press **Plans** to read the main drawing with your Bids sign in. Choose a sheet or use the page arrows. On a phone, press **Sheets** for the list of sheets and the plan links.
 Press **Counts**, **Takeoffs**, **Labor**, **Pricing** or **Cover Letter** to open that part of the bid.
 Your edits save the same way they do in **Human** mode.
 

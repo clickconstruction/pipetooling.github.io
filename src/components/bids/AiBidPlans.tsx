@@ -1,9 +1,10 @@
 import { EmptyState } from '../EmptyState'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
-import { ChevronLeft, ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { getPdfLoadingTask } from '../../lib/pdfjsDocument'
 import { supabase } from '../../lib/supabase'
+import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { usePlanPages } from '../../hooks/usePlanPages'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { BidPlanSetRow } from '../../lib/bids/bidPlanSets'
@@ -44,6 +45,23 @@ export function AiBidPlans({
       [p.page, p.sheet_no, p.title].join(' ').toLowerCase().includes(term),
     ),
   )
+  const drawn = !!url && new URL(url).hostname === 'drive.google.com'
+  // On a phone the drawing gets the screen: the sheets and the links fold behind one button beside the page arrows.
+  const folded = useMatchMedia('(max-width: 760px)') && drawn
+  const [unfolded, unfold] = useState(false)
+  const sheets = useRef<HTMLButtonElement>(null)
+  const fold = useRef<HTMLElement>(null)
+  const open = folded && unfolded
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (open) fold.current?.focus({ preventScroll: true })
+    else if (wasOpen.current) sheets.current?.focus({ preventScroll: true })
+    wasOpen.current = open
+  }, [open])
+  const pick = (page: number) => {
+    go(page)
+    unfold(false)
+  }
   const links = new Map<string, string>()
   function add(link: string | null | undefined, label: string) {
     const href = original(link)
@@ -53,59 +71,109 @@ export function AiBidPlans({
   for (const set of sets ?? []) add(set.link, set.name || 'Plan set')
   add(bid.count_tooling_plans_link, 'CountTooling plans')
   add(bid.count_tooling_link, 'CountTooling project')
+  const linkRow = links.size > 0 && (
+    <div className="planBar">
+      {Array.from(links, ([href, label]) => (
+        <a key={href} href={href} target="_blank" rel="noreferrer">
+          {label} ↗
+        </a>
+      ))}
+    </div>
+  )
+  const find = (
+    <>
+      <label>
+        <input
+          type="search"
+          aria-label="Find a sheet or title"
+          placeholder="Find a sheet or title"
+          value={search}
+          onChange={(e) => filter(e.target.value)}
+        />
+      </label>
+      {!shown.length && (
+        <EmptyState
+          compact
+          main="No matching sheets."
+          next={{ label: 'Clear search', onPress: () => filter('') }}
+        />
+      )}
+      <ol>
+        {shown.map((p) => (
+          <li key={p.page}>
+            <button
+              type="button"
+              data-bid-action="AiBoard/sheet"
+              aria-current={page === p.page ? 'page' : undefined}
+              onClick={() => pick(p.page)}
+            >
+              <span>
+                <b>{p.sheet_no || 'Sheet ' + p.page}</b>
+                {p.title}
+              </span>
+              <span>p. {p.page}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
   return (
     <>
-      {links.size > 0 && (
-        <div className="planBar">
-          {Array.from(links, ([href, label]) => (
-            <a key={href} href={href} target="_blank" rel="noreferrer">
-              {label} ↗
-            </a>
-          ))}
-        </div>
-      )}
-      <div className="planBody">
-        {!!pages.length && (
-          <details className="planIndex" open>
-            <summary>Sheet index · {pages.length}</summary>
-            <label>
-              <input
-                type="search"
-                aria-label="Find a sheet or title"
-                placeholder="Find a sheet or title"
-                value={search}
-                onChange={(e) => filter(e.target.value)}
-              />
-            </label>
-            {!shown.length && (
-              <EmptyState
-                compact
-                main="No matching sheets."
-                next={{ label: 'Clear search', onPress: () => filter('') }}
-              />
-            )}
-            <ol>
-              {shown.map((p) => (
-                <li key={p.page}>
+      {!folded && linkRow}
+      <div className="planBody" data-unfolded={open || undefined}>
+        {folded
+          ? open && (
+              <section
+                className="planIndex planFold"
+                id="ai-plan-fold"
+                aria-label="Sheets and links"
+                tabIndex={-1}
+                ref={fold}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Escape') return
+                  // The open bid listens on the window, and leaves a key that was taken here.
+                  e.preventDefault()
+                  unfold(false)
+                }}
+              >
+                <div className="planFoldTop">
+                  <b>Sheets and links</b>
                   <button
                     type="button"
-                    data-bid-action="AiBoard/sheet"
-                    aria-current={page === p.page ? 'page' : undefined}
-                    onClick={() => go(p.page)}
+                    data-bid-action="AiBoard/close-sheets"
+                    onClick={() => unfold(false)}
                   >
-                    <span>
-                      <b>{p.sheet_no || 'Sheet ' + p.page}</b>
-                      {p.title}
-                    </span>
-                    <span>p. {p.page}</span>
+                    Close <X size={15} />
                   </button>
-                </li>
-              ))}
-            </ol>
-          </details>
-        )}
-        {url && new URL(url).hostname === 'drive.google.com' ? (
-          <DrawingPdf key={url} bidId={bid.id} page={page} go={go} />
+                </div>
+                {linkRow}
+                {pages.length > 0 && find}
+              </section>
+            )
+          : !!pages.length && (
+              <details className="planIndex" open>
+                <summary>Sheet index · {pages.length}</summary>
+                {find}
+              </details>
+            )}
+        {drawn ? (
+          <DrawingPdf key={url} bidId={bid.id} page={page} go={go}>
+            {folded && (
+              <button
+                type="button"
+                className="planUnfold"
+                data-bid-action="AiBoard/open-sheets"
+                aria-label="Sheets and links"
+                aria-expanded={open}
+                aria-controls="ai-plan-fold"
+                ref={sheets}
+                onClick={() => unfold(true)}
+              >
+                Sheets <ChevronDown />
+              </button>
+            )}
+          </DrawingPdf>
         ) : (
           <div className="planNotice">
             {links.size ? (
@@ -130,10 +198,13 @@ function DrawingPdf({
   bidId,
   page,
   go,
+  children,
 }: {
   bidId: string
   page: number
   go: (page: number) => void
+  /** Stands before the page arrows, and alone over the drawing while there is none. */
+  children?: ReactNode
 }) {
   const [doc, setDoc] = useState<PDFDocumentProxy>()
   const [failed, fail] = useState(false)
@@ -225,32 +296,39 @@ function DrawingPdf({
   useEffect(() => {
     viewport.current?.scrollTo(0, 0)
   }, [page])
-  if (failed)
+  if (failed || !doc)
     return (
-      <div className="planNotice" role="alert">
-        <h3>Couldn’t display this drawing</h3>
-        <p>Check that Bids has access to the plan set, or open the original.</p>
-        <button
-          onClick={() => {
-            busy(true)
-            setDoc(undefined)
-            fail(false)
-            retry((n) => n + 1)
-          }}
-        >
-          <RotateCcw /> Try again
-        </button>
-      </div>
-    )
-  if (!doc)
-    return (
-      <div className="planNotice" role="status">
-        Opening drawings…
+      <div className="pdfViewer">
+        {children && <div className="pdfControls">{children}</div>}
+        {failed ? (
+          <div className="planNotice" role="alert">
+            <h3>Couldn’t display this drawing</h3>
+            <p>
+              Check that Bids has access to the plan set, or open the original.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                busy(true)
+                setDoc(undefined)
+                fail(false)
+                retry((n) => n + 1)
+              }}
+            >
+              <RotateCcw /> Try again
+            </button>
+          </div>
+        ) : (
+          <div className="planNotice" role="status">
+            Opening drawings…
+          </div>
+        )}
       </div>
     )
   return (
     <section className="pdfViewer" aria-label="Drawing preview">
       <div className="pdfControls">
+        {children}
         <button
           aria-label="Previous page"
           disabled={page <= 1}
