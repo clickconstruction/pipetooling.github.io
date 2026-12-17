@@ -729,9 +729,38 @@ export function buildDemandLetterPrintHtml(f: DemandLetterFields, todayYmd: stri
   // starts at the sheet's own margin; the rule that parts the letter from the account on a screen is not printed.
   // A letter recorded before prints as it did.
   const print = f.layout === 'letter-first' ? `body { margin: 0 auto; line-height: ${DEMAND_LETTER_PRINT_LEADING}; } [data-demand-page-break] { border-top: 0 !important; margin: 0 !important; padding: 0 !important; }` : 'body { margin: 0.5in auto; }'
+  // The preview shares its body with email. On small screens only, wrap each invoice separately and
+  // repeat its column headings beside the values. Leave the final Balance due row with its own label.
+  const table = '[data-demand-statement-table]'
+  const invoice = `${table} tbody tr:not(:last-child)`
   return `<!doctype html><html data-theme="light"><head><meta charset="utf-8"><title>Final Demand for Payment — Job ${esc(jobNumber)}</title>
 <style>
   body { font-family: Georgia, 'Times New Roman', serif; color: ${INK}; background: #fff; max-width: 44rem; margin: 2.5rem auto; padding: 0 1.5rem; font-size: 0.95rem; line-height: 1.6; }
+  @media screen and (max-width: 640px) {
+    ${table}, ${table} tbody { display: block; }
+    ${table} thead { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    ${table} tbody tr { display: flex; flex-wrap: wrap; gap: .3em 1em; padding: .55em 0; border-top: 1px solid ${HAIR}; }
+    ${table} td { padding: 0 !important; border: 0 !important; }
+    ${invoice} td:first-child, ${invoice} td:nth-child(2) { white-space: normal !important; overflow-wrap: anywhere; }
+    ${table} td:nth-child(2) > div { flex-wrap: wrap; gap: 0 .65em !important; text-wrap: balance; }
+    ${table} td:nth-child(2) > div > span:first-child { flex: 1 1 12em; }
+    ${invoice} td::before { font-size: .9em; color: ${MUTED}; margin-right: .35em; font-weight: 400; }
+    ${invoice} td:first-child, ${invoice} td:last-child { font-weight: 600; order: -1; }
+    ${invoice} td:first-child::before { content: "Invoice"; }
+    ${invoice} td:nth-child(2) { flex-basis: 100%; }
+    ${table} td:nth-child(2) > div:first-child::before { content: "For "; font-size: .9em; color: ${MUTED}; }
+    /* With a payment, Sent is under Invoice and the next columns are Due, Billed and Paid. */
+    ${table} td:nth-child(3)::before { content: "Sent"; }
+    ${table} td:nth-child(4)::before { content: "Due"; }
+    ${table} td:nth-child(3):nth-last-child(4)::before { content: "Due"; }
+    ${table} td:nth-child(4):nth-last-child(3)::before { content: "Billed"; }
+    ${table} td:nth-child(5):nth-last-child(2)::before { content: "Paid"; }
+    ${invoice} td:last-child::before { content: "Balance"; }
+  }
+  @media screen and (max-width: 400px) {
+    /* The 388px sample frame starts about 56px in. Leave room for that inset and the document margin at 320px. */
+    ${table} { max-width: 18em; }
+  }
   @media print { ${print} }
 </style></head><body>${buildDemandLetterEmailHtml(f, todayYmd, opts)}</body></html>`
 }
