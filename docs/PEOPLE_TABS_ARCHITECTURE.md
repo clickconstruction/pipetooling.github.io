@@ -51,6 +51,8 @@ The strip shows **six group tabs** and a **second row** listing the active group
 | Review | `review` · `scoreboard` · `scores` · `activity` | `canSeeReviewTab` / `canSeeScoreboardTab` (the Scoreboard and, since v2.7325, Scores) / `canSeeActivityTab` or `canManageActivityGrants` (the owner or a dev since v2.6757, `lib/people/peopleDoorGates.ts`) |
 | Feedback | `feedback` (no row) | `isDev` |
 
+On a phone the views of Pay other than Hours read from one rule, `PAY_WINDOW_PHONE_CSS` ([`lib/pay/payWindowPhone.ts`](../src/lib/pay/payWindowPhone.ts)), which `People.tsx` draws for them: a panel marked `data-pay-window` takes fingertip presses, and a table marked `data-phone-stack` reads as rows ([`lib/phoneStackTable.ts`](../src/lib/phoneStackTable.ts), punch list #516).
+
 `visibleTabGroups()` drops any group with no visible view (1918). `groupOfTab(activeTab)` picks the active group (1920–1921). The second row renders only when the group offers more than one view, and both rows are drawn by `PeoplePageTabRows` (mounted 1947–1959). A group click (its `onGroup`, 1953–1957) lands on `landingViewForGroup(group, tabGroupMemory)`: the device-local per-group memory `people.tabGroupMemory.v1` (state 341, effect 348–360), or else the first visible view. `goToPeopleTab` (1929–1940) sets `activeTab` and `?tab=`. Sub-tab pills use `pageSubTabStyle` ([`pageTabStyle.ts`](../src/lib/pageTabStyle.ts)).
 
 ### How to maintain this doc

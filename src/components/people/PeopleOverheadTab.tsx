@@ -56,6 +56,7 @@ import { type OverheadLensKey } from '../../lib/overheadLensSeries'
 import { OVERHEAD_METHOD_INKS } from '../../lib/overheadMethodInks'
 import { OverheadLensModal, type OverheadLensDetail } from './OverheadLensModal'
 import { OverheadPeopleTable } from './OverheadPeopleTable'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { ManHoursCard } from './ManHoursCard'
 import { loadOverheadPoolSnapshot } from '../../lib/overheadPoolSnapshot'
 import type { OverheadPeoplePartsInput } from '../../lib/overheadPeopleTable'
@@ -210,6 +211,7 @@ export default function PeopleOverheadTab({
     enabled: true,
   })
 
+  const narrow = useNarrowViewport640()
   const [overheadDateStart, setOverheadDateStart] = useState(() => {
     const d = new Date()
     const day = d.getDay()
@@ -1251,7 +1253,7 @@ export default function PeopleOverheadTab({
   }
 
   return (
-    <div style={{ marginBottom: '2rem' }}>
+    <div data-pay-window style={{ marginBottom: '2rem' }}>
       {Object.keys(overheadLoadErrorBySource).length > 0 ? (
         <div
           role="alert"
@@ -1509,8 +1511,8 @@ export default function PeopleOverheadTab({
         >
           Next week
         </button>
-        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', alignSelf: 'center' }}>View:</span>
-        <div style={{ display: 'inline-flex', alignItems: 'stretch' }}>
+        {narrow ? null : <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', alignSelf: 'center' }}>View:</span>}
+        <div style={{ display: 'inline-flex', alignItems: 'stretch', flex: narrow ? '1 1 100%' : undefined }}>
           <button
             type="button"
             aria-pressed={!overheadTableSimpleView}
@@ -1555,22 +1557,22 @@ export default function PeopleOverheadTab({
             Simple
           </button>
         </div>
-        <label style={{ fontSize: '0.875rem' }}>
+        <label style={{ fontSize: '0.875rem', flex: narrow ? '1 1 130px' : undefined, minWidth: 0 }}>
           <span style={{ marginRight: '0.35rem' }}>Start</span>
           <input
             type="date"
             value={overheadDateStart}
             onChange={(e) => setOverheadDateStart(e.target.value)}
-            style={{ padding: '0.25rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
+            style={{ padding: '0.25rem', border: '1px solid var(--border-strong)', borderRadius: 4, width: narrow ? '100%' : undefined }}
           />
         </label>
-        <label style={{ fontSize: '0.875rem' }}>
+        <label style={{ fontSize: '0.875rem', flex: narrow ? '1 1 130px' : undefined, minWidth: 0 }}>
           <span style={{ marginRight: '0.35rem' }}>End</span>
           <input
             type="date"
             value={overheadDateEnd}
             onChange={(e) => setOverheadDateEnd(e.target.value)}
-            style={{ padding: '0.25rem', border: '1px solid var(--border-strong)', borderRadius: 4 }}
+            style={{ padding: '0.25rem', border: '1px solid var(--border-strong)', borderRadius: 4, width: narrow ? '100%' : undefined }}
           />
         </label>
         </div>
@@ -1615,7 +1617,7 @@ export default function PeopleOverheadTab({
         <p style={{ color: 'var(--text-muted)' }}>Loading overhead (sessions, office materials, field totals)…</p>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', textAlign: 'center' }}>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', textAlign: 'center' }}>
             <thead>
               <tr style={{ background: 'var(--bg-muted)' }}>
                 <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>Date</th>
@@ -1693,7 +1695,7 @@ export default function PeopleOverheadTab({
             <tbody>
               {overheadMergedByDay.length === 0 ? (
                 <tr>
-                  <td colSpan={overheadTableColCount} style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>
+                  <td data-cell="whole" colSpan={overheadTableColCount} style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>
                     No rows in this range (no qualifying overhead or field-total activity for these dates).
                   </td>
                 </tr>
@@ -1702,46 +1704,46 @@ export default function PeopleOverheadTab({
                   const overheadFactor = overheadFactorTotalOverOtherJobs(row.totalUsd, row.otherJobsUsd)
                   return (
                     <tr key={row.work_date}>
-                        <td style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                        <td data-cell="title" style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>
                           {formatOverheadTabWorkDateLabel(row.work_date)}
                         </td>
                         {!overheadTableSimpleView ? (
                           <>
-                            <td style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                            <td data-label="Bid labor" style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>
                               <button
                                 type="button"
                                 aria-label={`Bid labor breakdown for ${row.work_date}`}
                                 onClick={() => setOverheadBreakdownModal({ workDate: row.work_date, scope: 'bid' })}
                                 style={overheadValueCellButtonStyle}
                               >
-                                <Money amount={row.bidLaborUsd} symbol="" />
+                                <Money amount={row.bidLaborUsd} symbol={narrow ? '$' : ''} />
                               </button>
                             </td>
-                            <td style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                            <td data-label="Office labor" style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>
                               <button
                                 type="button"
                                 aria-label={`Office labor breakdown for ${row.work_date}`}
                                 onClick={() => setOverheadBreakdownModal({ workDate: row.work_date, scope: 'office' })}
                                 style={overheadValueCellButtonStyle}
                               >
-                                <Money amount={row.officeLaborUsd} symbol="" />
+                                <Money amount={row.officeLaborUsd} symbol={narrow ? '$' : ''} />
                               </button>
                             </td>
-                            <td style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>
+                            <td data-label="Office parts" style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)' }}>
                               <button
                                 type="button"
                                 aria-label={`Office parts breakdown for ${row.work_date}`}
                                 onClick={() => setOverheadBreakdownModal({ workDate: row.work_date, scope: 'officeParts' })}
                                 style={overheadValueCellButtonStyle}
                               >
-                                <Money amount={row.officePartsUsd} symbol="" />
+                                <Money amount={row.officePartsUsd} symbol={narrow ? '$' : ''} />
                               </button>
                             </td>
                           </>
                         ) : null}
                         {overheadTableSimpleView ? (
                           <>
-                            <td
+                            <td data-cell="end" data-label="Overhead"
                               style={{
                                 padding: '0.5rem',
                                 borderBottom: '1px solid var(--border)',
@@ -1755,7 +1757,7 @@ export default function PeopleOverheadTab({
                             >
                               {overheadFactor == null ? '—' : `${Math.round(overheadFactor * 100)}%`}
                             </td>
-                            <td
+                            <td data-label="Office total"
                               style={{
                                 padding: '0.5rem',
                                 borderBottom: '1px solid var(--border)',
@@ -1768,25 +1770,25 @@ export default function PeopleOverheadTab({
                                 onClick={() => setOverheadBreakdownModal({ workDate: row.work_date, scope: 'total' })}
                                 style={{ ...overheadValueCellButtonStyle, fontWeight: 600 }}
                               >
-                                <Money amount={row.totalUsd} symbol="" />
+                                <Money amount={row.totalUsd} symbol={narrow ? '$' : ''} />
                                 <span style={{ fontWeight: 400 }}> · {row.totalLaborHours.toFixed(2)}h</span>
                               </button>
                             </td>
-                            <td style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)', borderLeft: '1px solid var(--border-strong)' }}>
+                            <td data-label="Field total" style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)', borderLeft: '1px solid var(--border-strong)' }}>
                               <button
                                 type="button"
                                 aria-label={`Field total for ${row.work_date}: $${formatCurrency(row.otherJobsUsd)}, ${row.otherJobsLaborHours.toFixed(2)} hours jobs-ledger labor`}
                                 onClick={() => setOverheadBreakdownModal({ workDate: row.work_date, scope: 'otherJobs' })}
                                 style={{ ...overheadValueCellButtonStyle, fontWeight: 600 }}
                               >
-                                <Money amount={row.otherJobsUsd} symbol="" />
+                                <Money amount={row.otherJobsUsd} symbol={narrow ? '$' : ''} />
                                 <span style={{ fontWeight: 400 }}> · {row.otherJobsLaborHours.toFixed(2)}h</span>
                               </button>
                             </td>
                           </>
                         ) : (
                           <>
-                            <td
+                            <td data-label="Office total"
                               style={{
                                 padding: '0.5rem',
                                 borderBottom: '1px solid var(--border)',
@@ -1798,11 +1800,11 @@ export default function PeopleOverheadTab({
                                 onClick={() => setOverheadBreakdownModal({ workDate: row.work_date, scope: 'total' })}
                                 style={{ ...overheadValueCellButtonStyle, fontWeight: 600 }}
                               >
-                                <Money amount={row.totalUsd} symbol="" />
+                                <Money amount={row.totalUsd} symbol={narrow ? '$' : ''} />
                                 <span style={{ fontWeight: 400 }}> · {row.totalLaborHours.toFixed(2)}h</span>
                               </button>
                             </td>
-                            <td
+                            <td data-cell="end" data-label="Overhead"
                               style={{
                                 padding: '0.5rem',
                                 borderBottom: '1px solid var(--border)',
@@ -1816,14 +1818,14 @@ export default function PeopleOverheadTab({
                             >
                               {overheadFactor == null ? '—' : `${Math.round(overheadFactor * 100)}%`}
                             </td>
-                            <td style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)', borderLeft: '1px solid var(--border-strong)' }}>
+                            <td data-label="Field total" style={{ padding: '0.5rem', borderBottom: '1px solid var(--border)', borderLeft: '1px solid var(--border-strong)' }}>
                               <button
                                 type="button"
                                 aria-label={`Field total for ${row.work_date}: $${formatCurrency(row.otherJobsUsd)}, ${row.otherJobsLaborHours.toFixed(2)} hours jobs-ledger labor`}
                                 onClick={() => setOverheadBreakdownModal({ workDate: row.work_date, scope: 'otherJobs' })}
                                 style={{ ...overheadValueCellButtonStyle, fontWeight: 600 }}
                               >
-                                <Money amount={row.otherJobsUsd} symbol="" />
+                                <Money amount={row.otherJobsUsd} symbol={narrow ? '$' : ''} />
                                 <span style={{ fontWeight: 400 }}> · {row.otherJobsLaborHours.toFixed(2)}h</span>
                               </button>
                             </td>
@@ -1854,23 +1856,23 @@ export default function PeopleOverheadTab({
                 return (
                   <tfoot>
                     <tr>
-                      <td style={footerCellBase}>Total</td>
+                      <td data-cell="title" style={footerCellBase}>Total</td>
                       {!overheadTableSimpleView ? (
                         <>
-                          <td style={footerCellBase}>
-                            <Money amount={overheadTableTotals.bidLaborUsd} symbol="" />
+                          <td data-label="Bid labor" style={footerCellBase}>
+                            <Money amount={overheadTableTotals.bidLaborUsd} symbol={narrow ? '$' : ''} />
                           </td>
-                          <td style={footerCellBase}>
-                            <Money amount={overheadTableTotals.officeLaborUsd} symbol="" />
+                          <td data-label="Office labor" style={footerCellBase}>
+                            <Money amount={overheadTableTotals.officeLaborUsd} symbol={narrow ? '$' : ''} />
                           </td>
-                          <td style={footerCellBase}>
-                            <Money amount={overheadTableTotals.officePartsUsd} symbol="" />
+                          <td data-label="Office parts" style={footerCellBase}>
+                            <Money amount={overheadTableTotals.officePartsUsd} symbol={narrow ? '$' : ''} />
                           </td>
                         </>
                       ) : null}
                       {overheadTableSimpleView ? (
                         <>
-                          <td
+                          <td data-cell="end" data-label="Overhead"
                             style={{ ...footerCellBase, borderLeft: '1px solid var(--border-strong)' }}
                             aria-label={
                               totalOverheadFactor == null
@@ -1884,15 +1886,15 @@ export default function PeopleOverheadTab({
                               ? '—'
                               : `${Math.round(totalOverheadFactor * 100)}%`}
                           </td>
-                          <td style={{ ...footerCellBase, borderLeft: '1px solid var(--border-strong)' }}>
-                            <Money amount={overheadTableTotals.totalUsd} symbol="" />
+                          <td data-label="Office total" style={{ ...footerCellBase, borderLeft: '1px solid var(--border-strong)' }}>
+                            <Money amount={overheadTableTotals.totalUsd} symbol={narrow ? '$' : ''} />
                             <span style={{ fontWeight: 400 }}>
                               {' '}
                               · {overheadTableTotals.totalLaborHours.toFixed(2)}h
                             </span>
                           </td>
-                          <td style={{ ...footerCellBase, borderLeft: '1px solid var(--border-strong)' }}>
-                            <Money amount={overheadTableTotals.otherJobsUsd} symbol="" />
+                          <td data-label="Field total" style={{ ...footerCellBase, borderLeft: '1px solid var(--border-strong)' }}>
+                            <Money amount={overheadTableTotals.otherJobsUsd} symbol={narrow ? '$' : ''} />
                             <span style={{ fontWeight: 400 }}>
                               {' '}
                               · {overheadTableTotals.otherJobsLaborHours.toFixed(2)}h
@@ -1901,14 +1903,14 @@ export default function PeopleOverheadTab({
                         </>
                       ) : (
                         <>
-                          <td style={footerCellBase}>
-                            <Money amount={overheadTableTotals.totalUsd} symbol="" />
+                          <td data-label="Office total" style={footerCellBase}>
+                            <Money amount={overheadTableTotals.totalUsd} symbol={narrow ? '$' : ''} />
                             <span style={{ fontWeight: 400 }}>
                               {' '}
                               · {overheadTableTotals.totalLaborHours.toFixed(2)}h
                             </span>
                           </td>
-                          <td
+                          <td data-cell="end" data-label="Overhead"
                             style={{ ...footerCellBase, borderLeft: '1px solid var(--border-strong)' }}
                             aria-label={
                               totalOverheadFactor == null
@@ -1922,8 +1924,8 @@ export default function PeopleOverheadTab({
                               ? '—'
                               : `${Math.round(totalOverheadFactor * 100)}%`}
                           </td>
-                          <td style={{ ...footerCellBase, borderLeft: '1px solid var(--border-strong)' }}>
-                            <Money amount={overheadTableTotals.otherJobsUsd} symbol="" />
+                          <td data-label="Field total" style={{ ...footerCellBase, borderLeft: '1px solid var(--border-strong)' }}>
+                            <Money amount={overheadTableTotals.otherJobsUsd} symbol={narrow ? '$' : ''} />
                             <span style={{ fontWeight: 400 }}>
                               {' '}
                               · {overheadTableTotals.otherJobsLaborHours.toFixed(2)}h
@@ -1971,6 +1973,7 @@ export default function PeopleOverheadTab({
               flexDirection: 'column',
               boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
             }}
+            data-pay-window
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div style={{ padding: '1rem', borderBottom: '1px solid var(--border)' }}>
@@ -2079,7 +2082,7 @@ export default function PeopleOverheadTab({
                   {overheadBreakdownModalModel.personTotal.length === 0 ? (
                     <p style={{ margin: '0 0 0.75rem 0', color: 'var(--text-muted)' }}>No labor sessions for this date.</p>
                   ) : (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                    <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                       <thead>
                         <tr style={{ background: 'var(--bg-muted)' }}>
                           <th style={{ textAlign: 'left', padding: '0.45rem' }}>Person</th>
@@ -2092,7 +2095,7 @@ export default function PeopleOverheadTab({
                       <tbody>
                         {overheadBreakdownModalModel.personTotal.map((r) => (
                           <tr key={r.userName} style={{ borderBottom: '1px solid var(--border)' }}>
-                            <td style={{ padding: '0.45rem' }}>
+                            <td data-cell="title" style={{ padding: '0.45rem' }}>
                               {r.userName}
                               {r.missingWage ? (
                                 <span style={{ color: 'var(--text-amber-700)', fontSize: '0.75rem' }}>
@@ -2101,11 +2104,11 @@ export default function PeopleOverheadTab({
                                 </span>
                               ) : null}
                             </td>
-                            <td style={{ padding: '0.45rem', textAlign: 'right' }}>{r.hours.toFixed(2)}</td>
-                            <td style={{ padding: '0.45rem', textAlign: 'right' }}><Money amount={r.officeLaborUsd} symbol="" /></td>
-                            <td style={{ padding: '0.45rem', textAlign: 'right' }}><Money amount={r.bidLaborUsd} symbol="" /></td>
-                            <td style={{ padding: '0.45rem', textAlign: 'right', fontWeight: 600 }}>
-                              <Money amount={r.totalLaborUsd} symbol="" />
+                            <td data-label="Hours" style={{ padding: '0.45rem', textAlign: 'right' }}>{r.hours.toFixed(2)}</td>
+                            <td data-label="Office" style={{ padding: '0.45rem', textAlign: 'right' }}><Money amount={r.officeLaborUsd} symbol={narrow ? '$' : ''} /></td>
+                            <td data-label="Bid" style={{ padding: '0.45rem', textAlign: 'right' }}><Money amount={r.bidLaborUsd} symbol={narrow ? '$' : ''} /></td>
+                            <td data-cell="end" style={{ padding: '0.45rem', textAlign: 'right', fontWeight: 600 }}>
+                              <Money amount={r.totalLaborUsd} symbol={narrow ? '$' : ''} />
                             </td>
                           </tr>
                         ))}
@@ -2167,7 +2170,7 @@ export default function PeopleOverheadTab({
                   {overheadBreakdownModalModel.personRows.length === 0 ? (
                     <p style={{ margin: '0 0 0.75rem 0', color: 'var(--text-muted)' }}>No labor sessions for this date.</p>
                   ) : (
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                    <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                       <thead>
                         <tr style={{ background: 'var(--bg-muted)' }}>
                           <th style={{ textAlign: 'left', padding: '0.45rem' }}>Person</th>
@@ -2178,7 +2181,7 @@ export default function PeopleOverheadTab({
                       <tbody>
                         {overheadBreakdownModalModel.personRows.map((r) => (
                           <tr key={r.userName} style={{ borderBottom: '1px solid var(--border)' }}>
-                            <td style={{ padding: '0.45rem' }}>
+                            <td data-cell="title" style={{ padding: '0.45rem' }}>
                               {r.userName}
                               {r.missingWage ? (
                                 <span style={{ color: 'var(--text-amber-700)', fontSize: '0.75rem' }}>
@@ -2187,9 +2190,9 @@ export default function PeopleOverheadTab({
                                 </span>
                               ) : null}
                             </td>
-                            <td style={{ padding: '0.45rem', textAlign: 'right' }}>{r.hours.toFixed(2)}</td>
-                            <td style={{ padding: '0.45rem', textAlign: 'right', fontWeight: 600 }}>
-                              <Money amount={r.laborUsd} symbol="" />
+                            <td data-label="Hours" style={{ padding: '0.45rem', textAlign: 'right' }}>{r.hours.toFixed(2)}</td>
+                            <td data-cell="end" style={{ padding: '0.45rem', textAlign: 'right', fontWeight: 600 }}>
+                              <Money amount={r.laborUsd} symbol={narrow ? '$' : ''} />
                             </td>
                           </tr>
                         ))}
@@ -2253,7 +2256,7 @@ export default function PeopleOverheadTab({
               ) : overheadBreakdownModalModel.personRows.length === 0 ? (
                 <p style={{ margin: 0, color: 'var(--text-muted)' }}>No sessions in this category for this date.</p>
               ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                   <thead>
                     <tr style={{ background: 'var(--bg-muted)' }}>
                       <th style={{ textAlign: 'left', padding: '0.45rem' }}>Person</th>
@@ -2264,14 +2267,14 @@ export default function PeopleOverheadTab({
                   <tbody>
                     {overheadBreakdownModalModel.personRows.map((r) => (
                       <tr key={r.userName} style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '0.45rem' }}>
+                        <td data-cell="title" style={{ padding: '0.45rem' }}>
                           {r.userName}
                           {r.missingWage ? (
                             <span style={{ color: 'var(--text-amber-700)', fontSize: '0.75rem' }}> (no hourly wage)</span>
                           ) : null}
                         </td>
-                        <td style={{ padding: '0.45rem', textAlign: 'right' }}>{r.hours.toFixed(2)}</td>
-                        <td style={{ padding: '0.45rem', textAlign: 'right' }}><Money amount={r.laborUsd} symbol="" /></td>
+                        <td data-label="Hours" style={{ padding: '0.45rem', textAlign: 'right' }}>{r.hours.toFixed(2)}</td>
+                        <td data-cell="end" style={{ padding: '0.45rem', textAlign: 'right' }}><Money amount={r.laborUsd} symbol={narrow ? '$' : ''} /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -2352,6 +2355,7 @@ export default function PeopleOverheadTab({
               flexDirection: 'column',
               boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
             }}
+            data-pay-window
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div style={{ padding: '1rem', borderBottom: '1px solid var(--border)' }}>
@@ -2517,6 +2521,7 @@ export default function PeopleOverheadTab({
               flexDirection: 'column',
               boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
             }}
+            data-pay-window
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div style={{ padding: '1rem', borderBottom: '1px solid var(--border)' }}>
