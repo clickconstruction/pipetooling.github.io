@@ -2283,8 +2283,8 @@ Guide *see who is over their hours and who is light*.
 Capacity (Jobs → Job Summary) stays company-wide;
 the two read together.
 
-### Day book (People → People)
-A People view (v2.3542;
+### Day book (People → Review)
+A People view (v2.3542, under **Review** since v2.9833, when its second tab on Bids was retired;
 the to-do, #20, retired 2026-09-24 with every PR shipped — `docs/recent-features/v2.3542.md` … `v2.3801.md`;
 estimators and the **Estimating strip** v2.3727 — sent · after due date · decided · trailing-90-day hit rate by value (its denominator shown;
 grey under five) · lost with no reason · unfollowed · prices asked → in · robot delta · hours per $100k, each against the person's own previous window;

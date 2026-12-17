@@ -33,6 +33,7 @@ describe('peopleTabGroups', () => {
     expect(groupOfTab('feedback')).toBe('feedback')
     expect(groupOfTab('scoreboard')).toBe('review')
     expect(groupOfTab('activity')).toBe('review')
+    expect(groupOfTab('day_book')).toBe('review')
     expect(groupOfTab('hr')).toBe('paperwork')
     expect(groupOfTab('overhead')).toBe('pay')
     expect(groupOfTab('housing')).toBe('fleet')
@@ -46,11 +47,18 @@ describe('peopleTabGroups', () => {
   })
 
   it('the office sees four groups: a group with no visible view is dropped', () => {
-    // Controller: everything but the dev-only views.
-    const controller = { ...ALL_VISIBLE, hr: false, review: false, scoreboard: false, scores: false, feedback: false, activity: false }
-    const groups = visibleTabGroups(controller)
+    // An office login with no Review or Feedback view.
+    const office = { ...ALL_VISIBLE, hr: false, review: false, scoreboard: false, scores: false, day_book: false, feedback: false, activity: false }
+    const groups = visibleTabGroups(office)
     expect(groups.map((g) => g.id)).toEqual(['people', 'pay', 'paperwork', 'fleet'])
     expect(groups.find((g) => g.id === 'paperwork')?.views).toEqual(['contracts', 'licenses', 'writeups'])
+  })
+
+  it('a controller finds the Day book under Review, and Review still opens on its first view', () => {
+    const controller = { ...ALL_VISIBLE, hr: false, review: false, feedback: false, activity: false }
+    const review = visibleTabGroups(controller).find((g) => g.id === 'review')
+    expect(review?.views).toEqual(['scoreboard', 'scores', 'day_book'])
+    expect(landingViewForGroup(review!, {})).toBe('scoreboard')
   })
 
   it('a master who is not pay-approved sees People and Paperwork only, with the views they had', () => {

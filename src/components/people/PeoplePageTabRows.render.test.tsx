@@ -158,10 +158,10 @@ describe('PeoplePageTabRows, on the new phone layout', () => {
     }
   })
 
-  it('a dev’s seven People pills are one line, in the row’s order', () => {
+  it('a dev’s six People pills are one line, in the row’s order', () => {
     const view = drawRows(PEOPLE_TABS, 'users')
     const pills = view.getByRole('tablist', { name: 'People views' }) as HTMLElement
-    expect(tabsOf(pills).map((p) => p.textContent)).toEqual(['Users', 'Subs', 'Person', 'Spending', 'Day book', "Who's where", 'Utilization'])
+    expect(tabsOf(pills).map((p) => p.textContent)).toEqual(['Users', 'Subs', 'Person', 'Spending', "Who's where", 'Utilization'])
     expect(pills.classList.contains('tab-strip-scroll')).toBe(true)
     expect((pills.firstElementChild as HTMLElement).style.flexWrap).toBe('nowrap')
     const sections = view.getByRole('tablist', { name: 'People sections' })
@@ -175,7 +175,7 @@ describe('PeoplePageTabRows, on the new phone layout', () => {
     tabsOf(view.getByRole('tablist', { name: 'People sections' })).forEach((t) => fireEvent.click(t))
     expect(group.mock.calls.map((c) => (c[0] as VisiblePeopleTabGroup).id)).toEqual(['people', 'pay', 'paperwork', 'fleet', 'review', 'feedback'])
     tabsOf(view.getByRole('tablist', { name: 'People views' })).forEach((t) => fireEvent.click(t))
-    expect(pill.mock.calls.map((c) => c[0])).toEqual(['users', 'subs', 'person', 'spending', 'day_book', 'whos_where', 'utilization'])
+    expect(pill.mock.calls.map((c) => c[0])).toEqual(['users', 'subs', 'person', 'spending', 'whos_where', 'utilization'])
   })
 
   it('a pill is drawn as it was, inside a press as tall as a thumb needs', () => {
@@ -196,11 +196,11 @@ describe('PeoplePageTabRows, on the new phone layout', () => {
   })
 
   it('keeps the keyboard order: sections, then pills, each row in its order, none taken out', () => {
-    const view = drawRows(PEOPLE_TABS, 'day_book')
+    const view = drawRows(PEOPLE_TABS, 'spending')
     const stops = Array.from(view.container.querySelectorAll<HTMLElement>('button, a, input, select, textarea, [tabindex]'))
     expect(stops.map((s) => s.textContent)).toEqual([
       'People', 'Pay', 'Paperwork', 'Fleet & Housing', 'Review', 'Feedback',
-      'Users', 'Subs', 'Person', 'Spending', 'Day book', "Who's where", 'Utilization',
+      'Users', 'Subs', 'Person', 'Spending', "Who's where", 'Utilization',
     ])
     expect(stops.every((s) => s.tagName === 'BUTTON' && !s.hasAttribute('tabindex') && !(s as HTMLButtonElement).disabled)).toBe(true)
   })

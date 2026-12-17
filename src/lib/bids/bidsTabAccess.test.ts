@@ -48,9 +48,9 @@ describe('bidsTabAccess — who opens the page', () => {
 })
 
 describe('bidsTabAccess — the tab keys and the two groups', () => {
-  it('knows 28 tab keys, none twice', () => {
-    expect(BIDS_TABS).toHaveLength(28)
-    expect(new Set(BIDS_TABS).size).toBe(28)
+  it('knows 27 tab keys, none twice', () => {
+    expect(BIDS_TABS).toHaveLength(27)
+    expect(new Set(BIDS_TABS).size).toBe(27)
   })
 
   it('tells a tab key from anything else', () => {
@@ -97,8 +97,8 @@ describe('bidsTabAccess — the matrix: which tabs stand for which role', () => 
     expect(openTabs('controller')).toEqual(BIDS_TABS.filter((t) => !DEV_ONLY.includes(t)))
   })
 
-  it('master, assistant and estimator also lose the Day book', () => {
-    const expected = BIDS_TABS.filter((t) => !DEV_ONLY.includes(t) && t !== 'day-book')
+  it('master, assistant and estimator open the same tabs as a controller', () => {
+    const expected = BIDS_TABS.filter((t) => !DEV_ONLY.includes(t))
     expect(openTabs('master_technician')).toEqual(expected)
     expect(openTabs('assistant')).toEqual(expected)
     expect(openTabs('estimator')).toEqual(expected)

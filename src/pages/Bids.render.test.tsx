@@ -192,7 +192,7 @@ afterEach(() => {
 const BIDS_ROLES = ['dev', 'master_technician', 'assistant', 'controller', 'estimator', 'primary', 'superintendent'] as const
 
 /** The strips' buttons by tab key. The Robots group tab needs robot bids or audits, so it is absent on this empty account. */
-const STRIP_TABS: BidsTabKey[] = ['bid-board', 'builder-review', 'working', 'bid-costs', 'estimators', 'day-book', 'counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release']
+const STRIP_TABS: BidsTabKey[] = ['bid-board', 'builder-review', 'working', 'bid-costs', 'estimators', 'counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release']
 
 const stripButton = (key: string) => document.querySelector(`[data-tabkey="${key}"]`)
 const currentUrl = () => screen.getByTestId('location').textContent
@@ -517,31 +517,23 @@ describe('Bids page render smoke — the Counts import is one run and one insert
   })
 })
 
-describe('Bids page render smoke — the Day book’s params', () => {
+describe('Bids page render smoke — an old link to the Day book', () => {
   const dayBookParams = () => [...new URLSearchParams((currentUrl() ?? '').split('?')[1] ?? '').keys()].filter((k) => k.startsWith('dayb_'))
 
-  it('stay while the Day book is open and leave the URL when another tab is clicked', async () => {
-    renderBidsAt('/bids?tab=day-book', 'dev')
-    await waitFor(() => expect(stripButton('bid-board')).toBeTruthy())
-    await waitFor(() => expect(dayBookParams()).toEqual(['dayb_from', 'dayb_to']))
-    await pageAtRest()
-    fireEvent.click(stripButton('estimators') as HTMLElement)
-    await waitFor(() => expect(currentTab()).toBe('estimators'))
-    expect(dayBookParams()).toEqual([])
+  it.each(['dev', 'controller'])('a %s lands on People with the same week and person, and Bids draws no Day book tab', async (role) => {
+    renderBidsAt('/bids?tab=day-book&dayb_from=2026-08-10&dayb_to=2026-08-16&dayb_person=u-1', role)
+    await waitFor(() => expect(currentUrl()).toBe('/people?tab=day_book&dayb_from=2026-08-10&dayb_to=2026-08-16&dayb_person=u-1'))
+    expect(stripButton('day-book')).toBeNull()
   })
 
-  it('coming back opens the week it was left on', async () => {
-    renderBidsAt('/bids?tab=day-book&dayb_from=2026-08-10&dayb_to=2026-08-16', 'dev')
-    await waitFor(() => expect(stripButton('bid-board')).toBeTruthy())
-    await pageAtRest()
-    fireEvent.click(stripButton('estimators') as HTMLElement)
-    await waitFor(() => expect(currentTab()).toBe('estimators'))
-    expect(dayBookParams()).toEqual([])
-    await pageAtRest()
-    fireEvent.click(stripButton('day-book') as HTMLElement)
-    await waitFor(() => expect(currentTab()).toBe('day-book'))
-    await waitFor(() => expect(currentParam('dayb_from')).toBe('2026-08-10'))
-    expect(currentParam('dayb_to')).toBe('2026-08-16')
+  it('Estimators links a dev to the Day book', async () => {
+    await landOn('estimators', 'dev')
+    expect((await screen.findByRole('link', { name: 'Day book →' })).getAttribute('href')).toBe('/people?tab=day_book')
+  })
+
+  it('Estimators draws no link for an estimator, who may not open it', async () => {
+    await landOn('estimators', 'estimator')
+    expect(screen.queryByRole('link', { name: 'Day book →' })).toBeNull()
   })
 
   it('a Day book link someone may not open lands on the board without its week', async () => {

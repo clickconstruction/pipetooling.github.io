@@ -31,6 +31,8 @@ export type BidsEstimatorsTabProps = {
   active: boolean
   /** Current viewer role; controls who sees "Always show…" and Cost mode. */
   viewerRole: Database['public']['Enums']['user_role'] | null
+  /** Draws the link to People → Day book, for whoever may open it. */
+  showDayBookDoor?: boolean
   /** Opens the bid preview modal when a bid is pressed. */
   onOpenBidPreview: (bidId: string) => void
 }
@@ -39,7 +41,7 @@ const press: CSSProperties = { padding: '0.4rem 0.7rem', minHeight: 36, backgrou
 
 const canManagePeople = (role: BidsEstimatorsTabProps['viewerRole']) => role === 'dev' || role === 'master_technician' || isAssistantLike(role)
 
-export function BidsEstimatorsTab({ active, viewerRole, onOpenBidPreview }: BidsEstimatorsTabProps) {
+export function BidsEstimatorsTab({ active, viewerRole, showDayBookDoor = false, onOpenBidPreview }: BidsEstimatorsTabProps) {
   const prefixes = useLedgerPrefixMap()
   const phone = useIsMobile()
   const [weeksBack, setWeeksBack] = useState(0)
@@ -102,6 +104,11 @@ export function BidsEstimatorsTab({ active, viewerRole, onOpenBidPreview }: Bids
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
         <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Estimators</h2>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          {showDayBookDoor ? (
+            <Link to="/people?tab=day_book" title="What each estimator and office person got done, day by day" style={{ padding: '0.4rem 0.35rem', fontSize: '0.8125rem', color: 'var(--text-link)', whiteSpace: 'nowrap' }}>
+              Day book →
+            </Link>
+          ) : null}
           {showCostModeToggle ? (
             <label
               style={{ ...press, display: 'inline-flex', alignItems: 'center', gap: '0.35rem', boxSizing: 'border-box', userSelect: 'none', ...(costMode ? { background: 'var(--bg-blue-tint)', border: '1px solid var(--border-blue)' } : null) }}
