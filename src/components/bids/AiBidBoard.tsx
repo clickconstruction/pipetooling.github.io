@@ -19,12 +19,19 @@ import {
   type AiView,
   type AiRow,
 } from '../../lib/bids/aiBoard'
+import {
+  needsCountState,
+  readFailure,
+  type AiReadName,
+  type AiReads,
+} from '../../lib/bids/aiBoardReads'
 import { landOnBidFlowTarget } from '../../lib/bids/bidFlowLanding'
 import type { BidFormFocus } from '../../lib/bids/bidFormFocus'
 import type { GcPacket } from '../../lib/bids/gcPackets'
 import { plainSentence } from '../../lib/valuesInPlace'
 import { robotLinePlain } from '../../lib/bids/robotLine'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
+import { AiBoardFailedReads } from './AiBoardFailedReads'
 import { BidRobotLine, type BidRobotLineDoors } from './BidRobotLine'
 import './aiBoard.css'
 
@@ -84,6 +91,9 @@ type Props = {
   visible: boolean
   edit: (bid: BidWithBuilder, opts?: { focus?: BidFormFocus }) => void
   refresh: () => void
+  /** Where the page's own reads stand. The steps on file are the board's own read. */
+  reads: Omit<AiReads, 'progress'>
+  readAgain: (read: Exclude<AiReadName, 'progress'>) => void
 }
 
 function due(bid: BidWithBuilder) {
@@ -156,6 +166,8 @@ export function AiBidBoard({
   visible,
   edit,
   refresh,
+  reads: pageReads,
+  readAgain,
 }: Props) {
   const [query, search] = useState('')
   const [person, filter] = useState('')
@@ -173,7 +185,10 @@ export function AiBidBoard({
     [bids, trade, packets],
   )
   const ids = useMemo(() => scoped.map((b) => b.id), [scoped])
-  const { factsByBid, loading } = useBidFlowFacts(ids, generation)
+  const { factsByBid, loading, read: progress } = useBidFlowFacts(ids, generation)
+  const reads: AiReads = { ...pageReads, progress }
+  const needsCount = needsCountState(reads)
+  const stepsUnread = !!readFailure(progress)
   const today = todayYmdInAppTz()
   const all = scoped.map((b) =>
     describeBid(
@@ -184,6 +199,7 @@ export function AiBidBoard({
       robot.lineFor(b),
       today,
       packets[b.id],
+      stepsUnread,
     ),
   )
   const people = Array.from(new Set(all.map((r) => r.owner))).sort()
@@ -217,7 +233,10 @@ export function AiBidBoard({
     <section aria-label="AI bid board" className="aiBoard" hidden={!visible}>
       <div className="aiTools">
         <div>
-          <b>{all.length} open bids</b> · {needs} need attention
+          <b>{all.length} open bids</b>
+          {needsCount === 'known'
+            ? ` · ${needs} need attention`
+            : needsCount === 'reading' && ' · Checking what needs you…'}
         </div>
         <input
           aria-label="Search bids"
@@ -247,6 +266,14 @@ export function AiBidBoard({
           Refresh
         </button>
       </div>
+      {all.length > 0 && (
+        <AiBoardFailedReads
+          reads={reads}
+          readAgain={(read) =>
+            read === 'progress' ? reload((n) => n + 1) : readAgain(read)
+          }
+        />
+      )}
       <div className="aiLayout">
         <div className="aiList" ref={board}>
           <div className="aiLine aiLabels">
@@ -262,7 +289,10 @@ export function AiBidBoard({
             return (
               <section key={label}>
                 <h3 data-urgent={i === 0 || i === 3}>
-                  {label} · {items.length}
+                  {/* The first group holds only what was read, so a count of it would look like all of them. */}
+                  {i === 0 && needsCount !== 'known'
+                    ? label
+                    : `${label} · ${items.length}`}
                 </h3>
                 {items.map((row) => (
                   <div

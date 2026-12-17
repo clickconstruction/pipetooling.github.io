@@ -6,6 +6,7 @@ import { astraLine, checkerWords, needsAstra } from '../../lib/bids/astraFleet'
 import { useAstraFleet } from '../../hooks/useAstraFleet'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { AstraSurface } from './AstraSurface'
+import { readFailure, type ReadState } from '../../lib/bids/aiBoardReads'
 import { AstraWorkload } from './AstraWorkload'
 import { BTN, CARD, MUTED, TWIN_VIOLET } from './twinConsoleStyles'
 const flex = {
@@ -15,6 +16,7 @@ const flex = {
   gap: '.65rem',
 } as const
 
+/** The surface is null while there is nothing to draw, a failed read included. `read` says which of the two it is. */
 export function useAstraSurface(
   id: string | undefined,
   role: string | null | undefined,
@@ -22,27 +24,29 @@ export function useAstraSurface(
   bids: ReadonlyMap<string, BidWithBuilder>,
   users: ReadonlyArray<{ id: string; name?: string | null }>,
   show: (bid: BidWithBuilder) => void,
-): AstraSurface | null {
+): { surface: AstraSurface | null; read: ReadState; refresh: () => Promise<void> } {
   const {
     fleet: f,
     refresh,
-    error,
+    read,
     identity,
   } = useAstraFleet(id, role, enabled)
-  return useMemo(() => {
+  const failed = !!readFailure(read)
+  const surface = useMemo<AstraSurface | null>(() => {
     if (!identity) return null
     const open = (key: string) => {
       const bid = bids.get(key)
       if (bid) show(bid)
     }
     if (!f) {
-      if (!error || role !== 'dev') return null
+      if (!failed || role !== 'dev') return null
       const retry = (
         <button type="button" style={BTN} onClick={() => void refresh()}>
           Astra status unavailable · Retry
         </button>
       )
       return {
+        refresh,
         line: () => null,
         open,
         board: retry,
@@ -107,5 +111,6 @@ export function useAstraSurface(
         </>
       ),
     }
-  }, [f, refresh, identity, error, role, bids, users, show])
+  }, [f, refresh, identity, failed, role, bids, users, show])
+  return { surface, read, refresh }
 }

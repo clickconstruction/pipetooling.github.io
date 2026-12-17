@@ -2,19 +2,19 @@
 name: "AI mode on Bids: point at the bids that need someone, and mend what the review found"
 number: 517
 group: ready
-status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · six PRs left, none taken
+status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · five PRs left, none taken
 summary: >
   AI mode lists the open bids of a trade and says what each one needs next. The review made 21
   findings. PR 1 mended the first four: "Needs your attention" holds the bids the robot cannot start,
-  and the next step is right and opens what it names. Still open: a failed read looks like good news,
-  a person loses their place on the way back to the board, and a phone cuts off the edges. This card
+  and the next step is right and opens what it names. PR 2 made the board say what it could not read.
+  Still open: a person loses their place on the way back to the board, and a phone cuts off the edges. This card
   holds the findings with the file and line of each, the three picks that are a person's, and a
   train of seven small PRs that any session can take one at a time.
-next: PR 2, honest reads and Refresh (findings 3 and 6). PR 4, the open bid's faults, waits on nothing either.
+next: PR 4, the open bid's faults (findings 7, 8, 9 and 20), waits on nothing. PR 3, keep my place, waits on pick 3.
 ask: owner · decide · Should the app remember AI mode on each device, with Human on a first visit?
-size: M · six PRs left of seven (M · M · S · M · M · M)
+size: M · five PRs left of seven (M · S · M · M · M)
 blocker: None in the code. PRs 3 and 5 each wait on one pick, listed on the card.
-opinion: build — the six left are small and stand alone, and PR 2 keeps a failed read from looking like good news
+opinion: build — the five left are small, and PR 3 keeps a person's place on the board
 ---
 
 # AI mode on Bids: the review's findings (#517)
@@ -33,7 +33,7 @@ Then, with the report in hand:
 
 ## Where it stands
 
-PR 1 is built as v2.9847, and its findings are struck below. The other six PRs are not taken. Take one
+PRs 1 and 2 are built as v2.9847 and v2.9848, and their findings are struck below. The other five PRs are not taken. Take one
 PR of the train, put your branch in `status:`, and strike its findings here when it merges. Read the
 line numbers as of v2.9830.
 
@@ -80,7 +80,7 @@ because `astraFleet.ts:118` gives no press.
 waits for in its own words, then the next step of the bid. A missing or past date belongs in the date's
 own words (finding 21) and is the next step only when nothing else is left.
 
-**3. A failed read looks like good news (M).** `useBidRobotLayer.ts:139`, `useAstraSurface.tsx:39`,
+**3. ~~A failed read looks like good news (M).~~** Done in v2.9848. `useBidRobotLayer.ts:139`, `useAstraSurface.tsx:39`,
 `useBidFlowFacts.ts:60`.
 With the robot's reads refused, the board said *0 need attention* and showed no error. With Astra's
 read refused on a Refresh, the count fell from 4 to 1 without a word, and only a dev is ever told. With
@@ -100,7 +100,7 @@ Human and back clears the search and the estimator.
 *Mend:* carry the mode and the open bid in the address, push one entry when a bid opens, and remember
 the mode as pick 3 says. Keep the filters above the component that unmounts.
 
-**6. *Refresh* does not read the robot's questions again (S).** `Bids.tsx:2190`.
+**6. ~~*Refresh* does not read the robot's questions again (S).~~** Done in v2.9848. `Bids.tsx:2190`.
 It reads the bids, the files and Astra. A question answered elsewhere still showed after a press.
 *Mend:* hand `loadRobotQuestions` out of the hook and call it there too.
 
@@ -181,7 +181,7 @@ Each PR stands alone and can be taken in any order, except where it says.
 | PR | Findings | Size | Touches | After |
 |---|---|---|---|---|
 | ~~1 · Right bids, right next step~~ · v2.9847 | 1, 2, 11, 12 | M | `aiBoard.ts` and its test, `AiBidBoard.tsx`, the doors in `Bids.tsx` | nothing |
-| 2 · Honest reads and Refresh | 3, 6 | M | the three hooks, `AiBidBoard.tsx`, `Bids.tsx` | nothing |
+| ~~2 · Honest reads and Refresh~~ · v2.9848 | 3, 6 | M | the three hooks, `AiBidBoard.tsx`, `Bids.tsx` | nothing |
 | 3 · Keep my place | 4, 5, 10 | M | `Bids.tsx`, `AiBidBoard.tsx` | pick 3 |
 | 4 · The open bid's faults | 7, 8, 9, 20 | S | `AiBidWorkspace.tsx`, `aiBoard.css`, `aiPlans.css` | nothing |
 | 5 · The board's look and filters | 16, 17, 18, 19, 21 | M | `AiBidBoard.tsx`, `aiBoard.ts`, `aiBoard.css` | PR 1, pick 2 |

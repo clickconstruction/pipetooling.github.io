@@ -44,7 +44,9 @@ import { robotSteps, robotStepsYou, type RobotSteps } from '../lib/bids/robotSte
 import type { BidFlowFacts } from '../lib/bids/bidFlow'
 import { APP_CALENDAR_TZ } from '../utils/dateUtils'
 import { useIsDigitalTwin } from './useIsDigitalTwin'
-import { formatErrorMessage } from '../utils/errorHandling'
+import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
+import { joinReadStates, type ReadState } from '../lib/bids/aiBoardReads'
+import { recoveryFailureFromError } from '../lib/offlineRecoveryState'
 
 export function useBidRobotLayer(input: {
   authUserId: string | null | undefined
@@ -103,16 +105,22 @@ export function useBidRobotLayer(input: {
   // total, so nothing here can anchor a number). Latest run per reference wins.
   const [shadowRunByBidNumber, setShadowRunByBidNumber] = useState<ReadonlyMap<string, ShadowRunRow>>(() => new Map())
   const [shadowRunsGen, setShadowRunsGen] = useState(0)
+  const [shadowRunsRead, setShadowRunsRead] = useState<ReadState>('reading')
   useEffect(() => {
     if (!authUserId) return
     let cancelled = false
     void (async () => {
       try {
-        const { data, error } = await (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc('list_shadow_runs')
-        if (error || cancelled) return
-        setShadowRunByBidNumber(latestShadowRunByBidNumber((data ?? []) as ShadowRunRow[]))
-      } catch {
-        // RLS-closed or RPC missing: rows fall back to queued / working from the twin pairing.
+        const data = await withSupabaseRetry<ShadowRunRow[]>(
+          () => (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc('list_shadow_runs'),
+          'load robot run',
+        )
+        if (cancelled) return
+        setShadowRunByBidNumber(latestShadowRunByBidNumber(data ?? []))
+        setShadowRunsRead('read')
+      } catch (err) {
+        // Rows fall back to queued / working from the twin pairing; AI mode says the read failed.
+        if (!cancelled) setShadowRunsRead(recoveryFailureFromError(err, 'The robot runs did not load.'))
       }
     })()
     return () => {
@@ -120,26 +128,34 @@ export function useBidRobotLayer(input: {
     }
   }, [authUserId, shadowRunsGen])
   // Open estimator-audience questions the robots asked about a bid — the row's
-  // "needs something" state. Same table the Audits tab answers from; fail-soft.
+  // "needs something" state. Same table the Audits tab answers from. A failed read keeps the
+  // questions in hand and hands back its failure (punch list #517), so no board counts none.
   const canAnswerRobotQuestions = (ROBOT_AUDIT_ROLES as readonly string[]).includes(myRole ?? '')
   const [openRobotQuestionRows, setOpenRobotQuestionRows] = useState<readonly OpenRobotQuestionRow[]>([])
+  const [questionsRead, setQuestionsRead] = useState<ReadState>('reading')
+  const questionsAsk = useRef(0)
   const loadRobotQuestions = useCallback(async () => {
     if (!canAnswerRobotQuestions) return
+    const ask = ++questionsAsk.current
     try {
       // select('*') so choices / recommended (v2.3210) and kind (v2.3212) ride
       // along once their migrations land; before that they are simply absent.
       // v2.4230: the FULL open list — a bid-less doctrine ask has no board row but is a
       // question waiting, and the Scoreboard's count must agree with the Audits panel's.
-      const { data, error } = await (supabase as unknown as import('@supabase/supabase-js').SupabaseClient)
-        .from('twin_questions')
-        .select('*')
-        .eq('status', 'open')
-        .order('created_at', { ascending: true })
-        .limit(500)
-      if (error) return
-      setOpenRobotQuestionRows(estimatorLaneQuestions((data ?? []) as OpenRobotQuestionRow[]))
-    } catch {
-      // RLS-closed: no questions surface on the board.
+      const data = await withSupabaseRetry<OpenRobotQuestionRow[]>(
+        () => (supabase as unknown as import('@supabase/supabase-js').SupabaseClient)
+          .from('twin_questions')
+          .select('*')
+          .eq('status', 'open')
+          .order('created_at', { ascending: true })
+          .limit(500),
+        'load robot question',
+      )
+      if (ask !== questionsAsk.current) return
+      setOpenRobotQuestionRows(estimatorLaneQuestions(data ?? []))
+      setQuestionsRead('read')
+    } catch (err) {
+      if (ask === questionsAsk.current) setQuestionsRead(recoveryFailureFromError(err, 'The robot questions did not load.'))
     }
   }, [canAnswerRobotQuestions])
   // v2.3212: a plans ask filed on the robot's shell sits on the HUMAN bid (lib/bids/robotLayer).
@@ -225,7 +241,7 @@ export function useBidRobotLayer(input: {
     () => progressBidIdsFor(bids, (b) => twinBidBySourceId.has(b.id) || shadowRunByBidNumber.has((b.bid_number ?? '').trim())),
     [bids, twinBidBySourceId, shadowRunByBidNumber],
   )
-  const { byBid: robotProgressByBidId, rows: robotProgressRows, reload: reloadRobotProgress } = useRobotProgress(progressBidIds, { enabled: !!authUserId && canAnswerRobotQuestions })
+  const { byBid: robotProgressByBidId, rows: robotProgressRows, read: robotProgressRead, reload: reloadRobotProgress } = useRobotProgress(progressBidIds, { enabled: !!authUserId && canAnswerRobotQuestions })
   const robotProgressFor = useCallback((bidId: string): RobotProgress | null => robotProgressByBidId.get(bidId) ?? null, [robotProgressByBidId])
   /** Robot fixtures (punch list #221, PR 3b): the raw `robot_progress()` row, for the stage (`buildRobotStage`) on the status sheet. */
   const robotProgressRowFor = useCallback((bidId: string): RobotProgressRow | null => robotProgressRows.find((r) => r.bid_id === bidId) ?? null, [robotProgressRows])
@@ -283,7 +299,20 @@ export function useBidRobotLayer(input: {
     [robotsBeside, authUserId, isDigitalTwin],
   )
   const besideBidIds = useMemo(() => bids.filter((b) => !b.outcome && !b.bid_date_sent && robotBesideFor(b)).map((b) => b.id), [bids, robotBesideFor])
-  const robotFixturesCheckedByBid = useRobotFixturesChecked(besideBidIds, { enabled: !!authUserId && canAnswerRobotQuestions })
+  const { byBid: robotFixturesCheckedByBid, read: fixturesCheckedRead, reload: reloadFixturesChecked } = useRobotFixturesChecked(besideBidIds, { enabled: !!authUserId && canAnswerRobotQuestions })
+  // What the robot's line is drawn from, as two reads a board can name: its questions, and its work on each bid.
+  const robotReads = useMemo(
+    () => ({
+      questions: canAnswerRobotQuestions ? questionsRead : ('read' as const),
+      work: joinReadStates(shadowRunsRead, robotProgressRead, fixturesCheckedRead),
+    }),
+    [canAnswerRobotQuestions, questionsRead, shadowRunsRead, robotProgressRead, fixturesCheckedRead],
+  )
+  const reloadRobotWork = useCallback(() => {
+    setShadowRunsGen((g) => g + 1)
+    reloadRobotProgress()
+    reloadFixturesChecked()
+  }, [reloadRobotProgress, reloadFixturesChecked])
   const robotLineFor = useCallback(
     (bid: BidWithBuilder): RobotLine | null => {
       const row: RobotStageRow | null = robotProgressRowFor(bid.id)
@@ -466,6 +495,9 @@ export function useBidRobotLayer(input: {
     bumpShadowRuns: () => setShadowRunsGen((g) => g + 1),
     openQuestionsByBidId,
     answerRobotQuestion,
+    loadRobotQuestions,
+    robotReads,
+    reloadRobotWork,
     robotRowInputFor,
     robotRowStateForScoreboard,
     robotQuestionsWaiting,

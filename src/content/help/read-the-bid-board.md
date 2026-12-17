@@ -2,7 +2,7 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: ai mode, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: ai mode, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
@@ -14,6 +14,11 @@ Choose **AI mode** on the second row of the Bid Board. Open bids appear under th
 
 Press the button under **Next step** to do the next thing. **Add plans** opens the bid with your cursor in the plans field. **Answer 2 questions** opens the robot's questions. **Open Counts** opens that tab.
 A bid you sent to one GC stays here until every other GC has its own letter.
+
+Press **Refresh** to read the bids, the robot's questions and Astra's work again.
+Sometimes a part of the board cannot be read. A box over the list then names that part.
+The board shows no count of who needs you until that part is read.
+Press **Retry** in the box after a lost signal. The board also tries again by itself when the signal is back.
 
 Select a project to see its status. A check means the bid has a record for that step. You still decide whether the work is ready.
 

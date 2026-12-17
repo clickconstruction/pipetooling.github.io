@@ -69,6 +69,8 @@ import { BidsAuditsTab } from '../components/bids/BidsAuditsTab'
 import { BID_FORM_FOCUS_ELEMENT_ID } from '../lib/bids/bidFormFocus'
 import { envelopeParamBidNumber } from '../lib/bids/robotLayer'
 import { plumbingServiceTypeIdOf } from '../lib/bids/robotQueue'
+import OfflineRetryPanel from '../components/OfflineRetryPanel'
+import { aiReadNames, type AiReadName } from '../lib/bids/aiBoardReads'
 import { useBidRobotLayer } from '../hooks/useBidRobotLayer'
 import { BidsRobotOverlays } from '../components/bids/BidsRobotOverlays'
 import { BidRobotLine, type BidRobotLineDoors } from '../components/bids/BidRobotLine'
@@ -477,7 +479,7 @@ export default function Bids() {
   } = robot
   const preview = useContext(AstraSurfaceContext)
   const connected = useAstraSurface(authUser?.id, myRole, !preview, peopleBidById, estimatorUsers, openLegacyStatus)
-  const astra = preview ?? connected
+  const astra = preview ?? connected.surface
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const id = params.get('astra')
@@ -486,6 +488,12 @@ export default function Bids() {
     params.delete('astra')
     setSearchParams(params, { replace: true })
   }, [astra, location.search, peopleBidById, setSearchParams])
+  /** AI mode's Refresh and its Retry: the reads behind who needs a person (punch list #517). The board reads the steps itself. */
+  const readAiBoardAgain = (read: AiReadName) => {
+    if (read === 'questions') void robot.loadRobotQuestions()
+    else if (read === 'work') robot.reloadRobotWork()
+    else if (read === 'astra') void (preview?.refresh ?? connected.refresh)()
+  }
   const robotLineFor = useCallback((bid: BidWithBuilder) => astra?.line(bid.id) ?? legacyLineFor(bid), [astra, legacyLineFor])
   const setRobotStatusBid = useCallback((bid: BidWithBuilder) => {
     if (astra?.line(bid.id)) astra.open(bid.id)
@@ -2141,11 +2149,12 @@ export default function Bids() {
       {/* Bid Board Tab */}
       {aiBoard && (boardOpen || focusedBid) && (
         !bidsLoaded || (bidsReadFailure && !peopleBids.length) ?
-          <p role="status">{bidsReadFailure ? <button type="button" onClick={() => void loadBids()}>Could not load bids. Retry</button> : 'Loading bids…'}</p> :
+          bidsReadFailure ? <OfflineRetryPanel failure={bidsReadFailure} surface="ai-board" idempotent onRetry={() => void loadBids()} /> : <p role="status">Loading bids…</p> :
           <AiBidBoard key={selectedServiceTypeId} trade={selectedServiceTypeId} visible={boardOpen && !focusedBid}
             bids={peopleBids} robot={robotLineDoors} sets={bidBoardPlanSets} packets={gcPacketsByBid}
             open={openWorkspace} edit={openEditBid}
-            refresh={() => { void loadBids(); refreshBidFiles(); astra?.refresh?.() }} />
+            reads={{ ...robot.robotReads, astra: connected.read }} readAgain={readAiBoardAgain}
+            refresh={() => { void loadBids(); refreshBidFiles(); aiReadNames.forEach(readAiBoardAgain) }} />
       )}
       {boardOpen && !aiBoard && plansWaitingBids(peopleBids, serviceTypes).length > 0 ? (
         // v2.4165 · the line the Robot Board already carries, on the board estimators live on.

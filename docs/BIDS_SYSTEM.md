@@ -166,6 +166,11 @@ The **Next step** button names one thing and opens it.
 It takes the first that applies: an open question, what stops the robot (*Add plans* opens Edit Bid on the plans field), what Astra waits for (`astraAsks`), a letter still owed, then the next step of the bid flow on its own tab.
 A missing or past deadline is the next step only when nothing else is left.
 The other groups use the Central calendar date.
+A read that fails is named in a box over the list, with its reason, and a lost signal offers Retry (`src/lib/bids/aiBoardReads.ts`).
+Four reads are told apart there: the robot's questions, the robot's work, Astra's work and the steps on file.
+Each hook hands back where its read stands (`ReadState`), and a failed read keeps the rows it had, except Astra's status and the steps, which go blank.
+The board prints how many bids need a person only when the first three have answered.
+**Refresh** reads the bids, the files and all four again.
 The board reads the same Astra status and bid flow facts as the human view.
 Checks mean a link or record exists.
 They never approve a step or start a run.

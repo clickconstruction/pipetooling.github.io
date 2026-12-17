@@ -34,6 +34,10 @@ const smoke = vi.hoisted(() => ({
   refuseBidUpdates: false,
   /** Answer every read of `bids` with this error (finding 607); null answers the rows. */
   failBidsRead: null as null | Record<string, unknown>,
+  /** The robot's open questions, how often they were read, and the error their read answers (punch list #517). */
+  questions: [] as Array<Record<string, unknown>>,
+  questionReads: 0,
+  failQuestionsRead: null as null | Record<string, unknown>,
 }))
 
 vi.mock('../lib/supabase', async () => {
@@ -57,6 +61,7 @@ vi.mock('../lib/supabase', async () => {
         const refused = rec.op === 'update' && table === 'bids' && smoke.refuseBidUpdates
         const list = refused ? [] : rows()
         if (table === 'bids' && !rec.op && smoke.failBidsRead) return Promise.resolve({ data: null, error: smoke.failBidsRead, count: null })
+        if (table === 'twin_questions' && smoke.failQuestionsRead) return Promise.resolve({ data: null, error: smoke.failQuestionsRead, count: null })
         return Promise.resolve({ data: single ? (list[0] ?? null) : list, error: null, count: list.length })
       }
       const b: Record<string, unknown> = {}
@@ -104,11 +109,17 @@ vi.mock('../lib/supabase', async () => {
       return smoke.bids
     },
     bids_count_rows: () => smoke.countRows,
+    twin_questions: () => {
+      smoke.questionReads += 1
+      return smoke.questions
+    },
   }
 
   return {
     supabase: {
       ...generic,
+      // Astra answers null, as she does for an account she shows nothing to.
+      rpc: (name: string) => (name === 'astra_fleet' ? Promise.resolve({ data: null, error: null }) : (generic.rpc as (n: string) => unknown)(name)),
       from: (table: string) => {
         const rows = TABLE_ROWS[table]
         return rows ? makeTableBuilder(table, rows) : (generic.from as () => unknown)()
@@ -967,6 +978,29 @@ describe('AI mode on the live Bids page', () => {
     expect(await screen.findByRole('heading', { name: 'Edit Bid' })).toBeTruthy()
     await waitFor(() => expect(document.activeElement?.id).toBe('bid-form-plans-link'))
     expect(smoke.writes.filter((w) => w.table === 'bids')).toEqual([])
+  })
+  it('says the robot’s questions could not be read, and Refresh reads them again', async () => {
+    smoke.failQuestionsRead = { code: '42501', message: 'permission denied' }
+    try {
+      renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+      await pageAtRest()
+      fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText('AI mode'))
+      const board = screen.getByRole('region', { name: 'AI bid board' })
+      expect(await within(board).findByText('The robot’s questions could not be read.')).toBeTruthy()
+      expect(within(board).getByText("You don't have access to this robot question.")).toBeTruthy()
+      expect(within(board).queryByText(/need attention/)).toBeNull()
+      smoke.failQuestionsRead = null
+      smoke.questions = [{ id: 'q-1', question: 'Which schedule?', kind: 'decision', about_bid_id: BID.id, created_at: '2026-12-01T00:00:00Z', audience: 'estimator', status: 'open' }]
+      const before = smoke.questionReads
+      fireEvent.click(within(board).getByRole('button', { name: 'Refresh' }))
+      expect((await within(board).findAllByRole('button', { name: /^Answer 1 question/ })).length).toBe(2)
+      expect(smoke.questionReads).toBe(before + 1)
+      expect(within(board).queryByTestId('ai-board-failed-reads')).toBeNull()
+      expect(within(board).getByText(/1 need attention/)).toBeTruthy()
+    } finally {
+      smoke.failQuestionsRead = null
+      smoke.questions = []
+    }
   })
   it.each(['primary', 'superintendent'])(
     'keeps the restricted %s board in Human',

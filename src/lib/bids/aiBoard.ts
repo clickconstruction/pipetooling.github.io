@@ -137,6 +137,7 @@ export function nextStep({
   line,
   today,
   packets,
+  unread = false,
 }: {
   bid: BidWithBuilder
   flow: BidFlow
@@ -145,6 +146,8 @@ export function nextStep({
   line: RobotLine | null
   today: string
   packets?: Packets
+  /** The bid's steps could not be read, so its next step is not known. */
+  unread?: boolean
 }): AiStep {
   if (questions > 0) {
     const count = questions === 1 ? '1 question' : questions + ' questions'
@@ -190,7 +193,7 @@ export function nextStep({
       door: tab('cover-letter'),
       why: `Sent to ${owed.sent} of ${owed.total} GCs`,
     }
-  if (flow.loading) return { label: 'Check progress', door: { kind: 'details' }, why: null }
+  if (flow.loading) return { label: 'Check progress', door: { kind: 'details' }, why: unread ? 'Its steps could not be read' : null }
   if (bidFlowNeedsPrice(bid, flow))
     return { label: 'Check price', door: tab('pricing', ['pricing-header']), why: null }
   // The flow takes a Drive folder for the plans. Before any work has started, a folder with no plans is not enough.
@@ -224,6 +227,7 @@ export function describeBid(
   line: RobotLine | null,
   today: string,
   packets?: Packets,
+  unread = false,
 ) {
   const flow = deriveBidFlow(bid, facts)
   // The robot estimates before a bid goes out, so nothing that stops it matters once one has.
@@ -259,6 +263,7 @@ export function describeBid(
     line: live,
     today,
     packets,
+    unread,
   })
   return {
     bid,

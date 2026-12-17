@@ -352,6 +352,15 @@ describe('AI Bid Board', () => {
         why: null,
       })
     })
+    it('says why when the steps could not be read', () => {
+      expect(
+        describeBid(bid(), undefined, false, 0, null, today, undefined, true).next,
+      ).toEqual({
+        label: 'Check progress',
+        door: { kind: 'details' },
+        why: 'Its steps could not be read',
+      })
+    })
   })
 
   describe('a bid sent to one GC and owed to another', () => {

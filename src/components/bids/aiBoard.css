@@ -102,6 +102,19 @@
   max-width: 440px;
   margin-left: auto;
 }
+.aiUnread {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--text-amber-800);
+  border-radius: 12px;
+  background: var(--bg-amber-tint);
+  color: var(--text-amber-800);
+}
+.aiUnread p {
+  margin: 0 0 6px;
+}
 .aiLayout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(310px, 29%);
