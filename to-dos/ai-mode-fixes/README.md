@@ -2,7 +2,7 @@
 name: "AI mode on Bids: point at the bids that need someone, and mend what the review found"
 number: 517
 group: ready
-status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · no code written · no PR of the train taken yet
+status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · no code written · no PR of the train taken yet
 summary: >
   AI mode lists the open bids of a trade and says what each one needs next. The review found that it
   does not yet do its main job. Most bids the robot cannot start are left out of "Needs your
@@ -10,10 +10,10 @@ summary: >
   person's place on the way back to the board, and it is cut off at the edges on a phone. This card
   holds the 21 findings with the file and line of each, the three picks that are a person's, and a
   train of seven small PRs that any session can take one at a time.
-next: PR 1, the right bids and the right next step (findings 1, 2, 11 and 12), once pick 1 is answered. PR 4, the open bid's faults, and PR 2, honest reads, wait on nothing.
-ask: owner · decide · Should "Needs your attention" hold the bids the robot cannot start, and drop the sealed ones that have no open question?
+next: PR 1, the right bids and the right next step (findings 1, 2, 11 and 12). Its pick is answered, so it can start now. PR 4, the open bid's faults, and PR 2, honest reads, wait on nothing.
+ask: owner · decide · Should the app remember AI mode on each device, with Human on a first visit?
 size: L as a train of seven (M · M · M · S · M · M · M)
-blocker: None in the code. PRs 1, 3 and 5 each wait on one pick, listed on the card.
+blocker: None in the code. PRs 3 and 5 each wait on one pick, listed on the card.
 opinion: build — PR 1 makes the board's first group mean what it says, and the other six are small and stand alone
 ---
 
@@ -68,7 +68,7 @@ whose robot price is sealed has the group `blind`, which it does count, though n
 until the bid is sent.
 *Mend:* count a `none` line that carries the press `needs`. Do not count one with no press: that is
 *No robot yet*, or a trade the robot does not bid. Drop `blind` unless a question is open. This is
-pick 1 below.
+pick 1 below, and it is answered.
 
 **2. The next step is often wrong (S).** `aiBoard.ts:106`, `next` in `describeBid`.
 16 of 20 bids said *Confirm deadline*, and 9 of those had no deadline at all. A bid due the next day
@@ -162,10 +162,11 @@ A bid sent to one GC and still owed to another leaves AI mode. Human keeps it (`
 
 ## The picks that are a person's
 
-None is answered yet. Build on the recommendation only once it is.
+Pick 1 is answered. Picks 2 and 3 are not, so build those on the recommendation only once they are.
 
-1. **What counts as "needs you"?** Recommended: include bids the robot cannot start, and drop sealed
-   ones with no open question. PR 1 waits on this one.
+1. **What counts as "needs you"?** Answered 2026-12-17 by the person at the keyboard: *Yes, as
+   recommended.* "Needs your attention" includes the bids the robot cannot start, and drops the sealed
+   ones with no open question.
 2. **Whose bids show first?** Recommended: an estimator starts on their own bids, and the office on
    everyone's. PR 5 waits on this one.
 3. **Does the app remember AI mode?** Recommended: yes, on each device, with Human on a first visit.
@@ -177,7 +178,7 @@ Each PR stands alone and can be taken in any order, except where it says.
 
 | PR | Findings | Size | Touches | After |
 |---|---|---|---|---|
-| 1 · Right bids, right next step | 1, 2, 11, 12 | M | `aiBoard.ts` and its test, `AiBidBoard.tsx`, the doors in `Bids.tsx` | pick 1 |
+| 1 · Right bids, right next step | 1, 2, 11, 12 | M | `aiBoard.ts` and its test, `AiBidBoard.tsx`, the doors in `Bids.tsx` | nothing |
 | 2 · Honest reads and Refresh | 3, 6 | M | the three hooks, `AiBidBoard.tsx`, `Bids.tsx` | nothing |
 | 3 · Keep my place | 4, 5, 10 | M | `Bids.tsx`, `AiBidBoard.tsx` | pick 3 |
 | 4 · The open bid's faults | 7, 8, 9, 20 | S | `AiBidWorkspace.tsx`, `aiBoard.css`, `aiPlans.css` | nothing |
