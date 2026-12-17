@@ -61,7 +61,7 @@ import { PayStubDeleteIcon } from '../pay/PayStubDeleteIcon'
 import { PayStubPaidNoteIcon } from '../pay/PayStubPaidNoteIcon'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 import { EmptyState } from '../EmptyState'
-import { searchEmptyWords } from '../../lib/people/peopleEmptyWords'
+import { payRunEmptyWords, searchEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import type { PayStubRow } from '../../lib/pay/payStubsData'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
@@ -588,9 +588,7 @@ export default function PeoplePayStubsTab({
                 </>)}
               </div>
               {payStubs.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>
-                  No pay reports yet. Use Draft Payroll.
-                </p>
+                <EmptyState compact {...payRunEmptyWords({ draftPayroll: draftPayrollDisabled ? null : onOpenDraftPayroll, whyShown: isMobile })} />
               ) : ledgerFilteredPayStubs.length === 0 ? (
                 <EmptyState compact {...searchEmptyWords('pay reports', ledgerPersonSearch, () => setLedgerPersonSearch(''))} />
               ) : ledgerVisiblePayStubs.length === 0 ? (

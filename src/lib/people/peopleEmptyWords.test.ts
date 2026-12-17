@@ -29,6 +29,7 @@ import {
   openWordsEmptyWords,
   overheadPoolEmptyWords,
   payLedgerRosterEmptyWords,
+  payRunEmptyWords,
   payRunPaymentsEmptyWords,
   payStatementEmptyWords,
   PEOPLE_USERS_PATH,
@@ -49,6 +50,7 @@ import {
   whosWhereDayEmptyWords,
   whosWhereWeekEmptyWords,
 } from './peopleEmptyWords'
+import { draftPayrollPressWords } from './payWeekLinks'
 
 const noop = () => {}
 
@@ -135,6 +137,18 @@ describe('peopleEmptyWords', () => {
     press(w)
     expect(show).toHaveBeenCalledTimes(1)
     expect(payStatementEmptyWords({ settledHidden: 0, showSettled: show })).toEqual({ main: 'No pay reports yet.' })
+  })
+
+  it('the Pay run with no reports offers Draft payroll by its own words, and no press while that one is dead', () => {
+    const draft = vi.fn()
+    const w = payRunEmptyWords({ draftPayroll: draft, whyShown: false })
+    expect(read(w)).toBe(`No pay reports yet. ${draftPayrollPressWords()} adds the first.`)
+    press(w)
+    expect(draft).toHaveBeenCalledTimes(1)
+    const dead = payRunEmptyWords({ draftPayroll: null, whyShown: false })
+    expect(dead.next).toBeUndefined()
+    expect(read(dead)).toBe('No pay reports yet. Give a person a wage in Pay setup first.')
+    expect(payRunEmptyWords({ draftPayroll: null, whyShown: true })).toEqual({ main: 'No pay reports yet.' })
   })
 
   it('the payments table clears the search, then the Method chips, then widens to All', () => {
@@ -285,6 +299,8 @@ describe('peopleEmptyWords', () => {
       payRunPaymentsEmptyWords({ query: '', methodFiltered: true, allWindow: false, clearSearch: noop, clearMethod: noop, showAll: noop }),
       payRunPaymentsEmptyWords({ query: '', methodFiltered: false, allWindow: false, clearSearch: noop, clearMethod: noop, showAll: noop }),
       payRunPaymentsEmptyWords({ query: '', methodFiltered: false, allWindow: true, clearSearch: noop, clearMethod: noop, showAll: noop }),
+      payRunEmptyWords({ draftPayroll: noop, whyShown: false }),
+      payRunEmptyWords({ draftPayroll: null, whyShown: false }),
       settleUpEmptyWords({ anyRows: false, query: '', clearSearch: noop }),
       forecastBarsEmptyWords(noop),
       FORECAST_UNPAID_EMPTY,

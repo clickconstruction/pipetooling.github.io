@@ -10,6 +10,8 @@
 import type { PersonKind } from './personKinds'
 import { emptyWords, emptyWordsWithPress, type EmptyStateWords } from '../emptyWords'
 import { OVERHEAD_PEOPLE_WINDOWS, type OverheadPeopleWindowKey } from '../overheadPeopleTable'
+import { PAY_RUN_WORDS } from '../pay/payRunPressWords'
+import { draftPayrollPressWords } from './payWeekLinks'
 import type { SpendingPeriod } from './spendingPeriod'
 
 type Press = () => void
@@ -107,6 +109,16 @@ export function payStatementEmptyWords(s: { settledHidden: number; showSettled: 
   return s.settledHidden > 0
     ? { main: 'Nothing open.', next: { label: `Show ${s.settledHidden} settled`, onPress: s.showSettled }, tail: 'shows the history.' }
     : { main: 'No pay reports yet.' }
+}
+
+/**
+ * The Pay run before any pay report: its Draft payroll press, by the words it carries. `draftPayroll` is null while that
+ * press is dead, when pay setup comes first. `whyShown` is the phone, whose header already says so under the press.
+ */
+export function payRunEmptyWords(s: { draftPayroll: Press | null; whyShown: boolean }): EmptyStateWords {
+  const words = emptyWords({ kind: 'make', noun: 'pay reports', control: draftPayrollPressWords() })
+  if (s.draftPayroll) return emptyWordsWithPress(words, { onPress: s.draftPayroll })
+  return s.whyShown ? { main: words.main } : { main: words.main, tail: `Give a person a wage in ${PAY_RUN_WORDS.payConfig} first.` }
 }
 
 /** Payroll's payments table: the search, then the Method chips, then the window, in the order they hide rows. */
