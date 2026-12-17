@@ -1,18 +1,19 @@
 /**
  * Where a person is in AI mode on Bids (punch list #517, PR 3): whether the mode is on, which bid is open over the
- * board, and what the list was narrowed to. Pure, apart from the two lines that read and write the device.
+ * board, and what the list was narrowed to. Pure, apart from the lines that read and write the device.
  *
  * - The device remembers the mode for each person. The first visit opens in Human (pick 3 on the card, answered
  *   2026-12-17).
  * - The address carries it too: `mode=ai`. With a tab and a `bidId` it names the bid open over the board, so a reload
  *   comes back to it and the browser's Back closes it. Plans is not a tab of the page, so `tab=plans` is AI mode's own.
+ * - The browser tab keeps what the list is narrowed to, so a reload and a visit to another page come back to it.
  * - A link that asks for something only Human's board draws opens Human, and changes nothing the device remembers.
  */
 import { DEVELOPMENT_FILTER_PARAM } from '../developments/developmentFilterMenu'
 import { PRICING_RULES_FLAG } from './pricingRulesAddress'
 import { PULSE_BREAKDOWN_PARAM } from './pulsePersonBreakdown'
 import { isBidWorkflowTab } from './bidsTabAccess'
-import type { AiView } from './aiBoard'
+import { isAiFilter, type AiFilter, type AiView } from './aiBoard'
 
 export const AI_MODE_PARAM = 'mode'
 /** AI mode's own Plans view. No tab of the page has this key. */
@@ -78,8 +79,15 @@ export function withAiOpenBid(params: URLSearchParams, open: AiOpenBid): URLSear
 }
 
 /** What the list is narrowed to and which bid is picked. It belongs to one trade: another trade starts clear. */
-export type AiListPlace = { trade: string; query: string; person: string; choice: string }
-export const emptyAiListPlace = (trade: string): AiListPlace => ({ trade, query: '', person: '', choice: '' })
+export type AiListPlace = {
+  trade: string
+  query: string
+  person: string
+  choice: string
+  /** Null until a person presses a filter: the board then starts on `startingFilter`. */
+  filter: AiFilter | null
+}
+export const emptyAiListPlace = (trade: string): AiListPlace => ({ trade, query: '', person: '', choice: '', filter: null })
 export const aiListPlaceFor = (trade: string, kept: AiListPlace): AiListPlace =>
   kept.trade === trade ? kept : emptyAiListPlace(trade)
 
@@ -104,5 +112,35 @@ export function writeAiMode(userId: string | null | undefined, ai: boolean): voi
     localStorage.setItem(aiModeKey(userId), ai ? '1' : '0')
   } catch {
     // Storage can be full or off. The mode still holds until the page closes.
+  }
+}
+
+export const aiListPlaceKey = (userId: string) => `bids_ai_list_${userId}`
+
+/** Null when this browser tab keeps nothing for this person, or what it keeps cannot be read. */
+export function readAiListPlace(userId: string | null | undefined): AiListPlace | null {
+  if (!userId) return null
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(aiListPlaceKey(userId)) ?? 'null') as Partial<AiListPlace> | null
+    if (!kept || typeof kept.trade !== 'string') return null
+    const text = (value: unknown) => (typeof value === 'string' ? value : '')
+    return {
+      trade: kept.trade,
+      query: text(kept.query),
+      person: text(kept.person),
+      choice: text(kept.choice),
+      filter: isAiFilter(kept.filter) ? kept.filter : null,
+    }
+  } catch {
+    return null
+  }
+}
+
+export function writeAiListPlace(userId: string | null | undefined, place: AiListPlace): void {
+  if (!userId) return
+  try {
+    sessionStorage.setItem(aiListPlaceKey(userId), JSON.stringify(place))
+  } catch {
+    // Storage can be full or off. The place still holds until the page closes.
   }
 }

@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
+  aiDue,
+  aiFilters,
   aiTabs,
   canUseAiBoard,
+  countFilters,
   describeBid,
+  inFilter,
+  matchesSearch,
   nextStep,
   onAiBoard,
   priority,
   orderRows,
+  startingFilter,
 } from './aiBoard'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { astraLine, type AstraFleet, type AstraRow } from './astraFleet'
@@ -393,6 +399,120 @@ describe('AI Bid Board', () => {
       })
       expect(r.group).toBe(2)
       expect(r.line).toBeNull()
+    })
+  })
+
+  describe('when it is due', () => {
+    const due = (bid_due_date: string | null, bid_due_time: string | null = null) =>
+      aiDue({ bid_due_date, bid_due_time }, today)
+    it('says how late a bid is', () => {
+      expect(due('2026-11-02', '14:00')).toEqual({
+        tone: 'late',
+        words: '45 days past due',
+        day: 'Mon, Nov 2',
+      })
+      expect(due('2026-12-16').words).toBe('1 day past due')
+      expect(due('2025-12-17')).toMatchObject({
+        words: '365 days past due',
+        day: 'Dec 17, 2025',
+      })
+    })
+    it('names today and tomorrow, with the hour', () => {
+      expect(due('2026-12-17', '09:30:00')).toEqual({
+        tone: 'soon',
+        words: 'Due today, 9:30 AM',
+        day: 'Thu, Dec 17',
+      })
+      expect(due('2026-12-18')).toMatchObject({ tone: 'soon', words: 'Due tomorrow' })
+      expect(due('2026-12-18', '14:00').words).toBe('Due tomorrow, 2:00 PM')
+    })
+    it('counts the days to a later date and keeps the day itself', () => {
+      expect(due('2026-12-23', '14:00')).toEqual({
+        tone: 'later',
+        words: 'Due in 6 days',
+        day: 'Wed, Dec 23, 2:00 PM',
+      })
+      expect(due('2027-01-01').day).toBe('Jan 1, 2027')
+    })
+    it('says a missing date', () => {
+      for (const none of [null, '', 'soon'])
+        expect(due(none)).toEqual({ tone: 'none', words: 'No due date', day: null })
+    })
+  })
+
+  describe('what the list shows of a bid', () => {
+    const b = bid({
+      bid_number: '204',
+      project_name: 'Harbor View Offices',
+      address: '1200 Example St., Sampletown, TX 78000',
+      bid_value: 48200,
+      bids_gc_builders: { name: 'Ridgeway Builders' } as BidWithBuilder['bids_gc_builders'],
+      estimator: { id: 'c', name: 'Chris', email: '' },
+    })
+    it('has the GC, the amount and the address', () => {
+      expect(row(b)).toMatchObject({
+        builder: 'Ridgeway Builders',
+        amount: 48200,
+        address: '1200 Example St., Sampletown, TX',
+      })
+      expect(row({ ...b, bid_value: 0 }).amount).toBeNull()
+      expect(row({ ...b, bid_value: null, address: null })).toMatchObject({
+        amount: null,
+        address: '',
+      })
+    })
+    it('finds a bid by its address, its GC, its number and its estimator', () => {
+      for (const found of [
+        '1200 example',
+        '1200 Example St Sampletown',
+        'Example St., Sampletown',
+        '78000',
+        'ridgeway',
+        'b204',
+        '#204',
+        'harbor chris',
+        '',
+        '   ',
+      ])
+        expect(matchesSearch(row(b), found), found).toBe(true)
+      for (const missed of ['1300 example', 'harbor pat', 'null'])
+        expect(matchesSearch(row(b), missed), missed).toBe(false)
+      expect(matchesSearch(row({ ...b, address: null }), 'null')).toBe(false)
+    })
+  })
+
+  describe('the filters', () => {
+    const noPlans = bid({ id: 'stopped', plans_link: null })
+    const rows = [
+      row(noPlans, { line: robotFor(noPlans) }),
+      row(bid({ id: 'asked', bid_due_date: '2026-11-02' }), { questions: 2 }),
+      row(bid({ id: 'working' }), { line: line('working') }),
+      row(bid({ id: 'late', bid_due_date: '2026-12-16' }), { line: line('blind') }),
+      row(bid({ id: 'later', bid_due_date: null })),
+    ]
+    const mine = (b: BidWithBuilder) => b.id === 'late' || b.id === 'later'
+    const ids = (filter: (typeof aiFilters)[number]) =>
+      rows.filter((r) => inFilter(r, filter, mine)).map((r) => r.bid.id)
+    it('each keeps its own bids', () => {
+      expect(ids('all')).toHaveLength(5)
+      expect(ids('needs')).toEqual(['stopped', 'asked'])
+      expect(ids('working')).toEqual(['working'])
+      // A late bid that also needs someone is late all the same.
+      expect(ids('late')).toEqual(['asked', 'late'])
+      expect(ids('mine')).toEqual(['late', 'later'])
+    })
+    it('Needs you holds exactly the first group: the robot cannot start, or a question. Never a sealed price', () => {
+      for (const r of rows)
+        expect(inFilter(r, 'needs', mine)).toBe(r.group === 0)
+    })
+    it('counts what each would show', () => {
+      const counts = countFilters(rows, mine)
+      expect(counts).toEqual({ all: 5, needs: 2, working: 1, late: 2, mine: 2 })
+      for (const f of aiFilters) expect(counts[f]).toBe(ids(f).length)
+      expect(countFilters([], mine).all).toBe(0)
+    })
+    it('starts on every bid, for every person', () => {
+      expect(startingFilter()).toBe('all')
     })
   })
 })

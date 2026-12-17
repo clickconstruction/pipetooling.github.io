@@ -1,21 +1,21 @@
 ---
 name: "AI mode on Bids: point at the bids that need someone, and mend what the review found"
 number: 517
-group: gated
-status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · PR 4 built as v2.9850 on `claude/ai-mode-open-bid` (findings 7, 8, 9 and 20) · pick 3 answered the same day, *Yes, remember it* · PR 3 built as v2.9851 on `claude/ai-mode-keep-place` (findings 4, 5 and 10) · three PRs left, all behind pick 2
+group: ready
+status: asked 2026-12-17 · AI mode (v2.9830) read and walked the same day on live bids, with every write refused · 21 findings, 11 of them bugs, 10 of those reproduced · the mock-up drawn · pick 1 answered the same day, as recommended · PR 1 built as v2.9847 on `claude/ai-mode-right-bids` (findings 1, 2, 11 and 12) · PR 2 built as v2.9848 on `claude/ai-mode-honest-reads` (findings 3 and 6) · PR 4 built as v2.9850 on `claude/ai-mode-open-bid` (findings 7, 8, 9 and 20) · pick 3 answered the same day, *Yes, remember it* · PR 3 built as v2.9851 on `claude/ai-mode-keep-place` (findings 4, 5 and 10) · PR 5 built as v2.9852 on `claude/ai-mode-board-look-b2dcb8` (findings 16 to 19 and 21) · pick 2 answered the same day, *Everyone sees all bids* · two PRs left, neither taken
 summary: >
   AI mode lists the open bids of a trade and says what each one needs next. The review made 21
   findings. PR 1 mended the first four: "Needs your attention" holds the bids the robot cannot start,
   and the next step is right and opens what it names. PR 2 made the board say what it could not read.
   PR 3 keeps a person's place and remembers the mode. PR 4 mended the open bid: a phone shows it whole,
-  Escape always closes it and it has one way back. Still open: the board has no filters, its details sit
-  under the whole list on a phone, and Plans lacks Human's tools. This card holds the findings with the file
+  Escape always closes it and it has one way back. PR 5 gave the board its filters, the GC, the amount, the
+  address and lateness in words. Still open: the details sit under the whole list on a phone, the drawing has
+  little room there, and Plans lacks Human's tools. This card holds the findings with the file
   and line of each, the three picks that are a person's, and a train of seven small PRs.
-next: PR 5, the board's look and filters (findings 16 to 19 and 21), once pick 2 is answered. PRs 6 and 7 follow it.
-ask: owner · decide · Should an estimator start on their own bids in AI mode, and the office on everyone's?
-size: M · three PRs left of seven (M · M · M)
-blocker: None in the code. The three left wait on pick 2, listed on the card. PR 5 waits on it, with PRs 6 and 7 after.
-opinion: build — the three left are ordinary PRs, and PR 5 lets a person see only their own bids
+next: PR 6, phone details (findings 13 and 15), once PR 5 merges. PR 7 follows it.
+size: M · two PRs left of seven (M · M)
+blocker: None. All three picks are answered. PR 6 starts from a main that holds v2.9852, and PR 7 follows it.
+opinion: build — the two left are ordinary PRs, and PR 6 lets a person on a phone keep their place in the list
 ---
 
 # AI mode on Bids: the review's findings (#517)
@@ -34,7 +34,7 @@ Then, with the report in hand:
 
 ## Where it stands
 
-PRs 1 to 4 are built as v2.9847, v2.9848, v2.9851 and v2.9850, and their findings are struck below. The other three PRs are not taken. Take one
+PRs 1 to 5 are built as v2.9847, v2.9848, v2.9851, v2.9850 and v2.9852, and their findings are struck below. The other two PRs are not taken. Take one
 PR of the train, put your branch in `status:`, and strike its findings here when it merges. Read the
 line numbers as of v2.9830.
 
@@ -45,7 +45,7 @@ bid in it is made up.
 
 | Piece | Where |
 |---|---|
-| Which bids show, their group, their next step and their order | `src/lib/bids/aiBoard.ts` (`onAiBoard`, `priority`, `nextStep`, `describeBid`, `orderRows`) and its test |
+| Which bids show, their group, their next step, their order, the filters and the words for lateness | `src/lib/bids/aiBoard.ts` (`onAiBoard`, `priority`, `nextStep`, `describeBid`, `orderRows`, `inFilter`, `aiDue`) and its test |
 | The list and the details beside it | `src/components/bids/AiBidBoard.tsx`, `aiBoard.css` |
 | One bid, full screen, around the ordinary tabs | `src/components/bids/AiBidWorkspace.tsx` |
 | Plans | `src/components/bids/AiBidPlans.tsx`, `aiPlans.css` |
@@ -145,33 +145,34 @@ A bid sent to one GC and still owed to another leaves AI mode. Human keeps it (`
   it says to go back and edit the bid, and offers no button.
 - **15. More room for the drawing on a phone (S).** The links, the sheet index and the controls take the
   top 45% of the screen. Fold the index and the links behind one button.
-- **16. One line that says what the mode is for, and filters (M).** For example: *Open bids, sorted by
+- **16. ~~One line that says what the mode is for, and filters (M).~~** Done in v2.9852. For example: *Open bids, sorted by
   what needs you. Nothing here starts a robot.* Filters: Needs you, Robot working, Past due, My bids,
   each with its count. The count in the header must follow the filter, which it does not today.
-- **17. The GC, the amount and the address come back (S).** The list shows no GC and no amount, and the
+- **17. ~~The GC, the amount and the address come back (S).~~** Done in v2.9852. The list shows no GC and no amount, and the
   search finds nothing by address.
 
 ## What would make it look better
 
-- **18. Headings and the selected bid look different (S).** Both use the same pale blue
+- **18. ~~Headings and the selected bid look different (S).~~** Done in v2.9852. Both use the same pale blue
   (`aiBoard.css:154`), so a heading looks like part of the row above it.
-- **19. The step names stay in sight (S).** After a scroll each row is six boxes with no names. Keep the
+- **19. ~~The step names stay in sight (S).~~** Done in v2.9852, with the name in each step. After a scroll each row is six boxes with no names. Keep the
   labels at the top of the list, or write the name in each step as the mock-up does.
 - **20. ~~The open bid is tidy (S).~~** Done in v2.9850, on all nine tabs, since each drew the same ×. Every plan link has `margin-left: auto` (`aiPlans.css:53`), so the
   links spread over the full width. Counts has three ways to close: *Back to board*, an X, and the
   card's own X. Keep the first.
-- **21. Lateness is plain (S).** *Nov 2* should read *45 days past due* in red, and a near date *Due
+- **21. ~~Lateness is plain (S).~~** Done in v2.9852. *Nov 2* should read *45 days past due* in red, and a near date *Due
   tomorrow*.
 
 ## The picks that are a person's
 
-Picks 1 and 3 are answered. Pick 2 is not, so build it on the recommendation only once it is.
+All three are answered.
 
 1. **What counts as "needs you"?** Answered 2026-12-17 by the person at the keyboard: *Yes, as
    recommended.* "Needs your attention" includes the bids the robot cannot start, and drops the sealed
    ones with no open question.
-2. **Whose bids show first?** Recommended: an estimator starts on their own bids, and the office on
-   everyone's. PR 5 waits on this one.
+2. **Whose bids show first?** Answered 2026-12-17 by the person at the keyboard: *Everyone sees all bids.*
+   The list starts on **All** for every person, and **My bids** is one press away. The card had recommended
+   that an estimator start on their own.
 3. **Does the app remember AI mode?** Answered 2026-12-17 by the person at the keyboard: *Yes, remember
    it.* Each device keeps it, with Human on a first visit.
 
@@ -185,7 +186,7 @@ Each PR stands alone and can be taken in any order, except where it says.
 | ~~2 · Honest reads and Refresh~~ · v2.9848 | 3, 6 | M | the three hooks, `AiBidBoard.tsx`, `Bids.tsx` | nothing |
 | ~~3 · Keep my place~~ · v2.9851 | 4, 5, 10 | M | `Bids.tsx`, `AiBidBoard.tsx`, `aiModePlace.ts`, `holdBack.ts` | pick 3 |
 | ~~4 · The open bid's faults~~ · v2.9850 | 7, 8, 9, 20 | S | `AiBidWorkspace.tsx`, `aiBoard.css`, `aiPlans.css`, the × of the nine bid tabs | nothing |
-| 5 · The board's look and filters | 16, 17, 18, 19, 21 | M | `AiBidBoard.tsx`, `aiBoard.ts`, `aiBoard.css` | PR 1, pick 2 |
+| ~~5 · The board's look and filters~~ · v2.9852 | 16, 17, 18, 19, 21 | M | `AiBidBoard.tsx`, `aiBoard.ts`, `aiBoard.css`, `useAiListPlace.ts` | PR 1, pick 2 |
 | 6 · Phone details | 13, 15 | M | `AiBidBoard.tsx`, `AiBidPlans.tsx`, the styles | PR 5 |
 | 7 · Plan tools | 14 | M | `AiBidPlans.tsx`, `BidPlansPanel.tsx` | PR 6 |
 
@@ -214,6 +215,9 @@ Gotchas from the review:
   test bid in it, the name must not begin that way.
 - A worktree whose `node_modules` is a symlink cannot draw a PDF. Use a real copy.
 - The dark theme held on the board, as did 1024 px.
+- A row of the board stacks by the width of the list (`@container` in `aiBoard.css`), not of the window.
+- Opening any bid that has no takeoff book writes the default one to it (`selected_takeoff_book_version_id`).
+  Human does the same. Block writes on a walk, or use a test bid.
 
 Not checked in the review: real drawings, saving an edit inside a tab, Safari, a real iPhone, and the
 server's own rules for each role. The switch was seen as a dev, an estimator and an assistant. The tests

@@ -2,7 +2,7 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: ai mode, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
@@ -11,14 +11,20 @@ If you have both views, the Bid Board opens in **Team board** the first time. Th
 
 Choose **AI mode** on the second row of the Bid Board. Open bids appear under the step that needs your attention or their due date.
 This device remembers the mode you choose. Your first visit opens in **Human**.
-**Needs your attention** comes first. It holds each bid where the robot has a question or cannot start. It also holds work that waits for your check. A line under the bid's name says why.
+**Needs your attention** comes first. It holds each bid where the robot has a question or cannot start. It also holds work that waits for your check. A line on the bid says why.
 
-Press the button under **Next step** to do the next thing. **Add plans** opens the bid with your cursor in the plans field. **Answer 2 questions** opens the robot's questions. **Open Counts** opens that tab.
+Each bid shows its GC, its address and its amount. It also says how late it is, such as **45 days past due** in red.
+
+Press a button over the list to see fewer bids. **Needs you** shows the first group alone. **Robot working** shows bids a robot is on now. **Past due** shows every bid whose date has gone by. **My bids** shows bids where you are the estimator or the account manager. It also shows a bid someone marked for you. Press **All** to see every bid again.
+The number on each button is how many bids it will show. Your choice stays when you open a bid or reload the page.
+Use the search box to find a bid by project, builder, address or bid number.
+
+Press the button at the right of a bid to do the next thing. **Add plans** opens the bid with your cursor in the plans field. **Answer 2 questions** opens the robot's questions. **Open Counts** opens that tab.
 A bid you sent to one GC stays here until every other GC has its own letter.
 
 Press **Refresh** to read the bids, the robot's questions and Astra's work again.
 Sometimes a part of the board cannot be read. A box over the list then names that part.
-The board shows no count of who needs you until that part is read.
+**Needs you** shows no number until that part is read.
 Press **Retry** in the box after a lost signal. The board also tries again by itself when the signal is back.
 
 Select a project to see its status. A check means the bid has a record for that step. You still decide whether the work is ready.
