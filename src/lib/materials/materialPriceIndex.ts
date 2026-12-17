@@ -373,6 +373,11 @@ export function verdictText(index: Pick<MaterialPriceIndex, 'sinceBase' | 'baseM
   return `${words.kind === 'up' ? 'Up' : 'Down'} ${words.pct} since ${base}`
 }
 
+/** The phone card's one line on age (v2.9853): the share of bid spend on a price not checked in 90 days. */
+export function oldPricesText(freshness: Pick<MaterialPriceIndex['freshness'], 'older'>): string {
+  return `${Math.round(freshness.older * 100)}% of bid on old prices`
+}
+
 /** "about the same", "up 2.4%", "down 1.2%". */
 export function changeText(change: number): string {
   const words = describeChange(change)

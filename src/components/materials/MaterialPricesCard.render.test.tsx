@@ -45,6 +45,44 @@ const clamp = { priceId: 'p-clamp', partId: 'clamp', houseId: 'reece', partName:
 
 const card = () => screen.getByRole('region', { name: 'What your materials cost' })
 
+describe('MaterialPricesCardView on a phone (v2.9853)', () => {
+  const stale = { showNumber: false, freshness: { within30: 0.16, within90: 0.18, older: 0.66 }, moved: [] }
+
+  it('old prices: one line, a two-color bar, a blue button and the guide, and nothing else', () => {
+    const onOpenCheck = vi.fn()
+    render(<MaterialPricesCardView phone state={{ status: 'ready', index: index(stale), today: '2026-12-17' }} onOpenCheck={onOpenCheck} />)
+    const c = card()
+    expect(c.textContent).toBe('66% of bid on old pricesCheck 2 prices')
+    expect(within(c).getByRole('img', { name: '34% checked in the last 90 days, 66% older' })).toBeTruthy()
+    expect(within(c).getByRole('link', { name: 'How this works' }).getAttribute('href')).toBe('/help?g=track-what-your-materials-cost')
+    const button = within(c).getByRole('button', { name: 'Check 2 prices' })
+    expect(button.getAttribute('style')).toContain('rgb(37, 99, 235)')
+    fireEvent.click(button)
+    expect(onOpenCheck).toHaveBeenCalledTimes(1)
+  })
+
+  it('fresh enough: the change since February, with the old share under it and no line chart', () => {
+    render(<MaterialPricesCardView phone state={{ status: 'ready', index: index({ sinceBase: 0.032, moved: [] }), today: '2026-12-17' }} onOpenCheck={() => {}} />)
+    const c = card()
+    expect(c.textContent).toBe('Up 3.2% since February34% of bid on old pricesCheck 2 prices')
+    expect(within(c).queryByRole('img', { name: /^From February/ })).toBeNull()
+  })
+
+  it('a plain button when no check is due, and none where nothing can open the window', () => {
+    const state = { status: 'ready' as const, index: index({ ...stale, checks: { ...index().checks, due: false } }), today: '2026-12-17' }
+    const { rerender } = render(<MaterialPricesCardView phone state={state} onOpenCheck={() => {}} />)
+    expect(within(card()).getByRole('button', { name: 'Check 2 prices' }).getAttribute('style')).not.toContain('rgb(37, 99, 235)')
+    rerender(<MaterialPricesCardView phone state={state} />)
+    expect(within(card()).queryByRole('button')).toBeNull()
+  })
+
+  it('keeps the prices that look wrong and Moved lately', () => {
+    render(<MaterialPricesCardView phone state={{ status: 'ready', index: index({ suspects: [sink] }), today: '2026-12-17' }} />)
+    expect(card().textContent).toContain('1 price looks wrong')
+    expect(card().textContent).toContain('Moved lately')
+  })
+})
+
 describe('MaterialPricesCardView', () => {
   it('says it is reading, and says so plainly when the read fails', () => {
     const { rerender } = render(<MaterialPricesCardView state={{ status: 'loading' }} />)

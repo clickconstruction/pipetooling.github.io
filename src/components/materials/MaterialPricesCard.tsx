@@ -5,12 +5,15 @@
  * `useMaterialPriceIndex`. Its doors that write are Check 20 prices (v2.4392,
  * `CheckPricesWindow` over `lib/materials/priceCheckIo.ts`) and It's right on a price that looks
  * wrong (v2.4394); the card reads again after either, and after the page's Part Prices window
- * fires {@link MATERIAL_PRICES_CHANGED_EVENT}.
+ * fires {@link MATERIAL_PRICES_CHANGED_EVENT}. A phone gets one line, one bar and one button for the
+ * number and the freshness (`PhoneSummary`, v2.9853); the rest of the card is the same.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
+import { CircleHelp } from 'lucide-react'
 import { useMaterialPriceIndex, type MaterialPriceIndexState } from '../../hooks/useMaterialPriceIndex'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { helpGuideHref } from '../../lib/helpGuideAnchors'
-import { changeText, monthName, verdictText, type IndexMonth, type MaterialPriceIndex, type SuspectPrice } from '../../lib/materials/materialPriceIndex'
+import { changeText, monthName, oldPricesText, verdictText, type IndexMonth, type MaterialPriceIndex, type SuspectPrice } from '../../lib/materials/materialPriceIndex'
 import { confirmPriceToday, savePriceToday, type PriceCheckResult } from '../../lib/materials/priceCheckIo'
 import { formatCurrency } from '../../lib/format'
 import { supabase } from '../../lib/supabase'
@@ -112,6 +115,50 @@ function CheckPricesDoor({ checks, onOpen }: { checks: MaterialPriceIndex['check
   )
 }
 
+/**
+ * A phone's number and freshness (v2.9853): the headline, a two-color bar and Check 20 prices. The
+ * headline is the share on old prices until enough are fresh, then the change since the base month with
+ * that share under it. A blue button is the reminder that a check is due. The guide says what old means.
+ */
+function PhoneSummary({ index, onOpenCheck }: { index: MaterialPriceIndex; onOpenCheck?: () => void }) {
+  const old = oldPricesText(index.freshness)
+  const n = index.checks.items.length
+  const due = index.checks.due
+  return (
+    <div style={{ flex: '1 1 100%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+        <div style={{ fontSize: '1.125rem', fontWeight: 700, lineHeight: 1.25, color: 'var(--text-strong)' }}>{index.showNumber ? verdictText(index) : old}</div>
+        <a
+          href={helpGuideHref(MATERIAL_PRICES_GUIDE)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="How this works"
+          style={{ flex: '0 0 auto', width: 44, height: 44, margin: '-0.65rem -0.75rem -0.65rem 0', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}
+        >
+          <CircleHelp size={20} aria-hidden />
+        </a>
+      </div>
+      <div
+        role="img"
+        aria-label={`${pct(1 - index.freshness.older)} checked in the last 90 days, ${pct(index.freshness.older)} older`}
+        style={{ display: 'flex', height: 8, borderRadius: 999, overflow: 'hidden', background: FRESH_COLORS.within30 }}
+      >
+        <span style={{ marginLeft: 'auto', width: `${index.freshness.older * 100}%`, background: FRESH_COLORS.older }} />
+      </div>
+      {index.showNumber ? <div style={muted}>{old}</div> : null}
+      {onOpenCheck && n > 0 ? (
+        <button
+          type="button"
+          onClick={onOpenCheck}
+          style={{ width: '100%', minHeight: 44, borderRadius: 8, fontFamily: 'inherit', fontSize: '0.9375rem', cursor: 'pointer', ...(due ? { border: '1px solid #2563eb', background: '#2563eb', color: '#fff', fontWeight: 600 } : { border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)' }) }}
+        >
+          Check {n} prices
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 /** "1 price looks wrong" (v2.4394): each stand-in or unconfirmed big jump, the bids it sits on, a way to fix or confirm it. */
 function SuspectPrices({
   suspects,
@@ -186,6 +233,7 @@ export function MaterialPricesCardView({
   onOpenCheck,
   onFixPrice,
   onConfirmPrice,
+  phone = false,
 }: {
   state: MaterialPriceIndexState
   onOpenCheck?: () => void
@@ -193,6 +241,8 @@ export function MaterialPricesCardView({
   onFixPrice?: (partId: string) => void
   /** "It's right": confirm a big jump today (v2.4394). */
   onConfirmPrice?: (priceId: string) => Promise<PriceCheckResult>
+  /** One line, one bar and one button in place of the number and the freshness (v2.9853). */
+  phone?: boolean
 }) {
   if (state.status === 'loading') return <div style={{ ...muted, marginBottom: '1rem' }}>Reading your material prices…</div>
   if (state.status === 'error') return <div style={{ ...muted, marginBottom: '1rem' }}>Couldn’t read your material prices just now.</div>
@@ -206,36 +256,42 @@ export function MaterialPricesCardView({
       style={{ border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg-subtle)', padding: '1rem 1.1rem', marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem 2rem', alignItems: 'flex-start' }}>
-        <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.75rem' }}>
-            <span style={label}>What your materials cost</span>
-            <a href={helpGuideHref(MATERIAL_PRICES_GUIDE)} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.75rem', color: 'var(--text-link)' }}>How this works</a>
-          </div>
-          {index.showNumber ? (
-            <>
-              <div style={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.2, color: 'var(--text-strong)' }}>{verdictText(index)}</div>
-              <div style={muted}>{index.latest.toFixed(1)} against 100 in {base}. These are the parts you bid with, each counted by what you spend on it.</div>
-              <MaterialPricesSparkline months={index.months} />
-              {anyFaint ? <div style={{ ...muted, fontSize: '0.75rem' }}>The line is faint where too few of these parts had a price yet.</div> : null}
-              {index.last3 != null ? (
-                <div style={{ fontSize: '0.8125rem' }}>
-                  Last 3 months: <strong>{changeText(index.last3)}</strong>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <div style={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.2, color: 'var(--text-strong)' }}>Not enough fresh prices to say</div>
-              <div style={muted}>Less than half of your bid dollars sit on a price checked in the last 90 days.</div>
-            </>
-          )}
-        </div>
-        <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <span style={label}>How fresh</span>
-          <FreshnessBar freshness={index.freshness} />
-          <div style={{ fontSize: '0.8125rem' }}>{pct(index.freshness.older)} of your bid dollars sit on a price older than 90 days.</div>
-          {onOpenCheck ? <CheckPricesDoor checks={index.checks} onOpen={onOpenCheck} /> : null}
-        </div>
+        {phone ? (
+          <PhoneSummary index={index} onOpenCheck={onOpenCheck} />
+        ) : (
+          <>
+            <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.75rem' }}>
+                <span style={label}>What your materials cost</span>
+                <a href={helpGuideHref(MATERIAL_PRICES_GUIDE)} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.75rem', color: 'var(--text-link)' }}>How this works</a>
+              </div>
+              {index.showNumber ? (
+                <>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.2, color: 'var(--text-strong)' }}>{verdictText(index)}</div>
+                  <div style={muted}>{index.latest.toFixed(1)} against 100 in {base}. These are the parts you bid with, each counted by what you spend on it.</div>
+                  <MaterialPricesSparkline months={index.months} />
+                  {anyFaint ? <div style={{ ...muted, fontSize: '0.75rem' }}>The line is faint where too few of these parts had a price yet.</div> : null}
+                  {index.last3 != null ? (
+                    <div style={{ fontSize: '0.8125rem' }}>
+                      Last 3 months: <strong>{changeText(index.last3)}</strong>
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.2, color: 'var(--text-strong)' }}>Not enough fresh prices to say</div>
+                  <div style={muted}>Less than half of your bid dollars sit on a price checked in the last 90 days.</div>
+                </>
+              )}
+            </div>
+            <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <span style={label}>How fresh</span>
+              <FreshnessBar freshness={index.freshness} />
+              <div style={{ fontSize: '0.8125rem' }}>{pct(index.freshness.older)} of your bid dollars sit on a price older than 90 days.</div>
+              {onOpenCheck ? <CheckPricesDoor checks={index.checks} onOpen={onOpenCheck} /> : null}
+            </div>
+          </>
+        )}
         <SuspectPrices suspects={index.suspects} onFixPrice={onFixPrice} onConfirmPrice={onConfirmPrice} />
       </div>
       {index.moved.length > 0 ? (
@@ -266,6 +322,7 @@ export function MaterialPricesCardView({
 export function MaterialPricesCard({ serviceTypeId, onFixPrice }: { serviceTypeId: string | null; onFixPrice?: (partId: string) => void }) {
   const [reloadKey, setReloadKey] = useState(0)
   const [checking, setChecking] = useState(false)
+  const phone = useNarrowViewport640()
   const state = useMaterialPriceIndex(serviceTypeId, reloadKey)
   const ready = state.status === 'ready' && state.index ? state : null
   useEffect(() => {
@@ -277,6 +334,7 @@ export function MaterialPricesCard({ serviceTypeId, onFixPrice }: { serviceTypeI
     <>
       <MaterialPricesCardView
         state={state}
+        phone={phone}
         onOpenCheck={() => setChecking(true)}
         onFixPrice={onFixPrice}
         onConfirmPrice={
@@ -292,6 +350,7 @@ export function MaterialPricesCard({ serviceTypeId, onFixPrice }: { serviceTypeI
       {checking && ready?.index ? (
         <CheckPricesWindow
           items={ready.index.checks.items}
+          covers={phone ? ready.index.checks.spendShare : undefined}
           onConfirm={(priceId) => confirmPriceToday(supabase, priceId, ready.today)}
           onSave={(priceId, price) => savePriceToday(supabase, priceId, price, ready.today)}
           onClose={(changed) => {

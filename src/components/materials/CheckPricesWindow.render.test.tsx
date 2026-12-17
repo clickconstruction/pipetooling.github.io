@@ -45,6 +45,14 @@ function setup(over: Partial<Parameters<typeof CheckPricesWindow>[0]> = {}) {
 const rowOf = (name: string) => screen.getByText(name).closest('li') as HTMLElement
 
 describe('CheckPricesWindow', () => {
+  it('says what the parts cover only where the card left it out (v2.9853, a phone)', () => {
+    setup({ covers: 0.37 })
+    expect(screen.getByText('3 parts are 37% of what you bid. About ten minutes.')).toBeTruthy()
+    cleanup()
+    setup()
+    expect(screen.queryByText(/of what you bid/)).toBeNull()
+  })
+
   it('lists each part with its house, price and last check, and counts none checked yet', () => {
     setup()
     expect(screen.getByRole('heading', { name: 'Check 3 prices' })).toBeTruthy()
