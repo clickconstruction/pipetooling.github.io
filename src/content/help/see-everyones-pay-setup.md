@@ -11,7 +11,7 @@ Both are now **lenses** on People → Users. A lens is the same roster, grouped 
 
 ## Switch the lens
 
-Beside the search on People → Users you find {{button:outline|Contact}}, {{button:outline|Account}} and {{button:outline|Pay}}. Contact is the row you know. The Pay lens needs pay access. On a phone the roster stays on Contact.
+Beside the search on People → Users you find {{button:outline|Contact}}, {{button:outline|Account}} and {{button:outline|Pay}}. Contact is the row you know. The Pay lens needs pay access. On a phone you have Contact and Pay.
 
 The Payroll tab's {{button:outline|Pay setup ↗}} button opens the Pay lens directly. The address `/people?tab=users&lens=pay` is the same door.
 
@@ -26,6 +26,20 @@ There is one row per person, every pay-config person included. People without a 
 - {{button:outline|Workday…}} is for a salaried person with a login. It sets the day's start time, split, weekends and today's override.
 
 Edits save on their own after a moment, exactly as the pop-up did.
+
+## The Pay lens on a phone
+
+Each person is one row with their wage. Someone with no wage reads *Wage not set*. You tap a row and their pay setup opens from the bottom of the screen:
+
+:::example Pay setup on a phone
+**Ben Sample**
+
+Hourly wage **$32.00** · Office wage **Same as hourly** · Paid by **The hour** · Vehicle **None**
+:::
+
+You tap a value to change it. {{button:blue|Keep}} saves it and {{button:outline|Cancel}} leaves it alone. Nothing saves while you type.
+
+From Payroll you get here with {{button:outline|More}} and then **People pay config**.
 
 ## The Account lens
 

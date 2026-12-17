@@ -23,6 +23,9 @@ import type { ClockSessionRow } from '../../types/clockSessions'
 import { rosterStrayCount, rosterStrayWords } from '../../lib/people/rosterStrays'
 import { USERS_TAB_FILTERS, describeGroupCount, foldNoLoginRows, orderUsersTabRows, rowMatchesFilter, type UsersTabFilter, applyRowNeeds } from '../../lib/people/usersTabRows'
 import { UsersTabRow, type UsersTabRowMenuAction } from './UsersTabRow'
+import type { PayConfigCellsProps } from './PayConfigCells'
+import { UsersTabPayPhoneRow, UsersTabPayPhoneSheet } from './UsersTabPayPhone'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { UsersTabPhoneRow } from './UsersTabPhoneRow'
 import { USERS_TAB_PHONE_FILTERS, countUsersTabFilter } from '../../lib/people/usersTabPhone'
 import { loginAsUser } from '../../lib/loginAsUser'
@@ -161,10 +164,12 @@ export function PeopleUsersTab({
   const usersTabSearchQ = useMemo(() => usersTabSearch.trim().toLowerCase(), [usersTabSearch])
   /** v2.2762: roster-only rows fold behind "+ N more without a login" per kind; searching or the No-login filter opens every fold. */
   const [noLoginOpenKinds, setNoLoginOpenKinds] = useState<Set<PersonKind>>(() => new Set())
-  const [filter, setFilter] = useState<UsersTabFilter>('all')
+  const [pickedFilter, setFilter] = useState<UsersTabFilter>('all')
   // v2.3702 lenses: `?lens=contact|account|pay` — a column set over the same rows; the Payroll tab deep-links to pay.
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  /** The person whose pay sheet is open on a phone. */
+  const [payPhoneFor, setPayPhoneFor] = useState<UsersTabRosterListRow | null>(null)
   const [workdayFor, setWorkdayFor] = useState<{ userId: string; payName: string } | null>(null)
   // Link-to-account modal (external roster rows → app account).
   const [linkTarget, setLinkTarget] = useState<Person | null>(null)
@@ -274,6 +279,8 @@ export function PeopleUsersTab({
   // Punch list #265: the roster records the backfill left for the desk (a users row carries their name).
   const strayWords = rosterStrayWords(rosterStrayCount(people))
   const lens: UsersTabLens = resolveUsersTabLens(searchParams.get('lens'), { canAccessPay: access.canAccessPay && Boolean(payLens), narrowViewport, isDev })
+  // A phone's Pay lens draws no filter chips, so no filter picked on Contact hides a person there.
+  const filter: UsersTabFilter = narrowViewport && lens === 'pay' ? 'all' : pickedFilter
   const lensChoices = usersTabLensesFor({ canAccessPay: access.canAccessPay && Boolean(payLens), narrowViewport, isDev })
   // v2.8657: the Sites lens reads the two sister sites only while it is open, and only for a dev.
   const siteAccounts = useSiteAccounts(lens === 'sites' && isDev)
@@ -467,6 +474,23 @@ export function PeopleUsersTab({
     return out
   }
 
+  /** One person's pay setup and its saves, for the Pay lens's columns and for a phone's sheet. */
+  function payCellsFor(item: UsersTabRosterListRow): PayConfigCellsProps | null {
+    if (!payLens) return null
+    const n = item.name.trim()
+    return {
+      n,
+      payConfig: payLens.payConfig,
+      payConfigDraft: payLens.payConfigDraft,
+      payConfigOfficeWageDraft: payLens.payConfigOfficeWageDraft,
+      payConfigSaving: payLens.payConfigSaving,
+      salaryTemplateActive: Boolean(payLens.salaryTemplateByPersonName[n]),
+      onUpsertPayConfig: payLens.onUpsertPayConfig,
+      onHourlyWageChange: payLens.onHourlyWageChange,
+      onOfficeHourlyWageChange: payLens.onOfficeHourlyWageChange,
+    }
+  }
+
   /** v2.3702: the Account or Pay lens cells for one row; undefined on the contact lens (today's row). */
   function lensCellsFor(item: UsersTabRosterListRow, sectionKind: PersonKind | 'dev') {
     if (lens === 'contact') return undefined
@@ -490,20 +514,11 @@ export function PeopleUsersTab({
         />
       )
     }
-    if (!payLens) return undefined
+    const cells = payCellsFor(item)
+    if (!cells) return undefined
     return (
       <UsersTabPayCells
-        cells={{
-          n: item.name.trim(),
-          payConfig: payLens.payConfig,
-          payConfigDraft: payLens.payConfigDraft,
-          payConfigOfficeWageDraft: payLens.payConfigOfficeWageDraft,
-          payConfigSaving: payLens.payConfigSaving,
-          salaryTemplateActive: Boolean(payLens.salaryTemplateByPersonName[item.name.trim()]),
-          onUpsertPayConfig: payLens.onUpsertPayConfig,
-          onHourlyWageChange: payLens.onHourlyWageChange,
-          onOfficeHourlyWageChange: payLens.onOfficeHourlyWageChange,
-        }}
+        cells={cells}
         userId={item.source === 'user' ? item.id : null}
         onOpenWorkday={(args) => setWorkdayFor(args)}
       />
@@ -560,8 +575,12 @@ export function PeopleUsersTab({
   }
 
   function renderUsersTabPhoneRow(sectionKind: PersonKind | 'dev', item: UsersTabRosterListRow, rail: RailRow) {
-    const person = item.source === 'people' ? (item as Person) : null
     const rowId = item.source === 'user' ? `user-${item.id}` : `people-${item.id}`
+    if (lens === 'pay') {
+      const cells = payCellsFor(item)
+      return cells ? <UsersTabPayPhoneRow key={rowId} cells={cells} onOpen={() => setPayPhoneFor(item)} /> : null
+    }
+    const person = item.source === 'people' ? (item as Person) : null
     const host = typeof window !== 'undefined' ? window.location.hostname : ''
     const canImitate = isDev && item.source === 'user' && !!item.email && (host === APP_HOSTNAME || host === 'localhost' || host === '127.0.0.1')
     return (
@@ -595,6 +614,8 @@ export function PeopleUsersTab({
     const visible = rails.filter(({ item, rail }) => (usersTabSearchQ ? usersTabRowMatchesSearch(item, usersTabSearchQ) : true) && rowMatchesFilter(rail, filter))
     const hasAnyRows = items.length > 0
     if ((usersTabSearchQ || filter !== 'all') && visible.length === 0) return null
+    // A phone's Pay lens lists who is paid, so a group with nobody in it takes no room there.
+    if (narrowViewport && lens === 'pay' && !hasAnyRows) return null
     const orderedRails = orderUsersTabRows(visible.map((v) => v.rail))
     const byKey = new Map(rails.map((v) => [v.rail.userId ?? v.rail.personId ?? v.item.id, v]))
     const forceOpen = Boolean(usersTabSearchQ) || filter === 'nologin' || lensForcesNoLoginOpen(lens) || (sectionKind !== 'dev' && noLoginOpenKinds.has(sectionKind))
@@ -784,6 +805,22 @@ export function PeopleUsersTab({
               ) : null}
             </div>
           </div>
+          {lensChoices.length > 1 ? (
+            <div role="group" aria-label="Roster lens" style={{ display: 'flex', marginTop: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 8, overflow: 'hidden' }}>
+              {USERS_TAB_LENSES.filter((l) => lensChoices.includes(l.key)).map((l) => (
+                <button
+                  key={l.key}
+                  type="button"
+                  aria-pressed={lens === l.key}
+                  onClick={() => setLens(l.key)}
+                  style={{ flex: 1, minHeight: PHONE_PRESS_MIN_HEIGHT, border: 'none', borderRadius: 0, fontSize: '0.9375rem', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', background: lens === l.key ? 'var(--text-strong)' : 'var(--surface)', color: lens === l.key ? 'var(--surface)' : 'var(--text-700)' }}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {lens === 'pay' ? null : (
           <div role="group" aria-label="Filter people" style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', marginTop: '0.5rem', paddingBottom: 2, scrollbarWidth: 'none' }}>
             {USERS_TAB_PHONE_FILTERS.map((f) => {
               const n = f.key === 'attention' ? phoneFilterCounts?.attention : f.key === 'hours' ? phoneFilterCounts?.hours : null
@@ -804,6 +841,7 @@ export function PeopleUsersTab({
               )
             })}
           </div>
+          )}
         </div>
       ) : (
       <div style={{ position: 'sticky', top: 0, zIndex: 3, background: 'var(--bg-page)', padding: '0.25rem 0 0.5rem', marginBottom: '0.75rem' }}>
@@ -909,6 +947,13 @@ export function PeopleUsersTab({
           {lens === 'contact' ? <UsersRailHeader /> : <UsersLensHeader lens={lens} />}
         </div>
       ) : null}
+      {payPhoneFor && narrowViewport && lens === 'pay'
+        ? (() => {
+            const cells = payCellsFor(payPhoneFor)
+            const userId = payPhoneFor.source === 'user' ? payPhoneFor.id : null
+            return cells ? <UsersTabPayPhoneSheet key={cells.n} cells={cells} onOpenWorkday={userId ? () => setWorkdayFor({ userId, payName: cells.n }) : undefined} onClose={() => setPayPhoneFor(null)} /> : null
+          })()
+        : null}
       {workdayFor ? <WorkdayScheduleModal userId={workdayFor.userId} payName={workdayFor.payName} canEditPastDayOverrides={Boolean(canEditWorkdayOverrides)} onClose={() => setWorkdayFor(null)} /> : null}
       {hoursQueueFor ? (
         <PeopleHoursApprovalsQueueModal
