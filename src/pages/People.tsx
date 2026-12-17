@@ -2127,7 +2127,7 @@ export default function People() {
           }}
         />
       ) : null}
-      {activeTab === 'pay_stubs' || activeTab === 'offsets' ? <style>{PAY_WINDOW_PHONE_CSS}</style> : null}
+      {activeTab === 'pay_stubs' || activeTab === 'offsets' || activeTab === 'employment' ? <style>{PAY_WINDOW_PHONE_CSS}</style> : null}
       {payStubDeleteConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: Z_PEOPLE_PAY_MODAL_NESTED, paddingTop: 'var(--app-top-chrome, 0px)' }}>
           <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 400 }}>

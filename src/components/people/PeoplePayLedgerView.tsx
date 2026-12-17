@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -181,6 +181,8 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
   const isMobile = useIsMobile()
   const nowYear = new Date().getFullYear()
   const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const { start: countFrom, canChange: canChangeCountFrom } = usePayCountingStart()
   const [offsets, setOffsets] = useState<LedgerOffsetWithPerson[] | null>(null)
   const [stubsLoaded, setStubsLoaded] = useState(false)
@@ -281,7 +283,11 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
     const next = new URLSearchParams(searchParams)
     if (key) next.set('person', key)
     else next.delete('person')
-    setSearchParams(next, { replace: true })
+    // On a phone a person takes the list's place, so the pick is a step back from (punch list #516): Back, a swipe
+    // included, comes back to the list. A person opened from a link has no such step, and the list takes their place.
+    const stepped = (location.state as { balancesPick?: boolean } | null)?.balancesPick === true
+    if (!key && stepped) void navigate(-1)
+    else setSearchParams(next, key && isMobile ? { state: { balancesPick: true } } : { replace: true })
     setKindFilter('all')
     setShowAll(false)
     setStatementOpen(false)

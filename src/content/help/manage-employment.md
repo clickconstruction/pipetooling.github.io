@@ -1,7 +1,7 @@
 ---
 title: manage employment dates for my team
 category: Office
-roles: dev, master_technician, assistant
+roles: dev, master_technician, assistant, controller
 keywords: employment, start date, end date, hire date, salaried, roster, archived, pay
 order: 55
 ---
@@ -13,6 +13,8 @@ The Employment tab on the People page is one place to see and manage each person
 ## Finding a person
 
 The left side lists every employee. An employee here is anyone with a login account plus the roster people added by hand. Subcontractors are left out. Subcontractors are not employees, so they have no employment dates, pay setup, or time off. The list is grouped into **Salaried** and **Hourly** sections so each pay model is easy to scan. Use the search box to filter by name. Expand **Archived** at the bottom to see people who no longer appear elsewhere.
+
+On a phone the list comes first. You tap a person and their page takes the list's place. **All people** at the top brings the list back, and so does your phone's own Back.
 
 Each row shows quick chips about how the person is set up:
 
