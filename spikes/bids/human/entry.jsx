@@ -1,6 +1,6 @@
 import { workspace } from './fixture'
 import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { ThemeProvider } from '../../../src/contexts/ThemeContext'
@@ -12,9 +12,33 @@ import '../../../src/index.css'
 
 function WorkspaceNavigation() {
   const location = useLocation()
+  const navigate = useNavigate()
+  const original = new URL(workspace.path, 'http://localhost').searchParams
+  const initialTab = original.get('tab')
+  const tab = new URLSearchParams(location.search).get('tab')
   useEffect(() => {
-    workspace?.route(location.pathname + location.search)
-  }, [location])
+    // A contextual action (for example Pricing → Labor) may open another
+    // detail. Never expose an unrelated board or bid picker in the frame.
+    if (
+      location.pathname !== '/bids' ||
+      ![
+        'counts',
+        'takeoffs',
+        'pricing',
+        'labor',
+        'cover-letter',
+        'submittals',
+        'rfi',
+        'change-order',
+        'lien-release',
+        'submission-followup',
+      ].includes(tab)
+    ) {
+      navigate(workspace.path, { replace: true })
+      return
+    }
+    workspace.route(location.pathname + location.search)
+  }, [location, navigate, tab])
   useEffect(() => {
     const escape = (e) => {
       if (
@@ -38,7 +62,16 @@ function WorkspaceNavigation() {
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
-  return null
+  if (tab === initialTab) return null
+  return (
+    <button
+      type="button"
+      onClick={() => navigate(workspace.path, { replace: true })}
+      style={{ margin: '10px 16px 0', color: 'var(--text-link)' }}
+    >
+      ← Back to {initialTab.charAt(0).toUpperCase() + initialTab.slice(1)}
+    </button>
+  )
 }
 
 createRoot(document.getElementById('root')).render(
@@ -56,7 +89,16 @@ createRoot(document.getElementById('root')).render(
           >
             <Routes>
               <Route path="/bids" element={<Bids />} />
-              <Route path="/gc" element={<GcProjects />} />
+              <Route
+                path="/gc"
+                element={
+                  workspace ? (
+                    <Navigate replace to={workspace.path} />
+                  ) : (
+                    <GcProjects />
+                  )
+                }
+              />
               <Route path="*" element={<Navigate replace to="/bids" />} />
             </Routes>
           </main>

@@ -95,16 +95,37 @@ dialog.worksheet[open] {
   flex: 1;
   min-width: 0;
 }
-.wsTitle h2,
+.wsTitle strong,
 .wsTitle small {
   display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.wsTitle h2 {
-  font-size: 16px;
+.wsTool {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+  padding-right: 14px;
+  border-right: 1px solid var(--rule);
 }
+.wsTool h2 {
+  font-size: 17px;
+  margin: 0;
+  color: inherit;
+}
+.wsTool svg {
+  width: 18px;
+  height: 18px;
+}
+.wsTitle strong {
+  font-size: 15px;
+}
+.wsTitle small {
+  color: var(--quiet);
+}
+
 .wsSave,
 .wsLoading {
   display: flex;
@@ -138,6 +159,16 @@ dialog.worksheet[open] {
     padding: 8px 10px;
     gap: 6px;
     font-size: 12px;
+  }
+  .wsTool {
+    padding-right: 6px;
+  }
+  .wsTool h2,
+  .wsTitle strong {
+    font-size: 14px;
+  }
+  .wsTool svg {
+    display: none;
   }
   .wsBack {
     display: none;

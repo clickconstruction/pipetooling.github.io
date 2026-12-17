@@ -67,7 +67,8 @@ export function Worksheet({
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
-  const current = useRef(tool)
+  const [title, setTitle] = useState<string>(tool)
+  const Icon = icons[tools.findIndex((t) => t === title)] ?? ClipboardList
   const callbacks = useRef({ close, save })
   callbacks.current = { close, save }
   const [confirm, ask] = useState(false)
@@ -90,6 +91,7 @@ export function Worksheet({
     const el = frame.current!
     let active = true
     setStatus('opening')
+    setTitle(tool)
     const timer = window.setTimeout(() => {
       if (active) setStatus((v) => (v === 'opening' ? 'failed' : v))
     }, 20000)
@@ -109,7 +111,14 @@ export function Worksheet({
         if (!active) return
         const name = new URL(path, 'http://localhost').searchParams.get('tab')
         const tab = tools.find((t) => t.toLowerCase() === name)
-        if (tab) current.current = tab
+        if (name)
+          setTitle(
+            tab ??
+              name
+                .split('-')
+                .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' '),
+          )
         setStatus('ready')
       },
     }
@@ -131,7 +140,7 @@ export function Worksheet({
     <dialog
       ref={dialog}
       className="worksheet"
-      aria-label={target.name + ' bid workspace'}
+      aria-label={title + ' for ' + target.name}
       onCancel={(e) => {
         e.preventDefault()
         if (confirm) ask(false)
@@ -143,8 +152,12 @@ export function Worksheet({
           <ArrowLeft />
           Back to board
         </button>
+        <div className="wsTool">
+          <Icon aria-hidden="true" />
+          <h2>{title}</h2>
+        </div>
         <div className="wsTitle">
-          <h2>{target.name}</h2>
+          <strong title={target.name}>{target.name}</strong>
           <small>
             {target.number} · {target.builder || 'Plumbing'}
           </small>
@@ -173,7 +186,7 @@ export function Worksheet({
             className="primary"
             onClick={() => {
               ask(false)
-              discard(current.current)
+              discard(tool)
             }}
           >
             Restore bid
@@ -195,7 +208,7 @@ export function Worksheet({
       <iframe
         ref={frame}
         key={reload}
-        title="Bid tabs"
+        title={title + ' for ' + target.name}
         sandbox="allow-same-origin allow-scripts allow-downloads allow-modals"
       />
     </dialog>

@@ -3,6 +3,7 @@
 import { resolve, dirname } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
+import { focusedTab } from './focusedTab.mjs'
 import { fileURLToPath } from 'node:url'
 import { mkdir, writeFile } from 'node:fs/promises'
 const here = (path) => fileURLToPath(new URL(path, import.meta.url))
@@ -18,6 +19,7 @@ const result = await build({
     {
       name: 'sample-bids',
       enforce: 'pre',
+      transform: focusedTab,
       resolveId(id, importer) {
         if (importer && /(?:supabase|useAuth)(?:\.tsx?)?$/.test(id)) {
           const path = resolve(dirname(importer), id).replace(/\.tsx?$/, '')
