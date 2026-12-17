@@ -1,5 +1,6 @@
 import { workspace } from './fixture'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { tabPath, tabFromKey } from '../tabs'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Routes, Route, Navigate } from 'react-router-dom'
@@ -14,31 +15,31 @@ function WorkspaceNavigation() {
   const location = useLocation()
   const navigate = useNavigate()
   const original = new URL(workspace.path, 'http://localhost').searchParams
-  const initialTab = original.get('tab')
+  const bidId = original.get('bidId')
+  const [home, setHome] = useState(tabFromKey(original.get('tab')))
+  const homePath = tabPath(home, bidId)
+  useEffect(
+    () =>
+      workspace.connect((next) => {
+        setHome(next)
+        navigate(tabPath(next, bidId), { replace: true })
+        window.scrollTo(0, 0)
+      }),
+    [navigate, bidId],
+  )
   const tab = new URLSearchParams(location.search).get('tab')
   useEffect(() => {
     // A contextual action (for example Pricing → Labor) may open another
     // detail. Never expose an unrelated board or bid picker in the frame.
     if (
       location.pathname !== '/bids' ||
-      ![
-        'counts',
-        'takeoffs',
-        'pricing',
-        'labor',
-        'cover-letter',
-        'submittals',
-        'rfi',
-        'change-order',
-        'lien-release',
-        'submission-followup',
-      ].includes(tab)
+      (!tabFromKey(tab) && tab !== 'submission-followup')
     ) {
-      navigate(workspace.path, { replace: true })
+      navigate(homePath, { replace: true })
       return
     }
     workspace.route(location.pathname + location.search)
-  }, [location, navigate, tab])
+  }, [location, navigate, tab, homePath])
   useEffect(() => {
     const escape = (e) => {
       if (
@@ -62,14 +63,14 @@ function WorkspaceNavigation() {
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
-  if (tab === initialTab) return null
+  if (tabFromKey(tab) === home) return null
   return (
     <button
       type="button"
-      onClick={() => navigate(workspace.path, { replace: true })}
+      onClick={() => navigate(homePath, { replace: true })}
       style={{ margin: '10px 16px 0', color: 'var(--text-link)' }}
     >
-      ← Back to {initialTab.charAt(0).toUpperCase() + initialTab.slice(1)}
+      ← Back to {home}
     </button>
   )
 }

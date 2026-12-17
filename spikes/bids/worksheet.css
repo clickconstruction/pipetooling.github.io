@@ -112,17 +112,83 @@ dialog.worksheet[open] {
   text-overflow: ellipsis;
 }
 .wsTool {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
   color: var(--blue);
-  padding-right: 14px;
+  padding-right: 6px;
   border-right: 1px solid var(--rule);
 }
 .wsTool h2 {
   font-size: 17px;
   margin: 0;
   color: inherit;
+}
+.wsTool .wsTrigger {
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+  font: inherit;
+  gap: 7px;
+  padding: 6px 7px;
+}
+.wsTool .wsTrigger:hover,
+.wsTool .wsTrigger[aria-expanded='true'] {
+  background: var(--wash);
+  border-color: var(--border-blue);
+}
+.wsTool .wsChevron {
+  width: 15px;
+  height: 15px;
+}
+.wsTrigger[aria-expanded='true'] .wsChevron {
+  transform: rotate(180deg);
+}
+.wsMenu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: 5;
+  width: min(224px, 100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 5px;
+  border-radius: 12px;
+  box-shadow:
+    0 12px 28px #0f172a24,
+    0 2px 6px #0f172a10;
+  overflow: auto;
+  max-height: calc(100dvh - 84px);
+  overscroll-behavior: contain;
+}
+.worksheet .wsMenu button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  justify-content: flex-start;
+  padding: 9px 10px;
+  gap: 11px;
+  font-size: 14px;
+  min-height: 39px;
+}
+.worksheet .wsMenu button[aria-checked='true'] {
+  background: var(--wash);
+  color: var(--blue);
+  font-weight: 650;
+}
+.worksheet .wsMenu button:hover,
+.worksheet .wsMenu button:focus-visible {
+  background: var(--bg-muted);
+  outline-offset: -2px;
+}
+.wsMenu button:nth-child(7) {
+  margin-top: 7px;
+  box-shadow: 0 -4px 0 -3px var(--rule);
+}
+.wsCurrent {
+  margin-left: auto;
 }
 .wsTool svg {
   width: 18px;
@@ -176,13 +242,21 @@ dialog.worksheet[open] {
   .wsTitle strong {
     font-size: 14px;
   }
-  .wsTool svg {
+  .wsTool .wsTrigger {
+    font-size: 14px;
+    padding: 6px 3px;
+    gap: 4px;
+  }
+  .wsTrigger svg:first-child {
     display: none;
+  }
+  .worksheet .wsMenu button {
+    min-height: 44px;
   }
   .wsBack {
     display: none;
   }
-  .worksheet .wsTop button {
+  .worksheet .wsTop > button {
     padding: 6px 9px;
     font-size: 12px;
   }

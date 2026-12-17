@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { seed } from './board'
-import { columns, tabKey, sampleTarget, initialVersion } from './worksheet'
+import { bidTabs, tabKey, tabPath, tabFromKey } from './tabs'
+import { columns, sampleTarget, initialVersion } from './worksheet'
 import { localClient, seedTables, type Tables } from './previewDb'
 
 type Row = Record<string, unknown>
@@ -17,6 +18,27 @@ function from(tables: Tables, table: string, notify = () => {}) {
 const sample = () => sampleTarget(seed().bids[0]!)
 
 describe('native Bids preview', () => {
+  it('routes every dropdown item to the same bid and excludes page navigation', () => {
+    expect(bidTabs.map(tabKey)).toEqual([
+      'counts',
+      'takeoffs',
+      'labor',
+      'pricing',
+      'cover-letter',
+      'submittals',
+      'rfi',
+      'change-order',
+      'lien-release',
+    ])
+    for (const tab of bidTabs) {
+      const url = new URL(tabPath(tab, 'sample-id'), 'http://localhost')
+      expect(url.pathname).toBe('/bids')
+      expect(url.searchParams.get('bidId')).toBe('sample-id')
+      expect(tabFromKey(url.searchParams.get('tab'))).toBe(tab)
+    }
+    expect(tabFromKey('bid-board')).toBeUndefined()
+    expect(tabFromKey(null)).toBeUndefined()
+  })
   it('opens all five native tabs without changing the existing progress signals', () => {
     expect(columns.flatMap((c) => (c.tool ? [tabKey(c.tool)] : []))).toEqual([
       'counts',

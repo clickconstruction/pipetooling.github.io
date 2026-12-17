@@ -1,9 +1,10 @@
+import type { BidTab } from './tabs'
 import { useState } from 'react'
 import { Worksheet } from './BidWorksheet'
 import { initialVersion, type Target, type Tool } from './worksheet'
 import { seedTables, type Tables } from './previewDb'
 
-type Session = { target: Target; tool: Tool; tables: Tables }
+type Session = { target: Target; tool: BidTab; tables: Tables }
 export function useWorksheets() {
   const [session, set] = useState<Session | null>(null)
   const [drafts, change] = useState<Record<number, Tables>>({})

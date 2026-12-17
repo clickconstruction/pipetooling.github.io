@@ -1,3 +1,4 @@
+import type { BidTab } from '../tabs'
 import type { Bid } from '../board'
 // The parent attaches only an isolated, in-memory client for the selected copy.
 // The normal Human preview keeps its existing read-only client.
@@ -6,6 +7,7 @@ export const workspace = (
     | (Element & {
         bidPreview?: {
           path: string
+          connect: (switchTab: (tab: BidTab) => void) => () => void
           from: (table: string) => Record<string, unknown>
           rpc: (name: string, args?: Record<string, unknown>) => unknown
           route: (path: string) => void

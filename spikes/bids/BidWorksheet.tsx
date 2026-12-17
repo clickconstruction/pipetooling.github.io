@@ -1,9 +1,14 @@
 import { useBodyScrollLock } from '../../src/hooks/useBodyScrollLock'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   ClipboardList,
+  Files,
+  FileQuestion,
+  FilePenLine,
+  FileCheck2,
   Clock3,
   FileText,
   Layers3,
@@ -12,7 +17,15 @@ import {
   Tag,
   X,
 } from 'lucide-react'
-import { tabKey, tools, type Target, type Tool } from './worksheet'
+import type { Target } from './worksheet'
+import {
+  bidTabs,
+  tabPath,
+  tabFromKey,
+  tools,
+  type Tool,
+  type BidTab,
+} from './tabs'
 import { localClient, type Tables } from './previewDb'
 import { workspaceHtml } from './workspaceHtml'
 import './worksheet.css'
@@ -26,6 +39,10 @@ const icons = {
   Labor: Clock3,
   Pricing: Tag,
   'Cover Letter': FileText,
+  Submittals: Files,
+  RFI: FileQuestion,
+  'Change Order': FilePenLine,
+  'Lien Release': FileCheck2,
 }
 export function ToolButton({
   tool,
@@ -82,14 +99,154 @@ export function Shortcuts({
   )
 }
 
+function BidTabMenu({
+  title,
+  ready,
+  select,
+}: {
+  title: string
+  ready: boolean
+  select: (tab: BidTab) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const current = bidTabs.find((t) => t === title)
+  const Icon = current ? icons[current] : ClipboardList
+  function dismiss() {
+    setOpen(false)
+    trigger.current?.focus({ preventScroll: true })
+  }
+  useEffect(() => {
+    if (!open) return
+    const root = menu.current!
+    const selected =
+      root.querySelector<HTMLButtonElement>('[aria-checked="true"]') ??
+      root.querySelector('button')
+    selected?.focus({ preventScroll: true })
+    selected?.scrollIntoView({ block: 'nearest' })
+    const outside = (event: PointerEvent) => {
+      if (!root.parentElement?.contains(event.target as Node)) setOpen(false)
+    }
+    // Clicks inside the bid frame do not bubble to the parent document.
+    const leave = () => setOpen(false)
+    window.addEventListener('blur', leave)
+    document.addEventListener('pointerdown', outside)
+    return () => {
+      window.removeEventListener('blur', leave)
+      document.removeEventListener('pointerdown', outside)
+    }
+  }, [open])
+  return (
+    <div
+      className="wsTool"
+      onBlur={(event) => {
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget as Node)
+        )
+          setOpen(false)
+      }}
+    >
+      <h2>
+        <button
+          className="wsTrigger"
+          ref={trigger}
+          aria-label={'Switch bid tab, current tab ' + title}
+          aria-haspopup="menu"
+          aria-controls={open ? id : undefined}
+          aria-expanded={open}
+          disabled={!ready}
+          onClick={() => setOpen((v) => !v)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault()
+              setOpen(true)
+            }
+          }}
+        >
+          <Icon aria-hidden="true" />
+          {title}
+          <ChevronDown className="wsChevron" aria-hidden="true" />
+        </button>
+      </h2>
+      {open && (
+        <div
+          id={id}
+          className="wsMenu"
+          role="menu"
+          aria-label="Bid tabs"
+          ref={menu}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              e.stopPropagation()
+              dismiss()
+              return
+            }
+            if (e.key === 'Tab') {
+              dismiss()
+              return
+            }
+            const options = Array.from(
+              e.currentTarget.querySelectorAll('button'),
+            )
+            const i = options.indexOf(
+              document.activeElement as HTMLButtonElement,
+            )
+            let next
+            if (e.key === 'ArrowDown') next = (i + 1) % options.length
+            else if (e.key === 'ArrowUp')
+              next = (i + options.length - 1) % options.length
+            else if (e.key === 'Home') next = 0
+            else if (e.key === 'End') next = options.length - 1
+            else if (e.key.length === 1 && /[a-z]/i.test(e.key))
+              next = options.findIndex((o) =>
+                o.textContent?.toLowerCase().startsWith(e.key.toLowerCase()),
+              )
+            if (next != null && next >= 0) {
+              e.preventDefault()
+              options[next]?.focus()
+            }
+          }}
+        >
+          {bidTabs.map((tab) => {
+            const TabIcon = icons[tab]
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="menuitemradio"
+                tabIndex={-1}
+                aria-checked={tab === title}
+                onClick={() => {
+                  dismiss()
+                  if (tab !== title) select(tab)
+                }}
+              >
+                <TabIcon aria-hidden="true" />
+                {tab}
+                {tab === title && (
+                  <Check className="wsCurrent" aria-hidden="true" />
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 type Props = {
   target: Target
-  tool: Tool
+  tool: BidTab
   tables: Tables
   edited: boolean
   close: () => void
   save: () => void
-  discard: (tool: Tool) => void
+  discard: (tool: BidTab) => void
 }
 export function Worksheet({
   target,
@@ -103,8 +260,8 @@ export function Worksheet({
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const [title, setTitle] = useState<string>(tool)
-  const active = tools.find((t) => t === title)
-  const Icon = active ? icons[active] : ClipboardList
+  const switchTab = useRef<((tab: BidTab) => void) | null>(null)
+  const active = bidTabs.find((t) => t === title)
   const note =
     title === 'Labor'
       ? 'Saved hours not included'
@@ -145,14 +302,20 @@ export function Worksheet({
     const bridge = {
       preferences,
       ...client,
-      path: '/bids?tab=' + tabKey(tool) + '&bidId=' + tables.bids![0]!.id,
+      path: tabPath(tool, String(tables.bids![0]!.id)),
+      connect(listener: (tab: BidTab) => void) {
+        if (active) switchTab.current = listener
+        return () => {
+          if (switchTab.current === listener) switchTab.current = null
+        }
+      },
       back() {
         if (active) callbacks.current.close()
       },
       route(path: string) {
         if (!active) return
         const name = new URL(path, 'http://localhost').searchParams.get('tab')
-        const tab = tools.find((t) => tabKey(t) === name)
+        const tab = tabFromKey(name)
         if (name)
           setTitle(
             tab ??
@@ -194,10 +357,11 @@ export function Worksheet({
           <ArrowLeft />
           Back to board
         </button>
-        <div className="wsTool">
-          <Icon aria-hidden="true" />
-          <h2>{title}</h2>
-        </div>
+        <BidTabMenu
+          title={title}
+          ready={status === 'ready' && !confirm}
+          select={(tab) => switchTab.current?.(tab)}
+        />
         <div className="wsTitle">
           <strong title={target.name}>{target.name}</strong>
           <small>
@@ -226,7 +390,7 @@ export function Worksheet({
             className="primary"
             onClick={() => {
               ask(false)
-              discard(tool)
+              discard(active ?? tool)
             }}
           >
             Restore bid

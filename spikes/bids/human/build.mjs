@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 import { focusedTab } from './focusedTab.mjs'
 import { fileURLToPath } from 'node:url'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const here = (path) => fileURLToPath(new URL(path, import.meta.url))
 const fixture = here('./fixture.ts')
 const result = await build({
@@ -31,7 +31,22 @@ const result = await build({
         }
         if (id === 'virtual:app-version') return '\0preview-version'
       },
-      load(id) {
+      async load(id) {
+        // Submittals normally fetches the print logo on mount. Embed it
+        // instead so the disconnected workspace never requests that URL.
+        if (
+          id === here('../../../src/lib/submittals/procurementSheetAssets.ts')
+        ) {
+          const source = await readFile(id, 'utf8')
+          const logo = await readFile(
+            here('../../../public/brand/click-plum.png'),
+            'base64',
+          )
+          return source.replace(
+            'loadPublicImageDataUrl(PROCUREMENT_SHEET_LOGO)',
+            JSON.stringify('data:image/png;base64,' + logo),
+          )
+        }
         if (
           id === here('../../../src/lib/supabase.ts') ||
           id === here('../../../src/hooks/useAuth.ts')

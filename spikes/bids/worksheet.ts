@@ -1,15 +1,6 @@
 import { estimate, stages, type Bid } from './board'
-export const tools = [
-  'Counts',
-  'Takeoffs',
-  'Labor',
-  'Pricing',
-  'Cover Letter',
-] as const
-export type Tool = (typeof tools)[number]
-export function tabKey(tool: Tool) {
-  return tool.toLowerCase().replace(' ', '-')
-}
+import { tools, type BidTab } from './tabs'
+export { type Tool } from './tabs'
 // Only the five original stages carry progress. A tool without a recorded
 // stage still opens its editor without claiming the bid has reached it.
 export const columns = [stages[0], ...tools, stages[4]].map((label) => {
@@ -89,7 +80,7 @@ export function sampleTarget(b: Bid): Target {
   }
 }
 
-export function initialVersion(t: Target, tool: Tool) {
+export function initialVersion(t: Target, tool: BidTab) {
   const has = (s: Sheet) =>
     tool === 'Counts' || tool === 'Labor'
       ? s.counts.length

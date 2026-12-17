@@ -3,7 +3,7 @@
 // layout moves, rather than silently reverting to the entire page.
 export function focusedTab(code, id) {
   if (
-    !/\/src\/(pages\/Bids|components\/bids\/Bids(Counts|Pricing|Takeoff|Labor|CoverLetter)Tab)\.tsx$/.test(
+    !/\/src\/(pages\/Bids|components\/bids\/Bid(s(Counts|Pricing|Takeoff|Labor|CoverLetter|Submittals)|Rfi|ChangeOrder|LienRelease)Tab)\.tsx$/.test(
       id,
     )
   )
@@ -57,7 +57,10 @@ export function focusedTab(code, id) {
   // The modal owns the single close button. Leave nested editors alone.
   const close =
     /<button\s+type="button"\s+onClick=\{onClose\}\s+title="Close"\s+aria-label="Close"\s+style=\{bidDetailClose(?:X|FloatMobile)Style\}\s*>\s*×\s*<\/button>/g
-  if (code.match(close)?.length !== 2)
+  if (
+    code.match(close)?.length !==
+    (id.endsWith('/BidsSubmittalsTab.tsx') ? 1 : 2)
+  )
     throw new Error('Check detail close buttons in ' + id)
   return prelude + code.replace(close, 'inBidDialog ? null : $&')
 }
