@@ -872,3 +872,60 @@ describe('Bids page render smoke — a first read of the bids that fails (findin
     }
   })
 })
+
+describe('AI mode on the live Bids page', () => {
+  it('starts in Human and opens one bid across Plans and Counts without changing a bid', async () => {
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    await pageAtRest()
+    const mode = screen.getByRole('group', { name: 'Bid mode' })
+    expect(within(mode).getByText('Human').getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    fireEvent.click(within(mode).getByText('AI mode'))
+    const board = screen.getByRole('region', { name: 'AI bid board' })
+    fireEvent.change(within(board).getByRole('searchbox'), {
+      target: { value: 'Penmoor' },
+    })
+    fireEvent.click(
+      within(board).getAllByRole('button', {
+        name: /Open Plans for Penmoor/,
+      })[0]!,
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: /Plans · Penmoor/,
+    })
+    expect(
+      within(dialog).getByText('No drawings linked to this bid.'),
+    ).toBeTruthy()
+    const switcher = within(dialog).getByRole('combobox', { name: 'Bid tab' })
+    expect(within(switcher).getAllByRole('option')).toHaveLength(10)
+    fireEvent.change(switcher, { target: { value: 'counts' } })
+    await screen.findByRole('dialog', { name: /Counts · Penmoor/ })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Back to board' }),
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: /Counts · Penmoor/ }),
+      ).toBeNull(),
+    )
+    expect(
+      (within(board).getByRole('searchbox') as HTMLInputElement).value,
+    ).toBe('Penmoor')
+    expect(smoke.writes.filter((w) => w.table === 'bids')).toEqual([])
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Bid mode' })).getByText(
+        'Human',
+      ),
+    )
+    expect(screen.queryByRole('region', { name: 'AI bid board' })).toBeNull()
+  })
+  it.each(['primary', 'superintendent'])(
+    'keeps the restricted %s board in Human',
+    async (role) => {
+      renderBidsAt('/bids?tab=bid-board', role, [BID])
+      await pageAtRest()
+      expect(screen.queryByRole('group', { name: 'Bid mode' })).toBeNull()
+    },
+  )
+})

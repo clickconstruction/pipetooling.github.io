@@ -4491,6 +4491,11 @@ SELECT * FROM master_shares WHERE viewing_master_id = auth.uid();
 
 ## Bid Board views (v2.9743)
 
+[AI mode](BIDS_SYSTEM.md#ai-mode) requires Bids, Counts and Pricing access.
+Dev, master technician, assistant, controller and estimator use their existing trade and bid permissions.
+The focused tabs retain their usual save permissions.
+Drawing access goes through the signed-in plan-fetch service.
+
 Only dev sees [Button history](BIDS_SYSTEM.md#button-history) and reads individual presses under the existing `ui_nav_clicks` select policy.
 
 The human board offers **Team board** alongside Classic to dev, master_technician, assistant, controller and estimator with Pricing and Followup access.

@@ -149,6 +149,7 @@ type BidsCoverLetterTabProps = {
   setCoverLetterIncludeFixturesPerPlanByBid: Dispatch<SetStateAction<Record<string, boolean>>>
   // Callbacks
   onSelectBid: (bid: BidWithBuilder) => void
+  onSavingChange?: (saving: boolean) => void
   onClose: () => void
   onEditBid: (bid: BidWithBuilder) => void
   onSaveBidSubmissionQuickAdd: (bidId: string, value: string) => Promise<void>
@@ -196,6 +197,7 @@ export function BidsCoverLetterTab({
   coverLetterIncludeFixturesPerPlanByBid,
   setCoverLetterIncludeFixturesPerPlanByBid,
   onSelectBid,
+  onSavingChange,
   onClose,
   onEditBid,
   onSaveBidSubmissionQuickAdd,
@@ -347,15 +349,18 @@ export function BidsCoverLetterTab({
     if (letterExclusionsTyped !== undefined && letterExclusionsTyped !== saved.exclusions) patch.cover_letter_exclusions = letterExclusionsTyped
     if (letterTermsTyped !== undefined && letterTermsTyped !== saved.terms) patch.cover_letter_terms = letterTermsTyped
     if (Object.keys(patch).length === 0) return
+    onSavingChange?.(true)
+    let current = true
     const handle = window.setTimeout(() => {
       if (letterTextsLoadedFor.current !== bidId) return
       void supabase.from('bids').update(patch).eq('id', bidId).select('id').then(({ data: rows, error }) => {
+        if (current) onSavingChange?.(false)
         if (error) showToast('Could not save the letter text: ' + error.message, 'error')
         else if (bidUpdateRefused(rows)) showToast(BID_UPDATE_NOT_APPLIED_MESSAGE, 'error')
         else letterTextsSavedRef.current = { inclusions: letterInclusionsTyped ?? saved.inclusions, exclusions: letterExclusionsTyped ?? saved.exclusions, terms: letterTermsTyped ?? saved.terms }
       })
     }, 800)
-    return () => window.clearTimeout(handle)
+    return () => { current = false; window.clearTimeout(handle); onSavingChange?.(false) }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- showToast is stable; the save keys on the bid, its read landing, and the three typed texts
   }, [selectedBidForPricing?.id, letterTextsLoadedBid, letterInclusionsTyped, letterExclusionsTyped, letterTermsTyped])
 

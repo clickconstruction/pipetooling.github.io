@@ -4036,6 +4036,7 @@ the person who posted a reply, the owner or a dev changes or deletes it (the own
 The author's name is not part of the wording: a **copy** is signed by whoever pressed Copy.
 
 ### Bid / Bid Board
+**AI mode** groups open bids by attention and deadline and opens [one bid tab at a time](BIDS_SYSTEM.md#ai-mode).
 The main bid management system.
 Bid Board is the first tab showing all bids in a list.
 **Button history** lets a developer read the [presses on a bid in visit order](BIDS_SYSTEM.md#button-history).

@@ -11,7 +11,7 @@ import { EMPTY_BID_FLOW_FACTS, type BidFlowFacts } from '../lib/bids/bidFlow'
  * lean aggregate — this is the smallest thing that shows the strip on real
  * bids.
  */
-export function useBidFlowFacts(bidIds: ReadonlyArray<string>): {
+export function useBidFlowFacts(bidIds: ReadonlyArray<string>, generation = 0): {
   factsByBid: Record<string, BidFlowFacts>
   loading: boolean
 } {
@@ -70,7 +70,7 @@ export function useBidFlowFacts(bidIds: ReadonlyArray<string>): {
     return () => {
       cancelled = true
     }
-  }, [idsKey])
+  }, [idsKey, generation])
 
   return { factsByBid, loading }
 }

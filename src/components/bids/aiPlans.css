@@ -1,0 +1,189 @@
+.aiPlans:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.aiPlans button {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  border-radius: 6px;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.aiPlans .planIndex input {
+  width: 100%;
+  padding: 8px;
+}
+.aiPlans .planBar {
+  max-height: 20vh;
+  overflow: auto;
+}
+.aiPlans .planBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.aiPlans .planBar {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 9px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.aiPlans .planBar a,
+.aiPlans .planNotice a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+}
+.aiPlans .planBar a {
+  margin-left: auto;
+}
+.aiPlans .planIndex {
+  width: 265px;
+  max-width: 100%;
+  background: var(--surface);
+  padding: 12px;
+  overflow: auto;
+  border-right: 1px solid var(--rule);
+}
+.aiPlans .planIndex:not([open]) {
+  width: auto;
+}
+.aiPlans .planIndex summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.aiPlans .planIndex label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 8px;
+}
+.aiPlans .planIndex input {
+  min-width: 0;
+  flex: 1;
+}
+.aiPlans .planIndex ol {
+  padding: 0;
+  margin: 10px 0;
+}
+.aiPlans .planIndex li {
+  list-style: none;
+}
+.aiPlans .planIndex li button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  color: var(--quiet);
+}
+.aiPlans .planIndex li b {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.aiPlans .planIndex li button > span:last-child {
+  white-space: nowrap;
+}
+
+.aiPlans .planNotice {
+  margin: auto;
+  text-align: center;
+  padding: 30px;
+  overflow: auto;
+  max-height: 100%;
+}
+.aiPlans .planNotice > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--blue);
+}
+.aiPlans .planNotice button {
+  margin: auto;
+}
+@media (max-width: 760px) {
+  .aiPlans .planBar {
+    padding: 8px 10px;
+  }
+
+  .aiPlans .planBody {
+    flex-direction: column;
+  }
+  .aiPlans .planIndex,
+  .aiPlans .planIndex:not([open]) {
+    width: 100%;
+    max-height: 27%;
+    border-bottom: 1px solid var(--rule);
+    padding: 8px 10px;
+  }
+}
+
+.aiPlans .planIndex li button[aria-current='page'] {
+  background: var(--wash);
+  color: var(--blue);
+}
+.aiPlans .pdfViewer {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.aiPlans .pdfControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.aiPlans .pdfControls button {
+  padding: 7px;
+}
+.aiPlans .pdfControls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.aiPlans .pdfViewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-muted);
+  scrollbar-gutter: stable;
+}
+.aiPlans .pdfViewport canvas {
+  display: block;
+  margin: auto;
+  max-width: none;
+}
+
+.aiPlans .pdfProgress {
+  position: absolute;
+  top: 50%;
+  align-self: center;
+  color: var(--quiet);
+  pointer-events: none;
+}
