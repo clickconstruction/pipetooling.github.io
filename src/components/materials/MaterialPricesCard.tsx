@@ -8,18 +8,17 @@
  * fires {@link MATERIAL_PRICES_CHANGED_EVENT}. A phone gets one line, one bar and one button for the
  * number and the freshness (`PhoneSummary`, v2.9853); the rest of the card is the same.
  */
-import { useEffect, useState, type CSSProperties } from 'react'
-import { CircleHelp } from 'lucide-react'
+import { useEffect, useId, useState, type CSSProperties } from 'react'
+import { ChevronDown, CircleHelp } from 'lucide-react'
 import { useMaterialPriceIndex, type MaterialPriceIndexState } from '../../hooks/useMaterialPriceIndex'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { helpGuideHref } from '../../lib/helpGuideAnchors'
-import { changeText, monthName, oldPricesText, verdictText, type IndexMonth, type MaterialPriceIndex, type SuspectPrice } from '../../lib/materials/materialPriceIndex'
+import { changeText, monthName, oldPricesText, suspectChangeText, suspectWhereText, verdictText, type IndexMonth, type MaterialPriceIndex, type SuspectPrice } from '../../lib/materials/materialPriceIndex'
 import { confirmPriceToday, savePriceToday, type PriceCheckResult } from '../../lib/materials/priceCheckIo'
-import { formatCurrency } from '../../lib/format'
 import { supabase } from '../../lib/supabase'
 import { formatWorkDateYmdMonthDayShort } from '../../utils/dateUtils'
 import { CheckPricesWindow } from './CheckPricesWindow'
-import { Money, MoneyText } from '../Money'
+import { Money } from '../Money'
 
 export const MATERIAL_PRICES_GUIDE = 'track-what-your-materials-cost'
 /** Fired on `window` when a book price changed somewhere on the page (v2.4394: the Part Prices window); the card reads again. */
@@ -159,70 +158,109 @@ function PhoneSummary({ index, onOpenCheck }: { index: MaterialPriceIndex; onOpe
   )
 }
 
-/** "1 price looks wrong" (v2.4394): each stand-in or unconfirmed big jump, the bids it sits on, a way to fix or confirm it. */
+/** How many prices that look wrong show before *Show more*. */
+const SUSPECTS_SHOWN = 3
+
+/**
+ * "1 price looks wrong" (v2.4394): each stand-in or unconfirmed big jump, a way to fix or confirm it.
+ * Since v2.9857 a price reads as was → now with how far off it is, then its house, day and open bids.
+ * On a phone the box is its heading until it is pressed.
+ */
 function SuspectPrices({
   suspects,
+  phone,
   onFixPrice,
   onConfirmPrice,
 }: {
   suspects: SuspectPrice[]
+  phone: boolean
   onFixPrice?: (partId: string) => void
   onConfirmPrice?: (priceId: string) => Promise<PriceCheckResult>
 }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [unfolded, setUnfolded] = useState(false)
+  const [all, setAll] = useState(false)
+  const listId = useId()
   if (suspects.length === 0) return null
-  const shown = suspects.slice(0, 3)
-  const btn: CSSProperties = { minHeight: 36, padding: '0 0.75rem', borderRadius: 8, border: '1px solid var(--border-amber)', background: 'var(--surface)', color: 'var(--text-amber-900)', font: 'inherit', fontSize: '0.8125rem', cursor: 'pointer' }
-  const bids = (labels: string[]) => {
-    if (labels.length === 0) return 'No open bid uses it.'
-    const named = labels.slice(0, 3).join(', ')
-    return labels.length > 3 ? `On ${named} and ${labels.length - 3} more.` : `On ${named}.`
-  }
+  const open = !phone || unfolded
+  const shown = all ? suspects : suspects.slice(0, SUSPECTS_SHOWN)
+  const heading = suspects.length === 1 ? '1 price looks wrong' : `${suspects.length} prices look wrong`
+  const btn: CSSProperties = { minHeight: phone ? 44 : 36, flex: phone ? '1 1 0' : undefined, padding: '0 0.75rem', borderRadius: 8, border: '1px solid var(--border-amber)', background: 'var(--surface)', color: 'var(--text-amber-900)', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer' }
+  const bare: CSSProperties = { border: 'none', background: 'transparent', color: 'var(--text-amber-900)', fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left' }
   return (
-    <div style={{ flex: '1 1 260px', minWidth: 0, border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', borderRadius: 10, padding: '0.75rem 0.85rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      <strong style={{ color: 'var(--text-amber-900)' }}>{suspects.length === 1 ? '1 price looks wrong' : `${suspects.length} prices look wrong`}</strong>
-      {shown.map((x) => (
-        <div key={x.priceId} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.8125rem', color: 'var(--text-amber-900)' }}>
-          <div>
-            <strong style={{ overflowWrap: 'anywhere' }}>{x.partName}</strong> at {x.houseName} reads <strong><Money amount={x.price} /></strong>.
-          </div>
-          <div>
-            {x.previousPrice != null
-              ? x.day ? <MoneyText text={`It was $${formatCurrency(x.previousPrice)} before ${formatWorkDateYmdMonthDayShort(x.day)}.`} /> : <MoneyText text={`It was $${formatCurrency(x.previousPrice)}.`} />
-              : 'No earlier price is on record.'}{' '}
-            {bids(x.openBidLabels)}
-          </div>
-          {onFixPrice || (onConfirmPrice && x.reason === 'jump') ? (
-            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-              {onFixPrice ? <button type="button" style={btn} onClick={() => onFixPrice(x.partId)}>Fix price</button> : null}
-              {onConfirmPrice && x.reason === 'jump' ? (
-                <button
-                  type="button"
-                  style={btn}
-                  disabled={busy === x.priceId}
-                  onClick={async () => {
-                    setBusy(x.priceId)
-                    const result = await onConfirmPrice(x.priceId)
-                    setBusy(null)
-                    setErrors((prev) => {
-                      const next = { ...prev }
-                      if (result.ok) delete next[x.priceId]
-                      else next[x.priceId] = `Couldn’t save: ${result.message}`
-                      return next
-                    })
-                  }}
-                >
-                  {busy === x.priceId ? 'Saving…' : 'It’s right'}
-                </button>
-              ) : null}
-            </div>
+    <div style={{ flex: '1 1 260px', minWidth: 0, border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', borderRadius: 10, color: 'var(--text-amber-900)' }}>
+      {phone ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          onClick={() => setUnfolded((v) => !v)}
+          style={{ ...bare, width: '100%', minHeight: 44, padding: '0 0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.9375rem', fontWeight: 700 }}
+        >
+          {heading}
+          <ChevronDown size={18} aria-hidden style={{ flex: '0 0 auto', transform: open ? 'rotate(180deg)' : undefined }} />
+        </button>
+      ) : (
+        <strong style={{ display: 'block', padding: '0.75rem 0.85rem 0.6rem' }}>{heading}</strong>
+      )}
+      {open ? (
+        <div id={listId} style={{ padding: '0 0.85rem 0.75rem' }}>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {shown.map((x) => {
+              const change = suspectChangeText(x)
+              return (
+                <li key={x.priceId} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', padding: '0.6rem 0', borderTop: '1px solid var(--border-amber)', fontSize: '0.8125rem' }}>
+                  <strong style={{ overflowWrap: 'anywhere' }}>{x.partName}</strong>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 0.4rem', fontSize: '0.9375rem' }}>
+                    {x.previousPrice != null ? (
+                      <>
+                        <span><Money amount={x.previousPrice} /></span>
+                        <span role="img" aria-label="to">→</span>
+                      </>
+                    ) : null}
+                    <strong><Money amount={x.price} /></strong>
+                    {change ? <span style={{ fontSize: '0.8125rem', fontWeight: 600 }}>{change}</span> : null}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', overflowWrap: 'anywhere' }}>{suspectWhereText(x, x.day ? formatWorkDateYmdMonthDayShort(x.day) : null)}</div>
+                  {onFixPrice || (onConfirmPrice && x.reason === 'jump') ? (
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.3rem' }}>
+                      {onFixPrice ? <button type="button" style={btn} onClick={() => onFixPrice(x.partId)}>Fix price</button> : null}
+                      {onConfirmPrice && x.reason === 'jump' ? (
+                        <button
+                          type="button"
+                          style={btn}
+                          disabled={busy === x.priceId}
+                          onClick={async () => {
+                            setBusy(x.priceId)
+                            const result = await onConfirmPrice(x.priceId)
+                            setBusy(null)
+                            setErrors((prev) => {
+                              const next = { ...prev }
+                              if (result.ok) delete next[x.priceId]
+                              else next[x.priceId] = `Couldn’t save: ${result.message}`
+                              return next
+                            })
+                          }}
+                        >
+                          {busy === x.priceId ? 'Saving…' : 'It’s right'}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {errors[x.priceId] ? <div style={{ color: 'var(--text-red-700)' }}>{errors[x.priceId]}</div> : null}
+                </li>
+              )
+            })}
+          </ul>
+          {suspects.length > SUSPECTS_SHOWN ? (
+            <button type="button" onClick={() => setAll((v) => !v)} style={{ ...bare, minHeight: phone ? 44 : 32, padding: 0, fontSize: '0.8125rem', fontWeight: 600, textDecoration: 'underline' }}>
+              {all ? 'Show fewer' : `Show ${suspects.length - SUSPECTS_SHOWN} more`}
+            </button>
           ) : null}
-          {errors[x.priceId] ? <div style={{ color: 'var(--text-red-700)' }}>{errors[x.priceId]}</div> : null}
+          <div style={{ fontSize: '0.75rem' }}>Not counted until fixed or confirmed.</div>
         </div>
-      ))}
-      {suspects.length > shown.length ? <div style={{ fontSize: '0.75rem', color: 'var(--text-amber-900)' }}>And {suspects.length - shown.length} more.</div> : null}
-      <div style={{ fontSize: '0.75rem', color: 'var(--text-amber-900)' }}>Prices that look wrong are left out of the number.</div>
+      ) : null}
     </div>
   )
 }
@@ -292,7 +330,7 @@ export function MaterialPricesCardView({
             </div>
           </>
         )}
-        <SuspectPrices suspects={index.suspects} onFixPrice={onFixPrice} onConfirmPrice={onConfirmPrice} />
+        <SuspectPrices suspects={index.suspects} phone={phone} onFixPrice={onFixPrice} onConfirmPrice={onConfirmPrice} />
       </div>
       {index.moved.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column' }}>

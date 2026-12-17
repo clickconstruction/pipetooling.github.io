@@ -11,6 +11,8 @@ import {
   monthsBetween,
   oldPricesText,
   parsePriceInput,
+  suspectChangeText,
+  suspectWhereText,
   verdictText,
 } from './materialPriceIndex'
 
@@ -230,6 +232,24 @@ describe('words', () => {
     expect(verdictText({ sinceBase: -0.025, baseMonth: '2026-02' })).toBe('Down 2.5% since February')
     expect(changeText(0.031)).toBe('up 3.1%')
     expect(changeText(0)).toBe('about the same')
+  })
+})
+
+describe('a price that looks wrong, in words (v2.9857)', () => {
+  it('says how far off it is: a percent, a multiple from ten times up, or not a real price', () => {
+    expect(suspectChangeText({ previousPrice: 74.44, price: 19.67, reason: 'jump' })).toBe('▼ 74%')
+    expect(suspectChangeText({ previousPrice: 242.45, price: 477.27, reason: 'jump' })).toBe('▲ 97%')
+    expect(suspectChangeText({ previousPrice: 0.56, price: 28.06, reason: 'jump' })).toBe('▲ 50×')
+    expect(suspectChangeText({ previousPrice: 653.93, price: 999_999, reason: 'stand-in' })).toBe('not a real price')
+    expect(suspectChangeText({ previousPrice: null, price: 12, reason: 'jump' })).toBeNull()
+    expect(suspectChangeText({ previousPrice: 0, price: 12, reason: 'jump' })).toBeNull()
+  })
+
+  it('says where it sits: the house, the day, three open bids and how many more', () => {
+    const labels = ['BP1', 'BP2', 'BP3', 'BP4', 'BP5']
+    expect(suspectWhereText({ houseName: 'Reece', openBidLabels: labels }, 'Aug 21')).toBe('Reece · Aug 21 · BP1, BP2, BP3 +2')
+    expect(suspectWhereText({ houseName: 'Reece', openBidLabels: labels.slice(0, 3) }, 'Aug 21')).toBe('Reece · Aug 21 · BP1, BP2, BP3')
+    expect(suspectWhereText({ houseName: 'Reece', openBidLabels: [] }, null)).toBe('Reece · no open bid')
   })
 })
 

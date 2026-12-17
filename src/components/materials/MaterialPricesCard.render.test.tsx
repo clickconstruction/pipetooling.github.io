@@ -76,10 +76,18 @@ describe('MaterialPricesCardView on a phone (v2.9853)', () => {
     expect(within(card()).queryByRole('button')).toBeNull()
   })
 
-  it('keeps the prices that look wrong and Moved lately', () => {
+  it('keeps Moved lately, and folds the prices that look wrong to a heading', () => {
     render(<MaterialPricesCardView phone state={{ status: 'ready', index: index({ suspects: [sink] }), today: '2026-12-17' }} />)
-    expect(card().textContent).toContain('1 price looks wrong')
-    expect(card().textContent).toContain('Moved lately')
+    const c = card()
+    expect(c.textContent).toContain('Moved lately')
+    const fold = within(c).getByRole('button', { name: '1 price looks wrong' })
+    expect(fold.getAttribute('aria-expanded')).toBe('false')
+    expect(c.textContent).not.toContain('RIVERBY')
+    fireEvent.click(fold)
+    expect(fold.getAttribute('aria-expanded')).toBe('true')
+    expect(c.textContent).toContain('RIVERBY 33 X 22 SINK')
+    fireEvent.click(fold)
+    expect(c.textContent).not.toContain('RIVERBY')
   })
 })
 
@@ -167,15 +175,17 @@ describe('MaterialPricesCardView', () => {
     expect(within(card()).queryByRole('button')).toBeNull()
   })
 
-  it('prices that look wrong: what each reads, what it was, the bids it sits on, and Fix price', () => {
+  it('prices that look wrong: was, now, how far off, the bids it sits on, and Fix price', () => {
     const onFixPrice = vi.fn()
     render(<MaterialPricesCardView state={{ status: 'ready', index: index({ suspects: [sink, clamp] }), today: '2026-10-02' }} onFixPrice={onFixPrice} onConfirmPrice={vi.fn()} />)
     const c = card()
     expect(c.textContent).toContain('2 prices look wrong')
-    expect(c.textContent).toContain('RIVERBY 33 X 22 SINK at Reece reads $999,999.00.')
-    expect(c.textContent).toContain('It was $653.93 before Jul 17. On BP338.')
-    expect(c.textContent).toContain('It was $0.56 before Feb 2. No open bid uses it.')
-    expect(c.textContent).toContain('Prices that look wrong are left out of the number.')
+    const rows = within(c).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'RIVERBY 33 X 22 SINK$653.93→$999,999.00not a real priceReece · Jul 17 · BP338Fix price',
+      '1-1/2 CLAMP ALL$0.56→$28.06▲ 50×Reece · Feb 2 · no open bidFix priceIt’s right',
+    ])
+    expect(c.textContent).toContain('Not counted until fixed or confirmed.')
     fireEvent.click(within(c).getAllByRole('button', { name: 'Fix price' })[0]!)
     expect(onFixPrice).toHaveBeenCalledWith('sink')
   })
@@ -191,12 +201,16 @@ describe('MaterialPricesCardView', () => {
     await within(c).findByText('Couldn’t save: This account can’t change prices.')
   })
 
-  it('shows three and counts the rest', () => {
+  it('shows three, and a press shows the rest', () => {
     const many = [sink, clamp, { ...clamp, priceId: 'p3', partId: 'c3' }, { ...clamp, priceId: 'p4', partId: 'c4' }, { ...clamp, priceId: 'p5', partId: 'c5' }]
     render(<MaterialPricesCardView state={{ status: 'ready', index: index({ suspects: many }), today: '2026-10-02' }} />)
     const c = card()
     expect(c.textContent).toContain('5 prices look wrong')
-    expect(c.textContent).toContain('And 2 more.')
+    expect(within(c).getAllByRole('listitem')).toHaveLength(3)
+    fireEvent.click(within(c).getByRole('button', { name: 'Show 2 more' }))
+    expect(within(c).getAllByRole('listitem')).toHaveLength(5)
+    fireEvent.click(within(c).getByRole('button', { name: 'Show fewer' }))
+    expect(within(c).getAllByRole('listitem')).toHaveLength(3)
     expect(within(c).queryByRole('button', { name: 'Fix price' })).toBeNull()
   })
 })

@@ -24,6 +24,7 @@ Materials → Parts Book opens with a card called What your materials cost. It c
 - When enough prices are fresh, the big line says how your prices moved since February. The share on old prices sits under it.
 - A blue {{button:blue|Check 20 prices}} means a check is due. A plain {{button:outline|Check 20 prices}} means none is due.
 - Press {{icon:help}} to open this guide.
+- Prices that look wrong fold to one amber line. Tap it to see them.
 - The month by month line and *Last 3 months* show on a computer.
 
 ## How fresh the prices are
@@ -54,8 +55,11 @@ Materials → Parts Book opens with a card called What your materials cost. It c
 
 ## Prices that look wrong
 
-- A price that looks wrong shows in an amber box on the card. It says what the price reads and what it was before.
-- It also names the open bids that use it.
+- A price that looks wrong shows in an amber box on the card. It shows the old price, an arrow and the price now.
+- Beside them is how far the price moved. *▼ 74%* means it dropped by 74%. *▲ 50×* means it is 50 times the old price.
+- A stand-in reads *not a real price*.
+- Under that are the supply house, the day it changed and the open bids that use it.
+- The box shows three prices. A link under them shows the rest.
 - Press {{button:outline-amber|Fix price}} to open that part's prices and change it.
 - If a big change is real, press {{button:outline-amber|It’s right}}. The card counts the price again from then on.
 - A $999,999 stand-in can only be fixed.
