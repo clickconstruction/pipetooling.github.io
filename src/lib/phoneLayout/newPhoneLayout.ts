@@ -32,7 +32,7 @@ export const NEW_PHONE_LAYOUT_SWITCH_LABEL = 'New phone layout'
 export const NEW_PHONE_LAYOUT_SWITCH_ARIA = 'Use the new phone layout'
 
 /** The roles offered the tick while it is a trial. Widen this list to offer it to more people. */
-export const NEW_PHONE_LAYOUT_TICK_ROLES: readonly UserRole[] = ['dev', 'master_technician']
+export const NEW_PHONE_LAYOUT_TICK_ROLES: readonly UserRole[] = ['dev', 'master_technician', 'controller']
 
 function safeGet(storage: StorageLike | null | undefined, key: string): string | null {
   try {

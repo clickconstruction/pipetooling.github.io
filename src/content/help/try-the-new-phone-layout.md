@@ -1,7 +1,7 @@
 ---
 title: try the new phone layout
 category: Getting Started
-roles: dev, master_technician
+roles: dev, master_technician, controller
 keywords: new phone layout, phone layout, trial, top bar, one row, page name, gear menu, show, bars, tabs, press bar, turnaway, leave report, clock out, home screen, add task, small screen, more room, where did it go, missing icon, job card, call the customer, directions, text the customer, phone number, copy email, job updates, job details, job calendar, materials on site, photos, paint a map, my spend, squares
 order: 128
 ---
@@ -19,7 +19,7 @@ Tap the row again to go back to the layout you had.
 
 The switch belongs to the phone you tick it on. Your other phone keeps its own choice. The row shows on a phone only. Nothing changes on a computer.
 
-Leaders and devs see the row for now. A phone with the layout on shows the row to anyone who signs in on it. So anyone on that phone can switch it off.
+Leaders, controllers and devs see the row for now. A phone with the layout on shows the row to anyone who signs in on it. So anyone on that phone can switch it off.
 
 ## The top bar
 

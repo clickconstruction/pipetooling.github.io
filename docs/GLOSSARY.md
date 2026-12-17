@@ -1969,7 +1969,7 @@ Since v2.8285 **Show** also holds **New phone layout** on a phone, for the roles
 It is kept per device, not per person: the stored key `pt_new_phone_layout` carries no user id, so a dev who ticks it keeps it while looking as another role through View as.
 The one rule is `newPhoneLayoutOn` in `lib/phoneLayout/newPhoneLayout.ts`, read through the hook `useNewPhoneLayout`: the tick is on AND the screen is a phone's width by `useNarrowViewport640`.
 With the tick off, or at a desk, every screen draws what it drew before the switch.
-The tick is drawn at a phone's width only, for the roles in `NEW_PHONE_LAYOUT_TICK_ROLES` (dev and master technician), and for anyone on a device that already has it on, so the way off is always on the screen drawn the new way.
+The tick is drawn at a phone's width only, for the roles in `NEW_PHONE_LAYOUT_TICK_ROLES` (dev, master technician and, since v2.9845, controller), and for anyone on a device that already has it on, so the way off is always on the screen drawn the new way.
 **The one-row bar** is the phone's header under the tick: the menu where the role has one, the page's name in words (`phoneBarPageName`), Search, the green phone that calls the office and the gear, 51 px tall.
 Home leaves the bar only while Job Mode's tabs are up, whose first tab opens the Dashboard.
 Dispatch Mode's first tab opens the Dispatch home, so there home stays.
