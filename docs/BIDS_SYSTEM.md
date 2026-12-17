@@ -162,10 +162,18 @@ Plans is no tab of the page, so `tab=plans` is AI mode's own, and someone withou
 Opening a bid adds one entry to the browser's history, and moving between its tabs adds none, so *Back to board*, Escape and the browser's Back all close it.
 While a tab is saving, all three wait (`src/lib/holdBack.ts`, installed in `main.tsx` before the router).
 The board stays drawn under an open bid, so the page keeps its scroll, and the press that opened the bid gets the focus back.
-A link to a bid picks it on the board and clears a search that hides it.
+A link to a bid picks it on the board and clears a search or a filter that hides it.
 A link to a bid the board leaves out, or to a development, *Pricing rules*, a person's breakdown or the lost summary, opens Human for that visit and changes nothing the device remembers.
 AI mode shows open people bids for the selected trade, excluding archived bids, adopted bids, twin copies and ZZ test projects.
 A sent bid that still owes another GC its letter stays, by the rule Team board reads (`gcLettersOwed`).
+Five filters sit over the list, one on at a time: **All**, **Needs you**, **Robot working**, **Past due** and **My bids** (`aiFilters` and `inFilter` in `src/lib/bids/aiBoard.ts`).
+*Needs you* is the first group's own rule, *Past due* is every bid whose date has gone by whatever its group, and *My bids* is the page's `isMyBid`: the estimator, the account manager or a bid someone marked for you.
+Each count is what a press would show, so the search and the estimator narrow it first, and the count over the list says how many of the open bids are on screen.
+The filter on before a person presses one is `startingFilter`: **All**, for every person.
+The browser tab keeps the search, the estimator, the filter and the picked bid for each person (`useAiListPlace`), so a reload and a visit to another page come back to them.
+A row shows the GC, the address, the amount and how late the bid is in words (`aiDue`), with the date under them, and each of the six steps by name.
+The search takes the words in any order and reads the project, the bid number, the GC, the estimator and the address (`matchesSearch`).
+A row stacks by the width of the list, not of the window (`@container` in `aiBoard.css`), because the details beside it take room.
 The first group, *Needs your attention*, collects estimator questions, work that waits on a person and bids the robot cannot start.
 A sealed price, a bid in line for a robot and a trade no robot bids are not in it.
 Each of its rows says why in one line (`nextStep` in `src/lib/bids/aiBoard.ts`).
@@ -176,7 +184,7 @@ The other groups use the Central calendar date.
 A read that fails is named in a box over the list, with its reason, and a lost signal offers Retry (`src/lib/bids/aiBoardReads.ts`).
 Four reads are told apart there: the robot's questions, the robot's work, Astra's work and the steps on file.
 Each hook hands back where its read stands (`ReadState`), and a failed read keeps the rows it had, except Astra's status and the steps, which go blank.
-The board prints how many bids need a person only when the first three have answered.
+*Needs you* prints its count only when the first three have answered, and *Robot working* only when the robot's and Astra's work have.
 **Refresh** reads the bids, the files and all four again.
 The board reads the same Astra status and bid flow facts as the human view.
 Checks mean a link or record exists.
@@ -193,7 +201,7 @@ Plans uses the signed-in plan-fetch function for the primary Drive set.
 The function can update readability, probe time and the probe note.
 The sheet index is read only here.
 Other links open externally.
-Returning to the board keeps the search and estimator filters and reloads the progress facts.
+Returning to the board keeps the search, the estimator and the filter, and reloads the progress facts.
 
 ### Button history
 

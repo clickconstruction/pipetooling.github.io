@@ -96,6 +96,27 @@
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
+.aiBoard .aiPurpose {
+  margin: 0 0 10px;
+  color: var(--quiet);
+}
+.aiFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.aiBoard .aiFilters button {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.aiBoard .aiFilters button[aria-pressed='true'] {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
 .aiBoard .aiTools input {
   flex: 1;
   min-width: min(100%, 230px);
@@ -130,30 +151,14 @@
   overflow: clip;
   scroll-margin-top: 95px;
 }
-.aiLine {
-  display: grid;
-  grid-template-columns: minmax(160px, 1fr) repeat(6, minmax(55px, 8%)) minmax(
-      105px,
-      15%
-    );
-  align-items: center;
-  gap: 3px;
-  padding: 8px 10px;
-  text-align: center;
+.aiList {
+  container-type: inline-size;
 }
-.aiLabels {
-  color: var(--quiet);
-  font-size: 12px;
-  font-weight: 600;
-}
-.aiLabels span:first-child {
-  text-align: left;
-  padding-left: 6px;
-}
+/* A heading is grey and the picked bid is blue, so a heading never reads as part of the row above it. */
 .aiList h3 {
   margin: 0;
-  background: var(--bg-blue-tint);
-  color: var(--blue);
+  background: var(--bg-muted);
+  color: var(--ink);
   padding: 9px 14px;
   font-size: 13px;
 }
@@ -162,11 +167,38 @@
   color: var(--text-amber-800);
 }
 .aiJob {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 2.3fr) 136px;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 12px;
   border-top: 1px solid var(--border);
 }
 .aiJob[data-selected='true'] {
   background: var(--wash);
-  box-shadow: inset 3px 0 var(--blue);
+  box-shadow: inset 4px 0 #2563eb;
+}
+.aiWhen,
+.aiProgress {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.aiDueWords[data-tone='late'] {
+  color: var(--text-red-700);
+}
+.aiDueWords[data-tone='soon'] {
+  color: var(--text-amber-800);
+}
+.aiDueWords[data-tone='none'] {
+  color: var(--quiet);
+  font-weight: 400;
+}
+.aiSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
 }
 .aiJob button {
   background: transparent;
@@ -186,10 +218,23 @@
   color: var(--quiet);
 }
 .aiJob .aiStage {
-  border-radius: 8px;
+  border-radius: 6px;
   color: var(--quiet);
-  min-height: 36px;
+  min-height: 28px;
+  padding: 3px 4px;
+  gap: 4px;
+  justify-content: start;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.2;
   background: var(--bg-muted);
+}
+.aiStage svg {
+  flex: none;
+}
+.aiJob .aiStage svg {
+  width: 13px;
+  height: 13px;
 }
 .aiStage[data-recorded='true'] {
   background: var(--bg-teal-tint);
@@ -244,12 +289,14 @@
   margin: 0 0 4px;
   letter-spacing: -0.4px;
 }
+.aiPanel > small {
+  display: block;
+}
 .aiDue {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 6px;
-  color: var(--quiet);
-  margin: 4px 0 10px;
+  margin: 8px 0 10px;
   font-size: 13px;
 }
 .aiDue button {
@@ -359,25 +406,40 @@
     display: inline-flex;
   }
 }
-@media (max-width: 760px) {
+/* Too narrow for four columns, on a phone or beside the details: the bid and its press, then when it is due, why, and
+   the steps. */
+@container (max-width: 720px) {
   .aiJob {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-  }
-  .aiLabels {
-    display: none;
-  }
-  .aiJob .aiName {
-    grid-column: span 2;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 138px);
   }
   .aiJob .aiNext {
     grid-row: 1;
-    grid-column: 3;
+    grid-column: 2;
   }
-  .aiJob .aiStage span[hidden] {
-    display: inline;
-    font-size: 12px;
+  .aiWhen,
+  .aiProgress {
+    grid-column: 1 / -1;
+    padding-inline: 5px;
   }
+  .aiList .aiWhen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+  .aiProgress > small {
+    order: -1;
+  }
+  .aiSteps {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@container (max-width: 580px) {
+  .aiSteps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
   .aiTop {
     gap: 5px;
     padding: 7px;
@@ -417,6 +479,7 @@
 }
 @media (pointer: coarse) {
   .aiBoard .aiNext,
+  .aiBoard .aiFilters button,
   .aiJob .aiStage,
   .aiJumps button,
   .aiTop button {

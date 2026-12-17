@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  aiListPlaceFor, aiModeKey, aiModeOn, aiOpenBidIn, asksForHumanBoard, emptyAiListPlace, readAiMode,
-  withAiMode, withAiOpenBid, withoutAiPlans, writeAiMode,
+  aiListPlaceFor, aiListPlaceKey, aiModeKey, aiModeOn, aiOpenBidIn, asksForHumanBoard, emptyAiListPlace, readAiListPlace, readAiMode,
+  withAiMode, withAiOpenBid, withoutAiPlans, writeAiListPlace, writeAiMode,
 } from './aiModePlace'
 
 const q = (s: string) => new URLSearchParams(s)
@@ -48,11 +48,32 @@ describe('the open bid in the address', () => {
 })
 
 describe('what is kept', () => {
-  afterEach(() => localStorage.clear())
+  afterEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
   it('the list’s place belongs to one trade', () => {
-    const kept = { trade: 'plumbing', query: 'elm', person: 'Sam', choice: 'b1' }
+    const kept = { trade: 'plumbing', query: 'elm', person: 'Sam', choice: 'b1', filter: 'needs' as const }
     expect(aiListPlaceFor('plumbing', kept)).toBe(kept)
     expect(aiListPlaceFor('hvac', kept)).toEqual(emptyAiListPlace('hvac'))
+  })
+  it('the browser tab keeps the list’s place for each person, the filter with it', () => {
+    expect(readAiListPlace('u1')).toBeNull()
+    const kept = { trade: 'plumbing', query: 'elm', person: 'Sam', choice: 'b1', filter: 'needs' as const }
+    writeAiListPlace('u1', kept)
+    expect(readAiListPlace('u1')).toEqual(kept)
+    expect([readAiListPlace('u2'), readAiListPlace(null)]).toEqual([null, null])
+    // A filter no press has touched stays untouched, so the board still starts where the rule says.
+    writeAiListPlace('u1', emptyAiListPlace('plumbing'))
+    expect(readAiListPlace('u1')?.filter).toBeNull()
+  })
+  it('drops what it cannot read', () => {
+    for (const odd of ['{', '7', 'null', '{"query":"elm"}']) {
+      sessionStorage.setItem(aiListPlaceKey('u1'), odd)
+      expect(readAiListPlace('u1'), odd).toBeNull()
+    }
+    sessionStorage.setItem(aiListPlaceKey('u1'), '{"trade":"plumbing","query":4,"filter":"gone"}')
+    expect(readAiListPlace('u1')).toEqual(emptyAiListPlace('plumbing'))
   })
   it('the device keeps the mode for each person', () => {
     expect(readAiMode('u1')).toBeNull()

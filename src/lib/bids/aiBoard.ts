@@ -1,5 +1,11 @@
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
+import {
+  formatWorkDateYmdFriendly,
+  formatWorkDateYmdWeekdayShortFriendly,
+  ymdDaysBetween,
+} from '../../utils/dateUtils'
 import { plainSentence } from '../valuesInPlace'
+import { formatBidDueTime } from './formatBidDueTime'
 import {
   BID_WORKFLOW_TABS,
   bidsTabOpenFor,
@@ -17,6 +23,7 @@ import { needsDoorFor, type BidFormFocus } from './bidFormFocus'
 import { gcLettersOwed, type GcPacket } from './gcPackets'
 import type { RobotLine } from './robotLine'
 import { robotGaps } from './robotRowState'
+import { formatAddressWithoutZip } from './bidContactInfo'
 import { getSubmissionSectionKey } from './submissionSections'
 
 export type AiView = 'plans' | BidWorkflowTabKey
@@ -90,6 +97,45 @@ export function priority(
   if (questions > 0 || line?.group === 'waits' || robotIsStopped(line)) return 0
   if (!due) return 4
   return due === today ? 1 : due > today ? 2 : 3
+}
+
+/** When a bid is due, in plain words, and the day itself for the line under them. */
+export type AiDue = {
+  tone: 'late' | 'soon' | 'later' | 'none'
+  words: string
+  day: string | null
+}
+export function aiDue(
+  bid: Pick<BidWithBuilder, 'bid_due_date' | 'bid_due_time'>,
+  today: string,
+): AiDue {
+  const ymd = bid.bid_due_date
+  const days = ymd ? ymdDaysBetween(today, ymd) : null
+  if (!ymd || days == null)
+    return { tone: 'none', words: 'No due date', day: null }
+  // A bid from another year says which.
+  const day =
+    ymd.slice(0, 4) === today.slice(0, 4)
+      ? formatWorkDateYmdWeekdayShortFriendly(ymd)
+      : formatWorkDateYmdFriendly(ymd)
+  if (days < 0)
+    return {
+      tone: 'late',
+      words: days === -1 ? '1 day past due' : `${-days} days past due`,
+      day,
+    }
+  const time = formatBidDueTime(bid.bid_due_time)
+  if (days < 2)
+    return {
+      tone: 'soon',
+      words: [days ? 'Due tomorrow' : 'Due today', time].filter(Boolean).join(', '),
+      day,
+    }
+  return {
+    tone: 'later',
+    words: `Due in ${days} days`,
+    day: [day, time].filter(Boolean).join(', '),
+  }
 }
 
 /** What a press on the next step opens. */
@@ -219,6 +265,13 @@ export function nextStep({
   return { label: 'Review bid', door: { kind: 'details' }, why: null }
 }
 
+/** A comma or a period is not worth a missed bid: *12 Elm St Austin* finds *12 Elm St., Austin*. */
+const searchable = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[.,#]+/g, ' ')
+    .trim()
+
 export function describeBid(
   bid: BidWithBuilder,
   facts: BidFlowFacts | undefined,
@@ -241,6 +294,7 @@ export function describeBid(
     ? 'b' + bid.bid_number.replace(/^b/i, '')
     : 'No number'
   const name = bid.project_name || 'Unnamed bid'
+  const address = formatAddressWithoutZip(bid.address ?? null)
   const group = priority(bid.bid_due_date, today, questions, live)
   const signals = {
     plans: !!(
@@ -271,6 +325,10 @@ export function describeBid(
     owner,
     builder,
     number,
+    address,
+    /** Null until someone puts an amount on the bid. A zero is the form's empty box. */
+    amount: Number(bid.bid_value) > 0 ? Number(bid.bid_value) : null,
+    due: aiDue(bid, today),
     signals,
     group,
     next,
@@ -278,7 +336,9 @@ export function describeBid(
     questions,
     flow,
     sortKey: (bid.bid_due_date || '9999') + ' ' + (bid.bid_due_time || '99'),
-    search: [name, number, builder, owner].join(' ').toLowerCase(),
+    search: searchable(
+      [name, number, builder, owner, bid.address ?? ''].join(' '),
+    ),
   }
 }
 export type AiRow = ReturnType<typeof describeBid>
@@ -291,4 +351,58 @@ export function orderRows(
     (a.group === 3 ? -1 : 1) * a.sortKey.localeCompare(b.sortKey) ||
     a.name.localeCompare(b.name)
   )
+}
+
+/** Every word typed is somewhere in the bid's number, project, GC, estimator or address. */
+export function matchesSearch(row: Pick<AiRow, 'search'>, query: string) {
+  return searchable(query)
+    .split(/\s+/)
+    .every((word) => row.search.includes(word))
+}
+
+/** The filters over the list, in the order of their buttons. One is on at a time. */
+export const aiFilters = ['all', 'needs', 'working', 'late', 'mine'] as const
+export type AiFilter = (typeof aiFilters)[number]
+export const filterNames: Record<AiFilter, string> = {
+  all: 'All',
+  needs: 'Needs you',
+  working: 'Robot working',
+  late: 'Past due',
+  mine: 'My bids',
+}
+export const isAiFilter = (value: unknown): value is AiFilter =>
+  aiFilters.some((f) => f === value)
+
+type Filterable = Pick<AiRow, 'bid' | 'group' | 'line' | 'due'>
+type IsMine = (bid: BidWithBuilder) => boolean
+/** Needs you is the first group's own rule, so the button and the heading never disagree. */
+export function inFilter(row: Filterable, filter: AiFilter, isMine: IsMine) {
+  switch (filter) {
+    case 'all':
+      return true
+    case 'needs':
+      return row.group === 0
+    case 'working':
+      return row.line?.group === 'working'
+    case 'late':
+      return row.due.tone === 'late'
+    case 'mine':
+      return isMine(row.bid)
+  }
+}
+export function countFilters(rows: readonly Filterable[], isMine: IsMine) {
+  return Object.fromEntries(
+    aiFilters.map((f) => [
+      f,
+      rows.filter((row) => inFilter(row, f, isMine)).length,
+    ]),
+  ) as Record<AiFilter, number>
+}
+
+/**
+ * The filter that is on before a person presses one: every bid, for every person (pick 2 of punch list #517,
+ * answered 2026-12-17).
+ */
+export function startingFilter(): AiFilter {
+  return 'all'
 }

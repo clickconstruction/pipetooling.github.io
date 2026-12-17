@@ -2,7 +2,8 @@
 /**
  * AI mode's next step (punch list #517, PR 1): the button says one thing and a press opens that thing.
  * Which step a bid gets is `lib/bids/aiBoard`, pinned by its own test. This pins the doors, and what the board
- * says of a read that failed (PR 2), whose words are `lib/bids/aiBoardReads`.
+ * says of a read that failed (PR 2), whose words are `lib/bids/aiBoardReads`. The filters, the search and what a row
+ * shows (PR 5) are pinned here too; their rules are `lib/bids/aiBoard`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -28,13 +29,15 @@ const land = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/bids/bidFlowLanding', () => ({ landOnBidFlowTarget: land }))
 
 import { useState, type ComponentProps } from 'react'
+import type { AiFilter } from '../../lib/bids/aiBoard'
 import { emptyAiListPlace } from '../../lib/bids/aiModePlace'
 import { AiBidBoard } from './AiBidBoard'
 
 /** The page keeps the list's place, so the tests keep it the same way. */
-function Kept(props: Omit<ComponentProps<typeof AiBidBoard>, 'place' | 'setPlace'>) {
+type KeptProps = Omit<ComponentProps<typeof AiBidBoard>, 'place' | 'setPlace' | 'start' | 'isMine'> & { start?: AiFilter; isMine?: (b: BidWithBuilder) => boolean }
+function Kept({ start = 'all', isMine = () => false, ...props }: KeptProps) {
   const [place, setPlace] = useState(() => emptyAiListPlace('trade'))
-  return <AiBidBoard {...props} place={place} setPlace={setPlace} />
+  return <AiBidBoard {...props} start={start} isMine={isMine} place={place} setPlace={setPlace} />
 }
 
 const bid = (id: string, extra: Partial<BidWithBuilder> = {}) =>
@@ -67,6 +70,8 @@ function board(b: BidWithBuilder, o: { line?: RobotLine; questions?: number; pac
 }
 const lost = (): ReadState => ({ kind: 'network', message: 'offline' })
 const refused = (what: string): ReadState => ({ kind: 'server', message: `You don't have access to this ${what}.` })
+/** The words of one filter's button, its count among them when the board knows it. */
+const chip = (name: string) => within(screen.getByRole('group', { name: 'Filter bids' })).getByRole('button', { name: new RegExp(`^${name}`) })
 const next = (label: string, name: string) => screen.getByRole('button', { name: `${label} for ${name}` })
 
 afterEach(() => {
@@ -115,7 +120,7 @@ describe('AI mode · the next step opens the thing it names', () => {
   it('a letter still owed keeps a sent bid here and opens the Cover Letter', () => {
     const b = bid('Pine Hall', { bid_date_sent: '2026-12-01' })
     const doors = board(b, { packets: [packet('First', '2026-12-01'), packet('Second', null)] })
-    expect(screen.getByText('1 open bids')).toBeTruthy()
+    expect(screen.getByText('1 open bid')).toBeTruthy()
     fireEvent.click(next('Submit letter', 'Pine Hall'))
     expect(doors.open).toHaveBeenCalledWith(b, 'cover-letter')
   })
@@ -126,7 +131,7 @@ describe('AI mode · a read that failed', () => {
 
   it('prints the count when every read behind it answered', () => {
     board(bid('Harbor View'), stopped)
-    expect(screen.getByText(/1 need attention/)).toBeTruthy()
+    expect(chip('Needs you').textContent).toBe('Needs you 1')
     expect(screen.queryByTestId('ai-board-failed-reads')).toBeNull()
   })
 
@@ -136,7 +141,7 @@ describe('AI mode · a read that failed', () => {
     expect(box.getByText('The robot’s questions could not be read.')).toBeTruthy()
     expect(box.getByText(/Some bids that need you may be missing here\./)).toBeTruthy()
     expect(box.getByText(/The connection was lost\./)).toBeTruthy()
-    expect(screen.queryByText(/need attention/)).toBeNull()
+    expect(chip('Needs you').textContent?.trim()).toBe('Needs you')
     expect(screen.getByRole('heading', { name: 'Needs your attention' })).toBeTruthy()
     fireEvent.click(box.getByRole('button', { name: 'Retry' }))
     expect(doors.readAgain.mock.calls).toEqual([['questions']])
@@ -147,7 +152,7 @@ describe('AI mode · a read that failed', () => {
     expect(box.getByRole('button', { name: 'Retry' })).toBeTruthy()
     doors.reread({})
     expect(screen.queryByTestId('ai-board-failed-reads')).toBeNull()
-    expect(screen.getByText(/1 need attention/)).toBeTruthy()
+    expect(chip('Needs you').textContent).toBe('Needs you 1')
   })
 
   it('a refusal shows its reason and no Retry', () => {
@@ -164,7 +169,7 @@ describe('AI mode · a read that failed', () => {
     expect(screen.getByText('The steps on file could not be read.')).toBeTruthy()
     expect(next('Check progress', 'Harbor View')).toBeTruthy()
     expect(screen.getAllByText('Its steps could not be read').length).toBe(2)
-    expect(screen.getByText(/0 need attention/)).toBeTruthy()
+    expect(chip('Needs you').textContent).toBe('Needs you 0')
     const last = () => flow.generations[flow.generations.length - 1]!
     const before = last()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -175,7 +180,7 @@ describe('AI mode · a read that failed', () => {
   it('says it is still checking before the first answer, never 0', () => {
     board(bid('Harbor View'), { reads: { questions: 'reading' } })
     expect(screen.getByText(/Checking what needs you…/)).toBeTruthy()
-    expect(screen.queryByText(/need attention/)).toBeNull()
+    expect(chip('Needs you').textContent?.trim()).toBe('Needs you')
   })
 })
 
@@ -225,5 +230,122 @@ describe('AI mode · keeping your place', () => {
     fireEvent.click(document.getElementById('ai-board-row-Elm Park')!.querySelector('button')!)
     rerender(props(null, null, 1))
     expect(picked()).toBe('ai-board-row-Elm Park')
+  })
+})
+
+describe('AI mode · the list and its filters', () => {
+  const opened = vi.fn()
+  const list = [
+    bid('Harbor View', {
+      bid_number: '101', bid_due_date: '2000-01-01', bid_value: 48200.5, address: '1200 Example St., Sampletown, TX 78000',
+      bids_gc_builders: { name: 'Ridgeway Builders' } as BidWithBuilder['bids_gc_builders'],
+    }),
+    bid('Copper Kettle', { plans_link: null }),
+    bid('Elm Park', { estimator: { id: 'sam', name: 'Sam', email: '' } }),
+  ]
+  const lines: Record<string, RobotLine> = {
+    'Copper Kettle': line({ press: { key: 'needs', label: 'See what it needs' } }),
+    'Elm Park': line({ group: 'working' }),
+  }
+  const draw = (o: Partial<KeptProps> = {}) =>
+    render(
+      <Kept
+        bids={list} trade="trade" sets={new Map()} packets={{}} openBidId={null} landOn={null} landing={0}
+        open={opened} edit={vi.fn()} refresh={vi.fn()} reads={allRead} readAgain={vi.fn()} isMine={(b) => b.id === 'Elm Park'}
+        robot={{
+          twinBidBySourceId: new Map(), lineFor: (b) => lines[b.id] ?? null, onOpenStatus: vi.fn(), onOpenNeeds: vi.fn(), onOpenTwinBid: vi.fn(),
+          inputFor: (b) => ({ bid: b, serviceTypeName: 'Plumbing', twinBidNumber: null, run: null, presence: null, openQuestions: 0 }) as RobotRowInput,
+        }}
+        {...o}
+      />,
+    )
+  const names = () => [...document.querySelectorAll('.aiJob .aiName > b')].map((e) => e.textContent)
+  const rowOf = (name: string) => within(document.getElementById(`ai-board-row-${name}`)!)
+
+  it('says what the mode is for, and each filter has its count', () => {
+    draw()
+    expect(screen.getByText(/Open bids, with what needs you first\./)).toBeTruthy()
+    const all = within(screen.getByRole('group', { name: 'Filter bids' })).getAllByRole('button')
+    expect(all.map((b) => b.textContent)).toEqual(['All 3', 'Needs you 1', 'Robot working 1', 'Past due 1', 'My bids 1'])
+    expect(all.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false', 'false'])
+    expect(screen.getByText('3 open bids')).toBeTruthy()
+  })
+
+  it.each([
+    ['Needs you', 'Copper Kettle'],
+    ['Robot working', 'Elm Park'],
+    ['Past due', 'Harbor View'],
+    ['My bids', 'Elm Park'],
+  ])('%s keeps its own bids, and the count at the top follows', (name, kept) => {
+    draw()
+    fireEvent.click(chip(name))
+    expect(names()).toEqual([kept])
+    expect(chip(name).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('1 of 3 open bids')).toBeTruthy()
+    fireEvent.click(chip('All'))
+    expect(names()).toHaveLength(3)
+  })
+
+  it('a count is what a press would show: the search and the estimator narrow it first', () => {
+    draw()
+    fireEvent.change(screen.getByLabelText('Estimator'), { target: { value: 'Sam' } })
+    expect(chip('All').textContent).toBe('All 1')
+    expect(chip('Past due').textContent).toBe('Past due 0')
+    expect(chip('My bids').textContent).toBe('My bids 1')
+  })
+
+  it('finds a bid by its address', () => {
+    draw()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '1200 example st sampletown' } })
+    expect(names()).toEqual(['Harbor View'])
+  })
+
+  it('a row has the GC, the address, how late it is and its amount with small cents', () => {
+    draw()
+    const row = rowOf('Harbor View')
+    expect(row.getByText('b101 · Ridgeway Builders · Unassigned')).toBeTruthy()
+    expect(row.getByText('1200 Example St., Sampletown, TX')).toBeTruthy()
+    expect(row.getByText(/^[\d,]+ days past due$/).getAttribute('data-tone')).toBe('late')
+    expect(row.getByText('Jan 1, 2000')).toBeTruthy()
+    expect(row.getByText('.50').hasAttribute('data-cents')).toBe(true)
+    expect(rowOf('Elm Park').getByText('No amount yet')).toBeTruthy()
+    expect(rowOf('Elm Park').getByText('No due date')).toBeTruthy()
+  })
+
+  it('every step on a row shows its name', () => {
+    draw()
+    const steps = [...document.getElementById('ai-board-row-Elm Park')!.querySelectorAll('.aiStage span')]
+    expect(steps.map((s) => s.textContent)).toEqual(['Plans', 'Counts', 'Takeoffs', 'Labor', 'Pricing', 'Cover Letter'])
+    expect(steps.some((s) => (s as HTMLElement).hidden)).toBe(false)
+  })
+
+  it('an empty filter says so in its own words, and one press shows every bid', () => {
+    draw({ bids: [list[2]!] })
+    fireEvent.click(chip('Needs you'))
+    expect(screen.getByText('Nothing waiting on you.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all bids' }))
+    expect(names()).toEqual(['Elm Park'])
+  })
+
+  it('never says nothing waits on you when that could not be read', () => {
+    draw({ bids: [list[2]!], reads: { ...allRead, questions: lost() } })
+    fireEvent.click(chip('Needs you'))
+    expect(screen.queryByText('Nothing waiting on you.')).toBeNull()
+    expect(screen.getByText('No matching bids.')).toBeTruthy()
+    expect(chip('Robot working').textContent).toBe('Robot working 1')
+  })
+
+  it('starts on the filter the page names, until a person presses another', () => {
+    const { unmount } = draw({ start: 'mine' })
+    expect(names()).toEqual(['Elm Park'])
+    fireEvent.click(chip('All'))
+    expect(names()).toHaveLength(3)
+    unmount()
+  })
+
+  it('a link to a bid clears a filter that hides it', () => {
+    draw({ start: 'mine', landOn: 'Harbor View', landing: 1 })
+    expect(chip('All').getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('.aiJob[data-selected="true"]')?.id).toBe('ai-board-row-Harbor View')
   })
 })

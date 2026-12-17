@@ -5,6 +5,7 @@ import {
   NEEDS_MAY_BE_MISSING,
   STEPS_ARE_UNKNOWN,
   aiFailedLines,
+  filterCountKnown,
   joinReadStates,
   needsCountState,
   type AiReads,
@@ -34,6 +35,20 @@ describe('needsCountState', () => {
   })
   it('the steps on file do not decide who needs a person', () => {
     expect(needsCountState({ ...read, progress: lost() })).toBe('known')
+  })
+})
+
+describe('filterCountKnown', () => {
+  it('a filter prints its count only when the reads behind it have answered', () => {
+    for (const state of [lost(), 'reading'] as const) {
+      expect(filterCountKnown('needs', { ...read, questions: state })).toBe(false)
+      expect(filterCountKnown('working', { ...read, questions: state })).toBe(true)
+      expect(filterCountKnown('working', { ...read, work: state })).toBe(false)
+      expect(filterCountKnown('working', { ...read, astra: state })).toBe(false)
+    }
+    const none: AiReads = { questions: lost(), work: lost(), astra: lost(), progress: lost() }
+    for (const onTheBid of ['all', 'late', 'mine'] as const) expect(filterCountKnown(onTheBid, none)).toBe(true)
+    expect([filterCountKnown('needs', read), filterCountKnown('working', read)]).toEqual([true, true])
   })
 })
 

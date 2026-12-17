@@ -5,6 +5,7 @@
  * attention*. Each hook now hands back where its read stands, and this kernel says what the board may print.
  */
 import type { OfflineRecoveryLastError } from '../offlineRecoveryState'
+import type { AiFilter } from './aiBoard'
 
 /** Where a read stands: no answer yet, answered, or the failure to draw. A re-read keeps the last of these until it lands. */
 export type ReadState = 'reading' | 'read' | OfflineRecoveryLastError
@@ -30,6 +31,13 @@ export function joinReadStates(...states: ReadState[]): ReadState {
 export function needsCountState({ questions, work, astra }: AiReads): 'known' | 'reading' | 'unread' {
   const joined = joinReadStates(questions, work, astra)
   return joined === 'read' ? 'known' : joined === 'reading' ? 'reading' : 'unread'
+}
+
+/** May a filter print its count? Needs you waits on three reads and Robot working on two. The rest are on the bid itself. */
+export function filterCountKnown(filter: AiFilter, reads: AiReads): boolean {
+  if (filter === 'needs') return needsCountState(reads) === 'known'
+  if (filter === 'working') return joinReadStates(reads.work, reads.astra) === 'read'
+  return true
 }
 
 const subjects: Record<AiReadName, string> = {

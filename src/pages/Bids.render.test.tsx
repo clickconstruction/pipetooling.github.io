@@ -150,7 +150,7 @@ vi.mock('../hooks/useAuth', async () => {
 })
 
 import Bids from './Bids'
-import { aiModeKey } from '../lib/bids/aiModePlace'
+import { aiListPlaceKey, aiModeKey } from '../lib/bids/aiModePlace'
 import { installDomShims, settle, SMOKE_AUTH_USER_ID } from '../test/renderSmokeMocks'
 import { BIDS_TABS, bidsTabOpenFor, isFollowupLens, resolveBidsTabRoute, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { followupLensCaption, followupLenses } from '../lib/bids/bidsLenses'
@@ -198,6 +198,7 @@ const boardViewKey = 'bid-team-view:' + SMOKE_AUTH_USER_ID
 afterEach(() => {
   localStorage.removeItem(boardViewKey)
   localStorage.removeItem(aiModeKey(SMOKE_AUTH_USER_ID))
+  sessionStorage.removeItem(aiListPlaceKey(SMOKE_AUTH_USER_ID))
   cleanup()
   resetRoleGateAnnouncements()
 })
@@ -999,7 +1000,7 @@ describe('AI mode on the live Bids page', () => {
       const board = screen.getByRole('region', { name: 'AI bid board' })
       expect(await within(board).findByText('The robot’s questions could not be read.')).toBeTruthy()
       expect(within(board).getByText("You don't have access to this robot question.")).toBeTruthy()
-      expect(within(board).queryByText(/need attention/)).toBeNull()
+      expect(within(board).getByRole('button', { name: 'Needs you' })).toBeTruthy()
       smoke.failQuestionsRead = null
       smoke.questions = [{ id: 'q-1', question: 'Which schedule?', kind: 'decision', about_bid_id: BID.id, created_at: '2026-12-01T00:00:00Z', audience: 'estimator', status: 'open' }]
       const before = smoke.questionReads
@@ -1007,7 +1008,7 @@ describe('AI mode on the live Bids page', () => {
       expect((await within(board).findAllByRole('button', { name: /^Answer 1 question/ })).length).toBe(2)
       expect(smoke.questionReads).toBe(before + 1)
       expect(within(board).queryByTestId('ai-board-failed-reads')).toBeNull()
-      expect(within(board).getByText(/1 need attention/)).toBeTruthy()
+      expect(within(board).getByRole('button', { name: 'Needs you 1' })).toBeTruthy()
     } finally {
       smoke.failQuestionsRead = null
       smoke.questions = []
@@ -1064,6 +1065,27 @@ describe('AI mode on the live Bids page', () => {
     pressMode('Human')
     pressMode('AI mode')
     expect((within(aiBoard()!).getByRole('searchbox') as HTMLInputElement).value).toBe('Penmoor')
+  })
+  it('My bids reads the page’s own rule, and the filter outlives an open bid and a reload', async () => {
+    const mine = { ...BID, id: 'bid-2', project_name: 'Sample Clinic', account_manager_id: SMOKE_AUTH_USER_ID }
+    const names = () => [...aiBoard()!.querySelectorAll('.aiJob .aiName > b')].map((e) => e.textContent)
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID, mine])
+    await pageAtRest()
+    pressMode('AI mode')
+    expect(names()).toHaveLength(2)
+    fireEvent.click(within(aiBoard()!).getByRole('button', { name: /^My bids/ }))
+    expect(names()).toEqual(['Sample Clinic'])
+    expect(within(aiBoard()!).getByText('1 of 2 open bids')).toBeTruthy()
+    fireEvent.click(within(aiBoard()!).getAllByRole('button', { name: /^Open Plans for Sample Clinic/ })[0]!)
+    const dialog = await screen.findByRole('dialog', { name: /Plans · Sample Clinic/ })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Back to board' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Sample Clinic/ })).toBeNull())
+    expect(names()).toEqual(['Sample Clinic'])
+    cleanup()
+    renderBidsAt('/bids?tab=bid-board&mode=ai', 'estimator', [BID, mine])
+    await pageAtRest()
+    expect(names()).toEqual(['Sample Clinic'])
+    expect(within(aiBoard()!).getByRole('button', { name: /^My bids/ }).getAttribute('aria-pressed')).toBe('true')
   })
   it('a link to an open bid picks it in AI mode; a link to a sent bid opens in Human and the device still remembers AI mode', async () => {
     localStorage.setItem(aiModeKey(SMOKE_AUTH_USER_ID), '1')

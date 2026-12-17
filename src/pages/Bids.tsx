@@ -1,13 +1,12 @@
 import { AiBidBoard, BidModeSwitch } from '../components/bids/AiBidBoard'
 import { AiBidWorkspace } from '../components/bids/AiBidWorkspace'
-import { canUseAiBoard, onAiBoard, type AiView } from '../lib/bids/aiBoard'
+import { canUseAiBoard, onAiBoard, startingFilter, type AiView } from '../lib/bids/aiBoard'
 import {
   AI_MODE_PARAM,
   aiListPlaceFor,
   aiModeOn,
   aiOpenBidIn,
   asksForHumanBoard,
-  emptyAiListPlace,
   readAiMode,
   withAiMode,
   withAiOpenBid,
@@ -15,6 +14,7 @@ import {
   writeAiMode,
   type AiOpenBid,
 } from '../lib/bids/aiModePlace'
+import { useAiListPlace } from '../hooks/useAiListPlace'
 import { holdBack, pushKeepingScroll } from '../lib/holdBack'
 import { useAstraSurface } from '../components/bids/useAstraSurface'
 import { AstraSurfaceContext } from '../components/bids/AstraSurface'
@@ -264,7 +264,7 @@ export default function Bids() {
   // AI mode's place (punch list #517, PR 3): `lib/bids/aiModePlace` holds the rules, the address holds the open bid.
   const [aiPressed, setAiPressed] = useState<boolean | null>(null)
   const aiRemembered = useMemo(() => readAiMode(authUser?.id), [authUser?.id])
-  const [aiListPlace, setAiListPlace] = useState(() => emptyAiListPlace(''))
+  const [aiListPlace, setAiListPlace] = useAiListPlace(authUser?.id)
   const [workspace, setWorkspace] = useState<AiOpenBid | null>(null)
   const workspaceClosing = useRef(false)
   const [tabSaving, setTabSaving] = useState(false)
@@ -2233,6 +2233,7 @@ export default function Bids() {
           <AiBidBoard key={selectedServiceTypeId} trade={selectedServiceTypeId} openBidId={focusedBid?.id ?? null}
             place={aiListPlaceFor(selectedServiceTypeId, aiListPlace)} setPlace={setAiListPlace}
             landOn={bidBoardDeepLinkHighlightId} landing={bidBoardDeepLinkHighlightGen}
+            isMine={isMyBid} start={startingFilter()}
             bids={peopleBids} robot={robotLineDoors} sets={bidBoardPlanSets} packets={gcPacketsByBid}
             open={openWorkspace} edit={openEditBid}
             reads={{ ...robot.robotReads, astra: connected.read }} readAgain={readAiBoardAgain}

@@ -1,4 +1,5 @@
 import { EmptyState } from '../EmptyState'
+import { Money } from '../Money'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -11,15 +12,23 @@ import {
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { useBidFlowFacts } from '../../hooks/useBidFlowFacts'
 import {
+  aiFilters,
+  countFilters,
   describeBid,
+  filterNames,
   groups,
+  inFilter,
+  matchesSearch,
   onAiBoard,
   orderRows,
   viewNames,
-  type AiView,
+  type AiDue,
+  type AiFilter,
   type AiRow,
+  type AiView,
 } from '../../lib/bids/aiBoard'
 import {
+  filterCountKnown,
   needsCountState,
   readFailure,
   type AiReadName,
@@ -89,6 +98,14 @@ const evidence = {
   pricing: 'Price assignments or bid value',
   'cover-letter': 'Proposal room',
 } as const
+/** An empty filter in its own words. Two of these are good news. */
+const nothingIn: Record<AiFilter, string> = {
+  all: 'No open bids.',
+  needs: 'Nothing waiting on you.',
+  working: 'No robot is working on a bid right now.',
+  late: 'Nothing past due.',
+  mine: 'None of these bids are yours.',
+}
 type Open = (bid: BidWithBuilder, view: AiView) => void
 type Props = {
   bids: BidWithBuilder[]
@@ -101,6 +118,10 @@ type Props = {
   openBidId: string | null
   place: AiListPlace
   setPlace: (next: (was: AiListPlace) => AiListPlace) => void
+  /** The filter that is on until a person presses one. */
+  start: AiFilter
+  /** The page's own *Only my bids*: the estimator, the account manager, or a bid someone marked for you. */
+  isMine: (bid: BidWithBuilder) => boolean
   /** The bid a link just named, and a count of landings, so the same bid can be named twice. */
   landOn: string | null
   landing: number
@@ -111,33 +132,25 @@ type Props = {
   readAgain: (read: Exclude<AiReadName, 'progress'>) => void
 }
 
-function due(bid: BidWithBuilder) {
-  const d = bid.bid_due_date
-  if (!d) return 'No due date'
-  const date = new Date(d + 'T12:00:00').toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  })
-  const time = bid.bid_due_time?.match(/^(\d\d?):(\d\d)/)
+function Due({ due }: { due: AiDue }) {
   return (
-    date +
-    (time
-      ? ' · ' +
-        (Number(time[1]) % 12 || 12) +
-        ':' +
-        time[2] +
-        (Number(time[1]) >= 12 ? ' PM' : ' AM')
-      : '')
+    <>
+      <b className="aiDueWords" data-tone={due.tone}>
+        {due.words}
+      </b>
+      {due.day && <small>{due.day}</small>}
+    </>
   )
+}
+function Amount({ row }: { row: AiRow }) {
+  return <Money amount={row.amount} empty="No amount yet" />
 }
 function StageButtons({
   row,
   open,
-  compact,
 }: {
   row: AiRow
   open: Open
-  compact?: boolean
 }) {
   return (
     <>
@@ -163,7 +176,7 @@ function StageButtons({
             onClick={() => open(row.bid, key)}
           >
             {value === true ? <Check size={16} /> : <ChevronRight size={16} />}
-            <span hidden={compact}>{viewNames[key]}</span>
+            <span>{viewNames[key]}</span>
           </button>
         )
       })}
@@ -181,6 +194,8 @@ export function AiBidBoard({
   openBidId,
   place,
   setPlace,
+  start,
+  isMine,
   landOn,
   landing,
   edit,
@@ -189,10 +204,10 @@ export function AiBidBoard({
   readAgain,
 }: Props) {
   const { query, person, choice } = place
+  const filter = place.filter ?? start
   const keep = (patch: Partial<AiListPlace>) =>
     setPlace((was) => ({ ...aiListPlaceFor(trade, was), ...patch }))
   const search = (query: string) => keep({ query })
-  const filter = (person: string) => keep({ person })
   const select = (choice: string) => keep({ choice })
   const visible = !openBidId
   const [generation, reload] = useState(0)
@@ -254,25 +269,25 @@ export function AiBidBoard({
     ),
   )
   const people = Array.from(new Set(all.map((r) => r.owner))).sort()
-  const rows = all
-    .filter(
-      (r) =>
-        (!person || r.owner === person) &&
-        r.search.includes(query.trim().toLowerCase()),
-    )
+  // The search and the estimator come first, so each filter's count is what a press on it would show.
+  const pool = all.filter(
+    (r) => (!person || r.owner === person) && matchesSearch(r, query),
+  )
+  const counts = countFilters(pool, isMine)
+  const rows = pool
+    .filter((r) => inFilter(r, filter, isMine))
     .sort(orderRows)
   useEffect(() => {
     if (!landOn || !all.some((r) => r.bid.id === landOn)) return
     keep(
       rows.some((r) => r.bid.id === landOn)
         ? { choice: landOn }
-        : { choice: landOn, query: '', person: '' },
+        : { choice: landOn, query: '', person: '', filter: 'all' },
     )
     // Once for each landing: the reader may pick another bid, or narrow the list, right after it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [landOn, landing])
   const current = rows.find((r) => r.bid.id === choice) ?? rows[0]
-  const needs = all.filter((r) => r.group === 0).length
   const show = (row: AiRow) => {
     select(row.bid.id)
     if (window.matchMedia('(max-width: 1050px)').matches)
@@ -300,24 +315,47 @@ export function AiBidBoard({
           e.target instanceof Element ? e.target.closest('button') : null
       }}
     >
+      <p className="aiPurpose">
+        Open bids, with what needs you first. Looking at a bid never starts a
+        robot.
+      </p>
+      {all.length > 0 && (
+        <div className="aiFilters" role="group" aria-label="Filter bids">
+          {aiFilters.map((f) => (
+            <button
+              key={f}
+              type="button"
+              data-bid-action={'AiBoard/filter-' + f}
+              aria-pressed={f === filter}
+              onClick={() => keep({ filter: f })}
+            >
+              {filterNames[f]}{' '}
+              {filterCountKnown(f, reads) && <b>{counts[f]}</b>}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="aiTools">
-        <div>
-          <b>{all.length} open bids</b>
-          {needsCount === 'known'
-            ? ` · ${needs} need attention`
-            : needsCount === 'reading' && ' · Checking what needs you…'}
+        <div aria-live="polite">
+          <b>
+            {rows.length === all.length
+              ? all.length
+              : `${rows.length} of ${all.length}`}{' '}
+            open {all.length === 1 ? 'bid' : 'bids'}
+          </b>
+          {needsCount === 'reading' && ' · Checking what needs you…'}
         </div>
         <input
           aria-label="Search bids"
           type="search"
-          placeholder="Search by project, builder or bid number"
+          placeholder="Search by project, builder, address or bid number"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
         <select
           aria-label="Estimator"
           value={person}
-          onChange={(e) => filter(e.target.value)}
+          onChange={(e) => keep({ person: e.target.value })}
         >
           <option value="">All estimators</option>
           {people.map((p) => (
@@ -345,13 +383,6 @@ export function AiBidBoard({
       )}
       <div className="aiLayout">
         <div className="aiList" ref={board}>
-          <div className="aiLine aiLabels">
-            <span>Project</span>
-            {stages.map((k) => (
-              <span key={k}>{viewNames[k]}</span>
-            ))}
-            <span>Next step</span>
-          </div>
           {groups.map((label, i) => {
             const items = rows.filter((row) => row.group === i)
             if (!items.length) return null
@@ -367,7 +398,7 @@ export function AiBidBoard({
                   <div
                     key={row.bid.id}
                     id={aiRowId(row.bid.id)}
-                    className="aiLine aiJob"
+                    className="aiJob"
                     data-selected={row === current}
                     data-click-bid={row.bid.id}
                   >
@@ -380,8 +411,26 @@ export function AiBidBoard({
                     >
                       <b>{row.name}</b>
                       <small>
-                        {row.number} · {due(row.bid)} · {row.owner}
+                        {[row.number, row.builder, row.owner]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </small>
+                      {row.address && <small>{row.address}</small>}
+                    </button>
+                    <div className="aiWhen">
+                      <Due due={row.due} />
+                      <Amount row={row} />
+                    </div>
+                    <div className="aiProgress">
+                      <div className="aiSteps">
+                        <StageButtons
+                          row={row}
+                          open={(bid, tab) => {
+                            select(bid.id)
+                            open(bid, tab)
+                          }}
+                        />
+                      </div>
                       {row.next.why ? (
                         <small className="aiWhy">{row.next.why}</small>
                       ) : (
@@ -391,15 +440,7 @@ export function AiBidBoard({
                           </small>
                         )
                       )}
-                    </button>
-                    <StageButtons
-                      row={row}
-                      open={(bid, tab) => {
-                        select(bid.id)
-                        open(bid, tab)
-                      }}
-                      compact
-                    />
+                    </div>
                     <button
                       type="button"
                       className="aiNext"
@@ -420,11 +461,15 @@ export function AiBidBoard({
             <div role="status">
               {all.length ? (
                 <EmptyState
-                  main="No matching bids."
+                  main={
+                    !query && !person && filterCountKnown(filter, reads)
+                      ? nothingIn[filter]
+                      : 'No matching bids.'
+                  }
                   next={{
-                    label: 'Clear filters',
+                    label: query || person ? 'Clear filters' : 'Show all bids',
                     onPress: () => {
-                      keep({ query: '', person: '' })
+                      keep({ query: '', person: '', filter: 'all' })
                     },
                   }}
                 />
@@ -476,9 +521,13 @@ export function AiBidBoard({
                 .filter(Boolean)
                 .join(' · ')}
             </small>
+            {current.address && <small>{current.address}</small>}
             <div className="aiDue">
               <Clock3 size={14} />
-              {due(current.bid)}
+              <div className="aiWhen">
+                <Due due={current.due} />
+                <Amount row={current} />
+              </div>
               <button
                 type="button"
                 data-bid-action="AiBoard/edit"
