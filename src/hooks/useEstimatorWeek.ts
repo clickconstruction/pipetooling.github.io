@@ -148,6 +148,7 @@ export function useEstimatorWeek({ active, weekStartYmd, todayYmd }: { active: b
       workedDays: worked.ymds,
       people: estimatorPeople({ users: d.users, workedIds: worked.userIds, alwaysIds: d.alwaysIds }),
       alwaysIds: d.alwaysIds,
+      users: d.users,
       whole: bidWholeSeconds(d.hours),
       labels: d.labels,
       hoursFailed: d.hoursFailed,

@@ -1,6 +1,6 @@
 /**
- * One person on Bids → Estimators: their name and the week's time on the left, and the bids each day went to on the
- * right. On a phone the days fold under the total. The rules are in `src/lib/bids/estimatorWeek.ts`.
+ * One person on Bids → Estimators: their name, the week's time and the bids they have to send on the left, and the
+ * bids each day went to on the right. On a phone the days fold under the total. The rules are in `src/lib/bids/estimatorWeek.ts`.
  */
 import type { CSSProperties, ReactNode } from 'react'
 import { bidHoursWords } from '../../lib/bids/bidHours'
@@ -35,6 +35,8 @@ export type EstimatorPersonBlockProps = {
   numberOf: (bidId: string) => string
   projectOf: (bidId: string) => string
   onOpenBid: (bidId: string) => void
+  /** The bids this person has to send, under their name. */
+  toSend?: ReactNode
   /** What follows a bid's time: cost mode's share of its value. */
   afterTime?: (entry: EstimatorDayEntry) => ReactNode
 }
@@ -83,7 +85,7 @@ export function EstimatorPersonBlock(p: EstimatorPersonBlockProps) {
   return (
     <section
       aria-label={name}
-      style={{ display: 'grid', gridTemplateColumns: p.phone ? 'minmax(0, 1fr)' : '11rem minmax(0, 1fr)', gap: '0.75rem', padding: '0.75rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)' }}
+      style={{ display: 'grid', gridTemplateColumns: p.phone ? 'minmax(0, 1fr)' : p.toSend ? '16rem minmax(0, 1fr)' : '11rem minmax(0, 1fr)', gap: '0.75rem', padding: '0.75rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)' }}
     >
       <div style={{ fontSize: '0.8125rem' }}>
         <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-strong)' }}>{name}</h3>
@@ -102,6 +104,7 @@ export function EstimatorPersonBlock(p: EstimatorPersonBlockProps) {
           ) : null}
           {nothing ? <div style={muted}>0 min on bids {p.when}</div> : null}
         </div>
+        {p.toSend}
       </div>
       {p.phone ? (
         nothing ? null : (
