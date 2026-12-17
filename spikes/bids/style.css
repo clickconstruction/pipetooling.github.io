@@ -230,7 +230,7 @@ dialog {
 }
 .line {
   display: grid;
-  grid-template-columns: minmax(150px, 2.4fr) repeat(5, minmax(0, 1fr)) minmax(
+  grid-template-columns: minmax(150px, 2.4fr) repeat(7, minmax(0, 1fr)) minmax(
       127px,
       2.05fr
     );
@@ -643,7 +643,7 @@ input {
     padding-block: 10px;
   }
 }
-@media (min-width: 805px) and (max-width: 1110px) {
+@media (min-width: 920px) and (max-width: 1110px) {
   .step span {
     display: inline;
   }
@@ -678,22 +678,28 @@ input {
     font-size: 20px;
   }
   .line.job {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 9px 4px;
   }
   .name {
     grid-row: 1;
-    grid-column: 1/4;
+    grid-column: 1/8;
     gap: 2px;
   }
   .action {
     grid-row: 1;
-    grid-column: 4/6;
+    grid-column: 8/13;
     justify-content: flex-end;
     text-align: right;
     padding: 0;
     font-size: 12px;
     gap: 3px;
+  }
+  .job .step {
+    grid-column: span 3;
+  }
+  .job .step:nth-last-child(-n + 4) {
+    grid-column: span 4;
   }
   .step {
     flex-direction: column;

@@ -1,6 +1,21 @@
-import { estimate, type Bid } from './board'
-export const tools = ['Counts', 'Takeoffs', 'Pricing'] as const
+import { estimate, stages, type Bid } from './board'
+export const tools = [
+  'Counts',
+  'Takeoffs',
+  'Labor',
+  'Pricing',
+  'Cover Letter',
+] as const
 export type Tool = (typeof tools)[number]
+export function tabKey(tool: Tool) {
+  return tool.toLowerCase().replace(' ', '-')
+}
+// Only the five original stages carry progress. A tool without a recorded
+// stage still opens its editor without claiming the bid has reached it.
+export const columns = [stages[0], ...tools, stages[4]].map((label) => {
+  const index = stages.findIndex((s) => s === label)
+  return { label, index, tool: tools.find((t) => t === label) }
+})
 export type Fixture = {
   name: string
   qty: number
@@ -76,7 +91,7 @@ export function sampleTarget(b: Bid): Target {
 
 export function initialVersion(t: Target, tool: Tool) {
   const has = (s: Sheet) =>
-    tool === 'Counts'
+    tool === 'Counts' || tool === 'Labor'
       ? s.counts.length
       : tool === 'Takeoffs'
         ? s.parts.length

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { seed } from './board'
-import { sampleTarget, initialVersion } from './worksheet'
+import { columns, tabKey, sampleTarget, initialVersion } from './worksheet'
 import { localClient, seedTables, type Tables } from './previewDb'
 
 type Row = Record<string, unknown>
@@ -17,6 +17,53 @@ function from(tables: Tables, table: string, notify = () => {}) {
 const sample = () => sampleTarget(seed().bids[0]!)
 
 describe('native Bids preview', () => {
+  it('opens all five native tabs without changing the existing progress signals', () => {
+    expect(columns.flatMap((c) => (c.tool ? [tabKey(c.tool)] : []))).toEqual([
+      'counts',
+      'takeoffs',
+      'labor',
+      'pricing',
+      'cover-letter',
+    ])
+    expect(columns.map((c) => c.index)).toEqual([0, 1, 2, -1, 3, -1, 4])
+    const target = sample()
+    const unpriced = structuredClone(target.sheets[0]!)
+    unpriced.books = []
+    target.sheets.unshift(
+      { label: 'Empty', counts: [], parts: [], books: [] },
+      unpriced,
+    )
+    expect(initialVersion(target, 'Labor')).toBe(1)
+    expect(initialVersion(target, 'Cover Letter')).toBe(2)
+  })
+  it('keeps labor, letter wording and schedules local to each bid', async () => {
+    const tables = seedTables(sample(), 0)
+    const bid_id = tables.bids![0]!.id
+    await from(tables, 'bids')
+      .update({ cover_letter_inclusions: 'Test scope' })
+      .eq('id', bid_id)
+    await from(tables, 'cost_estimates')
+      .update({ labor_rate: 71 })
+      .eq('bid_id', bid_id)
+    expect(
+      (
+        await from(tables, 'bid_payment_schedule_rows').insert({
+          bid_id,
+          percent: 25,
+        })
+      ).error,
+    ).toBeNull()
+    expect(
+      (await from(tables, 'bids').select()).data[0]!.cover_letter_inclusions,
+    ).toBe('Test scope')
+    expect(
+      (await from(tables, 'cost_estimates').select()).data[0]!.labor_rate,
+    ).toBe(71)
+    const fresh = seedTables(sample(), 0)
+    expect(fresh.bids![0]!.cover_letter_inclusions).toBeUndefined()
+    expect(fresh.cost_estimates![0]!.labor_rate).toBeNull()
+    expect(fresh.bid_payment_schedule_rows).toBeUndefined()
+  })
   it('opens the version with data, preserving the selected bid and price book', () => {
     const target = sample()
     target.sheets.unshift({ label: 'Base', counts: [], parts: [], books: [] })

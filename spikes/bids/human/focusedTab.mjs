@@ -3,7 +3,7 @@
 // layout moves, rather than silently reverting to the entire page.
 export function focusedTab(code, id) {
   if (
-    !/\/src\/(pages\/Bids|components\/bids\/Bids(Counts|Pricing|Takeoff)Tab)\.tsx$/.test(
+    !/\/src\/(pages\/Bids|components\/bids\/Bids(Counts|Pricing|Takeoff|Labor|CoverLetter)Tab)\.tsx$/.test(
       id,
     )
   )
@@ -41,6 +41,18 @@ export function focusedTab(code, id) {
           'if (loading || (inBidDialog && !plansBid && !error)) {\n    return (\n      <div style={{ padding:',
         )
     )
+  }
+  // Local updates need no network debounce. Otherwise closing a dialog
+  // right after typing drops the last 0.8–1.5 seconds of the draft.
+  const delay = id.endsWith('/BidsLaborTab.tsx')
+    ? 1500
+    : id.endsWith('/BidsCoverLetterTab.tsx')
+      ? 800
+      : null
+  if (delay) {
+    const timer = '}, ' + delay + ')'
+    if (!code.includes(timer)) throw new Error('Check native autosave in ' + id)
+    code = code.replaceAll(timer, '}, inBidDialog ? 0 : ' + delay + ')')
   }
   // The modal owns the single close button. Leave nested editors alone.
   const close =

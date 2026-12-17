@@ -1,6 +1,6 @@
 import { useWorksheets } from './useWorksheets'
-import { Shortcuts } from './BidWorksheet'
-import { tools, type Tool } from './worksheet'
+import { Shortcuts, ToolButton } from './BidWorksheet'
+import { columns, type Tool } from './worksheet'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -14,7 +14,6 @@ import {
   MessageCircleQuestion,
   RotateCcw,
 } from 'lucide-react'
-import { stages } from './board'
 import {
   arrange,
   dayOf,
@@ -143,7 +142,7 @@ function Display({ data }: { data: Snapshot }) {
       {location.port === '5194' && (
         <div className="previewNote">
           <a href="http://127.0.0.1:5196/">
-            Open the updated snapshot with Counts, Takeoffs and Pricing
+            Open the updated snapshot with all five bid tools
           </a>
         </div>
       )}
@@ -184,7 +183,7 @@ function Display({ data }: { data: Snapshot }) {
         <div className="board" ref={board}>
           <div className="line labels">
             <span>Project</span>
-            {stages.map((s, i) => (
+            {columns.map(({ label: s, index: i }) => (
               <span key={s}>{i === 0 ? 'Plans' : s}</span>
             ))}
             <span>Suggested check</span>
@@ -233,9 +232,20 @@ function Display({ data }: { data: Snapshot }) {
                         )}
                       </small>
                     </span>
-                    {signals(b).map((present, i) => {
-                      const label = i === 0 ? 'Plans' : stages[i]
-                      const tool = tools[i - 1]
+                    {columns.map(({ label: stage, index: i, tool }) => {
+                      if (i < 0 && tool)
+                        return b.sheets?.length ? (
+                          <ToolButton
+                            key={tool}
+                            name={b.name}
+                            tool={tool}
+                            launch={(t) => launch(b, t)}
+                          />
+                        ) : (
+                          <span key={tool} />
+                        )
+                      const present = signals(b)[i]
+                      const label = i === 0 ? 'Plans' : stage
                       if (tool && b.sheets?.length)
                         return (
                           <button

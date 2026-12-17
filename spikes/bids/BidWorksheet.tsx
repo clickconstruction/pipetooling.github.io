@@ -4,13 +4,15 @@ import {
   ArrowLeft,
   Check,
   ClipboardList,
+  Clock3,
+  FileText,
   Layers3,
   LockKeyhole,
   RotateCcw,
   Tag,
   X,
 } from 'lucide-react'
-import { tools, type Target, type Tool } from './worksheet'
+import { tabKey, tools, type Target, type Tool } from './worksheet'
 import { localClient, type Tables } from './previewDb'
 import { workspaceHtml } from './workspaceHtml'
 import './worksheet.css'
@@ -18,7 +20,36 @@ import './worksheet.css'
 // Keep the native Takeoffs view choice between openings, never bid fields.
 const takeoffView = 'bids_takeoff_view_v1'
 let preference: string | undefined
-const icons = [ClipboardList, Layers3, Tag]
+const icons = {
+  Counts: ClipboardList,
+  Takeoffs: Layers3,
+  Labor: Clock3,
+  Pricing: Tag,
+  'Cover Letter': FileText,
+}
+export function ToolButton({
+  tool,
+  name,
+  launch,
+}: {
+  tool: Tool
+  name: string
+  launch: (tool: Tool) => void
+}) {
+  const Icon = icons[tool]
+  return (
+    <button
+      className="step toolOnly"
+      aria-label={'Open ' + tool + ' for ' + name}
+      aria-haspopup="dialog"
+      title={'Open ' + tool}
+      onClick={() => launch(tool)}
+    >
+      <Icon />
+      <small>{tool}</small>
+    </button>
+  )
+}
 export function Shortcuts({
   launch,
   dirty,
@@ -28,10 +59,14 @@ export function Shortcuts({
 }) {
   return (
     <div className="jumpTools">
-      {tools.map((tool, i) => {
-        const Icon = icons[i]!
+      {tools.map((tool) => {
+        const Icon = icons[tool]
         return (
-          <button key={tool} onClick={() => launch(tool)}>
+          <button
+            key={tool}
+            aria-haspopup="dialog"
+            onClick={() => launch(tool)}
+          >
             <Icon />
             {tool}
           </button>
@@ -68,7 +103,14 @@ export function Worksheet({
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const [title, setTitle] = useState<string>(tool)
-  const Icon = icons[tools.findIndex((t) => t === title)] ?? ClipboardList
+  const active = tools.find((t) => t === title)
+  const Icon = active ? icons[active] : ClipboardList
+  const note =
+    title === 'Labor'
+      ? 'Saved hours not included'
+      : title === 'Cover Letter'
+        ? 'Saved wording not included'
+        : 'Preview totals'
   const callbacks = useRef({ close, save })
   callbacks.current = { close, save }
   const [confirm, ask] = useState(false)
@@ -103,14 +145,14 @@ export function Worksheet({
     const bridge = {
       preferences,
       ...client,
-      path: '/bids?tab=' + tool.toLowerCase() + '&bidId=' + tables.bids![0]!.id,
+      path: '/bids?tab=' + tabKey(tool) + '&bidId=' + tables.bids![0]!.id,
       back() {
         if (active) callbacks.current.close()
       },
       route(path: string) {
         if (!active) return
         const name = new URL(path, 'http://localhost').searchParams.get('tab')
-        const tab = tools.find((t) => t.toLowerCase() === name)
+        const tab = tools.find((t) => tabKey(t) === name)
         if (name)
           setTitle(
             tab ??
@@ -164,9 +206,7 @@ export function Worksheet({
         </div>
         <div className="wsSave">
           <LockKeyhole />
-          {edited
-            ? 'Preview totals · Edits clear on reload'
-            : 'Preview totals · Production read-only'}
+          {note} · {edited ? 'Edits clear on reload' : 'Production read-only'}
         </div>
         {edited && (
           <button onClick={() => ask(true)}>

@@ -1,6 +1,6 @@
 import { useWorksheets } from './useWorksheets'
-import { Shortcuts } from './BidWorksheet'
-import { tools, sampleTarget, type Tool } from './worksheet'
+import { Shortcuts, ToolButton } from './BidWorksheet'
+import { columns, sampleTarget, type Tool } from './worksheet'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
@@ -196,10 +196,18 @@ function Row({
           B-{bid.id} · {due}
         </small>
       </span>
-      {stages.map((stage, i) => {
+      {columns.map(({ label: stage, index: i, tool }) => {
+        if (i < 0 && tool)
+          return (
+            <ToolButton
+              key={tool}
+              name={bid.name}
+              tool={tool}
+              launch={launch}
+            />
+          )
         const state =
           i < phase(bid) ? 'complete' : i > phase(bid) ? 'later' : status(bid)
-        const tool = tools[i - 1]
         const inside = (
           <>
             {state === 'complete' ? (
@@ -458,7 +466,7 @@ export function App() {
             <div className="board">
               <div className="line labels">
                 <span>Project</span>
-                {stages.map((s) => (
+                {columns.map(({ label: s }) => (
                   <span key={s}>{s}</span>
                 ))}
                 <span>Next step</span>

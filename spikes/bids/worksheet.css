@@ -1,10 +1,14 @@
 .jumpTools {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 5px;
   margin: 13px 0;
 }
+.jumpTools button:nth-of-type(n + 4) {
+  grid-column: span 3;
+}
 .jumpTools button {
+  grid-column: span 2;
   font-size: 12px;
   padding: 7px 4px;
   color: var(--blue);
@@ -47,6 +51,11 @@
   width: 100%;
   font-size: 11.5px;
   min-height: 34px;
+}
+.launchable button.step.toolOnly {
+  color: var(--blue);
+  background: var(--wash);
+  border-color: var(--border-blue);
 }
 .launchable button.step.complete {
   border-color: var(--border-green);

@@ -164,7 +164,7 @@ export function seedTables(target: Target, selected: number): Tables {
 }
 
 const writable =
-  /^(bids|bids_count_rows|bids_takeoff_rough_part_lines|bid_versions|bid_pricing_assignments|bid_count_row_custom_prices|bid_count_row_custom_costs|counts_fixture_groups|counts_fixture_group_items|material_part_prices|material_template_prices|bid_count_row_submission_hides|price_book_versions|price_book_entries|fixture_types|material_parts|material_templates|material_template_items|takeoff_book_versions|takeoff_book_entries|takeoff_book_entry_items|cost_estimates|cost_estimate_[a-z_]+_rows|cost_estimate_labor_rows_unmatched|bid_labor_overrides|bids_takeoff_[a-z_]+)$/
+  /^(bids|bids_count_rows|bids_takeoff_rough_part_lines|bid_versions|bid_payment_schedule_rows|bid_sov_lines|bid_sov_stage_overrides|bid_pricing_assignments|bid_count_row_custom_prices|bid_count_row_custom_costs|counts_fixture_groups|counts_fixture_group_items|material_part_prices|material_template_prices|bid_count_row_submission_hides|price_book_versions|price_book_entries|fixture_types|material_parts|material_templates|material_template_items|takeoff_book_versions|takeoff_book_entries|takeoff_book_entry_items|cost_estimates|cost_estimate_[a-z_]+_rows|cost_estimate_labor_rows_unmatched|bid_labor_overrides|bids_takeoff_[a-z_]+)$/
 export function localClient(tables: Tables, notify: () => void) {
   const rows = (name: string) => (tables[name] ??= [])
   const response = (data: unknown, error: string | null = null) => ({
