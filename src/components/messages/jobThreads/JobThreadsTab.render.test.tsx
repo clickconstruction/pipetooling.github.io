@@ -301,7 +301,7 @@ describe('Job threads refresh order', () => {
     expect(screen.getByTestId('badge').textContent).toBe('')
     fireEvent.click(retry)
     await screen.findByTestId('job-thread-new-job-b')
-    expect(screen.getByTestId('badge').textContent).toBe('1')
+    await waitFor(() => expect(screen.getByTestId('badge').textContent).toBe('1'))
     expect(io.loadMine).toHaveBeenCalledTimes(1)
   })
 
@@ -339,7 +339,7 @@ describe('Job threads refresh order', () => {
       const badge = () => screen.getByTestId('messages-tab-jobs').textContent
       const view = renderWithProviders(<MessagesFixture day={TODAY} />)
       await screen.findByTestId('job-thread-new-job-a')
-      expect(badge()).toBe('Job threads · 1')
+      await waitFor(() => expect(badge()).toBe('Job threads · 1'))
       fireEvent.click(screen.getByTestId('job-thread-job-c'))
       act(() => modal.openJobDetail.mock.lastCall![0].onClosed())
       if (implicit) vi.setSystemTime(new Date('2026-12-10T06:00:01Z'))
@@ -354,7 +354,7 @@ describe('Job threads refresh order', () => {
       expect.soft(badge()).toBe('Job threads')
       fireEvent.click(retry)
       await screen.findByTestId('job-thread-new-job-b')
-      expect(badge()).toBe('Job threads · 2')
+      await waitFor(() => expect(badge()).toBe('Job threads · 2'))
       await act(async () => {
         if (late === 'failure') old.reject(new TypeError('Failed to fetch'))
         else old.resolve(previous)
