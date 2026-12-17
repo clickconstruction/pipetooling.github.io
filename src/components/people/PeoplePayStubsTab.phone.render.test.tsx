@@ -136,6 +136,16 @@ describe('the Pay run on a phone', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('offers Draft payroll where there are no reports, and no press while Draft payroll is dead', async () => {
+    const { rerender } = await draw({ payStubs: [] })
+    const empty = () => within(document.querySelector<HTMLElement>('[data-empty-state]')!)
+    fireEvent.click(empty().getByRole('button', { name: draftPayrollPressWords() }))
+    expect(on.draft).toHaveBeenCalledTimes(1)
+    rerender(<PeoplePayStubsTab {...props} payStubs={[]} draftPayrollDisabled />)
+    expect(empty().getByText('No pay reports yet.')).toBeTruthy()
+    expect(empty().queryByRole('button')).toBeNull()
+  })
+
   it('draws the table and no phone rows at a desk', async () => {
     stubPhoneWidth(false)
     renderWithProviders(<PeoplePayStubsTab {...props} />)

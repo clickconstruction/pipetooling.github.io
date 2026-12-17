@@ -11,7 +11,7 @@ Before the scan, a week like that was invisible.
 
 ## Finding unreported weeks
 
-Open **Payroll → Draft Payroll**. Next to Print you'll see one of two buttons:
+Open **Payroll → Pay run** and press {{button:blue|Draft payroll Aug 24–30}}. The button names the week it opens on. In the window, you'll see one of two buttons next to Print:
 
 - {{chip:yellow|⏳ Earlier unreported: 4}} means the scan found earlier weeks with hours and no report. Tap it.
 - {{button:outline|Earlier weeks ✓}} means the last 8 weeks are clean. You can still tap it and scan further back.

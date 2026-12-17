@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { AmountSmallCents } from '../AmountSmallCents'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { draftPayrollPressWords } from '../../lib/people/payWeekLinks'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import type { UpcomingPayrollLine } from '../../lib/upcomingPayrollSummary'
 import {
@@ -181,7 +182,7 @@ export function UpcomingPayrollModal({ lines, currentWeekLabel, formatPeriod, zI
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)' }}>Current week: {currentWeekLabel}</p>
             <p
               style={{ margin: '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}
-              title="Clocked time (including pending approval) with no pay report covering the week — estimate is hours × wage. Use Draft Payroll to generate these reports."
+              title={`Clocked time (including pending approval) with no pay report covering the week — estimate is hours × wage. Press ${draftPayrollPressWords()} to generate these reports.`}
               aria-live="polite"
             >
               {totals.personWeeks} person-week{totals.personWeeks === 1 ? '' : 's'} ·{' '}
