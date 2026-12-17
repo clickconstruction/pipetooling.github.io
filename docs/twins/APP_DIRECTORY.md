@@ -25,7 +25,7 @@ Help guides open at `/help?g=<slug>`, and `/help/<slug>` typed or pasted opens t
 - Write and send the proposal letter; mark sent → `/bids?tab=cover-letter`
 - Ask the GC a plans question (RFI) / see what's unanswered → `/bids?tab=rfi`
 - One bid's full record (sends, answers, notes, links) → `/bids?tab=submission-followup` (pick the bid)
-- Estimator workload/performance pivot → `/bids?tab=estimators`
+- Who is working on which bid this week → `/bids?tab=estimators`
 - Create a bid → the header's **Bid** press, drawn on the Bids page alone (dev, master, assistant, controller, estimator and superintendent, off in Task Mode; it opens `/bids?new=true`) or, on a wide screen, the page's New Bid at the tab row's right
 - Search a bid's plans, ask the robot what they say and make an RFI of what they do not → the **Plans** button at the end of the bid tabs' row while a bid is picked (`&plans=1` on the Followup tab opens it; v2.5736, v2.5737; guide `search-the-plans-on-a-bid`)
 - Everything new for an estimator in two minutes: the robots' ring, the Plans button, the Dashboard's lines and Messages → `/help?g=use-the-robots-and-the-new-bid-tools-as-an-estimator`
@@ -303,7 +303,7 @@ only (no Pricing / Cover Letter / Submission); no subs/helpers.
 - `?tab=working` — **Unsent/Working** kanban by owner: bids still being built.
 - `?tab=bid-costs` — clocked estimating cost per bid. Roles: dev only.
 - `?tab=day-book` — the Day book (the same view as People → Day book: what each estimator and office person got done per day, the Month rhythm grid, the estimating strip for a picked person), mounted on Bids as the estimating side's door (v2.3735). Roles: dev, controller — the Day book's own gate. Help: `see-what-the-office-got-done`.
-- `?tab=estimators` — cross-bid pivot of estimator clock time and output.
+- `?tab=estimators` — each person who works on bids, with the bids and the hours of their week, a week at a time (v2.9836, guide `see-who-is-working-on-which-bid`).
 - `?tab=counts` — count fixtures per plan for the selected bid (per GC packet). Once a bid's robot run is sealed the head shows **Robot fixtures · N** (v2.6188) and the steps pill *Robot · fixtures ready · N* (v2.9548, six boxes from Plans to The number, her standing over the robot's): the window lists what the robot found with its price, **Add N fixtures** lands the ticked rows shaded with a *Robot* pill, a robot row's trash can reads **Set aside** and **Put back** returns it; the same window opens from the Bid Board robot icon's **Fixtures ready · N · Review them** (v2.6225). A bid she took fixtures on reads *assisted* and leaves the gate (v2.6237). Guide `add-the-robots-fixtures-to-your-count`.
 - `?tab=takeoffs` — takeoff book quantities for the selected bid. **Price sheet ▾** in the title row (v2.6908) reads a supply house's quote dropped or pasted on the tab, files its rows into the parts book and places its fixtures on the takeoff; a draft the pricing twin left (`put_price_sheet`) shows as a chip ending *twin*. Guide `read-a-supply-houses-price-sheet`.
 - `?tab=labor` — labor cost estimate for the selected bid; in **Direct costs** the GC difficulty lines with the chip *difficulty*, read only (v2.7301, punch list #357; guide `set-what-difficulty-costs`).

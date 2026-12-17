@@ -146,7 +146,7 @@ These rules cover navigation. Database policies and functions determine what dat
 
 The **Followup** group includes **By builder** (per-customer call-queue cards), **Call queue** (the calls to make as one list), **By status** (outcome tables), **Why we lost** (loss-reason call mode), **Waiting to hear** (recent pending-bid chase with per-GC recipient expansion, v2.1990/v2.1992/v2.1995), **Job accounts** (the won jobs' supply-house accounts), **Money** (the won jobs' open money for the job's people, v2.5651) and **Permit news** (what the city filed on the addresses of the reader's undecided bids, answered a card at a time, v2.7941).
 
-**Unsent/Working** (per-user kanban), **[Bid Costs](#bid-costs-tab)** (hours or dollars by role) and **Estimators** (cross-bid clock-time pivot) sit outside the per-bid workflow.
+**Unsent/Working** (per-user kanban), **[Bid Costs](#bid-costs-tab)** (hours or dollars by role) and **[Estimators](#estimators-tab)** (each person's week on bids) sit outside the per-bid workflow.
 
 Multi-GC sends are recorded in **`bid_gc_recipients`** (v2.1994, Edit Bid "Also sent to" row + version-GC sync) and expand the followup queues per GC.
 
@@ -357,99 +357,36 @@ URL: **`?tab=bid-costs`**. The **pursuit ledger** (v2.3336): what it costs us to
 
 ## Estimators Tab
 
-URL: **`?tab=estimators`**. This cross-bid analytics view opens to every [Bids role](#role-access) except `primary`. It follows Bid Costs when both are visible.
+URL: **`?tab=estimators`**. This view opens to every [Bids role](#role-access) except `primary`. It follows Bid Costs when both are visible.
 
 ### Purpose
-Pivot of **`clock_sessions`** linked to **bids** over the last **30 days**, organised as **days (rows) × estimators (columns)**. Each cell stacks one chip per bid the column user clocked into on that row's day, with their share of the bid's lifetime team clock time so anyone can see at a glance where estimator time is going across the pipeline.
+Who works on bids, and which bids their week went to. One block a person, one company week at a time. It reads the bids people keep on their day's list at clock out (`bid_day_entries`) and the hours `list_bid_hours` splits onto them, since estimators clock in to the office job and almost never onto a bid (v2.9836; before it the page was a 30-day grid of clock sessions put on a bid).
 
-### Layout
-- **Title** **`Estimators`**. Beside it: **Cost mode** toggle (the owner or a dev) and **Manage columns** (dev / master_technician / assistant).
-- **Search bar** (**v2.534**, full-width below the title row) — see [Search](#search).
-- **Sticky-left day column** with **MM/DD** + short weekday (`America/Chicago`); today's row gets a soft amber tint (**`#fffbeb`**).
-- **Estimator columns**, sticky to the corner header; column count is `estimator-role users + extras list` (see [Columns](#columns)).
-- **Cells**: a `<ul>` of chips, one per bid for that user×day, ordered by **hours desc, then `bid_id`** for stability. Empty cell renders a faint **`·`** placeholder.
+### Who is on the page
+`estimatorPeople` in [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts):
+- **Shown**: anyone with a kept bid or time clocked onto one in the 30 days that end with the week on screen, whatever their role, and anyone on **Always show…**.
+- **Never shown**: robots, sample accounts, the walk tester (`isActiveRosterPerson`), a name that starts with ZZ, and archived people. A dev shows only when **Always show…** names them.
+- **Folded**: an estimator by role with no bid work in those days, under *Quiet for 30 days*. The robots are a count with a link to the Robot Board.
 
-### Cell chip format
-Each chip renders as one line:
+**Always show…** (dev, master_technician, assistant and controller) opens [`BidsEstimatorsExtraUsersModal.tsx`](../src/components/bids/BidsEstimatorsExtraUsersModal.tsx), one list for everyone, kept in **`bid_estimators_extra_users(user_id, added_at, added_by)`**. RLS on that table: authenticated **read**; dev / master_technician / assistant / controller **insert/delete** (inline role check, `primary` intentionally excluded). Migrations `20260515102040_bid_estimators_tab.sql` and the [controller policy update](../supabase/migrations/20260927210000_controller_reads_bids_and_estimates.sql).
 
-```
-{N}%  —  {label}  ({project clip})
-```
-
-- **`{N}%`** = `userHoursThatDay / bidAllTimeHours × 100`, rounded to whole percent. Lifetime denominator means the cell is a fraction of *all-time* team effort on the bid, not the bid's effort that day. **`100%`** means the user is the only one who has clocked any time to that bid, ever.
-- **`{label}`** = the trade-aware bid ledger label from **[`formatBidLedgerNumberLabel`](../src/lib/ledgerDisplayPrefixes.ts)** + **`resolveBidLedgerPrefix(service_type_id, …)`** — e.g. **`BE249`** when **`service_types.ledger_bid_prefix` = `BE`**, **`B412`** when blank. Click the label to open **Bid preview** via **`useBidPreview`**.
-- **`({project clip})`** = the bid's **`project_name`** clipped to the first **10** characters + `...` (omitted when the name is **≤10** chars or empty). Implemented by **`formatBidEstimatorsProjectNameClip`**.
-- **`title`** / **`aria-label`** expands the full chip text plus `{hours on day}h of {bid all-time}h total` for hover/screen-reader detail.
+### The week
+- **‹** and **›** move a company week, Sunday to Saturday; **Back to this week** returns.
+- Monday to Friday are drawn up to today. A Saturday or a Sunday is drawn only when somebody worked that day (`estimatorWeekDays`). Today is tinted.
+- A bid's line says its number, its project and one of three things (`estimatorEntryWords`): **3 h 10 min**, time on the clock that went to it; **seen 35 min**, the rough time the app had it in front, where there are no approved clock hours; **on the list**, where neither was kept.
+- `list_bid_hours` counts approved and closed clock sessions and leaves salaried people out, so this week mostly says *seen* until the days are approved. Time clocked straight onto a bid (`list_bid_estimators_window_hours`) stands in until its approved figure is there. The two are never added.
+- Lists of bids began Nov 30, 2026 (`BID_LISTS_BEGAN_YMD`). An older week says so.
+- When `list_bid_hours` is refused, the page says the hours are missing, with the reason, and draws the time seen.
+- On a phone the days fold under **Show the week by day**.
 
 ### Search
-A search bar above the table (placeholder **`Search bids — number, project name, or GC/Builder`**, `aria-label="Search bids on the Estimators tab"`) filters the visible day rows to bids matching the query. Match is **case-insensitive substring** across four fields per bid:
-- **Ledger label** (e.g. `BE249`, prefix or digits — so `BE` matches all bids of that trade, `249` matches the digits alone).
-- Raw **`bid_number`** digits.
-- **`project_name`**.
-- **GC/Builder name** — preferred **`customers.name`** via nested PostgREST select on the bids labels loader; legacy **`bids_gc_builders.name`** fallback when `customers` is null.
-
-When a query is active:
-- A live-region result counter (**`aria-live="polite"`**) reads **`{N} bid(s) · {K} day(s)`**.
-- A **Clear** button beside it resets the input.
-- Day rows that contain zero matching cells are not rendered.
-- Estimator **columns are NOT hidden** so the layout stays stable mid-typing.
-- In every visible row, **all chips render** (so context isn't lost), and **matching chips** get an amber pill (**`#fef3c7`** background, **`1px`** **`#fcd34d`** inset shadow) with the bid number bolded.
-- Empty match: the table is replaced with `No bids in the last 30 days match {query}.` — toolbar stays so the operator can refine without scrolling.
-
-Pure predicate **[`bidEstimatorsBidMatchesSearch`](../src/lib/bidEstimatorsTab.ts)** + **`normalizeBidEstimatorsSearchQuery`** are covered by **12** unit tests in **[`bidEstimatorsTab.test.ts`](../src/lib/bidEstimatorsTab.test.ts)** (label, prefix, digits, project, GC/builder, null fields, whitespace query). See **`RECENT_FEATURES.md`** **v2.534**.
+**Find a bid by number, project or GC** looks through all 30 days read, not the week alone, and draws each person's days on the bids it found. The match is a case-insensitive substring of the ledger label, the bid number, the project name or the GC (`customers.name`, else `bids_gc_builders.name`): `bidEstimatorsBidMatchesSearch` in [`bidEstimatorsTab.ts`](../src/lib/bidEstimatorsTab.ts).
 
 ### Cost mode (the owner or a dev)
-Toggle above the search bar (gated on **`viewerRole`** `dev` or `master_technician` since v2.6764). When **on**, each chip appends a suffix:
+A toggle gated on **`viewerRole`** `dev` or `master_technician` (v2.6764). Each bid's line adds **21k of 72k**: the day's part of the bid's value, by its part of the bid's whole hours (`estimatorEntryShare`), of the whole value. A line with only time seen says the whole value. A bid with no value says **no bid value** in red. It is a picture of where value is being worked on, not payroll or billing.
 
-```
-… {scaled}k | {total}k
-```
-
-- **`{total}k`** = the bid's **`bid_value`** formatted via **`formatBidValueK`** (e.g. `30k`, `121k`; sub-$1k shows one decimal `0.5k`).
-- **`{scaled}k`** = **`bid_value × (pct / 100)`** — the user's "share" of the bid value at today's percentage.
-- When **`bid_value`** is **`null`** / non-finite, the chip renders **`no bid value`** in **`#dc2626`** instead. (Same red as the Bid Board empty-bid-value alert — **v2.532**.)
-
-Cost mode is intended as an internal capacity-vs-pipeline snapshot, not payroll or billing.
-
-### Columns
-Estimator column set = **`role = 'estimator'` users** ∪ **`bid_estimators_extra_users`** (org-wide augmentation list). Archived users (**`archived_at` IS NOT NULL**) and users whose name is literally `delete` (case-insensitive, trimmed) are excluded — same filter as `loadEstimatorUsers` elsewhere in Bids.
-
-**Manage columns** button ([dev, master_technician, assistant and controller](../src/components/bids/BidsEstimatorsTab.tsx)) opens **[`BidsEstimatorsExtraUsersModal.tsx`](../src/components/bids/BidsEstimatorsExtraUsersModal.tsx)** which lists candidates (non-archived, non-helpers, non-estimator users) with a checkbox each. Toggling a checkbox writes to **`bid_estimators_extra_users(user_id, added_at, added_by)`**. RLS on that table: authenticated **read**; dev / master_technician / assistant / controller **insert/delete** (inline role check, not `is_dev_or_master_or_assistant()` — `primary` is intentionally excluded). Migration **`20260515102040_bid_estimators_tab.sql`** and [controller policy update](../supabase/migrations/20260927210000_controller_reads_bids_and_estimates.sql).
-
-### Server-side aggregation (RLS-safe)
-Two **`SECURITY DEFINER STABLE`** RPCs in **`20260515102040_bid_estimators_tab.sql`** expose only aggregated hours, so non pay-access roles can render the pivot without unlocking direct **`clock_sessions`** SELECT on other users' rows:
-
-- **`list_bid_estimators_window_hours(p_user_ids UUID[], p_start_date DATE, p_end_date DATE)`** → `(user_id, bid_id, work_date, hours NUMERIC)` per cell in the visible window.
-- **`list_bid_estimators_all_time_hours(p_bid_ids UUID[])`** → `(bid_id, hours NUMERIC)` lifetime team clock hours per bid (the denominator for the cell percentages).
-
-Both RPCs use the **same** filter: **`bid_id IS NOT NULL`**, **`rejected_at IS NULL`**, **`revoked_at IS NULL`**, **`COALESCE(clocked_out_at, now()) > clocked_in_at`** (open sessions clip at *now*). Drift between window and all-time totals therefore cannot happen for legitimate clock data.
-
-### Window and date math
-- Window length = **30 days** (constant **`BID_ESTIMATORS_TAB_DEFAULT_WINDOW_DAYS`** in **[`bidEstimatorsTab.ts`](../src/lib/bidEstimatorsTab.ts)**).
-- Today is computed once via **`calendarYmdInAppTzFromIso(new Date().toISOString())`** using **`APP_CALENDAR_TZ`** (no `'America/Chicago'` string literal).
-- **`buildBidEstimatorsWindowDays(today, 30)`** returns the 30 YYYY-MM-DD strings descending (today first); **`bidEstimatorsWindowStartYmd`** is the inclusive start.
-- Weekday short label per row uses an `Intl.DateTimeFormat` instance bound to **`APP_CALENDAR_TZ`**.
-
-### Pure helpers
-All filter / aggregate / format logic lives in **[`src/lib/bidEstimatorsTab.ts`](../src/lib/bidEstimatorsTab.ts)** (no React, no Supabase):
-
-- **`buildBidEstimatorsCellMap(windowRows, allTimeRows)`** — folds both RPC payloads into a `Map<userId::workDate, BidEstimatorsCellEntry[]>`, sorts entries by `hoursOnDay desc`, attaches `pctOfBidAllTime`.
-- **`lookupBidEstimatorsCell(map, userId, workDate)`** — O(1) cell lookup.
-- **`distinctBidIdsFromWindowRows(rows)`** — the bid-id set used to fetch labels and totals.
-- **`formatBidEstimatorsCellPercent(pct)`** / **`formatBidEstimatorsCellHours(h)`** / **`formatBidEstimatorsProjectNameClip(name, max=10)`**.
-- **`buildBidEstimatorsCostModeChip(bidValueDollars, pctOfBidAllTime)`** → `{ kind: 'value', scaledDollars, totalDollars }` or `{ kind: 'missing' }`.
-- **`formatBidValueK(dollars)`** — compact `$k` formatter shared with Cost mode.
-- **`normalizeBidEstimatorsSearchQuery`** / **`bidEstimatorsBidMatchesSearch`** — search.
-
-Test suite: **[`bidEstimatorsTab.test.ts`](../src/lib/bidEstimatorsTab.test.ts)** — **42** unit tests covering days, cell map, distinct ids, formatters, project clip, cost mode chip, and search.
-
-### Component file
-**[`src/components/bids/BidsEstimatorsTab.tsx`](../src/components/bids/BidsEstimatorsTab.tsx)** owns load orchestration, derived memos (`cellMap`, `matchedBidIds`, `visibleDays`), and the table render. **[`Bids.tsx`](../src/pages/Bids.tsx)** wires the tab into the tab strip and passes `onOpenBidPreview` from `useBidPreview`.
-
-### Related docs
-- **`RECENT_FEATURES.md`** → **v2.531** (tab added), **v2.534** (search bar).
-- **`MIGRATIONS.md`** → **`20260515102040_bid_estimators_tab.sql`**.
-- **`AGENTS.md`** → Estimators tab index row.
+### Files
+[`BidsEstimatorsTab.tsx`](../src/components/bids/BidsEstimatorsTab.tsx) draws the page, [`EstimatorPersonBlock.tsx`](../src/components/bids/EstimatorPersonBlock.tsx) a person, [`useEstimatorWeek.ts`](../src/hooks/useEstimatorWeek.ts) does the reads and [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts) holds the rules. [`Bids.tsx`](../src/pages/Bids.tsx) passes `onOpenBidPreview`. `list_bid_estimators_all_time_hours` is no longer called by the app. Guide: `see-who-is-working-on-which-bid`.
 
 ---
 

@@ -4313,21 +4313,14 @@ The Bids tab's Copy-to-clipboard / Google Docs generator remains for GCs who req
 
 ### Estimators tab (Bids → Estimators)
 A cross-bid analytics tab on the Bids page (**`?tab=estimators`**, viewable by **every role that can open `/bids`** — subcontractor and helpers cannot reach the Bids page at all, since `/bids` is not in `SUBCONTRACTOR_PATHS` in [`layoutRouteAccess.ts`](../src/lib/layoutRouteAccess.ts)) — **v2.531**.
-Shows a **days × estimators** pivot of **`clock_sessions`** linked to **bids** over the last **30 days** (**`APP_CALENDAR_TZ`**).
-Each cell stacks one chip per bid the column user clocked into that day, formatted **`{N}% — {label} ({project clip})`**, where **`{N}% = userHoursThatDay / bidAllTimeHours × 100`** (lifetime team denominator, so **100%** means that user has been the only one to clock any time to the bid ever).
-**`{label}`** is the trade-aware ledger label (e.g. **`BE249`** when **`service_types.ledger_bid_prefix` = `BE`**, **`B412`** when blank — see **Bid Number**);
-**`{project clip}`** is the first **10** characters of **`bids.project_name`** + `...` (omitted when ≤10 chars).
-Click the bid label → **Bid preview** modal via **`useBidPreview`**.
-
-**Columns** = `role = 'estimator'` users **plus** the org-wide augmentation list **`bid_estimators_extra_users`**.
-**Manage columns** (dev / master_technician / assistant only) edits the augmentation list via **[`BidsEstimatorsExtraUsersModal.tsx`](../src/components/bids/BidsEstimatorsExtraUsersModal.tsx)**.
-**Cost mode** (the owner or a dev since v2.6764) appends **`{bidValue × pct}k | {bidValue}k`** per chip via **`formatBidValueK`**, or **`no bid value`** in red when **`bids.bid_value`** is missing.
-**Search bar** (**v2.534**) above the table matches the bid's ledger label (prefix or digits), **`project_name`**, and **GC/Builder name** (**`customers.name`** with legacy **`bids_gc_builders.name`** fallback) — case-insensitive substring;
-matching chips get an amber pill and rows with no match are hidden, but estimator columns stay stable.
-
-**RLS-safe aggregation** via two **`SECURITY DEFINER`** RPCs in **`20260515102040_bid_estimators_tab.sql`**: **`list_bid_estimators_window_hours`** (per-cell per-day decimal hours) and **`list_bid_estimators_all_time_hours`** (lifetime per-bid denominator).
-Both filter out rejected / revoked sessions and clip open sessions at **`now()`**.
-**Implementation**: **[`src/components/bids/BidsEstimatorsTab.tsx`](../src/components/bids/BidsEstimatorsTab.tsx)**, pure helpers in **[`src/lib/bidEstimatorsTab.ts`](../src/lib/bidEstimatorsTab.ts)** (42 unit tests in **`.test.ts`**).
+Since v2.9836 it is one block a person, a company week at a time: the bids each day went to, with the hours.
+A person is on the page when they kept a bid on their day's list or clocked onto one in the last 30 days, whatever their role, or when **Always show…** names them.
+Robots, sample accounts, testers and ZZ names never are, and an estimator with no bid work folds under *Quiet for 30 days*.
+A bid's time reads **3 h 10 min** for approved clock hours (`list_bid_hours`) and **seen 35 min** for the rough time the app had it in front before the day is approved.
+**Always show…** (dev / master_technician / assistant / controller, *Manage columns* before v2.9836) edits the one list everyone shares, **`bid_estimators_extra_users`**.
+**Cost mode** (the owner or a dev since v2.6764) adds the day's part of the bid's value, **21k of 72k**, or **no bid value** in red.
+**Find a bid** looks through all 30 days by number, project or GC.
+Kernel: [`estimatorWeek.ts`](../src/lib/bids/estimatorWeek.ts).
 See **`BIDS_SYSTEM.md`** → Estimators Tab.
 
 ### GC / Builder / General Contractor
