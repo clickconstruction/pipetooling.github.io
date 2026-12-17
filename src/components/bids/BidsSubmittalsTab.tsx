@@ -138,7 +138,8 @@ export type BidsSubmittalsTabProps = {
   narrowViewport640: boolean
   bidPreview: ReturnType<typeof useBidPreview>
   onSelectBid: (bid: BidWithBuilder) => void
-  onClose: () => void
+  /** Closes the bid from its own ×. Left out where the screen around it has the one way back (AI mode). */
+  onClose?: () => void
   /** The door to the Pricing tab, where the fixture schedule is plugged in and the prices picked. */
   onOpenPricing?: (bid: BidWithBuilder) => void
   onlyMyBids: boolean
@@ -2231,7 +2232,7 @@ export function BidsSubmittalsTab({ bids, selectedBid, narrowViewport640, bidPre
           >
             ?
           </button>
-          {!narrowViewport640 ? (
+          {onClose && !narrowViewport640 ? (
             <button type="button" onClick={onClose} title="Close" aria-label="Close" style={bidDetailCloseXStyle}>
               ×
             </button>

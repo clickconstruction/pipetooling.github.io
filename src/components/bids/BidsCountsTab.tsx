@@ -102,7 +102,8 @@ type BidsCountsTabProps = {
   /** v2.2132: the active version whose rows are shown/edited (null = unsplit bid). */
   activeBidVersionId: string | null
   onSelectBid: (bid: BidWithBuilder) => void
-  onClose: () => void
+  /** Closes the bid from its own ×. Left out where the screen around it has the one way back (AI mode). */
+  onClose?: () => void
   ledgerPrefixMap: LedgerPrefixMap
   onlyMyBids: boolean
   setOnlyMyBids: (next: boolean) => void
@@ -1235,7 +1236,7 @@ export function BidsCountsTab({
     <div>
       {selectedBidForCounts && (
         <div style={bidDetailCardStyle(narrowViewport640, 'compact')}>
-          {narrowViewport640 && (
+          {onClose && narrowViewport640 && (
             <button type="button" onClick={onClose} title="Close" aria-label="Close" style={bidDetailCloseFloatMobileStyle}>
               ×
             </button>
@@ -1248,7 +1249,7 @@ export function BidsCountsTab({
                 previewEnabled={bidPreview != null}
                 onOpenPreview={() => bidPreview?.openBidPreviewFromBid(selectedBidForCounts)}
               />
-              {!narrowViewport640 && (
+              {onClose && !narrowViewport640 && (
                 <button type="button" onClick={onClose} title="Close" aria-label="Close" style={bidDetailCloseXStyle}>
                   ×
                 </button>

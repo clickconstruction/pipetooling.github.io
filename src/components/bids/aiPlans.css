@@ -49,14 +49,12 @@
   font-weight: 600;
   gap: 6px;
 }
-.aiPlans .planBar a {
-  margin-left: auto;
-}
 .aiPlans .planIndex {
   width: 265px;
   max-width: 100%;
   background: var(--surface);
   padding: 12px;
+  padding-bottom: max(12px, var(--tell-the-dev-reach, 0px));
   overflow: auto;
   border-right: 1px solid var(--rule);
 }
@@ -173,6 +171,21 @@
   overflow: auto;
   background: var(--bg-muted);
   scrollbar-gutter: stable;
+  padding-bottom: var(--tell-the-dev-reach, 0px);
+}
+/* The open index stands between the Tell the dev button and the drawing. */
+@media (min-width: 761px) {
+  .aiPlans .planIndex[open] ~ .pdfViewer .pdfViewport {
+    padding-bottom: 0;
+  }
+}
+@media (pointer: coarse) {
+  .aiPlans .planBar {
+    row-gap: 0;
+  }
+  .aiPlans .planBar a {
+    min-height: 44px;
+  }
 }
 .aiPlans .pdfViewport canvas {
   display: block;

@@ -1823,6 +1823,8 @@ export default function Bids() {
   const focusedBid = aiBoard && workspace && (boardOpen || isBidWorkflowTab(activeTab))
     ? peopleBidById.get(workspace.id) : undefined
   const focusedView = workspace?.plans ? 'plans' : isBidWorkflowTab(activeTab) ? activeTab : null
+  // The workspace has the one way back, so a tab inside it draws no × of its own.
+  const closeTab = focusedBid && focusedView ? undefined : closeSharedBidAndClearUrl
   useEffect(() => {
     if (workspace && (!focusedBid || !focusedView || (!boardOpen && plansBid?.id !== workspace.id))) {
       setWorkspace(null)
@@ -2462,7 +2464,7 @@ export default function Bids() {
           setOnlyMyBids={setOnlyMyBids}
           isMyBid={isMyBid}
           ledgerPrefixMap={ledgerPrefixMap}
-          onClose={closeSharedBidAndClearUrl}
+          onClose={closeTab}
           onCountSourceLinkSaved={async (bidId) => {
             const rows = await loadBids()
             const fresh = rows.find((b) => b.id === bidId)
@@ -2520,7 +2522,7 @@ export default function Bids() {
           setOnlyMyBids={setOnlyMyBids}
           isMyBid={isMyBid}
           ledgerPrefixMap={ledgerPrefixMap}
-          onClose={closeSharedBidAndClearUrl}
+          onClose={closeTab}
           onEditBid={openEditBid}
         />
         </>
@@ -2604,7 +2606,7 @@ export default function Bids() {
           setOnlyMyBids={setOnlyMyBids}
           isMyBid={isMyBid}
           ledgerPrefixMap={ledgerPrefixMap}
-          onClose={closeSharedBidAndClearUrl}
+          onClose={closeTab}
           onEditBid={openEditBid}
         />
       )}
@@ -2692,7 +2694,7 @@ export default function Bids() {
           onlyMyBids={onlyMyBids}
           setOnlyMyBids={setOnlyMyBids}
           isMyBid={isMyBid}
-          onClose={closeSharedBidAndClearUrl}
+          onClose={closeTab}
           onEditBid={openEditBid}
           onNavigateBidToTab={(bid, tab) => selectBidAndSyncUrl(bid, tab)}
           onNavigateBidToTabRow={(bid, tab, target) => {
@@ -2753,7 +2755,7 @@ export default function Bids() {
           setOnlyMyBids={setOnlyMyBids}
           isMyBid={isMyBid}
           ledgerPrefixMap={ledgerPrefixMap}
-          onClose={closeSharedBidAndClearUrl}
+          onClose={closeTab}
           onEditBid={openEditBid}
           onSaveBidSubmissionQuickAdd={saveBidSubmissionQuickAdd}
         />
@@ -2768,7 +2770,7 @@ export default function Bids() {
           narrowViewport640={narrowViewport640}
           bidPreview={bidPreviewOnBidsPage}
           onSelectBid={(bid) => selectBidAndSyncUrl(bid, 'submittals')}
-          onClose={closeSharedBidAndClearUrl}
+          onClose={closeTab}
           onOpenPricing={(bid) => selectBidAndSyncUrl(bid, 'pricing')}
           onlyMyBids={onlyMyBids}
           setOnlyMyBids={setOnlyMyBids}
@@ -2817,7 +2819,7 @@ export default function Bids() {
           isMyBid={isMyBid}
           selectedBid={selectedBidForRfi}
           onSelectBid={(bid) => selectBidAndSyncUrl(bid, 'rfi')}
-          onClose={focusedBid ? closeWorkspace : () => setSelectedBidForRfi(null)}
+          onClose={closeTab && (() => setSelectedBidForRfi(null))}
           onEditBid={(bid) => openEditBid(bid)}
         />
       )}
@@ -2831,7 +2833,7 @@ export default function Bids() {
           isMyBid={isMyBid}
           selectedBid={selectedBidForChangeOrder}
           onSelectBid={(bid) => selectBidAndSyncUrl(bid, 'change-order')}
-          onClose={closeSharedBidAndClearUrl}
+          onClose={closeTab}
           onEditBid={(bid) => openEditBid(bid)}
         />
       )}
@@ -2845,7 +2847,7 @@ export default function Bids() {
           isMyBid={isMyBid}
           selectedBid={selectedBidForLienRelease}
           onSelectBid={(bid) => selectBidAndSyncUrl(bid, 'lien-release')}
-          onClose={closeSharedBidAndClearUrl}
+          onClose={closeTab}
           onEditBid={openEditBid}
         />
       )}

@@ -150,7 +150,8 @@ type BidsCoverLetterTabProps = {
   // Callbacks
   onSelectBid: (bid: BidWithBuilder) => void
   onSavingChange?: (saving: boolean) => void
-  onClose: () => void
+  /** Closes the bid from its own ×. Left out where the screen around it has the one way back (AI mode). */
+  onClose?: () => void
   onEditBid: (bid: BidWithBuilder) => void
   onSaveBidSubmissionQuickAdd: (bidId: string, value: string) => Promise<void>
   ledgerPrefixMap: LedgerPrefixMap
@@ -1479,7 +1480,7 @@ export function BidsCoverLetterTab({
               ...(narrowViewport640 ? { position: 'relative' } : {}),
             }}
           >
-            {narrowViewport640 ? (
+            {onClose && narrowViewport640 ? (
               <button
                 type="button"
                 onClick={onClose}
@@ -1562,7 +1563,7 @@ export function BidsCoverLetterTab({
                   Print
                   {addressedCustomer ? <span style={{ display: 'block', fontSize: '0.66rem', fontWeight: 400 }}>to {addressedCustomer.name}</span> : null}
                 </button>
-                {!narrowViewport640 ? (
+                {onClose && !narrowViewport640 ? (
                   <button
                     type="button"
                     onClick={onClose}

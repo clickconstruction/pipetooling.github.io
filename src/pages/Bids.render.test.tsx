@@ -949,6 +949,9 @@ describe('AI mode on the live Bids page', () => {
     expect(within(switcher).getAllByRole('option')).toHaveLength(10)
     fireEvent.change(switcher, { target: { value: 'counts' } })
     await screen.findByRole('dialog', { name: /Counts · Penmoor/ })
+    // One way back (punch list #517, finding 20): the tab's own × is Human's alone.
+    expect(within(dialog).getByRole('heading', { name: /Penmoor Building 2/ })).toBeTruthy()
+    expect(within(dialog).queryByRole('button', { name: /^Close/ })).toBeNull()
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Back to board' }),
     )
@@ -967,6 +970,12 @@ describe('AI mode on the live Bids page', () => {
       ),
     )
     expect(screen.queryByRole('region', { name: 'AI bid board' })).toBeNull()
+  })
+  it('leaves Counts its own × in Human', async () => {
+    renderBidsAt(`/bids?tab=counts&bidId=${BID.id}`, 'estimator', [BID])
+    await pageAtRest()
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: /Penmoor Building 2/ })).toBeNull())
   })
   it('Add plans opens Edit Bid with the cursor in the plans field', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])

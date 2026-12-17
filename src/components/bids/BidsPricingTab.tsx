@@ -251,7 +251,8 @@ type BidsPricingTabProps = {
   pricingPackageSource: { rows: PackageAndSendPricingRowInput[]; totalRevenue: number } | null
   // Callbacks
   onSelectBid: (bid: BidWithBuilder) => void
-  onClose: () => void
+  /** Closes the bid from its own ×. Left out where the screen around it has the one way back (AI mode). */
+  onClose?: () => void
   onEditBid: (bid: BidWithBuilder) => void
   onNavigateBidToTab: (bid: BidWithBuilder, tab: 'counts' | 'takeoffs' | 'labor') => void
   /** Breakdown jump chips (v2.2400): navigate AND land on that fixture's row (scroll + flash). */
@@ -2410,7 +2411,7 @@ export function BidsPricingTab({
               ...(narrowViewport640 ? { position: 'relative' } : {}),
             }}
           >
-            {narrowViewport640 ? (
+            {onClose && narrowViewport640 ? (
               <button
                 type="button"
                 onClick={onClose}
@@ -2519,7 +2520,7 @@ export function BidsPricingTab({
                 robotDisabled={!priceMatrixSupported || pricingCountRows.length === 0}
                 robotTitle={!priceMatrixSupported ? 'The robot queue switches on with the next database update' : 'Count some fixtures first — the robot prices your count rows'}
                 />
-                {!narrowViewport640 ? (
+                {onClose && !narrowViewport640 ? (
                   <button
                     type="button"
                     onClick={onClose}

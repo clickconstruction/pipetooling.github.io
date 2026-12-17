@@ -177,7 +177,8 @@ interface BidsTakeoffTabProps {
   loadMaterialTemplates: BidsTakeoffEngine['loadMaterialTemplates']
   // Callbacks
   onSelectBid: (bid: BidWithBuilder) => void
-  onClose: () => void
+  /** Closes the bid from its own ×. Left out where the screen around it has the one way back (AI mode). */
+  onClose?: () => void
   onEditBid: (bid: BidWithBuilder) => void
   /** v2.3216: open a step's door from the strip — Edit window or another tab — and land on its field. The page owns it. */
   onOpenBidFlowDoor?: (bid: BidWithBuilder, door: BidFlowDoor, step: BidFlowStep) => void
@@ -1746,7 +1747,7 @@ export function BidsTakeoffTab({
                 ...(narrowViewport640 ? { position: 'relative' } : {}),
               }}
             >
-              {narrowViewport640 ? (
+              {onClose && narrowViewport640 ? (
                 <button
                   type="button"
                   onClick={onClose}
@@ -1839,7 +1840,7 @@ export function BidsTakeoffTab({
                   >
                     {takeoffPrinting ? 'Preparing…' : 'Print'}
                   </button>
-                  {!narrowViewport640 ? (
+                  {onClose && !narrowViewport640 ? (
                     <button
                       type="button"
                       onClick={onClose}
