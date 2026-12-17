@@ -44,9 +44,9 @@ key_sections:
 
 ## How to read this doc
 
-- The **Database Schema** section documents roughly **55 of the ~750 tables** — the core project/workflow/people/materials/bids tables — plus a summary of the `jobs_ledger` family. For any other table, grep [RECENT_FEATURES.md](./RECENT_FEATURES.md) for the version that introduced it.
+- The **Database Schema** section documents roughly **55 of the ~770 tables** — the core project/workflow/people/materials/bids tables — plus a summary of the `jobs_ledger` family. For any other table, grep [RECENT_FEATURES.md](./RECENT_FEATURES.md) for the version that introduced it.
 - **Key Features** sections are deliberately surface-level: one paragraph per surface with pointers. Follow the pointers for depth; do not re-add feature detail here — it drifts.
-- Prefer the specialist docs when they exist: [ACCESS_CONTROL.md](./ACCESS_CONTROL.md) for role permissions, [BIDS_SYSTEM.md](./BIDS_SYSTEM.md) for bids, [EDGE_FUNCTIONS.md](./EDGE_FUNCTIONS.md) for the ~200 Edge Functions, [MIGRATIONS.md](./MIGRATIONS.md) for schema history, and [RECENT_FEATURES.md](./RECENT_FEATURES.md) for the per-version changelog.
+- Prefer the specialist docs when they exist: [ACCESS_CONTROL.md](./ACCESS_CONTROL.md) for role permissions, [BIDS_SYSTEM.md](./BIDS_SYSTEM.md) for bids, [EDGE_FUNCTIONS.md](./EDGE_FUNCTIONS.md) for the ~210 Edge Functions, [MIGRATIONS.md](./MIGRATIONS.md) for schema history, and [RECENT_FEATURES.md](./RECENT_FEATURES.md) for the per-version changelog.
 
 ---
 
@@ -3055,7 +3055,7 @@ The page behind any modal, sheet, or dialog is frozen **app-wide without per-mod
 - `RESEND_API_KEY` - Resend API key (set as Supabase secret for Edge Functions)
 
 ### Edge Functions
-There are **~200** Edge Functions in `supabase/functions/` (208 function folders on 2026-12-09; `npm run check:edge-drift` counts them, and `npm run check:edge-bundles` links every one on each PR and holds its upload under 4.5 MB, v2.7256) — see [EDGE_FUNCTIONS.md](./EDGE_FUNCTIONS.md) for the full annotated reference (an inline list here goes stale). Frequently referenced examples:
+There are **~210** Edge Functions in `supabase/functions/` (213 function folders on 2026-12-17; `npm run check:edge-drift` counts them, and `npm run check:edge-bundles` links every one on each PR and holds its upload under 4.5 MB, v2.7256) — see [EDGE_FUNCTIONS.md](./EDGE_FUNCTIONS.md) for the full annotated reference (an inline list here goes stale). Frequently referenced examples:
 - `create-user` - Manually create user; **role** must be one of the 9 valid roles: `dev`, `master_technician`, `assistant`, `subcontractor`, `helpers`, `estimator`, `primary`, `superintendent`, `controller`
 - `invite-user`, `archive-user`, `restore-user`, `set-user-password`, `login-as-user` - Account lifecycle
 - `claim-dev` - Break-glass dev promotion (audited; see Security Considerations)

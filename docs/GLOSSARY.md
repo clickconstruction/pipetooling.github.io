@@ -2851,7 +2851,7 @@ Since v2.9831 (punch list #516) a phone draws the Pay run as rows under the same
 There the header is what is left to pay, **Draft payroll** and its week with **More** beside it (Plan payouts, Match Cash App and Pay setup, `payRunMoreRows`) and the filter with the search (`PayRunPhoneHeader`), and every width reads a report's figures from one kernel, `lib/pay/payRunReport.ts`.
 On a phone, and wherever the browser refuses the new tab, **Print** opens the report in the app's own window and prints it from there.
 Since v2.9837 the Draft Payroll window fills a phone's screen and draws its people as rows (`DraftPayrollPhoneList`), the week on one line with its two day boxes behind it (`DraftPayrollPhonePeriod`), and the table and the rows read one person through one function, `rowOf`.
-Every window the pay tabs open carries `data-pay-window`, and at 640 px and under its presses stand 44 px tall and its boxes type at 16 px (`PAY_WINDOW_PHONE_CSS` in `lib/pay/payWindowPhone.ts`, drawn by People on Payroll and Offsets alone).
+Every window the pay tabs open carries `data-pay-window`, and at 640 px and under its presses stand 44 px tall and its boxes type at 16 px (`PAY_WINDOW_PHONE_CSS` in `lib/pay/payWindowPhone.ts`, drawn by People on Payroll, Offsets, Employment and Overhead).
 A wide table marked `data-phone-stack` reads as rows there with its own markup (`lib/phoneStackTable.ts`): `data-cell` names the title, the closing figure or a line of its own, and `data-label` names a fact.
 Sibling view: **Balances**.
 
@@ -7074,6 +7074,7 @@ People → Users (**v2.3702**, People spine PR 5): one roster, four column sets 
 `?lens=` on the URL;
 the Payroll tab's *Pay setup* button is a link to the Pay lens;
 the pay lens needs pay access and keeps people without a login visible.
+On a phone a viewer with pay access has Contact and Pay, and the Pay lens there is one row a person that opens a sheet where each value is changed in place with **Keep** and **Cancel** (v2.9838).
 The fourth, **Sites** (v2.8657), is a dev's alone: each person's seat on CountTooling and on TakeoffTooling (no seat, active or retired, the role there, a robot's seat, the last sign-in where the site sends it, a chip when the site holds another address), read over `ct-bridge` and `tt-bridge` with the `roster` verb while the lens is open, and it changes nothing.
 A person is matched by `users.counttooling_user_id` where the row holds one and by address otherwise (`siteSeatFor` in [`siteAccounts.ts`](../src/lib/people/siteAccounts.ts)), a line above the list counts each site's accounts that match nobody here, and a site that cannot be read says why without blanking the other.
 Kernel [`usersTabLens.ts`](../src/lib/people/usersTabLens.ts);
