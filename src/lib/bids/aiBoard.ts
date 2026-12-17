@@ -400,9 +400,9 @@ export function countFilters(rows: readonly Filterable[], isMine: IsMine) {
 }
 
 /**
- * The filter that is on before a person presses one: every bid, for every person (pick 2 of punch list #517,
- * answered 2026-12-17).
+ * The filter that is on before a person presses one: an estimator starts on their own bids, everyone else on all of
+ * them (pick 2 of punch list #517, settled 2026-12-17).
  */
-export function startingFilter(): AiFilter {
-  return 'all'
+export function startingFilter(role: string | null): AiFilter {
+  return role === 'estimator' ? 'mine' : 'all'
 }

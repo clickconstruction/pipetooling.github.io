@@ -925,6 +925,8 @@ describe('Bids page render smoke — the trade picker in the header', () => {
 })
 
 describe('AI mode on the live Bids page', () => {
+  // An estimator starts on their own bids (punch list #517, pick 2).
+  const OWN_BID = { ...BID, estimator_id: SMOKE_AUTH_USER_ID }
   it('starts in Human and opens one bid across Plans and Counts without changing a bid', async () => {
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await pageAtRest()
@@ -984,7 +986,7 @@ describe('AI mode on the live Bids page', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: /Penmoor Building 2/ })).toBeNull())
   })
   it('Add plans opens Edit Bid with the cursor in the plans field', async () => {
-    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [OWN_BID])
     await pageAtRest()
     fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText('AI mode'))
     const board = screen.getByRole('region', { name: 'AI bid board' })
@@ -997,7 +999,7 @@ describe('AI mode on the live Bids page', () => {
   it('says the robot’s questions could not be read, and Refresh reads them again', async () => {
     smoke.failQuestionsRead = { code: '42501', message: 'permission denied' }
     try {
-      renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+      renderBidsAt('/bids?tab=bid-board', 'estimator', [OWN_BID])
       await pageAtRest()
       fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText('AI mode'))
       const board = screen.getByRole('region', { name: 'AI bid board' })
@@ -1038,7 +1040,7 @@ describe('AI mode on the live Bids page', () => {
     expect(aiBoard()).toBeNull()
   })
   it('keeps the open bid in the address, and goes back to the board it came from', async () => {
-    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [OWN_BID])
     await pageAtRest()
     pressMode('AI mode')
     openCounts()
@@ -1057,13 +1059,28 @@ describe('AI mode on the live Bids page', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Back to board' }))
     await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai'))
     expect(aiBoard()).toBeTruthy()
+    // It is someone else's bid, and its row is there to come back to.
+    expect(document.getElementById(`ai-board-row-${BID.id}`)).toBeTruthy()
     // An address is not a press: the device still remembers nothing.
     expect(localStorage.getItem(aiModeKey(SMOKE_AUTH_USER_ID))).toBeNull()
+  })
+  it('on a phone a link to the details of someone else’s bid closes onto its row', async () => {
+    screenWidth.phone = true
+    try {
+      renderBidsAt(`/bids?tab=bid-board&mode=ai&details=${BID.id}`, 'estimator', [BID])
+      const sheet = await screen.findByRole('dialog', { name: /^Details · Penmoor/ })
+      await pageAtRest()
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: /Penmoor/ })).toBeNull())
+      await waitFor(() => expect(document.getElementById(`ai-board-row-${BID.id}`)?.contains(document.activeElement)).toBe(true))
+    } finally {
+      screenWidth.phone = false
+    }
   })
   it('on a phone a bid’s details have an address: a bid opened from them goes back to them, and they go back to the row', async () => {
     screenWidth.phone = true
     try {
-      renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+      renderBidsAt('/bids?tab=bid-board', 'estimator', [OWN_BID])
       await pageAtRest()
       pressMode('AI mode')
       const name = () => aiBoard()!.querySelector<HTMLElement>('.aiJob .aiName')!
@@ -1097,12 +1114,14 @@ describe('AI mode on the live Bids page', () => {
     pressMode('AI mode')
     expect((within(aiBoard()!).getByRole('searchbox') as HTMLInputElement).value).toBe('Penmoor')
   })
-  it('My bids reads the page’s own rule, and the filter outlives an open bid and a reload', async () => {
+  it('an estimator starts on My bids, the page’s own rule, and the filter outlives an open bid and a reload', async () => {
     const mine = { ...BID, id: 'bid-2', project_name: 'Sample Clinic', account_manager_id: SMOKE_AUTH_USER_ID }
     const names = () => [...aiBoard()!.querySelectorAll('.aiJob .aiName > b')].map((e) => e.textContent)
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID, mine])
     await pageAtRest()
     pressMode('AI mode')
+    expect(names()).toEqual(['Sample Clinic'])
+    fireEvent.click(within(aiBoard()!).getByRole('button', { name: /^All/ }))
     expect(names()).toHaveLength(2)
     fireEvent.click(within(aiBoard()!).getByRole('button', { name: /^My bids/ }))
     expect(names()).toEqual(['Sample Clinic'])
@@ -1117,6 +1136,12 @@ describe('AI mode on the live Bids page', () => {
     await pageAtRest()
     expect(names()).toEqual(['Sample Clinic'])
     expect(within(aiBoard()!).getByRole('button', { name: /^My bids/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+  it('the office starts on every bid', async () => {
+    renderBidsAt('/bids?tab=bid-board&mode=ai', 'assistant', [BID])
+    await pageAtRest()
+    expect(within(aiBoard()!).getByRole('button', { name: /^All/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(aiBoard()!.querySelectorAll('.aiJob')).toHaveLength(1)
   })
   it('a link to an open bid picks it in AI mode; a link to a sent bid opens in Human and the device still remembers AI mode', async () => {
     localStorage.setItem(aiModeKey(SMOKE_AUTH_USER_ID), '1')
@@ -1142,7 +1167,8 @@ describe('AI mode on the live Bids page', () => {
   })
   it('a superintendent who opens an AI mode Plans link gets the bid on the board', async () => {
     renderBidsAt(`/bids?tab=plans&bidId=${BID.id}&mode=ai`, 'superintendent', [BID])
-    await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board'))
+    // The tab changes first and the bid leaves the address after it, so a loaded runner needs more than a second.
+    await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board'), { timeout: 4000 })
     expect(aiBoard()).toBeNull()
   })
   it.each(['primary', 'superintendent'])(

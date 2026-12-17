@@ -2253,7 +2253,7 @@ export default function Bids() {
           <AiBidBoard key={selectedServiceTypeId} trade={selectedServiceTypeId} openBidId={focusedBid?.id ?? null}
             place={aiListPlaceFor(selectedServiceTypeId, aiListPlace)} setPlace={setAiListPlace}
             landOn={bidBoardDeepLinkHighlightId} landing={bidBoardDeepLinkHighlightGen}
-            isMine={isMyBid} start={startingFilter()}
+            isMine={isMyBid} start={startingFilter(myRole)}
             bids={peopleBids} robot={robotLineDoors} sets={bidBoardPlanSets} packets={gcPacketsByBid}
             open={openWorkspace} edit={openEditBid} details={aiDetails} showDetails={showAiDetails}
             reads={{ ...robot.robotReads, astra: connected.read }} readAgain={readAiBoardAgain}

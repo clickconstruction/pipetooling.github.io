@@ -436,6 +436,23 @@ describe('AI mode · the list and its filters', () => {
     unmount()
   })
 
+  it('a search that finds only other people’s bids says so, and one press shows them with the words kept', () => {
+    draw({ start: 'mine' })
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'harbor' } })
+    expect(screen.getByText('None of these bids are yours.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show all matching bids' }))
+    expect(names()).toEqual(['Harbor View'])
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('harbor')
+  })
+
+  it('a link straight into a bid the starting filter hides leaves its row to come back to', () => {
+    draw({ start: 'mine', openBidId: 'Harbor View' })
+    expect(document.getElementById('ai-board-row-Harbor View')).toBeTruthy()
+    cleanup()
+    draw({ start: 'mine', openBidId: 'Elm Park' })
+    expect(names()).toEqual(['Elm Park'])
+  })
+
   it('a link to a bid clears a filter that hides it', () => {
     draw({ start: 'mine', landOn: 'Harbor View', landing: 1 })
     expect(chip('All').getAttribute('aria-pressed')).toBe('true')

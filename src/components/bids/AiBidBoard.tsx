@@ -267,6 +267,16 @@ export function AiBidBoard({
   const sheet = narrow && details ? all.find((r) => r.bid.id === details) : undefined
   const sheetId = sheet?.bid.id ?? null
   const sheetBack = useRef<HTMLButtonElement>(null)
+  const over = openBidId ?? sheetId
+  useEffect(() => {
+    // A link straight into a bid the starting filter hides, or its details: the board under it widens, so the way
+    // back finds its row.
+    const under = all.find((r) => r.bid.id === over)
+    if (under && place.filter === null && !inFilter(under, start, isMine))
+      keep({ filter: 'all' })
+    // Once for each bid opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over])
   const show = (row: AiRow) => {
     select(row.bid.id)
     if (narrow) showDetails(row.bid.id)
@@ -557,16 +567,27 @@ export function AiBidBoard({
               {all.length ? (
                 <EmptyState
                   main={
-                    !query && !person && filterCountKnown(filter, reads)
+                    (!query && !person && filterCountKnown(filter, reads)) ||
+                    (filter === 'mine' && pool.length)
                       ? nothingIn[filter]
                       : 'No matching bids.'
                   }
-                  next={{
-                    label: query || person ? 'Clear filters' : 'Show all bids',
-                    onPress: () => {
-                      keep({ query: '', person: '', filter: 'all' })
-                    },
-                  }}
+                  // Bids that match sit behind the filter alone: widen it and keep the words typed.
+                  next={
+                    pool.length
+                      ? {
+                          label:
+                            query || person
+                              ? 'Show all matching bids'
+                              : 'Show all bids',
+                          onPress: () => keep({ filter: 'all' }),
+                        }
+                      : {
+                          label: 'Clear filters',
+                          onPress: () =>
+                            keep({ query: '', person: '', filter: 'all' }),
+                        }
+                  }
                 />
               ) : (
                 <EmptyState

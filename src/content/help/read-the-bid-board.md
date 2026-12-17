@@ -16,6 +16,7 @@ This device remembers the mode you choose. Your first visit opens in **Human**.
 Each bid shows its GC, its address and its amount. It also says how late it is, such as **45 days past due** in red.
 
 Press a button over the list to see fewer bids. **Needs you** shows the first group alone. **Robot working** shows bids a robot is on now. **Past due** shows every bid whose date has gone by. **My bids** shows bids where you are the estimator or the account manager. It also shows a bid someone marked for you. Press **All** to see every bid again.
+An estimator starts on **My bids**. Everyone else starts on **All**.
 The number on each button is how many bids it will show. Your choice stays when you open a bid or reload the page.
 Use the search box to find a bid by project, builder, address or bid number.
 
