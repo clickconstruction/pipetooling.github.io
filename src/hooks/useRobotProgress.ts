@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import type { ReadState } from '../lib/bids/aiBoardReads'
+import { recoveryFailureFromError } from '../lib/offlineRecoveryState'
+import { withSupabaseRetry } from '../utils/errorHandling'
 import { robotProgressByBid, type RobotProgress, type RobotProgressRow } from '../lib/bids/robotProgress'
 
 // robot_progress lands with 20261022..._robot_progress; the generated types follow in the types PR.
@@ -12,18 +15,18 @@ export const ROBOT_PROGRESS_REFRESH_MS = 60_000
 /**
  * The robots' progress on a set of human bids (Robot rounds PR 2): one `robot_progress()` call for
  * the bids on screen, rebuilt every minute while mounted so "last word 2m ago" and the quiet line
- * stay true without a reload. Fail-soft: an RLS-closed read or a missing function is an empty map,
- * and the icon falls back to its own state.
+ * stay true without a reload. Fail-soft: a failed read keeps the rows it had, or none, and the icon falls
+ * back to its own state. `read` hands back the failure, for a surface that counts from these rows.
  */
-export function useRobotProgress(bidIds: readonly string[], opts: { enabled: boolean }): { byBid: ReadonlyMap<string, RobotProgress>; rows: readonly RobotProgressRow[]; reload: () => void } {
+export function useRobotProgress(bidIds: readonly string[], opts: { enabled: boolean }): { byBid: ReadonlyMap<string, RobotProgress>; rows: readonly RobotProgressRow[]; read: ReadState; reload: () => void } {
   const key = useMemo(() => [...bidIds].sort().join(','), [bidIds])
   const [rows, setRows] = useState<readonly RobotProgressRow[]>([])
   const [gen, setGen] = useState(0)
-  const alive = useRef(true)
+  const [read, setRead] = useState<ReadState>('reading')
   const reload = useCallback(() => setGen((g) => g + 1), [])
 
   useEffect(() => {
-    alive.current = true
+    let cancelled = false
     if (!opts.enabled || !key) {
       setRows([])
       return
@@ -31,15 +34,17 @@ export function useRobotProgress(bidIds: readonly string[], opts: { enabled: boo
     const ids = key.split(',')
     void (async () => {
       try {
-        const { data, error } = await db.rpc('robot_progress', { p_bid_ids: ids })
-        if (!alive.current || error) return
-        setRows((data ?? []) as RobotProgressRow[])
-      } catch {
-        /* the icon falls back to its own state */
+        // One quiet second try: the read runs again every minute, so it never waits out the full backoff.
+        const data = await withSupabaseRetry<RobotProgressRow[]>(() => db.rpc('robot_progress', { p_bid_ids: ids }), 'load robot progress', { maxRetries: 1 })
+        if (cancelled) return
+        setRows(data ?? [])
+        setRead('read')
+      } catch (err) {
+        if (!cancelled) setRead(recoveryFailureFromError(err, 'The robot progress did not load.'))
       }
     })()
     return () => {
-      alive.current = false
+      cancelled = true
     }
   }, [key, opts.enabled, gen])
 
@@ -55,7 +60,7 @@ export function useRobotProgress(bidIds: readonly string[], opts: { enabled: boo
 
   // A fresh read is a fresh array, so the clock moves with it.
   const byBid = useMemo(() => robotProgressByBid(rows, Date.now()), [rows])
-  return { byBid, rows, reload }
+  return { byBid, rows, read: opts.enabled && key ? read : 'read', reload }
 }
 
 /** One signal or stamp of a robot's run on a bid, oldest first (`robot_run_signals`). */

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * AI mode's next step (punch list #517, PR 1): the button says one thing and a press opens that thing.
- * Which step a bid gets is `lib/bids/aiBoard`, pinned by its own test. This pins the doors.
+ * Which step a bid gets is `lib/bids/aiBoard`, pinned by its own test. This pins the doors, and what the board
+ * says of a read that failed (PR 2), whose words are `lib/bids/aiBoardReads`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -10,11 +11,19 @@ import type { BidFlowFacts } from '../../lib/bids/bidFlow'
 import type { GcPacket } from '../../lib/bids/gcPackets'
 import type { RobotLine } from '../../lib/bids/robotLine'
 import type { RobotRowInput } from '../../lib/bids/robotRowState'
+import type { AiReads, ReadState } from '../../lib/bids/aiBoardReads'
 
 const facts: BidFlowFacts = { hasRfq: false, hasCounts: false, hasTakeoffLines: false, hasPriceAssignments: false, hasRoom: false }
+const flow = vi.hoisted(() => ({ read: 'read' as unknown, generations: [] as number[] }))
 vi.mock('../../hooks/useBidFlowFacts', () => ({
-  useBidFlowFacts: (ids: string[]) => ({ factsByBid: Object.fromEntries(ids.map((id) => [id, facts])), loading: false }),
+  useBidFlowFacts: (ids: string[], generation: number) => {
+    flow.generations.push(generation)
+    return { factsByBid: flow.read === 'read' ? Object.fromEntries(ids.map((id) => [id, facts])) : {}, loading: false, read: flow.read }
+  },
 }))
+const auth = vi.hoisted(() => () => ({ user: { id: 'me' }, role: 'estimator' }))
+vi.mock('../../hooks/useAuth', () => ({ useAuth: auth, useOptionalAuth: auth }))
+vi.mock('../../lib/navClickTelemetry', () => ({ recordNavClick: vi.fn() }))
 const land = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/bids/bidFlowLanding', () => ({ landOnBidFlowTarget: land }))
 
@@ -28,27 +37,35 @@ const bid = (id: string, extra: Partial<BidWithBuilder> = {}) =>
 const line = (extra: Partial<RobotLine>): RobotLine => ({ group: 'none', tone: 'gray', head: 'Head.', line: 'Line.', press: null, bar: null, ...extra })
 const packet = (name: string, sentOn: string | null): GcPacket => ({ key: name, gcId: name, name, versions: [], sentOn, sentValue: null, outcome: null })
 
-function board(b: BidWithBuilder, o: { line?: RobotLine; questions?: number; packets?: GcPacket[] } = {}) {
-  const doors = { open: vi.fn(), edit: vi.fn(), needs: vi.fn(), status: vi.fn() }
-  render(
+type PageReads = Omit<AiReads, 'progress'>
+const allRead: PageReads = { questions: 'read', work: 'read', astra: 'read' }
+function board(b: BidWithBuilder, o: { line?: RobotLine; questions?: number; packets?: GcPacket[]; reads?: Partial<PageReads> } = {}) {
+  const doors = { open: vi.fn(), edit: vi.fn(), needs: vi.fn(), status: vi.fn(), refresh: vi.fn(), readAgain: vi.fn() }
+  const draw = (reads: Partial<PageReads> = {}) => (
     <AiBidBoard
       bids={[b]} trade="trade" sets={new Map()} packets={o.packets ? { [b.id]: o.packets } : {}} visible
-      open={doors.open} edit={doors.edit} refresh={vi.fn()}
+      open={doors.open} edit={doors.edit} refresh={doors.refresh}
+      reads={{ ...allRead, ...reads }} readAgain={doors.readAgain}
       robot={{
         twinBidBySourceId: new Map(),
         inputFor: () => ({ bid: b, serviceTypeName: 'Plumbing', twinBidNumber: null, run: null, presence: null, openQuestions: o.questions ?? 0 }) as RobotRowInput,
         lineFor: () => o.line ?? null,
         onOpenStatus: doors.status, onOpenNeeds: doors.needs, onOpenTwinBid: vi.fn(),
       }}
-    />,
+    />
   )
-  return doors
+  const { rerender } = render(draw(o.reads))
+  return { ...doors, reread: (reads: Partial<PageReads>) => rerender(draw(reads)) }
 }
+const lost = (): ReadState => ({ kind: 'network', message: 'offline' })
+const refused = (what: string): ReadState => ({ kind: 'server', message: `You don't have access to this ${what}.` })
 const next = (label: string, name: string) => screen.getByRole('button', { name: `${label} for ${name}` })
 
 afterEach(() => {
   cleanup()
   land.mockClear()
+  flow.read = 'read'
+  flow.generations = []
 })
 
 describe('AI mode · the next step opens the thing it names', () => {
@@ -92,5 +109,63 @@ describe('AI mode · the next step opens the thing it names', () => {
     expect(screen.getByText('1 open bids')).toBeTruthy()
     fireEvent.click(next('Submit letter', 'Pine Hall'))
     expect(doors.open).toHaveBeenCalledWith(b, 'cover-letter')
+  })
+})
+
+describe('AI mode · a read that failed', () => {
+  const stopped = { line: line({ press: { key: 'needs', label: 'See what it needs' } }) }
+
+  it('prints the count when every read behind it answered', () => {
+    board(bid('Harbor View'), stopped)
+    expect(screen.getByText(/1 need attention/)).toBeTruthy()
+    expect(screen.queryByTestId('ai-board-failed-reads')).toBeNull()
+  })
+
+  it('names the questions it could not read, offers Retry and prints no count of who needs you', () => {
+    const doors = board(bid('Harbor View'), { ...stopped, reads: { questions: lost() } })
+    const box = within(screen.getByTestId('ai-board-failed-reads'))
+    expect(box.getByText('The robot’s questions could not be read.')).toBeTruthy()
+    expect(box.getByText(/Some bids that need you may be missing here\./)).toBeTruthy()
+    expect(box.getByText(/The connection was lost\./)).toBeTruthy()
+    expect(screen.queryByText(/need attention/)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Needs your attention' })).toBeTruthy()
+    fireEvent.click(box.getByRole('button', { name: 'Retry' }))
+    expect(doors.readAgain.mock.calls).toEqual([['questions']])
+    expect(box.getByText('Trying again…')).toBeTruthy()
+    expect(box.queryByRole('button', { name: 'Retry' })).toBeNull()
+    // The same read fails once more, so the press comes back.
+    doors.reread({ questions: lost() })
+    expect(box.getByRole('button', { name: 'Retry' })).toBeTruthy()
+    doors.reread({})
+    expect(screen.queryByTestId('ai-board-failed-reads')).toBeNull()
+    expect(screen.getByText(/1 need attention/)).toBeTruthy()
+  })
+
+  it('a refusal shows its reason and no Retry', () => {
+    board(bid('Harbor View'), { reads: { astra: refused('astra workload') } })
+    const box = within(screen.getByTestId('ai-board-failed-reads'))
+    expect(box.getByText('Astra’s work could not be read.')).toBeTruthy()
+    expect(box.getByText("You don't have access to this astra workload.")).toBeTruthy()
+    expect(box.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
+  it('steps it could not read say why on the row, keep the count and read again on Retry', () => {
+    flow.read = lost()
+    const doors = board(bid('Harbor View', { bid_due_date: '2999-01-01' }))
+    expect(screen.getByText('The steps on file could not be read.')).toBeTruthy()
+    expect(next('Check progress', 'Harbor View')).toBeTruthy()
+    expect(screen.getAllByText('Its steps could not be read').length).toBe(2)
+    expect(screen.getByText(/0 need attention/)).toBeTruthy()
+    const last = () => flow.generations[flow.generations.length - 1]!
+    const before = last()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(last()).toBe(before + 1)
+    expect(doors.readAgain).not.toHaveBeenCalled()
+  })
+
+  it('says it is still checking before the first answer, never 0', () => {
+    board(bid('Harbor View'), { reads: { questions: 'reading' } })
+    expect(screen.getByText(/Checking what needs you…/)).toBeTruthy()
+    expect(screen.queryByText(/need attention/)).toBeNull()
   })
 })

@@ -11,10 +11,10 @@ import type { BidWithBuilder } from '../types/bidWithBuilder'
 import { useBidRobotLayer } from './useBidRobotLayer'
 import { settle } from '../test/renderSmokeMocks'
 
-type Answer = { data: unknown; error: { message: string } | null; count?: number }
+type Answer = { data: unknown; error: { message: string; code?: string } | null; count?: number }
 
 const db = vi.hoisted(() => ({
-  answers: {} as Record<string, { data: unknown; error: { message: string } | null; count?: number }>,
+  answers: {} as Record<string, { data: unknown; error: { message: string; code?: string } | null; count?: number }>,
   calls: [] as string[],
 }))
 
@@ -120,6 +120,37 @@ describe('useBidRobotLayer', () => {
     db.calls = []
     await setup({ role: 'estimator' })
     await waitFor(() => expect(db.calls).toContain('twin_questions.select'))
+  })
+
+  it('a failed read of the questions keeps the ones in hand and hands back its reason until one answers', async () => {
+    const question = { id: 'q-1', question: 'Which schedule?', kind: 'decision', about_bid_id: 'bid-482', created_at: '2026-09-03T00:00:00Z', audience: 'estimator' }
+    db.answers['twin_questions.select'] = { data: [question], error: null }
+    const { result } = await setup()
+    await waitFor(() => expect(result.current.robot.robotReads.questions).toBe('read'))
+    db.answers['twin_questions.select'] = { data: null, error: { message: 'permission denied', code: '42501' } }
+    await act(() => result.current.robot.loadRobotQuestions())
+    expect(result.current.robot.robotReads.questions).toEqual({ kind: 'server', message: "You don't have access to this robot question." })
+    expect(result.current.robot.robotRowInputFor(HUMAN).openQuestions).toBe(1)
+    db.answers['twin_questions.select'] = { data: [], error: null }
+    await act(() => result.current.robot.loadRobotQuestions())
+    expect(result.current.robot.robotReads.questions).toBe('read')
+    expect(result.current.robot.robotRowInputFor(HUMAN).openQuestions).toBe(0)
+  })
+
+  it('the robot’s work fails as one read, whichever part failed, and reads again as one', async () => {
+    db.answers['rpc.robot_progress'] = { data: null, error: { message: 'permission denied', code: '42501' } }
+    const { result } = await setup()
+    await waitFor(() => expect(result.current.robot.robotReads.work).toEqual({ kind: 'server', message: "You don't have access to this robot progress." }))
+    db.answers['rpc.robot_progress'] = { data: [], error: null }
+    db.calls = []
+    await act(async () => result.current.robot.reloadRobotWork())
+    await waitFor(() => expect(result.current.robot.robotReads.work).toBe('read'))
+    expect(db.calls).toEqual(expect.arrayContaining(['rpc.list_shadow_runs', 'rpc.robot_progress']))
+  })
+
+  it('a role the questions are not read for has nothing waiting to be read', async () => {
+    const { result } = await setup({ role: 'superintendent' })
+    expect(result.current.robot.robotReads.questions).toBe('read')
   })
 
   it('the sheets read the live row, not the one they were opened with', async () => {
