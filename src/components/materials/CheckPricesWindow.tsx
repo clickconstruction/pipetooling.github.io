@@ -24,11 +24,14 @@ const pct = (share: number) => `${Math.round(share * 100)}%`
 
 export function CheckPricesWindow({
   items,
+  covers,
   onConfirm,
   onSave,
   onClose,
 }: {
   items: CheckItem[]
+  /** On a phone, the parts' share of bid spend: said here, since the phone card leaves it out (v2.9853). */
+  covers?: number
   onConfirm: (priceId: string) => Promise<PriceCheckResult>
   onSave: (priceId: string, price: number) => Promise<PriceCheckResult>
   /** `changed`: at least one price was confirmed or saved. */
@@ -70,6 +73,7 @@ export function CheckPricesWindow({
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingBottom: '0.5rem' }}>
         <p style={{ margin: 0, fontSize: '0.875rem' }}>These are the parts you spend most on, oldest price first. Type today’s price, or press Same if it has not changed.</p>
+        {covers != null ? <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{items.length} parts are {pct(covers)} of what you bid. About ten minutes.</p> : null}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
             <strong>{done.length} of {items.length} checked</strong>

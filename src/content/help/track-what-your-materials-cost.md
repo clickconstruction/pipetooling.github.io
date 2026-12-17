@@ -16,6 +16,16 @@ Materials → Parts Book opens with a card called What your materials cost. It c
 - The small line shows each month. It is faint in the months when too few of these parts had a price yet.
 - *Last 3 months* says how prices moved lately.
 
+## On a phone
+
+- The card is shorter on a phone. It shows one line, one bar and one button.
+- A price is old when nobody has checked it in 90 days. *66% of bid on old prices* means 66% of your bid dollars sit on those prices.
+- Green on the bar was checked in the last 90 days. Amber is older.
+- When enough prices are fresh, the big line says how your prices moved since February. The share on old prices sits under it.
+- A blue {{button:blue|Check 20 prices}} means a check is due. A plain {{button:outline|Check 20 prices}} means none is due.
+- Press {{icon:help}} to open this guide.
+- The month by month line and *Last 3 months* show on a computer.
+
 ## How fresh the prices are
 
 - A price counts as checked on the day someone entered it, changed it or confirmed it.
@@ -33,7 +43,7 @@ Materials → Parts Book opens with a card called What your materials cost. It c
 - Each check also shows in that part's Price History.
 - Pick one person to check the prices on the first Monday of each month. It takes about ten minutes.
 - The card reminds you when the oldest of the 20 was checked more than 30 days ago.
-- Under the button, the card says how much of what you bid those parts cover.
+- Under the button, the card says how much of what you bid those parts cover. On a phone, the window says it.
 
 ## What it leaves out
 

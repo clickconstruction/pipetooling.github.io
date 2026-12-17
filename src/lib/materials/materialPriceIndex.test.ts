@@ -9,6 +9,7 @@ import {
   monthEndDay,
   monthName,
   monthsBetween,
+  oldPricesText,
   parsePriceInput,
   verdictText,
 } from './materialPriceIndex'
@@ -224,6 +225,7 @@ describe('words', () => {
   })
 
   it('writes the headline and the three-month line', () => {
+    expect(oldPricesText({ older: 0.664 })).toBe('66% of bid on old prices')
     expect(verdictText({ sinceBase: -0.003, baseMonth: '2026-02' })).toBe('About the same as February')
     expect(verdictText({ sinceBase: -0.025, baseMonth: '2026-02' })).toBe('Down 2.5% since February')
     expect(changeText(0.031)).toBe('up 3.1%')
