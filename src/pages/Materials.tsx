@@ -13,6 +13,7 @@ import { canAccessMaterials, canOpenMaterialsTab, isMaterialsTab, resolveMateria
 import { materialsGroupsFor, materialsPressesFor, trackBadges, type MaterialsPress } from '../lib/materials/materialsGroups'
 import { boxPagePath } from '../lib/materials/boxPage'
 import MaterialsGroupStrip from '../components/materials/MaterialsGroupStrip'
+import { TradePicker } from '../components/bids/TradePicker'
 import MaterialsOnSiteTab from '../components/materials/MaterialsOnSiteTab'
 import MaterialsDeliveriesTab from '../components/materials/MaterialsDeliveriesTab'
 import PrintLabelsWindow from '../components/materials/PrintLabelsWindow'
@@ -1483,27 +1484,10 @@ export default function Materials() {
         </div>
       )}
 
-      {/* Service Type Filter — hidden on Supply Houses, Held for suppliers, What we buy, On site and Deliveries, which don't filter by service type */}
+      {/* The trade picker — hidden on Supply Houses, Held for suppliers, What we buy, On site and Deliveries, which don't filter by service type */}
       {visibleServiceTypes.length > 0 && activeTab !== 'supply-houses' && activeTab !== 'job-accounts' && activeTab !== 'what-we-buy' && activeTab !== 'on-site' && activeTab !== 'deliveries' && (
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-          {visibleServiceTypes.map(st => (
-            <button
-              key={st.id}
-              type="button"
-              onClick={() => setSelectedServiceTypeId(st.id)}
-              style={{
-                padding: '0.5rem 1rem',
-                border: selectedServiceTypeId === st.id ? '2px solid #3b82f6' : '1px solid var(--border-strong)',
-                background: selectedServiceTypeId === st.id ? 'var(--bg-blue-tint)' : 'var(--surface)',
-                color: selectedServiceTypeId === st.id ? 'var(--text-blue-500)' : 'var(--text-700)',
-                borderRadius: 6,
-                fontWeight: selectedServiceTypeId === st.id ? 600 : 400,
-                cursor: 'pointer'
-              }}
-            >
-              {st.name}
-            </button>
-          ))}
+        <div style={{ display: 'flex', marginBottom: '1rem' }}>
+          <TradePicker trades={visibleServiceTypes} selectedId={selectedServiceTypeId} onPick={setSelectedServiceTypeId} phone={isPhone} />
         </div>
       )}
 
