@@ -5,8 +5,8 @@
  * box's first smoke, which PR 2 added.
  */
 import type { ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
 
 const auth = vi.hoisted(() => ({ overrides: {} as Record<string, unknown> }))
@@ -54,6 +54,24 @@ function Box({ isMobile = false }: { isMobile?: boolean }) {
   )
 }
 
+/**
+ * Draw the box and let its two lazy modules land before anything else happens. The box starts them in an idle moment,
+ * so the idle moment is now, and `dynamicImportSettled` waits for the imports themselves, however slow the runner.
+ * A test must never end with one still on its way: vitest hands a mock to one import of a module at a time, and a
+ * second that overlaps it gets the real module. The next test then read the real punch list, where #126 never comes
+ * (Actions run 50137889206, whose page showed the real #180).
+ */
+async function drawBox() {
+  vi.stubGlobal('requestIdleCallback', (run: () => void) => {
+    run()
+    return 1
+  })
+  renderWithProviders(<Box />)
+  await act(async () => {
+    await vi.dynamicImportSettled()
+  })
+}
+
 async function openAndType(words: string) {
   fireEvent.click(screen.getByRole('button', { name: /search jobs/i }))
   await settle()
@@ -67,12 +85,15 @@ beforeEach(() => {
   auth.overrides = { role: 'dev', estimatorProspectsAccess: false, teamProspectsAccess: false }
   localStorage.clear()
 })
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('HeaderGlobalSearch — guides and the punch list', () => {
   it('a question finds the guide, and Go there lands on the page the guide is about', async () => {
-    renderWithProviders(<Box />)
+    await drawBox()
     await openAndType('how do I bill a customer')
-    const guides = await screen.findByTestId('go-anywhere-group-guide')
+    const guides = screen.getByTestId('go-anywhere-group-guide')
     expect(guides.textContent).toContain('Guides')
     const row = screen.getByTestId('go-anywhere-door-guide:bill-a-customer-and-get-paid')
     expect(row.textContent).toContain('bill a customer and get paid')
@@ -83,11 +104,9 @@ describe('HeaderGlobalSearch — guides and the punch list', () => {
   })
 
   it('# finds a to-do for the owner and the developers, and nothing for an assistant', async () => {
-    renderWithProviders(<Box />)
+    await drawBox()
     await openAndType('# quick')
-    // The punch list is a lazy module the box loads in an idle moment, so its row can land a beat after the group's
-    // heading on a loaded CI runner: wait for the row itself, not only the group.
-    const row = await screen.findByTestId('go-anywhere-door-todo:126', {}, { timeout: 4000 })
+    const row = screen.getByTestId('go-anywhere-door-todo:126')
     const todos = screen.getByTestId('go-anywhere-group-todo')
     expect(todos.textContent).toContain('Punch list')
     expect(row.textContent).toContain('#126 Quick replies by keyboard')
@@ -97,7 +116,7 @@ describe('HeaderGlobalSearch — guides and the punch list', () => {
 
   it('an assistant typing # gets no to-do, since the board is not a door for that role', async () => {
     auth.overrides = { role: 'assistant', estimatorProspectsAccess: false, teamProspectsAccess: false }
-    renderWithProviders(<Box />)
+    await drawBox()
     await openAndType('# quick')
     await waitFor(() => expect(screen.getByText(/No matches\./)).toBeTruthy())
     expect(screen.queryByTestId('go-anywhere-group-todo')).toBeNull()
