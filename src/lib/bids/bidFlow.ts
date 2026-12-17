@@ -227,6 +227,14 @@ export function deriveBidFlow(bid: BidFlowSource, facts: BidFlowFacts = EMPTY_BI
   return { steps, doneCount, trackedCount: steps.length - untrackedCount, next, loading, decided, untrackedCount }
 }
 
+/**
+ * A filed PDF can carry the flow past Price with no amount on the bid. Its next step is the price, not the
+ * review, the letter or the send.
+ */
+export function bidFlowNeedsPrice(bid: Pick<BidFlowSource, 'bid_value'>, flow: BidFlow): boolean {
+  return !(Number(bid.bid_value) > 0) && ['review', 'letter', 'filed', 'sent'].includes(flow.next?.key ?? '')
+}
+
 /** One line for the strip header and every tooltip: "7 of 10 done · next: Cover letter". */
 export function bidFlowSummary(flow: BidFlow): string {
   if (flow.loading) return 'reading the bid…'

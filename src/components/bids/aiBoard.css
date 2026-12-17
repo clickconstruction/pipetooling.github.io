@@ -182,7 +182,22 @@
   background: var(--bg-teal-tint);
   color: var(--text-teal-700);
 }
-.aiJob .aiNext,
+.aiBoard .aiNext {
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.aiBoard .aiNext[data-urgent='true'],
+.aiBoard .aiNext[data-urgent='true']:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+.aiNext svg {
+  flex: none;
+}
+.aiBoard .aiNext,
 .aiDue button,
 .aiTools button,
 .aiJumps button {
@@ -305,6 +320,10 @@
   overscroll-behavior: contain;
   padding: 12px max(12px, calc((100vw - 1400px) / 2));
 }
+.aiBoard .aiWhy {
+  color: var(--text-amber-800);
+  font-weight: 600;
+}
 .aiBoard .aiRobot {
   color: var(--text-violet-700);
   font-weight: 600;
@@ -375,6 +394,7 @@
   }
 }
 @media (pointer: coarse) {
+  .aiBoard .aiNext,
   .aiJob .aiStage,
   .aiJumps button,
   .aiTop button {

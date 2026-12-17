@@ -158,7 +158,13 @@ Multi-GC sends are recorded in **`bid_gc_recipients`** (v2.1994, Edit Bid "Also 
 
 The **Human / AI mode** switch on the second header row starts in Human.
 AI mode shows open people bids for the selected trade, excluding archived bids, adopted bids, twin copies and ZZ test projects.
-The first group collects estimator questions, waiting reviews and blocked work.
+A sent bid that still owes another GC its letter stays, by the rule Team board reads (`gcLettersOwed`).
+The first group, *Needs your attention*, collects estimator questions, work that waits on a person and bids the robot cannot start.
+A sealed price, a bid in line for a robot and a trade no robot bids are not in it.
+Each of its rows says why in one line (`nextStep` in `src/lib/bids/aiBoard.ts`).
+The **Next step** button names one thing and opens it.
+It takes the first that applies: an open question, what stops the robot (*Add plans* opens Edit Bid on the plans field), what Astra waits for (`astraAsks`), a letter still owed, then the next step of the bid flow on its own tab.
+A missing or past deadline is the next step only when nothing else is left.
 The other groups use the Central calendar date.
 The board reads the same Astra status and bid flow facts as the human view.
 Checks mean a link or record exists.

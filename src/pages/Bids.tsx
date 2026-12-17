@@ -2155,7 +2155,7 @@ export default function Bids() {
         !bidsLoaded || (bidsReadFailure && !peopleBids.length) ?
           <p role="status">{bidsReadFailure ? <button type="button" onClick={() => void loadBids()}>Could not load bids. Retry</button> : 'Loading bids…'}</p> :
           <AiBidBoard key={selectedServiceTypeId} trade={selectedServiceTypeId} visible={boardOpen && !focusedBid}
-            bids={peopleBids} robot={robotLineDoors} sets={bidBoardPlanSets}
+            bids={peopleBids} robot={robotLineDoors} sets={bidBoardPlanSets} packets={gcPacketsByBid}
             open={openWorkspace} edit={openEditBid}
             refresh={() => { void loadBids(); refreshBidFiles(); astra?.refresh?.() }} />
       )}

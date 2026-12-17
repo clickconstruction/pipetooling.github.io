@@ -2,7 +2,7 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: ai mode, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
@@ -10,6 +10,11 @@ If you have both views, the Bid Board opens in **Team board** the first time. Th
 ## See which bids need you
 
 Choose **AI mode** on the second row of the Bid Board. Open bids appear under the step that needs your attention or their due date.
+**Needs your attention** comes first. It holds each bid where the robot has a question or cannot start. It also holds work that waits for your check. A line under the bid's name says why.
+
+Press the button under **Next step** to do the next thing. **Add plans** opens the bid with your cursor in the plans field. **Answer 2 questions** opens the robot's questions. **Open Counts** opens that tab.
+A bid you sent to one GC stays here until every other GC has its own letter.
+
 Select a project to see its status. A check means the bid has a record for that step. You still decide whether the work is ready.
 
 Press **Plans** to read the main drawing with your Bids sign in. Choose a sheet or use the page arrows.

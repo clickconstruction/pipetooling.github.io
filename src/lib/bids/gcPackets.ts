@@ -119,6 +119,20 @@ export function rollUpOutcome(packets: ReadonlyArray<{ outcome: string | null; s
 }
 
 /**
+ * A bid that has gone to one GC and is still owed to another: which letters are left and how many went.
+ * A shared-letter GC rides the bid, and a GC with an answer is owed nothing. Team board and AI mode both
+ * read this, so a bid stays on both until its last letter is out.
+ */
+export function gcLettersOwed<P extends { outcome: string | null; sentOn: string | null; sharedLetter?: boolean }>(
+  packets: ReadonlyArray<P> | undefined,
+): { remaining: P[]; sent: number; total: number; partlySent: boolean } {
+  const separate = (packets ?? []).filter((p) => !p.sharedLetter)
+  const remaining = separate.filter((p) => !p.sentOn && !p.outcome)
+  const sent = separate.filter((p) => p.sentOn).length
+  return { remaining, sent, total: separate.length, partlySent: sent > 0 && remaining.length > 0 }
+}
+
+/**
  * The board's "sent 1/2" roll-up badge (v2.2411, per-GC sent follow-through): how many of a
  * multi-GC bid's REAL packets (shared-letter recipients ride the bid, they don't count) have a
  * send. Null when the badge would be noise: fewer than two real packets, or nothing sent yet

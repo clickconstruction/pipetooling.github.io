@@ -1,6 +1,6 @@
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
-import type { BidFlow } from './bidFlow'
-import type { GcPacket } from './gcPackets'
+import { bidFlowNeedsPrice, type BidFlow } from './bidFlow'
+import { gcLettersOwed, type GcPacket } from './gcPackets'
 import type { SubmissionSectionKey } from './submissionSections'
 
 export function canTryTeamBoard(role?: string | null) {
@@ -50,10 +50,8 @@ export function teamTask(
   today: string,
 ) {
   const trial = saved.stage === stage ? saved : { stage }
-  const separate = packets.filter((p) => !p.sharedLetter)
-  const remaining = separate.filter((p) => !p.sentOn && !p.outcome)
-  const sent = separate.filter((p) => p.sentOn).length
-  const partial = (stage === 'pending' || stage === 'unsent') && sent > 0 && remaining.length > 0
+  const { remaining, sent, total, partlySent } = gcLettersOwed(packets)
+  const partial = (stage === 'pending' || stage === 'unsent') && partlySent
   const outgoing = stage === 'unsent' || partial
   const passed = stage === 'unsent' && !partial && trial.decision === 'pass'
   const decide =
@@ -74,8 +72,7 @@ export function teamTask(
     if (check) return 'check'
     return date ? 'upcoming' : 'missing'
   }
-  // A filed PDF can advance the legacy strip all the way to Send even when no amount is recorded.
-  const needsPrice = !(Number(b.bid_value) > 0) && ['review', 'letter', 'filed', 'sent'].includes(flow.next?.key ?? '')
+  const needsPrice = bidFlowNeedsPrice(b, flow)
   const assign = !b.estimator_id && !(Array.isArray(b.estimator) ? b.estimator[0] : b.estimator)
   function nextAction() {
     if (passed) return 'Reconsider'
@@ -96,7 +93,7 @@ export function teamTask(
     partial,
     remaining,
     sent,
-    total: separate.length,
+    total,
     date,
     wait,
     check,
