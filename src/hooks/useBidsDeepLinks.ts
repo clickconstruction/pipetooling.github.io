@@ -18,6 +18,7 @@ import { isBidEligibleForWorkingBoard } from '../lib/workingBoardArchiveEligibil
 import { isRobotBid } from '../lib/bidBoardScope'
 import { bidTradeToSwitchTo } from '../lib/bids/bidTradeSwitch'
 import { isBidWorkflowTab, isBidsTabKey, resolveBidsTabRoute, type BidsTabKey } from '../lib/bids/bidsTabAccess'
+import { AI_PLANS_TAB, aiRowId } from '../lib/bids/aiModePlace'
 import { readSharedBidId } from '../lib/bids/sharedBidPointer'
 import { scrollToRowAndHold } from '../lib/scrollToRowAndHold'
 import { canOpenDayBook } from '../lib/people/dayBookAccess'
@@ -111,7 +112,7 @@ export function useBidsDeepLinks(input: {
     // v2.8259: one scroll on a timer missed a row not drawn yet and landed short when the board grew above it.
     // This waits for the row, holds it until the board is still, then rings it again, since the first ring may be over.
     cancelBidBoardScrollRef.current?.()
-    cancelBidBoardScrollRef.current = scrollToRowAndHold(() => document.getElementById(`bid-board-row-${bid.id}`), {
+    cancelBidBoardScrollRef.current = scrollToRowAndHold(() => document.getElementById(`bid-board-row-${bid.id}`) ?? document.getElementById(aiRowId(bid.id)), {
       onRest: () => flashBidBoardRow(bid.id),
     })
     // Write the landing tab into the URL along with the bidId cleanup: the URL-sync
@@ -341,6 +342,12 @@ export function useBidsDeepLinks(input: {
         })
       }
       return
+    }
+    // AI mode's Plans is no tab of the page: the page opens it from the address, and only the bid's trade is needed here.
+    if (bidId && tab === AI_PLANS_TAB && serviceTypeCount > 0 && !bids.some((b) => b.id === bidId)) {
+      void bidTradeToSwitchTo(supabase, bidId, selectedServiceTypeId).then((tradeId) => {
+        if (tradeId) setSelectedServiceTypeId(tradeId)
+      })
     }
     if (isBidsTabKey(tab)) {
       setActiveTab(tab)

@@ -150,6 +150,7 @@ vi.mock('../hooks/useAuth', async () => {
 })
 
 import Bids from './Bids'
+import { aiModeKey } from '../lib/bids/aiModePlace'
 import { installDomShims, settle, SMOKE_AUTH_USER_ID } from '../test/renderSmokeMocks'
 import { BIDS_TABS, bidsTabOpenFor, isFollowupLens, resolveBidsTabRoute, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { followupLensCaption, followupLenses } from '../lib/bids/bidsLenses'
@@ -196,6 +197,7 @@ const boardViewKey = 'bid-team-view:' + SMOKE_AUTH_USER_ID
 
 afterEach(() => {
   localStorage.removeItem(boardViewKey)
+  localStorage.removeItem(aiModeKey(SMOKE_AUTH_USER_ID))
   cleanup()
   resetRoleGateAnnouncements()
 })
@@ -1010,6 +1012,85 @@ describe('AI mode on the live Bids page', () => {
       smoke.failQuestionsRead = null
       smoke.questions = []
     }
+  })
+  const aiBoard = () => screen.queryByRole('region', { name: 'AI bid board' })
+  const pressMode = (name: string) => fireEvent.click(within(screen.getByRole('group', { name: 'Bid mode' })).getByText(name))
+  const openCounts = () => fireEvent.click(within(aiBoard()!).getAllByRole('button', { name: /^Open Counts for Penmoor/ })[0]!)
+
+  it('remembers the mode on this device until Human is pressed', async () => {
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    await pageAtRest()
+    pressMode('AI mode')
+    expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai')
+    cleanup()
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    await pageAtRest()
+    expect(aiBoard()).toBeTruthy()
+    pressMode('Human')
+    expect(currentUrl()).toBe('/bids?tab=bid-board')
+    cleanup()
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    await pageAtRest()
+    expect(aiBoard()).toBeNull()
+  })
+  it('keeps the open bid in the address, and goes back to the board it came from', async () => {
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    await pageAtRest()
+    pressMode('AI mode')
+    openCounts()
+    const dialog = await screen.findByRole('dialog', { name: /Counts · Penmoor/ })
+    await waitFor(() => expect(currentUrl()).toBe(`/bids?tab=counts&mode=ai&bidId=${BID.id}`))
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Bid tab' }), { target: { value: 'plans' } })
+    await waitFor(() => expect(currentUrl()).toBe(`/bids?tab=plans&mode=ai&bidId=${BID.id}`))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Back to board' }))
+    await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai'))
+    expect(screen.queryByRole('dialog', { name: /Penmoor/ })).toBeNull()
+    expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Open Counts for Penmoor/)
+  })
+  it.each(['counts', 'plans'])('an address with %s open comes back to that bid, with the board under it', async (tab) => {
+    renderBidsAt(`/bids?tab=${tab}&bidId=${BID.id}&mode=ai`, 'estimator', [BID])
+    const dialog = await screen.findByRole('dialog', { name: new RegExp(`${tab} · Penmoor`, 'i') })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Back to board' }))
+    await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai'))
+    expect(aiBoard()).toBeTruthy()
+    // An address is not a press: the device still remembers nothing.
+    expect(localStorage.getItem(aiModeKey(SMOKE_AUTH_USER_ID))).toBeNull()
+  })
+  it('keeps the search through Human and back', async () => {
+    renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
+    await pageAtRest()
+    pressMode('AI mode')
+    fireEvent.change(within(aiBoard()!).getByRole('searchbox'), { target: { value: 'Penmoor' } })
+    pressMode('Human')
+    pressMode('AI mode')
+    expect((within(aiBoard()!).getByRole('searchbox') as HTMLInputElement).value).toBe('Penmoor')
+  })
+  it('a link to an open bid picks it in AI mode; a link to a sent bid opens in Human and the device still remembers AI mode', async () => {
+    localStorage.setItem(aiModeKey(SMOKE_AUTH_USER_ID), '1')
+    renderBidsAt(`/bids?tab=bid-board&bidId=${BID.id}`, 'estimator', [BID])
+    await waitFor(() => expect(aiBoard()?.querySelector('[data-selected="true"]')?.id).toBe(`ai-board-row-${BID.id}`))
+    await pageAtRest()
+    expect(aiBoard()).toBeTruthy()
+    expect(currentUrl()).toBe('/bids?tab=bid-board')
+    cleanup()
+    renderBidsAt(`/bids?tab=bid-board&bidId=${BID.id}`, 'estimator', [{ ...BID, bid_date_sent: '2026-12-01' }])
+    await waitFor(() => expect(screen.queryByText('AI mode lists open bids only, so this bid opened in Human.')).toBeTruthy())
+    expect(aiBoard()).toBeNull()
+    expect(localStorage.getItem(aiModeKey(SMOKE_AUTH_USER_ID))).toBe('1')
+  })
+  it('a link to a development opens Human, where its filter is', async () => {
+    localStorage.setItem(aiModeKey(SMOKE_AUTH_USER_ID), '1')
+    renderBidsAt('/bids?tab=bid-board&development=dev-1', 'estimator', [BID])
+    await pageAtRest()
+    expect(aiBoard()).toBeNull()
+    pressMode('AI mode')
+    expect(aiBoard()).toBeTruthy()
+    expect(currentUrl()).toBe('/bids?tab=bid-board&mode=ai')
+  })
+  it('a superintendent who opens an AI mode Plans link gets the bid on the board', async () => {
+    renderBidsAt(`/bids?tab=plans&bidId=${BID.id}&mode=ai`, 'superintendent', [BID])
+    await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board'))
+    expect(aiBoard()).toBeNull()
   })
   it.each(['primary', 'superintendent'])(
     'keeps the restricted %s board in Human',

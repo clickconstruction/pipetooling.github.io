@@ -156,7 +156,14 @@ Multi-GC sends are recorded in **`bid_gc_recipients`** (v2.1994, Edit Bid "Also 
 
 ### AI mode
 
-The **Human / AI mode** switch on the second header row starts in Human.
+The **Human / AI mode** switch on the second header row starts in Human, and each device remembers it for each person (`src/lib/bids/aiModePlace.ts`).
+The address carries it too: `mode=ai`, and with a tab and a `bidId` it names the bid open over the board, so a reload comes back to it.
+Plans is no tab of the page, so `tab=plans` is AI mode's own, and someone without AI mode gets the bid on the board instead.
+Opening a bid adds one entry to the browser's history, and moving between its tabs adds none, so *Back to board*, Escape and the browser's Back all close it.
+While a tab is saving, all three wait (`src/lib/holdBack.ts`, installed in `main.tsx` before the router).
+The board stays drawn under an open bid, so the page keeps its scroll, and the press that opened the bid gets the focus back.
+A link to a bid picks it on the board and clears a search that hides it.
+A link to a bid the board leaves out, or to a development, *Pricing rules*, a person's breakdown or the lost summary, opens Human for that visit and changes nothing the device remembers.
 AI mode shows open people bids for the selected trade, excluding archived bids, adopted bids, twin copies and ZZ test projects.
 A sent bid that still owes another GC its letter stays, by the rule Team board reads (`gcLettersOwed`).
 The first group, *Needs your attention*, collects estimator questions, work that waits on a person and bids the robot cannot start.

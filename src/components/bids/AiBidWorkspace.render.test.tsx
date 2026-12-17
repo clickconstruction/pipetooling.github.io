@@ -76,8 +76,9 @@ describe('AI mode · Escape on the open bid', () => {
   it('does not wait for a window in a tab that is hidden', () => {
     const close = open(<div role="dialog" aria-label="A window" />)
     // jsdom draws nothing, so the browser's own answer is given here.
-    const hidden = screen.getByRole('dialog', { name: 'A window' }) as HTMLElement & { checkVisibility: () => boolean }
-    hidden.checkVisibility = () => false
+    const hidden = screen.getByRole('dialog', { name: 'A window' }) as HTMLElement & { checkVisibility: (o?: { visibilityProperty?: boolean }) => boolean }
+    // The board under the open bid is `visibility: hidden`, which a browser calls visible unless it is asked.
+    hidden.checkVisibility = (o) => !o?.visibilityProperty
     pressEmptyArea()
     escape()
     expect(close).toHaveBeenCalledTimes(1)

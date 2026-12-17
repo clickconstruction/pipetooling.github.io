@@ -27,7 +27,15 @@ vi.mock('../../lib/navClickTelemetry', () => ({ recordNavClick: vi.fn() }))
 const land = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/bids/bidFlowLanding', () => ({ landOnBidFlowTarget: land }))
 
+import { useState, type ComponentProps } from 'react'
+import { emptyAiListPlace } from '../../lib/bids/aiModePlace'
 import { AiBidBoard } from './AiBidBoard'
+
+/** The page keeps the list's place, so the tests keep it the same way. */
+function Kept(props: Omit<ComponentProps<typeof AiBidBoard>, 'place' | 'setPlace'>) {
+  const [place, setPlace] = useState(() => emptyAiListPlace('trade'))
+  return <AiBidBoard {...props} place={place} setPlace={setPlace} />
+}
 
 const bid = (id: string, extra: Partial<BidWithBuilder> = {}) =>
   ({
@@ -42,8 +50,8 @@ const allRead: PageReads = { questions: 'read', work: 'read', astra: 'read' }
 function board(b: BidWithBuilder, o: { line?: RobotLine; questions?: number; packets?: GcPacket[]; reads?: Partial<PageReads> } = {}) {
   const doors = { open: vi.fn(), edit: vi.fn(), needs: vi.fn(), status: vi.fn(), refresh: vi.fn(), readAgain: vi.fn() }
   const draw = (reads: Partial<PageReads> = {}) => (
-    <AiBidBoard
-      bids={[b]} trade="trade" sets={new Map()} packets={o.packets ? { [b.id]: o.packets } : {}} visible
+    <Kept
+      bids={[b]} trade="trade" sets={new Map()} packets={o.packets ? { [b.id]: o.packets } : {}} openBidId={null} landOn={null} landing={0}
       open={doors.open} edit={doors.edit} refresh={doors.refresh}
       reads={{ ...allRead, ...reads }} readAgain={doors.readAgain}
       robot={{
@@ -63,6 +71,7 @@ const next = (label: string, name: string) => screen.getByRole('button', { name:
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   land.mockClear()
   flow.read = 'read'
   flow.generations = []
@@ -167,5 +176,54 @@ describe('AI mode · a read that failed', () => {
     board(bid('Harbor View'), { reads: { questions: 'reading' } })
     expect(screen.getByText(/Checking what needs you…/)).toBeTruthy()
     expect(screen.queryByText(/need attention/)).toBeNull()
+  })
+})
+
+describe('AI mode · keeping your place', () => {
+  const props = (open: string | null, landOn: string | null = null, landing = 0) => (
+    <Kept
+      bids={[bid('Elm Park'), bid('Harbor View'), bid('Maple Street')]} trade="trade" sets={new Map()} packets={{}}
+      openBidId={open} landOn={landOn} landing={landing} open={vi.fn()} edit={vi.fn()} refresh={vi.fn()} reads={allRead} readAgain={vi.fn()}
+      robot={{
+        twinBidBySourceId: new Map(), lineFor: () => null, onOpenStatus: vi.fn(), onOpenNeeds: vi.fn(), onOpenTwinBid: vi.fn(),
+        inputFor: (b) => ({ bid: b, serviceTypeName: 'Plumbing', twinBidNumber: null, run: null, presence: null, openQuestions: 0 }) as RobotRowInput,
+      }}
+    />
+  )
+  const region = () => screen.getByLabelText('AI bid board')
+  const picked = () => region().querySelector('.aiJob[data-selected="true"]')?.id
+
+  it('stays drawn under an open bid, so the page keeps its length, and gives the focus back to the press', () => {
+    const { rerender } = render(props(null))
+    const press = region().querySelector<HTMLElement>('[id="ai-board-row-Maple Street"] [data-bid-action="AiBoard/counts"]')!
+    fireEvent.click(press)
+    rerender(props('Maple Street'))
+    expect(region().hidden).toBe(false)
+    expect(region().style.visibility).toBe('hidden')
+    rerender(props(null))
+    expect(region().style.visibility).toBe('')
+    expect(document.activeElement).toBe(press)
+  })
+
+  it('focuses the bid’s row when no press on the board opened it, as after a reload', () => {
+    const { rerender } = render(props('Harbor View'))
+    rerender(props(null))
+    expect(document.activeElement).toBe(document.getElementById('ai-board-row-Harbor View')!.querySelector('button'))
+    expect(picked()).toBe('ai-board-row-Harbor View')
+  })
+
+  it('a link picks its bid, and clears a search that hides it', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const { rerender } = render(props(null))
+    const box = screen.getByRole('searchbox') as HTMLInputElement
+    fireEvent.change(box, { target: { value: 'elm' } })
+    expect(screen.queryByText('Maple Street')).toBeNull()
+    rerender(props(null, 'Maple Street', 1))
+    expect(picked()).toBe('ai-board-row-Maple Street')
+    expect(box.value).toBe('')
+    // The ring fades and the reader picks another: the link does not pull them back.
+    fireEvent.click(document.getElementById('ai-board-row-Elm Park')!.querySelector('button')!)
+    rerender(props(null, null, 1))
+    expect(picked()).toBe('ai-board-row-Elm Park')
   })
 })
