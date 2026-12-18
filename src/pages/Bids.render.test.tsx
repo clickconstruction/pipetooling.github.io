@@ -996,6 +996,14 @@ describe('AI mode on the live Bids page', () => {
     await waitFor(() => expect(document.activeElement?.id).toBe('bid-form-plans-link'))
     expect(smoke.writes.filter((w) => w.table === 'bids')).toEqual([])
   })
+  it('Plans with no drawing offers Add plans, which opens Edit Bid over the open bid', async () => {
+    renderBidsAt(`/bids?tab=plans&bidId=${BID.id}&mode=ai`, 'estimator', [BID])
+    const dialog = await screen.findByRole('dialog', { name: /Plans · Penmoor/ })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add plans' }))
+    expect(await screen.findByRole('heading', { name: 'Edit Bid' })).toBeTruthy()
+    await waitFor(() => expect(document.activeElement?.id).toBe('bid-form-plans-link'))
+    expect(smoke.writes.filter((w) => w.table === 'bids')).toEqual([])
+  })
   it('says the robot’s questions could not be read, and Refresh reads them again', async () => {
     smoke.failQuestionsRead = { code: '42501', message: 'permission denied' }
     try {

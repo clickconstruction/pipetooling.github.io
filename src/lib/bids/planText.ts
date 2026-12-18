@@ -73,6 +73,16 @@ export function searchPlanPages(pages: readonly PlanPageRow[], q: string): PlanH
   return out.sort((a, b) => b.count - a.count || a.page - b.page)
 }
 
+/** The sheets whose own name holds every typed word. All of them when none does: the words are then looked for on the sheets. */
+export function sheetsNamed<P extends Pick<PlanPageRow, 'page' | 'sheet_no' | 'title'>>(pages: readonly P[], q: string): readonly P[] {
+  const words = q.trim().toLowerCase().split(/\s+/)
+  const named = pages.filter((p) => {
+    const name = [p.page, p.sheet_no, p.title].join(' ').toLowerCase()
+    return words.every((w) => name.includes(w))
+  })
+  return named.length ? named : pages
+}
+
 /** The notes of the robot's read, flattened, with the flag words a person reads. */
 export function substrateNotes(sub: PlanSubstrate | null | undefined): PlanNoteLine[] {
   const out: PlanNoteLine[] = []

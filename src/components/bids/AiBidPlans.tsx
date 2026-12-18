@@ -1,13 +1,16 @@
 import { EmptyState } from '../EmptyState'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, RotateCcw, X } from 'lucide-react'
 import { getPdfLoadingTask } from '../../lib/pdfjsDocument'
-import { supabase } from '../../lib/supabase'
+import { planSetReader, type PlanSetReader } from '../../lib/bids/planSetReader'
+import { emptyPlanToolsPlace } from '../../lib/bids/planToolsPlace'
+import { sheetsNamed } from '../../lib/bids/planText'
 import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { usePlanPages } from '../../hooks/usePlanPages'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { BidPlanSetRow } from '../../lib/bids/bidPlanSets'
+import { BidPlanTools, PlanSetLine, type PlanToolsBid } from './BidPlanTools'
 import './aiPlans.css'
 
 function original(link: string | null | undefined) {
@@ -21,30 +24,42 @@ function original(link: string | null | undefined) {
   return null
 }
 
+/** What the page hands AI mode's Plans for one bid: what Human's Plans panel gets, and the way to a bid's plans field. */
+export type AiPlansBid = PlanToolsBid & {
+  shellBidId: string | null
+  addPlans: () => void
+}
+
 export function AiBidPlans({
   bid,
   sets,
-}: {
+  shown = true,
+  shellBidId,
+  addPlans,
+  ...tools
+}: AiPlansBid & {
   bid: BidWithBuilder
   sets?: BidPlanSetRow[]
+  /** False while another tab of the bid is on screen. Plans stays drawn under it. */
+  shown?: boolean
 }) {
   const url = original(bid.plans_link)
   const [page, go] = useState(1)
-  const [search, filter] = useState('')
-  const { state } = usePlanPages({
+  // The sheet list starts open, and what is typed outlives the fold it is typed in.
+  const [place, setPlace] = useState({ ...emptyPlanToolsPlace, index: true })
+  // A new link is a new set. The drawing and the words of an unread set share one reading of it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const reader = useMemo(() => planSetReader(bid.id), [bid.id, url])
+  useEffect(() => reader.stop, [reader])
+  const { state, substrate, reload } = usePlanPages({
     bidId: bid.id,
     plansLink: url,
-    shellBidId: null,
+    shellBidId,
     enabled: !!url,
-    canWrite: false,
+    canWrite: tools.canWrite,
+    readSet: reader.read,
   })
   const pages = state.kind === 'ready' ? state.pages : []
-  const terms = search.trim().toLowerCase().split(/\s+/)
-  const shown = pages.filter((p) =>
-    terms.every((term) =>
-      [p.page, p.sheet_no, p.title].join(' ').toLowerCase().includes(term),
-    ),
-  )
   const drawn = !!url && new URL(url).hostname === 'drive.google.com'
   // On a phone the drawing gets the screen: the sheets and the links fold behind one button beside the page arrows.
   const folded = useMatchMedia('(max-width: 760px)') && drawn
@@ -52,6 +67,7 @@ export function AiBidPlans({
   const sheets = useRef<HTMLButtonElement>(null)
   const fold = useRef<HTMLElement>(null)
   const open = folded && unfolded
+  const [beside, setBeside] = useState(true)
   const wasOpen = useRef(false)
   useEffect(() => {
     if (open) fold.current?.focus({ preventScroll: true })
@@ -80,42 +96,41 @@ export function AiBidPlans({
       ))}
     </div>
   )
-  const find = (
+  const toolsFor = (visible: boolean) => (
     <>
-      <label>
-        <input
-          type="search"
-          aria-label="Find a sheet or title"
-          placeholder="Find a sheet or title"
-          value={search}
-          onChange={(e) => filter(e.target.value)}
-        />
-      </label>
-      {!shown.length && (
-        <EmptyState
-          compact
-          main="No matching sheets."
-          next={{ label: 'Clear search', onPress: () => filter('') }}
-        />
-      )}
-      <ol>
-        {shown.map((p) => (
-          <li key={p.page}>
-            <button
-              type="button"
-              data-bid-action="AiBoard/sheet"
-              aria-current={page === p.page ? 'page' : undefined}
-              onClick={() => pick(p.page)}
-            >
-              <span>
-                <b>{p.sheet_no || 'Sheet ' + p.page}</b>
-                {p.title}
-              </span>
-              <span>p. {p.page}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <p className="planSetLine">
+        <PlanSetLine state={state} substrate={substrate} />
+      </p>
+      <BidPlanTools
+        bid={bid}
+        state={state}
+        substrate={substrate}
+        place={place}
+        setPlace={setPlace}
+        openSheet={pick}
+        shown={shown && visible}
+        {...tools}
+        sheets={
+          <ol>
+            {sheetsNamed(pages, place.q).map((p) => (
+              <li key={p.page}>
+                <button
+                  type="button"
+                  data-bid-action="AiBoard/sheet"
+                  aria-current={page === p.page ? 'page' : undefined}
+                  onClick={() => pick(p.page)}
+                >
+                  <span>
+                    <b>{p.sheet_no || 'Sheet ' + p.page}</b>
+                    {p.title}
+                  </span>
+                  <span>p. {p.page}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        }
+      />
     </>
   )
   return (
@@ -148,17 +163,28 @@ export function AiBidPlans({
                   </button>
                 </div>
                 {linkRow}
-                {pages.length > 0 && find}
+                {toolsFor(true)}
               </section>
             )
-          : !!pages.length && (
-              <details className="planIndex" open>
-                <summary>Sheet index · {pages.length}</summary>
-                {find}
+          : (drawn || pages.length > 0) && (
+              <details
+                className="planIndex"
+                open={beside}
+                onToggle={(e) => setBeside(e.currentTarget.open)}
+              >
+                <summary>Search and sheets</summary>
+                {toolsFor(beside)}
               </details>
             )}
         {drawn ? (
-          <DrawingPdf key={url} bidId={bid.id} page={page} go={go}>
+          <DrawingPdf
+            key={url}
+            reader={reader}
+            page={page}
+            go={go}
+            // A set that opens on the second try has words to read too.
+            again={() => state.kind === 'none' && reload()}
+          >
             {folded && (
               <button
                 type="button"
@@ -176,13 +202,19 @@ export function AiBidPlans({
           </DrawingPdf>
         ) : (
           <div className="planNotice">
-            {links.size ? (
+            {url ? (
               'Open a linked set above. This bid has no primary Drive drawing.'
             ) : (
               <EmptyState
                 compact
-                main="No drawings linked to this bid."
-                tail="Choose Back to board, then Edit bid to add the plan link."
+                finger
+                main={
+                  links.size
+                    ? 'This bid has no primary Drive drawing.'
+                    : 'No drawings linked to this bid.'
+                }
+                next={{ label: 'Add plans', onPress: addPlans }}
+                tail={links.size ? 'or open a linked set above.' : undefined}
               />
             )}
           </div>
@@ -195,14 +227,17 @@ export function AiBidPlans({
 // Use the same PDF.js opener as BidPlansPanel, with one document per open
 // drawing. Keep its page count even when the bid has no saved sheet index.
 function DrawingPdf({
-  bidId,
+  reader,
   page,
   go,
+  again,
   children,
 }: {
-  bidId: string
+  reader: PlanSetReader
   page: number
   go: (page: number) => void
+  /** *Try again* was pressed. */
+  again: () => void
   /** Stands before the page arrows, and alone over the drawing while there is none. */
   children?: ReactNode
 }) {
@@ -215,30 +250,25 @@ function DrawingPdf({
   const viewport = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const abort = new AbortController()
+    let gone = false
     let task: Awaited<ReturnType<typeof getPdfLoadingTask>> | undefined
     async function load() {
-      const { data, error } = await supabase.functions.invoke('plan-fetch', {
-        body: { bid: bidId },
-        signal: abort.signal,
-      })
-      if (error || !(data instanceof Blob) || !data.size)
-        throw new Error('No drawing')
-      const bytes = await data.arrayBuffer()
-      if (abort.signal.aborted) return
+      const set = await reader.read(attempt > 0)
+      const bytes = await set.arrayBuffer()
+      if (gone) return
       task = await getPdfLoadingTask(bytes)
-      if (abort.signal.aborted) return task.destroy()
+      if (gone) return task.destroy()
       const pdf = await task.promise
-      if (!abort.signal.aborted) setDoc(pdf)
+      if (!gone) setDoc(pdf)
     }
     load().catch(() => {
-      if (!abort.signal.aborted) fail(true)
+      if (!gone) fail(true)
     })
     return () => {
-      abort.abort()
+      gone = true
       void task?.destroy()
     }
-  }, [bidId, attempt])
+  }, [reader, attempt])
 
   useEffect(() => {
     if (!viewport.current) return
@@ -313,6 +343,7 @@ function DrawingPdf({
                 setDoc(undefined)
                 fail(false)
                 retry((n) => n + 1)
+                again()
               }}
             >
               <RotateCcw /> Try again

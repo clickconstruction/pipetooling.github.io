@@ -15,10 +15,6 @@
   align-items: center;
   gap: 5px;
 }
-.aiPlans .planIndex input {
-  width: 100%;
-  padding: 8px;
-}
 .aiPlans .planBar {
   max-height: 20vh;
   overflow: auto;
@@ -51,7 +47,8 @@
   gap: 6px;
 }
 .aiPlans .planIndex {
-  width: 265px;
+  flex: none;
+  width: clamp(265px, 30%, 380px);
   max-width: 100%;
   background: var(--surface);
   padding: 12px;
@@ -66,19 +63,14 @@
   font-weight: 650;
   cursor: pointer;
 }
-.aiPlans .planIndex label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 12px 0 8px;
-}
-.aiPlans .planIndex input {
-  min-width: 0;
-  flex: 1;
+.aiPlans .planSetLine {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--quiet);
 }
 .aiPlans .planIndex ol {
   padding: 0;
-  margin: 10px 0;
+  margin: 4px 0 10px;
 }
 .aiPlans .planIndex li {
   list-style: none;
@@ -174,8 +166,9 @@
   max-height: none;
   padding: 4px 0 8px;
 }
+/* Under 16 px an iPhone zooms the page in on a press, and the shared box sets its own size. */
 .aiPlans .planFold input {
-  font-size: 16px;
+  font-size: 16px !important;
 }
 
 .aiPlans .planIndex li button[aria-current='page'] {
@@ -226,8 +219,7 @@
   }
   .aiPlans .planBar a,
   .aiPlans .pdfControls button,
-  .aiPlans .planFoldTop button,
-  .aiPlans .planFold li button {
+  .aiPlans .planFold button {
     min-height: 44px;
   }
 }
