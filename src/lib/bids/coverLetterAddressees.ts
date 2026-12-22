@@ -3,7 +3,8 @@
  * letter's addressee. The bid's GC leads; a recorded recipient (`bid_gc_recipients`) with no
  * packet of its own follows as a same-letter addressee — their copy is the same letter with only
  * the name-and-address block swapped. A GC with a packet is not listed here, because their
- * letter already follows their tab. Pure — no React, no DB.
+ * letter already follows their tab. The row draws on a single-GC bid too (`addresseeRowVisible`),
+ * so + GC is reachable before any second GC exists. Pure — no React, no DB.
  */
 import type { GcPacketCustomer } from './coverLetterGcPackets'
 
@@ -35,9 +36,25 @@ export function coverLetterAddressees(input: {
   return out
 }
 
-/** The row renders only when there is a choice to make — single-GC bids never see it. */
+/**
+ * The row renders when there is a choice to make, or a bid GC to make one from: a single-GC bid
+ * shows its GC's chip and + GC, so a second builder is added right on the letter (an estimator's
+ * ask of 2026-12-22 — until then the row hid on a single-GC bid, and the only ways in were Edit
+ * Bid or a whole packet). A bid with no GC of its own shows the row only once a recipient is
+ * recorded, because a same-letter copy needs a letter to be the same as.
+ */
 export function addresseeRowVisible(addressees: ReadonlyArray<CoverLetterAddressee>): boolean {
-  return addressees.length > 1
+  return addressees.length > 1 || addressees.some((a) => a.kind === 'bid' && !!a.gcId)
+}
+
+/**
+ * The line under a row that offers nobody but the bid's GC: it says what + GC is for, since the
+ * chip alone reads as a label. Gone once a same-letter GC is on the row (their chip says it), and
+ * never on a split bid, whose row is the packet tabs.
+ */
+export function addresseeRowHint(input: { addressees: ReadonlyArray<CoverLetterAddressee>; splitBid: boolean }): string | null {
+  if (input.splitBid || input.addressees.some((a) => a.kind === 'shared')) return null
+  return 'Same letter to another GC? Press + GC, then pick their chip. Only the name and address change.'
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addresseeRowVisible, bidDefaultPacketKey, coverLetterAddressees, resolveAddressedCustomer } from './coverLetterAddressees'
+import { addresseeRowHint, addresseeRowVisible, bidDefaultPacketKey, coverLetterAddressees, resolveAddressedCustomer } from './coverLetterAddressees'
 
 const bidGc = { id: 'gc-1', name: 'Ridgeway Builders', address: '214 W. Alder St' }
 
@@ -49,11 +49,34 @@ describe('coverLetterAddressees', () => {
     expect(list.map((a) => a.gcId)).toEqual(['gc-1', 'gc-2'])
   })
 
-  it('row visibility: only when there is a choice to make', () => {
+  it('row visibility: a bid with a GC always sees it, so + GC is there before a second GC is', () => {
     const solo = coverLetterAddressees({ bidGc, recipients: [], packetGcIds: [] })
-    expect(addresseeRowVisible(solo)).toBe(false)
+    expect(addresseeRowVisible(solo)).toBe(true)
     const two = coverLetterAddressees({ bidGc, recipients: [{ customerId: 'gc-2', name: 'Harbor Point', address: null }], packetGcIds: [] })
     expect(addresseeRowVisible(two)).toBe(true)
+  })
+
+  it('row visibility: a bid with no GC of its own sees it only once a recipient is recorded', () => {
+    const noGc = { id: null, name: 'General contractor', address: '—' }
+    expect(addresseeRowVisible(coverLetterAddressees({ bidGc: noGc, recipients: [], packetGcIds: [] }))).toBe(false)
+    const withRider = coverLetterAddressees({ bidGc: noGc, recipients: [{ customerId: 'gc-2', name: 'Harbor Point', address: null }], packetGcIds: [] })
+    expect(addresseeRowVisible(withRider)).toBe(true)
+  })
+})
+
+describe('addresseeRowHint', () => {
+  const solo = coverLetterAddressees({ bidGc, recipients: [], packetGcIds: [] })
+  const two = coverLetterAddressees({ bidGc, recipients: [{ customerId: 'gc-2', name: 'Harbor Point', address: null }], packetGcIds: [] })
+
+  it('a row with only the bid GC says what + GC is for', () => {
+    const hint = addresseeRowHint({ addressees: solo, splitBid: false })
+    expect(hint).toContain('+ GC')
+    expect(hint).toContain('Only the name and address change')
+  })
+
+  it('no hint once a same-letter GC is on the row, and never on a split bid', () => {
+    expect(addresseeRowHint({ addressees: two, splitBid: false })).toBeNull()
+    expect(addresseeRowHint({ addressees: solo, splitBid: true })).toBeNull()
   })
 })
 

@@ -39,7 +39,7 @@ import {
 } from '../../lib/bidDocuments/coverLetter'
 import { COVER_LETTER_ORG_DEFAULT_KEYS, coverLetterOrgDefaultsFrom, effectiveCoverLetterWording, letterWording, type CoverLetterOrgDefaults } from '../../lib/bidDocuments/coverLetterWording'
 import { resolveSingleLetterGc, letterGcDiffersFromBid, versionGcOverrideMap, type BidVersionGcRow, type GcPacketCustomer } from '../../lib/bids/coverLetterGcPackets'
-import { addresseeRowVisible, bidDefaultPacketKey, coverLetterAddressees, resolveAddressedCustomer, type AddresseeRecipientRow } from '../../lib/bids/coverLetterAddressees'
+import { addresseeRowHint, addresseeRowVisible, bidDefaultPacketKey, coverLetterAddressees, resolveAddressedCustomer, type AddresseeRecipientRow } from '../../lib/bids/coverLetterAddressees'
 import { addGcsButtonLabel, filterPickableGcs, tickedSummary } from '../../lib/bids/gcRecipientPicker'
 import {
   DEFAULT_PAYMENT_SCHEDULE_ROWS,
@@ -1621,8 +1621,11 @@ export function BidsCoverLetterTab({
                         // Addressed to (to-do #133): one row — the packet tabs (split bids) or the
                         // bid-GC chip, then every same-letter addressee, then + GC. A shared chip
                         // swaps only the letter's address block; on a split bid it also lands the
-                        // letter on the bid GC's packet, whose letter is the one they got.
+                        // letter on the bid GC's packet, whose letter is the one they got. A
+                        // single-GC bid draws the row too (its GC's chip, + GC and a line saying
+                        // what + GC is for), so a second builder is added right here.
                         const showAddresseeRow = multi || addresseeRowVisible(addressees)
+                        const addresseeHint = addresseeRowHint({ addressees, splitBid: multi })
                         const bidDefaultPacketExists = gcPackets.some((pk) => pk.isBidDefault)
                         const sharedChipDisabled = multi && !bidDefaultPacketExists
                         const recipientGcIds = new Set(letterRecipients.map((r) => r.customerId))
@@ -1769,6 +1772,11 @@ export function BidsCoverLetterTab({
                                 ) : null}
                               </span>
                               </div>
+                              {addresseeHint ? (
+                                <div data-testid="cover-letter-addressed-hint" style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.35rem', maxWidth: '52ch' }}>
+                                  {addresseeHint}
+                                </div>
+                              ) : null}
                               {addressedCustomer ? (
                                 <div data-testid="cover-letter-addressed-note" style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.35rem', maxWidth: '52ch' }}>
                                   <strong style={{ color: 'var(--text-700)' }}>{addressedCustomer.name}</strong> gets the same letter as {customerName}. Only the name and address change. Their copy rides the bid's sent date. For their own prices, press{' '}
