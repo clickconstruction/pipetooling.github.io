@@ -552,10 +552,13 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
 
     it('passes the last band in one press, holds back what a second line argues for, and puts it back on Undo (punch list #464, step 3)', async () => {
       // Site work alone is the last band's kind. The large one has its size arguing for a look.
+      // Both were filed this week: the fixture's fixed day grows old, and a permit past the sheet's
+      // fresh days is passed on its timing, with *Filed N days ago.* in the reason.
+      const filedThisWeek = { issued_on: ymdPlusDays(todayYmdInAppTz(), -5), filed_on: ymdPlusDays(todayYmdInAppTz(), -5) }
       io.loadResearchPermits.mockResolvedValue([
         row(),
-        row({ id: 's1', address: '200 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000002', work_type: 'Commercial site work', declared_value: 60_000, area_sf: null, contact: 'Marlow Sitework' }),
-        row({ id: 's2', address: '500 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000003', work_type: 'Commercial site work', declared_value: 3_400_000, area_sf: null, contact: 'Calder & Finch' }),
+        row({ id: 's1', address: '200 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000002', work_type: 'Commercial site work', declared_value: 60_000, area_sf: null, contact: 'Marlow Sitework', ...filedThisWeek }),
+        row({ id: 's2', address: '500 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000003', work_type: 'Commercial site work', declared_value: 3_400_000, area_sf: null, contact: 'Calder & Finch', ...filedThisWeek }),
       ])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
       const group = await screen.findByRole('group', { name: 'What we want, in three bands' })
