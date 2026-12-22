@@ -15,7 +15,7 @@ CountTooling is the takeoff tool. A takeoff is the count of fixtures and pipe ru
 
 ## Import it, or mark it here
 
-On **Bids → Counts**, you press {{button:outline|Import from /Tooling}}. It brings the group in as an alternate. The toast says *· 1 alternate: Break room (1 ea · 48.5 ft)*. An **Alternates** tile joins the strip. Every row in it wears **ALT**. Did you count the section by hand? You flip to **By group**. You turn on the {{chip:yellow|Alternate}} switch on the group's heading. You add to it later with the heading's {{button:outline|+ add here}}. Or you pick the group in quick add's **Group** box. See [count with the Count Sheet](?g=count-with-the-count-sheet).
+On **Bids → Counts**, you press {{button:outline|Import from /Tooling}}. It brings the group in as an alternate. The toast says *· 1 alternate: Break room (1 ea · 48.5 ft)*. The totals line now counts the alternate. Every row in it wears **ALT**. Did you count the section by hand? You flip to **By group**. You turn on the {{chip:yellow|Alternate}} switch on the group's heading. You add to it later with the heading's {{button:outline|+ add here}}. Or you pick the group in quick add's **Group** box. See [count with the Count Sheet](?g=count-with-the-count-sheet).
 
 :::example The two numbers, everywhere
 Base · 5 ea · 112.00 ft — + Break room · 1 ea · 48.50 ft. Takeoffs, Labor, Pricing and the letter carry the same split in dollars.

@@ -22,6 +22,10 @@ type Props = {
   onToggleExpanded?: () => void
   /** `full` only: skip the "Where this bid is" header row — the inline pill already said it. */
   hideHeader?: boolean
+  /** `full` only: leave out the phase names above the nodes, so the unfolded steps take one row less (Counts, v2.9860). */
+  hidePhases?: boolean
+  /** `inline` only: the ticks sit beside the words, so the pill is one line tall and fits the title's own line (Counts, v2.9860). */
+  pillOneLine?: boolean
   /** Open a step's door. Return false (or omit) to render the step without a button. */
   onOpenDoor?: (door: BidFlowDoor, step: BidFlowStep) => void
   canOpenDoor?: (door: BidFlowDoor) => boolean
@@ -78,7 +82,7 @@ function phaseBreakAfter(steps: BidFlowStep[], i: number): boolean {
   return !!cur && !!nxt && cur.phase !== nxt.phase
 }
 
-export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel, reviewStamp, expanded = false, onToggleExpanded, hideHeader = false }: Props) {
+export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel, reviewStamp, expanded = false, onToggleExpanded, hideHeader = false, hidePhases = false, pillOneLine = false }: Props) {
   const ariaLabel = `Bid flow${bidLabel ? ` for ${bidLabel}` : ''}: ${bidFlowSummary(flow)}`
   const openable = (door: BidFlowDoor) => door != null && !!onOpenDoor && (canOpenDoor ? canOpenDoor(door) : true)
 
@@ -227,7 +231,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
           ...(hideHeader ? { marginLeft: 'auto', marginRight: 'auto' } : {}),
         }}
       >
-        {phases.map((p) => (
+        {hidePhases ? null : phases.map((p) => (
           <div
             key={`${p.phase}-${p.from}`}
             style={{
@@ -304,7 +308,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
           )
           const cell: CSSProperties = {
             gridColumn: i + 1,
-            gridRow: 2,
+            gridRow: hidePhases ? 1 : 2,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -351,15 +355,15 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
           // fontFamily, not the `font` shorthand: the shorthand plus a longhand resets on re-render (the v2.770 pill bug).
           style={{
             display: 'inline-flex',
-            flexDirection: 'column',
-            alignItems: 'stretch',
-            gap: '0.22rem',
+            flexDirection: pillOneLine ? 'row' : 'column',
+            alignItems: pillOneLine ? 'center' : 'stretch',
+            gap: pillOneLine ? '0.5rem' : '0.22rem',
             fontFamily: 'inherit',
             fontSize: '0.78rem',
             lineHeight: 1.2,
             color: 'var(--text-muted)',
-            padding: '0.3rem 0.65rem 0.28rem',
-            borderRadius: 10,
+            padding: pillOneLine ? '0.26rem 0.7rem' : '0.3rem 0.65rem 0.28rem',
+            borderRadius: pillOneLine ? 999 : 10,
             border: `1px solid ${expanded ? NEXT : 'var(--border)'}`,
             background: 'var(--surface)',
             cursor: onToggleExpanded ? 'pointer' : 'default',
@@ -371,7 +375,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
               <span
                 key={step.key}
                 title={tooltip(step)}
-                style={{ display: 'block', flex: 1, minWidth: 10, height: 5, borderRadius: 2, background: segBg[step.state], border: step.state === 'untracked' ? '1px dashed var(--border)' : undefined, boxSizing: 'border-box' }}
+                style={{ display: 'block', flex: pillOneLine ? '0 0 10px' : 1, minWidth: 10, height: 5, borderRadius: 2, background: segBg[step.state], border: step.state === 'untracked' ? '1px dashed var(--border)' : undefined, boxSizing: 'border-box' }}
               />
             ))}
           </span>

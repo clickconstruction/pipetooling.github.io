@@ -13,11 +13,11 @@ Before you even pick a bid, the list leads each row with a subtle number. It is 
 
 ## Read it like an audit
 
-- The strip up top totals **Items** first. Then it totals **Counts** and **Line feet** **separately**. **Counts** are rows counted each: fixtures, tie-ins, fittings. **Line feet** are rows measured in feet, the takeoff's `ft of …` line types. So 12 water closets never get added to 148 ft of copper. The **Plan pages cited** tile shows how many plan pages the count cites. In red it shows how many rows have **no plan page**, like *1 (4 no pages)*. Click it to see just those rows. Click again to show all.
-- Every row has a **unit** beside its count: **ea**, **ft**, **sq ft**, or **px**. **ea** is faint until you hover. The unit follows the fixture name, so `ft of …` is feet. That holds until you pick one from the little dropdown. A picked unit sticks even if you rename the row. Lines copied from CountTooling, the plan counting tool, without a scale come in as `px of …`. They get a red **Unscaled** tile and a red **px** tag. Set the page scale in CountTooling and copy again rather than pricing pixels.
+- The totals read as one line beside **List**, **By plan page** and **By group**. Items come first. Then counts and line feet are totalled **separately**. **Counts** are rows counted each: fixtures, tie-ins, fittings. **Line feet** are rows measured in feet, the takeoff's `ft of …` line types. So 12 water closets never get added to 148 ft of copper. The line then says how many plan pages the count cites. A red press at its end says how many rows have no plan page, like *4 with no page*. Press it to see just those rows. It then reads *4 with no page · show all*. Press it again to show all.
+- Every row has a **unit** beside its count: **ea**, **ft**, **sq ft**, or **px**. **ea** is faint until you hover. The unit follows the fixture name, so `ft of …` is feet. That holds until you pick one from the little dropdown. A picked unit sticks even if you rename the row. Lines copied from CountTooling, the plan counting tool, without a scale come in as `px of …`. The totals line shows them in red as **px unscaled**, and each row wears a red **px** tag. Set the page scale in CountTooling and copy again rather than pricing pixels.
 
-:::example What the strip says
-Items 35 · Counts 1,122 ea · 29 items · Line feet 444.74 ft · 6 line types · Plan pages cited 1 (4 no pages) — the bid has 29 counted things and six pipe runs totalling 445 feet, and four rows still need a page.
+:::example What the totals line says
+35 items · 1,122 ea · 29 items · 444.74 ft · 6 line types · 1 plan page · 4 with no page — the bid has 29 counted things and six pipe runs totalling 445 feet, and four rows still need a page.
 :::
 - Flip to **By plan page** and the sheet regroups under each page. A heading reads like *Plan page 26 — 13 items, 12 ea · 148.5 ft*. A red **No plan page** bucket sits at the bottom to clean up before submitting.
 
@@ -28,7 +28,7 @@ Items 35 · Counts 1,122 ea · 29 items · Line feet 444.74 ft · 6 line types �
 A customer's plan set sometimes carries a section they call an **alternate**. They want the bid with it and without it. In CountTooling the estimator counts that section as a group and marks the group as an alternate. When the copy is imported here the group arrives as an alternate too. You can also mark one yourself. In **By group**, every group's heading carries an {{chip:yellow|Alternate}} switch. On, the heading turns amber and reads *Alternate: Break room · bid with and without*. Off, the group is part of the base bid again.
 
 - Every row in an alternate wears a small **ALT** mark beside its group, in every view.
-- The strip gains an **Alternates** tile while any alternate holds a row.
+- The totals line counts the **alternates** while any alternate holds a row.
 - Under the sheet sit the two numbers the customer asked for. **Base** is every row outside the alternates. **+ Break room** is what that alternate adds. Counts and feet are kept apart as always.
 - The same fixture can sit in the base and in an alternate. Say WC ×4 in Restroom A and WC ×1 in the Break room. Those are two rows on purpose. Quick add and a rename only call a row a duplicate when it is in the same group.
 
@@ -38,7 +38,7 @@ Base · 5 ea · 112.00 ft — + Break room · 1 ea · 48.50 ft. The customer's l
 
 ## The Reference grade chip — what this record can teach
 
-Once a bid is **sent or decided**, its header grows a small **Reference grade** chip. It is the same {{chip:green|A}} / {{chip:yellow|B–D}} / {{chip:gray|X}} letter the Bid Board's robot icon wears on decided rows. It answers one question. How much can the robot estimators, and anyone studying our history, learn from this record?
+Once a bid is **sent or decided**, its header grows a small **Reference grade** chip beside the bid's name. On a wide screen a full grade shows as its letter alone. Hover the letter for the words. It is the same {{chip:green|A}} / {{chip:yellow|B–D}} / {{chip:gray|X}} letter the Bid Board's robot icon wears on decided rows. It answers one question. How much can the robot estimators, and anyone studying our history, learn from this record?
 
 - **A** means plans, a final value, takeoff rows, and priced rows. That is a full training reference.
 - Below A, a quiet line names the one gap. It reads *no priced rows — robots can't learn pricing from this bid*, *no takeoff rows…* or *no final value recorded…*. So the fix is obvious while the bid is still fresh.

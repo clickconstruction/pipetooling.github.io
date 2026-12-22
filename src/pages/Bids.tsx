@@ -2004,8 +2004,9 @@ export default function Bids() {
       {/* Header (v2.1331): the trade picker + board tabs + New Bid. One row on wide
           screens; below ~1150px the picker + New Bid share a row and the board tabs drop
           to their own single-row scrollable strip. */}
-      {/* v2.6167: below the wide header the strips stack, so the gap between them is a hair, not a row. */}
-      <div style={{ marginBottom: wideBidsHeader ? '0.65rem' : '0.25rem' }}>
+      {/* v2.6167: below the wide header the strips stack, so the gap between them is a hair, not a row.
+          v2.9860: the wide header's two rows sit closer too, and the rule under them nearer the body. */}
+      <div style={{ marginBottom: wideBidsHeader ? '0.3rem' : '0.25rem' }}>
         {wideBidsHeader ? (
           <div
             style={{
@@ -2049,7 +2050,7 @@ export default function Bids() {
       {/* Bid-detail tabs (v2.1331): one row always — centered while they fit,
           horizontally scrollable with edge fades when they don't. v2.5736: the Plans
           button at the row's end opens the Plans panel on the bid the tab holds. */}
-      <div style={{ borderBottom: '2px solid var(--border)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+      <div style={{ borderBottom: '2px solid var(--border)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
         <ScrollableTabStrip activeKey={activeTab} activePeek={stripPeek} ariaLabel="Bid detail tabs">
         {bidsTabOpenFor('counts', myRole) && (
