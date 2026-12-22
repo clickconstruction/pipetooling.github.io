@@ -8,7 +8,7 @@ covers:
   - src/components/bids/BidsTakeoffTab.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-12-02
+last_updated: 2026-12-22
 ---
 
 ## What this surface is
@@ -51,7 +51,7 @@ Each region lists: anchors (symbol @ lines), **owned local state** (moves with t
 | Book fill, fixture history, remember-for-book | 512–524, `bookFillPlan` 537–541, 653–713, `applyTakeoffBookTemplates` rough branch 975–996 | ~105 | med (hook writers `fillRowsFromAssemblies`/`copyLinesToRow`) | low | inline; kernels `takeoffBookFill`/`Match`/`Learn`/`takeoffFixtureHistory` tested; `takeoffBookLearnWrite` untested | kernels | leave — thin glue over tested kernels |
 | RFQ door | 639–651 (`bid_rfqs`), render 1994–2009 (`RfqComposeModal`, shared with Pricing) | ~30 | low (one opener: Sheet's `onRequestQuotes`) | low | inline mount | none | **#6** (optional) lift into `TakeoffCostRailView` |
 | ~~By Stage ("exact") editor~~ | — | 0 | — | **deleted v2.4396** (about 1,000 lines: the mappings table and its four functions, `createPOFromTakeoff` / `addTakeoffToExistingPO`, the template picker portal, the assembly preview modal, the exact branches of the book apply and the print) |
-| PartFormModal bridge | 371–408, `handleBidsPartFormSave` 908–957, `…SaveAndAddAnother` 962–969, render 2999–3011 | ~115 | high (routes into 4 contexts) | — | stays; routing kernel `resolvePartFormSaveTarget` extracted + tested | kernel | stays in tab |
+| PartFormModal bridge | 371–408, `handleBidsPartFormSave` 908–957, `…SaveAndAddAnother` 962–969, render 2999–3011 | ~115 | high (routes into 4 contexts) | — | stays; routing kernels `resolvePartFormSaveTarget` and `resolveSaveAndAddAnotherStep` extracted + tested | kernel | stays in tab |
 | Assembly authoring pointers | 332–345, 410–418, 438–442, `openSaveAsAssemblyFromRough` 846–865, openers 889–906, render 3013–3067 | ~120 | high (49 props into the cluster) | — | **extracted (v2.1306)** → [`TakeoffAssemblyAuthoringModals`](../src/components/bids/TakeoffAssemblyAuthoringModals.tsx) (1,230 lines) | `TakeoffItemSearchCombobox` render test only | done — pointers stay |
 | Takeoff-book admin | render 2966–2983 | ~18 | — | — | **extracted (v2.1298)** → [`TakeoffBookAdminSection`](../src/components/bids/TakeoffBookAdminSection.tsx) (525) | none | done |
 | Cost-estimate materials + PO review | render 2984–2997 | ~14 | — | — | **extracted (v2.1299)** → [`BidsTakeoffMaterialsSummarySection`](../src/components/bids/BidsTakeoffMaterialsSummarySection.tsx) (379) | `costEstimatePage` kernel | done — tax stays a controlled prop |
@@ -164,7 +164,7 @@ Retired on the owner's yes of 2026-10-01 (punch list #77): switched off in v2.43
 
 ### PartFormModal bridge
 
-- **Anchors:** `takeoffNewItemPartId` 371, `bidsPartFormOpen`/`InitialName`/`EditingPart` 374–376, refs `bidsPartFormIsEditRef` 377 + `bidsPartFormRoughLineIdRef` 379, `openBidsPartFormForCreate` 388–394, `…ForEdit` 396–402, `closeBidsPartForm` 404–408, `handleBidsPartFormSave` 908–957 (reload catalog, then `resolvePartFormSaveTarget` → Add Parts auto-add / Edit Assembly item / rough line / Add Assembly draft), `handleBidsPartFormSaveAndAddAnother` 962–969, render 2999–3011. Since v2.6898 the tab passes `knownParts={takeoffAddTemplateParts}`, so the form's *Already in the book* check reads the catalog it already holds, and **Use that part** reaches `handleBidsPartFormSave` the way a save does.
+- **Anchors:** `takeoffNewItemPartId` 371, `bidsPartFormOpen`/`InitialName`/`EditingPart` 374–376, refs `bidsPartFormIsEditRef` 377 + `bidsPartFormRoughLineIdRef` 379, `openBidsPartFormForCreate` 388–394, `…ForEdit` 396–402, `closeBidsPartForm` 404–408, `handleBidsPartFormSave` 908–957 (reload catalog, then `resolvePartFormSaveTarget` → Add Parts auto-add / Edit Assembly item / rough line / Add Assembly draft), `handleBidsPartFormSaveAndAddAnother` 962–969 (since v2.9863 it routes each part too, through `resolveSaveAndAddAnotherStep`: on a rough line it also opens the next empty line under the fixture and moves `bidsPartFormRoughLineIdRef` to it, and it returns the form's Saved line from `savedAndAddAnotherNote`), render 2999–3011. Since v2.6898 the tab passes `knownParts={takeoffAddTemplateParts}`, so the form's *Already in the book* check reads the catalog it already holds, and **Use that part** reaches `handleBidsPartFormSave` the way a save does.
 - **Tests:** `partFormSaveTarget.test.ts`. **Status:** stays in the tab — it writes into four contexts owned by three regions.
 
 ### Assembly authoring pointers (T7 cluster mount)

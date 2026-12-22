@@ -87,7 +87,7 @@ import { bookFillMessage, fillFromBookLabel, planBookFill } from '../../lib/bids
 import { BidPickerSearchRow } from './BidPickerSearchRow'
 import { bidNumberMatchesQuery, type LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import { PartFormModal } from '../PartFormModal'
-import { resolvePartFormSaveTarget } from '../../lib/bids/partFormSaveTarget'
+import { resolvePartFormSaveTarget, resolveSaveAndAddAnotherStep, savedAndAddAnotherNote } from '../../lib/bids/partFormSaveTarget'
 import { NumericEntryPad } from '../NumericEntryPad'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
@@ -986,16 +986,50 @@ export function BidsTakeoffTab({
     setBidsPartFormEditingPart(null)
   }
 
-  // "Save & add another": refresh the parts caches but keep the modal open and
-  // skip the picker routing above — intermediate parts just land in the catalog;
-  // the final plain Save still routes into whichever picker opened the form.
-  async function handleBidsPartFormSaveAndAddAnother(_part: MaterialPart) {
+  // "Save & add another": the part lands where a plain save would put it and the window stays open. On a line it
+  // also opens the next empty line under the same fixture and aims the form at it, so a run of presses fills a run
+  // of lines. The words it returns are the form's Saved line.
+  async function handleBidsPartFormSaveAndAddAnother(part: MaterialPart): Promise<string> {
+    const capturedRoughLineId = bidsPartFormRoughLineIdRef.current
     try {
       setTakeoffAddTemplateParts(await loadPartsCatalog<MaterialPartWithType>(supabase, selectedServiceTypeId))
     } catch (e) {
       console.error('Failed to reload the parts catalog after a part save:', e)
     }
+
+    // As in handleBidsPartFormSave, the part lands even when that reload failed: it is already saved.
+    const step = resolveSaveAndAddAnotherStep({
+      capturedRoughLineId,
+      editTemplateModalOpen,
+      addAssemblyModalOpen: takeoffAddTemplateModalOpen,
+      livePickerLineId: takeoffRoughPartPickerLineId,
+      lines: takeoffRoughPartLines,
+    })
+    let fixture: string | null = null
+    let assemblyName: string | null = null
+    switch (step.kind) {
+      case 'roughLine':
+        setTakeoffRoughPartPickerLineId(null)
+        setTakeoffRoughPartSearchQuery('')
+        void setRoughPartLinePartAndCatalogPrice(step.lineId, part.id)
+        // The next press, or the plain save that ends the run, fills the line opened here.
+        bidsPartFormRoughLineIdRef.current = addTakeoffRoughPartLine(step.countRowId)
+        fixture = takeoffCountRows.find((r) => r.id === step.countRowId)?.fixture ?? null
+        break
+      case 'editTemplateItem':
+        setEditTemplateNewItemPartId(part.id)
+        assemblyName = editTemplateModalName
+        break
+      case 'assemblyDraftItem':
+        setTakeoffNewItemPartId(part.id)
+        assemblyName = takeoffNewTemplateName
+        break
+      case 'catalogOnly':
+        // Nowhere to put it. The part is in the parts book and the Saved line says so.
+        break
+    }
     setBidsPartFormInitialName('')
+    return savedAndAddAnotherNote(part.name, step, { fixture, assemblyName })
   }
 
 

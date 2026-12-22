@@ -5,12 +5,40 @@
  * contract, remove buttons out of the tab order, and the optional
  * "Save & add another" button.
  */
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
+// A test that saves a part sets `inserted.part`: the row an insert into `material_parts` reads back. Unset, an
+// insert answers as the plain stub does. The answer comes a beat later and with no event current, as a network's
+// does in a browser: React's dev build leaves jsdom's `window.event` on the click for good, which makes every later
+// state set render at once, and a line that one render writes and its effect clears is never seen to go.
+const inserted = vi.hoisted(() => ({ part: null as null | ((row: Record<string, unknown>) => unknown) }))
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../test/renderSmokeMocks')
-  return { supabase: makeSupabaseStub() }
+  const stub = makeSupabaseStub()
+  return {
+    supabase: {
+      ...stub,
+      from: (table: string) => {
+        const builder = stub.from()
+        const plainInsert = builder.insert as (row: unknown) => unknown
+        builder.insert = (row: Record<string, unknown>) => {
+          if (table !== 'material_parts' || !inserted.part) return plainInsert(row)
+          const made = inserted.part(row)
+          const answer = () =>
+            new Promise((resolve) =>
+              setTimeout(() => {
+                ;(window as unknown as { event?: Event }).event = undefined
+                resolve({ data: made, error: null })
+              }, 0),
+            )
+          return { select: () => ({ single: answer }) }
+        }
+        return builder
+      },
+    },
+  }
 })
 
 import { PartFormModal } from './PartFormModal'
@@ -228,5 +256,66 @@ describe('PartFormModal: already in the book', () => {
     await new Promise((r) => setTimeout(r, 260))
     await settle()
     expect(screen.queryByTestId('part-form-already-in-book')).toBeNull()
+  })
+})
+
+describe('PartFormModal: Save & add another', () => {
+  type Part = Parameters<Parameters<typeof PartFormModal>[0]['onSave']>[0]
+
+  // The caller's part of the press, as the Parts Book and Takeoffs both write it: read the lists, clear the name.
+  function Host({ where, seen, onClose = vi.fn() }: { where?: (part: Part) => string; seen: Part[]; onClose?: () => void }) {
+    const [initialName, setInitialName] = useState('ZZ TYPED IN THE SEARCH BOX')
+    return (
+      <PartFormModal
+        {...makeProps({
+          initialName,
+          onClose,
+          onSaveAndAddAnother: async (part) => {
+            seen.push(part)
+            await Promise.resolve()
+            setInitialName('')
+            return where?.(part)
+          },
+        })}
+      />
+    )
+  }
+
+  async function press() {
+    fireEvent.click(screen.getByRole('button', { name: 'Save & add another' }))
+    return screen.findByTestId('part-form-saved-note')
+  }
+
+  it('the Parts Book: the part saves, the form clears and the Saved line names it', async () => {
+    inserted.part = (row) => ({ id: 'p-new', name: row.name })
+    const seen: Part[] = []
+    const onClose = vi.fn()
+    try {
+      renderWithProviders(<Host seen={seen} onClose={onClose} />)
+      await settle()
+      expect((await press()).textContent).toBe('Saved “ZZ TYPED IN THE SEARCH BOX”')
+      // It opened with a name, and the caller clears that name for the next part: the line must outlast it.
+      await settle()
+      expect(screen.getByTestId('part-form-saved-note').textContent).toBe('Saved “ZZ TYPED IN THE SEARCH BOX”')
+      expect(seen.map((p) => p.id)).toEqual(['p-new'])
+      expect((screen.getAllByRole('textbox')[0] as HTMLInputElement).value).toBe('')
+      expect(screen.getByRole('button', { name: 'Save & add another' })).toBeTruthy()
+      expect(onClose).not.toHaveBeenCalled()
+    } finally {
+      inserted.part = null
+    }
+  })
+
+  it('a caller that puts the part somewhere says where on the Saved line', async () => {
+    inserted.part = (row) => ({ id: 'p-new', name: row.name })
+    try {
+      renderWithProviders(<Host seen={[]} where={(part) => `Saved “${part.name}” on the takeoff under LAV-1.`} />)
+      await settle()
+      expect((await press()).textContent).toBe('Saved “ZZ TYPED IN THE SEARCH BOX” on the takeoff under LAV-1.')
+      await settle()
+      expect(screen.getByTestId('part-form-saved-note').textContent).toBe('Saved “ZZ TYPED IN THE SEARCH BOX” on the takeoff under LAV-1.')
+    } finally {
+      inserted.part = null
+    }
   })
 })

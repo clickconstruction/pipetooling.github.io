@@ -2,7 +2,7 @@
 title: add a part and its prices fast
 category: Office
 roles: dev, master_technician, assistant, estimator
-keywords: add part, new part, duplicate, already in the book, model number, same part twice, use that part, part type, supply house, prices, takeoffs, materials, parts book, keyboard, tab, save and add another, sold in, sticks, coil, box, minimum order, 20 ft, low mark, running low, low on site, reorder
+keywords: add part, new part, duplicate, already in the book, model number, same part twice, use that part, part type, supply house, prices, takeoffs, materials, parts book, keyboard, tab, save and add another, several parts, new line, sold in, sticks, coil, box, minimum order, 20 ft, low mark, running low, low on site, reorder
 order: 82
 ---
 The **Add Part** form is the same everywhere it appears. It is built for the keyboard, so you can add a run of parts without touching the mouse.
@@ -39,10 +39,18 @@ A price you typed on the form is not saved when you use the part on file. Add it
 
 ## Entering several parts in a row
 
-Use {{button:outline-blue|Save & add another}}. The part saves and a "Saved" confirmation appears. The form clears with the cursor back in Name for the next part. When you are done, save the last part with the regular {{button:blue|Save}}. In Takeoffs that final save also drops the part into whichever picker you started from.
+Use {{button:outline-blue|Save & add another}}. The part saves and a green line says where it went. The form clears with the cursor back in Name for the next part.
+
+In Takeoffs each press puts the part on your takeoff. The first part fills the line you started from. The app then opens a new line under the same fixture. The next part you save fills that line. You never search for a part you just added.
+
+Save the last part with {{button:blue|Save & add}}. It fills the last open line and closes the form. Press {{button:gray|Cancel}} when you have no more parts. One empty line stays under the fixture, ready for a search.
+
+From an assembly window, each press adds the part to that assembly.
+
+In Materials → Parts Book each press puts the part in the book. There the last button reads {{button:blue|Save}}.
 
 :::example a takeoff session
-You're building a takeoff and hit five parts that aren't in the catalog yet. Open Add Part once, enter the first four with **Save & add another**, then the fifth with **Save** — it lands selected in the picker, and all five are now in the catalog with their Ferguson prices.
+You are costing a lavatory and five of its parts are not in the book. You type the first name on the lavatory's line and press **Add Part**. You enter four parts with **Save & add another** and the fifth with **Save & add**. All five now sit on five lines under the lavatory, each with the price you typed.
 :::
 
 ## Sold in: sticks, coils, boxes
