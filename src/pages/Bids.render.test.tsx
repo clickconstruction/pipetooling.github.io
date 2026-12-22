@@ -498,10 +498,11 @@ describe('Bids page render smoke — Counts with an alternate (v2.4204)', () => 
   })
   const ROWS = [countRow('c1', 'Toilets', 3, 'Restroom A'), countRow('c2', 'Toilets', 1, 'Break room'), countRow('c3', 'Gas drops', 5, null)]
 
-  it('the Alternates tile and the ALT mark draw; By group shows the alternate heading with its own add, which fills quick add’s Group box', async () => {
+  it('the totals line counts the alternate and the ALT mark draws; By group shows the alternate heading with its own add, which fills quick add’s Group box', async () => {
     renderBidsAt('/bids?tab=counts&bidId=bid-1', 'estimator', [{ ...BID, alternate_group_tags: ['Break room'] }], ROWS)
     await waitFor(() => expect(stripButton('bid-board')).toBeTruthy())
-    expect(await screen.findByText('Alternates')).toBeTruthy()
+    // v2.9860: the Alternates tile became a fact on the totals line beside the view switch.
+    await waitFor(() => expect(screen.getByTestId('count-sheet-facts').textContent).toContain('1 alternate'))
     await waitFor(() => expect(screen.getAllByText('ALT').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('button', { name: 'By group' }))
     expect(await screen.findByText(/Alternate: Break room/)).toBeTruthy()
