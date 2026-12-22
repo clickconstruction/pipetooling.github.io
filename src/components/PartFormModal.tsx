@@ -48,9 +48,10 @@ interface PartFormModalProps {
   /**
    * When set (add mode only), a "Save & add another" button appears: the part
    * saves through this callback instead of onSave, and the form resets blank
-   * with the modal still open. Callers must NOT close the modal here.
+   * with the modal still open. Callers must NOT close the modal here. A caller that puts the part somewhere
+   * returns the words for the form's Saved line (Takeoffs: the fixture it went under); none means the name alone.
    */
-  onSaveAndAddAnother?: (part: MaterialPart) => void | Promise<void>
+  onSaveAndAddAnother?: (part: MaterialPart) => void | string | Promise<void | string>
   /**
    * After a part is deleted: the caller reads its lists again and closes the window (finding 1089: a delete closed
    * the window and read nothing, so the deleted part's row stayed in the Parts Book). Left out, the window closes.
@@ -110,7 +111,7 @@ export function PartFormModal({
   const [savingPart, setSavingPart] = useState(false)
   const [partPrices, setPartPrices] = useState<PartPriceRowDraft[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [lastSavedName, setLastSavedName] = useState<string | null>(null)
+  const [lastSavedNote, setLastSavedNote] = useState<string | null>(null)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [deleteConfirmName, setDeleteConfirmName] = useState('')
   // Already in the book? (punch list #308) The typed name, a beat behind the keys, checked against the book.
@@ -191,10 +192,17 @@ export function PartFormModal({
       } else {
         resetToBlankForm(initialName)
       }
-      setError(null)
-      setLastSavedName(null)
     }
   }, [isOpen, editingPart, initialName])
+
+  // What the last save said is cleared when the window opens or turns to another part, never when the name it
+  // opened with is cleared: Save & add another clears that name, and the Saved line it had just written went with it.
+  useEffect(() => {
+    if (isOpen) {
+      setError(null)
+      setLastSavedNote(null)
+    }
+  }, [isOpen, editingPart])
 
   // The part's low mark, read when its window opens. A new part has none to read.
   const editingPartId = editingPart?.id ?? null
@@ -351,9 +359,9 @@ export function PartFormModal({
     const savedName = partName.trim()
     const data = await saveNewPart()
     if (data) {
-      await onSaveAndAddAnother(data)
+      const where = await onSaveAndAddAnother(data)
       resetToBlankForm('')
-      setLastSavedName(savedName)
+      setLastSavedNote(typeof where === 'string' && where.trim() ? where.trim() : `Saved “${savedName}”`)
       requestAnimationFrame(() => nameInputRef.current?.focus())
     }
     setSavingPart(false)
@@ -767,9 +775,9 @@ export function PartFormModal({
                 </div>
               </div>
             )}
-            {lastSavedName && !editingPart && (
-              <span style={{ fontSize: '0.8125rem', color: 'var(--text-green-600)' }}>
-                Saved “{lastSavedName}”
+            {lastSavedNote && !editingPart && (
+              <span role="status" data-testid="part-form-saved-note" style={{ fontSize: '0.8125rem', color: 'var(--text-green-600)' }}>
+                {lastSavedNote}
               </span>
             )}
             <div style={{ display: 'flex', gap: '0.5rem', marginLeft: 'auto', flexWrap: 'wrap' }}>

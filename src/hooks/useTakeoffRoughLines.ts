@@ -219,23 +219,32 @@ export function useTakeoffRoughLines<P extends { id: string; name: string }>(arg
     })
   }
 
-  function addTakeoffRoughPartLine(countRowId: string) {
-    const forRow = takeoffRoughPartLines.filter((l) => l.countRowId === countRowId)
-    const maxSeq = forRow.length === 0 ? 0 : Math.max(...forRow.map((l) => l.sequenceOrder), 0)
-    setTakeoffRoughPartLines((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        countRowId,
-        partId: '',
-        quantity: 1,
-        unitPrice: 0,
-        sourceMaterialPartPriceId: null,
-        sourceTemplateId: null,
-        sequenceOrder: maxSeq + 1,
-        isSaved: false,
-      },
-    ])
+  /**
+   * Opens an empty line at the foot of a fixture's lines and returns its id, so a caller can aim a part at it
+   * (Save & add another on the part form). The order is read off the lines as they stand when the line goes in,
+   * since that caller adds a line after an await.
+   */
+  function addTakeoffRoughPartLine(countRowId: string): string {
+    const id = crypto.randomUUID()
+    setTakeoffRoughPartLines((prev) => {
+      const forRow = prev.filter((l) => l.countRowId === countRowId)
+      const maxSeq = forRow.length === 0 ? 0 : Math.max(...forRow.map((l) => l.sequenceOrder), 0)
+      return [
+        ...prev,
+        {
+          id,
+          countRowId,
+          partId: '',
+          quantity: 1,
+          unitPrice: 0,
+          sourceMaterialPartPriceId: null,
+          sourceTemplateId: null,
+          sequenceOrder: maxSeq + 1,
+          isSaved: false,
+        },
+      ]
+    })
+    return id
   }
 
   async function removeTakeoffRoughPartLine(lineId: string) {
