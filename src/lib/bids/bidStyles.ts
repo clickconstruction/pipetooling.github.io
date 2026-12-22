@@ -92,7 +92,7 @@ export const bidDetailCloseFloatMobileStyle: CSSProperties = {
 export const BID_DETAIL_CARD_PHONE_PAD_X = '0.5rem'
 
 export function bidDetailCardStyle(narrow: boolean, density: 'standard' | 'compact' = 'standard'): CSSProperties {
-  if (!narrow) return { border: '1px solid var(--border)', borderRadius: 8, padding: density === 'compact' ? '0.875rem 1rem' : '1.5rem 2rem', background: 'var(--surface)', marginBottom: '1.5rem' }
+  if (!narrow) return { border: '1px solid var(--border)', borderRadius: 8, padding: density === 'compact' ? '0.625rem 1rem 0.875rem' : '1.5rem 2rem', background: 'var(--surface)', marginBottom: '1.5rem' }
   return {
     position: 'relative',
     borderTop: '1px solid var(--border)',

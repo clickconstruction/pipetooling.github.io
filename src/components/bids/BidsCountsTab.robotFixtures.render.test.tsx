@@ -103,6 +103,62 @@ describe('BidsCountsTab · robot fixtures', () => {
     expect(screen.getByRole('button', { name: 'Import from /Tooling' })).toBeTruthy()
     expect(container.querySelectorAll('button[aria-label="Close"]')).toHaveLength(1)
     expect(header?.querySelector('[aria-expanded]')).toBeTruthy()
+    // v2.9860: a wide card's pill is one line tall so it fits the title's line; a phone keeps the ticks over the words.
+    expect(screen.getByRole('button', { name: /Unfold the flow strip/ }).style.flexDirection).toBe(narrow ? 'column' : 'row')
+  })
+
+  it('a sent bid wears its grade with the words in the hover, and the label goes quiet only when nothing is missing', async () => {
+    const sent = { ...bid, bid_date_sent: '2026-11-01', plans_link: 'https://drive.example/plans', bid_value: 1200 } as unknown as BidWithBuilder
+    const { container } = renderWithProviders(
+      <BidsCountsTab
+        bids={[sent]}
+        selectedBidForCounts={sent}
+        narrowViewport640={false}
+        bidPreview={{ openBidPreviewFromBid: () => {} } as unknown as Parameters<typeof BidsCountsTab>[0]['bidPreview']}
+        countRows={[row({ id: 'c-wc', fixture: 'WC', count: 4, page: '2' })]}
+        setCountRows={() => {}}
+        refreshAfterCountsChange={() => {}}
+        skipNextLoadCountRowsRef={{ current: false }}
+        activeBidVersionId={null}
+        onSelectBid={() => {}}
+        onClose={() => {}}
+        ledgerPrefixMap={{} as Parameters<typeof BidsCountsTab>[0]['ledgerPrefixMap']}
+        onlyMyBids={false}
+        setOnlyMyBids={() => {}}
+        isMyBid={() => true}
+      />,
+    )
+    await waitFor(() => expect(container.querySelector('.counts-grade')).toBeTruthy())
+    const grade = container.querySelector('.counts-grade') as HTMLElement
+    expect(grade.getAttribute('title')).toMatch(/^Reference grade [A-DX]\./)
+    const label = grade.querySelector('.counts-grade-label') as HTMLElement
+    expect(label.textContent).toBe('Reference grade')
+    // The label is quiet only when nothing is missing (the aria-label then carries no missing line): CountsHeader.css hides a quiet label on a wide card.
+    expect(label.classList.contains('counts-grade-label--quiet')).toBe(!grade.getAttribute('aria-label')?.includes(' — '))
+  })
+
+  it('reads the totals as one line beside the view switch, and the no-page press filters and says how to lift it', async () => {
+    renderTab([
+      row({ id: 'c-wc', fixture: 'WC', count: 4, page: '2' }),
+      row({ id: 'c-pvc', fixture: 'ft of 2in PVC', count: 112, page: '2', unit: 'ft', sequence_order: 2 }),
+      row({ id: 'c-ks', fixture: 'Kitchen sinks', count: 6, sequence_order: 3 }),
+    ])
+    await settle()
+    const facts = screen.getByTestId('count-sheet-facts')
+    expect(facts.textContent).toContain('3 items')
+    expect(facts.textContent).toContain('10 ea · 2 items')
+    expect(facts.textContent).toContain('112 ft · 1 line type')
+    expect(facts.textContent).toContain('1 plan page')
+    // The tiles and their headings are gone; the how-to line sits under the list.
+    expect(screen.queryByText('Plan pages cited')).toBeNull()
+    expect(facts.compareDocumentPosition(screen.getByText(/tap any value to edit/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const press = screen.getByRole('button', { name: '1 with no page' })
+    expect(press.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByLabelText('Count for WC')).toBeTruthy()
+    fireEvent.click(press)
+    expect(screen.getByRole('button', { name: '1 with no page · show all' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByLabelText('Count for WC')).toBeNull()
+    expect(screen.getByLabelText('Count for Kitchen sinks')).toBeTruthy()
   })
 
   it('draws no door before the run is sealed', () => {

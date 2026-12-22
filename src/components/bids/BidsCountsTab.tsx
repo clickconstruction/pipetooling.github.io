@@ -28,6 +28,7 @@ import { BidMarkRequestStrip } from './BidMarkControls'
 import { BidRobotLineSlot } from '../../contexts/BidRobotLineContext'
 import { AstraSurfaceContext } from './AstraSurface'
 import './CountsHeader.css'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { BidWorkflowTabTitleWithPreview } from './BidWorkflowTabTitleWithPreview'
 import { BidCellPast } from './BidCellPast'
 import { countCellKeys } from '../../lib/bids/bidCellHistory'
@@ -43,6 +44,7 @@ import { bidPickerEmptyWords } from '../../lib/bids/bidPickerEmptyWords'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
 import { bidNumberMatchesQuery, type LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import { buildCountSheetGroupGroups, buildCountSheetPageGroups, countSheetAlternateTotals, countSheetSummary, findDuplicateFixture, isAlternateRow, mergeAlternateTags, parsePlanPageTokens, summarizeAlternates, toggleAlternateTag } from '../../lib/bids/countSheet'
+import { countSheetFacts, countSheetNoPageWords } from '../../lib/bids/countSheetFacts'
 import { alternateAnswer, bidIsWon, type AlternateAnswer } from '../../lib/bids/alternateAcceptance'
 import { recordAlternateAnswer } from '../../lib/bids/acceptedAlternatesWrite'
 import { formatCurrency } from '../../lib/format'
@@ -1216,7 +1218,8 @@ export function BidsCountsTab({
     })
     return (
       <span
-        title="How much can the robots learn from this record? Today's bids are tomorrow's training corpus."
+        className="counts-grade"
+        title={`Reference grade ${chip.grade}. How much can the robots learn from this record? Today's bids are tomorrow's training corpus.`}
         aria-label={`Reference grade ${chip.grade}${chip.missingLine ? ` — ${chip.missingLine}` : ''}`}
         style={{ display: 'inline-flex', alignItems: 'baseline', gap: '0.4rem', flexWrap: 'wrap', minWidth: 0 }}
       >
@@ -1226,7 +1229,8 @@ export function BidsCountsTab({
         >
           {chip.grade}
         </span>
-        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap' }}>Reference grade</span>
+        {/* v2.9860: beside the title a full grade is its letter alone, and the hover says the rest; the words come back when something is missing, and on a phone. */}
+        <span className={chip.missingLine ? 'counts-grade-label' : 'counts-grade-label counts-grade-label--quiet'} style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap' }}>Reference grade</span>
         {chip.missingLine ? <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{chip.missingLine}</span> : null}
       </span>
     )
@@ -1241,7 +1245,10 @@ export function BidsCountsTab({
               ×
             </button>
           )}
+          {/* v2.9860: on a wide card the title, the grade, the progress pill, the tools and Import share one line
+              that wraps (CountsHeader.css lays the two groups out as one row); a narrow card keeps them stacked. */}
           <div className="counts-head">
+            <div className="counts-head-row">
             <div className="counts-head-title" style={bidDetailCardHeadStyle(narrowViewport640)}>
               <BidWorkflowTabTitleWithPreview
                 splitHeader
@@ -1255,10 +1262,11 @@ export function BidsCountsTab({
                 </button>
               )}
             </div>
-            <BidMarkRequestStrip bidId={selectedBidForCounts.id} />
+            <div className="counts-head-note"><BidMarkRequestStrip bidId={selectedBidForCounts.id} /></div>
             <div className="counts-head-actions">
               <BidFlowStrip
                 variant="inline"
+                pillOneLine={!narrowViewport640}
                 expanded={flowFold.expanded}
                 onToggleExpanded={flowFold.toggle}
                 flow={deriveBidFlow(selectedBidForCounts, bidFlowFactsByBid[selectedBidForCounts.id])}
@@ -1287,6 +1295,7 @@ export function BidsCountsTab({
               </button>
             </div>
             {gradeChipEl}
+            </div>
           </div>
           {/* The bid's steps with the robot under each (punch list #468), unfolded below the controls like the bid flow's. */}
           {showStageStrip && robotStageOpen && robotStepsBuilt ? (
@@ -1297,6 +1306,7 @@ export function BidsCountsTab({
           <BidFlowStrip
             variant="full"
             hideHeader
+            hidePhases
             flow={deriveBidFlow(selectedBidForCounts, bidFlowFactsByBid[selectedBidForCounts.id])}
             bidLabel={selectedBidForCounts.project_name ?? undefined}
             canOpenDoor={(d) => d === 'review' || (onOpenBidFlowDoor != null && (bidFlowDoorAllowed ? bidFlowDoorAllowed(d) : d != null))}
@@ -1343,6 +1353,7 @@ export function BidsCountsTab({
             const typedHereCount = countSources.length > 0 ? countRows.filter((r) => Object.keys(parseSourceShares(r.source_shares)).length === 0).length : 0
             // v2.4188: the By group view and the base / + alternate foot.
             const altTotals = countSheetAlternateTotals(countRows, altTags)
+            const noPageWords = countSheetNoPageWords(summary.noPageCount, sheetNoPageOnly)
             const groupGroups = buildCountSheetGroupGroups(visibleRows, altTags)
             const dup = findDuplicateFixture(countRows, qaFixture, undefined, { alternateTags: altTags, groupTag: qaGroup.trim() || null })
             const sheetCell: React.CSSProperties = { padding: '0.28rem 0.5rem', borderBottom: '1px solid var(--border)' }
@@ -1529,79 +1540,6 @@ export function BidsCountsTab({
             ]
             return (
               <>
-                <div style={{ display: 'flex', flexWrap: 'wrap', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, marginBottom: '0.9rem', overflow: 'hidden' }}>
-                  <div style={{ padding: '0.55rem 1rem', borderRight: '1px solid var(--border)', minWidth: '6.5rem' }}>
-                    <div style={{ fontSize: '0.63rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>Items</div>
-                    <div style={{ fontSize: '1.05rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{summary.items}</div>
-                  </div>
-                  <div style={{ padding: '0.55rem 1rem', borderRight: '1px solid var(--border)', minWidth: '7.5rem' }} title="Rows counted each — fixtures, tie-ins, fittings">
-                    <div style={{ fontSize: '0.63rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>Counts</div>
-                    <div style={{ fontSize: '1.05rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                      {formatUnitTotal(summary.byUnit.ea.total, 'ea')} <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)' }}>ea · {summary.byUnit.ea.items} item{summary.byUnit.ea.items !== 1 ? 's' : ''}</span>
-                    </div>
-                  </div>
-                  <div style={{ padding: '0.55rem 1rem', borderRight: '1px solid var(--border)', minWidth: '7.5rem' }} title="Rows measured in feet — line types from the takeoff (“ft of …”)">
-                    <div style={{ fontSize: '0.63rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>Line feet</div>
-                    <div style={{ fontSize: '1.05rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: summary.byUnit.ft.items > 0 ? undefined : 'var(--text-muted)' }}>
-                      {formatUnitTotal(summary.byUnit.ft.total, 'ft')} <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)' }}>ft · {summary.byUnit.ft.items} line type{summary.byUnit.ft.items !== 1 ? 's' : ''}</span>
-                    </div>
-                  </div>
-                  {summary.byUnit.sqft.items > 0 ? (
-                    <div style={{ padding: '0.55rem 1rem', borderRight: '1px solid var(--border)', minWidth: '7rem' }} title="Rows measured in square feet">
-                      <div style={{ fontSize: '0.63rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>Area</div>
-                      <div style={{ fontSize: '1.05rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                        {formatUnitTotal(summary.byUnit.sqft.total, 'sqft')} <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)' }}>sq ft · {summary.byUnit.sqft.items}</span>
-                      </div>
-                    </div>
-                  ) : null}
-                  {summary.byUnit.px.items > 0 ? (
-                    <div style={{ padding: '0.55rem 1rem', borderRight: '1px solid var(--border)', minWidth: '7.5rem' }} title="Lines exported without a scale — pixel lengths, not feet. Set the scale in CountTooling and re-copy.">
-                      <div style={{ fontSize: '0.63rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-red-700)' }}>Unscaled</div>
-                      <div style={{ fontSize: '1.05rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-red-700)' }}>
-                        {formatUnitTotal(summary.byUnit.px.total, 'px')} <span style={{ fontSize: '0.72rem', fontWeight: 600 }}>px · {summary.byUnit.px.items} run{summary.byUnit.px.items !== 1 ? 's' : ''}</span>
-                      </div>
-                    </div>
-                  ) : null}
-                  {/* One tile (owner mockup): pages cited, with the no-page count folded in as a red
-                      "(N no pages)" — click it to filter to those rows, click again to show all. */}
-                  <button
-                    type="button"
-                    onClick={() => summary.noPageCount > 0 && setSheetNoPageOnly((v) => !v)}
-                    title={summary.noPageCount > 0 ? (sheetNoPageOnly ? 'Click to show all rows' : 'Click to show only rows with no plan page') : undefined}
-                    aria-pressed={sheetNoPageOnly}
-                    style={{ font: 'inherit', textAlign: 'left', padding: '0.55rem 1rem', border: 'none', minWidth: '8rem', background: sheetNoPageOnly ? 'var(--bg-subtle)' : 'none', cursor: summary.noPageCount > 0 ? 'pointer' : 'default' }}
-                  >
-                    <div style={{ fontSize: '0.63rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>Plan pages cited</div>
-                    <div style={{ fontSize: '1.05rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                      {groups.pages.length}
-                      {summary.noPageCount > 0 ? (
-                        <span style={{ fontWeight: 500, color: 'var(--text-red-700)' }}> ({summary.noPageCount} no page{summary.noPageCount !== 1 ? 's' : ''})</span>
-                      ) : null}
-                    </div>
-                  </button>
-                  {altTotals ? (
-                    <div style={{ padding: '0.55rem 1rem', borderLeft: '1px solid var(--border)', minWidth: '7rem' }} title="Groups the customer wants priced with and without — from CountTooling's alternate heading, or the Alternate switch on a group's heading in By group">
-                      <div style={{ fontSize: '0.63rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-amber-700)' }}>Alternates</div>
-                      <div style={{ fontSize: '1.05rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{altTotals.alternates.length}</div>
-                    </div>
-                  ) : null}
-                  {countSources.length > 0 ? (
-                    <div data-testid="count-sheet-from" style={{ padding: '0.55rem 1rem', borderLeft: '1px solid var(--border)', minWidth: '10rem' }} title="Which CountTooling project each row came from — a row both counted shows each share on hover">
-                      <div style={{ fontSize: '0.63rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>From</div>
-                      <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
-                        {[{ id: null as string | null, label: 'All', n: countRows.length }, ...fromCounts.map((f) => ({ id: f.id as string | null, label: f.label, n: f.n })), ...(typedHereCount > 0 ? [{ id: '' as string | null, label: 'typed here', n: typedHereCount }] : [])].map((pill) => {
-                          const on = sheetFromFilter === pill.id
-                          return (
-                            <button key={pill.id ?? 'all'} type="button" aria-pressed={on} onClick={() => setSheetFromFilter(on ? null : pill.id)} style={{ font: 'inherit', fontSize: '0.72rem', fontWeight: on ? 700 : 500, padding: '0.1rem 0.5rem', borderRadius: 999, border: `1px solid ${on ? '#2563eb' : 'var(--border-strong)'}`, background: on ? '#2563eb' : 'var(--surface)', color: on ? '#fff' : 'var(--text-700)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                              {pill.label} · {pill.n}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-
                 <style>{`
                   .count-sheet-alt { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--text-amber-700); color: var(--text-amber-700); line-height: 1.5; flex: 0 0 auto; }
                   .count-sheet-input {
@@ -1625,7 +1563,9 @@ export function BidsCountsTab({
                   .count-sheet-row:hover .count-sheet-trash, .count-sheet-trash:focus-visible { opacity: 1; }
                   @media (hover: none) { .count-sheet-trash { opacity: 1; } }
                 `}</style>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.8rem', flexWrap: 'wrap' }}>
+                {/* v2.9860: the totals read as one line beside the view switch (they were a strip of tiles above it);
+                    the rows with no plan page stay a press that filters, and From stays a row of pills. */}
+                <div className="count-sheet-bar">
                   <div style={{ display: 'inline-flex', border: '1px solid var(--border-strong)', borderRadius: 999, overflow: 'hidden' }}>
                     <button type="button" onClick={() => setSheetMode('list')} style={{ font: 'inherit', fontSize: '0.78rem', fontWeight: 600, padding: '0.3rem 0.75rem', border: 'none', cursor: 'pointer', background: sheetMode === 'list' ? '#2563eb' : 'var(--surface)', color: sheetMode === 'list' ? '#fff' : 'var(--text-muted)' }}>
                       List
@@ -1649,11 +1589,38 @@ export function BidsCountsTab({
                       + Quick add
                     </button>
                   ) : null}
-                  {sheetNoPageOnly ? (
-                    <span style={{ fontSize: '0.75rem', color: 'var(--text-red-700)' }}>Showing only rows with no plan page — click the tile again to show all.</span>
-                  ) : null}
                   <span style={{ flex: 1 }} />
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>tap any value to edit — Enter saves, Esc reverts{sheetMode === 'list' ? ' · drag ⣿ to reorder' : ''}</span>
+                  <div className="count-sheet-facts" data-testid="count-sheet-facts">
+                    {countSheetFacts(summary, groups.pages.length).map((f) => (
+                      <span key={f.key} className="count-sheet-fact" data-tone={f.tone} data-quiet={f.quiet || undefined} title={f.title}>
+                        <WorkedOutValue tone={f.tone === 'red' ? 'red' : undefined}>{f.value}</WorkedOutValue> {f.words}
+                      </span>
+                    ))}
+                    {noPageWords ? (
+                      <button
+                        type="button"
+                        className="count-sheet-nopage"
+                        onClick={() => setSheetNoPageOnly((v) => !v)}
+                        title={sheetNoPageOnly ? 'Press to show all rows' : 'Press to show only the rows with no plan page'}
+                        aria-pressed={sheetNoPageOnly}
+                      >
+                        {noPageWords}
+                      </button>
+                    ) : null}
+                    {countSources.length > 0 ? (
+                      <span data-testid="count-sheet-from" className="count-sheet-from" title="Which CountTooling project each row came from. A row both counted shows each share on hover.">
+                        <span>From</span>
+                        {[{ id: null as string | null, label: 'All', n: countRows.length }, ...fromCounts.map((f) => ({ id: f.id as string | null, label: f.label, n: f.n })), ...(typedHereCount > 0 ? [{ id: '' as string | null, label: 'typed here', n: typedHereCount }] : [])].map((pill) => {
+                          const on = sheetFromFilter === pill.id
+                          return (
+                            <button key={pill.id ?? 'all'} type="button" aria-pressed={on} onClick={() => setSheetFromFilter(on ? null : pill.id)} style={{ fontFamily: 'inherit', fontSize: '0.72rem', fontWeight: on ? 700 : 500, padding: '0.1rem 0.5rem', borderRadius: 999, border: `1px solid ${on ? '#2563eb' : 'var(--border-strong)'}`, background: on ? '#2563eb' : 'var(--surface)', color: on ? '#fff' : 'var(--text-700)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                              {pill.label} · {pill.n}
+                            </button>
+                          )
+                        })}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
 
                 {qaOpen ? (
@@ -1871,6 +1838,8 @@ export function BidsCountsTab({
                   </table>
                   </DndContext>
                 </div>
+                {/* v2.9860: the how-to line sits under the list, where it costs the first screen nothing. */}
+                <div style={{ marginTop: '0.4rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>tap any value to edit — Enter saves, Esc reverts{sheetMode === 'list' ? ' · drag ⣿ to reorder' : ''}</div>
                 {altTotals ? (
                   <div data-testid="count-sheet-alt-totals" style={{ marginTop: '0.5rem', padding: '0.5rem 0.9rem', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', display: 'grid', gap: '0.2rem', fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums', color: 'var(--text-muted)' }}>
                     <span><strong style={{ color: 'var(--text-strong)' }}>Base</strong> · {formatUnitTotals(altTotals.base)}</span>

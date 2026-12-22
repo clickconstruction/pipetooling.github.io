@@ -40,4 +40,29 @@ describe('BidFlowStrip — the full strip', () => {
     expect(strip.getAttribute('style')).toContain('var(--surface)')
     expect(screen.getByText(/Where this bid is/)).toBeTruthy()
   })
+
+  it('names the phases above the steps, and leaves them out where a tab asks (Counts, v2.9860)', () => {
+    const { unmount } = render(<BidFlowStrip variant="full" hideHeader flow={deriveBidFlow(BID)} bidLabel="ZZ Test" />)
+    expect(screen.getAllByText('Intake').length).toBeGreaterThan(0)
+    unmount()
+    render(<BidFlowStrip variant="full" hideHeader hidePhases flow={deriveBidFlow(BID)} bidLabel="ZZ Test" />)
+    expect(screen.queryByText('Intake')).toBeNull()
+    expect(screen.queryByText('Build')).toBeNull()
+    // Every step is still there, on the first row now.
+    expect(screen.getByText('Plans in Drive')).toBeTruthy()
+    expect(screen.getByText('Count & import')).toBeTruthy()
+  })
+})
+
+describe('BidFlowStrip — the pill beside a title', () => {
+  it('stacks the ticks over the words, and lays them on one line where a tab asks (Counts, v2.9860)', () => {
+    const { unmount } = render(<BidFlowStrip variant="inline" flow={deriveBidFlow(BID)} bidLabel="ZZ Test" onToggleExpanded={() => {}} />)
+    expect(screen.getByRole('button', { name: /Unfold the flow strip/ }).style.flexDirection).toBe('column')
+    unmount()
+    render(<BidFlowStrip variant="inline" pillOneLine flow={deriveBidFlow(BID)} bidLabel="ZZ Test" onToggleExpanded={() => {}} />)
+    const pill = screen.getByRole('button', { name: /Unfold the flow strip/ })
+    expect(pill.style.flexDirection).toBe('row')
+    // The words are the same summary either way.
+    expect(pill.textContent).toContain('reading the bid')
+  })
 })

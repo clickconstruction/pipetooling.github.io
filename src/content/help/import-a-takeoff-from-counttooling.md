@@ -26,7 +26,7 @@ The toast tells you what arrived: *Imported 35 rows: 29 counts (1,122 ea) · 6 l
 CountTooling's **groups** come along. A row copied as `[Restroom A] WC` lands as **WC** in the **Restroom A** group, the Group column. So the name still matches your labor and price books. CountTooling can mark a group as an **alternate**. That is the section a customer wants priced with and without. It arrives as one here. Its rows sit under `--- Alternate: Break room ---` in the copied text. The toast adds *· 1 alternate: Break room (1 ea · 48.5 ft)*. The Count Sheet shows it apart from the base bid. See [count with the Count Sheet](?g=count-with-the-count-sheet). A **Duct** or **Water sizing** block in the text is read as a schedule, not as counts. Those are CountTooling's schedules, including an alternate's own *`--- Alternate: <name> · Water sizing ---`*. Its rows never become fixtures.
 
 :::example Reading the result
-The Count Sheet strip shows **Counts** and **Line feet** as separate totals, and each feet row carries a small **ft** tag. A red **Unscaled** tile means some runs came in as pixels: set the scale in CountTooling, copy again, and delete the `px of` rows.
+The Count Sheet's totals line shows counts and line feet as separate totals, and each feet row carries a small **ft** tag. A red **px unscaled** total means some runs came in as pixels: set the scale in CountTooling, copy again, and delete the `px of` rows.
 :::
 
 ## Import again after a change
