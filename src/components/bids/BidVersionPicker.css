@@ -1,0 +1,47 @@
+/* The Send to strip (v2.9861). A GC and each of its versions hold the name and then its facts in one
+   wrapping line, where the facts sat in a stack of up to four small lines under the name.
+
+   On a wide screen every cell starts at its narrowest (the facts under the name, as before) and grows
+   toward one line as the row has room: `flex-basis: min-content` sets where rows break, `max-width:
+   max-content` stops a cell at one line, and the row's spare width is shared out. So a simple bid reads
+   on one line, a busy one folds some facts under their names, and only a bid that would not fit stacked
+   breaks onto a second row, as it always did. A browser without `flex-basis: min-content` keeps the first
+   `flex` and lays the facts out on one line.
+
+   A long version name is cut with an ellipsis and shown whole on hover. At a phone's width the stack stays. */
+.bvp-group { flex-wrap: wrap; min-width: 0; }
+.bvp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.45rem;
+  row-gap: 0.05rem;
+}
+.bvp-facts > * { white-space: nowrap; }
+.bvp-name {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bvp-chip { padding: 0.2rem 0.5rem; }
+.bvp-ghost { display: inline-flex; align-items: center; gap: 0.4rem; }
+@media (min-width: 641px) {
+  .bvp-group:not(.bvp-group--many) { flex-wrap: nowrap; }
+  .bvp-group,
+  .bvp-group > .bvp-facts,
+  .bvp-group > .bvp-chip {
+    flex: 0 1 auto;
+    flex: 1 1 min-content;
+    max-width: max-content;
+  }
+  .bvp-chip > .bvp-facts { flex: 1 1 auto; min-width: min-content; }
+}
+@media (max-width: 640px) {
+  .bvp-facts { display: block; }
+  .bvp-facts > * { display: block; }
+  .bvp-facts > .bvp-room { margin-top: 2px; }
+  .bvp-name { max-width: none; white-space: normal; }
+  .bvp-chip { padding: 0.35rem 0.5rem; }
+  .bvp-ghost { display: block; }
+  .bvp-ghost > :first-child { margin-bottom: 5px; }
+}
