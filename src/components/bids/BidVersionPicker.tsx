@@ -15,6 +15,7 @@ import { BidRoomStateChip } from './BidRoomStateChip'
 import { SearchableSelect } from '../SearchableSelect'
 import { starredPricingIdForVersion, type BundlePricing } from '../../lib/bids/coverLetterVersionBundle'
 import { letterPriceCountByVersion } from '../../lib/bids/versionStar'
+import './BidVersionPicker.css'
 
 type BidVersionPickerProps = {
   bidId: string
@@ -43,11 +44,13 @@ type BidVersionPickerProps = {
   onOpenMap?: () => void
 }
 
+/** Past this many versions a GC's packet wraps inside its own border on a wide screen too, since one row of them would not fit. */
+const MANY_VERSIONS = 5
+
 const chipBase: React.CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '0.25rem',
-  padding: '0.35rem 0.5rem',
   borderRadius: 4,
   cursor: 'pointer',
 }
@@ -474,14 +477,14 @@ export function BidVersionPicker({
     // Loading (or failed) resolve: never claim "one packet" from a not-yet-loaded list.
     const ghost = (w1: number, w2: number) => (
       <span key={w1} aria-hidden style={{ display: 'inline-flex', alignItems: 'center', padding: '0.25rem 0.4rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)' }}>
-        <span style={{ padding: '0 0.3rem' }}>
-          <span className="bid-resolve-shimmer" style={{ display: 'block', width: w1, height: 11, borderRadius: 4, marginBottom: 5 }} />
+        <span className="bvp-ghost" style={{ padding: '0 0.3rem' }}>
+          <span className="bid-resolve-shimmer" style={{ display: 'block', width: w1, height: 11, borderRadius: 4 }} />
           <span className="bid-resolve-shimmer" style={{ display: 'block', width: w2, height: 8, borderRadius: 4 }} />
         </span>
       </span>
     )
     return (
-      <div style={{ marginBottom: '1rem' }} data-tour="send-to">
+      <div style={{ marginBottom: '0.6rem' }} data-tour="send-to">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
           <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)' }} title="One packet per GC — versions draft this bid for different GCs">Send to</span>
           {resolvePanel === 'skeleton' ? (
@@ -491,9 +494,9 @@ export function BidVersionPicker({
             </span>
           ) : (
             <span style={{ display: 'inline-flex', alignItems: 'center', padding: '0.25rem 0.7rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)' }}>
-              <span>
-                <span style={{ fontWeight: 700, fontSize: '0.82rem', display: 'block', color: 'var(--text-red-700)' }}>Couldn't load this bid's packets</span>
-                <span style={{ display: 'block', fontSize: '0.625rem', color: 'var(--text-muted)' }}>your versions are safe — nothing was deleted</span>
+              <span className="bvp-facts">
+                <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--text-red-700)' }}>Couldn't load this bid's packets</span>
+                <span style={{ fontSize: '0.625rem', color: 'var(--text-muted)' }}>your versions are safe — nothing was deleted</span>
               </span>
             </span>
           )}
@@ -503,7 +506,7 @@ export function BidVersionPicker({
   }
 
   return (
-    <div style={{ marginBottom: '1rem' }} data-tour="send-to">
+    <div style={{ marginBottom: '0.6rem' }} data-tour="send-to">
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
         <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)' }} title="One packet per GC — versions draft this bid for different GCs">Send to</span>
         {groups.map((g) => {
@@ -511,9 +514,9 @@ export function BidVersionPicker({
             // Same letter as the bid's GC (from "Also sent to"); one click gives it a packet of its own.
             return (
               <div key={g.key} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.4rem', border: '1px dashed var(--border-strong)', borderRadius: 8, background: 'var(--bg-subtle)' }} title="On the bid's “Also sent to” list — got the same letter as the bid's GC">
-                <span style={{ padding: '0 0.3rem' }}>
-                  <span style={{ fontWeight: 700, fontSize: '0.82rem', display: 'block', color: 'var(--text-700)' }}>{g.name}</span>
-                  <span style={{ display: 'block', fontSize: '0.625rem', color: 'var(--text-muted)' }}>same letter{g.sentOn ? ` · sent ${fmtSent(g.sentOn)}` : ''}</span>
+                <span className="bvp-facts" style={{ padding: '0 0.3rem' }}>
+                  <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--text-700)' }}>{g.name}</span>
+                  <span style={{ fontSize: '0.625rem', color: 'var(--text-muted)' }}>same letter{g.sentOn ? ` · sent ${fmtSent(g.sentOn)}` : ''}</span>
                 </span>
                 <button
                   type="button"
@@ -541,17 +544,21 @@ export function BidVersionPicker({
           return (
             <div
               key={g.key || 'bid-default'}
-              style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', padding: '0.25rem 0.4rem', border: groupActive || isUnsplit ? '1px solid #3b82f6' : '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', boxShadow: groupActive ? 'inset 0 0 0 1px #3b82f6' : 'none', minWidth: 0 }}
+              // A packet with many versions keeps wrapping inside its border at every width; the rest hold one row on a wide screen (BidVersionPicker.css).
+              className={g.versions.length > MANY_VERSIONS ? 'bvp-group bvp-group--many' : 'bvp-group'}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.4rem', border: groupActive || isUnsplit ? '1px solid #3b82f6' : '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', boxShadow: groupActive ? 'inset 0 0 0 1px #3b82f6' : 'none' }}
             >
               <button
                 type="button"
                 onClick={() => { if (first && first.id !== selectedBidVersionId) onSwitch(first.id) }}
                 title={isUnsplit ? 'This bid goes to this GC' : `Work on ${g.name}'s packet`}
+                className="bvp-facts"
                 style={{ background: 'none', border: 'none', cursor: first ? 'pointer' : 'default', padding: '0 0.3rem', textAlign: 'left', color: 'var(--text-strong)' }}
               >
-                <span style={{ fontWeight: 700, fontSize: '0.82rem', display: 'block' }}>{g.name}</span>
-                <span style={{ display: 'block', fontSize: '0.625rem', color: sentOn ? 'var(--text-green-600)' : 'var(--text-muted)' }}>
-                  {sentOn ? `sent ${fmtSent(sentOn)}` : 'not sent'}{isUnsplit ? ' · one packet' : ''}{g.versions.length > 1 ? ` · ${g.versions.length} versions` : ''}
+                <span style={{ fontWeight: 700, fontSize: '0.82rem' }}>{g.name}</span>
+                {/* v2.9861: no "N versions" here, since the versions sit right beside the name. */}
+                <span style={{ fontSize: '0.625rem', color: sentOn ? 'var(--text-green-600)' : 'var(--text-muted)' }}>
+                  {sentOn ? `sent ${fmtSent(sentOn)}` : 'not sent'}{isUnsplit ? ' · one packet' : ''}
                   {(() => {
                     // v2.2203: how many prices this GC receives (★ + offered alternates across their versions).
                     const n = g.versions.reduce((sum, v) => sum + (pricesOnLetter[v.id] ?? 0), 0)
@@ -563,7 +570,7 @@ export function BidVersionPicker({
                   })()}
                 </span>
                 {roomStates[roomGcKey(g.gcId)] ? (
-                  <span style={{ display: 'block', marginTop: 2 }}>
+                  <span className="bvp-room">
                     <BidRoomStateChip state={roomStates[roomGcKey(g.gcId)]} compact />
                   </span>
                 ) : null}
@@ -571,16 +578,16 @@ export function BidVersionPicker({
               {g.versions.map((v) => {
                 const active = selectedBidVersionId === v.id
                 return (
-                  <span key={v.id} style={{ ...chipBase, background: active ? 'var(--bg-blue-200)' : 'var(--bg-muted)', border: active ? '1px solid #3b82f6' : '1px solid var(--border-strong)' }}>
-                    <button type="button" onClick={() => onSwitch(v.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: active ? 600 : 400, padding: 0, textAlign: 'left' }}>
-                      {v.name}
-                      <span style={{ display: 'block', fontSize: '0.625rem', color: v.include_in_submission ? 'var(--text-green-600)' : 'var(--text-muted)', fontWeight: 600 }}>
+                  <span key={v.id} className="bvp-chip" style={{ ...chipBase, background: active ? 'var(--bg-blue-200)' : 'var(--bg-muted)', border: active ? '1px solid #3b82f6' : '1px solid var(--border-strong)' }}>
+                    <button type="button" className="bvp-facts" onClick={() => onSwitch(v.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: active ? 600 : 400, padding: 0, textAlign: 'left' }}>
+                      <span className="bvp-name" title={v.name}>{v.name}</span>
+                      <span style={{ fontSize: '0.625rem', color: v.include_in_submission ? 'var(--text-green-600)' : 'var(--text-muted)', fontWeight: 600 }}>
                         {v.include_in_submission ? `in letter ✓ · ${v.is_alternate ? 'alternate' : 'base'}` : 'not in letter'}
                       </span>
-                      {(() => { const b = formatSendBadge(latestSends[v.id]); return b ? <span style={{ display: 'block', fontSize: '0.625rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{b}</span> : null })()}
+                      {(() => { const b = formatSendBadge(latestSends[v.id]); return b ? <span style={{ fontSize: '0.625rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{b}</span> : null })()}
                       {/* The lock (v2.6234): who holds it, and whom to ask; the database refuses the others' writes. */}
                       {v.locked_by ? (
-                        <span data-testid="bid-version-lock-badge" title={lockTitleWords(v, authUser?.id, (id) => lockNames[id])} style={{ display: 'block', fontSize: '0.625rem', color: 'var(--text-amber-800)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                        <span data-testid="bid-version-lock-badge" title={lockTitleWords(v, authUser?.id, (id) => lockNames[id])} style={{ fontSize: '0.625rem', color: 'var(--text-amber-800)', fontWeight: 700, whiteSpace: 'nowrap' }}>
                           🔒 {lockBadgeWords(v, authUser?.id, (id) => lockNames[id])}
                         </span>
                       ) : null}
@@ -612,12 +619,12 @@ export function BidVersionPicker({
         <button
           type="button"
           onClick={() => setAddGc({ gcId: '', fromVersionId: selectedBidVersionId ?? bidVersions[0]?.id ?? '', name: '' })}
-          style={{ padding: '0.25rem 0.6rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: '0.8125rem', lineHeight: 1.25, textAlign: 'center' }}
+          style={{ padding: '0.3rem 0.6rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: '0.8125rem', lineHeight: 1.25, textAlign: 'center', whiteSpace: 'nowrap' }}
           title="Send this bid to another GC — a packet that starts as a copy"
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <span aria-hidden style={{ fontSize: '1rem', lineHeight: 1 }}>＋</span>
-            <span style={{ textAlign: 'left', lineHeight: 1.25 }}>Add<br />GC</span>
+            <span style={{ lineHeight: 1.25 }}>Add GC</span>
           </span>
         </button>
         {onOpenMap ? (
