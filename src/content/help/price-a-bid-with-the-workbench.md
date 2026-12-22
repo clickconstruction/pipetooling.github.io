@@ -95,6 +95,8 @@ Five pipe rows sell for $6,200.00. Connections at 40% is $2,480.00. One pipe row
 
 **A sent bid's prices are locked.** Type a price on a sent bid and nothing is saved. A note names the day the bid was sent. The box goes back to the saved price at once. Press {{button:outline|Revise…}} on the Pricing header first to change a sent bid's prices.
 
+**On a bid with versions, each version has its own lock.** A version that went out is locked, and its note names that version. A version you never sent stays open. So you can price a rebid beside the bid that went out. A line on the open version's header reads *This version has not been sent.* The same line says what did go out. {{button:outline|Revise…}} unlocks only the version you are on. The other versions stay locked.
+
 **Solver previews wait on this device.** You visit any page, reload, close the tab, or come back tomorrow. The preview is sitting where you left it. One from an earlier sitting says when it is from: *solve from Tue 4:12 PM — restored*. Each price option keeps its own preview. So viewing another price just sets yours aside. It is restored when you view that price again. Previews stay on the computer they were made on. They do not follow you to another machine. A GC can never see a preview. Cover Letter, Share, Print, and CSV always use saved prices only. The **?** beside the bid's name keeps a short version of this story.
 
 Each price card's ✎ opens the **Price** modal. You rename it or delete it. The ★ cannot be deleted while the letter is built on it.

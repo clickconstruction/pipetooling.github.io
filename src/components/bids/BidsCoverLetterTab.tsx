@@ -10,7 +10,8 @@ import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../../lib/bids
 import { formatCurrency } from '../../lib/format'
 import { compareSentVsToday, sentVsTodayText } from '../../lib/bids/sentVsToday'
 import { quoteToShow } from '../../lib/bids/lockedQuote'
-import { pricingLockState, readRevisedBids } from '../../lib/bids/pricingLock'
+import { pricingLockFor, readRevisedBids } from '../../lib/bids/pricingLock'
+import { useBidVersionSends } from '../../hooks/useBidVersionSends'
 import { bidDisplayName, formatDesignDrawingPlanDate, formatDesignDrawingPlanDateLabel } from '../../lib/bids/bidFormatting'
 import { bidDetailCloseXStyle, bidDetailCloseFloatMobileStyle } from '../../lib/bids/bidStyles'
 import { BidPickerStandardList } from './BidPickerStandardList'
@@ -222,6 +223,8 @@ export function BidsCoverLetterTab({
   const [bidSubmissionQuickAddSuccess, setBidSubmissionQuickAddSuccess] = useState<string | null>(null)
   // Per-version sends (v2.2124): latest row per version → "sent 7/7 · $X"; "Mark sent today" appends.
   const [versionSends, setVersionSends] = useState<VersionSendRow[]>([])
+  // v2.9864: the after-send lock asks about the open version; its sends are null until read, and the lock stays bid-wide on null.
+  const letterLockSends = useBidVersionSends(selectedBidForPricing?.id, activeBidVersionId, !!selectedBidForPricing?.bid_date_sent)
   const [boardValueRule, setBoardValueRule] = useState<BoardValueRule>('base_sum')
   const [markingSent, setMarkingSent] = useState(false)
   // #360 PR 2: Mark sent is the moment the priced margin is kept, so the bid says here when the Scores tab would hold it.
@@ -1317,7 +1320,8 @@ export function BidsCoverLetterTab({
         }
         const liveHeadlineAmount = letterOptions ? samePagePlan!.headlineRevenue : newBundleActive ? (boardValueForRule(boardValueRule, bundleSectionsForBoard(bundlePricings), coverLetterRevenue) ?? newLetterTotal) : coverLetterRevenue
         // v2.6510: a locked bid's letter says what went out (`lockedQuote.ts`); Revise…, a custom amount or an options letter reads the live figure.
-        const sentQuote = quoteToShow({ lockState: pricingLockState({ bidDateSent: bid.bid_date_sent, bidId: bid.id, revised: readRevisedBids(typeof window === 'undefined' ? null : window.sessionStorage) }), bidValue: bid.bid_value, live: null })
+        const letterLock = pricingLockFor({ bidDateSent: bid.bid_date_sent, bidId: bid.id, versionId: activeBidVersionId, versions: bidVersions, sends: letterLockSends.sends, revised: readRevisedBids(typeof window === 'undefined' ? null : window.sessionStorage) })
+        const sentQuote = quoteToShow({ lockState: letterLock.state, bidValue: bid.bid_value, live: null })
         const letterSaysSent = !useCustomAmount && !letterOptions && sentQuote?.source === 'sent'
         const headlineAmount = useCustomAmount && !isNaN(customAmountNum) && customAmountNum >= 0 ? customAmountNum : letterSaysSent ? sentQuote!.amount : liveHeadlineAmount
         // v2.4199: the best effort is the WHOLE — the headline (base) plus every offered alternate's
@@ -2072,7 +2076,8 @@ export function BidsCoverLetterTab({
                       {/* Frozen bid prices, PR 2: the letter recomputes from the price copy; the quote is what went out. */}
                       {(() => {
                         const cmp = compareSentVsToday({ bidDateSent: bid.bid_date_sent, bidValue: bid.bid_value, today: liveDisplayAmount })
-                        if (!cmp) return null
+                        // v2.9864: a version that never went out has no sent figure of its own to stand beside.
+                        if (!cmp || letterLock.notSent) return null
                         const differs = cmp.kind === 'differs'
                         return (
                           <div

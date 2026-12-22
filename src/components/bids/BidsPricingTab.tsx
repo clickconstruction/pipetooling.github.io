@@ -19,7 +19,7 @@ import { TagBreakdownCard } from './TagBreakdownCard'
 import { KindBreakdownCard } from './KindBreakdownCard'
 import { PricingBookMatchBar, PricingRowKindAndTags } from './PricingGridPieces'
 import { PricingResolvePanel, PricingRfqChip } from './PricingHeaderPieces'
-import { PricingLockChip, PricingMarkupTool, PricingRobotRowsDoor, PricingSentLine, PricingTaxTool } from './PricingBarPieces'
+import { PricingLockChip, PricingMarkupTool, PricingNotSentNote, PricingRobotRowsDoor, PricingSentLine, PricingTaxTool } from './PricingBarPieces'
 import { markupToolRows, taxToolRows, weightedMarkupOf } from '../../lib/bids/rowMarkToolRows'
 import { rowKindOf } from '../../lib/bids/rowKinds'
 import { allRowTags, withKind, withTag, withoutTag } from '../../lib/bids/rowMarksEdits'
@@ -40,7 +40,8 @@ import { usePriceBookForms } from '../../hooks/usePriceBookForms'
 import { matchCountRowsToBookEntries, type BookEntryMatch } from '../../lib/bids/bookEntryMatching'
 import { needsFreezeAfterWrite, resolvePricingWriteTarget } from '../../lib/bids/pricingWriteTarget'
 import { compareSentVsToday, sentVsTodayText } from '../../lib/bids/sentVsToday'
-import { pricingLockChipText, pricingLockState, pricingLockedMessage, readRevisedBids, writeRevisedBid } from '../../lib/bids/pricingLock'
+import { lockForWrite, pricingLockChipTextFor, pricingLockFor, pricingLockedMessageFor, pricingNotSentWords, pricingReviseToast, readRevisedBids, writeRevisedBid } from '../../lib/bids/pricingLock'
+import { useBidVersionSends } from '../../hooks/useBidVersionSends'
 import { quoteToShow, sentTagWords } from '../../lib/bids/lockedQuote'
 import { rekeyClonedPricingToVersion as rekeyClonedPricing, rekeyRowMap } from '../../lib/bids/rekeyClonedPricing'
 import { copyPricesCrossesVersions, copyPricesOutcomeWords, copyPricesPlan } from '../../lib/bids/copyPricesPlan'
@@ -348,11 +349,18 @@ export function BidsPricingTab({
   const robotByCountRow = useMemo(() => new Map(robotPullRows.filter((x) => x.taken_at && x.count_row_id).map((x) => [x.count_row_id as string, x])), [robotPullRows])
   const robotUnpriced = robotPullRows.filter((x) => x.taken_at && x.count_row_id && x.taken_as === 'added' && (x.priced_as ?? 'unpriced') === 'unpriced' && numberOf(x.robot_unit_price) != null).length
   const [robotPricing, setRobotPricing] = useState(false)
-  const pricingLock = pricingLockState({ bidDateSent: selectedBidForPricing?.bid_date_sent, bidId: selectedBidForPricing?.id, revised: revisedBidIds })
-  /** False (with the toast) when the selected bid is sent and not being revised — every pricing write asks first. */
+  // v2.9864: the lock asks about the open version. A version that never went out is open beside one that did.
+  const lockSends = useBidVersionSends(selectedBidForPricing?.id, selectedBidVersionId, !!selectedBidForPricing?.bid_date_sent)
+  const lockOfVersion = (versionId: string | null) =>
+    pricingLockFor({ bidId: selectedBidForPricing?.id, bidDateSent: selectedBidForPricing?.bid_date_sent, versionId, versions: bidVersions, sends: lockSends.sends, revised: revisedBidIds })
+  // The open price is one version's own. When it is another version's (a version with no price lists them all), that version's lock is asked too.
+  const openPriceOwnerVersionId = priceBookVersions.find((p) => p.id === selectedPricingVersionId)?.bid_version_id ?? null
+  const pricingLockView = lockForWrite(lockOfVersion(selectedBidVersionId), openPriceOwnerVersionId && openPriceOwnerVersionId !== selectedBidVersionId ? lockOfVersion(openPriceOwnerVersionId) : null)
+  const pricingLock = pricingLockView.state
+  /** False (with the toast) when the open version, or a bid with no versions, is sent and not being revised — every pricing write asks first. */
   function guardPricingWrite(): boolean {
     if (pricingLock !== 'locked') return true
-    showToast(pricingLockedMessage(selectedBidForPricing?.bid_date_sent ?? '', new Date().getFullYear()), 'warning')
+    showToast(pricingLockedMessageFor(pricingLockView, new Date().getFullYear()), 'warning')
     return false
   }
   // v2.5671: the short window after a price card is clicked, before that price's book and rows land. The
@@ -373,8 +381,13 @@ export function BidsPricingTab({
   function setPricingRevising(revising: boolean) {
     const bid = selectedBidForPricing
     if (!bid) return
-    setRevisedBidIds(writeRevisedBid(typeof window !== 'undefined' ? window.sessionStorage : null, bid.id, revising))
-    showToast(revising ? 'Revising a sent bid — the sent number stays on the record; the grid and the letter will move.' : 'Pricing locked again.', 'info')
+    const storage = typeof window !== 'undefined' ? window.sessionStorage : null
+    // Revise… keys on the open version, and on the bid only where it has no versions (v2.9864).
+    let next = writeRevisedBid(storage, pricingLockView.reviseKey ?? bid.id, revising)
+    // Lock again also takes off a bid-wide Revise this session pressed before the bid had versions.
+    if (!revising && pricingLockView.scope === 'bid') next = writeRevisedBid(storage, bid.id, false)
+    setRevisedBidIds(next)
+    showToast(pricingReviseToast(pricingLockView, revising), 'info')
   }
   // Bid flow facts for the selected bid (one chunked read per selection).
   const { factsByBid: bidFlowFactsByBid } = useBidFlowFacts(selectedBidForPricing ? [selectedBidForPricing.id] : [])
@@ -3460,17 +3473,22 @@ export function BidsPricingTab({
                     ) : null}
                     {/* Frozen bid prices, PR 3 (v2.3591): a sent bid is locked — the chip says so and Revise unlocks it for this session. */}
                     {(() => {
-                      const chip = pricingLockChipText(pricingLock, selectedBidForPricing?.bid_date_sent, new Date().getFullYear())
-                      if (!chip) return null
+                      const chip = pricingLockChipTextFor(pricingLockView, new Date().getFullYear())
+                      if (!chip) {
+                        // v2.9864: an open version of a sent bid says it has not gone out, and what did.
+                        const notSent = pricingNotSentWords(pricingLockView, new Date().getFullYear())
+                        return notSent ? <PricingNotSentNote text={notSent} /> : null
+                      }
                       const revising = pricingLock === 'revising'
-                      return <PricingLockChip chip={chip} revising={revising} onToggle={() => setPricingRevising(!revising)} />
+                      return <PricingLockChip chip={chip} revising={revising} versioned={pricingLockView.versioned} onToggle={() => setPricingRevising(!revising)} />
                     })()}
                     {/* Frozen bid prices, PR 2: on a sent bid the grid is a recomputation, not the quote —
                         `bid_value` (stamped at send) is the honest number; say both wherever the live one is read. */}
                     {(() => {
                       const cmp = compareSentVsToday({ bidDateSent: selectedBidForPricing?.bid_date_sent, bidValue: selectedBidForPricing?.bid_value, today: effRevenue })
                       // v2.5671: no comparison while the open price loads — today's number is not its own yet.
-                      if (!cmp || pricesLoading) return null
+                      // v2.9864: a version that never went out has no sent figure of its own to stand beside.
+                      if (!cmp || pricesLoading || pricingLockView.notSent) return null
                       return <PricingSentLine text={sentVsTodayText(cmp, { where: 'grid', currentYear: new Date().getFullYear() })} differs={cmp.kind === 'differs'} />
                     })()}
                     <PricingMaterialsTodayNote
