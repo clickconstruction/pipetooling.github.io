@@ -5,7 +5,7 @@ file: BIDS_SYSTEM.md
 type: System Documentation
 purpose: Bids navigation, workflows, book systems, and integrations
 audience: Developers, Estimators, AI Agents
-last_updated: 2026-12-17
+last_updated: 2026-12-21
 estimated_read_time: 30-40 minutes
 difficulty: Intermediate to Advanced
 
@@ -166,6 +166,7 @@ Up to 1,050 px wide there is no room for a bid's details beside the list, so a p
 The address names them, `details=<bid>`, and they open and close as a bid does: one entry in the history, and **Close**, Escape, a press beside the sheet and the browser's Back all go back to the bid's row.
 *Next bid* moves the sheet along and adds no entry, and the way back is then the row of the bid it shows.
 The sheet stays drawn under a bid opened from it, so *Back to board* returns to the sheet first.
+Beside the list the first bid always shows its details and is marked, and where the details are a sheet no row is marked until someone picks one.
 A link to a bid picks it on the board and clears a search or a filter that hides it.
 A link to a bid the board leaves out, or to a development, *Pricing rules*, a person's breakdown or the lost summary, opens Human for that visit and changes nothing the device remembers.
 AI mode shows open people bids for the selected trade, excluding archived bids, adopted bids, twin copies and ZZ test projects.
@@ -175,6 +176,7 @@ Five filters sit over the list, one on at a time: **All**, **Needs you**, **Robo
 Each count is what a press would show, so the search and the estimator narrow it first, and the count over the list says how many of the open bids are on screen.
 The filter on before a person presses one is `startingFilter`: **My bids** for an estimator, **All** for everyone else.
 A link straight into a bid that starting filter hides, or into its details, widens it to **All**, so the way back finds the row.
+When the search or the estimator matches bids that only the filter hides, the empty list offers *Show all matching bids*, which widens the filter and keeps the words typed, and *Clear filters* is left for when nothing matches.
 The browser tab keeps the search, the estimator, the filter and the picked bid for each person (`useAiListPlace`), so a reload and a visit to another page come back to them.
 A row shows the GC, the address, the amount and how late the bid is in words (`aiDue`), with the date under them, and each of the six steps by name.
 The search takes the words in any order and reads the project, the bid number, the GC, the estimator and the address (`matchesSearch`).
