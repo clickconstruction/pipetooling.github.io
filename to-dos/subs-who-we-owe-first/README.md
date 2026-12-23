@@ -71,6 +71,8 @@ On the live app, as the owner: open Jobs → Subs. It opens on Pay. Read what we
 
 2026-12-23: card and mock-up written.
 
-2026-12-23: step 1 is v2.9865 (PR #11494), the tab opening on Pay. Step 2 is v2.9866, the Overpaid and Paid up lists under Who's owed, with the last payment on each row. Step 3 is v2.9867: a name on Pay opens the row in place into agreed, paid, back-charged and open, with the sheets and payments, drawn by the People → Subs panel. Each owed row says when the person was last paid. Steps 4 and 5 are not built.
+2026-12-23: step 1 is v2.9865 (PR #11494), the tab opening on Pay. Step 2 is v2.9866, the Overpaid and Paid up lists under Who's owed, with the last payment on each row. Step 3 is v2.9867: a name on Pay opens the row in place into agreed, paid, back-charged and open, with the sheets and payments, drawn by the People → Subs panel. Each owed row says when the person was last paid. Step 4 is v2.9868: a person owed on a handshake wears a *No agreement* chip, the bar's hatching and the blue button go quiet, a sheet paid in full with nothing signed reads green, and every sheet row says its own day.
+
+Step 5 is held for his word, not built. The build found that Ledger → **By sub** is more than a second copy of the Pay list: it totals what was paid to each person in a period, which is the year's figure for a 1099, and a name there opens that person's statement. Pay says paid to date and no period. Taking the list away would lose both, so it stays until he says which he wants: keep it as it is, or keep it and drop only its *We owe today* column.
 
 Left out of step 3: the sheet ledger stays under the people list. The sheet's own tools live on its rows there (stage, payable after, Story, lien waiver), and the open row's **Open the sheet ›** leads to them. The ledger's group rows still repeat the total and the Pay button.

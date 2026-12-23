@@ -399,6 +399,12 @@ export default function JobsSubLaborTab({
       }))
   }, [rows, filter, payRun.subs])
 
+  /** `sheet of Nov 13`: the day a sheet is dated, else the day it was made. '' when it has neither. */
+  const sheetDayWords = (job: Pick<LaborJob, 'job_date' | 'created_at'>): string => {
+    const ymd = (job.job_date ?? '').slice(0, 10) || (job.created_at ? calendarYmdInAppTzFromIso(job.created_at).slice(0, 10) : '')
+    return ymd ? `sheet of ${paymentDayWords({ ymd, recorded: false }, today)}` : ''
+  }
+
   const groupDomId = (key: string) => `sublabor-group-${encodeURIComponent(key).replace(/%/g, '_')}`
 
   /** What the lien-waiver picker needs from a row: the sub, the sheet's payments and balance, and the pipeline job's owner and address. */
@@ -512,9 +518,11 @@ export default function JobsSubLaborTab({
   })
   const btnPay: CSSProperties = { padding: '0.3rem 0.7rem', background: '#059669', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600, whiteSpace: 'nowrap' }
   const btnBlue: CSSProperties = { padding: '0.3rem 0.7rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600, whiteSpace: 'nowrap' }
+  /** Draft a work order… (punch list #518, step 4): the paperwork is offered, the money is the row's point. */
+  const btnQuiet: CSSProperties = { padding: '0.3rem 0.7rem', background: 'var(--surface)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600, whiteSpace: 'nowrap' }
   const btnGhost: CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-link)', fontWeight: 600, fontSize: '0.75rem' }
   const menuItem: CSSProperties = { display: 'block', width: '100%', textAlign: 'left', padding: '0.4rem 0.7rem', border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.8125rem', color: 'inherit' }
-  const SEGMENT_COLOR: Record<PayRunSegment, string> = { ready: '#059669', queued: '#6ee7b7', wait: '#d97706', work: 'var(--text-faint)', hold: '#dc2626', gap: 'repeating-linear-gradient(45deg, #dc2626 0 4px, transparent 4px 8px)' }
+  const SEGMENT_COLOR: Record<PayRunSegment, string> = { ready: '#059669', queued: '#6ee7b7', wait: '#d97706', work: 'var(--text-faint)', hold: '#dc2626', gap: 'var(--border-strong)' }
   const TONE: Record<SheetPayWhen['tone'], { bg: string; fg: string }> = {
     green: { bg: 'var(--bg-green-tint)', fg: 'var(--text-green-700)' },
     blue: { bg: 'var(--bg-blue-tint)', fg: 'var(--text-blue-700)' },
@@ -637,6 +645,7 @@ export default function JobsSubLaborTab({
                         {s.personId ? <span style={{ marginLeft: 6, verticalAlign: 'middle' }} title="Their portal — the page this money reads from"><SubPortalGlobeButton personId={s.personId} personName={s.name} size={14} /></span> : null}
                         {s.crew ? <span style={{ marginLeft: 6 }}>{tag('Crew pay', 'violet', 'No roster sub on these sheets — pays through payroll')}</span> : null}
                         {s.team ? <span style={{ marginLeft: 6 }}>{tag(sheetOwedToChip('team'), 'violet', 'A teammate paid as sub labor. These sheets are theirs, owed like any sheet.')}</span> : null}
+                        {s.segments.gap > 0 ? <span data-pay-no-agreement style={{ marginLeft: 6 }}>{tag(PAY_RUN_FILTER_LABEL.gap, 'amber', 'Work with nothing signed. This money is not payable until it is in writing.')}</span> : null}
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                           {s.sheetCount} sheet{s.sheetCount === 1 ? '' : 's'}
                           {s.teammates.length > 0 ? ` · with ${s.teammates.join(', ')}` : ''}
@@ -664,7 +673,7 @@ export default function JobsSubLaborTab({
                             Pay <AmountSmallCents value={s.action.amount} />{s.action.sheets > 1 ? ` · ${s.action.sheets} sheets` : ''}
                           </button>
                         ) : s.action.kind === 'draft' ? (
-                          <button type="button" style={btnBlue} onClick={() => draftFor(s)}>Draft a work order…</button>
+                          <button type="button" style={btnQuiet} onClick={() => draftFor(s)}>Draft a work order…</button>
                         ) : (
                           s.action.text
                         )}
@@ -781,6 +790,7 @@ export default function JobsSubLaborTab({
                             <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {r.job.job_number ?? '—'}
                               {jobName ? ` · ${jobName}` : ''}
+                              {sheetDayWords(r.job) ? <span data-sub-sheet-day={r.job.id} style={{ fontWeight: 400, color: 'var(--text-muted)' }}> · {sheetDayWords(r.job)}</span> : null}
                             </span>
                             <span style={{ display: 'flex', alignItems: 'flex-start', gap: 6, minWidth: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                               <span style={{ flexShrink: 0 }}>{tag(r.payWhen.label, r.payWhen.tone)}</span>
@@ -851,7 +861,7 @@ export default function JobsSubLaborTab({
                             Pay <AmountSmallCents value={sub.action.amount} />{sub.action.sheets > 1 ? ` · ${sub.action.sheets} sheets` : ''}
                           </button>
                         ) : sub?.action.kind === 'draft' ? (
-                          <button type="button" style={{ ...btnBlue, padding: '0.2rem 0.6rem' }} onClick={() => draftFor(sub)}>Draft a work order…</button>
+                          <button type="button" style={{ ...btnQuiet, padding: '0.2rem 0.6rem' }} onClick={() => draftFor(sub)}>Draft a work order…</button>
                         ) : sub && sub.action.kind === 'note' && sub.action.text && sub.owed > 0 ? (
                           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sub.action.text}</span>
                         ) : null}
@@ -883,6 +893,8 @@ export default function JobsSubLaborTab({
                           <div style={{ fontWeight: 500 }}>
                             {job.job_number ?? '—'}
                             {job.job_ledger_id && laborJobNamesByJobId[job.job_ledger_id] ? <> | {laborJobNamesByJobId[job.job_ledger_id]}</> : null}
+                            {/* Two sheets on one job read the same without it (punch list #518, step 4). */}
+                            {sheetDayWords(job) ? <span data-sub-sheet-day={job.id} style={{ marginLeft: 6, fontWeight: 400, fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{sheetDayWords(job)}</span> : null}
                             {job.project_id ? (
                               <a
                                 href={`/workflows/${job.project_id}${job.step_id ? `#step-${job.step_id}` : ''}`}

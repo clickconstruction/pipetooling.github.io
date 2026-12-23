@@ -17,6 +17,12 @@ describe('buildSheetRail — the gap', () => {
     expect(states(r)).toBe('gap gap gap now todo todo todo')
     expect(r).toMatchObject({ current: 'work', gap: true, group: 'no_agreement', position: 0, label: 'Work · no agreement', tone: 'gap' })
   })
+  it('a sheet paid in full with nothing signed keeps its words and reads green: nothing is left to chase (#518)', () => {
+    const paid = rail({ sheetStage: 'customer_pay', agreed: 900, open: 0 })
+    expect(paid).toMatchObject({ current: 'paid', gap: true, label: 'Paid · no agreement', tone: 'paid' })
+    // Queued for the pay run with money still open is not settled: the gap stays red.
+    expect(rail({ sheetStage: 'customer_pay', payableAfter: '2026-09-11', agreed: 900, open: 900 })).toMatchObject({ gap: true, tone: 'gap' })
+  })
   it('the gap follows the sheet stage — an inspection with no agreement is still a gap', () => {
     const r = rail({ sheetStage: 'walkthrough' })
     expect(states(r)).toBe('gap gap gap done now todo todo')
