@@ -33,12 +33,12 @@ There is one row per sub, biggest owed first, named for the subcontractor. Teamm
 - **waiting on customer** is amber
 - **still in work** is gray
 - **on hold** is red
-- **no agreement** is red stripes
+- **no agreement** is light gray
 
 The line under the bar says the same in words.
 
 - {{button:green|Pay $1,500.00}} appears when part of the money is ready. The button opens **Record payment** on the sub's biggest ready sheet, filled in. When more than one sheet is ready, the label says so. Then the button moves to the next one after you save.
-- {{button:blue|Draft a work order…}} appears when everything owed is on a handshake, with nothing signed.
+- {{button:outline|Draft a work order…}} appears when everything owed is on a handshake, with nothing signed. The name wears a {{chip:yellow|No agreement}} chip. The pay rule is unchanged, so that money is still not payable.
 - Otherwise the slot says why, like *Pays Fri Sep 11*, *Nothing payable yet* or *Payroll*.
 - Click a sub's name to [open their row](#open-a-row). The 🌐 globe beside the name is their portal. The globe holds Copy link, **Preview as ‹sub›**, and the gear. The globe is the same as the one on People → Subs.
 
@@ -82,7 +82,7 @@ In the ledger, **What we owe ›** beside a sub's name opens the same row.
 
 Sheets sit **under their sub**, the readiest first. The order is ready, queued, waiting, on hold, at inspection, in work, no agreement, then payroll. Each group has its owed total and the same Pay button. The chips over the ledger filter it, with counts. {{chip:gray|All due}} is the old *Only show due*. Then come {{chip:gray|Ready now}}, {{chip:gray|Queued}}, {{chip:gray|Waiting on customer}}, {{chip:gray|No agreement}} and {{chip:gray|Crew pay}}. The chip that is on turns dark. {{chip:gray|Paid}} shows the history. Search narrows the tiles, the rows and the ledger together.
 
-Each row keeps ***Agreed · Paid · Due*** and the rail. See [where the sheet stands](/help/record-sub-labor-on-a-job). Each row also gains **Pay when**. The Pay when chip shows the rule the sheet is under and the fact behind it:
+Each row keeps ***Agreed · Paid · Due*** and the rail. Beside the job, each row says its own day, like *sheet of Nov 13*. So two sheets on one job read apart. See [where the sheet stands](/help/record-sub-labor-on-a-job). Each row also gains **Pay when**. The Pay when chip shows the rule the sheet is under and the fact behind it:
 
 :::example Pay when
 | Chip | Means |

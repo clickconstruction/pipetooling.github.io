@@ -151,4 +151,21 @@ describe('JobsSubLaborTab · people with nothing open (#518)', () => {
     expect(document.querySelectorAll('[data-pay-person-open]')).toHaveLength(1)
     expect(document.querySelector('[data-pay-person-open]')?.textContent).toContain('Ned Never')
   })
+
+  it('a person owed on a handshake wears a No agreement chip, a quiet Draft button and no red hatching (step 4)', async () => {
+    renderWithProviders(<JobsSubLaborTab {...props({ laborJobs: [makeLaborJob({ id: 'gap-1', assigned_to_name: 'Hank Handshake', job_number: 'S-9' })] })} />)
+    await settle()
+    const row = document.querySelector('[data-pay-row]') as HTMLElement
+    expect(row.querySelector('[data-pay-no-agreement]')?.textContent).toBe('No agreement')
+    const draft = [...row.querySelectorAll('button')].find((b) => b.textContent === 'Draft a work order…') as HTMLElement
+    expect(draft.style.background).toBe('var(--surface)')
+    expect(row.innerHTML).not.toContain('repeating-linear-gradient')
+  })
+
+  it("every sheet row says the sheet's own day (step 4)", async () => {
+    renderWithProviders(<JobsSubLaborTab {...props({ laborJobs: [makeLaborJob({ id: 'day-1', job_number: 'S-10', job_date: '2026-11-13' }), makeLaborJob({ id: 'day-2', job_number: 'S-10', job_date: '2026-11-20' })] })} />)
+    await settle()
+    expect(document.querySelector('[data-sub-sheet-day="day-1"]')?.textContent).toBe(`sheet of Nov 13${year}`)
+    expect(document.querySelector('[data-sub-sheet-day="day-2"]')?.textContent).toBe(`sheet of Nov 20${year}`)
+  })
 })

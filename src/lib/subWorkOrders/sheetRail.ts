@@ -185,7 +185,9 @@ export function buildSheetRail(input: SheetRailInput): SheetRail {
     sublabel = input.unpriced ? 'sheet never priced' : null
   }
 
-  const tone: SheetRail['tone'] = gap ? 'gap' : moneyStep === 'paid' && signed ? 'paid' : 'now'
+  // A paid sheet with nothing signed has nothing left to chase: its label stays, and reads green, not red (punch list #518, step 4).
+  const settledGap = gap && moneyStep === 'paid' && input.open <= 0
+  const tone: SheetRail['tone'] = (moneyStep === 'paid' && signed) || settledGap ? 'paid' : gap ? 'gap' : 'now'
   return { steps, current, gap, group, position, label, sublabel, tone, crewPay: false }
 }
 
