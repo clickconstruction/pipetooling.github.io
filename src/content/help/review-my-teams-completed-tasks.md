@@ -11,7 +11,7 @@ Tasks that notify you on completion land there too. **Checklist review** is a se
 
 :::example A completed task waiting on you
 Install Cassie's golf cart charger
-Michael A · done yesterday 4:41 PM · "Mounted and tested"
+Nolan R · done yesterday 4:41 PM · "Mounted and tested"
 :::
 
 ## The three tiles up top

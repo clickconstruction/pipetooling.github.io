@@ -32,8 +32,8 @@ One row per session, newest first, grouped by day:
 
 The summary line above the table counts sessions, people, and hours for whatever is showing. It also counts how many notes name a job the session isn't booked to.
 
-:::example Darren's Wednesday
-6:58a – 11:40a · 4.7 · **Darren M** · Office · *"helped terry on 961 trim, then shop"* · {{chip:purple|961?}} {{button:blue|Assign}}
+:::example Russell's Wednesday
+6:58a – 11:40a · 4.7 · **Russell M** · Office · *"helped terry on 961 trim, then shop"* · {{chip:purple|961?}} {{button:blue|Assign}}
 :::
 
 ## Searching and narrowing

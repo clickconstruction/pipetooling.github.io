@@ -7,7 +7,7 @@ order: 45
 ---
 Sometimes the same person ends up in the roster twice. Pay and labor records follow the name, so each spelling collects its own history.
 
-Usually their name was written differently somewhere, like {{chip:gray|Behar Kraja}} and {{chip:gray|Behar Kraja (Rough In)}}.
+Usually their name was written differently somewhere, like {{chip:gray|Tomas Varga}} and {{chip:gray|Tomas Varga (Rough In)}}.
 
 ## Combine them
 

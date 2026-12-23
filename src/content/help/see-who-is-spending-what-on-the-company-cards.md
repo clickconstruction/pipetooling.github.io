@@ -62,5 +62,5 @@ Some card charges are marked as payroll in Job Parts Tally. Only people with pay
 Everyone else does not see those charges. Their totals are lower by that amount. A line at the top of the page says so.
 
 :::example One person's month
-Malachi spent $4,218 on his card in September. $1,106 of it was fuel. $3,540 is on jobs. $678 is not on a job yet, from seven charges.
+Gideon spent $4,218 on his card in September. $1,106 of it was fuel. $3,540 is on jobs. $678 is not on a job yet, from seven charges.
 :::

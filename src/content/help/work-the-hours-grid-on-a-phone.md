@@ -32,7 +32,7 @@ A green cell does not open the sheet. You tap it and the person's **My Time** op
 
 You tap any cell and a sheet slides up from the bottom for that person and day:
 
-:::example Bryan · Wed Aug 12
+:::example Calvin · Wed Aug 12
 **1:25:01** {{button:blue|Save}}
 
 {{chip:yellow|3 pending sessions · +1.42 h}} — Review and approve ›

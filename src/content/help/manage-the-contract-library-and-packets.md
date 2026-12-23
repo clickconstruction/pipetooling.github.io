@@ -399,6 +399,6 @@ Expand the person in the list and click {{button:blue|Assign packets}}:
 - Tick one or more packets. Each shows its documents underneath.
 - Packets they already have show a {{chip:green|assigned}} chip. **Unassign** is behind that row's ⋯ menu. Only Dev and Leader see it.
 - **Unassign** clears the copies the packet made that were never sent. A paper that is out for signature stays with the person. Before a copy with words goes, a window names every paper that goes. Its button counts them, such as **Unassign and clear 2 papers**. Press it to go on.
-- The note tells you exactly what lands: *"Will add for Darren: … — 2 documents, created as unsent."* They count under **Needs attention** until sent.
+- The note tells you exactly what lands: *"Will add for Russell: … — 2 documents, created as unsent."* They count under **Needs attention** until sent.
 
 Just need one document signed by one person? Skip packets entirely. See *send one contract to one person*.

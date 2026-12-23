@@ -13,7 +13,7 @@ The {{button:outline|?}} beside the full screen button opens a card that says wh
 
 The header counts the pile. It reads *4 deposits to match · $9,115.42 unapplied*. The left side lists those deposits. Each row already says what the app knows about it. {{chip:green|1 exact match}} means one open bill equals it to the cent. {{chip:yellow|probably recorded}} means a payment of that amount is already on a job with no deposit linked. See *If the payment was already recorded by hand*. {{chip:yellow|same amount, several bills}} and {{chip:blue|payer known}} say what they say. No chip means you pick by hand. The window opens with nothing picked. Press a deposit to open it on the right.
 
-*To match · All* above the list switches between the pile and everything. All includes deposits fully applied or marked returned. The search box looks in both. Type a cheque on To match that was already applied. It shows under *Nothing to match · found in All*, not as no match. Under each row, one line is its trail. It reads *→ #650 AXO Schertz today 4:02 PM by Taunya · was #878 Tune 5- Seguin 9/29*, the old job struck through. So a cheque that moved, was taken off, or bounced says so where it sits. A payment recorded by hand and linked to its deposit later says both steps, and who did each. Under All, the deposits touched in the last 30 days come first. The newest action is on top, under a heading for its day. Older deposits follow by bank date. Pick a row. The right side is where you say which bill it pays.
+*To match · All* above the list switches between the pile and everything. All includes deposits fully applied or marked returned. The search box looks in both. Type a cheque on To match that was already applied. It shows under *Nothing to match · found in All*, not as no match. Under each row, one line is its trail. It reads *→ #650 AXO Schertz today 4:02 PM by Lorena · was #878 Tune 5- Seguin 9/29*, the old job struck through. So a cheque that moved, was taken off, or bounced says so where it sits. A payment recorded by hand and linked to its deposit later says both steps, and who did each. Under All, the deposits touched in the last 30 days come first. The newest action is on top, under a heading for its day. Older deposits follow by bank date. Pick a row. The right side is where you say which bill it pays.
 
 The rare controls live behind the {{button:outline|⋯}} button in the header. **Mark returned deposits** puts a Returned tick on every row, for bounced checks. Devs also see the **Mercury filter** there.
 
@@ -169,7 +169,7 @@ The case tells the story first. It lists when the check posted, who applied it a
 
 :::example the case of Southern Pine's check
 **Southern Pine · $13,680** {{chip:red|came back · Insufficient funds}}
-Sep 21 Taunya applied it to #878 Tune 5- Seguin. Sep 23 The bank sent it back.
+Sep 21 Lorena applied it to #878 Tune 5- Seguin. Sep 23 The bank sent it back.
 **Next:** Get a new check from Southern Pine. It has been 8 days. {{button:blue|They said…}}
 :::
 

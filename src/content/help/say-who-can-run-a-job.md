@@ -24,8 +24,8 @@ Only a dev, a master or an assistant can flip it, and never on their own account
 - **Schedule dispatch** puts an amber *unsupervised* pill on a block whose people all need supervision. It says so while you build the block. It never refuses. You add a master or someone who can run a job as a linked copy. Or you keep it if you know better.
 
 :::example A job-day, three ways
-**Malachi + Isiah + Kyle** — covered: Malachi is a master.
-**Tristen + Kyle** — covered once Tristen's switch is off; unsupervised while it is on.
+**Gideon + Emmett + Wyatt** — covered: Gideon is a master.
+**Tobias + Wyatt** — covered once Tobias's switch is off; unsupervised while it is on.
 **Kevin + Ray**, both needing supervision — unsupervised. Put a master or a qualified helper on the block.
 :::
 

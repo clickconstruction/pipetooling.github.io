@@ -37,7 +37,7 @@ A red globe means the portal is turned off. Nobody can open their page until you
 
 Every visit to a sub's page is written down. A visit by the sub counts as **outside**. So does a visit by anyone they forwarded the link to. A signed-in teammate opening the real link counts as **team**. Your own previews count as previews, and they are kept off every count. You see the visits in three places:
 
-- **Jobs → Subs → Pay → Who's owed** has one line under the sub's name. The line reads {{chip:green|Opened their page Sep 4 · 6 times}} or {{chip:yellow|Never opened}}. The last team look sits beside it, like *Taunya looked Sep 5*. Tap or click the line, or long-press it on a phone, for the whole trail.
+- **Jobs → Subs → Pay → Who's owed** has one line under the sub's name. The line reads {{chip:green|Opened their page Sep 4 · 6 times}} or {{chip:yellow|Never opened}}. The last team look sits beside it, like *Lorena looked Sep 5*. Tap or click the line, or long-press it on a phone, for the whole trail.
 - **The sheet story** header's **Portal** cell reads *🌐 link open · opened Sep 4*. The team look sits under it. Click it for the trail.
 - **The globe's gear** has **Opened**, **Team**, and **Trail → All visits ›**. The Opened line matches the customer globe.
 

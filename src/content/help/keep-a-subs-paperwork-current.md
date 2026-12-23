@@ -25,7 +25,7 @@ All three doors open the same short form. Nothing is saved until you click {{but
 4. **Name**. It is pre-filled from the type, as *COI (filed)*. You may rename it if you like, as *COI 2026 – Hartford*.
 
 :::example Getting a red badge green
-Jesse's row shows {{chip:gray|COI missing}}. Open ▶ Documents → + File a document → COI → expires 2027-03-01 → paste the Drive link → Save. The row now reads {{chip:green|COI ✓}}, flips to {{chip:yellow|COI expiring}} 30 days before March 1, and {{chip:red|COI expired}} after it.
+Jasper's row shows {{chip:gray|COI missing}}. Open ▶ Documents → + File a document → COI → expires 2027-03-01 → paste the Drive link → Save. The row now reads {{chip:green|COI ✓}}, flips to {{chip:yellow|COI expiring}} 30 days before March 1, and {{chip:red|COI expired}} after it.
 :::
 
 ## "Looks like a W-9 — set type"

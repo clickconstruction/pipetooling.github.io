@@ -93,7 +93,7 @@ On the accepted record's **Job** block, press {{button:blue|Create job from esti
 Prefer not to click at all? **Settings → Emails & reports → Signed agreements → Create jobs automatically** makes the job the moment they sign. It is named the same way. It has two guardrails. It will not duplicate a same-customer, same-name, same-value job opened in the last 90 days. And a **change order never becomes a job**. It is applied to the job it changes.
 
 :::example A Tuesday in the office
-Estimate #482 goes out at 9:10. By Thursday the row reads *opened Wed · quiet 1d*. Friday the "Signed" email lands; Wendi taps **Create the job**, checks the crew, presses Create — J1234 is on the Pipeline in {{chip:blue|Working}} with the estimate's lines as its scope.
+Estimate #482 goes out at 9:10. By Thursday the row reads *opened Wed · quiet 1d*. Friday the "Signed" email lands; Nadia taps **Create the job**, checks the crew, presses Create — J1234 is on the Pipeline in {{chip:blue|Working}} with the estimate's lines as its scope.
 :::
 
 ## After the job exists

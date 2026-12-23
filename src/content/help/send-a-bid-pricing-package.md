@@ -28,7 +28,7 @@ You pick a recipient. Leaders appear as one-tap chips. Then you choose:
 - {{button:gray|Copy for text}} copies a summary that suits a text message, for Messages or WhatsApp. The summary includes the address and map link. Its amounts are in whole dollars.
 
 :::example Getting a leader to a new job
-Wendi opens BP376's pricing, taps {{button:green|Share with a teammate}}, taps the {{chip:blue|Malachi}} chip, and {{button:blue|Send for me}}. Malachi's email has the address at the top — one tap and Google Maps is routing him to the site.
+Nadia opens BP376's pricing, taps {{button:green|Share with a teammate}}, taps the {{chip:blue|Gideon}} chip, and {{button:blue|Send for me}}. Gideon's email has the address at the top — one tap and Google Maps is routing him to the site.
 :::
 
 ## Whole dollars in the text
@@ -52,8 +52,8 @@ Mobilize — 3, fixed price $5,000
 
 Viewing a price that is not the {{chip:green|★ base}}? Then tapping {{button:green|Share with a teammate}} first asks **Send which price?** You can pick the customer's ★ price, the one you're viewing, or **Both**. With Both, the package carries the customer's price first and the one you're viewing under it. Each price has its own heading and total. All three ways to send carry the same pair: {{button:gray|Copy for text}}, {{button:gray|Send via my mail}} and {{button:blue|Send for me}}. The caption at the top of the window reads "★ Value Engineered + Written to Plan". So you can see both are in.
 
-:::example Texting Malachi both numbers
-Grace is viewing *Written to Plan* on BP385; the customer's price is ★ *Value Engineered*. She taps {{button:green|Share with a teammate}}, picks **Both**, then {{button:gray|Copy for text}} — one text to Malachi, both totals in it.
+:::example Texting Gideon both numbers
+Naomi is viewing *Written to Plan* on BP385; the customer's price is ★ *Value Engineered*. She taps {{button:green|Share with a teammate}}, picks **Both**, then {{button:gray|Copy for text}} — one text to Gideon, both totals in it.
 :::
 
 Viewing the ★ price itself? There is nothing to pair it with. You switch to the other price first, then share. **Print** and **Export** still take one price at a time.
@@ -73,7 +73,7 @@ A prepare screen opens first, so you're never copying blind:
 The list arrives grouped by Division 22 spec section, in spec-book order. Division 22 is the plumbing part of the spec book. Examples are *22 11 16 Domestic Water Piping* and *22 42 13 Water Closets &amp; Urinals*. So the counter can work it section by section. Anything still uncoded rides in a "No code yet" tail. The copy never blocks on an incomplete ledger.
 
 :::example Sending just the pipe to the supply house
-Wendi opens BP339, picks **Supply house list**, taps {{chip:blue|Pipe &amp; fittings}} — the preview drops the fixtures and the gas tail, showing 37 items of pipe and fittings — and hits {{button:green|Copy 37 items}}. The supply house gets exactly the scope they price, nothing else.
+Nadia opens BP339, picks **Supply house list**, taps {{chip:blue|Pipe &amp; fittings}} — the preview drops the fixtures and the gas tail, showing 37 items of pipe and fittings — and hits {{button:green|Copy 37 items}}. The supply house gets exactly the scope they price, nothing else.
 :::
 
 ## Teach the ledger the missing codes
@@ -87,13 +87,13 @@ When the toast says some names have no code, you open the same {{button:green|�
 The window also shows every rule and section, and you can change them. See [keep the Division 22 codes right](/help/manage-division-22-codes).
 
 :::example Clearing the gas rows
-Wendi copies BP339's fixtures and the toast says 36 names have no code. She opens **Division 22 codes**, sees "11/2IN 90 GAS" at the top (17 bids), picks the section the specs use for gas piping, and pins it. Every gas fitting on every bid now files under that section — one pin, done forever.
+Nadia copies BP339's fixtures and the toast says 36 names have no code. She opens **Division 22 codes**, sees "11/2IN 90 GAS" at the top (17 bids), picks the section the specs use for gas piping, and pins it. Every gas fitting on every bid now files under that section — one pin, done forever.
 :::
 
 The supply house list works as soon as the bid has Counts. No price book or labor is needed yet.
 
 :::example Getting cost pricing before the bid is priced
-Wendi finishes the takeoff on BP375, opens the {{button:green|▾}} menu, taps **Supply house list**, and pastes the list into a text to her Ferguson rep. The rep prices from names and counts — Wendi's numbers stay in the building.
+Nadia finishes the takeoff on BP375, opens the {{button:green|▾}} menu, taps **Supply house list**, and pastes the list into a text to her Ferguson rep. The rep prices from names and counts — Nadia's numbers stay in the building.
 :::
 
 ## When the prices come back

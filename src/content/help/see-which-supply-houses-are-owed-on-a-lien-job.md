@@ -55,7 +55,7 @@ The row now shows the day the house gave, in place of our estimate. It says who 
 
 :::example a row after the house called back
 notice goes out Oct 14
-Dana said so · noted Oct 2 by Grace
+Dana said so · noted Oct 2 by Naomi
 Reece says $8,950.00
 :::
 

@@ -40,13 +40,13 @@ You open **GC Review** from the Billed Awaiting Payment section tools. Pinned at
 Under the track, **one row per GC**:
 
 :::example One group, three rows
-**Account Man Malachi** · 3 GCs · $96,000 — 2 to do
+**Account Man Gideon** · 3 GCs · $96,000 — 2 to do
 › Lowbeck Contracting {{chip:gray|no word yet}} · $22,000 · 4 jobs · oldest 19d — ◉ Check · ○ Send · ○ Word {{button:blue|Check bills}}
 › Kestrin Contracting {{chip:yellow|warm · Sep 18}} · $26,000 · 4 jobs · oldest 41d — ✓ Checked · ◉ Send · ○ Word {{button:blue|Send}}
 › Sheffield {{chip:yellow|warm · Sep 25}} · $48,000 · 12 jobs · oldest 58d — ✓ Checked · ✓ Sent Thu · ✓ warm {{chip:green|✓ Done}}
 :::
 
-- **Account Man Malachi** holds the GCs Malachi is the account man for. That is the standing pick on the GC, else the account manager on most of its jobs. Your own read ***Account Man Taunya (you)***. A GC with neither sits under the **leader**. Its opened row says *the leader, by default*, and you tap **pick an account man** there. The choice sticks week to week. GCs owing under $10,000 sit in their account man's section like any other. They are marked *word optional* in the heading. You check and send them. The word is optional. Nothing is nobody's. A GC that owes only in Collections has a statement and no steps. It sits under **Nothing to check this week** with the **Not billed to a GC** bucket.
+- **Account Man Gideon** holds the GCs Gideon is the account man for. That is the standing pick on the GC, else the account manager on most of its jobs. Your own read ***Account Man Lorena (you)***. A GC with neither sits under the **leader**. Its opened row says *the leader, by default*, and you tap **pick an account man** there. The choice sticks week to week. GCs owing under $10,000 sit in their account man's section like any other. They are marked *word optional* in the heading. You check and send them. The word is optional. Nothing is nobody's. A GC that owes only in Collections has a statement and no steps. It sits under **Nothing to check this week** with the **Not billed to a GC** bucket.
 - **The three dots are the GC's steps**: green behind it, blue where it is, grey ahead. The chip beside the name is the newest word from the last six weeks. With none, it reads *no word yet*.
 - **The blue button is the next step.** {{button:blue|Check bills}} opens the checklist of that GC's bills. {{button:blue|Send}} opens the statement email, headed *Email statement to* and the GC's name. {{button:blue|Get the word}} opens the form for what was said. The dots are doors too. You press **Word** on a GC that has not been sent yet to take the word first.
 - **Send stays grey until the bills are checked.** A group that changes after sign-off shows {{button:amber|Re-check}}. Share's **Draft Message**, **Copy** and **Print** wait for the check too. Until then the menu reads *Check the bills first — a statement never goes out unchecked*. A GC that owes only in Collections has nothing to check. Its Share works at once.
@@ -77,22 +77,22 @@ Applied now to $6,400.00 on 210 Maple Ct · 1058 Maple Ct, Invoice 1 of 1, which
 The word is the account man's read of the GC. You can take it in any order, before the statement goes out or after. You tap {{button:outline|Word}}:
 
 1. **Whose word is this?** The GC's account man is already picked. Change it to someone else, or to ***Mine — I talked to Kestrin Contracting*** when you reached the GC yourself.
-2. **How did you hear it from Malachi?** Pick {{chip:gray|Email}} {{chip:blue|Text}} {{chip:gray|Call}} {{chip:gray|In person}} {{chip:gray|Other}}. Text is picked to start.
+2. **How did you hear it from Gideon?** Pick {{chip:gray|Email}} {{chip:blue|Text}} {{chip:gray|Call}} {{chip:gray|In person}} {{chip:gray|Other}}. Text is picked to start.
 3. **Their temperature**, the sentence, and the date they said they would pay.
 
 :::example What the record says
-{{chip:yellow|warm · Thu · Malachi}} — entered by Taunya. His read shows as his on the GC's row, the Temperature board and What went out; your name stays beside it as the person who wrote it down.
+{{chip:yellow|warm · Thu · Gideon}} — entered by Lorena. His read shows as his on the GC's row, the Temperature board and What went out; your name stays beside it as the person who wrote it down.
 :::
 
 A word written after the statement keeps the statement's day and how it went out. A statement sent after the word keeps the read, its sentence and the pay date.
 
 ## One call, one sheet
 
-Seven of Malachi's GCs are seven questions for one phone call. You tap {{button:outline-blue|📞 Call sheet}} on his group:
+Seven of Gideon's GCs are seven questions for one phone call. You tap {{button:outline-blue|📞 Call sheet}} on his group:
 
 :::example The sheet
 **Kestrin Contracting** · $26,000 · oldest 41d · {{chip:red|promised Sep 20 — 7 days late}}
-Last word Sep 18 · warm · Malachi · “Check run is the 20th.”
+Last word Sep 18 · warm · Gideon · “Check run is the 20th.”
 {{chip:gray|Hot}} {{chip:gray|Warm}} {{chip:blue|Cool}} {{chip:gray|Cold}} · *Missed the 20th, now says the 10th.* · Oct 10
 :::
 
@@ -132,12 +132,12 @@ A GC has one word a week. Saving again for the same GC this week replaces it. **
 When the account man is on a job site, you send him a link instead of phoning. On his group, you tap {{button:outline-blue|🔗 Ask by link}}:
 
 1. Press {{button:blue|Make the link}}. It asks only about his GCs owing $10,000 or more with **no word in this week**. Nothing is sent yet.
-2. {{button:blue|Copy a text for Malachi}} copies a short message with the link. Paste it into a text. Or {{button:outline|Email it to Malachi}} sends it from the app. Or use {{button:outline|Copy link}}.
+2. {{button:blue|Copy a text for Gideon}} copies a short message with the link. Paste it into a text. Or {{button:outline|Email it to Gideon}} sends it from the app. Or use {{button:outline|Copy link}}.
 3. He opens it on his phone. **No sign-in.** For each GC he sees what it owes, the last word and any broken promise. He answers with a temperature, a sentence and a pay date.
-4. His group then shows {{button:green|Malachi answered 3 — review}}. It opens the call sheet with his answers filled in. Read them, change what needs changing, and press {{button:blue|Save 3 answers}}.
+4. His group then shows {{button:green|Gideon answered 3 — review}}. It opens the call sheet with his answers filled in. Read them, change what needs changing, and press {{button:blue|Save 3 answers}}.
 
 :::example What the record says
-{{chip:blue|cool · Tue · Malachi}} — entered by Taunya. What went out lists it as *Personal · other*.
+{{chip:blue|cool · Tue · Gideon}} — entered by Lorena. What went out lists it as *Personal · other*.
 :::
 
 - **Nothing is on the record until you save.** His answers wait for you. A row you clear stays waiting.
@@ -156,7 +156,7 @@ To paste the statement into your own email instead, you open the GC's row and us
 You do not have to go looking for it:
 
 - **Dashboard.** Checked GCs owing $10,000 or more may be waiting on their statement, whoever their account man is. Then the Needs you card shows {{chip:blue|2 GC statements are ready to send}}. Its **Open the list** button opens GC Review on the week's list.
-- **Email.** In GC Review, on the **Scheduled** tab, you tap {{button:outline|Email me the week’s list…}}. You pick the weekday mornings you want it, the Mon to Fri chips, and a time. You press {{button:blue|Save}}. Each morning you get the week's GC statements as they stand at send time. Everyone gets the same email. The standard sits up top: a GC should never be surprised by what they owe us. The office checks the bills and sends every statement. The account man's word keeps the record current. Then come the groups. *Your accounts* is first, then one group per account man, like *Call Malachi*, then *No account man yet*. Each GC shows its one next step. That is check the bills, send the statement, get the word, or done for the week. It also shows a promise, the oldest bill, the dollars over 90 days and the last word. When the next step is Send, the AP contact shows too. AP is accounts payable, the person who pays their bills. Each group has one button, like {{button:blue|Open Malachi’s call sheet →}}. The email ends with the week's Friday deadline. {{button:outline|Preview}} shows today's email over the window, with **← Back** to return. {{button:outline|Email me a test}} sends a [TEST] copy. **Edit** and **Stop emailing** sit in the same box. The email also lists under {{icon:gear}} **Settings → Your account → My email schedule** with your other emails. Any office person can set it up for someone else, with **Set it up for someone else…** below it.
+- **Email.** In GC Review, on the **Scheduled** tab, you tap {{button:outline|Email me the week’s list…}}. You pick the weekday mornings you want it, the Mon to Fri chips, and a time. You press {{button:blue|Save}}. Each morning you get the week's GC statements as they stand at send time. Everyone gets the same email. The standard sits up top: a GC should never be surprised by what they owe us. The office checks the bills and sends every statement. The account man's word keeps the record current. Then come the groups. *Your accounts* is first, then one group per account man, like *Call Gideon*, then *No account man yet*. Each GC shows its one next step. That is check the bills, send the statement, get the word, or done for the week. It also shows a promise, the oldest bill, the dollars over 90 days and the last word. When the next step is Send, the AP contact shows too. AP is accounts payable, the person who pays their bills. Each group has one button, like {{button:blue|Open Gideon’s call sheet →}}. The email ends with the week's Friday deadline. {{button:outline|Preview}} shows today's email over the window, with **← Back** to return. {{button:outline|Email me a test}} sends a [TEST] copy. **Edit** and **Stop emailing** sit in the same box. The email also lists under {{icon:gear}} **Settings → Your account → My email schedule** with your other emails. Any office person can set it up for someone else, with **Set it up for someone else…** below it.
 
 :::example Nothing waiting?
 The email still comes, saying so — a quiet morning shouldn't look like a broken subscription.
@@ -193,7 +193,7 @@ A "spoke with them" mark fills the row's Word step for the week — {{chip:green
 
 ## Where the temperature shows up
 
-- Beside the GC's name on its row: {{chip:yellow|warm · Sep 18}}. You open the row for {{chip:yellow|warm · Thu · Malachi}} with the sentence on hover. It sits next to the last-statement date. A green **pays by** chip sits beside it when a date was given.
+- Beside the GC's name on its row: {{chip:yellow|warm · Sep 18}}. You open the row for {{chip:yellow|warm · Thu · Gideon}} with the sentence on hover. It sits next to the last-statement date. A green **pays by** chip sits beside it when a date was given.
 - On the row's Word step on the **This week** tab, and in **What went out**, inside each line's details.
 - In your morning round email, under each GC, as the last word.
 - On the **Payment follow-up** list, which puts cold GCs first. The Pipeline's *Ask when they'll pay* card opens it.
@@ -215,10 +215,10 @@ Every mark keeps **who** marked it, **when**, **how** it went out, and the **not
 The **last sent Aug 27** pill sits in each GC's opened row. It names the channel when this week's mark is what it shows, like *Sent Sep 4 · text*. You click it for **What went out**. The temperature pill and the GC's name on the Temperature board open it too. It lists every statement on record for that GC, newest first, whichever way it went. Each shows the **lane** it took, who sent it, and the details.
 
 :::example One list, three lanes
-Sep 3 · Statement · **Scheduled send** · Taunya · to ap@kestrin.com · $12,345.50 {{chip:green|Delivered}}
-Sep 2 · Statement · **Personal · text** · Malachi · warm — Dave says the 10th
-Aug 27 · Spoke · **Personal · call** · Malachi · warm · pays 2026-09-10
-Aug 20 · Statement · **Draft Message** · Robert · to ap@kestrin.com +1 · $9,800.00 {{chip:red|Bounced}}
+Sep 3 · Statement · **Scheduled send** · Lorena · to ap@kestrin.com · $12,345.50 {{chip:green|Delivered}}
+Sep 2 · Statement · **Personal · text** · Gideon · warm — Dave says the 10th
+Aug 27 · Spoke · **Personal · call** · Gideon · warm · pays 2026-09-10
+Aug 20 · Statement · **Draft Message** · Everett · to ap@kestrin.com +1 · $9,800.00 {{chip:red|Bounced}}
 :::
 
 "Did anything already go to Kestrin this week, and did it land?" is answered here before you send another one. App-sent statements show their recipient, total, and delivery status. Personal-round marks show how, the temperature, and the note.
@@ -229,7 +229,7 @@ A statement reaches a GC one of three ways. Every surface names the lane the sam
 
 ## The Scheduled tab
 
-On GC Review's **Scheduled** tab, **Scheduled statement sends** lists every scheduled statement the office has set up. The tab shows while a send is waiting or a word is due. That is the standing *All GCs → Malachi · Mon · Wed · 7:00 AM · weekly* copies and any per-GC schedule. It shows for everyone who can open GC Review, not just the person who created them. Each line says when it goes and, when it is not yours, **by whom**. Only the person who scheduled a send, or a dev, sees its {{button:outline|Cancel}}. You ask them if a chain needs to stop.
+On GC Review's **Scheduled** tab, **Scheduled statement sends** lists every scheduled statement the office has set up. The tab shows while a send is waiting or a word is due. That is the standing *All GCs → Gideon · Mon · Wed · 7:00 AM · weekly* copies and any per-GC schedule. It shows for everyone who can open GC Review, not just the person who created them. Each line says when it goes and, when it is not yours, **by whom**. Only the person who scheduled a send, or a dev, sees its {{button:outline|Cancel}}. You ask them if a chain needs to stop.
 
 :::example Nobody gets the same statement twice by accident
 If a statement already went to the same address a few minutes ago — by any lane — {{button:blue|Send statement}} in Draft Message tells you so instead of sending again ("already went to ap@kestrin.com 4 minutes ago"). A scheduled send that would repeat one from the same half-day is skipped, and its weekly chain carries on next week. A scheduled send waits for the check as well. If the GC's bills are not checked this week, or changed since, it does not go. Its weekly chain still carries on.
@@ -239,7 +239,7 @@ If a statement already went to the same address a few minutes ago — by any lan
 
 - Nothing goes out that a person did not ask for. You send it yourself, press **Send statement**, or set the schedule.
 - **A $0 statement can't be sent.** When a GC's certified group owes nothing, Draft Message says ***Nothing owed — no statement goes out.*** The Send button stays off. **Schedule…** still works. A weekly chain simply skips the weeks the GC is at $0.
-- Each group's header, like *Account Man Malachi · 3 GCs · $96,000.00*, ends with how many are still to do. That is how you see Friday afternoon what is still open. It also says whose GCs they are.
+- Each group's header, like *Account Man Gideon · 3 GCs · $96,000.00*, ends with how many are still to do. That is how you see Friday afternoon what is still open. It also says whose GCs they are.
 - Each opened GC row carries its portal globe. **Share → Copy portal link** and the statement's portal card point the GC at their live statement. The card itself says **"Pay online any time at …"**. It is the same card in **Share → Copy** and in the statement email's {{button:outline|Preview}}. Sent and scheduled statements carry it too.
 - Every office role sees every scheduled send in GC Review. **Cancel** stays with whoever scheduled it, or a dev. Your own Settings → My email schedule still lists only sends you requested or that are addressed to you.
 - The **Draft Message** dialog and scheduled sends still exist for the GCs where an app-sent statement is fine. Three things count as "that GC got their statement this week". The first is **or mark sent** or **Share → Mark sent / spoke with them…**. The second is **Draft Message**. The third is a scheduled send addressed to that one GC. Two things never do. They are ***Spoke with them · no statement***, and the office's own "All GCs" whole-report copies. Those are for you, not the GC. On Wednesday the Dashboard's GC review item turns green only when every GC with a balance is done. Done means certified and sent one of the three ways.

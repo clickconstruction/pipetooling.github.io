@@ -26,7 +26,7 @@ The toolbar still shows one grand total, like {{chip:gray|Sub Labor Due: $47,050
 
 ## Who's owed
 
-There is one row per sub, biggest owed first, named for the subcontractor. Teammates on the same sheets read as *with Malachi, Abraham*. The small line under the name says when they were last paid, or *never paid*. Beside the owed figure, a bar shows where that money sits:
+There is one row per sub, biggest owed first, named for the subcontractor. Teammates on the same sheets read as *with Gideon, Nathaniel*. The small line under the name says when they were last paid, or *never paid*. Beside the owed figure, a bar shows where that money sits:
 
 - **ready** is green
 - **queued** is pale green

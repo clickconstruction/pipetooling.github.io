@@ -159,7 +159,7 @@ The window shows the email the way their inbox opens it. It is a plain email, wi
 - Your signature goes under your words. It is the one you keep on [Your account](/settings?tab=settings-account), under **Your signature on an email**.
 - Nothing is added after your signature.
 
-The **From** line names you and the company, like *Wendi Doll · Click Construction*. The email goes out from the inbox the window names under **Replies to**. So it sits in that inbox's Sent folder, in Gmail and in Apple Mail. Their answer comes back to the same inbox. Once that inbox is read, their answer lands back on the thread.
+The **From** line names you and the company, like *Nadia Doll · Click Construction*. The email goes out from the inbox the window names under **Replies to**. So it sits in that inbox's Sent folder, in Gmail and in Apple Mail. Their answer comes back to the same inbox. Once that inbox is read, their answer lands back on the thread.
 
 With no **Replies to** line, the email goes from the company's own sending address. Their answer comes to your own inbox. Bring anything that matters back to the thread. A copy of every email is kept in Documents.
 
@@ -229,8 +229,8 @@ Press {{button:outline|Find my sent mail}}. The app reads your own Sent folder t
 
 Press {{button:outline|I answered, write it down}} when there is no mail to find. Type one line of what you told them, or leave it blank. Press {{button:outline|Write it down}}. The answer lands on the thread as our line. Only the team sees it. The move becomes theirs.
 
-:::example Wendi answered from wendi@
-Wendi emailed Rusty from her own mailbox on Tuesday. On Wednesday his thread still read *Our move*. She pressed **Find my sent mail**, saw Tuesday's email and pressed **Save it**. The thread read *Their move*.
+:::example Nadia answered from nadia@
+Nadia emailed Rusty from her own mailbox on Tuesday. On Wednesday his thread still read *Our move*. She pressed **Find my sent mail**, saw Tuesday's email and pressed **Save it**. The thread read *Their move*.
 :::
 
 ## Say no reply is needed

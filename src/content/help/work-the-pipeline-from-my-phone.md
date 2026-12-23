@@ -17,7 +17,7 @@ Under the chips sit three filters. **All** shows every job in the stage. **Needs
 
 :::example A row
 **1040** Ilmotti PRV · Sal Ilmotti
-NEXT Thu Sep 24 1–4 PM · Abraham · ✍ Signed · estimate #146 {{chip:gray|›}}
+NEXT Thu Sep 24 1–4 PM · Nathaniel · ✍ Signed · estimate #146 {{chip:gray|›}}
 :::
 
 The first line is the job and the customer. The second line is the next block on the schedule and who is on it. With nothing scheduled, it says who was last on site. Then comes one fact. That is the signed agreement, when the bill is due, or how long the job has been open.
@@ -42,7 +42,7 @@ No row has a live status button. You **swipe a row to the right** and the stage'
 
 :::example Ready to bill
 **Ready to Bill · 1040 Ilmotti PRV**
-Working → Ready to bill · $600 capable · ✍ Signed · estimate #146 · Abraham's block Thu stays on the schedule
+Working → Ready to bill · $600 capable · ✍ Signed · estimate #146 · Nathaniel's block Thu stays on the schedule
 ☑ I have reported all the Job Parts I've used
 ☐ The customer knows the work is done and is satisfied
 {{button:blue|Confirm}} {{button:outline|Not yet}}

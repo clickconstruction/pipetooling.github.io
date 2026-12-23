@@ -32,8 +32,8 @@ Jobs → **Crew P&L** charges the same fixed rate. Each person's **Vehicle** col
 People → Vehicles → **🛞 Wheels** lists everyone with a deal. It also lists anyone with fuel in the last 90 days:
 
 :::example Wheels · last 90 days
-Micah · {{chip:blue|🚗 own}} · fuel $903 · 148.0 h · fuel per field h $6.10 · fixed **$0.00**
-Malachi · {{chip:green|🚚 $2.24/h fixed}} · 2019 Ford F-150 · fuel $3,018 · 496.5 h · fixed **$2.24** — F-150 · $1,114 fixed ÷ 496.5 field h; fuel stays on the jobs
+Felix · {{chip:blue|🚗 own}} · fuel $903 · 148.0 h · fuel per field h $6.10 · fixed **$0.00**
+Gideon · {{chip:green|🚚 $2.24/h fixed}} · 2019 Ford F-150 · fuel $3,018 · 496.5 h · fixed **$2.24** — F-150 · $1,114 fixed ÷ 496.5 field h; fuel stays on the jobs
 :::
 
 The line above the table averages the two deals all-in, fuel included. That comparison tells you whether paying fuel on a personal truck is cheaper than running one of your own.

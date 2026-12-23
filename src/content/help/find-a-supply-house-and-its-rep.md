@@ -2,7 +2,7 @@
 title: find a supply house and its rep
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: supply house, supply houses, directory, rep, reps, contact, vendor, phone, email, website, price request, who to call, ferguson, moore supply, reece, counter, quotes desk, trades served, plumbing, electrical, hvac, vendor kind, job account, job accounts, roster, mark opened, curly, role
+keywords: supply house, supply houses, directory, rep, reps, contact, vendor, phone, email, website, price request, who to call, ferguson, moore supply, reece, counter, quotes desk, trades served, plumbing, electrical, hvac, vendor kind, job account, job accounts, roster, mark opened, wally, role
 ---
 
 The Directory on Materials → Supply houses lists every supply house the company deals with. It says who to talk to there and what we already know about each one.
@@ -43,7 +43,7 @@ Click a role chip on an existing contact to move them.
 :::
 
 :::example Ferguson
-**Curly Conmere · curly.conmere@ferguson.com · 210-344-4950** {{chip:green|Job accounts}} — the office calls Curly before a job's first parts run. The starred **cristian.almendarez** {{chip:gray|Price requests}} still gets the price requests.
+**Wally Conmere · wally.conmere@ferguson.com · 210-555-0144** {{chip:green|Job accounts}} — the office calls Wally before a job's first parts run. The starred **cristian.almendarez** {{chip:gray|Price requests}} still gets the price requests.
 :::
 
 ## Job accounts at a house

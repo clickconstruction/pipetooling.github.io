@@ -52,14 +52,14 @@ You switch the window with the chips: {{chip:blue|Today}} {{chip:gray|Last 7 day
 
 ### Behind any cell
 
-Every dollar in the table is a door. You click Taunya's office labor and a window opens with the days that add up to it. There is one row per day with its hours, the wage the dollars used, and the amount. Inside the row is every punch's clock-in and clock-out. The days are grouped by week, newest first. Each week has a subtotal and a small bar, so the shape reads at a glance. A punch under 15 minutes is marked {{chip:gray|stray punch}}. A stray punch is real time, just noisy. A purchase cell lists each purchase with its source and its accounting section. The source reads like {{chip:gray|card · Malachi}} or {{chip:gray|supply invoice}}. The Pool row's cells open the whole column grouped by person. The groups stay collapsed to subtotals until you expand one.
+Every dollar in the table is a door. You click Lorena's office labor and a window opens with the days that add up to it. There is one row per day with its hours, the wage the dollars used, and the amount. Inside the row is every punch's clock-in and clock-out. The days are grouped by week, newest first. Each week has a subtotal and a small bar, so the shape reads at a glance. A punch under 15 minutes is marked {{chip:gray|stray punch}}. A stray punch is real time, just noisy. A purchase cell lists each purchase with its source and its accounting section. The source reads like {{chip:gray|card · Gideon}} or {{chip:gray|supply invoice}}. The Pool row's cells open the whole column grouped by person. The groups stay collapsed to subtotals until you expand one.
 
 The header proves the number: hours × the average rate. The footer says whether the lines tie to the cell. Pills across the top move between the person's columns without closing.
 
 Anything that needs a human is chipped on its line and counted in the header. {{chip:yellow|awaiting approval}} is counted as recorded time, and a rejection removes it. {{chip:yellow|no wage on file}} means the hours count but the dollars read $0. {{chip:yellow|13.2 h — forgotten clock-out?}} marks any session over ten hours. Each flag links to where the fix lives: People → Hours, People → Users → Pay, or Banking → Accounting. You switch to {{chip:gray|Largest first}} to bring the outliers to the top. You type in the filter box to find one note, bid, or merchant. {{button:outline|Copy as CSV}} takes the lines to a spreadsheet.
 
 :::example Finding the odd one
-Malachi's office parts read high this month. Open the cell, sort largest first: the top line is a $900 Ferguson charge on the card that should have gone to a job. Banking → Accounting is one click away to move it.
+Gideon's office parts read high this month. Open the cell, sort largest first: the top line is a $900 Ferguson charge on the card that should have gone to a job. Banking → Accounting is one click away to move it.
 :::
 
 :::example Where purchases land

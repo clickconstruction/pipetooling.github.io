@@ -162,13 +162,13 @@ You do not have to save the mail you send. The app reads your Sent every five mi
 - A mail to a person on two open jobs lands nowhere. Save it yourself on the tab.
 - Mail you sent before this shipped is left alone.
 
-The line on the thread says *from Wendi's mail · put here by the app*. A grey line says why the app put it there.
+The line on the thread says *from Nadia's mail · put here by the app*. A grey line says why the app put it there.
 
 Later mail in that conversation lands on the job too, as it does after a save.
 
 :::example A line the app put on the job
-↑ &nbsp; **Harbor Club pay app 3** &nbsp; Wendi to Rusty &nbsp; 9:12 AM
-*from Wendi's mail · put here by the app* &nbsp; {{button:outline|Take off the job}}
+↑ &nbsp; **Harbor Club pay app 3** &nbsp; Nadia to Rusty &nbsp; 9:12 AM
+*from Nadia's mail · put here by the app* &nbsp; {{button:outline|Take off the job}}
 :::
 
 ### Take a mail the app placed off the job

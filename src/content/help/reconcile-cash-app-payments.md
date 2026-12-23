@@ -23,9 +23,9 @@ cash_app_report.csv · 2,360 rows · **31 new** (28 sends to staff) · 2,329 alr
 
 ## Tie the names
 
-Cash App names rarely match app names. Abe Whites in Cash App is Abraham in the app. The second step lists every Cash App name not yet tied to a person. You pick who it is, or tick **not staff**. The app remembers, so the next import already knows everyone. You can leave one blank to decide later.
+Cash App names rarely match app names. Nat Ashby in Cash App is Nathaniel in the app. The second step lists every Cash App name not yet tied to a person. You pick who it is, or tick **not staff**. The app remembers, so the next import already knows everyone. You can leave one blank to decide later.
 
-A name can be a **proxy**, a person whose account receives someone else's pay. Tristen's pay goes to Taunya's account with Tristen in the note. You tick **proxy** on that name. You fill in the rule: when the note contains *tristen* it is for *Tristen*. The rule is applied on every import. Malachi's pay goes to Jessica Whites with no note rule. So Jessica's name simply maps to Malachi.
+A name can be a **proxy**, a person whose account receives someone else's pay. Tobias's pay goes to Lorena's account with Tobias in the note. You tick **proxy** on that name. You fill in the rule: when the note contains *tobias* it is for *Tobias*. The rule is applied on every import. Gideon's pay goes to Josie Ashby with no note rule. So Josie's name simply maps to Gideon.
 
 ## Read the summary
 
@@ -48,7 +48,7 @@ Every send in **To review** has five buttons:
 - {{button:outline|Skip}}: leave it out for now.
 
 :::example One row, decided
-2026-08-22 · Darren · $500.00 · "Week" · #D-1RM77EV8J → Record → 8/16–22 · $500.00 left → Save
+2026-08-22 · Russell · $500.00 · "Week" · #D-1RM77EV8J → Record → 8/16–22 · $500.00 left → Save
 :::
 
 A row whose Cash App name is not tied to a person yet reads amber *?* and the name. Record and Advance are greyed out until you tie the name. **Already recorded**, **Not pay** and **Skip** still work.

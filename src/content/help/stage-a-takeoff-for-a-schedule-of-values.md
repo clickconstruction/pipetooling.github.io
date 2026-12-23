@@ -37,7 +37,7 @@ Each stage shows its raw material and, in bold, the raw number times the factor.
 
 ## Printing the schedule
 
-{{button:blue|Print schedule of values}} in the Stages panel prints two pages. First come the three stages with their raw material, the factored figure and the share. The fixtures under each stage are named. Then comes every fixture with its stage, like *3* or *1 + 2 (½ · ½)*. A fixture whose lines went their own way reads *mixed*. So a reviewer can check the boxes against the numbers. The Rough Takeoff print now carries each fixture's stage beside its count. Wendi used to write the stage in the margin that way.
+{{button:blue|Print schedule of values}} in the Stages panel prints two pages. First come the three stages with their raw material, the factored figure and the share. The fixtures under each stage are named. Then comes every fixture with its stage, like *3* or *1 + 2 (½ · ½)*. A fixture whose lines went their own way reads *mixed*. So a reviewer can check the boxes against the numbers. The Rough Takeoff print now carries each fixture's stage beside its count. Nadia used to write the stage in the margin that way.
 
 ## More on the schedule of values
 

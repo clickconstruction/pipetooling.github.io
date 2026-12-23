@@ -25,7 +25,7 @@ Order the water heater for 813 · Relwyn Health {{chip:gray|(T+17)}}
   `T+17` means it's 17 days past due. The higher the number, the louder it's asking.
 
 - **Recently Completed** is a fold near the foot of the card, for the office. The fold shows only when your team finished something in the last 7 days. The unread count sits beside it. Press it to unfold the list, grouped by who completed it. Unread markers let you skim what happened while you were out.
-- **⏳ Waiting For** is a quiet strip at the foot of the card. It shows only when roadmap tasks of yours are queued behind a step someone else is on. Collapsed, it shows the count and a peek at the first blocker, like *after "get the measurements" — Robert*. Tapping it unfolds the full grouped list right there. These aren't actionable yet. That is why they sit folded below your real work. The moment the step ahead clears, the task moves onto your list on its own.
+- **⏳ Waiting For** is a quiet strip at the foot of the card. It shows only when roadmap tasks of yours are queued behind a step someone else is on. Collapsed, it shows the count and a peek at the first blocker, like *after "get the measurements" — Everett*. Tapping it unfolds the full grouped list right there. These aren't actionable yet. That is why they sit folded below your real work. The moment the step ahead clears, the task moves onto your list on its own.
 
 ## Working it
 

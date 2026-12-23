@@ -38,7 +38,7 @@ You press {{button:outline|Print / save PDF}} to print the statement exactly as 
 
 ## The office reads the same page
 
-There is one journal. The office's Partnerships tabs are Ledger, Timeline and Statements. They are built from the same list your **Full ledger** shows, row for row, just worded from their side. Their page says **we owe Bryan** or **Bryan owes us** where yours says **Click owes you** or **you owe Click**. Your hours there are the same stamped days your week cards show, to the hundredth. So the balance on your statement is the balance the office is looking at. If the two of you ever disagree, you are reading different weeks, not different books. Closing a week posts the statement to your page. There is no acknowledgment step for you to take.
+There is one journal. The office's Partnerships tabs are Ledger, Timeline and Statements. They are built from the same list your **Full ledger** shows, row for row, just worded from their side. Their page says **we owe Calvin** or **Calvin owes us** where yours says **Click owes you** or **you owe Click**. Your hours there are the same stamped days your week cards show, to the hundredth. So the balance on your statement is the balance the office is looking at. If the two of you ever disagree, you are reading different weeks, not different books. Closing a week posts the statement to your page. There is no acknowledgment step for you to take.
 
 ## What feeds the numbers
 

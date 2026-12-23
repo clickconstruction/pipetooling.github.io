@@ -34,7 +34,7 @@ There is one row per kind of job, like *Vet clinic*, *Fitness club finish-out* o
 
 - a state. It is {{chip:green|Ready for first drafts}} or {{chip:blue|1 of 5 in a row}}. Or it is {{chip:gray|Waiting on a score}} or {{chip:yellow|Needs a fix first}}.
 - the last five scored runs as boxes. A box reads **11% low** or **1% low**. A sealed run reads **b419 🔒**. Empty slots are runs not made yet.
-- one line on what the robot learned from the last audit and who taught it. It reads like *Site/civil is never ours; excluded from counts and named in the letter. After Wendi's audit.* Or it says what it is waiting on.
+- one line on what the robot learned from the last audit and who taught it. It reads like *Site/civil is never ours; excluded from counts and named in the letter. After Nadia's audit.* Or it says what it is waiting on.
 
 ## On live bids, then practice
 

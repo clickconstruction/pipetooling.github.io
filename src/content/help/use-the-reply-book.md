@@ -25,7 +25,7 @@ You press {{button:blue|+ Add a reply}}.
 
 - **What is it for?** A line someone else will recognize in a list, like *Declining: too far from the office*.
 - **Kind**: which chip it sits under.
-- **The wording**: you paste it as you sent it. If the wording ends with a closing and your name, the form says what it will leave off. The form's note reads like *Left off when it is saved: "Thank you, Wendi"*.
+- **The wording**: you paste it as you sent it. If the wording ends with a closing and your name, the form says what it will leave off. The form's note reads like *Left off when it is saved: "Thank you, Nadia"*.
 - **End with "Thank you," and the name of whoever copies it**: you leave it ticked for a letter. You untick it for wording that is not a letter, or that has a closing of its own to keep.
 
 Then you press {{button:blue|Post to the book}}. The reply is in the book for everyone at once.

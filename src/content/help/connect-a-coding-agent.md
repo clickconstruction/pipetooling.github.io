@@ -18,7 +18,7 @@ The agent changes data only through named doors. Each is a plan, then an apply. 
 
 You do not need to know what a terminal is. There are three steps, and the card walks you through them.
 
-1. Type which machine the key is for, like *Robert's MacBook*. Press {{button:blue|Issue a key}}. The key is shown with its buttons.
+1. Type which machine the key is for, like *Everett's MacBook*. Press {{button:blue|Issue a key}}. The key is shown with its buttons.
 2. Press {{button:blue|Copy setup command}}. Open **Terminal**: press ⌘ and Space together, type *Terminal*, press Return. A plain window opens. Paste with ⌘ V and press Return. It answers *Saved. Now quit Claude Code and open it again.*
 3. Quit Claude Code with ⌘ Q and open it again in the PipeTooling folder. In a new chat type *call whoami on dev-mcp*. It answers with your name. Done.
 
@@ -49,7 +49,7 @@ Set up a second tool on the same machine, or lost the setup line? You can copy a
 :::steps
 
 1. Find the key's row under *Dev MCP keys*. Press {{button:gray|Copy}}.
-2. A box asks *Copy "Robert's MacBook"?*. Press {{button:blue|Copy}}.
+2. A box asks *Copy "Everett's MacBook"?*. Press {{button:blue|Copy}}.
 3. The key goes on the clipboard and shows with the same buttons as a new key. Use {{button:blue|Copy setup command}} or {{button:gray|Copy header value}} as above.
 
 :::

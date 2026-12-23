@@ -31,7 +31,7 @@ Open [Job Parts Tally](/tally?tab=transactions) under {{chip:blue|Team}}. A purp
 :::example A pay bar
 **2 Cash App pay sends on Rob's card · $750.50**
 
-To Isaiah Whites and Paige Doe. Pay goes to payroll, not to a job.
+To Emmett Ashby and Hazel Doe. Pay goes to payroll, not to a job.
 
 {{button:purple|Mark 2 payroll}}
 :::

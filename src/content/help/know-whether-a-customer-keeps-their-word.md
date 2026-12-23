@@ -29,9 +29,9 @@ A promise may be entered on the wrong bill, or with a date nobody gave. It shoul
 
 :::example On record for this bill · 2 promises
 **Oct 9 · on the board** — {{chip:red|never said that}}
-Tanya, their office · by phone · heard by Robert · written Sep 28
+Tanya, their office · by phone · heard by Everett · written Sep 28
 **Sep 25** — {{chip:red|never said that}}
-by text · heard by Taunya · written Sep 10
+by text · heard by Lorena · written Sep 10
 :::
 
 - {{chip:red|never said that}} asks once, then takes that promise off the record. It stops counting for or against the customer.
@@ -80,7 +80,7 @@ The record only has to be good enough to prompt a decision. The decision lives o
 - **See them** on **New Bid** and **New Job** the moment you pick the customer. You see {{chip:yellow|⚠ Deposit required before work starts · keeps 1 of 5 · slips ~23d}} in amber. Or you see {{chip:red|⛔ No new work — a payment promise is broken}} in red. Your note sits underneath. A {{button:outline|Terms}} button changes them right there. A customer on standard terms with a promise broken right now gets a quiet amber warning too. That is the whole point of the record.
 
 :::example Working a difficult customer out of the book
-Meadowbrook has kept one promise in five and slips about three weeks. On Customer review, click {{chip:gray|set terms…}}, choose **Winding down**, note "finish Cypress Bend, no Ph. 2 — Robert 9/11". The next time anyone opens New Bid for Meadowbrook, the red bar says so before a number is typed.
+Meadowbrook has kept one promise in five and slips about three weeks. On Customer review, click {{chip:gray|set terms…}}, choose **Winding down**, note "finish Cypress Bend, no Ph. 2 — Everett 9/11". The next time anyone opens New Bid for Meadowbrook, the red bar says so before a number is typed.
 :::
 
 **In the demand letter.** In the job's Lien window, the **Demand letter** tab's notice history lists every date the customer promised, in their words. A line reads *"Payment promised by Sep 12 — by the customer, in writing, from their statement page"*. So a broken promise is part of the paper trail.

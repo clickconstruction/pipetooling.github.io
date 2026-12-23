@@ -36,7 +36,7 @@ What does **not** come over: the bid's own line items, schedule blocks, crew, da
 
 ## Or hand it to Dispatch
 
-Won it but not the one who sets up the crew? Beside {{button:green|Open the job}} there is a quieter {{button:outline|Ask Dispatch to open it}}. One press files a to-do in the **Dispatch inbox** with the bid attached. The to-do reads *Open the job for B398 · ZZ Test — won with Southern Pine*. Dispatch's phones get the usual push, a phone notification. The bid then shows {{chip:yellow|Dispatch asked · by Wendi · 2 min ago}} where the button was. So nobody asks twice.
+Won it but not the one who sets up the crew? Beside {{button:green|Open the job}} there is a quieter {{button:outline|Ask Dispatch to open it}}. One press files a to-do in the **Dispatch inbox** with the bid attached. The to-do reads *Open the job for B398 · ZZ Test — won with Southern Pine*. Dispatch's phones get the usual push, a phone notification. The bid then shows {{chip:yellow|Dispatch asked · by Nadia · 2 min ago}} where the button was. So nobody asks twice.
 
 :::example What Dispatch sees
 On the Dashboard's Dispatch inbox (and Dispatch Mode → Inbox) the to-do carries one button: {{button:outline|Open the job}}. It opens New Job filled in from the bid exactly as it would from the bid itself — customer, address, links, the price question, and *which GC* on a multi-GC bid. Press **Create Job** and the to-do closes on its own: *J1007 opened from B398 · ZZ Test*, and you get the "Handled" push.
@@ -62,7 +62,7 @@ The pay terms are one small line under the GC. Most drafts leave the line alone.
 The Job block reads {{chip:yellow|Sent to Dispatch Oct 20 · waiting}}. Once Dispatch opens the job, it reads {{chip:green|J878 opened from this bid}}, with the money line under it.
 :::
 
-Dispatch's row shows the draft in one line, like *Wendi's draft: GC Southern Pine · starts at $38,625.00 · wanted by Oct 30*. Its {{button:outline|Open the job}} opens New Job with the estimator's choices. New Job asks no GC question and no price question. The assistant adds the crew and the schedule. Then they press **Create Job**. Scheduling stays with the assistant.
+Dispatch's row shows the draft in one line, like *Nadia's draft: GC Southern Pine · starts at $38,625.00 · wanted by Oct 30*. Its {{button:outline|Open the job}} opens New Job with the estimator's choices. New Job asks no GC question and no price question. The assistant adds the crew and the schedule. Then they press **Create Job**. Scheduling stays with the assistant.
 
 ## The bid shows its job
 

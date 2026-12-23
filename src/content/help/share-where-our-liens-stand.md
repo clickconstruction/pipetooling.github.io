@@ -46,7 +46,7 @@ Press {{button:outline|Email a teammate…}} and tap the people to send it to. O
 
 Type a line under **A note on top** if you like. The subject is filled in, and you can change it. The email shows below, the way it will arrive. Press **Preview the whole email** to see all of it.
 
-Press {{button:outline|Email me a test}} to send one to yourself first. Then press the blue button. It names who gets the email, like {{button:blue|Send to Malachi}}.
+Press {{button:outline|Email me a test}} to send one to yourself first. Then press the blue button. It names who gets the email, like {{button:blue|Send to Gideon}}.
 
 The email comes from ClickTooling, and replies come to you. A leader reads **Waiting for your approval** over the notices that wait on him. Only people who use the Lien desk are on the list, so the email never leaves the office.
 

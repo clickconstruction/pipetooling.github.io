@@ -53,7 +53,7 @@ With no day set, the line reads *the first hour on file*. Then every hour on no 
 You click any row. The ledger leads with the equation in plain words:
 
 :::example The settle-up banner
-Unpaid reports $620.06 + unreported ~$2,914.95 + credits $0.00 − charges $6,617.50 = **Tristen owes the company $3,082.49**
+Unpaid reports $620.06 + unreported ~$2,914.95 + credits $0.00 − charges $6,617.50 = **Tobias owes the company $3,082.49**
 :::
 
 Below it, **Needs action** lists every open item with its verb:

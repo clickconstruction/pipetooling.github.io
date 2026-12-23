@@ -59,12 +59,12 @@ Hold each row on Counts. Open Pricing and the three are still marked. Press Mark
 
 ## Mark a bid for someone else
 
-You open the bid and press the person icon after its title. It is the right one of the two small icons. Rest the pointer on it and it says *For someone…* The bid's estimator and account man are listed first. You pick one of them, or pick someone else from the list. You can type a short note about what to look at. You press {{button:purple|Mark for Robert}} and the bid is marked on Robert's lists.
+You open the bid and press the person icon after its title. It is the right one of the two small icons. Rest the pointer on it and it says *For someone…* The bid's estimator and account man are listed first. You pick one of them, or pick someone else from the list. You can type a short note about what to look at. You press {{button:purple|Mark for Everett}} and the bid is marked on Everett's lists.
 
-When the person has phone notifications on, you can tick *Also send it to Robert's phone*. That sends one notification. When the box is not there, the mark waits on their bid lists.
+When the person has phone notifications on, you can tick *Also send it to Everett's phone*. That sends one notification. When the box is not there, the mark waits on their bid lists.
 
-:::example Wendi asks Robert to reprice
-Wendi opens B494 and presses the person icon after its title. She picks Robert and types "GC moved the due date to Fri. Reprice the trim." Robert's Counts list now shows B494 with a violet W and her note.
+:::example Nadia asks Everett to reprice
+Nadia opens B494 and presses the person icon after its title. She picks Everett and types "GC moved the due date to Fri. Reprice the trim." Everett's Counts list now shows B494 with a violet W and her note.
 :::
 
 ## When someone marks a bid for you
@@ -81,6 +81,6 @@ Each way clears it from your lists and tells the sender you are done. If the bid
 
 ## See where a mark you sent stands
 
-A bid you marked for someone wears their first letter in an outlined circle on your lists. The row says where it stands, like *for Robert · not seen yet* or *for Robert · seen Tue*. When they finish, it turns green and reads *Robert is done · Mon*. It drops off after three days. You tap the letter to read your note again. While they have not finished, you can press {{button:outline|Take it back}}.
+A bid you marked for someone wears their first letter in an outlined circle on your lists. The row says where it stands, like *for Everett · not seen yet* or *for Everett · seen Tue*. When they finish, it turns green and reads *Everett is done · Mon*. It drops off after three days. You tap the letter to read your note again. While they have not finished, you can press {{button:outline|Take it back}}.
 
 Only the two of you see a mark for someone. Nobody else on the team does.
