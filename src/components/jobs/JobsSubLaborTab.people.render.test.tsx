@@ -25,6 +25,9 @@ afterEach(cleanup)
 
 const year = new Date().getFullYear() === 2026 ? '' : ', 2026'
 
+/** A person's own name on the people list, by the press that opens their row. */
+const nameOf = (who: string) => [...document.querySelectorAll('[data-pay-row] button[aria-expanded]')].find((b) => b.textContent?.includes(who)) as HTMLElement
+
 /** A sheet paid by one payment: `times` its total, on `day`. */
 function paidSheet(id: string, name: string, day: string, times = 1, method: string | null = 'zelle') {
   const job = makeLaborJob({ id, assigned_to_name: name, job_number: `S-${id}` })
@@ -107,11 +110,45 @@ describe('JobsSubLaborTab · people with nothing open (#518)', () => {
     expect(document.querySelectorAll('[data-pay-person="paid"]')).toHaveLength(7)
   })
 
-  it("a paid-up person's name opens their paid sheets", async () => {
+  it("a paid-up person's row opens in place on their paid sheets, and a sheet's door shows it below (step 3)", async () => {
     renderWithProviders(<JobsSubLaborTab {...props({ laborJobs: [paidSheet('p3', 'Pat Paid', '2026-11-02')] })} />)
     await settle()
-    expect(document.body.textContent).not.toContain('S-p3')
-    fireEvent.click(screen.getByRole('button', { name: 'Pat Paid' }))
-    expect(document.body.textContent).toContain('S-p3')
+    const name = nameOf('Pat Paid')
+    expect(name.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(name)
+    expect(name.getAttribute('aria-expanded')).toBe('true')
+    const block = document.querySelector('[data-pay-person-open] [data-testid="sub-owed-block"]') as HTMLElement
+    // Nothing is open, so the block starts on the history.
+    expect(block.querySelector('button[aria-pressed="true"]')?.textContent).toBe('Paid · 1')
+    expect(block.textContent).toContain('the history · nothing here is owed')
+    // The sheet's own row is behind the Paid chip: its door picks the chip and opens the row.
+    expect(document.querySelector('table')?.textContent ?? '').not.toContain('S-p3')
+    fireEvent.click([...block.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Open the sheet ›')!)
+    expect(screen.getByRole('button', { name: /^Paid \d/, pressed: true })).toBeTruthy()
+    expect(document.querySelector('table')?.textContent).toContain('S-p3')
+    fireEvent.click(name)
+    expect(document.querySelector('[data-pay-person-open]')).toBeNull()
+  })
+
+  it('an owed row opens in place into agreed, paid, back-charged and open, and says when they were last paid (step 3)', async () => {
+    const open = makeLaborJob({ id: 'open-3', assigned_to_name: 'Opal Owed', job_number: 'S-3', payments: [{ id: 'pp', amount: 10, memo: null, created_at: '2026-10-21T15:00:00Z', payment_date: '2026-10-21' }] })
+    const never = makeLaborJob({ id: 'open-4', assigned_to_name: 'Ned Never', job_number: 'S-4' })
+    renderWithProviders(<JobsSubLaborTab {...props({ laborJobs: [open, never] })} />)
+    await settle()
+    const last = [...document.querySelectorAll('[data-pay-last-paid]')].map((e) => e.textContent)
+    expect(last).toContain(` · last paid Oct 21${year} · $10.00`)
+    expect(last).toContain(' · never paid')
+    fireEvent.click(nameOf('Opal Owed'))
+    const block = document.querySelector('[data-pay-person-open] [data-testid="sub-owed-block"]') as HTMLElement
+    const strip = block.querySelector('[data-testid="sub-owed-strip"]') as HTMLElement
+    expect(strip.textContent).toContain('Agreed$60.00')
+    expect(strip.textContent).toContain('Paid$10.00')
+    expect(strip.textContent).toContain('Still open$50.00')
+    // The strip's sum is held against the figure in the row.
+    expect(block.querySelector('[data-testid="sub-owed-check"]')?.textContent).toBe('✓ the figure in the column')
+    // One row is open at a time.
+    fireEvent.click(nameOf('Ned Never'))
+    expect(document.querySelectorAll('[data-pay-person-open]')).toHaveLength(1)
+    expect(document.querySelector('[data-pay-person-open]')?.textContent).toContain('Ned Never')
   })
 })

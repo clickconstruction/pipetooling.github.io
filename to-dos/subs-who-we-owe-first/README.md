@@ -71,4 +71,6 @@ On the live app, as the owner: open Jobs → Subs. It opens on Pay. Read what we
 
 2026-12-23: card and mock-up written.
 
-2026-12-23: step 1 is v2.9865 (PR #11494), the tab opening on Pay. Step 2 is v2.9866, the Overpaid and Paid up lists under Who's owed, with the last payment on each row. Steps 3 to 5 are not built.
+2026-12-23: step 1 is v2.9865 (PR #11494), the tab opening on Pay. Step 2 is v2.9866, the Overpaid and Paid up lists under Who's owed, with the last payment on each row. Step 3 is v2.9867: a name on Pay opens the row in place into agreed, paid, back-charged and open, with the sheets and payments, drawn by the People → Subs panel. Each owed row says when the person was last paid. Steps 4 and 5 are not built.
+
+Left out of step 3: the sheet ledger stays under the people list. The sheet's own tools live on its rows there (stage, payable after, Story, lien waiver), and the open row's **Open the sheet ›** leads to them. The ledger's group rows still repeat the total and the Pay button.

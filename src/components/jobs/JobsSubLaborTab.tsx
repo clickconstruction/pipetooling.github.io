@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { MoreHorizontal } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { subPaymentTraceLines } from '../../lib/jobs/subPaymentMoveRemove'
 import { subSheetPressName } from '../../lib/jobs/subSheetPressName'
 import { supabase } from '../../lib/supabase'
@@ -18,6 +18,9 @@ import { drawTieRowWords, subSeesCustomerPaid, subSeesUsualPay, type DrawBill, t
 import { useDrawBillPick } from './useDrawBillPick'
 import { paymentDayWords, sheetPaidInFullWords, sheetPaidLine, sheetPaymentDates } from '../../lib/subWorkOrders/sheetPaymentDates'
 import { buildPayPeople, nothingOwedWords, PAID_UP_FIRST, payPeopleSections, payPersonLastHow, payPersonSheetsWords, type PayPerson } from '../../lib/subWorkOrders/payPeople'
+import { buildSubOwedBreakdown, type OwedPerson } from '../../lib/people/subOwedBreakdown'
+import { ledgerSubParam } from '../../lib/subWorkOrders/subPaymentsLedger'
+import { SubOwedBlock } from '../people/SubOwedBlock'
 import { normalizePersonNameKey } from '../../lib/personNameKey'
 import { useRosterSubKinds } from '../../hooks/useRosterSubKinds'
 import { useIsNarrowScreen } from '../../hooks/useIsNarrowScreen'
@@ -326,10 +329,32 @@ export default function JobsSubLaborTab({
    * Everyone the search leaves, owed or not (punch list #518): the people a sheet was paid past its total for, and
    * the people who are paid up. They are listed under the ones we owe, so nobody falls off Pay by being paid.
    */
-  const payPeople = useMemo(
-    () => payPeopleSections(buildPayPeople(rows.map((r) => ({ key: r.parties.key || normalizePersonNameKey(r.job.assigned_to_name), name: r.parties.label || r.job.assigned_to_name, crew: r.crew, agreed: r.totalCost, balance: r.balance, payments: r.job.payments ?? [] })))),
+  const payPeopleAll = useMemo(
+    () => buildPayPeople(rows.map((r) => ({ key: r.parties.key || normalizePersonNameKey(r.job.assigned_to_name), name: r.parties.label || r.job.assigned_to_name, crew: r.crew, agreed: r.totalCost, balance: r.balance, payments: r.job.payments ?? [] }))),
     [rows],
   )
+  const payPeople = useMemo(() => payPeopleSections(payPeopleAll), [payPeopleAll])
+  const payPersonByKey = useMemo(() => new Map(payPeopleAll.map((p) => [p.key, p])), [payPeopleAll])
+  /**
+   * What makes up each person's figure (punch list #518, step 3): the breakdown People → Subs draws, built from the
+   * sheets this view already holds, so a row opens in place and nobody leaves Pay to read it.
+   */
+  const breakdown = useMemo(
+    () => buildSubOwedBreakdown(rows.map((r) => ({ sheet: r.job, parties: r.parties, payWhen: r.payWhen, jobId: r.jobId, jobName: (r.job.job_ledger_id ? laborJobNamesByJobId[r.job.job_ledger_id] : '') ?? '' })), { rule: teamRule }),
+    [rows, laborJobNamesByJobId, teamRule],
+  )
+  /** A row's key on Pay to its person in the breakdown. A shared sheet and crew pay are nobody's, so they have none. */
+  const owedPersonByPayKey = useMemo(() => {
+    const m = new Map<string, OwedPerson>()
+    for (const r of rows) {
+      const to = sheetOwedTo(r.parties, teamRule)
+      const person = to.person && to.key ? breakdown.people.get(to.key) : undefined
+      if (person) m.set(r.parties.key || normalizePersonNameKey(r.job.assigned_to_name), person)
+    }
+    return m
+  }, [rows, breakdown, teamRule])
+  const [openPersonKey, setOpenPersonKey] = useState<string | null>(null)
+  const navigate = useNavigate()
   const [paidUpAll, setPaidUpAll] = useState(false)
   const searching = subLaborSearch.trim().length > 0
   const crewOpen = useMemo(() => rows.filter((r) => r.crew && r.balance > 0).reduce((n, r) => n + r.balance, 0), [rows])
@@ -413,11 +438,58 @@ export default function JobsSubLaborTab({
     setFocusKey(key)
     window.setTimeout(() => document.getElementById(groupDomId(key))?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30)
   }
-  /** A person with nothing open: their sheets are behind the Paid chip. */
-  function showPaidSheetsOf(key: string) {
-    setFilter('paid')
+  /** A row opens in place where the person has a breakdown. A shared sheet or crew pay has none, so its name jumps to its sheets. */
+  function togglePerson(key: string) {
+    if (!owedPersonByPayKey.has(key)) {
+      jumpTo(key)
+      return
+    }
+    setOpenPersonKey((k) => (k === key ? null : key))
+  }
+  /** From the sheets below: open the person's row above and bring it into view. */
+  function openPersonRow(key: string) {
+    setOpenPersonKey(key)
+    window.setTimeout(() => document.querySelector(`[data-pay-row="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30)
+  }
+  /** One sheet from an open row: its chip, its group and its own row, opened. */
+  function showSheet(sheetId: string) {
+    const r = rowById.get(sheetId)
+    if (!r) return
+    const key = r.parties.key || normalizePersonNameKey(r.job.assigned_to_name)
+    setFilter(payRunFilterMatches('due', r.payWhen) ? 'due' : 'paid')
     setFocusKey(key)
+    setExpandedSubLaborJobIds((prev) => new Set(prev).add(sheetId))
     window.setTimeout(() => document.getElementById(groupDomId(key))?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30)
+  }
+  /** What makes up one person's figure, under their row. Null for a row with no person behind it. */
+  const personBlock = (key: string, name: string, balanceDue: number) => {
+    const person = owedPersonByPayKey.get(key)
+    if (!person || openPersonKey !== key) return null
+    const personId = person.personId
+    return (
+      <div data-pay-person-open={key} style={{ padding: narrow ? '0.6rem 0.85rem 0.8rem' : '0 0.85rem 0.2rem', borderBottom: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
+        <SubOwedBlock
+          person={person}
+          name={name}
+          balanceDue={balanceDue}
+          narrow={narrow}
+          startOn={person.sheets.some((x) => !x.settled) ? 'open' : 'paid'}
+          onOpenSheet={showSheet}
+          onByDate={() => navigate(`/jobs?tab=subs&view=ledger&sub=${encodeURIComponent(ledgerSubParam(person.key))}`)}
+          onPay={(sheetId) => {
+            const r = rowById.get(sheetId)
+            if (r) onOpenMakePayment(payTarget(r), r.balance > 0 ? String(r.balance) : '')
+          }}
+          onBackcharge={(sheetId) => {
+            const r = rowById.get(sheetId)
+            if (r) onOpenBackcharge({ id: r.job.id, contractor: r.job.assigned_to_name, hcp: r.job.job_number ?? '—', totalCost: r.totalCost, paid: r.paid })
+          }}
+          onStatement={makesPapers && personId ? () => setPapers({ key: `id:${personId}`, name, open: { kind: 'statement' } }) : undefined}
+          onWorkStatement={makesPapers && personId ? (sheetId) => setPapers({ key: `id:${personId}`, name, open: { kind: 'work', sheetId } }) : undefined}
+          onClose={() => setOpenPersonKey(null)}
+        />
+      </div>
+    )
   }
   async function savePayableAfter(id: string, value: string | null) {
     setPayableBusy(true)
@@ -456,9 +528,11 @@ export default function JobsSubLaborTab({
   )
   /** One person with nothing open (punch list #518): what was paid, when the last payment went out, and the way to their sheets. */
   const payPersonRow = (p: PayPerson, kind: 'over' | 'paid') => (
-    <div key={p.key} data-pay-person={kind} style={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr) auto' : 'minmax(180px, 1.3fr) 150px minmax(160px, 1.2fr) minmax(180px, 1.4fr)', gap: narrow ? '4px 10px' : 14, alignItems: 'center', padding: '0.55rem 0.85rem', borderBottom: '1px solid var(--border)', fontSize: '0.875rem' }}>
+    <Fragment key={p.key}>
+    <div data-pay-person={kind} data-pay-row={p.key} style={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr) auto' : 'minmax(180px, 1.3fr) 150px minmax(160px, 1.2fr) minmax(180px, 1.4fr)', gap: narrow ? '4px 10px' : 14, alignItems: 'center', padding: '0.55rem 0.85rem', borderBottom: '1px solid var(--border)', fontSize: '0.875rem' }}>
       <div style={{ minWidth: 0 }}>
-        <button type="button" onClick={() => showPaidSheetsOf(p.key)} title="Show their paid sheets" style={{ ...btnGhost, fontSize: '0.875rem', color: 'inherit', textAlign: 'left' }}>
+        <button type="button" onClick={() => togglePerson(p.key)} aria-expanded={owedPersonByPayKey.has(p.key) ? openPersonKey === p.key : undefined} title={owedPersonByPayKey.has(p.key) ? 'Open what was agreed and paid' : 'Jump to their sheets'} style={{ ...btnGhost, fontSize: '0.875rem', color: 'inherit', textAlign: 'left' }}>
+          {owedPersonByPayKey.has(p.key) ? <span aria-hidden style={{ display: 'inline-block', width: '1.1em', color: 'var(--text-muted)' }}>{openPersonKey === p.key ? '▾' : '▸'}</span> : null}
           {p.name.trim() || <span style={{ color: 'var(--text-muted)' }}>(No name)</span>}
         </button>
         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{payPersonSheetsWords(p)}</div>
@@ -481,6 +555,8 @@ export default function JobsSubLaborTab({
         )}
       </div>
     </div>
+    {personBlock(p.key, p.name, p.owed)}
+    </Fragment>
   )
 
   return (
@@ -548,10 +624,14 @@ export default function JobsSubLaborTab({
                 .filter((s) => s.owed > 0 || s.crew)
                 .map((s) => {
                   const segs = PAY_RUN_SEGMENTS.filter((k) => s.segments[k] > 0)
+                  const last = payPersonByKey.get(s.key)?.last ?? null
+                  const opens = owedPersonByPayKey.has(s.key)
                   return (
-                    <div key={s.key} style={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr) auto' : 'minmax(180px, 1.3fr) 120px minmax(200px, 2fr) auto', gap: narrow ? '6px 10px' : 14, alignItems: 'center', padding: '0.55rem 0.85rem', borderBottom: '1px solid var(--border)', fontSize: '0.875rem' }}>
+                    <Fragment key={s.key}>
+                    <div data-pay-row={s.key} style={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr) auto' : 'minmax(180px, 1.3fr) 120px minmax(200px, 2fr) auto', gap: narrow ? '6px 10px' : 14, alignItems: 'center', padding: '0.55rem 0.85rem', borderBottom: '1px solid var(--border)', fontSize: '0.875rem' }}>
                       <div style={{ minWidth: 0 }}>
-                        <button type="button" onClick={() => jumpTo(s.key)} title="Jump to their sheets" style={{ ...btnGhost, fontSize: '0.875rem', color: 'inherit', textAlign: 'left' }}>
+                        <button type="button" onClick={() => togglePerson(s.key)} aria-expanded={opens ? openPersonKey === s.key : undefined} title={opens ? 'Open what makes up this figure' : 'Jump to their sheets'} style={{ ...btnGhost, fontSize: '0.875rem', color: 'inherit', textAlign: 'left' }}>
+                          {opens ? <span aria-hidden style={{ display: 'inline-block', width: '1.1em', color: 'var(--text-muted)' }}>{openPersonKey === s.key ? '▾' : '▸'}</span> : null}
                           {s.name.trim() || <span style={{ color: 'var(--text-muted)' }}>(No name)</span>}
                         </button>
                         {s.personId ? <span style={{ marginLeft: 6, verticalAlign: 'middle' }} title="Their portal — the page this money reads from"><SubPortalGlobeButton personId={s.personId} personName={s.name} size={14} /></span> : null}
@@ -560,6 +640,14 @@ export default function JobsSubLaborTab({
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                           {s.sheetCount} sheet{s.sheetCount === 1 ? '' : 's'}
                           {s.teammates.length > 0 ? ` · with ${s.teammates.join(', ')}` : ''}
+                          {s.crew ? null : last ? (
+                            <span data-pay-last-paid>
+                              {' · '}
+                              {last.recorded ? 'last payment' : 'last paid'} {paymentDayWords(last, today)} · <AmountSmallCents value={last.amount} />
+                            </span>
+                          ) : (
+                            <span data-pay-last-paid> · never paid</span>
+                          )}
                         </div>
                         {s.personId ? <SubPortalVisitLine summary={visits.byPerson.get(s.personId)} onOpen={() => setVisitsFor({ personId: s.personId!, name: s.name })} /> : null}
                       </div>
@@ -582,6 +670,8 @@ export default function JobsSubLaborTab({
                         )}
                       </div>
                     </div>
+                    {personBlock(s.key, s.name, s.owed)}
+                    </Fragment>
                   )
                 })}
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', padding: '0.4rem 0.85rem', fontSize: '0.7rem', color: 'var(--text-muted)', background: 'var(--bg-subtle)' }}>
@@ -736,10 +826,10 @@ export default function JobsSubLaborTab({
                         {sub?.crew ? tag('Crew pay', 'violet', 'No roster sub on these sheets — pays through payroll') : null}
                         {sub?.team ? tag(sheetOwedToChip('team'), 'violet', 'A teammate paid as sub labor. These sheets are theirs, owed like any sheet.') : null}
                         {/* Punch list #346, PR 3: the money by job and sheet, on the sub's row on People → Subs. */}
-                        {sub?.personId && !sub.crew ? (
-                          <Link to={`/people?tab=subs&owed=${encodeURIComponent(sub.personId)}`} data-testid={`sublabor-what-we-owe-${sub.personId}`} style={{ fontSize: '0.75rem', color: 'var(--text-link)', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                        {sub?.personId && !sub.crew && owedPersonByPayKey.has(g.key) ? (
+                          <button type="button" data-testid={`sublabor-what-we-owe-${sub.personId}`} onClick={() => openPersonRow(g.key)} style={{ fontFamily: 'inherit', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--text-link)', whiteSpace: 'nowrap' }}>
                             What we owe ›
-                          </Link>
+                          </button>
                         ) : null}
                         {/* Punch list #350: the statement of account, as a paper to hand the sub. */}
                         {sub?.personId && !sub.crew && makesPapers ? (

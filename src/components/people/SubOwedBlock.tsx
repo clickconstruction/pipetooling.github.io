@@ -18,6 +18,8 @@ export type SubOwedBlockProps = {
   /** The figure in the roster's column, to hold the block's sum against; null where there is no column. */
   balanceDue: number | null
   narrow?: boolean
+  /** The view it opens on. Pay opens a person with nothing open on their paid sheets. */
+  startOn?: 'open' | 'paid'
   onOpenJob?: (jobId: string) => void
   onOpenSheet?: (sheetId: string) => void
   onOpenPayRun?: () => void
@@ -59,8 +61,8 @@ function Eq({ label, value, total }: { label: string; value: number; total?: boo
 
 const sign = (s: string): ReactNode => <i style={{ fontStyle: 'normal', color: 'var(--text-faint)', alignSelf: 'end', paddingBottom: 2 }}>{s}</i>
 
-export function SubOwedBlock({ person, name, balanceDue, narrow = false, onOpenJob, onOpenSheet, onOpenPayRun, onByDate, onPay, onBackcharge, onStatement, onWorkStatement, onClose }: SubOwedBlockProps) {
-  const [show, setShow] = useState<'open' | 'paid'>('open')
+export function SubOwedBlock({ person, name, balanceDue, narrow = false, startOn = 'open', onOpenJob, onOpenSheet, onOpenPayRun, onByDate, onPay, onBackcharge, onStatement, onWorkStatement, onClose }: SubOwedBlockProps) {
+  const [show, setShow] = useState<'open' | 'paid'>(startOn)
   const [openSheets, setOpenSheets] = useState<Set<string>>(new Set())
   const open = owedView(person, 'open')
   const paid = owedView(person, 'paid')
