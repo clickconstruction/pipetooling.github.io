@@ -26,7 +26,7 @@ The toolbar still shows one grand total, like {{chip:gray|Sub Labor Due: $47,050
 
 ## Who's owed
 
-There is one row per sub, biggest owed first, named for the subcontractor. Teammates on the same sheets read as *with Malachi, Abraham*. Beside the owed figure, a bar shows where that money sits:
+There is one row per sub, biggest owed first, named for the subcontractor. Teammates on the same sheets read as *with Malachi, Abraham*. The small line under the name says when they were last paid, or *never paid*. Beside the owed figure, a bar shows where that money sits:
 
 - **ready** is green
 - **queued** is pale green
@@ -40,7 +40,7 @@ The line under the bar says the same in words.
 - {{button:green|Pay $1,500.00}} appears when part of the money is ready. The button opens **Record payment** on the sub's biggest ready sheet, filled in. When more than one sheet is ready, the label says so. Then the button moves to the next one after you save.
 - {{button:blue|Draft a work order…}} appears when everything owed is on a handshake, with nothing signed.
 - Otherwise the slot says why, like *Pays Fri Sep 11*, *Nothing payable yet* or *Payroll*.
-- Click a sub's name to jump to their sheets in the ledger. The 🌐 globe beside the name is their portal. The globe holds Copy link, **Preview as ‹sub›**, and the gear. The globe is the same as the one on People → Subs.
+- Click a sub's name to [open their row](#open-a-row). The 🌐 globe beside the name is their portal. The globe holds Copy link, **Preview as ‹sub›**, and the gear. The globe is the same as the one on People → Subs.
 
 ## Overpaid and paid up
 
@@ -51,11 +51,32 @@ Two short lists sit under **Who's owed**. They hold the people with nothing open
 
 Each row shows what was paid to date. Each row also shows the day and the amount of the last payment. The row names how it went when every payment that day went the same way, like *by Zelle*. A day that reads *recorded Aug 3* is the day the payment was entered. That payment has no send date.
 
-**Paid up** shows five people. Press **Show all** to list the rest. Click a name to see that person's paid sheets under the {{chip:gray|Paid}} chip.
+**Paid up** shows five people. Press **Show all** to list the rest. Click a name to [open the row](#open-a-row) on that person's paid sheets.
 
 Search for a person who is paid up, and the page answers for that person. The page reads *Nothing is owed to Marek Dvorak.* and lists their row.
 
 An amount over is not taken off what you owe on another sheet. When the extra payment was entered twice, or on the wrong sheet, [move it or take it off](/help/fix-a-payment-on-the-wrong-sheet).
+
+## Open a row
+
+Click a name and the row opens in place. It shows what makes up the figure, so you do not leave Pay to check it.
+
+:::example What makes up $3,912.50
+| Agreed | Paid | Back-charged | Still open |
+| --- | --- | --- | --- |
+| $6,112.50 | $2,200.00 | $0.00 | $3,912.50 |
+:::
+
+- The strip reads agreed, less paid, less back-charged, equals still open. A green tick says the sum matches the figure in the row.
+- Under the strip are the jobs, and the sheets on each job. Click a sheet to see its lines, its payments and its back-charges.
+- **Open** lists the sheets with money open. **Paid** lists the history. A person with nothing open starts on **Paid**.
+- **Open the sheet ›** shows that sheet in the ledger below, with its row opened.
+- **By date ›** opens that person on the Ledger view. **Statement of account…** makes the paper to hand them.
+- **Close** shuts the row, and so does a second click on the name. One row is open at a time.
+
+A row for a shared sheet or for crew pay has no arrow. Its name jumps to its sheets in the ledger instead.
+
+In the ledger, **What we owe ›** beside a sub's name opens the same row.
 
 ## The ledger
 
