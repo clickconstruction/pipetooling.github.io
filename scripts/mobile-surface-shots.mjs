@@ -65,7 +65,7 @@ const DEFAULT_SURFACES = [
   ['prospects-follow-up', '/prospects?tab=follow-up'],
   ['dispatch-mode', '/dispatch-mode'],
   ['jobs-subs-pay', '/jobs?tab=sub_sheet_ledger'],
-  ['jobs-subs-work', '/jobs?tab=subs'],
+  ['jobs-subs-work', '/jobs?tab=subs&view=work'],
   ['people-hours', '/people?tab=hours'],
   ['customers', '/customers'],
 ]
