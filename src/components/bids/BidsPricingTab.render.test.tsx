@@ -1396,6 +1396,130 @@ describe('BidsPricingTab render smoke', () => {
   })
 })
 
+describe('The after-send lock asks about the open version (v2.9864)', () => {
+  // A bid with two versions. Each has its own price, its own counted rows and its own typed prices.
+  const BASE_VERSION = { id: 'v-base', bid_id: 'bid-1', name: 'Base', sort_order: 0, created_at: '2026-05-20T15:00:00Z', source_bid_version_id: null, is_alternate: false, include_in_submission: true, customer_id: null, starred_price_book_version_id: 'price-v-base' }
+  const REBID_VERSION = { id: 'v-rebid', bid_id: 'bid-1', name: 'Rebid', sort_order: 1, created_at: '2026-06-20T15:00:00Z', source_bid_version_id: 'v-base', is_alternate: false, include_in_submission: true, customer_id: null, starred_price_book_version_id: 'price-v-rebid' }
+  const VERSIONS = [BASE_VERSION, REBID_VERSION] as unknown as Props['bidVersions']
+  const VERSION_PRICINGS = [
+    { id: 'price-v-base', name: 'Base price', bid_id: 'bid-1', bid_version_id: 'v-base', sort_order: 0, source_template_id: null, is_offered: false },
+    { id: 'price-v-rebid', name: 'Rebid price', bid_id: 'bid-1', bid_version_id: 'v-rebid', sort_order: 1, source_template_id: null, is_offered: false },
+  ] as unknown as Props['priceBookVersions']
+  const send = (bid_version_id: string, sent_on: string) => ({ bid_version_id, sent_on, value: null, is_alternate: false, created_at: `${sent_on}T12:00:00Z` })
+  /** The Workbench on one version of the sent bid. */
+  function versionProps(versionId: 'v-base' | 'v-rebid', bid: Bid): Props {
+    const pricingId = `price-${versionId}`
+    const countRows = (COUNT_ROWS as unknown as Array<Record<string, unknown>>).map((r) => ({ ...r, bid_version_id: versionId })) as unknown as Props['pricingCountRows']
+    const customPrices = (CUSTOM_PRICES as unknown as Array<Record<string, unknown>>).map((c) => ({ ...c, price_book_version_id: pricingId })) as unknown as Props['bidCountRowCustomPrices']
+    return pricedProps(
+      {
+        bidVersions: VERSIONS,
+        selectedBidVersionId: versionId,
+        priceBookVersions: VERSION_PRICINGS,
+        selectedPricingVersionId: pricingId,
+        pricingCountRows: countRows,
+        bidCountRowCustomPrices: customPrices,
+        pricingRowsForGrid: gridRows({ scenarioId: pricingId, countRows, customPrices }),
+      },
+      bid,
+    )
+  }
+  const SENT_BID = makeBid({ bid_date_sent: '2026-06-02', bid_value: 6500, selected_bid_version_id: 'v-rebid' })
+  const box = () => screen.getByLabelText('Sale price per unit for Water closet') as HTMLInputElement
+  async function typePrice(value: string) {
+    fireEvent.focus(box())
+    fireEvent.change(box(), { target: { value } })
+    fireEvent.blur(box())
+    await settle()
+  }
+  const priceWrites = () => db.writes.filter((w) => w.table === 'bid_count_row_custom_prices')
+
+  it('a version that was never sent is open beside one that was: it says which went out, and a typed price saves', async () => {
+    db.tables.bid_version_sends = [send('v-base', '2026-06-02')]
+    renderWithProviders(<BidsPricingTab {...versionProps('v-rebid', SENT_BID)} />)
+    await waitFor(() => expect(screen.getByTestId('pricing-not-sent-note').textContent).toBe('This version has not been sent. Version "Base" went out Jun 2.'))
+    expect(screen.queryByTestId('pricing-lock-chip')).toBeNull()
+    // The bid's sent figure is the other version's, so no sent line stands beside this version's prices.
+    expect(screen.queryByTestId('pricing-sent-vs-today')).toBeNull()
+    db.writes = []
+    await typePrice('950')
+    await waitFor(() => expect(priceWrites().length).toBe(1))
+    expect(screen.queryByText(/Press Revise on the Pricing header/)).toBeNull()
+  })
+
+  it('the version that was sent still refuses, and its chip and toast name it', async () => {
+    db.tables.bid_version_sends = [send('v-base', '2026-06-02')]
+    renderWithProviders(<BidsPricingTab {...versionProps('v-base', SENT_BID)} />)
+    await waitFor(() => expect(screen.getByTestId('pricing-lock-chip').textContent).toContain('🔒 Version "Base" sent Jun 2 · pricing locked'))
+    expect(screen.queryByTestId('pricing-not-sent-note')).toBeNull()
+    expect(screen.getByTestId('pricing-sent-vs-today').textContent).toContain('$6,500')
+    db.writes = []
+    await typePrice('950')
+    await waitFor(() => expect(box().value).toBe('$800.00'))
+    expect(screen.getByText('Version "Base" was sent Jun 2. Press Revise on the Pricing header to change its prices.')).toBeTruthy()
+    expect(priceWrites()).toEqual([])
+  })
+
+  it('until the sends are read the lock is bid-wide, so a version is never opened on a guess', async () => {
+    db.tables.bid_version_sends = [send('v-base', '2026-06-02')]
+    renderWithProviders(<BidsPricingTab {...versionProps('v-rebid', SENT_BID)} />)
+    // The first draw, before the read lands.
+    expect(screen.getByTestId('pricing-lock-chip').textContent).toContain('🔒 Sent Jun 2 · pricing locked')
+    await waitFor(() => expect(screen.queryByTestId('pricing-lock-chip')).toBeNull())
+  })
+
+  it('Revise… on one version leaves the other locked', async () => {
+    db.tables.bid_version_sends = [send('v-base', '2026-06-02'), send('v-rebid', '2026-06-25')]
+    const view = renderWithProviders(<BidsPricingTab {...versionProps('v-base', SENT_BID)} />)
+    await waitFor(() => expect(screen.getByTestId('pricing-lock-chip').textContent).toContain('Version "Base" sent Jun 2'))
+    fireEvent.click(within(screen.getByTestId('pricing-lock-chip')).getByRole('button', { name: 'Revise…' }))
+    await settle()
+    expect(screen.getByTestId('pricing-lock-chip').textContent).toContain('✎ Revising version "Base", sent Jun 2')
+    expect(screen.getByText('Revising version "Base". The sent number stays on the record. The grid and the letter will move. Other versions stay as they are.')).toBeTruthy()
+    // The session remembers the version, never the bid.
+    expect(window.sessionStorage.getItem('bids_pricing_revise_v1')).toBe('["v-base"]')
+    // The other version opens on the same Workbench: still locked, on its own sent day.
+    view.rerender(<BidsPricingTab {...versionProps('v-rebid', SENT_BID)} />)
+    await waitFor(() => expect(screen.getByTestId('pricing-lock-chip').textContent).toContain('🔒 Version "Rebid" sent Jun 25 · pricing locked'))
+    db.writes = []
+    await typePrice('950')
+    await waitFor(() => expect(box().value).toBe('$800.00'))
+    expect(screen.getByText('Version "Rebid" was sent Jun 25. Press Revise on the Pricing header to change its prices.')).toBeTruthy()
+    expect(priceWrites()).toEqual([])
+    // Back on the first version, the Revise still stands.
+    view.rerender(<BidsPricingTab {...versionProps('v-base', SENT_BID)} />)
+    await waitFor(() => expect(screen.getByTestId('pricing-lock-chip').textContent).toContain('✎ Revising version "Base"'))
+  })
+
+  it('a send with no version on record: the copy made afterwards is open, and the version that was there stays locked', async () => {
+    // Sent by hand on Jun 2 while the bid had no versions, so no send row names a version.
+    const bid = makeBid({ bid_date_sent: '2026-06-02', bid_value: 6500 })
+    const view = renderWithProviders(<BidsPricingTab {...versionProps('v-rebid', bid)} />)
+    await waitFor(() => expect(screen.getByTestId('pricing-not-sent-note').textContent).toBe('This version has not been sent. The bid went out Jun 2, before this version was made.'))
+    db.writes = []
+    await typePrice('950')
+    await waitFor(() => expect(priceWrites().length).toBe(1))
+    // The first version holds what went out: it is no copy, so the bid-wide lock stands on it.
+    view.rerender(<BidsPricingTab {...versionProps('v-base', bid)} />)
+    await waitFor(() => expect(screen.getByTestId('pricing-lock-chip').textContent).toContain('🔒 Sent Jun 2 · pricing locked'))
+    db.writes = []
+    await typePrice('975')
+    await waitFor(() => expect(box().value).toBe('$800.00'))
+    expect(screen.getByText('This bid was sent Jun 2 — press Revise on the Pricing header to change its prices.')).toBeTruthy()
+    expect(priceWrites()).toEqual([])
+  })
+
+  it("a sent version's price open on the version beside it refuses on the sent version's lock", async () => {
+    db.tables.bid_version_sends = [send('v-base', '2026-06-02')]
+    // The unsent version with the sent version's price open: a copy made without prices lists every price, and a switch shows the last one for a moment.
+    renderWithProviders(<BidsPricingTab {...{ ...versionProps('v-base', SENT_BID), selectedBidVersionId: 'v-rebid' }} />)
+    await waitFor(() => expect(screen.getByTestId('pricing-lock-chip').textContent).toContain('🔒 Version "Base" sent Jun 2 · pricing locked'))
+    db.writes = []
+    await typePrice('950')
+    expect(priceWrites()).toEqual([])
+  })
+})
+
 describe('Round up from the Pricing count', () => {
   const rows: Props['pricingCountRows'] = [{ ...COUNT_ROWS[2]!, fixture: 'ft of 2IN VENT STEEL', count: 71, kind: null }, COUNT_ROWS[0]!]
   function mountPipe(sent = false) {

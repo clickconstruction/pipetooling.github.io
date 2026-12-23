@@ -81,4 +81,4 @@ The press at the top of the list takes every fixture that has one bundle price. 
 
 Both figures are for one fixture. A house's price can be higher than the parts when a part line has no price yet. The row says so, and the choice is yours.
 
-Nothing changes until you press. A fixture drops off the list when its part lines no longer match the assembly. On a sent bid the list shows the figures only. Press **Revise** on Pricing first.
+Nothing changes until you press. A fixture drops off the list when its part lines no longer match the assembly. On a sent bid the list shows the figures only. Press **Revise** on Pricing first. On a bid with versions, only a version that was sent is held.

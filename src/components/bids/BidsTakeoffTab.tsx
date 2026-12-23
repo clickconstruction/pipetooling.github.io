@@ -97,7 +97,8 @@ import { bundlePricesNotInUse, notInUseOutcome, notInUseReady, type NotInUsePric
 import { TakeoffBundleNotInUse, type NotInUseFailure } from './TakeoffBundleNotInUse'
 import { roughCountMultiplier } from '../../lib/bids/bidTakeoffHelpers'
 import { BUNDLE_USE_UNSET, type BundleUseChoice } from '../../lib/bids/bundleUseChoice'
-import { formatSentDay, pricingLockState, readRevisedBids } from '../../lib/bids/pricingLock'
+import { formatSentDay, pricingLockFor, readRevisedBids } from '../../lib/bids/pricingLock'
+import { useBidVersionSends } from '../../hooks/useBidVersionSends'
 import { gapWords, takeoffPriceDrift } from '../../lib/bids/takeoffPriceDrift'
 import { TakeoffPriceDriftLine } from './TakeoffPriceDrift'
 import { breakdownJumpDomId, breakdownJumpMissMessage, takeoffRowDomId, type BreakdownJumpTarget } from '../../lib/bids/bidTabRowJump'
@@ -632,11 +633,17 @@ export function BidsTakeoffTab({
       driftBook,
     )
   }, [takeoffRoughPartLines, takeoffCountRows, takeoffPartNameById, driftBook])
-  const takeoffLock = pricingLockState({
+  // v2.9864: the lock asks about the open version, as Pricing does (`pricingLockFor`).
+  const takeoffLockSends = useBidVersionSends(selectedBidForTakeoff?.id, selectedBidVersionId, activeTab === 'takeoffs' && !!selectedBidForTakeoff?.bid_date_sent)
+  const takeoffLockView = pricingLockFor({
     bidDateSent: selectedBidForTakeoff?.bid_date_sent,
     bidId: selectedBidForTakeoff?.id,
+    versionId: selectedBidVersionId,
+    versions: takeoffLockSends.versions,
+    sends: takeoffLockSends.sends,
     revised: readRevisedBids(typeof window !== 'undefined' ? window.sessionStorage : null),
   })
+  const takeoffLock = takeoffLockView.state
   const [refreshingTakeoffPrices, setRefreshingTakeoffPrices] = useState(false)
   // Punch list #474, step 2: the fixtures whose part lines match an assembly a supply house has quoted whole.
   const [quotedReloadKey, setQuotedReloadKey] = useState(0)
@@ -1903,14 +1910,14 @@ export function BidsTakeoffTab({
               <TakeoffPriceDriftLine
                 drift={takeoffDrift}
                 lock={takeoffLock}
-                sentDay={selectedBidForTakeoff.bid_date_sent ? formatSentDay(selectedBidForTakeoff.bid_date_sent, new Date().getFullYear()) : null}
+                sentDay={takeoffLockView.sentOn ? formatSentDay(takeoffLockView.sentOn, new Date().getFullYear()) : null}
                 refreshing={refreshingTakeoffPrices}
                 onRefresh={() => void refreshTakeoffPrices()}
               />
               <TakeoffBundleNotInUse
                 rows={bundleNotInUse}
                 lock={takeoffLock}
-                sentDay={selectedBidForTakeoff.bid_date_sent ? formatSentDay(selectedBidForTakeoff.bid_date_sent, new Date().getFullYear()) : null}
+                sentDay={takeoffLockView.sentOn ? formatSentDay(takeoffLockView.sentOn, new Date().getFullYear()) : null}
                 busy={bundleNotInUseBusy}
                 failures={bundleNotInUseFailures}
                 headOverFailures={bundleNotInUseHead}

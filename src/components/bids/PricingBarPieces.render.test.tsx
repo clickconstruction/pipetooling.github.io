@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { PricingLockChip, PricingMarkupTool, PricingRobotRowsDoor, PricingSentLine, PricingTaxTool } from './PricingBarPieces'
+import { PricingLockChip, PricingMarkupTool, PricingNotSentNote, PricingRobotRowsDoor, PricingSentLine, PricingTaxTool } from './PricingBarPieces'
 
 afterEach(cleanup)
 
@@ -110,6 +110,20 @@ describe('PricingLockChip', () => {
     expect(chip.textContent).toContain('✎ Revising a sent bid')
     expect((chip.querySelector('span') as HTMLElement).style.background).toBe('var(--bg-amber-tint)')
     expect(screen.getByRole('button', { name: 'Lock again' }).title).toBe("Lock this bid's pricing again")
+  })
+  it('with a version open, Revise… and Lock again say the version (v2.9864)', () => {
+    const { rerender } = render(<PricingLockChip chip='Version "Base" sent Jun 2 · pricing locked' revising={false} versioned onToggle={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Revise…' }).title).toBe("Unlock this version's pricing for this session — changes after send are on purpose")
+    rerender(<PricingLockChip chip='Revising version "Base", sent Jun 2' revising versioned onToggle={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Lock again' }).title).toBe("Lock this version's pricing again")
+  })
+})
+
+describe('PricingNotSentNote (v2.9864)', () => {
+  it('draws the words it is handed, with no Revise…', () => {
+    render(<PricingNotSentNote text='This version has not been sent. Version "Base" went out Jun 2.' />)
+    expect(screen.getByTestId('pricing-not-sent-note').textContent).toBe('This version has not been sent. Version "Base" went out Jun 2.')
+    expect(screen.queryByRole('button', { name: 'Revise…' })).toBeNull()
   })
 })
 

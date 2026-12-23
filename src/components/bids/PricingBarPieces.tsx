@@ -90,7 +90,8 @@ export function PricingRobotRowsDoor({ count, busy, onPrice }: { /** Robot rows 
   )
 }
 
-export function PricingLockChip({ chip, revising, onToggle }: { /** The chip's words (`pricingLockChipText`). */ chip: string; revising: boolean; onToggle: () => void }) {
+export function PricingLockChip({ chip, revising, versioned = false, onToggle }: { /** The chip's words (`pricingLockChipTextFor`). */ chip: string; revising: boolean; /** A version is open: Revise… unlocks that version alone (v2.9864). */ versioned?: boolean; onToggle: () => void }) {
+  const whose = versioned ? "this version's" : "this bid's"
   return (
     <div data-testid="pricing-lock-chip" style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.74rem' }}>
       <span
@@ -111,11 +112,20 @@ export function PricingLockChip({ chip, revising, onToggle }: { /** The chip's w
       <button
         type="button"
         onClick={onToggle}
-        title={revising ? 'Lock this bid\'s pricing again' : 'Unlock this bid\'s pricing for this session — changes after send are on purpose'}
+        title={revising ? `Lock ${whose} pricing again` : `Unlock ${whose} pricing for this session — changes after send are on purpose`}
         style={{ padding: '0.15rem 0.55rem', borderRadius: 4, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontSize: '0.74rem', fontWeight: 600 }}
       >
         {revising ? 'Lock again' : 'Revise…'}
       </button>
+    </div>
+  )
+}
+
+/** An open version of a sent bid: it has not gone out, and what did (`pricingNotSentWords`, v2.9864). */
+export function PricingNotSentNote({ text }: { text: string }) {
+  return (
+    <div data-testid="pricing-not-sent-note" style={{ marginTop: '0.45rem', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+      {text}
     </div>
   )
 }

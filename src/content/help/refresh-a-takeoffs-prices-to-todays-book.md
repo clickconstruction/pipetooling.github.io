@@ -23,6 +23,7 @@ A takeoff keeps the price each part had when you picked it. The book keeps chang
 
 - A sent bid keeps the prices it was sent with. The blue line still shows the gap, but it has no button.
 - To refresh a sent bid, press {{button:outline|Revise…}} on the Pricing header first. Then come back to Takeoffs.
+- On a bid with versions, each version goes by its own send. A version you never sent keeps the button.
 
 ## On Pricing
 
