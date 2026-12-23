@@ -28,7 +28,7 @@ const year = new Date().getFullYear() === 2026 ? '' : ', 2026'
 /** A sheet paid by one payment: `times` its total, on `day`. */
 function paidSheet(id: string, name: string, day: string, times = 1, method: string | null = 'zelle') {
   const job = makeLaborJob({ id, assigned_to_name: name, job_number: `S-${id}` })
-  job.payments = [{ id: `pay-${id}`, amount: subLaborJobBalance(job).totalCost * times, memo: null, created_at: `${day}T15:00:00Z`, payment_date: day, method } as (typeof job.payments)[number]]
+  job.payments = [{ id: `pay-${id}`, amount: subLaborJobBalance(job).totalCost * times, memo: null, created_at: `${day}T15:00:00Z`, payment_date: day, method } as NonNullable<typeof job.payments>[number]]
   return job
 }
 
