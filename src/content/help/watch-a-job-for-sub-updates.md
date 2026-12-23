@@ -16,7 +16,7 @@ A report can be a percent, *my work here is done*, or the days they picked. The 
 3. {{button:outline|+ Subscribe someone…}} adds an office user or a superintendent with all three on.
 
 :::example What the email says
-*#1004 · Behar Kraja · 50% along on their part* — the job and address, the note quoted, and an **Open Jobs → Subs** button. One email an hour per job and kind at most; a second report inside the hour is folded.
+*#1004 · Tomas Varga · 50% along on their part* — the job and address, the note quoted, and an **Open Jobs → Subs** button. One email an hour per job and kind at most; a second report inside the hour is folded.
 :::
 
 ## Your own list

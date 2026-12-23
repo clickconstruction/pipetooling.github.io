@@ -12,9 +12,9 @@ You open Banking → Sorting → {{button:outline|Nicknames ▾}} → **Debit ca
 ## One row per card
 
 :::example Debit cards (19)
-cc3…783 · 👤 Malachi — Nickname **Malachi 6783** · Card is **Person's card** · Person **Malachi** {{button:blue|Link}}
+cc3…783 · 👤 Gideon — Nickname **Gideon 6783** · Card is **Person's card** · Person **Gideon** {{button:blue|Link}}
 8f9…6e4 · 🏢 company card — Nickname **r-GPS** · Card is **Company card** · Person: *Not a person's card.*
-bb2…40f · nobody yet — Nickname **Jonathan 4692** · Card is **Person's card** · Person **— Nobody yet —**
+bb2…40f · nobody yet — Nickname **Leland 4692** · Card is **Person's card** · Person **— Nobody yet —**
 :::
 
 - **Nickname** is what the card is called everywhere in Banking. Save with Enter or the button. Clear removes it.

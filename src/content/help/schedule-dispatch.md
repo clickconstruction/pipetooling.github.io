@@ -26,7 +26,7 @@ On a phone the **People** view is a board, not a grid. It shows **one day at a t
 Every tech is a **card**. It shows their name. It shows a {{chip:red|Not coming in}} chip when they have said so. You tap the chip to clear the marking. It shows one row per block that day, with a *no note* marker on blocks still waiting for instructions. A full-width **+ Add here** sits at the bottom. You tap a block row for its sheet. The sheet offers **Open the job**, **Add a note**, **Copy to techs**, **Move**, and **Remove from the schedule**. There are no drag handles on the phone. Moving is a button on that sheet.
 
 :::example Adding a job to two techs, one-handed
-Tap {{button:outline|Copy to techs}} on Abraham's J927 row. A checklist of people opens with each person's day as a small ribbon and *free 12–4* / *busy 8–5* beside their name; tap a team band to take the whole crew. Keep **Linked crew** on so their blocks move together, then {{button:blue|Add to 2 techs}}.
+Tap {{button:outline|Copy to techs}} on Nathaniel's J927 row. A checklist of people opens with each person's day as a small ribbon and *free 12–4* / *busy 8–5* beside their name; tap a team band to take the whole crew. Keep **Linked crew** on so their blocks move together, then {{button:blue|Add to 2 techs}}.
 :::
 
 You may be placing something: adding a job, copying one, or filling several days. Then the **whole card becomes the button** and says what will land: *Tap to add J927 · 12–4 here*. Cards that are busy at that time say so. They still take the tap if overlapping is what you mean. The instruction lives in a dark **bar just above the tab bar**, with **Cancel** beside it.
@@ -97,10 +97,10 @@ Dragging needs a mouse-sized grip and a drop target under your finger. So on a p
 {{gif:schedule-dispatch-move-by-thumb.gif|Tap the grip, tap Fri — moved. Then press and hold the block, pick Thu, and Move to Thu brings it back}}
 
 - **Tap the grip** {{chip:blue|⠿}} on the block. A blue bar appears with this week's days. You tap {{button:outline|Fri 9/4}} and the block moves there for the same person. Or you tap any person's cell on the grid to move it to that person and day. {{button:outline|Cancel}} keeps it where it is.
-- **Press and hold the block** for about half a second, anywhere on the job text. That opens the **Move block** sheet. You pick a day, any date from the picker, and the person. Then you hit {{button:blue|Move to Fri 9/4 · Paige}}. The button names exactly what will change. This works on a computer too.
+- **Press and hold the block** for about half a second, anywhere on the job text. That opens the **Move block** sheet. You pick a day, any date from the picker, and the person. Then you hit {{button:blue|Move to Fri 9/4 · Hazel}}. The button names exactly what will change. This works on a computer too.
 
 :::example Moving J1004 from Thursday to Friday
-Tap the grip on J1004, then tap **Fri** in the bar. Done — "Moved to Fri 9/4." Need it on Paige's Friday instead? Press and hold J1004, tap **Fri** and **Paige**, then **Move to Fri 9/4 · Paige**.
+Tap the grip on J1004, then tap **Fri** in the bar. Done — "Moved to Fri 9/4." Need it on Hazel's Friday instead? Press and hold J1004, tap **Fri** and **Hazel**, then **Move to Fri 9/4 · Hazel**.
 :::
 
 ### Rearranging someone's whole day
@@ -207,7 +207,7 @@ On the Dispatch **Day** tab, the {{button:outline|Visible hours ⚙}} button sit
 The fastest path: on an empty person-day, you click the small orange **off** button beside the blue **+** bar. It asks first. The cell has nothing scheduled, so the confirm says exactly what it does:
 
 :::example Marking an empty day off
-Mark **Paige** as not coming in?
+Mark **Hazel** as not coming in?
 Wednesday, Sep 2 — records unpaid time off for the day. Nothing is scheduled for them that day, so no blocks are removed. Undo any time from the cell's chip.
 
 {{button:outline|Cancel}} &nbsp; {{button:red|Mark not coming in}}
@@ -257,7 +257,7 @@ Read the preview. The text contains the date and a sign-in link. No job details 
 :::example What will send · 3 blocks · 2 people
 **Marcus D**
 7:00 AM–3:30 PM &nbsp; J512 · Smith House Repipe
-**Paige**
+**Hazel**
 9:00 AM–11:00 AM &nbsp; B412 · Oakmont Clubhouse
 1:00 PM–4:00 PM &nbsp; J498 · Baker Kitchen Remodel
 :::

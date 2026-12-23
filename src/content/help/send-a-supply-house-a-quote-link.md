@@ -48,7 +48,7 @@ A plain page, no login, built for a phone at the counter:
 - Vendors only ever see names and counts: **no prices of yours are on that page**.
 
 :::example The counter guy quotes between customers
-Wendi texts Moore Supply the pipe scope with a quote link. Danny at the counter opens it, prices nine lines, gets pulled away, and comes back after lunch — everything's still there. He marks the carriers "can't supply", hits Send, and Wendi's chip turns green: *Quotes (1) · all in*.
+Nadia texts Moore Supply the pipe scope with a quote link. Danny at the counter opens it, prices nine lines, gets pulled away, and comes back after lunch — everything's still there. He marks the carriers "can't supply", hits Send, and Nadia's chip turns green: *Quotes (1) · all in*.
 :::
 
 ## Watching for the answer

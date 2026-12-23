@@ -56,7 +56,7 @@ The header's **⋯** menu opens **End employment…** for pay roles. It is a che
 - The footer takes the **end date**. It takes **Archive after**, for a dev, a controller, or a pay-approved Leader. That archives the login account and the roster row both. It asks what to do with any **customers on their name**. You move them to the company owner, the default, or you keep them. It takes **Note to HR file**, for devs. The button reads {{button:red|End employment · 3 open}} until every row is green, grey, or left open on purpose. Finishing writes the end date and appends one factual line to the HR file. It archives both halves if you asked. The confirmation lists exactly what will happen. Nothing routes through Settings.
 
 :::example What the HR line says
-"Employment ended 2026-09-05 for Isiah. Closed out: pending sessions. Left open on purpose: final pay report (runs Friday)."
+"Employment ended 2026-09-05 for Emmett. Closed out: pending sessions. Left open on purpose: final pay report (runs Friday)."
 :::
 
 ## Bring back

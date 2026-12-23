@@ -68,7 +68,7 @@ Each license under **Licenses held** has an **Edit** button. Press {{button:outl
 The logbook reads the license again as soon as it is saved.
 
 :::example Checking the state's record
-**BLOEMER, PAIGE**, A/C Technician REG. Expires Dec 29, 2026. {{chip:green|Matches}}
+**BLOEMER, HAZEL**, A/C Technician REG. Expires Dec 29, 2026. {{chip:green|Matches}}
 :::
 
 For an electrical or HVAC license, press {{button:outline|Check TDLR}}. The window shows the state's record for that number. When the state's date differs, press {{button:outline|Use this date}}. Then save.

@@ -17,8 +17,8 @@ One box: *Any notes for the file? (optional)*. You leave it empty or write what 
 
 ## What it records
 
-- **Who and when**. Under the Review step the strip reads *by Wendi · Sep 9*. You hover the step for the notes.
-- **A bid note**. The same words land in the bid's notes timeline as *Reviewed by Wendi. Notes: …*. Anyone reading the bid's story sees it. It is a plain note, not a contact. So it does not move the bid's **Last Contact**.
+- **Who and when**. Under the Review step the strip reads *by Nadia · Sep 9*. You hover the step for the notes.
+- **A bid note**. The same words land in the bid's notes timeline as *Reviewed by Nadia. Notes: …*. Anyone reading the bid's story sees it. It is a plain note, not a contact. So it does not move the bid's **Last Contact**.
 
 :::example a second look before the letter
 The estimator prices the bid and asks the leader to check it. The leader opens Pricing, reads the Workbench, presses **Mark reviewed** and types *trim margin is thin — hold at 38%*. The strip now shows Review done and rings **Cover letter**; the estimator sees the note in the tooltip and in the bid's notes.

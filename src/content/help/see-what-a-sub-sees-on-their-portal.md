@@ -105,7 +105,7 @@ A sheet with no bill tied never says the customer paid. Its page stays on *Draw 
 
 ## What they see when an offer has a window
 
-A work order drafted from a stage reaches the portal with the window drawn as a calendar. A window is the span of days you want the work done in. The guide *set a window for a sub's stage* covers it. The sub taps a start day. The job's working days fill to the end. Signing carries the pick. You get a dispatch line, like *Behar picked Sep 22 → Sep 23 for #1004 · Top-out*. The Subs → Work row reads *picked Sep 22 – Sep 23 by the sub*. The sub can move the dates inside the window until the day before the start. After that the card tells them to call.
+A work order drafted from a stage reaches the portal with the window drawn as a calendar. A window is the span of days you want the work done in. The guide *set a window for a sub's stage* covers it. The sub taps a start day. The job's working days fill to the end. Signing carries the pick. You get a dispatch line, like *Tomas picked Sep 22 → Sep 23 for #1004 · Top-out*. The Subs → Work row reads *picked Sep 22 – Sep 23 by the sub*. The sub can move the dates inside the window until the day before the start. After that the card tells them to call.
 
 ## Their days off
 

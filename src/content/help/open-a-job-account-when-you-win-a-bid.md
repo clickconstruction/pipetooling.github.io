@@ -2,7 +2,7 @@
 title: open a job account when you win a bid
 category: Bids & Estimating
 roles: estimator, dev, master_technician, assistant, controller
-keywords: where this bid is, won lane, job opened, job account, bid, won, win, supply house, ferguson, reece, moore, curly, rep, email, ask, open the job, quoted, rfq, price request, estimator, lens, followup, missing, one email, properties, mark opened, not needed
+keywords: where this bid is, won lane, job opened, job account, bid, won, win, supply house, ferguson, reece, moore, wally, rep, email, ask, open the job, quoted, rfq, price request, estimator, lens, followup, missing, one email, properties, mark opened, not needed
 ---
 
 You bid the property, and you know the GC. You already asked Ferguson and Reece for prices on it.
@@ -24,9 +24,9 @@ You pick the house. The sheet shows who it goes to, the house's {{chip:green|Job
 
 {{button:blue|Email from my inbox}} opens the draft in your own mail client. {{button:outline|Copy for email}} puts the addressed text on your clipboard. Then one honest tap. {{button:blue|Sent — log it}} marks the house **requested** on the job and remembers the send. **Didn't send it** backs out.
 
-:::example What Curly gets
+:::example What Wally gets
 **Subject: Job account — 4114 Pen Moor Rd, Building #2, San Antonio, TX 78231 (Click Plumbing and Electrical)**
-Curly — we won this one. Please open a job account for Click Plumbing and Electrical at the property below; first parts run is around Sep 22. Property: 4114 Pen Moor Rd … General contractor: B & D Construction — Marco Reyes, 210-555-0170 … Owner of record: to follow from our office. Reply here or call the office at (512) 360-0599. — Tristen
+Wally — we won this one. Please open a job account for Click Plumbing and Electrical at the property below; first parts run is around Sep 22. Property: 4114 Pen Moor Rd … General contractor: B & D Construction — Marco Reyes, 210-555-0170 … Owner of record: to follow from our office. Reply here or call the office at (512) 360-0599. — Tobias
 :::
 
 No rep with an email on file? The sheet says so. It points you to **Materials → Supply houses → the house → Contacts**, role *Job accounts*. You can edit that.
@@ -39,13 +39,13 @@ Under the Job block, the **Job accounts** line reads the state per house. It sho
 
 ## Work the pile from Followup
 
-**Bids → Followup → Job accounts** is the same list as one page. It shows every won job still missing an account, soonest first parts run first. It is grouped by house, with the rep named. One row reads {{chip:gray|Ferguson}} *none yet · quoted this bid*. The next reads {{chip:purple|Ferguson · asked}} *Sep 12 · Curly opens them*. Each row has {{button:outline|Mark opened…}} and **Not needed**. A won bid with no job yet reads **Open the job first**. **Only my bids** keeps it to the bids you estimate or manage. On the Bid Board, the *N missing job accounts* note in the Won and Started headers opens it.
+**Bids → Followup → Job accounts** is the same list as one page. It shows every won job still missing an account, soonest first parts run first. It is grouped by house, with the rep named. One row reads {{chip:gray|Ferguson}} *none yet · quoted this bid*. The next reads {{chip:purple|Ferguson · asked}} *Sep 12 · Wally opens them*. Each row has {{button:outline|Mark opened…}} and **Not needed**. A won bid with no job yet reads **Open the job first**. **Only my bids** keeps it to the bids you estimate or manage. On the Bid Board, the *N missing job accounts* note in the Won and Started headers opens it.
 
-From a house's band, {{button:blue|Ask Curly for both}} drafts one email for the ticked properties. Each property is a numbered block with its own address, GC and owner line. The start weeks are joined. You send it from your inbox, or you copy it. Then {{button:green|Sent — log both}} marks every ticked job **requested** at that house. Rows already asked about sit out of the email until the house answers. Bids with no job sit out until the job exists.
+From a house's band, {{button:blue|Ask Wally for both}} drafts one email for the ticked properties. Each property is a numbered block with its own address, GC and owner line. The start weeks are joined. You send it from your inbox, or you copy it. Then {{button:green|Sent — log both}} marks every ticked job **requested** at that house. Rows already asked about sit out of the email until the house answers. Bids with no job sit out until the job exists.
 
-:::example One note to Curly for two properties
+:::example One note to Wally for two properties
 **Subject: Job accounts — 2 properties (Click Plumbing and Electrical)**
-Curly — we won these two. Please open a job account for Click Plumbing and Electrical at each property below; first parts runs are the week of Sep 21. 1. 4114 Pen Moor Rd, Building #2 … General contractor: B & D Construction … 2. 118 Vaughn Ln, Buda … General contractor: Dunmere Mallin … Reply here or call the office at (512) 360-0599. — Tristen
+Wally — we won these two. Please open a job account for Click Plumbing and Electrical at each property below; first parts runs are the week of Sep 21. 1. 4114 Pen Moor Rd, Building #2 … General contractor: B & D Construction … 2. 118 Vaughn Ln, Buda … General contractor: Dunmere Mallin … Reply here or call the office at (512) 360-0599. — Tobias
 :::
 
 What you cannot see stays the same. Invoices, balances and the Held for suppliers money view are the office's. See [open a job account before buying parts](?g=open-a-job-account-before-buying-parts) for the field's and the office's side.

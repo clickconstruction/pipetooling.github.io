@@ -32,7 +32,7 @@ On **Jobs → Pipeline**, every row's action stack has the orange wrench, **Test
 The paper renders on the right as you type. That is exactly what the PDF prints.
 
 :::example a sewer pre-test that passed
-Pick **Pre-Test**, **Sewer**, today's date, 60 minutes, **PASS**, type "PVC. Toilets re-installed." in Notes, and **Save draft**. The preview reads *Sewer Pre-Test Hydrostatic Test Report* with the pass conclusion and Malachi's certification block.
+Pick **Pre-Test**, **Sewer**, today's date, 60 minutes, **PASS**, type "PVC. Toilets re-installed." in Notes, and **Save draft**. The preview reads *Sewer Pre-Test Hydrostatic Test Report* with the pass conclusion and Gideon's certification block.
 :::
 
 ## Save, download, send

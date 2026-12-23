@@ -22,8 +22,8 @@ There is no book to pick any more. Each trade has one labor book, {{chip:blue|�
 
 - {{chip:blue|robot}} means the robot's number stands. *robot · picked over Default 2/3/2* means the fold found the office's old book disagreed and kept the robot's split.
 - {{chip:gray|human · from Default}} is a row only the office's book had, carried over as it was.
-- {{chip:blue|override · Wendi · Sep 18}} means a person changed the robot's number. The robot's own stays underneath. Hover the chip to read it. {{button:gray|Reset to robot}} puts it back.
-- {{chip:green|learned · BP375 · Wendi}} means a queue answer taught the book this entry.
+- {{chip:blue|override · Nadia · Sep 18}} means a person changed the robot's number. The robot's own stays underneath. Hover the chip to read it. {{button:gray|Reset to robot}} puts it back.
+- {{chip:green|learned · BP375 · Nadia}} means a queue answer taught the book this entry.
 - {{chip:yellow|calibrated ×1.13 · 4 jobs · Sep 18}} means Book vs jobs → Set wrote it. Reset to robot undoes it one entry at a time.
 
 A robot re-seed refreshes the robot's numbers and never replaces one a person set.
@@ -80,7 +80,7 @@ Under the labor, **DIRECT COSTS** is one list. Every row wears its kind: {{chip:
 
 The **Book vs jobs** tile reads the crews' recorded hours against what the book predicted. It covers every job linked to a bid that priced with this book. *book runs ×1.18 light · 3 jobs* means the crews ran 18 % over the book. A job counts once it is at least 25 % done with 8 or more field days. Younger jobs say nothing yet, and the tile says so.
 
-When the book runs more than 3 % off, the tile offers the fix. A leader sees {{button:blue|Set ×1.18 on 12 entries}}. Every robot entry the linked jobs touched takes the robot's own numbers × the multiplier, to the quarter hour. It lands as a {{chip:yellow|calibrated ×1.18 · 3 jobs}} override. A person's override is never touched. A second Set re-reads from the robot's numbers rather than compounding. An estimator sees {{button:blue|Propose ×1.18}} instead. The tile then reads *proposed ×1.18 by Wendi · Sep 18* for everyone until a leader presses Set or *clear*.
+When the book runs more than 3 % off, the tile offers the fix. A leader sees {{button:blue|Set ×1.18 on 12 entries}}. Every robot entry the linked jobs touched takes the robot's own numbers × the multiplier, to the quarter hour. It lands as a {{chip:yellow|calibrated ×1.18 · 3 jobs}} override. A person's override is never touched. A second Set re-reads from the robot's numbers rather than compounding. An estimator sees {{button:blue|Propose ×1.18}} instead. The tile then reads *proposed ×1.18 by Nadia · Sep 18* for everyone until a leader presses Set or *clear*.
 
 Each filled row wears an evidence chip: {{chip:green|3 jobs agree}}, {{chip:yellow|2 jobs · wide}} or {{chip:gray|no jobs yet}}. Wide means the jobs disagree by more than a third. Tap it to open the evidence under the grid. There is one line per job. It shows done %, what the book said for that entry, what the crew ran, and the ratio. What the crew ran is the job's hours shared out by the book's own weights. Then it reads *Median ×1.36 → set the entry to 1.25 / 1.25 / 1.25 h*. {{button:blue|Set}} writes those hours onto that one entry as a calibrated override for every future bid. {{button:gray|Keep}} leaves it. Link jobs to their bids and the evidence fills in. You can link on the job's Costs tab, the Bid Board's *Link* chip, or Settings → Data.
 

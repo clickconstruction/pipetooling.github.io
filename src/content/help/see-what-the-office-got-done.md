@@ -10,7 +10,7 @@ The **Day book** lists what each office person got done on each day. You pick a 
 Nobody types anything into it. The Day book reads the records the app already keeps. You find it under **People → Review**. **Bids → Estimators** has a link to the Day book too.
 
 :::example One person's day
-**Taunya** · 8.6h · 7:52a – 4:31p
+**Lorena** · 8.6h · 7:52a – 4:31p
 Billed 3 · J102 J258 J273 · $14,200
 Applied 4 deposits · 3 jobs · $21,460
 Sent 2 contracts · J650 J878

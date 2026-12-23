@@ -78,12 +78,12 @@ An older sheet may still name a teammate beside a sub. The teammate is named on 
 
 You fix a row without leaving the tab:
 
-- You tap {{button:outline-amber|✨ Link to Jesse Ramos}} when the sheet's name is clearly one roster sub, like "J Ramos". It shows only when there is exactly one safe match.
+- You tap {{button:outline-amber|✨ Link to Jasper Ramos}} when the sheet's name is clearly one roster sub, like "J Ramos". It shows only when there is exactly one safe match.
 - You tap {{button:outline|Whose is it…}} to say whose the sheet is. The window shows what your choice adds to each person's Balance due before anything is saved. **It is one sub's sheet** replaces every name on the sheet with the one sub you pick. **Leave it shared** changes nothing. Do not make a second sheet for the other sub with the same lines. That would owe the same money twice.
 - You tap {{button:outline|Open →}} to jump to the sheet in Jobs → Subs → Pay and edit it directly.
 
 :::example Cleaning up a misspelled sheet
-The panel shows **#892** assigned to "MIke Rodrigez" with $1,240 open → tap {{button:outline-amber|✨ Link to Mike Rodriguez}} → the sheet folds into Mike's row and his Balance due grows by $1,240.
+The panel shows **#892** assigned to "NIco Salazr" with $1,240 open → tap {{button:outline-amber|✨ Link to Nico Salazar}} → the sheet folds into Nico's row and his Balance due grows by $1,240.
 :::
 
 The panel shows the three biggest balances first. **Show all N sheets** expands the rest. It disappears entirely once every sheet is linked.

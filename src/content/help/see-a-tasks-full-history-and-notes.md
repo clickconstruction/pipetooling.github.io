@@ -16,8 +16,8 @@ Tap anywhere on a task card and it expands in place. Tap the title area, not the
 :::example An expanded card
 Fill out QuickFill in ClickTooling.com
 You created this task · Feb 17
-Taunya completed · Mar 2
-Taunya completed · Wed 10:07 AM
+Lorena completed · Mar 2
+Lorena completed · Wed 10:07 AM
 :::
 
 Tap the card again to close it. For repeating tasks, an event shows which day it belonged to, like "for Aug 19". It does so whenever that is not obvious from its own stamp. Very long-running tasks show the most recent 120 occurrences.

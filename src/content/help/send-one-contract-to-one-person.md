@@ -27,7 +27,7 @@ People who have already **signed** the document are not listed. The card's expan
 
 ## Send from a person's row
 
-Best when you are thinking person-first. For example, "get Darren set up."
+Best when you are thinking person-first. For example, "get Russell set up."
 
 1. Expand the person and click {{button:outline|+ Add document}}.
 2. Pick **From Contract Book**, the common case. Choose the document. Its name, contract text and applied version fill in automatically.
@@ -127,7 +127,7 @@ The CLICK. letterhead on the same paper as the sub portal · **One document to s
 
 - It comes from **Click Plumbing and Electrical**, and replies go to **you**.
 - The subject is ***Please sign: <document> · Click Plumbing and Electrical***. Type your own in the **Email subject** box to replace it.
-- **Opening message** is the only part in your words. Leave it blank for the default line. Or write it like a text to the person: "Taunya, here's the agreement we talked about. Sign once and it covers every job."
+- **Opening message** is the only part in your words. Leave it blank for the default line. Or write it like a text to the person: "Lorena, here's the agreement we talked about. Sign once and it covers every job."
 - The link works for **14 days**. Sending again mints a fresh link and a fresh email.
 
 The link opens the signer's page. The paper stands in a box above the signing form. The icon in the top right corner of the box is **Full screen**. It opens the paper over the whole window. **Back to signing** brings the signer back to the form. When the signer presses **Submit signature** with something missing, a message names every missing thing. The page then moves to the first one.

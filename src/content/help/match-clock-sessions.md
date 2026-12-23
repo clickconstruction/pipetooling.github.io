@@ -24,8 +24,8 @@ Sessions are grouped by person. Each one shows the day, the time span, and the p
 - **Crew that day**, in blue, means another of that person's sessions the same day already carries a job or bid.
 - **From note**, in purple, means a job number was typed into the clock note, like "961 trim set".
 
-:::example Darren's Friday
-Fri 8/7 · 6:32 AM – 4:15 PM · 9.7h · *"961 trim set with paige"*
+:::example Russell's Friday
+Fri 8/7 · 6:32 AM – 4:15 PM · 9.7h · *"961 trim set with hazel"*
 {{chip:green|Dispatch}} 878 · Lyndsey Lane- Remodel · scheduled 8 AM–12 PM — {{button:blue|Assign}}
 :::
 
@@ -37,9 +37,9 @@ Use **Search jobs & bids…** on the session. It opens the same search box you k
 
 ## When it was never a job
 
-A test punch, a personal errand, or a clock-in that should not have happened belongs on no job. Do not match those. Tap {{button:red|Reject}} on the card instead. It asks once: *"Reject Bryan · Sat 9/5 · 9h 30m? Rejected time never reaches payroll."* Then the session is rejected, just as from the approvals queue. The card drops out. The hours never reach payroll. The session leaves the match list for good, not just this visit. Sessions still clocked in have no Reject. Wait for the clock-out. Rejected by mistake? People → Hours → **Rejected Sessions** has **Return to pending**.
+A test punch, a personal errand, or a clock-in that should not have happened belongs on no job. Do not match those. Tap {{button:red|Reject}} on the card instead. It asks once: *"Reject Calvin · Sat 9/5 · 9h 30m? Rejected time never reaches payroll."* Then the session is rejected, just as from the approvals queue. The card drops out. The hours never reach payroll. The session leaves the match list for good, not just this visit. Sessions still clocked in have no Reject. Wait for the clock-out. Rejected by mistake? People → Hours → **Rejected Sessions** has **Return to pending**.
 
-:::example Bryan's test punch
+:::example Calvin's test punch
 Sat 9/5 · 2:30 PM – 11:59 PM · 9h 30m · *"Test"*
 {{button:outline|Search jobs & bids…}} {{button:red|Reject}}
 :::

@@ -14,7 +14,7 @@ You approve hours if you are a dev, a pay-approved master, or the office. Nobody
 The top row pages one week at a time. Tap **‹** or **›** to move. Or tap the week label itself, like *This week · Aug 16–22*, to pick exact dates. Under it, each person you supervised this week gets one card. It tells the week's story in a sentence:
 
 :::example One person, one sentence
-**Paige**
+**Hazel**
 46.4h this week — all waiting on you
 :::
 
@@ -49,7 +49,7 @@ A quick add cannot overlap clocked hours. It cannot reach into another day. It c
 
 ## Hours someone typed
 
-A session is either **punched** or **typed**. Punched means the clock button, at the moment. Typed means someone wrote the times. That is a day the clock missed, a longer day, or a worker's own late entry. A typed session wears a pencil wherever hours are approved, like {{chip:blue|✎ typed by Taunya · Wed 9:40 AM}}. Beside it sits what the day read before and after, like *Nothing recorded → 11.0h*. No pencil means a real punch.
+A session is either **punched** or **typed**. Punched means the clock button, at the moment. Typed means someone wrote the times. That is a day the clock missed, a longer day, or a worker's own late entry. A typed session wears a pencil wherever hours are approved, like {{chip:blue|✎ typed by Lorena · Wed 9:40 AM}}. Beside it sits what the day read before and after, like *Nothing recorded → 11.0h*. No pencil means a real punch.
 
 Two rules come with it:
 
@@ -67,7 +67,7 @@ When typed hours wait on you, the Dashboard's **Needs you** says so. It reads *H
 
 :::example Hours typed onto time that was already approved
 **Typed onto hours already approved · 1**
-Paige · Thu 9/24 · ✎ typed by Taunya · 6.5h → 9.0h
+Hazel · Thu 9/24 · ✎ typed by Lorena · 6.5h → 9.0h
 :::
 
 Changing the times of a session that is already approved keeps it approved. So those hours count in pay straight away, and no approval ever looks at them. They sit in their own section at the top of the queue. {{button:green|Looks right}} is the second look. It is not offered to whoever typed them, or to the person whose hours they are. {{button:outline|Open day}} opens the day to fix it instead.
@@ -76,13 +76,13 @@ One more stop, on the Hours grid. Typing **0** into a day that has approved hour
 
 The owner or a dev turns the rule on at Settings → People & teams → *Typed hours: a second person approves*. The choices are Off, Test accounts only, and On for everyone. The pencil shows whatever is picked.
 
-A trim is a forgotten clock-out cut back. It is recorded too, like *trimmed by Taunya · 12.0h → 8.0h*. But it holds nothing. The person who trimmed it may approve it.
+A trim is a forgotten clock-out cut back. It is recorded too, like *trimmed by Lorena · 12.0h → 8.0h*. But it holds nothing. The person who trimmed it may approve it.
 
 ### Hours added in bulk
 
-When one person types hours onto two or more days inside an hour, **Needs you** gets a red item. It reads like *Taunya typed hours onto 8 days in 25 minutes*. Under it are the people, the days, the hours, and how many days still wait. Whoever typed never sees their own burst. Everyone else who approves hours does. Nothing is blocked by it. It is there so a second person sees it the same day.
+When one person types hours onto two or more days inside an hour, **Needs you** gets a red item. It reads like *Lorena typed hours onto 8 days in 25 minutes*. Under it are the people, the days, the hours, and how many days still wait. Whoever typed never sees their own burst. Everyone else who approves hours does. Nothing is blocked by it. It is there so a second person sees it the same day.
 
-{{button:red|Look at them}} opens the queue on **Typed by hand**, narrowed to what that person typed. A chip like {{chip:gray|typed by Taunya ×}} widens it back to everything typed by hand. {{button:outline|Snooze 24h}} hides it for a day. {{button:outline|Dismiss until count increases}} hides it until new bursts arrive.
+{{button:red|Look at them}} opens the queue on **Typed by hand**, narrowed to what that person typed. A chip like {{chip:gray|typed by Lorena ×}} widens it back to everything typed by hand. {{button:outline|Snooze 24h}} hides it for a day. {{button:outline|Dismiss until count increases}} hides it until new bursts arrive.
 
 The owner or a dev sets the numbers at Settings → People & teams → *Bulk hours alert*. Out of the box a burst is two days inside an hour, looked for over the last seven days.
 
@@ -151,7 +151,7 @@ The sizes are rough, so never bill by them. The office and people with payroll a
 Office roles approve from more than the My Team card. Those roles are assistant, controller and leader. Every one of these places adds the hours to payroll the same way, through the same rule:
 
 - **People → Hours** has four places. The amber banner's {{button:amber|Review & approve}} covers the week on screen. The {{button:outline-amber|All weeks}} queue covers every week. The {{chip:yellow|+9.5 h pending}} chip sits on a grid cell. The chip's tooltip says *click to review*. The chip opens a small popover, and the Approve button is in there. The per-session {{button:green|Approve}} sits in the Clock sessions list. While people are still clocked in, the day's column header adds a green **+3 on the clock** line. Each of those people has a green box on that day, described under [A green box on the grid](#a-green-box-on-the-grid).
-- **The clock strip** is on the Dashboard, People → Hours, and Quickfill → People Hours. Use the small square pill beside a finished session. A short click asks first. It reads *"Approve Paige's session (7:12 AM – 3:40 PM)? This adds the hours to payroll."*. So a slip on the tiny pill never writes silently. Long-press still opens **Session actions** for Approve, Reject, Edit. Shift+click does the same.
+- **The clock strip** is on the Dashboard, People → Hours, and Quickfill → People Hours. Use the small square pill beside a finished session. A short click asks first. It reads *"Approve Hazel's session (7:12 AM – 3:40 PM)? This adds the hours to payroll."*. So a slip on the tiny pill never writes silently. Long-press still opens **Session actions** for Approve, Reject, Edit. Shift+click does the same.
 - **People → Users**: the hours cell on a person's row opens their all-weeks queue.
 - **Moneyfill → Sessions pending approval** shows the same Sunday to Saturday pay week Draft Payroll opens to.
 

@@ -36,7 +36,7 @@ The job's identity sits at the top. That is the {{chip:blue|Job: 4821}} number b
 - The note bar stays at the bottom. Type and press Enter to post. Editors also get {{button:outline-blue|Set % complete}}. Pick the percent and add a note. The note is required below 100%. Both land on the job.
 
 :::example A day in the feed
-**Wed, Aug 12 · 3d ago** — ⑦ `9:45a` **Abraham** — Leaving job · ⑩ `9:57a` **Abraham** — Status Report ▸ 3 answers · ⑪ `9:57a` Abraham — Working → Ready to Bill
+**Wed, Aug 12 · 3d ago** — ⑦ `9:45a` **Nathaniel** — Leaving job · ⑩ `9:57a` **Nathaniel** — Status Report ▸ 3 answers · ⑪ `9:57a` Nathaniel — Working → Ready to Bill
 :::
 
 ## Answer from the activity

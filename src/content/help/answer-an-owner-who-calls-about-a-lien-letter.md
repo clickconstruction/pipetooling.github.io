@@ -40,7 +40,7 @@ The find box sits at the top of the list. Type whatever they give you. That can 
 A letter older than thirty days is not on the piles. The box still finds it. Those appear under **Also sent**, below the piles, each with the day it mailed. Press one and the call sheet opens on that notice. The § 53.056 notice is the Texas form we send the owner and the GC for each unpaid month.
 
 :::example What a match looks like
-**Priya Natarajan · owner of 3507 Lister Hl, San Antonio** — {{chip:green|Sent Sep 22}} *§ 53.056 notice · residential letter · mailed Sep 22 · $7,902.00 for June, July and August 2026 · GC RLC · job 273 · signed Robert Douglas* — {{button:outline|Open the call ›}}
+**Priya Natarajan · owner of 3507 Lister Hl, San Antonio** — {{chip:green|Sent Sep 22}} *§ 53.056 notice · residential letter · mailed Sep 22 · $7,902.00 for June, July and August 2026 · GC RLC · job 273 · signed Everett Sutter* — {{button:outline|Open the call ›}}
 :::
 
 A **GC's name** finds every job of theirs. If the GC itself is the one calling, the call goes to the master.
@@ -76,7 +76,7 @@ The green lines are the attorney's words, arranged for the phone. Staying on the
 - **Never say** these things. The last card lists them. Do not mention the builder's **other jobs** or say "they don't pay their subs". Do not mention **interest, fees** or theft of service. Do not say **the law makes you pay us**. Do not offer a **joint check**. Do not say they are **in default**.
 - **Do not take a payment on the phone.** If they want to pay us directly, the card says it: *that's your decision, call me back before you write anything*. The master needs the attorney's sign-off on that job before we accept an owner's check.
 - **Do not promise a release** except the one the card promises. That is the day funds clear.
-- If they ask something the cards don't cover, don't improvise the law. Say *"Let me have Robert call you today"*. Then tap **Wants a call back**.
+- If they ask something the cards don't cover, don't improvise the law. Say *"Let me have Everett call you today"*. Then tap **Wants a call back**.
 
 ## After the call
 

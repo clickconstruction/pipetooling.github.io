@@ -19,9 +19,9 @@ The section shows the clock sessions of everyone who worked a job-day you superv
 
 :::example A week with one thing owed
 **Reports owed** 1 owed
-J258 · Oak St · Tue &nbsp;*with Bryan Ortiz, Sam Reyes* &nbsp;{{button:blue|Write it}}
+J258 · Oak St · Tue &nbsp;*with Calvin Ortiz, Sam Reyes* &nbsp;{{button:blue|Write it}}
 **My crew's hours** read-only
-Bryan Ortiz **16.50h** · Tue J258 · Oak St 8.00h · in · Mon J258 · Oak St 8.50h ✓
+Calvin Ortiz **16.50h** · Tue J258 · Oak St 8.00h · in · Mon J258 · Oak St 8.50h ✓
 :::
 
 ## If you also approve hours

@@ -25,7 +25,7 @@ The Account Man may later be removed from the job's team, from any screen. Then 
 On **Jobs → Pipeline** the Account Man appears in the Job column under the customer and GC lines. GC means the general contractor. The Account Man is marked with the person icon. On the **Job Detail** window it sits under the title.
 
 :::example the three looks
-{{chip:gray|Malachi}} — primary, quiet · {{chip:yellow|Malachi · preferred}} — amber chip · {{chip:red|Malachi · only}} — red chip
+{{chip:gray|Gideon}} — primary, quiet · {{chip:yellow|Gideon · preferred}} — amber chip · {{chip:red|Gideon · only}} — red chip
 :::
 
 **Only communicator** also draws a thin red stripe across the top and bottom of the job's card or column. It draws the same stripe around the Job Detail window. So the crew can tell at a glance: route every customer conversation through the Account Man.

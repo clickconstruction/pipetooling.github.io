@@ -17,14 +17,14 @@ The tabs are **Ledger**, **Timeline** and **Statements**. All three read the ver
 They fit together as **posted + attaching = ledger**, and the caption under each headline says it in words:
 
 :::example The caption on the Ledger and Timeline headlines
-posted we owe Bryan $967.60 · −$1,975.73 not yet on a statement (2) → Bryan owes us $1,008.13
+posted we owe Calvin $967.60 · −$1,975.73 not yet on a statement (2) → Calvin owes us $1,008.13
 :::
 
 When nothing is pending the caption says so, and all three tabs show the same number.
 
 ## Who owes whom
 
-Every balance carries its words: {{chip:green|we owe Bryan}} or {{chip:red|Bryan owes us}}. Hovering the number shows the convention. **+ means we owe the partner, − means the partner owes us.** It is the same sign the partner's statement and the payroll ledger use. The partner reads the mirror image: *Click owes you* or *You owe Click*.
+Every balance carries its words: {{chip:green|we owe Calvin}} or {{chip:red|Calvin owes us}}. Hovering the number shows the convention. **+ means we owe the partner, − means the partner owes us.** It is the same sign the partner's statement and the payroll ledger use. The partner reads the mirror image: *Click owes you* or *You owe Click*.
 
 ## Hours
 

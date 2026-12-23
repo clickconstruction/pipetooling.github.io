@@ -179,7 +179,7 @@ Tap the note press to open the card's thread. The press reads **＋ Note**, or t
 If whoever assigned the task sends it back, the card shows an amber strip:
 
 :::example A reopened card
-Reopened by Robert · 9:05 AM
+Reopened by Everett · 9:05 AM
 "Breaker keeps tripping, check the wire gauge before re-mounting."
 :::
 

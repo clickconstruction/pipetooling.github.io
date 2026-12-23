@@ -66,7 +66,7 @@ If the move is refused, your percent is still saved. The sheet says why. Press {
 Sometimes the office pulls a job you finished back to Working. A bill may have had to be voided, or cancelled. Or something still needs doing before it can be invoiced. When a job comes back, the job card on your schedule now tells you why:
 
 :::example A returned job explains itself
-↩ **Sent back by Roxi — needs the tunnel footage attached first**
+↩ **Sent back by Daphne — needs the tunnel footage attached first**
 :::
 
 The office has to write that reason when they send the job back. So a returned job is never a mystery. You handle what the line says. Then you update the % done, or leave a 100% report, the same as before.

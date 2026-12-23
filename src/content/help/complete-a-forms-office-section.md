@@ -28,7 +28,7 @@ When the employee signs on a device where a staff member is also signed in, the 
 1. Press {{button:blue|Complete}} on the strip. Or open the person's row → {{button:outline|View signed}} → {{button:blue|Complete the office section}}.
 2. The filed PDF opens. The signer's half is shaded *Signed by the employee · locked*. Only the office boxes are open. A line at the top says who signed and when.
 3. Fill them the way the paper asks. For the I-9 that is the document you examined, its number and expiration, and the first day of employment. The document is List A, or List B and C.
-4. Type **Your name and title** as it should appear, e.g. *Robert Douglas, Owner*. It is typed in cursive into the office signature box. Office date boxes get today's date.
+4. Type **Your name and title** as it should appear, e.g. *Everett Sutter, Owner*. It is typed in cursive into the office signature box. Office date boxes get today's date.
 5. Tick the **attestation**, your sworn statement. You attest under penalty of perjury that you examined the documents and entered them truthfully. The button stays off until you do. The record shows the office attested.
 6. Press {{button:blue|Complete and finish the PDF}}.
 

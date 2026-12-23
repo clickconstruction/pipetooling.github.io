@@ -37,7 +37,7 @@ A row showing two green segments, one orange, and eight gray means the project i
 
 Under the bar, a chip names the current step, its position, and its assignee:
 
-{{chip:yellow|Rough In Walk [3/11] · Robert · day 4}}
+{{chip:yellow|Rough In Walk [3/11] · Everett · day 4}}
 
 "day 4" counts calendar days since the step was started. If nobody is assigned, the chip says **unassigned**.
 
@@ -45,7 +45,7 @@ Under the bar, a chip names the current step, its position, and its assignee:
 
 Pills appear only when something needs attention:
 
-- {{chip:yellow|⚠ waiting on Robert · 4d}} means the current step has been in progress 3 days or more
+- {{chip:yellow|⚠ waiting on Everett · 4d}} means the current step has been in progress 3 days or more
 - {{chip:yellow|⚠ current step unassigned}} means nobody owns the next move
 - {{chip:red|⚠ no schedule on current step}} means the current step has no expected dates
 - {{chip:red|⚠ sent back: Rough In Walk}} means a step was rejected and needs rework

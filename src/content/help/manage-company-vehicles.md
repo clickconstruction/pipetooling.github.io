@@ -22,9 +22,9 @@ Tap the reading line on any card to open **Odometer history**. The line reads li
 Every card has a {{button:outline|Hand off}} button. It reads {{button:outline|Assign}} when nobody holds it. One dialog does the whole move:
 
 :::example Hand off vehicle
-2019 Ford F250 · currently Abraham
+2019 Ford F250 · currently Nathaniel
 
-New holder: **Roxi** · Hand-off date: **today** · Odometer at hand-off: **84,300**
+New holder: **Daphne** · Hand-off date: **today** · Odometer at hand-off: **84,300**
 
 {{button:blue|Hand off}}
 :::
@@ -35,7 +35,7 @@ Confirming ends the current holder's possession on that date. It starts the new 
 
 When a vehicle is not being driven, hand it to the **Motor pool**. That is the first option in the same New holder dropdown. The card flips to a calm gray **Motor pool** state with the date it was parked. The vehicle moves to the **Inactive** group. This is different from {{chip:yellow|Unassigned}}. Amber means "nobody has told the system who has this". Motor pool means "we parked it on purpose".
 
-Taking it back out is just another hand-off. Open {{button:outline|Hand off}} on the parked card and pick the person. The ledger, the vehicle's history list, records every move. It reads like "Trace → Motor pool" or "Motor pool → Abraham". So you can always see when a truck sat idle and who took it out.
+Taking it back out is just another hand-off. Open {{button:outline|Hand off}} on the parked card and pick the person. The ledger, the vehicle's history list, records every move. It reads like "Desmond → Motor pool" or "Motor pool → Nathaniel". So you can always see when a truck sat idle and who took it out.
 
 :::example Spotting money parked in the lot
 A parked vehicle that's still on an insurance plan shows **still insured while parked** on its card — if it's going to sit for the season, consider taking it off the plan (see *Insurance plans* below) and adding it back when it returns to work.
@@ -43,7 +43,7 @@ A parked vehicle that's still on an insurance plan shows **still insured while p
 
 ## The vehicle ledger
 
-Click any card to open the vehicle. The **Current odometer** box sits right on top. The miles field is already focused, so recording a reading is type-and-Enter. Below it, the **Ledger** lists everything that ever happened to the vehicle, newest first. It holds odometer readings, with who entered them. It holds hand-offs, where {{chip:blue|Hand-off}} rows read "Malachi → Tristen". It holds replacement-value updates. The pills filter to one kind when the history gets long.
+Click any card to open the vehicle. The **Current odometer** box sits right on top. The miles field is already focused, so recording a reading is type-and-Enter. Below it, the **Ledger** lists everything that ever happened to the vehicle, newest first. It holds odometer readings, with who entered them. It holds hand-offs, where {{chip:blue|Hand-off}} rows read "Gideon → Tobias". It holds replacement-value updates. The pills filter to one kind when the history gets long.
 
 :::example A quick weekly pass
 Open each card wearing a {{chip:yellow|needs a reading}} chip, ask the holder for their dash number, type it, Enter — the chip clears and the fleet stays current.
@@ -78,7 +78,7 @@ On their side, the task wears a {{chip:blue|🚗 vehicle}} chip. Tapping it open
 Completion syncs both ways. When they check it off their checklist, the vehicle's task marks done by itself. When you check it off here, it clears from their list too. Then a prefilled **Log service** form opens. So the work can land in the service log with cost and odometer. Press {{button:outline|Cancel}} to skip. Not every task needs a service entry. Done tasks live in the ledger as {{chip:green|Task}} rows.
 
 :::example From problem to fixed
-A driver reports "battery struggling on cold mornings" → the office taps {{button:outline|Create task}} on the problem → {{button:outline|Assign}} to Abraham, due Friday → Abraham sees it in his My Inbox, swaps the battery, checks it off → the office gets notified, logs it as a service, and resolves the problem report.
+A driver reports "battery struggling on cold mornings" → the office taps {{button:outline|Create task}} on the problem → {{button:outline|Assign}} to Nathaniel, due Friday → Nathaniel sees it in his My Inbox, swaps the battery, checks it off → the office gets notified, logs it as a service, and resolves the problem report.
 :::
 
 ## Reported problems
@@ -98,7 +98,7 @@ Open problems show as a red chip on the vehicle's card. They also show in an **O
 Open a vehicle and the **Insurance** card sits right under the odometer card. It has the same shape. The status is on the left and the number on the right.
 
 :::example What a covered truck shows
-**Insurance** — {{chip:green|Abraham Insurance · since Aug 1}} Change plan · Take off
+**Insurance** — {{chip:green|Nathaniel Insurance · since Aug 1}} Change plan · Take off
 $59.35/wk · ≈ $257/mo · $3,086/yr
 [ New amount ] [ / mo ▾ ] {{button:blue|Save cost}}
 :::

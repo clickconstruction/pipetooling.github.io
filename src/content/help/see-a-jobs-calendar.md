@@ -53,7 +53,7 @@ It also opens from two other places:
 Below the grid, every appointment is listed. **Upcoming** comes first, soonest at the top. **Past** follows, dimmed, most recent first. Each row shows the date, the time window, everyone on the appointment and its note.
 
 :::example An appointment row
-**Fri, Jul 31** &nbsp; 9:30 AM–11:00 AM &nbsp; Abraham
+**Fri, Jul 31** &nbsp; 9:30 AM–11:00 AM &nbsp; Nathaniel
 
 clean out to the right of the front door next to the sidewalk
 :::

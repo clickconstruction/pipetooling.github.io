@@ -142,7 +142,7 @@ The history is the first thing you see on a job with saved applications. It answ
 - **What changed after it went out.** A warning names each amount that moved since the workbook was generated. Generate again to send the change. Or open the application and press {{button:outline|Put the amounts back}}, then {{button:outline|Save}}.
 
 :::example job 892, two applications
-The line reads *2 saved · $24,458.76 certified · 72% complete*. Application 1 says *Saved Aug 1 by Taunya* and *Went out Aug 1, 9:40 AM by Taunya as J892-App1.xlsx*. Application 2 says *Saved Sep 2 by Taunya · saved again Sep 18 by Robert*.
+The line reads *2 saved · $24,458.76 certified · 72% complete*. Application 1 says *Saved Aug 1 by Lorena* and *Went out Aug 1, 9:40 AM by Lorena as J892-App1.xlsx*. Application 2 says *Saved Sep 2 by Lorena · saved again Sep 18 by Everett*.
 :::
 
 A warning under a line means it no longer matches the application before it. The reason you typed shows beside it.
@@ -162,7 +162,7 @@ Bill Customer can tie it for you. On a job with saved applications, it shows *Th
 A bill belongs to one application. Tying a bill changes no amount, and the history does not count it as a save. Only the office roles that save applications can tie one.
 
 :::example job 892, application 2
-Application 2 asks for *$13,588.20 due*. Its line read *Bill not yet tied*. Taunya presses **Tie a bill…**, and the list starts on *#2 · $13,588.20 · sent Aug 2*. She presses **Tie it**. The GC paid on Aug 22, so the line now reads *Paid $13,588.20 · Aug 22*.
+Application 2 asks for *$13,588.20 due*. Its line read *Bill not yet tied*. Lorena presses **Tie a bill…**, and the list starts on *#2 · $13,588.20 · sent Aug 2*. She presses **Tie it**. The GC paid on Aug 22, so the line now reads *Paid $13,588.20 · Aug 22*.
 :::
 
 ## Name an application

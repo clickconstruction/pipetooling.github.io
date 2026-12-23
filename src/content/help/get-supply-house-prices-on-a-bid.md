@@ -33,7 +33,7 @@ If the vendor used the quote link, you're done. Their quote is already on the bi
 5. {{button:green|Save quote → compare}}. The raw paste stays with the quote, so you can always see what the vendor actually said.
 
 :::example A phone-call quote
-The Ferguson rep reads prices over the phone. Wendi types them as rough lines in the paste box — "4 inch cast iron 18.90 a foot", "floor drains 148" — hits Match, confirms two guesses, and saves. Thirty seconds, structured quote.
+The Ferguson rep reads prices over the phone. Nadia types them as rough lines in the paste box — "4 inch cast iron 18.90 a foot", "floor drains 148" — hits Match, confirms two guesses, and saves. Thirty seconds, structured quote.
 :::
 
 ## Step 2½ — Plug in the fixture schedule
@@ -41,7 +41,7 @@ The Ferguson rep reads prices over the phone. Wendi types them as rough lines in
 The plans say what is *specified*. The houses quote what they stock. The fixture schedule is the plan's table of fixtures with their makes and models. Give the compare the schedule once, so it can tell the two apart. Open the same {{button:green|▾}} menu and pick **Plug in the fixture schedule**. It is also a button on the compare itself. Paste the plan's PLUMBING FIXTURE SCHEDULE as text. Tap {{button:blue|Match to tags}}. Each line becomes one row. The row holds the tag, such as WC-1, LAV-2 or DWH-1. It holds the make and model, the description, and the count row it belongs to. A green ✓ shows where the match is sure. A **?** shows where it wants a look. Fix anything in place, add a tag by hand, and {{button:green|Save}}.
 
 :::example One paste, eighteen tags
-Wendi copies the schedule off P002 and pastes it. Eighteen tags come back; sixteen matched their count rows on their own, two want a look (the hose bibb and the expansion tank). She picks the two rows, saves, and opens the compare.
+Nadia copies the schedule off P002 and pastes it. Eighteen tags come back; sixteen matched their count rows on their own, two want a look (the hose bibb and the expansion tank). She picks the two rows, saves, and opens the compare.
 :::
 
 ## Step 3 — Compare and pick
@@ -55,7 +55,7 @@ Once any quote is saved, a {{chip:blue|Quotes (1)}} chip sits beside Share. It t
 - **Say why, while you remember.** Tap the status on a row you have picked. The popover, a small panel, asks three things, none required. First, what this pick is against the schedule. It offers {{chip:yellow|As derived · Alternate}}, or your call: {{chip:blue|Superseded}}, {{chip:blue|Equal}} or {{chip:red|Design change}}. Your call is for when the model numbers alone cannot tell. Second, why. It offers {{chip:gray|Long lead time}} {{chip:gray|Discontinued}} {{chip:gray|In stock}} {{chip:gray|Or-equal clause}} {{chip:gray|Cost}} {{chip:gray|Other}}. Add a note for what the GC will ask. Third, when it lands. It offers {{chip:gray|In stock}} {{chip:gray|1 wk}} {{chip:gray|2 wk}} {{chip:gray|4+ wk}}, or you type *3 wk* or *10 days*. {{button:green|Save}} writes it onto the pick. A kit's lines are written together. Picking a price that differs from the schedule opens the popover on its own. A row still owing a reason reads **why?**. The counts line says *3 without a reason*. The footer repeats it. Nothing is blocked. {{button:outline|Mark reviewed}} still works. But the answer is on the row the day the GC asks, not rebuilt from memory.
 
 :::example The flush valve that was 8 weeks out
-The schedule calls for a TOTO CT708UVG; NWS quoted the CT728 kit and Wendi picked it. The row turns {{chip:yellow|Alternate}} and the popover opens. She taps **Long lead time** and **2 wk**, types *spec model is 8 weeks out per Moore*, and saves. The row now reads *Alternate · long lead time · 2 wk*, and the counts line drops from *1 without a reason* to none.
+The schedule calls for a TOTO CT708UVG; NWS quoted the CT728 kit and Nadia picked it. The row turns {{chip:yellow|Alternate}} and the popover opens. She taps **Long lead time** and **2 wk**, types *spec model is 8 weeks out per Moore*, and saves. The row now reads *Alternate · long lead time · 2 wk*, and the counts line drops from *1 without a reason* to none.
 :::
 
 ### Kits, options, and the robot's picks
@@ -67,7 +67,7 @@ The robot may have read the quotes. Or a quote may have been plugged in with par
 - The **Robot** column says why the robot picked what it picked. It reads like *cheapest complete kit* or *only house with the carrier*. Change a pick and it says *you changed this*. The robot learns from it next time.
 
 :::example Settling the RPZ
-NWS quoted the RPZ in six sizes. The row reads *needs a choice · $2,864.85 – $14,528.00*. Wendi taps it, picks **4in**, and the row prices at $3,680.09 — the quote's own $42,135 "subtotal" never entered the total.
+NWS quoted the RPZ in six sizes. The row reads *needs a choice · $2,864.85 – $14,528.00*. Nadia taps it, picks **4in**, and the row prices at $3,680.09 — the quote's own $42,135 "subtotal" never entered the total.
 :::
 
 ## Requests you sent yourself
@@ -113,7 +113,7 @@ Who runs the robot? Anyone on the estimating team, from their own Mac, with Clau
 The robot reads a fixture quote the way a vendor writes one. A group of parts under one "EACH" subtotal is a kit priced once. A carrier on the second sheet belongs to the fixture whose tag it sits under. A list of sizes is options, never added up. It never emails a vendor and never changes your costs. **Apply picks to costs** stays yours.
 
 :::example The SkyLab quote
-National Wholesale Supply sends a six-page fixture quote plus a carrier and drain sheet. Wendi pastes the link on the NWS row, queues the robot, and forty minutes later the chip says *Matrix ready · 23 picks, 4 to settle*. WC1&2 is priced as the $1,010 kit plus a Josam carrier; the robot asks which of the eight carrier variants the plan calls for rather than picking one.
+National Wholesale Supply sends a six-page fixture quote plus a carrier and drain sheet. Nadia pastes the link on the NWS row, queues the robot, and forty minutes later the chip says *Matrix ready · 23 picks, 4 to settle*. WC1&2 is priced as the $1,010 kit plus a Josam carrier; the robot asks which of the eight carrier variants the plan calls for rather than picking one.
 :::
 
 ## The honesty rules
@@ -125,7 +125,7 @@ The comparison won't quietly mislead you:
 - If a vendor re-quotes, the newest quote is what you see. Older ones stay as history.
 
 :::example Two houses, one order
-Wendi plugs in Ferguson's texted reply, then Moore Supply's link quote comes back green. Ferguson's better on cast iron, Moore on copper. She taps her picks line by line and the picked total shows what the split order costs at today's counts.
+Nadia plugs in Ferguson's texted reply, then Moore Supply's link quote comes back green. Ferguson's better on cast iron, Moore on copper. She taps her picks line by line and the picked total shows what the split order costs at today's counts.
 :::
 
 ## On a secret site

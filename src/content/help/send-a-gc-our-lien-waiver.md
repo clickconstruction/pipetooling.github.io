@@ -52,7 +52,7 @@ The **Contract** and **Sub work order** rows sit under the waiver. Their buttons
 
 :::example The waiver row on View bill
 {{chip:yellow|Conditional for $4,720 not sent}} {{button:blue|Add waiver}}
-{{chip:yellow|Signed by Malachi. Not sent yet.}} {{button:blue|Send to the GC}}
+{{chip:yellow|Signed by Gideon. Not sent yet.}} {{button:blue|Send to the GC}}
 {{chip:green|Both waivers sent}} {{button:outline|View}}
 :::
 
@@ -202,7 +202,7 @@ If you are the leader, the button reads {{button:blue|✍ Sign it now}}.
 The foot of the waiver is one block.
 
 - His drawn signature sits on a rule. The blank space around it is trimmed, so it prints at the same size wherever he drew it.
-- Under the rule comes his name and the company on one line. For example, **Malachi Whites**, Click Plumbing and Electrical.
+- Under the rule comes his name and the company on one line. For example, **Gideon Ashby**, Click Plumbing and Electrical.
 - His title comes next. It is left out when none is set.
 - Then the day he signed.
 - A grey line gives the two statutes. The paper does not say how he signed, at what time or on whose screen. The window keeps that record.

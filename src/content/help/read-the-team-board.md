@@ -16,14 +16,14 @@ The board shows one week at a time. Every job is a row and every day is a column
 
 - {{chip:green|On plan}}: the person clocked on the job dispatch sent them to. The plan hours sit under the clocked hours.
 - {{chip:yellow|Clocked, not planned}}: hours on a job with nothing on the dispatch plan for it.
-- {{chip:yellow|▲ ran long}}: on plan, but the clock ran long. Long means more than half again over the block and more than an hour and a half past it. Paige at 12.39 h against a 2 h block is the shape this catches.
+- {{chip:yellow|▲ ran long}}: on plan, but the clock ran long. Long means more than half again over the block and more than an hour and a half past it. Hazel at 12.39 h against a 2 h block is the shape this catches.
 - {{chip:red|Planned, no clock}}: a dispatch block with no punch on that job. It is drawn dashed.
 - {{chip:purple|Sub sheet}}: a sub sheet dated that day sits on its job row with its stage. So one board shows everyone who was on the job.
 
 The top row, **No job on the session**, is hours clocked with no job or bid at all. Each chip there shows what dispatch had that person doing that day. That is the obvious link.
 
 :::example A Saturday on the board
-JP650 · AXO Schertz · Sat 9/5: Isiah and Malachi both show **plan 8.0 h · 8a–4p · no clock** in red. The top row shows **Isiah 0.72 h · dispatch: JP650 · AXO Schertz 8a–4p** in amber. Reading across: Isiah punched 43 minutes with no job, and dispatch already knows where he was.
+JP650 · AXO Schertz · Sat 9/5: Emmett and Gideon both show **plan 8.0 h · 8a–4p · no clock** in red. The top row shows **Emmett 0.72 h · dispatch: JP650 · AXO Schertz 8a–4p** in amber. Reading across: Emmett punched 43 minutes with no job, and dispatch already knows where he was.
 :::
 
 ## The strip and the drawer
@@ -53,8 +53,8 @@ Some overruns are just the job. {{button:outline|Looks right}} on a ran-long or 
 
 How far past its block a day has to run before it counts as ran long is a company default. You set it at Settings → Company → **Defaults for everyone** → **Ran long on the Team board**. Gentle is 1.25× and 1 h over. Standard is 1.5× and 1.5 h over. Loose is 2× and 2 h over. Or you turn it off. The board's footer says which rule is in force.
 
-:::example Isiah's Saturday
-Top row · Isiah · 0.72 h · *dispatch: JP650 · AXO Schertz 8a–4p* → {{button:blue|Link to JP650}}. Toast: *Linked 1 session (0.72 h) to JP650 · AXO Schertz — split recomputed from the clock.* The chip moves down onto the AXO Schertz row in green.
+:::example Emmett's Saturday
+Top row · Emmett · 0.72 h · *dispatch: JP650 · AXO Schertz 8a–4p* → {{button:blue|Link to JP650}}. Toast: *Linked 1 session (0.72 h) to JP650 · AXO Schertz — split recomputed from the clock.* The chip moves down onto the AXO Schertz row in green.
 :::
 
 ## What it is not

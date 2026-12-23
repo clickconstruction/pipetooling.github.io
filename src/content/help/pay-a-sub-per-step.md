@@ -7,7 +7,7 @@ order: 78
 ---
 A sub work order ties a subcontractor to one workflow step for an agreed amount. It lives on the step card, so the work and the money stay together.
 
-A sub is a subcontractor. An example is "Behar does Top Out for $6,400." Top Out is a workflow step. The work and the money stay on the same screen.
+A sub is a subcontractor. An example is "Tomas does Top Out for $6,400." Top Out is a workflow step. The work and the money stay on the same screen.
 
 ## Add a work order
 
@@ -19,7 +19,7 @@ The work order starts as a draft. Nothing is promised yet.
 
 ## Offer and the sub's answer
 
-1. {{button:blue|Offer to Behar Kraja…}} opens the offer editor. It holds the amount plus a proposed work window, pre-filled from the step's expected dates.
+1. {{button:blue|Offer to Tomas Varga…}} opens the offer editor. It holds the amount plus a proposed work window, pre-filled from the step's expected dates.
 2. {{button:blue|Send offer}} notifies the sub by push and email. The rail shows **Awaiting answer**.
 3. The sub accepts or declines from their own dashboard. You are notified either way:
    - **Accepted** means the sub said yes. If the step had no expected dates, the agreed window becomes them.

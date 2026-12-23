@@ -23,7 +23,7 @@ The scan checks the 8 weeks before your current period. **Scan 8 more weeks** at
 Each row is one person and one week, newest first. It shows their hours and estimated cash due:
 
 :::example An unreported week
-Zach W · Apr 26 – May 2 (W18) · 42.76 hours · $641.39
+Corbin W · Apr 26 – May 2 (W18) · 42.76 hours · $641.39
 :::
 
 - {{button:blue|Report}} generates the pay report for that week right there. The row stays put. It flips to {{button:gray|View}} and {{button:green|Record payment}} so you can pay it in the same sitting.
@@ -36,7 +36,7 @@ Estimates use each person's current pay config. The generated report is the auth
 **Payroll → Pay run** carries an amber {{chip:yellow|No report yet: 29, about $19,743.79}} press. It counts every week with clocked time and no pay report yet. Each week is estimated at hours times wage. Tap it to open the list.
 
 :::example The list, one chip per person
-Malachi $6,699.89 3w · Abraham $2,521.67 2w · Michael A $2,298.83 3w · … · William $7.46 2w
+Gideon $6,699.89 3w · Nathaniel $2,521.67 2w · Nolan R $2,298.83 3w · … · Vincent $7.46 2w
 :::
 
 - **The chips at the top** are one per person. Each shows their estimated gross, the pay before anything comes off, and how many weeks are waiting. Tap a chip to leave that person out of the estimate. The chip goes dashed and their rows are struck through. The header reads "1 excluded, −$6,699.89". Tap again to put them back, or use **Include everyone**. This is a what-if for sizing the week. It changes nothing on the ledger and resets when you close.

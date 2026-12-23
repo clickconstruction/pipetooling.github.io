@@ -186,9 +186,9 @@ Press {{button:outline|Text}} or {{button:outline|Email}} and the reply box open
 Every press leaves a gray line on this thread. The line says who pressed what and where it went.
 
 :::example The lines a press leaves
-Grace pressed Call on (832) 871-4166 ext. 121 from Glenn's email of Oct 22. · 2:14 PM
+Naomi pressed Call on (832) 555-0166 ext. 121 from Glenn's email of Oct 22. · 2:14 PM
 
-Grace opened a thread for amy@marrexbuilders.example from Glenn's email of Oct 22. open it › · 2:15 PM
+Naomi opened a thread for amy@marrexbuilders.example from Glenn's email of Oct 22. open it › · 2:15 PM
 :::
 
 The line lands ten seconds after the press. Press {{button:outline|Undo}} on the toast within those ten seconds and nothing is written. Press **open it ›** on a line to go to the thread it opened.

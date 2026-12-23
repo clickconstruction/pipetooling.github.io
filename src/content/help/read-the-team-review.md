@@ -44,7 +44,7 @@ A name on the Bridge's Vectors panel opens this tab on that pay week with the pe
 
 You click a name. The drawer beside the list shows the formula with this period's figures:
 
-:::example Malachi · where $20,175 comes from
+:::example Gideon · where $20,175 comes from
 Gross revenue **$49,063** — 18 jobs, each job's bill × % complete, then his share by labor cost
 − Parts & job purchases **−$9,412** — tally, supply invoices, billed materials, card purchases outside the lines below
 − ⛽ Fuel & gas **−$2,306** — card charges in the Fuel & gas tag (the purchase's accounting label, else the bank's category), his own fuel on the jobs included

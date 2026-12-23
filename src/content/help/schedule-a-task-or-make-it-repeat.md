@@ -29,7 +29,7 @@ Reminders follow the deadline too. Here **remind the day before** fires the day 
 
 ### Pushed back — the app remembers the original promise
 
-You move a due date later and the task starts carrying its history. A {{chip:yellow|pushed ×2}} chip appears on **Manage**. An amber *"Originally due Fri, Aug 29 — pushed ×2, +5 days so far"* line appears in the **Edit task** window, under the Add row. A named entry lands in the task's activity: *Robert pushed the due date Fri, Aug 29 → Mon, Sep 1*. Escalation messages carry the same rider, so a deadline cannot be quietly managed around. Pulling a date **earlier** never earns a marker. Bringing it back to the original clears it.
+You move a due date later and the task starts carrying its history. A {{chip:yellow|pushed ×2}} chip appears on **Manage**. An amber *"Originally due Fri, Aug 29 — pushed ×2, +5 days so far"* line appears in the **Edit task** window, under the Add row. A named entry lands in the task's activity: *Everett pushed the due date Fri, Aug 29 → Mon, Sep 1*. Escalation messages carry the same rider, so a deadline cannot be quietly managed around. Pulling a date **earlier** never earns a marker. Bringing it back to the original clears it.
 
 :::example The sentence tells you
 Theo gets it on Fri, Aug 28. It stays until it is done.
@@ -71,7 +71,7 @@ Press {{chip:gray|+ Remind}} in the **Add** row to set a nudge time. You pick {{
 Reminders arrive as one grouped phone alert per person, never one buzz per task. If someone has no phone alerts set up, the reminder goes to their **email** instead. The modal shows how each assignee will be reached. A green sentence restates the whole plan.
 
 :::example The sentence tells you
-Reminds Michael A & Bryan every day at 7:00 AM until it's done — and you after 3 days.
+Reminds Nolan R & Calvin every day at 7:00 AM until it's done — and you after 3 days.
 :::
 
 ## Peek at the checklist without losing your draft

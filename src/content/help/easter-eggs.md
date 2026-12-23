@@ -16,7 +16,7 @@ Open the gear menu → Settings → **Email templates & testing** → **Easter e
 :::example Easter eggs → Floaty
 **Floaty** &nbsp; daily debut + 1-in-15 · plays 7s · flees 0.70× · catch & ring: 1 shot, holds 20s &nbsp; {{chip:green|Enabled}}
 
-Who &nbsp; {{chip:blue|Wendi ×}} {{button:outline|+ add person}} &nbsp;&nbsp; Where &nbsp; {{chip:blue|Bids · Followup · By builder ×}} {{button:outline|+ add screens}} &nbsp; {{button:outline|Tuning…}} {{button:gray|Preview here now}}
+Who &nbsp; {{chip:blue|Nadia ×}} {{button:outline|+ add person}} &nbsp;&nbsp; Where &nbsp; {{chip:blue|Bids · Followup · By builder ×}} {{button:outline|+ add screens}} &nbsp; {{button:outline|Tuning…}} {{button:gray|Preview here now}}
 :::
 
 - **Enabled** turns the visitor on or off for everyone listed.

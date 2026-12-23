@@ -30,7 +30,7 @@ The window is **one list, by person**. There is one row for everyone who gets re
 6. Click {{button:blue|Save}}. Saving one person never touches anyone else's rows.
 
 :::example Example
-Add the owner's address, tick **Every report**, choose **Only from selected people**, and pick Darren and Paige — the owner now gets an email every time Darren or Paige files a report, and nobody else's.
+Add the owner's address, tick **Every report**, choose **Only from selected people**, and pick Russell and Hazel — the owner now gets an email every time Russell or Hazel files a report, and nobody else's.
 :::
 
 ## Schedules
@@ -66,4 +66,4 @@ A digest also lists the crew's hours, notes and costs under each job. A primary 
 
 - Signature fields in a report show as **[signature captured]** in the email. The signature image itself isn't attached.
 - Report emails are separate from the in-app push notifications people already get. Turning one on doesn't change the other.
-- A recipient who is an app user sees this on their own settings. It is the **Field reports** row on {{icon:gear}} **Settings → Your account → My email schedule**. It reads like "reports from Darren and Paige". That is also so when you typed their address instead of picking them. The owner and devs see every recipient on **Settings → Email streams** under **Field report emails**.
+- A recipient who is an app user sees this on their own settings. It is the **Field reports** row on {{icon:gear}} **Settings → Your account → My email schedule**. It reads like "reports from Russell and Hazel". That is also so when you typed their address instead of picking them. The owner and devs see every recipient on **Settings → Email streams** under **Field report emails**.

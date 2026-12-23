@@ -21,7 +21,7 @@ You get a notice when one person, within the time window, deletes either:
 - **200 or more rows**. This second trigger catches a single enormous deletion, like a customer that takes fifty projects with it.
 
 :::example What you see
-{{chip:red|1}} **Bulk deletion detected** — *Trace — 12 records · Tue 7/14, 2:05 PM (today)*
+{{chip:red|1}} **Bulk deletion detected** — *Desmond — 12 records · Tue 7/14, 2:05 PM (today)*
 :::
 
 Each burst gets its own line. The line says who, how many records, and when. With several bursts the title carries the running totals. It reads *· 2 bursts · 26 records · 2 people*. Hover a record count to see the row count under it. Everything deleted can be put back from Recently deleted.
@@ -30,7 +30,7 @@ Each burst gets its own line. The line says who, how many records, and when. Wit
 
 - **Review deletions** opens Settings → Data & recovery. **Recently deleted** is already expanded, loaded and scrolled into view. While the alert is active, the section leads with an **Active bulk-deletion alert** box. The box carries the same Snooze and Dismiss buttons. So you review, restore if needed, and clear the notice without going back to the Dashboard.
 - While the alert is active, the deletions from that burst **group under an amber burst header**. The header says who, when, and how many. Each card gets an amber stripe and an {{chip:yellow|in alert window}} tag. So you review one burst at a time. Anything older sits below under "Outside the active alert windows".
-- Every card describes itself in plain words. A clock session shows whose it was, the hours, the note, and its approval state. Each card also carries **warning chips** for what deserves a second look. {{chip:red|$4,520 in invoices}} means money was removed. {{chip:red|created 4h before deletion}} marks a short-lived record. For erased history the chip reads "existed 4 months" instead. {{chip:red|approved session deleted}} marks an approved clock session. {{chip:blue|belonged to Paige}} means someone deleted a record that was not theirs.
+- Every card describes itself in plain words. A clock session shows whose it was, the hours, the note, and its approval state. Each card also carries **warning chips** for what deserves a second look. {{chip:red|$4,520 in invoices}} means money was removed. {{chip:red|created 4h before deletion}} marks a short-lived record. For erased history the chip reads "existed 4 months" instead. {{chip:red|approved session deleted}} marks an approved clock session. {{chip:blue|belonged to Hazel}} means someone deleted a record that was not theirs.
 - Each deletion is labeled by what it was. A job shows its number and name. A clock session shows whose it was. A partial delete shows the job or customer it was under. Count chips list everything that went with it. Money records like invoices and payments are highlighted. The first few contents lines show right on the card. **What's inside?** expands the complete archived rows in plain words, like fixture names, payment amounts and dates. The full raw record is one more click down. Use the search box to cut straight to what you're checking. The type and deleted-by filters narrow the list the same way.
 - **Snooze 24h** hides the notice for a day.
 - **Dismiss until count increases** hides it until a *new* burst happens. So it stays quiet, but speaks up again if it continues.
