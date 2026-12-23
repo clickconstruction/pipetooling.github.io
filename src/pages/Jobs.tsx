@@ -808,8 +808,7 @@ export default function Jobs() {
       setSearchParams((p) => {
         const next = new URLSearchParams(p)
         next.set('tab', 'subs')
-        if (view === 'pay') next.set('view', 'pay')
-        else next.delete('view')
+        next.set('view', view)
         return next
       }, { replace: true })
       return
@@ -1745,7 +1744,8 @@ export default function Jobs() {
   const pageTabs = jobsPageTabs({ authRole, myRole })
   const isSuperintendent = authRole === 'superintendent' || myRole === 'superintendent'
   const showSuperintendentExtraTabs = !isSuperintendent
-  const subsView = subsViewFromParam(searchParams.get('view'), showSuperintendentExtraTabs)
+  // An address with a work order or a Work filter and no view is a link to Work (punch list #518: the tab opens on Pay).
+  const subsView = subsViewFromParam(searchParams.get('view'), showSuperintendentExtraTabs, searchParams.has('wo') || searchParams.has('wof'))
   // The new phone layout: the row is one scrolling line, and the title is left to the top bar while it names the page.
   const tabRows = phoneTabRows({ phoneLayoutOn: newPhoneLayout.on, barNamesPage })
 
@@ -1881,8 +1881,8 @@ export default function Jobs() {
           onViewChange={(view) =>
             setSearchParams((p) => {
               const next = new URLSearchParams(p)
-              if (view === 'pay' || view === 'ledger') next.set('view', view)
-              else next.delete('view')
+              // Every press writes its view: an address left without one opens Pay, or Work when it names a work order.
+              next.set('view', view)
               return next
             })
           }
@@ -1948,6 +1948,8 @@ export default function Jobs() {
                   setSearchParams((p) => {
                     const next = new URLSearchParams(p)
                     next.delete('wo')
+                    // The link named no view and opened Work by its work order: keep Work once the order is taken off the address.
+                    if (!next.get('view')) next.set('view', 'work')
                     return next
                   }, { replace: true })
                 }

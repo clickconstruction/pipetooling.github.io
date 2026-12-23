@@ -1,7 +1,8 @@
 /**
- * Jobs → Subs (v2.2927): one tab, two views on the same sub sheets.
- *   Work — by job: stages with windows, work orders, the rail (was Work Orders).
- *   Pay  — by sub: the pay run (was Sub Labor).
+ * Jobs → Subs (v2.2927): one tab, three views on the same sub sheets.
+ *   Pay    — by sub: who we owe and the pay run (was Sub Labor). The tab opens here (punch list #518).
+ *   Work   — by job: stages with windows, work orders, the rail (was Work Orders).
+ *   Ledger — by date: every payment made.
  * The segmented control lives here; the views are handed in so the page keeps
  * owning their data. Superintendents see Pay only — no control. Pay's toolbar
  * (New Sub Labor + search) and Work's (+ New work order, search, chips) ride the
@@ -13,16 +14,22 @@ import { useIsNarrowScreen } from '../../hooks/useIsNarrowScreen'
 export type SubsView = 'work' | 'pay' | 'ledger'
 
 export const SUBS_VIEWS: ReadonlyArray<{ key: SubsView; label: string; hint: string }> = [
-  { key: 'work', label: 'Work', hint: 'by job · stages, windows, work orders' },
   { key: 'pay', label: 'Pay', hint: "by sub · who's owed" },
+  { key: 'work', label: 'Work', hint: 'by job · stages, windows, work orders' },
   // v2.7174 · every payment by date (punch list #347). Drawn only when the page hands a ledger in.
   { key: 'ledger', label: 'Ledger', hint: 'by date · every payment made' },
 ]
 
-/** `?view=` → a view; anything else is Work (Pay when Work is hidden: a Pay-only role reads no payments list). */
-export function subsViewFromParam(value: string | null | undefined, canSeeWork: boolean): SubsView {
+/**
+ * `?view=` → a view; anything else is Pay, the view the tab opens on (punch list #518: the tab is where the office
+ * reads what a person is owed). A Pay-only role reads Pay whatever the address says. `workDoor` is an address
+ * that names a work order or a Work filter and no view (`&wo=`, `&wof=`, links written while Work was the first
+ * view): it still opens Work.
+ */
+export function subsViewFromParam(value: string | null | undefined, canSeeWork: boolean, workDoor = false): SubsView {
   if (!canSeeWork) return 'pay'
-  return value === 'pay' ? 'pay' : value === 'ledger' ? 'ledger' : 'work'
+  if (value === 'work' || value === 'ledger' || value === 'pay') return value
+  return workDoor ? 'work' : 'pay'
 }
 
 export type JobsSubsTabProps = {
@@ -31,7 +38,7 @@ export type JobsSubsTabProps = {
   canSeeWork: boolean
   work: ReactNode
   pay: ReactNode
-  /** The Ledger view (v2.7174). Absent: the control has no Ledger and `?view=ledger` opens Work. */
+  /** The Ledger view (v2.7174). Absent: the control has no Ledger and `?view=ledger` opens Pay. */
   ledger?: ReactNode
   /** Rendered to the right of the control while Work is open (+ New work order, the search box, the rail-group chips). */
   workToolbar?: ReactNode
@@ -42,7 +49,7 @@ export type JobsSubsTabProps = {
 export function JobsSubsTab({ view, onViewChange, canSeeWork, work, pay, ledger, workToolbar, payToolbar }: JobsSubsTabProps) {
   const narrow = useIsNarrowScreen()
   const hasLedger = ledger !== undefined && ledger !== null
-  const active: SubsView = !canSeeWork ? 'pay' : view === 'ledger' && !hasLedger ? 'work' : view
+  const active: SubsView = !canSeeWork ? 'pay' : view === 'ledger' && !hasLedger ? 'pay' : view
   const views = SUBS_VIEWS.filter((v) => v.key !== 'ledger' || hasLedger)
   const current = SUBS_VIEWS.find((v) => v.key === active)!
   // The Ledger carries its own search and periods under the control.
