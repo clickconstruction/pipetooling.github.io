@@ -29,7 +29,7 @@ export const OWN_MAILBOX_WORDS = {
   writeDown: 'Write it down',
   notNow: 'Not now',
   written: 'Written down. Their move now.',
-  tagged: 'Saved to the job. Their move now.',
+  tagged: 'Saved to the job.',
   pickTitle: 'Save the sent mail to a job',
   findTip: 'Reads your own Sent folder for a mail to them, through My email.',
   writeTip: 'Writes the answer on the thread as ours, with no mail attached.',
