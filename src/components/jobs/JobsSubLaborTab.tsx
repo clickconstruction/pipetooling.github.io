@@ -16,7 +16,8 @@ import { buildSubLaborPayRun, payRunFilterMatches, sheetPayWhen, PAY_RUN_FILTERS
 import { SHEET_RAIL_GAP } from '../../lib/subWorkOrders/sheetRailTone'
 import { drawTieRowWords, subSeesCustomerPaid, subSeesUsualPay, type DrawBill, type DrawTieRowWords, type SubSeesWords } from '../../lib/subWorkOrders/drawTie'
 import { useDrawBillPick } from './useDrawBillPick'
-import { sheetPaidInFullWords, sheetPaidLine, sheetPaymentDates } from '../../lib/subWorkOrders/sheetPaymentDates'
+import { paymentDayWords, sheetPaidInFullWords, sheetPaidLine, sheetPaymentDates } from '../../lib/subWorkOrders/sheetPaymentDates'
+import { buildPayPeople, nothingOwedWords, PAID_UP_FIRST, payPeopleSections, payPersonLastHow, payPersonSheetsWords, type PayPerson } from '../../lib/subWorkOrders/payPeople'
 import { normalizePersonNameKey } from '../../lib/personNameKey'
 import { useRosterSubKinds } from '../../hooks/useRosterSubKinds'
 import { useIsNarrowScreen } from '../../hooks/useIsNarrowScreen'
@@ -321,6 +322,16 @@ export default function JobsSubLaborTab({
   )
   /** A teammate is owed on a sheet of their own: the tiles say people, not subs. */
   const teamOwed = payRun.subs.some((x) => x.team && x.owed > 0)
+  /**
+   * Everyone the search leaves, owed or not (punch list #518): the people a sheet was paid past its total for, and
+   * the people who are paid up. They are listed under the ones we owe, so nobody falls off Pay by being paid.
+   */
+  const payPeople = useMemo(
+    () => payPeopleSections(buildPayPeople(rows.map((r) => ({ key: r.parties.key || normalizePersonNameKey(r.job.assigned_to_name), name: r.parties.label || r.job.assigned_to_name, crew: r.crew, agreed: r.totalCost, balance: r.balance, payments: r.job.payments ?? [] })))),
+    [rows],
+  )
+  const [paidUpAll, setPaidUpAll] = useState(false)
+  const searching = subLaborSearch.trim().length > 0
   const crewOpen = useMemo(() => rows.filter((r) => r.crew && r.balance > 0).reduce((n, r) => n + r.balance, 0), [rows])
 
   // Did the sub look? One RPC for every sub on the run; the line under the name opens the trail.
@@ -402,6 +413,12 @@ export default function JobsSubLaborTab({
     setFocusKey(key)
     window.setTimeout(() => document.getElementById(groupDomId(key))?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30)
   }
+  /** A person with nothing open: their sheets are behind the Paid chip. */
+  function showPaidSheetsOf(key: string) {
+    setFilter('paid')
+    setFocusKey(key)
+    window.setTimeout(() => document.getElementById(groupDomId(key))?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30)
+  }
   async function savePayableAfter(id: string, value: string | null) {
     setPayableBusy(true)
     try {
@@ -436,6 +453,34 @@ export default function JobsSubLaborTab({
   }
   const tag = (label: string, tone: SheetPayWhen['tone'], title?: string) => (
     <span title={title} style={{ display: 'inline-block', padding: '1px 8px', borderRadius: 999, fontSize: '0.7rem', fontWeight: 700, background: TONE[tone].bg, color: TONE[tone].fg, whiteSpace: 'nowrap' }}>{label}</span>
+  )
+  /** One person with nothing open (punch list #518): what was paid, when the last payment went out, and the way to their sheets. */
+  const payPersonRow = (p: PayPerson, kind: 'over' | 'paid') => (
+    <div key={p.key} data-pay-person={kind} style={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr) auto' : 'minmax(180px, 1.3fr) 150px minmax(160px, 1.2fr) minmax(180px, 1.4fr)', gap: narrow ? '4px 10px' : 14, alignItems: 'center', padding: '0.55rem 0.85rem', borderBottom: '1px solid var(--border)', fontSize: '0.875rem' }}>
+      <div style={{ minWidth: 0 }}>
+        <button type="button" onClick={() => showPaidSheetsOf(p.key)} title="Show their paid sheets" style={{ ...btnGhost, fontSize: '0.875rem', color: 'inherit', textAlign: 'left' }}>
+          {p.name.trim() || <span style={{ color: 'var(--text-muted)' }}>(No name)</span>}
+        </button>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{payPersonSheetsWords(p)}</div>
+      </div>
+      <div style={{ textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', color: kind === 'over' ? 'var(--text-amber-800)' : 'var(--text-green-700)' }}>
+        {kind === 'over' ? <>over by <AmountSmallCents value={p.over} /></> : 'paid up'}
+      </div>
+      <div style={{ minWidth: 0, fontSize: '0.78rem', color: 'var(--text-muted)', gridColumn: narrow ? '1 / -1' : undefined }}>
+        <b style={{ color: 'var(--text-700)' }}><AmountSmallCents value={p.paid} /></b> paid to date
+        {p.backcharged > 0 ? <> · <AmountSmallCents value={p.backcharged} /> back-charged</> : null}
+        {kind === 'over' && p.owed > 0 ? <> · <AmountSmallCents value={p.owed} /> open on another sheet</> : null}
+      </div>
+      <div style={{ minWidth: 0, fontSize: '0.78rem', color: 'var(--text-muted)', gridColumn: narrow ? '1 / -1' : undefined }}>
+        {p.last ? (
+          <>
+            {p.last.recorded ? 'last payment' : 'last paid'} <b style={{ color: 'var(--text-700)' }}>{paymentDayWords(p.last, today)}</b> · <b style={{ color: 'var(--text-700)' }}><AmountSmallCents value={p.last.amount} /></b> {payPersonLastHow(p.last)}
+          </>
+        ) : (
+          'nothing paid'
+        )}
+      </div>
+    </div>
   )
 
   return (
@@ -489,7 +534,14 @@ export default function JobsSubLaborTab({
         <div style={{ marginBottom: '1.25rem' }}>
           <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Who's owed</div>
           {payRun.subs.filter((s) => s.owed > 0 || s.crew).length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>All contractors are paid up.</p>
+            searching ? (
+              // A search that finds people and nobody owed answers for those people, not for everyone.
+              nothingOwedWords([...payPeople.overpaid, ...payPeople.paidUp]) ? (
+                <p data-pay-nothing-owed style={{ fontSize: '0.9rem', fontWeight: 700, margin: 0 }}>{nothingOwedWords([...payPeople.overpaid, ...payPeople.paidUp])}</p>
+              ) : null
+            ) : (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>All contractors are paid up.</p>
+            )
           ) : (
             <div style={{ border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
               {payRun.subs
@@ -539,6 +591,27 @@ export default function JobsSubLaborTab({
               </div>
             </div>
           )}
+          {payPeople.overpaid.length > 0 ? (
+            <div data-pay-overpaid style={{ marginTop: '0.9rem' }}>
+              <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Overpaid · {payPeople.overpaid.length} {payPeople.overpaid.length === 1 ? 'person' : 'people'}</div>
+              <div style={{ border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>{payPeople.overpaid.map((p) => payPersonRow(p, 'over'))}</div>
+            </div>
+          ) : null}
+          {payPeople.paidUp.length > 0 ? (
+            <div data-pay-paid-up style={{ marginTop: '0.9rem' }}>
+              <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.4rem' }}>Paid up · {payPeople.paidUp.length} {payPeople.paidUp.length === 1 ? 'person' : 'people'}</div>
+              <div style={{ border: '1px solid var(--border)', borderRadius: 6, overflow: 'hidden' }}>
+                {(searching || paidUpAll ? payPeople.paidUp : payPeople.paidUp.slice(0, PAID_UP_FIRST)).map((p) => payPersonRow(p, 'paid'))}
+                {!searching && payPeople.paidUp.length > PAID_UP_FIRST ? (
+                  <div style={{ padding: '0.45rem 0.85rem', background: 'var(--bg-subtle)' }}>
+                    <button type="button" style={btnGhost} aria-expanded={paidUpAll} onClick={() => setPaidUpAll((v) => !v)}>
+                      {paidUpAll ? `Show the last ${PAID_UP_FIRST} paid` : `Show all ${payPeople.paidUp.length}`}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 

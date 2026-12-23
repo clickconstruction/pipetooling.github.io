@@ -69,4 +69,6 @@ On the live app, as the owner: open Jobs → Subs. It opens on Pay. Read what we
 
 ## Where it stands
 
-2026-12-23: card and mock-up written. Nothing built yet.
+2026-12-23: card and mock-up written.
+
+2026-12-23: step 1 is v2.9865 (PR #11494), the tab opening on Pay. Step 2 is v2.9866, the Overpaid and Paid up lists under Who's owed, with the last payment on each row. Steps 3 to 5 are not built.

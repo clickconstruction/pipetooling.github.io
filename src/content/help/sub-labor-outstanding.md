@@ -2,7 +2,7 @@
 title: see what I still owe each sub contractor
 category: Billing & Money
 roles: dev, master_technician, assistant, superintendent
-keywords: sub labor, sub sheet ledger, outstanding, owed, contractor, backcharge, payment, due, pay run, ready, queued, payable after, friday, wrong job, move payment, remove payment, delete payment, undo
+keywords: sub labor, sub sheet ledger, outstanding, owed, contractor, backcharge, payment, due, pay run, ready, queued, payable after, friday, wrong job, move payment, remove payment, delete payment, undo, overpaid, paid up, paid in full, last payment, nothing owed
 order: 31
 ---
 Jobs → Subs → Pay shows who is owed what, and what you can pay right now. You press Pay beside a sub to pay their biggest ready sheet.
@@ -41,6 +41,21 @@ The line under the bar says the same in words.
 - {{button:blue|Draft a work order…}} appears when everything owed is on a handshake, with nothing signed.
 - Otherwise the slot says why, like *Pays Fri Sep 11*, *Nothing payable yet* or *Payroll*.
 - Click a sub's name to jump to their sheets in the ledger. The 🌐 globe beside the name is their portal. The globe holds Copy link, **Preview as ‹sub›**, and the gear. The globe is the same as the one on People → Subs.
+
+## Overpaid and paid up
+
+Two short lists sit under **Who's owed**. They hold the people with nothing open. So nobody drops off Pay by being paid.
+
+- **Overpaid** lists each person with a sheet paid past its total. The row reads *over by $400.00*.
+- **Paid up** lists each person with nothing open and nothing over. The most lately paid comes first.
+
+Each row shows what was paid to date. Each row also shows the day and the amount of the last payment. The row names how it went when every payment that day went the same way, like *by Zelle*. A day that reads *recorded Aug 3* is the day the payment was entered. That payment has no send date.
+
+**Paid up** shows five people. Press **Show all** to list the rest. Click a name to see that person's paid sheets under the {{chip:gray|Paid}} chip.
+
+Search for a person who is paid up, and the page answers for that person. The page reads *Nothing is owed to Marek Dvorak.* and lists their row.
+
+An amount over is not taken off what you owe on another sheet. When the extra payment was entered twice, or on the wrong sheet, [move it or take it off](/help/fix-a-payment-on-the-wrong-sheet).
 
 ## The ledger
 

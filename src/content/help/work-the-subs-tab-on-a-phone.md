@@ -11,6 +11,7 @@ On a phone, the Pay and Work views of Jobs → Subs are lists of rows, not table
 The Pay view on a phone is a list, not a table.
 
 - **Who's owed** stacks: the name and the amount, the [bar](/help/sub-labor-outstanding#who-s-owed), then the {{button:green|Pay $1,500.00}} button.
+- Then come [Overpaid and Paid up](/help/sub-labor-outstanding#overpaid-and-paid-up), the people with nothing open. Each row says what was paid and when the last payment went out.
 - Under it each sub is one row with what they are owed. Tap a sub to open their sheets.
 - A sheet is one row: its number and job, its [pay-when chip](/help/sub-labor-outstanding#the-ledger), and one amount. A paid sheet's line says the day it was paid in full. Tap it and its actions come up from the bottom. The top of that window shows what was paid and when. The agreement comes first when nothing is in writing. Then come **Record payment**, **Set a payable-after date**, **Back-charge**, **Edit the sheet**, **Print**, **Story** and **Lien waiver**. A lien waiver releases the sub's lien rights for the money paid.
 
