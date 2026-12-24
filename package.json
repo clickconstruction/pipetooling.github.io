@@ -114,6 +114,7 @@
     "test:pg:sub-sheet-draw-invoice": "bash scripts/pgtest-sub-sheet-draw-invoice.sh",
     "test:pg:bid-jobs-opened": "bash scripts/pgtest-bid-jobs-opened.sh",
     "test:pg:bid-day": "bash scripts/pgtest-bid-day.sh",
+    "test:pg:clock-carry": "bash scripts/pgtest-clock-carry.sh",
     "test:pg:primary-paid-verbs": "bash scripts/pgtest-primary-paid-verbs.sh",
     "test:pg:stripe-paid-day": "bash scripts/pgtest-stripe-paid-day.sh",
     "test:pg:ready-to-bill-notice-zz": "bash scripts/pgtest-ready-to-bill-notice-zz.sh",

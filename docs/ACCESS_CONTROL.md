@@ -2678,11 +2678,12 @@ Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, an
   The probe `npm run test:pg:archived-seal` (`supabase/tests/archived_seal/`, in `scripts/sql-beds.txt`, so the SQL beds run it on every PR that touches a migration) proves the structure and the locks: every RLS table and `storage.objects` fenced, the gate set, the helper closed to the API, an active dev reading and updating where the archived one reads no row of any table and updates nothing, the gate on a table, a view, GraphQL and every RPC `authenticated` may call, the one pass to the note and the pass for no caller.
 
 ### Privileged `users` columns are DB-guarded (v2.695, `20260716090000_guard_users_privileged_columns.sql`)
-- **What**: A `BEFORE UPDATE OF role, read_only, archived_at, is_sample, needs_supervision, team_prospects_access, trial_prospect_id, estimator_prospects_access, is_walk_tester, login_attached_at` trigger (`users_guard_privileged_columns()`) on **`public.users`** blocks self-privilege-escalation.
+- **What**: A `BEFORE UPDATE OF role, read_only, archived_at, is_sample, needs_supervision, team_prospects_access, trial_prospect_id, estimator_prospects_access, is_walk_tester, login_attached_at, clock_carries_past_midnight` trigger (`users_guard_privileged_columns()`) on **`public.users`** blocks self-privilege-escalation.
   Since v2.6511 `login_attached_at` (whether a sign-in stands behind the row, punch list #260) is the auth triggers' and the service role's alone: any signed-in write is refused.
   Only a **`dev`** may change **`role`**, **`is_sample`**, **`team_prospects_access`** or **`estimator_prospects_access`**;
   a dev, controller or pay-approved master may change **`read_only`** (never their own row, except a dev — v2.2713);
   a dev, master or assistant may change **`needs_supervision`** (never their own row, except a dev — v2.3611);
+  a dev, master, assistant or controller may change **`clock_carries_past_midnight`** (never their own row, except a dev), the switch on a person's desk that has the app open a new session at 12:00 AM for a person on the clock at 11:59 PM;
   **`archived_at`** is changeable only by the archive/restore edge flow;
   **`trial_prospect_id`** belongs to a dev or a Hiring-board holder (never their own row, except a dev — v2.3627);
   **`is_walk_tester`** is the walk kit's alone (v2.5727: no signed-in user, a dev included, changes it;
