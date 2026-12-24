@@ -62,6 +62,17 @@ export function canSetSupervision(v: PersonDeskViewer): boolean {
   return !v.readOnly && (v.isDev || v.role === 'master_technician' || v.role === 'assistant')
 }
 
+/**
+ * Clock carries past midnight: whether the app opens a new session at 12:00 AM for a person who was on the clock
+ * at 11:59 PM (`lib/clock/clockCarry.ts`). Mirrors `users_guard_privileged_columns`: the office set, and never on
+ * their own row but a dev, whose own row the database lets through.
+ */
+export function canSetClockCarry(v: PersonDeskViewer, isSelf: boolean): boolean {
+  if (v.readOnly) return false
+  if (v.isDev) return true
+  return !isSelf && v.role != null && OFFICE_ROLES.has(v.role)
+}
+
 /** Imitate stays dev-only in the UI regardless of what the edge function admits. */
 export function canImitate(v: PersonDeskViewer): boolean {
   return v.isDev

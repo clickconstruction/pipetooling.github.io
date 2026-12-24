@@ -50,6 +50,17 @@ describe('sessionApprovalChips / cellApprovalChips', () => {
     expect(sessionApprovalChips({ payConfig: undefined, clockedOutAt: NORMAL_OUT })).toEqual([])
   })
 
+  it('a night the app carried past midnight: the first half is no forgotten clock out, the second says who opened it', () => {
+    const hourly = { is_salary: false }
+    expect(sessionApprovalChips({ payConfig: hourly, clockedOutAt: CAPPED_OUT, carriedOn: true }).map((c) => c.label)).toEqual(['carried on past midnight'])
+    expect(sessionApprovalChips({ payConfig: hourly, clockedOutAt: NORMAL_OUT, carried: true }).map((c) => c.label)).toEqual(['started by the app at midnight'])
+    // The second half left open all the next day: the app opened it, and nobody clocked out of it.
+    expect(sessionApprovalChips({ payConfig: hourly, clockedOutAt: CAPPED_OUT, carried: true }).map((c) => c.label)).toEqual([
+      'started by the app at midnight',
+      MIDNIGHT_CAPPED_CHIP,
+    ])
+  })
+
   it('a cell wears the midnight chip once when any of its sessions was capped', () => {
     const chips = cellApprovalChips({
       payConfig: { is_salary: false },
