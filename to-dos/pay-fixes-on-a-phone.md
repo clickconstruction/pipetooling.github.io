@@ -2,13 +2,13 @@
 name: "Small pay fixes on a phone"
 number: 520
 group: ready
-status: written 2026-12-24 from an audit of the pay tabs punch list #516 rebuilt · five small PRs open on 2026-12-25, one per screen, none merged
+status: written 2026-12-24 from an audit of the pay tabs punch list #516 rebuilt · six small PRs open on 2026-12-25, none merged
 summary: >
   Punch list #516 gave a phone the pay tabs. An audit of the code found no pay screen that takes an action away on
   a phone. It found five places where a phone still gets less than a desk: Print ledger can fail without a word,
   Balances leaves out three facts, some facts live only in hover text, Overhead's charts need a mouse, and a few
   windows are cramped.
-next: The owner merges the five PRs. Then a look on a real phone, Print on an iPhone above all.
+next: The owner merges the six PRs, PR 3 before PR 6. Then a look on a real phone, Print on an iPhone above all.
 size: M as a train of five (S · S · M · M · S)
 blocker: None to build. A real phone to close.
 mockup: not required — small fixes to screens punch list #516 already drew
@@ -68,6 +68,7 @@ Each PR is cut from `main` and stands alone. A trial merge of all five with this
 | 3 | Hover text becomes words a touch can read, and a dead press says why | `PayRunPaymentsView.tsx`, `PeopleOffsetsTab.tsx`, `PeopleEmploymentTab.tsx`, `PeopleOverheadTab.tsx`, `PhoneWords.tsx` | #11511 |
 | 4 | Overhead's charts take a thumb: a day picker on the pool chart, a tap on a week in the lens window | `OverheadPoolTrendCard.tsx`, `OverheadLensModal.tsx`, `lib/chartBarAtX.ts` | #11512 |
 | 5 | The cramped windows fit a phone | `PersonOffsetFormModal.tsx`, `PersonMoneyLedgerModal.tsx` with `PersonLedgerJobsList.tsx`, `EmploymentMonthScheduleModal.tsx`, `UserMonthScheduleSection.tsx` | #11513 |
+| 6 | Two presses a measure at 375 px found small are 44 px: Payroll's three views, and an Overhead amount that opens its breakdown. The day pay is counted from, on Offsets, measured 24 px tall and already had a 44 px touch area, so it is held by a test and not changed | `PayrollViewSwitch.tsx`, `PeopleOverheadTab.tsx` with `src/lib/people/overheadValuePress.ts` | #11543, stacked on #11511 |
 
 ## What was decided on the way
 
