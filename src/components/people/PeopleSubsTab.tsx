@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { supabase } from '../../lib/supabase'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { assignedNamesLabel, buildSubsHqRows, groupUnattributedSheets, type SubsHqResult, type UnattributedGroup } from '../../lib/people/subsHqRows'
 import { suggestSubSheetAssignee } from '../../lib/people/subSheetNameSuggestion'
-import type { ComplianceBadge } from '../../lib/people/subCompliance'
 import { parseSubWorkOrderSnapshot } from '../../lib/subWorkOrders/subWorkOrder'
 import SubPortalGlobeButton from './SubPortalGlobeButton'
 import { useOptionalPersonDesk } from '../../contexts/PersonDeskContext'
@@ -40,6 +39,10 @@ import { rideAlongCleanUp, rideAlongOfferWords } from '../../lib/subWorkOrders/r
 import { sheetLabel } from '../../lib/jobs/subPaymentMoveRemove'
 import { saveBlobAs } from '../../lib/storageSave'
 import { MoneyText } from '../Money'
+import { BADGE_STYLE, hasComplianceBadges, SubComplianceBadges } from './SubComplianceBadges'
+import { SubRosterPhoneSheet } from './SubRosterPhoneSheet'
+import { subLoginLineWords, subRosterMoreWords } from '../../lib/people/subRosterPhone'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 
 /**
  * People → Subs: one row per subcontractor relationship (RUN_SUBS_PLAN
@@ -76,13 +79,6 @@ type DocRow = {
 }
 
 const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
-const BADGE_STYLE: Record<ComplianceBadge['state'], { background: string; color: string }> = {
-  ok: { background: 'var(--bg-green-tint)', color: 'var(--text-green-600)' },
-  expiring: { background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' },
-  expired: { background: 'var(--bg-red-tint)', color: 'var(--text-red-700)' },
-  missing: { background: 'var(--bg-neutral-100)', color: 'var(--text-muted)' },
-}
 
 const DOC_TYPES = ['agreement', 'coi', 'w9', 'license', 'other'] as const
 
@@ -181,8 +177,11 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
   const benchFilter = balancesUnavailable && requestedFilter === 'owed' ? 'all' : requestedFilter
   const owedSort = balancesUnavailable && (requestedSort === 'owed' || requestedSort === 'ready') ? 'name' : requestedSort
   const paymentModalsRef = useRef<SubLaborPaymentModalsHandle>(null)
-  /** On a phone the roster is cards. The six-column table is one press away, for the bench and the documents. */
-  const [phoneTable, setPhoneTable] = useState(false)
+  /**
+   * On a phone the roster is cards (punch list #521). A card's foot press opens that sub's sheet, which holds what
+   * the desk's table holds in its other columns: the bench, the portal, work orders, the track record and the documents.
+   */
+  const [phoneSubId, setPhoneSubId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setError(null)
@@ -514,7 +513,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
   )
 
   const viewSwitch = (
-    <div role="group" aria-label="Subs view" style={{ display: 'inline-flex', gap: 4, marginBottom: '0.75rem' }}>
+    <div role="group" aria-label="Subs view" data-pay-window style={{ display: 'inline-flex', gap: 4, marginBottom: '0.75rem' }}>
       {(
         [
           ['roster', 'Roster', 'who they are, their papers and what we owe'],
@@ -545,9 +544,13 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
     </div>
   )
 
+  /** The pay windows' phone rule (punch list #516), drawn for this tab: the parts marked `data-pay-window` get presses a fingertip tall. A desk draws none of it. */
+  const phoneRule = narrow ? <style>{PAY_WINDOW_PHONE_CSS}</style> : null
+
   if (subsView === 'ledger') {
     return (
       <div>
+        {phoneRule}
         {viewSwitch}
         <PeopleSubsLedger
           balanceDueByPersonId={balanceDueByPersonId}
@@ -607,10 +610,11 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
   const rosterIds = new Set(result.rows.map((r) => r.personId))
   const teamWithoutRow = balancesUnavailable ? [] : teamPeople.filter((p) => !p.personId || !rosterIds.has(p.personId))
   const crewSummaryLine = (crewSheetCount > 0 || teamSheetCount > 0) && (
-    <p data-testid="subs-crew-pay-line" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
+    <p data-testid="subs-crew-pay-line" data-pay-window style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
       {teamSheetsLine || `${crewSheetCount} ${crewSheetCount === 1 ? 'sheet names' : 'sheets name'} a teammate and no sub.`}{' '}
       <button
         type="button"
+        data-press-in-line
         onClick={() => navigate('/jobs?tab=subs&view=pay')}
         style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: 'inherit', color: 'var(--text-link)', fontFamily: 'inherit' }}
       >
@@ -722,14 +726,18 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
     const people = shownRows.map((x) => owedPersonById(breakdown, x.row.personId)).filter((p): p is OwedPerson => !!p)
     saveBlobAs(new Blob(['\uFEFF', owedCsv(people)], { type: 'text/csv;charset=utf-8' }), owedCsvFileName(todayYmd))
   }
+  const loginLineFor = (row: { personId: string; hasAccount: boolean; email: string | null }) => subLoginLineWords({ teammateRole: teammateRoleById.get(row.personId) ?? null, hasAccount: row.hasAccount, email: row.email })
+  /** The sub whose sheet a phone has open. A desk has the table's own columns and opens none. */
+  const phoneSub = narrow && phoneSubId ? allRows.find((x) => x.row.personId === phoneSubId) ?? null : null
   const phoneOpen = narrow && owedOpenKey ? allRows.find((x) => `id:${x.row.personId}` === owedOpenKey) ?? null : null
   const phoneOpenTeam = narrow && owedOpenKey ? teamWithoutRow.find((p) => p.key === owedOpenKey) ?? null : null
 
   return (
     <div>
+      {phoneRule}
       {viewSwitch}
       {balancesUnavailable ? (
-        <div role="alert" style={{ marginBottom: '0.75rem' }}>
+        <div role="alert" data-pay-window style={{ marginBottom: '0.75rem' }}>
           <p>Balances unavailable. {retrying ? 'Checking payments…' : paymentError}</p>
           {owedOpenKey && <p>Sheet details unavailable until balances load.</p>}
           <button
@@ -745,6 +753,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
       {owedReady ? <PeopleSubsReach tiles={tiles} rule={teamRule} narrow={narrow} onOpenPayRun={() => navigate('/jobs?tab=subs&view=pay')} /> : null}
       {!balancesUnavailable && actionableGroups.length > 0 && (
         <div
+          data-pay-window
           style={{
             marginBottom: '1rem',
             border: '1px solid var(--border-amber)',
@@ -875,14 +884,14 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
       {!balancesUnavailable && archivedSummaryLine}
       {!balancesUnavailable && crewSummaryLine}
       {rideAlongLine ? (
-        <p data-testid="subs-ride-along-line" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
+        <p data-testid="subs-ride-along-line" data-pay-window style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
           {rideAlongLine}{' '}
-          <button type="button" onClick={() => setRideAlongOpen(true)} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: 'inherit', color: 'var(--text-link)', fontFamily: 'inherit' }}>
+          <button type="button" data-press-in-line onClick={() => setRideAlongOpen(true)} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: 'inherit', color: 'var(--text-link)', fontFamily: 'inherit' }}>
             Take the teammates off…
           </button>
         </p>
       ) : null}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', margin: '0.5rem 0 0.35rem' }} role="group" aria-label="Show subs">
+      <div data-pay-window style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', margin: '0.5rem 0 0.35rem' }} role="group" aria-label="Show subs">
         {(
           [
             ['owed', balancesUnavailable ? 'Owed · unavailable' : `Owed · ${owedRows.length}`],
@@ -938,17 +947,21 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
       </div>
       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '0 0 0.35rem' }}>Benched subs can come back any time — their portal, sheets, and balances stay put.</div>
       {narrow ? (
-        <button type="button" onClick={() => setPhoneTable((v) => !v)} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--text-link)', fontFamily: 'inherit', margin: '0 0 0.4rem' }}>
-          {phoneTable ? 'Show the cards' : 'Show the full table, with the bench and the documents'}
-        </button>
-      ) : null}
-      {narrow && !phoneTable ? (
-        <div data-testid="subs-phone-cards" style={{ display: 'grid', gap: 8 }}>
-          {shownRows.map(({ row, status }) => {
+        <div data-testid="subs-phone-cards" data-pay-window style={{ display: 'grid', gap: 8 }}>
+          {shownRows.map(({ row, status }, idx) => {
             const fig = figureFor(row)
             const v = owedView(fig.person, 'open')
+            const credit = balancesUnavailable ? '' : creditNoteWords(creditByPersonId.get(row.personId) ?? 0)
+            // The bench's section line, as the desk's table draws it: only on the page's own order.
+            const benchHead = benchFilter === 'all' && plainOrder && status.kind === 'bench' && idx === benchRows.active.length
             return (
-              <div key={row.personId} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '0.6rem 0.75rem', background: 'var(--surface)', opacity: status.kind === 'bench' ? 0.72 : 1 }}>
+              <Fragment key={row.personId}>
+              {benchHead ? (
+                <div data-testid="subs-phone-bench-head" style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-faint)', padding: '0.35rem 0.1rem 0' }}>
+                  On the bench · {benchRows.bench.length}
+                </div>
+              ) : null}
+              <div data-sub-card={row.personId} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '0.6rem 0.75rem', background: 'var(--surface)', opacity: status.kind === 'bench' ? 0.72 : 1 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                   {personDesk ? (
                     <button type="button" onClick={() => personDesk.open({ personId: row.personId, displayName: row.name })} style={{ fontWeight: 650, border: 'none', background: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.9375rem', textAlign: 'left' }}>
@@ -976,21 +989,42 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                   <span>
                     {[status.kind === 'active' ? 'Active' : `Bench since ${status.since}`, v.sheetCount > 0 ? `${v.sheetCount} ${v.sheetCount === 1 ? 'sheet' : 'sheets'} on ${v.jobCount} ${v.jobCount === 1 ? 'job' : 'jobs'}` : status.lastWorkedLine, !balancesUnavailable && v.ready > 0 ? `${owedMoney(v.ready)} ready` : ''].filter(Boolean).join(' · ')}
                   </span>
+                  {teammateRoleById.has(row.personId) ? (
+                    <span data-testid={`subs-teammate-chip-${row.personId}`} style={{ fontSize: '0.7rem', fontWeight: 650, borderRadius: 999, padding: '0.08rem 0.5rem', whiteSpace: 'nowrap', background: 'var(--bg-violet-100)', color: 'var(--text-violet-700)' }}>
+                      Teammate
+                    </span>
+                  ) : null}
                 </div>
                 {fig.team ? <div style={{ marginTop: 4, fontSize: '0.7rem', fontWeight: 650, color: 'var(--text-violet-700)' }}>{sheetOwedToChip('team')}</div> : null}
-                {row.badges.length > 0 ? (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 5 }}>
-                    {row.badges.map((b) => (
-                      <span key={b.key} style={{ ...BADGE_STYLE[b.state], fontSize: '0.7rem', fontWeight: 650, borderRadius: 999, padding: '0.08rem 0.5rem', whiteSpace: 'nowrap' }}>
-                        {b.label}
-                      </span>
-                    ))}
+                {credit ? (
+                  <div data-testid={`subs-credit-${row.personId}`} style={{ marginTop: 3, fontSize: '0.75rem', color: 'var(--text-green-700)' }}>
+                    <MoneyText text={credit} />
                   </div>
                 ) : null}
+                {hasComplianceBadges(row) ? (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 5 }}>
+                    <SubComplianceBadges row={row} />
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  data-testid={`subs-more-press-${row.personId}`}
+                  aria-label={`${row.name}: ${subRosterMoreWords({ benched: status.kind === 'bench', portal: isOfficeRole(role), documents: (docsByPerson[row.personId] ?? []).length, workOrders: row.openCommitments.length })}`}
+                  onClick={() => setPhoneSubId(row.personId)}
+                  style={{ marginTop: 7, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600, padding: '0.3rem 0.65rem', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-page)', color: 'var(--text-700)', cursor: 'pointer', textAlign: 'left' }}
+                >
+                  <span>{subRosterMoreWords({ benched: status.kind === 'bench', portal: isOfficeRole(role), documents: (docsByPerson[row.personId] ?? []).length, workOrders: row.openCommitments.length })}</span>
+                  <span aria-hidden>›</span>
+                </button>
               </div>
+              </Fragment>
             )
           })}
-          {shownRows.length === 0 ? <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{benchFilter === 'owed' && !subSearch.trim() ? 'Nothing waiting on a sub. Every sheet is paid.' : 'No sub matches. Clear the search or pick another chip.'}</p> : null}
+          {benchFilter === 'bench' && benchRows.bench.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Nobody is on the bench. Bench… in a sub's card sets them aside without archiving them.</p>
+          ) : shownRows.length === 0 ? (
+            <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{benchFilter === 'owed' && !subSearch.trim() ? 'Nothing waiting on a sub. Every sheet is paid.' : 'No sub matches. Clear the search or pick another chip.'}</p>
+          ) : null}
         </div>
       ) : (
       <div style={{ overflowX: 'auto' }}>
@@ -1135,7 +1169,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                     ) : null}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    {teammateRoleById.has(row.personId) ? `signs in as ${teammateRoleById.get(row.personId) || 'a teammate'}` : row.hasAccount ? row.email ?? 'account linked' : 'roster only — no login'}
+                    {loginLineFor(row)}
                   </div>
                   <button
                     type="button"
@@ -1192,32 +1226,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                 </td>
                 <td style={{ padding: '0.6rem' }}>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                    {row.badges.map((b) => (
-                      <span key={b.key} style={{ ...BADGE_STYLE[b.state], fontSize: '0.7rem', fontWeight: 650, borderRadius: 999, padding: '0.08rem 0.5rem', whiteSpace: 'nowrap' }}>
-                        {b.label}
-                      </span>
-                    ))}
-                    {row.generalConditions !== 'none' && (
-                      <span
-                        title={
-                          row.generalConditions === 'current'
-                            ? 'Signed the current General Conditions'
-                            : row.generalConditions === 'behind'
-                              ? 'Signed an older General Conditions than the Contract Book — send the update from the library'
-                              : 'Never signed the General Conditions — the portal asks at their next work order'
-                        }
-                        style={{
-                          ...BADGE_STYLE[row.generalConditions === 'current' ? 'ok' : row.generalConditions === 'behind' ? 'expiring' : 'missing'],
-                          fontSize: '0.7rem',
-                          fontWeight: 650,
-                          borderRadius: 999,
-                          padding: '0.08rem 0.5rem',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        Gen. Cond. {row.generalConditions === 'current' ? '✓' : row.generalConditions === 'behind' ? 'behind' : 'unsigned'}
-                      </span>
-                    )}
+                    <SubComplianceBadges row={row} />
                   </div>
                 </td>
                 <td style={{ padding: '0.6rem', fontSize: '0.8125rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
@@ -1264,7 +1273,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
       )}
 
       {teamRule === 'owed' && teamWithoutRow.length > 0 ? (
-        <div data-testid="subs-team-sub-labor" style={{ marginTop: '1rem', border: '1px solid var(--border)', borderRadius: 8, padding: '0.6rem 0.9rem' }}>
+        <div data-testid="subs-team-sub-labor" data-pay-window style={{ marginTop: '1rem', border: '1px solid var(--border)', borderRadius: 8, padding: '0.6rem 0.9rem' }}>
           <div style={{ fontWeight: 700, fontSize: '0.875rem' }}>Teammates paid as sub labor</div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.1rem 0 0.4rem' }}>They are on the team roster, not this one. A sheet that names one of them and no sub is owed to them.</div>
           {teamWithoutRow.map((p) => {
@@ -1306,12 +1315,34 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
 
       {phoneOpen && owedReady ? (
         <ScheduleSheet title={`What we owe ${phoneOpen.row.name}`} onClose={() => setOwedOpenKey(null)}>
-          {renderOwedBlock(phoneOpen.row.personId, phoneOpen.row.name, figureFor(phoneOpen.row).team ? null : phoneOpen.row.balanceDue)}
+          <div data-pay-window>{renderOwedBlock(phoneOpen.row.personId, phoneOpen.row.name, figureFor(phoneOpen.row).team ? null : phoneOpen.row.balanceDue)}</div>
         </ScheduleSheet>
       ) : phoneOpenTeam?.personId && owedReady ? (
         <ScheduleSheet title={`What we owe ${phoneOpenTeam.name}`} onClose={() => setOwedOpenKey(null)}>
-          {renderOwedBlock(phoneOpenTeam.personId, phoneOpenTeam.name, null)}
+          <div data-pay-window>{renderOwedBlock(phoneOpenTeam.personId, phoneOpenTeam.name, null)}</div>
         </ScheduleSheet>
+      ) : null}
+
+      {phoneSub ? (
+        <SubRosterPhoneSheet
+          row={phoneSub.row}
+          status={phoneSub.status}
+          todayYmd={todayYmd}
+          loginLine={loginLineFor(phoneSub.row)}
+          saving={benchSavingId === phoneSub.row.personId}
+          benchDraft={benchForm?.personId === phoneSub.row.personId ? { date: benchForm.date, reason: benchForm.reason } : null}
+          onBenchDraft={(draft) => setBenchForm(draft ? { personId: phoneSub.row.personId, ...draft } : null)}
+          onBench={(draft) => void benchSub(phoneSub.row.personId, draft.date, draft.reason)}
+          onReactivate={() => void reactivateSub(phoneSub.row.personId)}
+          figuresKnown={!balancesUnavailable}
+          portal={isOfficeRole(role) ? <SubPortalGlobeButton personId={phoneSub.row.personId} personName={phoneSub.row.name} size={18} pressLabel="Manage their portal" /> : null}
+          documents={renderDocsPanel(phoneSub.row.personId)}
+          onClose={() => {
+            setPhoneSubId(null)
+            setBenchForm(null)
+            setAddingDocForPersonId(null)
+          }}
+        />
       ) : null}
 
       {papers ? <SubPapersWindow open={papers.open} subKey={papers.key} name={papers.name} laborJobs={ledger.laborJobs} assigneesByJobId={ledger.laborJobAssigneesByJobId} namesByJobId={ledger.laborJobNamesByJobId} roster={owed.roster} rule={teamRule} onClose={() => setPapers(null)} /> : null}

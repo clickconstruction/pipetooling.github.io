@@ -202,7 +202,7 @@ export function SubOwedBlock({ person, name, balanceDue, narrow = false, startOn
             const isOpen = openSheets.has(s.id)
             return narrow ? (
               <div key={s.id} style={{ margin: '0.4rem 0', border: '1px solid var(--border)', borderRadius: 8, padding: '0.5rem 0.65rem' }}>
-                <button type="button" aria-expanded={isOpen} onClick={() => toggle(s.id)} style={{ all: 'unset', display: 'flex', justifyContent: 'space-between', width: '100%', cursor: 'pointer', fontWeight: 650, fontSize: '0.875rem' }}>
+                <button type="button" aria-expanded={isOpen} onClick={() => toggle(s.id)} style={{ all: 'unset', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, width: '100%', cursor: 'pointer', fontWeight: 650, fontSize: '0.875rem' }}>
                   <span>
                     {isOpen ? '▾' : '▸'} {s.title}
                   </span>

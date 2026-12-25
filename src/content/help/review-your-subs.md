@@ -2,7 +2,7 @@
 title: review your subs in one place
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: subs, subcontractor, ledger, statement, payments, balance, compliance, coi, w9, agreement, work orders, track record, general conditions, sheet work order, multiple subs, teammates, crew sheet, counted twice, double count, take teammates off, clean up names, what we owe, sheets behind the balance, bonus, team sub labor, export, search, sort
+keywords: subs, subcontractor, phone, mobile, card, bench, reactivate, portal, ledger, statement, payments, balance, compliance, coi, w9, agreement, work orders, track record, general conditions, sheet work order, multiple subs, teammates, crew sheet, counted twice, double count, take teammates off, clean up names, what we owe, sheets behind the balance, bonus, team sub labor, export, search, sort
 order: 80
 ---
 People → Subs shows one row per subcontractor, an outside crew you hire. The row shows their work, what you owe them, whether their paperwork is current, and how they have performed.
@@ -53,11 +53,32 @@ Four tiles sit over the roster. The first two show what is owed for sub labor an
 - The sort offers **Most owed**, **Name**, **Ready to pay** and **Last worked**.
 - {{button:outline|Export CSV}} saves one row for each open sheet of the subs shown.
 
-On a phone each sub is a card. Press **Show the full table, with the bench and the documents** for the six columns.
+## On a phone
+
+On a phone each sub is a card. There is no table to scroll sideways.
+
+- The card shows the name, what you owe, the status and the compliance badges.
+- A green line shows a credit you hold for them.
+- Press the name to open their Person desk.
+- Press the amount to see [the sheets behind it](#see-what-is-behind-a-balance-due).
+
+One press sits at the foot of each card. It names what is behind it, like {{button:outline|Bench · Portal · 2 documents · 1 work order}}. Press it to open that sub in a sheet.
+
+The sheet holds the rest of what a desk shows.
+
+- **Status** has {{button:outline|Bench…}} for an active sub and {{button:blue|Reactivate}} for a benched one.
+- {{button:outline|Manage their portal}} opens the sub's portal link.
+- **Open work orders** lists each offer with its amount.
+- **Track record** counts their sheets, the settled ones and the back-charges.
+- **Documents** is where you file a document, fix its type and set its expiry.
+
+:::example Benching a sub from a phone
+Press the foot of the card → press **Bench…** → pick the day and type why → press **Put on the bench** → the sheet now offers **Reactivate**.
+:::
 
 ## Add or classify documents
 
-You click **▶ Documents** under a sub's name to see their documents. You tap {{button:outline|+ File a document}} to file a COI, W-9, license, or paper-signed agreement right there. You pick the type. You give a COI its expiration. You paste an optional link to the file. You tap {{button:blue|Save}}. The badge updates as soon as it lands. Each existing row also has a **type** and **expiry date** picker. A row may be named like a W-9 or COI but still typed as the Agreement. It shows an amber *Looks like a W-9 — set type* pill. One click fixes it. Sending documents for signature stays on the Contracts tab. The full walkthrough is [keep a sub's paperwork current](?g=keep-a-subs-paperwork-current).
+You click **▶ Documents** under a sub's name to see their documents. You tap {{button:outline|+ File a document}} to file a COI, W-9, license, or paper-signed agreement right there. You pick the type. You give a COI its expiration. You paste an optional link to the file. You tap {{button:blue|Save}}. The badge updates as soon as it lands. Each existing row also has a **type** and **expiry date** picker. A row may be named like a W-9 or COI but still typed as the Agreement. It shows an amber *Looks like a W-9 — set type* pill. One click fixes it. On a phone, open the sub's sheet from the foot of their card. The documents are at its foot. Sending documents for signature stays on the Contracts tab. The full walkthrough is [keep a sub's paperwork current](?g=keep-a-subs-paperwork-current).
 
 :::example Getting a sub compliant
 Open Subs → ▶ Documents → + File a document → COI → expires next March → Save → the badge flips green until 30 days before it lapses.
