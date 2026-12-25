@@ -198,3 +198,45 @@ describe('PeopleHrTab · the link to one file', () => {
     expect(screen.getByTestId('address').textContent).toBe('?tab=hr&person=p-nobody')
   })
 })
+
+describe('PeopleHrTab · the roster on a phone (punch list #519)', () => {
+  const setWidth = (px: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: px })
+  afterEach(() => setWidth(1024))
+
+  it('each name is a line a fingertip tall with its count in words, and the hint stands over the list', async () => {
+    setWidth(375)
+    const { container } = renderWithProviders(<PeopleHrTab />)
+    expect(await screen.findByText(/Dev-only/)).toBeTruthy()
+    const lines = container.querySelectorAll<HTMLButtonElement>('button[data-hr-person]')
+    expect(lines.length).toBe(2)
+    for (const line of lines) expect(line.style.minHeight).toBe('44px')
+    const marcus = Array.from(lines).find((l) => l.textContent?.includes('Marcus Reed'))!
+    // The wide list reads "2 · 18d". A phone says what the two figures are.
+    expect(marcus.querySelector('[data-hr-said]')?.textContent).toMatch(/^2 entries · summary \d+ days? behind$/)
+    const danny = Array.from(lines).find((l) => l.textContent?.includes('Danny Ortiz'))!
+    expect(danny.querySelector('[data-hr-said]')).toBeNull()
+    // The roster takes the shared phone rule, which stands its search box 44 px tall and types it at 16 px.
+    const roster = container.querySelector('[data-hr-roster]')!
+    expect(roster.hasAttribute('data-pay-window')).toBe(true)
+    expect(container.querySelector('style')?.textContent).toContain('[data-pay-window] input:not([type=\'checkbox\'])')
+    // The hint is drawn first on a phone: the list under it can be longer than the screen.
+    const hint = container.querySelector<HTMLElement>('[data-hr-hint]')!
+    expect(hint.closest('section')!.style.order).toBe('-1')
+  })
+
+  it('the way back from a file is a fingertip tall', async () => {
+    setWidth(375)
+    renderWithProviders(<PeopleHrTab />, { route: '/people?tab=hr&person=p-marcus' })
+    const back = await screen.findByRole('button', { name: '‹ All people' })
+    expect(back.style.minHeight).toBe('44px')
+  })
+
+  it('a desk keeps its small lines and its short count', async () => {
+    const { container } = renderWithProviders(<PeopleHrTab />)
+    const marcus = (await screen.findAllByRole('button', { name: /Marcus Reed/ }))[0]!
+    expect(marcus.style.minHeight).toBe('')
+    expect(marcus.style.padding).toBe('0.4rem 0.85rem')
+    expect(container.querySelector('button[data-hr-person]')).toBeNull()
+    expect(container.querySelector<HTMLElement>('[data-hr-hint]')!.closest('section')!.style.order).toBe('')
+  })
+})
