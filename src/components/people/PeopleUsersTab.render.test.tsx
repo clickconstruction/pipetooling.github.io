@@ -13,10 +13,10 @@ import type { UsersTabTagsApi } from '../../hooks/useUsersTabTags'
 import type { Person, UserRow } from '../../hooks/usePeopleRoster'
 
 /** v2.6550: the desk's change key, bumped by End employment and Bring back, reloads the roster under it. */
-const desk = vi.hoisted(() => ({ changeKey: 0 }))
+const desk = vi.hoisted(() => ({ changeKey: 0, canOpen: false, open: vi.fn() }))
 vi.mock('../../contexts/PersonDeskContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../contexts/PersonDeskContext')>()
-  return { ...actual, useOptionalPersonDesk: () => ({ open: () => {}, close: () => {}, payload: null, changeKey: desk.changeKey, markChanged: () => {}, canOpen: false }) }
+  return { ...actual, useOptionalPersonDesk: () => ({ open: desk.open, close: () => {}, payload: null, changeKey: desk.changeKey, markChanged: () => {}, canOpen: desk.canOpen }) }
 })
 
 /** Pay access, for the Pay lens on a phone: the hook's own answer unless a test sets one. */
@@ -83,7 +83,7 @@ const TAGS = { showUsersTabTags: false, showUsersTabTagOrgSignals: false } as un
 /** A roster row with an email and no login: the one row the ⋯ menu offers Invite as user on. */
 const ROSTER_ONLY: Person = { id: 'p1', master_user_id: 'u2', kind: 'helper', name: 'Rio Vance', email: 'rio@example.com', phone: null, notes: null, account_user_id: null }
 
-function renderTab(extra: { setTrainingMode?: (userId: string, on: boolean) => void; setEditingUserNote?: ComponentProps<typeof PeopleUsersTab>['setEditingUserNote']; isDev?: boolean; people?: Person[]; users?: UserRow[]; narrowViewport?: boolean; payLens?: ComponentProps<typeof PeopleUsersTab>['payLens']; onOpenHire?: (kind?: string) => void; openAdd?: (kind: string) => void; reloadRoster?: () => void; deleteFreshPerson?: (row: { userId: string; name: string }) => void } = {}) {
+function renderTab(extra: { setTrainingMode?: (userId: string, on: boolean) => void; setNeedsSupervision?: (userId: string, needsSupervision: boolean) => void; setEditingUserNote?: ComponentProps<typeof PeopleUsersTab>['setEditingUserNote']; isDev?: boolean; people?: Person[]; users?: UserRow[]; narrowViewport?: boolean; payLens?: ComponentProps<typeof PeopleUsersTab>['payLens']; onOpenHire?: (kind?: string) => void; openAdd?: (kind: string) => void; reloadRoster?: () => void; deleteFreshPerson?: (row: { userId: string; name: string }) => void } = {}) {
   const ui = () => (
     <PeopleUsersTab
       isDev={false}
@@ -323,7 +323,8 @@ describe('the Pay lens on a phone (punch list #516)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Pay' }))
     expect(row('Alex Rivera').textContent).toContain('$41.50')
     expect(within(row('Kai Moss')).getByText('Wage not set')).toBeTruthy()
-    expect(screen.queryByRole('group', { name: 'Filter people' })).toBeNull()
+    // Punch list #522: the chips a desk has over the Pay lens are over it on a phone too.
+    expect(within(screen.getByRole('group', { name: 'Filter people' })).getByRole('button', { name: 'Everyone' }).getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(row('Alex Rivera'))
     const sheet = within(await screen.findByRole('dialog', { name: 'Pay setup for Alex Rivera' }))
@@ -345,11 +346,139 @@ describe('the Pay lens on a phone (punch list #516)', () => {
     expect(sheet.queryByRole('button', { name: /office wage/ })).toBeNull()
   })
 
-  it('offers no Pay to someone without pay access', async () => {
+  it('a filter stays with the lens it was picked in, so none picked on Contact hides a person on Pay', async () => {
+    access.canAccessPay = true
+    renderTab({ narrowViewport: true, payLens: wages(), people: [ROSTER_ONLY] })
+    const chip = (name: string) => within(screen.getByRole('group', { name: 'Filter people' })).getByRole('button', { name })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Alex Rivera' })).toBeTruthy())
+    await settle()
+    fireEvent.click(chip('No login'))
+    expect(screen.queryByRole('button', { name: 'Actions for Alex Rivera' })).toBeNull()
+
+    // Pay opens on Everyone: the chip picked on Contact is not carried over, and everyone paid is listed.
+    fireEvent.click(screen.getByRole('button', { name: 'Pay' }))
+    expect(chip('Everyone').getAttribute('aria-pressed')).toBe('true')
+    expect(chip('No login').getAttribute('aria-pressed')).toBe('false')
+    expect(row('Alex Rivera')).toBeTruthy()
+
+    // A chip picked on Pay filters Pay, and it reads as picked.
+    fireEvent.click(chip('No login'))
+    expect(chip('No login').getAttribute('aria-pressed')).toBe('true')
+    expect(row('Alex Rivera')).toBeNull()
+    expect(row('Rio Vance')).toBeTruthy()
+
+    // And it does not follow back to Contact.
+    fireEvent.click(screen.getByRole('button', { name: 'Contact' }))
+    expect(chip('Everyone').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Actions for Alex Rivera' })).toBeTruthy()
+  })
+
+  it('offers no Pay to someone without pay access, and still offers Account', async () => {
     access.canAccessPay = false
     renderTab({ narrowViewport: true, payLens: wages() })
     await screen.findAllByText('Alex Rivera')
-    expect(screen.queryByRole('group', { name: 'Roster lens' })).toBeNull()
+    const lenses = within(screen.getByRole('group', { name: 'Roster lens' }))
+    expect(lenses.getByRole('button', { name: 'Contact' })).toBeTruthy()
+    expect(lenses.getByRole('button', { name: 'Account' })).toBeTruthy()
+    expect(lenses.queryByRole('button', { name: 'Pay' })).toBeNull()
+    expect(lenses.queryByRole('button', { name: 'Sites' })).toBeNull()
+  })
+})
+
+describe('the Account and Sites lenses on a phone (punch list #522)', () => {
+  afterEach(() => {
+    desk.canOpen = false
+    desk.open.mockReset()
+  })
+
+  const row = (name: string) => document.querySelector<HTMLElement>(`[data-account-lens-phone-row="${name}"]`)!
+  const openAccount = async (extra: Parameters<typeof renderTab>[0]) => {
+    renderTab({ narrowViewport: true, ...extra })
+    fireEvent.click(await screen.findByRole('button', { name: 'Account' }))
+  }
+
+  it('reads each role, sign-in, training mode and supervision down a row', async () => {
+    await openAccount({ setTrainingMode: () => {} })
+    expect(row('Alex Rivera').textContent).toContain('signed in 12d ago')
+    expect(row('Sam Lee').textContent).toContain('Assistant · signed in today')
+    expect(row('Kai Moss').textContent).toContain('Helper · never signed in')
+    expect(within(row('Kai Moss')).getByText('training mode')).toBeTruthy()
+    expect(within(row('Kai Moss')).getByText('needs supervision')).toBeTruthy()
+    expect(within(row('Alex Rivera')).queryByText('training mode')).toBeNull()
+    // The desk's ticks are not drawn in a phone's row: they are changed in the sheet.
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('changes training mode and supervision in the sheet, and only on Keep', async () => {
+    const setTrainingMode = vi.fn()
+    const setNeedsSupervision = vi.fn()
+    await openAccount({ setTrainingMode, setNeedsSupervision })
+    fireEvent.click(row('Kai Moss'))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Account for Kai Moss' }))
+    expect(sheet.getByText('Helper')).toBeTruthy()
+    expect(sheet.getByText('never signed in')).toBeTruthy()
+
+    fireEvent.click(sheet.getByRole('button', { name: /training mode for Kai Moss/ }))
+    fireEvent.change(sheet.getByRole('combobox'), { target: { value: 'off' } })
+    expect(setTrainingMode).not.toHaveBeenCalled()
+    fireEvent.click(sheet.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(setTrainingMode).toHaveBeenCalledWith('u3', false))
+
+    fireEvent.click(sheet.getByRole('button', { name: /supervision for Kai Moss/ }))
+    fireEvent.change(sheet.getByRole('combobox'), { target: { value: 'can' } })
+    fireEvent.click(sheet.getByRole('button', { name: 'Cancel' }))
+    expect(setNeedsSupervision).not.toHaveBeenCalled()
+    fireEvent.click(sheet.getByRole('button', { name: /supervision for Kai Moss/ }))
+    fireEvent.change(sheet.getByRole('combobox'), { target: { value: 'can' } })
+    fireEvent.click(sheet.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(setNeedsSupervision).toHaveBeenCalledWith('u3', false))
+  })
+
+  it('reads your own account, and an account you may not flag, without a press to change it', async () => {
+    await openAccount({ setTrainingMode: () => {} })
+    // Sam Lee is the viewer in this file.
+    fireEvent.click(row('Sam Lee'))
+    const own = within(await screen.findByRole('dialog', { name: 'Account for Sam Lee' }))
+    expect(own.getByText('You cannot flag your own account.')).toBeTruthy()
+    expect(own.queryByRole('button', { name: /training mode/ })).toBeNull()
+    // An assistant has no supervision switch, as at a desk.
+    expect(own.queryByText('Supervision')).toBeNull()
+  })
+
+  it('says who sets training mode when the viewer may not', async () => {
+    await openAccount({})
+    fireEvent.click(row('Kai Moss'))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Account for Kai Moss' }))
+    expect(sheet.getByText('A dev, a controller or a pay-approved leader sets this.')).toBeTruthy()
+    expect(sheet.queryByRole('button', { name: /training mode/ })).toBeNull()
+    expect(sheet.queryByRole('button', { name: /supervision for/ })).toBeNull()
+    expect(sheet.getByText('Needs supervision')).toBeTruthy()
+    // No desk for this viewer, so no door to one.
+    expect(sheet.queryByRole('button', { name: 'Open desk' })).toBeNull()
+  })
+
+  it('Open desk goes to the Access section, and a roster row with no account reads no login', async () => {
+    desk.canOpen = true
+    await openAccount({ people: [ROSTER_ONLY] })
+    expect(row('Rio Vance').textContent).toContain('no login')
+    fireEvent.click(row('Rio Vance'))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Account for Rio Vance' }))
+    expect(sheet.queryByText('Training mode')).toBeNull()
+    fireEvent.click(sheet.getByRole('button', { name: 'Open desk' }))
+    expect(desk.open).toHaveBeenCalledWith({ personId: 'p1', displayName: 'Rio Vance', section: 'access' })
+    expect(screen.queryByRole('dialog', { name: 'Account for Rio Vance' })).toBeNull()
+  })
+
+  it('a dev has Sites on a phone: each person with the two sites named under them', async () => {
+    renderTab({ narrowViewport: true, isDev: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Sites' }))
+    const alex = document.querySelector<HTMLElement>('[data-sites-lens-phone-row="Alex Rivera"]')!
+    expect(alex.textContent).toContain('CountTooling')
+    expect(alex.textContent).toContain('TakeoffTooling')
+    expect(within(alex).getByLabelText(/^Alex Rivera on CountTooling: /)).toBeTruthy()
+    expect(screen.getByTestId('users-sites-lens-summary')).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Filter people' })).toBeTruthy()
+    await settle()
   })
 })
 

@@ -2,13 +2,13 @@
 name: "People, Users on a phone"
 number: 522
 group: close
-status: asked 2026-12-24 · claude/users-on-a-phone-280af7 · PR 1, the row's ⋯ and its sheet, in v2.9876 · PR 2, the Account and Sites lenses and the Pay lens's filter chips, being built on claude/users-lenses-on-a-phone
+status: asked 2026-12-24 · PR 1, the row's ⋯ and its sheet, in v2.9876 on claude/users-on-a-phone-280af7 · PR 2, the Account and Sites lenses and the Pay lens's filter chips, in v2.9888 on claude/users-lenses-on-a-phone · both open, neither merged
 summary: >
   On a phone People, Users offered less than a desk. A row dropped the email and phone links, the active
   projects, each need and the hours queue. The row's menu and Imitate sat behind a left swipe nothing showed.
   The Account and Sites lenses were at a desk alone, and the Pay lens had no filter chips. This card gives a
   phone each of them, with the rows and sheets punch list #516 made.
-next: PR 2, then the owner's look on a real phone.
+next: The owner's look on a real phone, then the two merges, PR 1 first.
 size: M as a train of two (M · M)
 blocker: A look on a real phone. No session on the build machine can sign in.
 mockup: not required — the rows and the sheets are the Pay lens's from v2.9838, which punch list #516's mock-up drew
@@ -55,6 +55,10 @@ PR 2 is stacked on PR 1: both change `PeopleUsersTab.tsx`. Merge PR 1 first.
 - The tags panel's label catalog under the roster is a wide table. It is a dev's and the owner's tool, and it is not in this card.
 - Archived's two tables scroll sideways on a phone. They are short, and each row has one press.
 
+- The Account and Pay lenses' rows have no ⋯. A row there opens its own sheet, and the row's menu is one lens away on Contact.
+- The exact time of a last sign-in is a hover at a desk. A phone reads the day count alone.
+- A role is changed on the desk at both widths. The Account sheet reads it and says so.
+
 ## How to verify
 
 At 375 × 812, on People → Users, signed in as a dev and then as an assistant.
@@ -65,3 +69,7 @@ At 375 × 812, on People → Users, signed in as a dev and then as an assistant.
 - A swipe that starts on the ⋯ or on a count still slides the row, and does not press what it started on.
 - A long name with both counts on the row: the name shortens and nothing runs past the card.
 - As a dev, **Imitate** is in the sheet. As an assistant it is not.
+- The lens switch has Contact, Account and Pay, and Sites for a dev. Four lenses fit the width of the screen.
+- **Account**: a row reads the role and the sign-in. Its sheet changes **Training mode** only on **Keep**. Your own row has nothing to change.
+- **Pay**: the chips are there. Pick **No login** on Contact, go to Pay, and Pay is on **Everyone**.
+- **Sites**, as a dev: each person has CountTooling and TakeoffTooling under their name, and nothing runs past the card.

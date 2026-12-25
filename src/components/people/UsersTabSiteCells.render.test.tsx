@@ -46,6 +46,23 @@ describe('the Sites lens cells', () => {
     expect(screen.getByLabelText('ZZ Test Estimator on TakeoffTooling: retired, by address')).toBeTruthy()
   })
 
+  it('stacked, for a phone, names each site on its own line and says the same of each seat', () => {
+    const { container } = render(
+      <UsersTabSiteCells
+        stacked
+        person={{ email: 'zz.test.estimator@example.com', linkedId: 'ct-1' }}
+        name="ZZ Test Estimator"
+        reads={reads(ready([seat({ roles: ['overseer'] })]), { state: 'loading' })}
+      />,
+    )
+    const count = screen.getByLabelText('ZZ Test Estimator on CountTooling: active, overseer')
+    expect(count.textContent).toContain('CountTooling')
+    expect(screen.getByLabelText('ZZ Test Estimator on TakeoffTooling: reading').textContent).toContain('TakeoffTooling')
+    // One under the other, and no fixed column width a phone would have to scroll to.
+    expect((container.firstElementChild as HTMLElement).style.flexDirection).toBe('column')
+    expect(count.style.width).toBe('auto')
+  })
+
   it('keeps one site readable while the other is still being read or failed', () => {
     render(
       <UsersTabSiteCells

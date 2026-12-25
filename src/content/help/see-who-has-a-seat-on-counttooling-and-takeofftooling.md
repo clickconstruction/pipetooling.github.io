@@ -13,7 +13,7 @@ PipeTooling is the record of who works here. CountTooling and TakeoffTooling eac
 1. Open **People**, then **Users**.
 2. Press {{button:outline|Sites}} beside Contact, Account and Pay.
 
-The view is for a developer. It shows on a computer and not on a phone.
+The view is for a developer. On a phone each person has the two sites listed under their name.
 
 ## Read a row
 
