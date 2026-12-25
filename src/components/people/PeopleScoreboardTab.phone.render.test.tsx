@@ -64,6 +64,18 @@ describe('The superintendents’ scoreboard on a phone', () => {
     expect(screen.getByTestId('scoreboard-jobs').textContent).toContain('1042 Harbor Lane Offices')
   })
 
+  // ‹ and › drew 27 px wide: the phone rule gives a press its height and says nothing of its width.
+  it('the month steps are a fingertip wide on a phone and as they were at a desk', () => {
+    stubPhoneWidth(true)
+    read = READ
+    const phone = renderWithProviders(<PeopleScoreboardTab />)
+    for (const name of ['Earlier month', 'Later month']) expect(screen.getByRole('button', { name }).style.minWidth).toBe('44px')
+    phone.unmount()
+    stubPhoneWidth(false)
+    renderWithProviders(<PeopleScoreboardTab />)
+    for (const name of ['Earlier month', 'Later month']) expect(screen.getByRole('button', { name }).style.minWidth).toBe('')
+  })
+
   it('a desk keeps the bonus on one line and the name’s cell as it was', () => {
     read = READ
     renderWithProviders(<PeopleScoreboardTab />)
