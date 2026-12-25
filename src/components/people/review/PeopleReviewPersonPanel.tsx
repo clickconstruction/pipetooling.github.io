@@ -26,6 +26,23 @@ import type { PeopleReviewView } from '../../../lib/people/reviewViewStorage'
 import { buildReviewJobsRollup, type ReviewRollupRowInput } from '../../../lib/people/reviewJobsRollup'
 import { buildReviewTasksRollup } from '../../../lib/people/reviewTasksRollup'
 import { Money, MoneyText } from '../../Money'
+import { useNarrowViewport640 } from '../../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../../lib/pay/payWindowPhone'
+
+/** On a phone a row's facts stand two to a line, and the job's name takes a line of its own. */
+const PHONE_FACT: React.CSSProperties = { flex: '1 1 40%' }
+const PHONE_OWN_LINE: React.CSSProperties = { flex: '1 1 100%' }
+/** A day row's two windows as presses on a phone, where no hover says a figure opens one. */
+const PHONE_SHARES_PRESS: React.CSSProperties = {
+  padding: '0.35rem 0.75rem',
+  border: '1px solid var(--border-strong)',
+  borderRadius: 6,
+  background: 'var(--surface)',
+  color: 'var(--text-strong)',
+  fontSize: '0.875rem',
+  fontFamily: 'inherit',
+  cursor: 'pointer',
+}
 
 /**
  * People → Review: the per-person panel under the Team Summary (punch list #46 row 8, the Review
@@ -76,6 +93,7 @@ export function PeopleReviewPersonPanel({
 }) {
   const { role: authRole } = useAuth()
   const prefixMap = useLedgerPrefixMap()
+  const narrow = useNarrowViewport640()
 
   const [reviewLoading, setReviewLoading] = useState(false)
   // Per-person panel failure surface + stale-response guard. The Team Summary
@@ -307,6 +325,8 @@ export function PeopleReviewPersonPanel({
         <p style={{ color: 'var(--text-muted)', padding: '1rem', margin: 0 }}>Loading…</p>
       ) : (
         <>
+          {/* The panel draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+          <style>{PAY_WINDOW_PHONE_CSS}</style>
           {(() => {
             const personName = selectedPersonName
             const cfg = personName ? payConfig[personName] : undefined
@@ -473,7 +493,7 @@ export function PeopleReviewPersonPanel({
             ) : (
               <>
                 {reviewJobsWorkedCollapsed ? (
-                  <div style={{ display: 'flex', gap: '2rem', padding: '0.5rem 0.75rem', fontSize: '0.875rem', border: '1px solid var(--border)', borderRadius: 4, background: 'var(--bg-subtle)' }}>
+                  <div style={{ display: 'flex', flexWrap: narrow ? 'wrap' : undefined, gap: narrow ? '0.25rem 1.25rem' : '2rem', padding: '0.5rem 0.75rem', fontSize: '0.875rem', border: '1px solid var(--border)', borderRadius: 4, background: 'var(--bg-subtle)' }}>
                     <div>
                       <span style={{ color: 'var(--text-muted)', marginRight: '0.5rem' }}>This Labor / total job labor:</span>
                       <span style={{ fontWeight: 600 }}>{(() => {
@@ -522,8 +542,8 @@ export function PeopleReviewPersonPanel({
                     </div>
                   </div>
                 ) : (
-                  <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                  <div data-pay-window style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
+                    <table data-phone-stack data-review-jobs style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                       <thead style={{ background: 'var(--bg-subtle)' }}>
                         <tr>
                           <th style={{ padding: '0.5rem 0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
@@ -603,6 +623,19 @@ export function PeopleReviewPersonPanel({
                         // one header row per job (v2.2682).
                         const renderLaborRow = (j: ReviewLaborJob) => {
                           const key = `labor-${j.id}`
+                          const canLabor = !!j.job_id && j.totalLaborOnJob > 0
+                          const canProfit = !!j.job_id && j.revenueBeforeOverhead !== 0 && j.totalLaborOnJob > 0
+                          const openShares = (mode: 'labor' | 'profit') =>
+                            setReviewLaborBreakdownContext({
+                              mode,
+                              jobId: j.job_id,
+                              jobName: j.job_name,
+                              jobAddress: j.address,
+                              jobNumberLabel: j.job_number ? formatJobLedgerNumberLabel(resolveJobLedgerPrefix(j.service_type_id, prefixMap), j.job_number, j.click_number) : '',
+                              totalLaborOnJob: j.totalLaborOnJob,
+                              revenueBeforeOverhead: j.revenueBeforeOverhead,
+                              userPersonName: selectedPersonName ?? '',
+                            })
                           const expanded = reviewJobExpandedKey === key
                           const revPerHour = j.hours > 0 ? j.allocatedTotalBill / j.hours : null
                           const profitPerHour = j.hours > 0 ? j.allocatedRevenueBeforeOverhead / j.hours : null
@@ -620,7 +653,7 @@ export function PeopleReviewPersonPanel({
                                 onClick={() => setReviewJobExpandedKey((k) => (k === key ? null : key))}
                                 style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                               >
-                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
+                                <td data-cell="title" style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
                                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
                                     <span style={{ fontSize: '0.75em', color: 'var(--text-muted)', lineHeight: '1.4' }}>{expanded ? '▾' : '▸'}</span>
                                     <div>
@@ -629,29 +662,17 @@ export function PeopleReviewPersonPanel({
                                     </div>
                                   </div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
+                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top', ...(narrow ? PHONE_OWN_LINE : null) }}>
                                   <div style={{ fontWeight: 600 }}>{j.job_name}</div>
                                   <div style={{ fontSize: '0.8em', color: 'var(--text-muted)' }}>{stripAddressZipState(j.address) || '—'}</div>
                                 </td>
                                 <td
-                                  style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', cursor: j.job_id && j.totalLaborOnJob > 0 ? 'pointer' : undefined }}
+                                  data-label="This labor / total job labor"
+                                  style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', cursor: j.job_id && j.totalLaborOnJob > 0 ? 'pointer' : undefined, ...(narrow ? PHONE_FACT : null) }}
                                   onClick={(e) => {
                                     if (!j.job_id || j.totalLaborOnJob <= 0) return
                                     e.stopPropagation()
-                                    const personName = selectedPersonName ?? ''
-                                    const numberLabel = j.job_number
-                                      ? formatJobLedgerNumberLabel(resolveJobLedgerPrefix(j.service_type_id, prefixMap), j.job_number, j.click_number)
-                                      : ''
-                                    setReviewLaborBreakdownContext({
-                                      mode: 'labor',
-                                      jobId: j.job_id,
-                                      jobName: j.job_name,
-                                      jobAddress: j.address,
-                                      jobNumberLabel: numberLabel,
-                                      totalLaborOnJob: j.totalLaborOnJob,
-                                      revenueBeforeOverhead: j.revenueBeforeOverhead,
-                                      userPersonName: personName,
-                                    })
+                                    openShares('labor')
                                   }}
                                   title={j.job_id && j.totalLaborOnJob > 0 ? 'See everyone who contributed labor to this job' : undefined}
                                 >
@@ -668,24 +689,12 @@ export function PeopleReviewPersonPanel({
                                   })()}</div>
                                 </td>
                                 <td
-                                  style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', cursor: j.job_id && j.revenueBeforeOverhead !== 0 && j.totalLaborOnJob > 0 ? 'pointer' : undefined }}
+                                  data-label="This profit / net revenue"
+                                  style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', cursor: j.job_id && j.revenueBeforeOverhead !== 0 && j.totalLaborOnJob > 0 ? 'pointer' : undefined, ...(narrow ? PHONE_FACT : null) }}
                                   onClick={(e) => {
                                     if (!j.job_id || j.revenueBeforeOverhead === 0 || j.totalLaborOnJob <= 0) return
                                     e.stopPropagation()
-                                    const personName = selectedPersonName ?? ''
-                                    const numberLabel = j.job_number
-                                      ? formatJobLedgerNumberLabel(resolveJobLedgerPrefix(j.service_type_id, prefixMap), j.job_number, j.click_number)
-                                      : ''
-                                    setReviewLaborBreakdownContext({
-                                      mode: 'profit',
-                                      jobId: j.job_id,
-                                      jobName: j.job_name,
-                                      jobAddress: j.address,
-                                      jobNumberLabel: numberLabel,
-                                      totalLaborOnJob: j.totalLaborOnJob,
-                                      revenueBeforeOverhead: j.revenueBeforeOverhead,
-                                      userPersonName: personName,
-                                    })
+                                    openShares('profit')
                                   }}
                                   title={j.job_id && j.revenueBeforeOverhead !== 0 && j.totalLaborOnJob > 0 ? "See everyone's profit share on this job" : undefined}
                                 >
@@ -697,13 +706,29 @@ export function PeopleReviewPersonPanel({
                                     return `${pct}% of ${fmtMoney(j.revenueBeforeOverhead)}`
                                   })()}</div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top' }}>
+                                <td data-label="This revenue / value created" data-blank={j.allocatedTotalBill > 0 || j.valueCreated > 0 ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...(narrow ? PHONE_FACT : null) }}>
                                   <div style={{ fontWeight: 600 }}>{j.allocatedTotalBill > 0 ? <Money amount={j.allocatedTotalBill} /> : '—'}</div>
                                   <div style={{ fontSize: '0.8em', color: 'var(--text-muted)' }}>{j.valueCreated > 0 ? <Money amount={j.valueCreated} /> : '—'}</div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top' }}>
+                                <td data-blank={revPerHour != null && profitPerHour != null ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...(narrow ? PHONE_FACT : null) }}>
                                   <div style={{ fontSize: '0.8125rem' }}>{revProfitStr}</div>
                                 </td>
+                                {narrow && (canLabor || canProfit) && (
+                                  <td data-cell="whole">
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                                      {canLabor && (
+                                        <button type="button" onClick={(e) => { e.stopPropagation(); openShares('labor') }} style={PHONE_SHARES_PRESS}>
+                                          Labor by person
+                                        </button>
+                                      )}
+                                      {canProfit && (
+                                        <button type="button" onClick={(e) => { e.stopPropagation(); openShares('profit') }} style={PHONE_SHARES_PRESS}>
+                                          Profit by person
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                )}
                               </tr>
                               {expanded && (
                                 <ReviewJobExpandedDetail job={j} personName={selectedPersonName} prefixMap={prefixMap} overheadRates={reviewOverheadRates} />
@@ -713,6 +738,21 @@ export function PeopleReviewPersonPanel({
                         }
                         const renderCrewRow = (j: ReviewCrewJob) => {
                           const key = `crew-${j.job_id}-${j.work_date}`
+                          const canLabor = j.totalLaborOnJob > 0
+                          const canProfit = j.revenueBeforeOverhead !== 0 && j.totalLaborOnJob > 0
+                          const openShares = (mode: 'labor' | 'profit') =>
+                            setReviewLaborBreakdownContext({
+                              mode,
+                              jobId: j.job_id,
+                              jobName: j.job_name,
+                              jobAddress: j.job_address,
+                              jobNumberLabel: effectiveJobLedgerNumber(j.hcp_number === '—' ? '' : j.hcp_number, j.click_number)
+                                ? formatJobLedgerNumberLabel(resolveJobLedgerPrefix(j.service_type_id, prefixMap), j.hcp_number === '—' ? '' : j.hcp_number, j.click_number)
+                                : '',
+                              totalLaborOnJob: j.totalLaborOnJob,
+                              revenueBeforeOverhead: j.revenueBeforeOverhead,
+                              userPersonName: selectedPersonName ?? '',
+                            })
                           const expanded = reviewJobExpandedKey === key
                           const revPerHour = j.hours > 0 ? j.allocatedTotalBill / j.hours : null
                           const profitPerHour = j.hours > 0 ? j.allocatedRevenueBeforeOverhead / j.hours : null
@@ -730,7 +770,7 @@ export function PeopleReviewPersonPanel({
                                 onClick={() => setReviewJobExpandedKey((k) => (k === key ? null : key))}
                                 style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
                               >
-                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
+                                <td data-cell="title" style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
                                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
                                     <span style={{ fontSize: '0.75em', color: 'var(--text-muted)', lineHeight: '1.4' }}>{expanded ? '▾' : '▸'}</span>
                                     <div>
@@ -739,29 +779,17 @@ export function PeopleReviewPersonPanel({
                                     </div>
                                   </div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
+                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top', ...(narrow ? PHONE_OWN_LINE : null) }}>
                                   <div style={{ fontWeight: 600 }}>{j.job_name}</div>
                                   <div style={{ fontSize: '0.8em', color: 'var(--text-muted)' }}>{stripAddressZipState(j.job_address) || '—'}</div>
                                 </td>
                                 <td
-                                  style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', cursor: j.totalLaborOnJob > 0 ? 'pointer' : undefined }}
+                                  data-label="This labor / total job labor"
+                                  style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', cursor: j.totalLaborOnJob > 0 ? 'pointer' : undefined, ...(narrow ? PHONE_FACT : null) }}
                                   onClick={(e) => {
                                     if (j.totalLaborOnJob <= 0) return
                                     e.stopPropagation()
-                                    const personName = selectedPersonName ?? ''
-                                    const numberLabel = effectiveJobLedgerNumber(j.hcp_number === '—' ? '' : j.hcp_number, j.click_number)
-                                      ? formatJobLedgerNumberLabel(resolveJobLedgerPrefix(j.service_type_id, prefixMap), j.hcp_number === '—' ? '' : j.hcp_number, j.click_number)
-                                      : ''
-                                    setReviewLaborBreakdownContext({
-                                      mode: 'labor',
-                                      jobId: j.job_id,
-                                      jobName: j.job_name,
-                                      jobAddress: j.job_address,
-                                      jobNumberLabel: numberLabel,
-                                      totalLaborOnJob: j.totalLaborOnJob,
-                                      revenueBeforeOverhead: j.revenueBeforeOverhead,
-                                      userPersonName: personName,
-                                    })
+                                    openShares('labor')
                                   }}
                                   title={j.totalLaborOnJob > 0 ? 'See everyone who contributed labor to this job' : undefined}
                                 >
@@ -778,24 +806,12 @@ export function PeopleReviewPersonPanel({
                                   })()}</div>
                                 </td>
                                 <td
-                                  style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', cursor: j.revenueBeforeOverhead !== 0 && j.totalLaborOnJob > 0 ? 'pointer' : undefined }}
+                                  data-label="This profit / net revenue"
+                                  style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', cursor: j.revenueBeforeOverhead !== 0 && j.totalLaborOnJob > 0 ? 'pointer' : undefined, ...(narrow ? PHONE_FACT : null) }}
                                   onClick={(e) => {
                                     if (j.revenueBeforeOverhead === 0 || j.totalLaborOnJob <= 0) return
                                     e.stopPropagation()
-                                    const personName = selectedPersonName ?? ''
-                                    const numberLabel = effectiveJobLedgerNumber(j.hcp_number === '—' ? '' : j.hcp_number, j.click_number)
-                                      ? formatJobLedgerNumberLabel(resolveJobLedgerPrefix(j.service_type_id, prefixMap), j.hcp_number === '—' ? '' : j.hcp_number, j.click_number)
-                                      : ''
-                                    setReviewLaborBreakdownContext({
-                                      mode: 'profit',
-                                      jobId: j.job_id,
-                                      jobName: j.job_name,
-                                      jobAddress: j.job_address,
-                                      jobNumberLabel: numberLabel,
-                                      totalLaborOnJob: j.totalLaborOnJob,
-                                      revenueBeforeOverhead: j.revenueBeforeOverhead,
-                                      userPersonName: personName,
-                                    })
+                                    openShares('profit')
                                   }}
                                   title={j.revenueBeforeOverhead !== 0 && j.totalLaborOnJob > 0 ? "See everyone's profit share on this job" : undefined}
                                 >
@@ -807,13 +823,29 @@ export function PeopleReviewPersonPanel({
                                     return `${pct}% of ${fmtMoney(j.revenueBeforeOverhead)}`
                                   })()}</div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top' }}>
+                                <td data-label="This revenue / value created" data-blank={j.allocatedTotalBill > 0 || j.valueCreated > 0 ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...(narrow ? PHONE_FACT : null) }}>
                                   <div style={{ fontWeight: 600 }}>{j.allocatedTotalBill > 0 ? <Money amount={j.allocatedTotalBill} /> : '—'}</div>
                                   <div style={{ fontSize: '0.8em', color: 'var(--text-muted)' }}>{j.valueCreated > 0 ? <Money amount={j.valueCreated} /> : '—'}</div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top' }}>
+                                <td data-blank={revPerHour != null && profitPerHour != null ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...(narrow ? PHONE_FACT : null) }}>
                                   <div style={{ fontSize: '0.8125rem' }}>{revProfitStr}</div>
                                 </td>
+                                {narrow && (canLabor || canProfit) && (
+                                  <td data-cell="whole">
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                                      {canLabor && (
+                                        <button type="button" onClick={(e) => { e.stopPropagation(); openShares('labor') }} style={PHONE_SHARES_PRESS}>
+                                          Labor by person
+                                        </button>
+                                      )}
+                                      {canProfit && (
+                                        <button type="button" onClick={(e) => { e.stopPropagation(); openShares('profit') }} style={PHONE_SHARES_PRESS}>
+                                          Profit by person
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                )}
                               </tr>
                               {expanded && (
                                 <ReviewJobExpandedDetail job={j} personName={selectedPersonName} prefixMap={prefixMap} overheadRates={reviewOverheadRates} />
@@ -845,7 +877,7 @@ export function PeopleReviewPersonPanel({
                                 aria-expanded={open}
                                 style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer', background: open ? 'var(--bg-subtle)' : undefined }}
                               >
-                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
+                                <td data-cell="title" style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
                                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
                                     <span style={{ fontSize: '0.75em', color: 'var(--text-muted)', lineHeight: '1.4' }}>{open ? '▾' : '▸'}</span>
                                     <div>
@@ -857,7 +889,7 @@ export function PeopleReviewPersonPanel({
                                     </div>
                                   </div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top' }}>
+                                <td style={{ padding: '0.5rem 0.75rem', verticalAlign: 'top', ...(narrow ? PHONE_OWN_LINE : null) }}>
                                   <div style={{ fontWeight: 600 }}>
                                     {g.jobName || '—'}
                                     {g.flags.noBill && <span style={chipStyle} title="This job has no bill amount, so labor on it lands as pure loss.">no bill</span>}
@@ -865,13 +897,13 @@ export function PeopleReviewPersonPanel({
                                   </div>
                                   <div style={{ fontSize: '0.8em', color: 'var(--text-muted)' }}>{g.jobAddress || ''}</div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...num }}>
+                                <td data-label="This labor / total job labor" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...num, ...(narrow ? PHONE_FACT : null) }}>
                                   <div style={{ fontWeight: 600 }}>{g.laborCost > 0 ? `${fmtMoney(g.laborCost)} / ${g.hours.toFixed(2)}hrs` : '—'}</div>
                                   <div style={{ fontSize: '0.8em', color: 'var(--text-muted)' }}>
                                     {g.share != null ? `${Math.round(g.share * 100)}% of ${fmtMoney(g.totalLaborOnJob)}` : g.totalLaborOnJob > 0 ? fmtMoney(g.totalLaborOnJob) : '—'}
                                   </div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...num }}>
+                                <td data-label="This profit / net revenue" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...num, ...(narrow ? PHONE_FACT : null) }}>
                                   <div style={{ fontWeight: 600, color: g.allocatedRevenueBeforeOverhead < 0 ? 'var(--text-red-700)' : undefined }}>
                                     {g.allocatedRevenueBeforeOverhead !== 0 ? fmtMoney(g.allocatedRevenueBeforeOverhead) : '—'}
                                   </div>
@@ -879,11 +911,11 @@ export function PeopleReviewPersonPanel({
                                     {g.revenueBeforeOverhead !== 0 ? fmtMoney(g.revenueBeforeOverhead) : '—'}
                                   </div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...num }}>
+                                <td data-label="This revenue / value created" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...num, ...(narrow ? PHONE_FACT : null) }}>
                                   <div style={{ fontWeight: 600 }}>{g.allocatedTotalBill > 0 ? fmtMoney(g.allocatedTotalBill) : '—'}</div>
                                   <div style={{ fontSize: '0.8em', color: 'var(--text-muted)' }}>{g.valueCreated > 0 ? fmtMoney(g.valueCreated) : '—'}</div>
                                 </td>
-                                <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...num }}>
+                                <td data-blank={g.revPerHour != null && g.profitPerHour != null ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', verticalAlign: 'top', ...num, ...(narrow ? PHONE_FACT : null) }}>
                                   {g.revPerHour != null && g.profitPerHour != null ? (
                                     <>
                                       <div><strong>{fmtMoney(g.revPerHour)}</strong>/hr revenue</div>
@@ -906,8 +938,8 @@ export function PeopleReviewPersonPanel({
                       </tbody>
                       <tfoot style={{ background: 'var(--bg-subtle)', fontWeight: 600, borderTop: '2px solid var(--border)' }}>
                         <tr>
-                          <td colSpan={2} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)' }}>Totals</td>
-                          <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)' }}>
+                          <td colSpan={2} data-cell="title" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)' }}>Totals</td>
+                          <td data-label="This labor / total job labor" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', ...(narrow ? PHONE_FACT : null) }}>
                             <div style={{ fontWeight: 600 }}>{(() => {
                               const totalThisLabor = [...reviewLaborJobs, ...reviewCrewJobs].reduce((s, j) => s + j.laborCost, 0)
                               return totalThisLabor > 0 ? `$${Math.round(totalThisLabor).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—'
@@ -921,7 +953,7 @@ export function PeopleReviewPersonPanel({
                               return totalLabor > 0 ? `$${Math.round(totalLabor).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—'
                             })()}</div>
                           </td>
-                          <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)' }}>
+                          <td data-label="This profit / net revenue" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', ...(narrow ? PHONE_FACT : null) }}>
                             {(() => {
                               const totalRevenue = [...reviewLaborJobs, ...reviewCrewJobs].reduce((s, j) => s + j.allocatedRevenueBeforeOverhead, 0)
                               return (
@@ -937,7 +969,7 @@ export function PeopleReviewPersonPanel({
                               return totalRevBeforeOverhead !== 0 ? `$${Math.round(totalRevBeforeOverhead).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—'
                             })()}</div>
                           </td>
-                          <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)' }}>
+                          <td data-label="This revenue / value created" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', ...(narrow ? PHONE_FACT : null) }}>
                             <div style={{ fontWeight: 600 }}>{(() => {
                               const totalThisBill = [...reviewLaborJobs, ...reviewCrewJobs].reduce((s, j) => s + j.allocatedTotalBill, 0)
                               return totalThisBill > 0 ? `$${Math.round(totalThisBill).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—'
@@ -951,7 +983,7 @@ export function PeopleReviewPersonPanel({
                               return totalValue > 0 ? `$${Math.round(totalValue).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—'
                             })()}</div>
                           </td>
-                          <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)' }}>
+                          <td data-cell="whole" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)' }}>
                             {(() => {
                               const totalRev = [...reviewLaborJobs, ...reviewCrewJobs].reduce((s, j) => s + j.allocatedTotalBill, 0)
                               const totalProfit = [...reviewLaborJobs, ...reviewCrewJobs].reduce((s, j) => s + j.allocatedRevenueBeforeOverhead, 0)
@@ -1026,7 +1058,7 @@ export function PeopleReviewPersonPanel({
               const totalPay = personName ? getReviewPeriodPay(personName) : 0
               if (reviewHoursPayCollapsed) {
                 return (
-                  <div style={{ display: 'flex', gap: '2rem', padding: '0.5rem 0.75rem', fontSize: '0.875rem', border: '1px solid var(--border)', borderRadius: 4, background: 'var(--bg-subtle)' }}>
+                  <div style={{ display: 'flex', flexWrap: narrow ? 'wrap' : undefined, gap: narrow ? '0.25rem 1.25rem' : '2rem', padding: '0.5rem 0.75rem', fontSize: '0.875rem', border: '1px solid var(--border)', borderRadius: 4, background: 'var(--bg-subtle)' }}>
                     <div>
                       <span style={{ color: 'var(--text-muted)', marginRight: '0.5rem' }}>Hours:</span>
                       <span style={{ fontWeight: 600 }}>{totalHours > 0 ? decimalToHms(totalHours).replace(/:00$/, '') || '-' : '-'}</span>
@@ -1092,8 +1124,8 @@ export function PeopleReviewPersonPanel({
             {reviewReports.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>No reports in this period.</p>
             ) : (
-              <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <div data-pay-window style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
+                <table data-phone-stack data-review-reports style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                   <thead style={{ background: 'var(--bg-subtle)' }}>
                     <tr>
                       <th style={{ padding: '0.5rem 0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Template</th>
@@ -1105,11 +1137,11 @@ export function PeopleReviewPersonPanel({
                   <tbody>
                     {reviewReports.map((r) => (
                       <tr key={r.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '0.5rem 0.75rem' }}>{displayReportTemplateName(r.template_name, authRole)}</td>
-                        <td style={{ padding: '0.5rem 0.75rem' }}>{r.job_display_name}</td>
-                        <td style={{ padding: '0.5rem 0.75rem' }}>{new Date(r.created_at).toLocaleString()}</td>
-                        <td style={{ padding: '0.5rem 0.75rem' }}>
-                          <Link to={`/jobs?report=${r.id}`} style={{ color: 'var(--text-link)', textDecoration: 'underline' }}>View</Link>
+                        <td data-cell="title" style={{ padding: '0.5rem 0.75rem' }}>{displayReportTemplateName(r.template_name, authRole)}</td>
+                        <td data-label="Job" style={{ padding: '0.5rem 0.75rem' }}>{r.job_display_name}</td>
+                        <td data-label="Created" style={{ padding: '0.5rem 0.75rem' }}>{new Date(r.created_at).toLocaleString()}</td>
+                        <td data-cell="whole" style={{ padding: '0.5rem 0.75rem' }}>
+                          <Link to={`/jobs?report=${r.id}`} style={{ color: 'var(--text-link)', textDecoration: 'underline' }}>{narrow ? 'View the report' : 'View'}</Link>
                         </td>
                       </tr>
                     ))}
@@ -1124,8 +1156,8 @@ export function PeopleReviewPersonPanel({
             {reviewTasks.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>No tasks in this period.</p>
             ) : (
-              <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <div data-pay-window style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
+                <table data-phone-stack data-review-tasks-done style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                   <thead style={{ background: 'var(--bg-subtle)' }}>
                     <tr>
                       <th style={{ padding: '0.5rem 0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Title</th>
@@ -1136,9 +1168,9 @@ export function PeopleReviewPersonPanel({
                   <tbody>
                     {reviewTasks.map((t) => (
                       <tr key={t.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '0.5rem 0.75rem' }}><ChecklistTitleWithLinks title={t.title} links={t.links} /></td>
-                        <td style={{ padding: '0.5rem 0.75rem' }}>{t.scheduled_date}</td>
-                        <td style={{ padding: '0.5rem 0.75rem' }}>{t.completed_at ? new Date(t.completed_at).toLocaleString() : '—'}</td>
+                        <td data-cell="title" style={{ padding: '0.5rem 0.75rem' }}><ChecklistTitleWithLinks title={t.title} links={t.links} /></td>
+                        <td data-label="Scheduled" style={{ padding: '0.5rem 0.75rem' }}>{t.scheduled_date}</td>
+                        <td data-label="Completed" data-blank={t.completed_at ? undefined : ''} style={{ padding: '0.5rem 0.75rem' }}>{t.completed_at ? new Date(t.completed_at).toLocaleString() : '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1159,8 +1191,8 @@ export function PeopleReviewPersonPanel({
             {reviewTasksOutstanding.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>No open tasks assigned.</p>
             ) : (
-              <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <div data-pay-window style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
+                <table data-phone-stack data-review-tasks-open style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                   <thead style={{ background: 'var(--bg-subtle)' }}>
                     <tr>
                       <th style={{ padding: '0.5rem 0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Title</th>
@@ -1171,16 +1203,16 @@ export function PeopleReviewPersonPanel({
                     {reviewTasksRollup.lines.map((line) =>
                       line.kind === 'single' ? (
                         <tr key={line.task.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>
+                          <td data-cell="title" style={{ padding: '0.5rem 0.75rem' }}>
                             <ChecklistTitleWithLinks title={line.task.title} links={line.task.links} />
                           </td>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>
+                          <td data-label="Scheduled" data-blank={(line.task.scheduled_date ?? '').trim() ? undefined : ''} style={{ padding: '0.5rem 0.75rem' }}>
                             {(line.task.scheduled_date ?? '').trim() ? line.task.scheduled_date : '—'}
                           </td>
                         </tr>
                       ) : (
                         <tr key={`recurring-${line.groupKey}`} style={{ borderBottom: '1px solid var(--border)', background: 'var(--bg-subtle)' }}>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>
+                          <td data-cell="title" style={{ padding: '0.5rem 0.75rem' }}>
                             <span aria-hidden="true" style={{ color: 'var(--text-muted)', marginRight: 6 }}>↻</span>
                             <ChecklistTitleWithLinks title={line.title} links={line.links} />
                             <span style={{ color: 'var(--text-muted)', fontSize: '0.85em' }}>
@@ -1194,7 +1226,7 @@ export function PeopleReviewPersonPanel({
                               {line.upcoming > 0 ? ` · ${line.upcoming} upcoming` : ''}
                             </span>
                           </td>
-                          <td style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap' }}>
+                          <td data-label="Scheduled" data-blank={line.nextDue || line.lastMissed ? undefined : ''} style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap' }}>
                             {line.nextDue ? `next ${line.nextDue}` : line.lastMissed ? `last ${line.lastMissed}` : '—'}
                           </td>
                         </tr>

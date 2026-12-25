@@ -28,7 +28,7 @@ export function ReviewJobExpandedDetail({
 }) {
   return (
     <tr style={{ borderBottom: '1px solid var(--border)' }}>
-      <td colSpan={6} style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-subtle)', fontSize: '0.8125rem' }}>
+      <td colSpan={6} data-cell="whole" style={{ padding: '0.5rem 0.75rem', background: 'var(--bg-subtle)', fontSize: '0.8125rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.25rem 2rem', maxWidth: 600 }}>
           <span style={{ color: 'var(--text-muted)' }}>{`${personName ?? 'User'}'s Gross Revenue/hr`}</span>
           <span>{(() => {
