@@ -96,7 +96,7 @@ export function UsersTabAccountPhoneSheet({
           ) : null}
           <ValueLine label="Sign-in">
             <WorkedOutValue>{signIn}</WorkedOutValue>
-            {isAccount ? null : <span style={NOTE}>No app account yet.</span>}
+            {isAccount ? null : <span style={NOTE}>Their hours, pay and paperwork work without a login.</span>}
           </ValueLine>
           {isAccount ? (
             <ValueLine label="Training mode">
