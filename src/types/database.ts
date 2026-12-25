@@ -7560,6 +7560,7 @@ export type Database = {
           arrived_lng: number | null
           arrived_location_source: string | null
           bid_id: string | null
+          carried_from_session_id: string | null
           clock_in_accuracy_m: number | null
           clock_in_away_answer: string | null
           clock_in_lat: number | null
@@ -7595,6 +7596,7 @@ export type Database = {
           arrived_lng?: number | null
           arrived_location_source?: string | null
           bid_id?: string | null
+          carried_from_session_id?: string | null
           clock_in_accuracy_m?: number | null
           clock_in_away_answer?: string | null
           clock_in_lat?: number | null
@@ -7629,6 +7631,7 @@ export type Database = {
           arrived_lng?: number | null
           arrived_location_source?: string | null
           bid_id?: string | null
+          carried_from_session_id?: string | null
           clock_in_accuracy_m?: number | null
           clock_in_away_answer?: string | null
           clock_in_lat?: number | null
@@ -7667,6 +7670,13 @@ export type Database = {
             columns: ["bid_id"]
             isOneToOne: false
             referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clock_sessions_carried_from_session_id_fkey"
+            columns: ["carried_from_session_id"]
+            isOneToOne: false
+            referencedRelation: "clock_sessions"
             referencedColumns: ["id"]
           },
           {
@@ -48813,6 +48823,7 @@ export type Database = {
           card_name: string | null
           card_size: string | null
           charge_standing: string | null
+          clock_carries_past_midnight: boolean
           counttooling_user_id: string | null
           created_at: string | null
           dashboard_view: string | null
@@ -48858,6 +48869,7 @@ export type Database = {
           card_name?: string | null
           card_size?: string | null
           charge_standing?: string | null
+          clock_carries_past_midnight?: boolean
           counttooling_user_id?: string | null
           created_at?: string | null
           dashboard_view?: string | null
@@ -48902,6 +48914,7 @@ export type Database = {
           card_name?: string | null
           card_size?: string | null
           charge_standing?: string | null
+          clock_carries_past_midnight?: boolean
           counttooling_user_id?: string | null
           created_at?: string | null
           dashboard_view?: string | null
@@ -51763,6 +51776,10 @@ export type Database = {
         Returns: boolean
       }
       can_write_task_spot_photo: { Args: { p_name: string }; Returns: boolean }
+      carry_clock_sessions_past_midnight: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       charge_standings: {
         Args: Record<PropertyKey, never>
         Returns: {
