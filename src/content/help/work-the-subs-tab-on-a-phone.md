@@ -19,6 +19,8 @@ The **Work** view is rows too. Under each job there is a row per sheet or stage.
 
 On the **Work** view, more than one sheet may be on a handshake. Then {{button:amber|Get all 9 in writing}} sits above the cards. The button opens the list. Nothing is sent until you have read it and pressed send there.
 
+The **Ledger** view is a card for each payment. Each card has its tick against the bank. See [the Ledger on a phone](/help/see-every-sub-payment-by-date#on-a-phone).
+
 ## More on the Subs tab
 
 - [See what I still owe each sub contractor](/help/sub-labor-outstanding): the Pay view at a desk.
