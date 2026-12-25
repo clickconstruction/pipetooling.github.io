@@ -2260,6 +2260,7 @@ where the write would refuse there is no button and one line says who can.
 **Payroll-marked** charges reach only payroll access, so other roles' totals are lower by exactly those charges.
 Read: `list_card_charges_window` (v2.4594, shared with the Tally team queue).
 Kernel: [`spendingRollup.ts`](../src/lib/people/spendingRollup.ts).
+On a phone the tab carries `data-pay-window` and draws the pay windows' rule, so its period pills and its presses stand 44 px tall and its two date boxes type at 16 px (v2.9898, punch list #519).
 Office roles (dev, master, assistant, controller).
 
 ### Utilization (People → People)

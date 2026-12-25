@@ -42,7 +42,7 @@ Press the arrow beside a name. The row opens to the person's jobs. Press a job t
 
 Under the jobs you see the person's supply house invoices and the charges not on a job yet. Press {{button:outline|See the charges}} to list them.
 
-On a phone, each person is a card. Press {{button:outline|Show the details}} on the card. The card opens to the jobs and the charges not on a job yet.
+On a phone, each person is a card. Press {{button:outline|Show the details}} on the card. The card opens to the jobs and the charges not on a job yet. The period pills and every press on a card are tall enough to tap.
 
 A line under the person says when a charge counts only because the card is theirs. Put a person on it in Banking to change that.
 
