@@ -30,7 +30,7 @@ export function PeopleHoursWeekRange({
     </p>
   )
   return (
-    <section id="people-hours-week" aria-labelledby="people-hours-week-heading" style={HOURS_TAB_SECTION_ANCHOR_STYLE}>
+    <section id="people-hours-week" data-pay-window aria-labelledby="people-hours-week-heading" style={HOURS_TAB_SECTION_ANCHOR_STYLE}>
       <h3
         id="people-hours-week-heading"
         style={{

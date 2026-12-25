@@ -155,7 +155,7 @@ export function PeopleHoursGrid({
   }, [myTimeOpen])
 
   return (
-    <div ref={hoursTableScrollRef} style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
+    <div ref={hoursTableScrollRef} data-pay-window style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', tableLayout: 'fixed' }}>
       <colgroup>
         <col style={{ width: hoursGridFirstColW }} />

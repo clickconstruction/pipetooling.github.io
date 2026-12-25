@@ -28,6 +28,7 @@ export function PersonDeskHoursSection({
   viewerUserId,
   changeKey,
   onChanged,
+  onApproved,
 }: {
   userId: string | null
   payName: string | null
@@ -36,6 +37,8 @@ export function PersonDeskHoursSection({
   viewerUserId: string | null
   changeKey: number
   onChanged: () => void
+  /** Sessions approved in the approvals window this section opens. People → Hours on a phone reads it for its Draft Payroll chip (punch list #523). */
+  onApproved?: (approved: number) => void
 }) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
@@ -198,6 +201,7 @@ export function PersonDeskHoursSection({
             setQueueReload((k) => k + 1)
             onChanged()
           }}
+          onApproved={onApproved}
           onEditSession={(s) => setEditSession(s)}
         />
       ) : null}

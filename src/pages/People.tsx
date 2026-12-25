@@ -72,7 +72,6 @@ import { buildAlignHoursQueue } from '../lib/people/alignHoursQueue'
 import { PeopleHoursPendingBanner } from '../components/people/PeopleHoursPendingBanner'
 import {
   getDaysInRange,
-  HOURS_TAB_SECTION_ANCHOR_STYLE,
   HOURS_TAB_SECTION_CHEVRON,
   HOURS_TAB_SECTION_SHELL,
   HOURS_TAB_SECTION_TOGGLE_BTN,
@@ -109,7 +108,7 @@ import { payrollForecastUnpaidRows } from '../lib/pay/payrollForecastRows'
 import { RecordPayStubPaymentModal } from '../components/pay/RecordPayStubPaymentModal'
 import { useRecordPayStubPayment } from '../hooks/useRecordPayStubPayment'
 import { DraftPayrollModal } from '../components/pay/DraftPayrollModal'
-import { HoursApprovedNudgeChip } from '../components/people/HoursApprovedNudgeChip'
+import { PeopleHoursPayTools } from '../components/people/PeopleHoursPayTools'
 import { foldHoursApproved, type HoursApprovedNudge } from '../lib/people/payWeekLinks'
 import { PayrollCatchUpModal } from '../components/pay/PayrollCatchUpModal'
 import { HirePersonModal } from '../components/people/HirePersonModal'
@@ -1941,6 +1940,17 @@ export default function People() {
 
   if (loading) return <p>Loading...</p>
 
+  // The pay tools of Hours (punch list #523): a desk draws them over the sections, a phone under its switch on all three views.
+  const hoursPayTools = canAccessPay ? (
+    <PeopleHoursPayTools
+      nudge={hoursApprovedNudge}
+      onOpenDraftPayroll={openDraftPayrollFromHours}
+      onDismissNudge={() => setHoursApprovedNudge(null)}
+      onReviewHours={() => setReviewHoursModalOpen(true)}
+      gap={HOURS_TAB_SECTIONS_STACK_GAP}
+    />
+  ) : null
+
   return (
     <div>
       {hoursGridFirstColMeasurer}
@@ -2127,7 +2137,7 @@ export default function People() {
           }}
         />
       ) : null}
-      {activeTab === 'pay_stubs' || activeTab === 'offsets' || activeTab === 'employment' || activeTab === 'overhead' ? <style>{PAY_WINDOW_PHONE_CSS}</style> : null}
+      {activeTab === 'hours' || activeTab === 'pay_stubs' || activeTab === 'offsets' || activeTab === 'employment' || activeTab === 'overhead' ? <style>{PAY_WINDOW_PHONE_CSS}</style> : null}
       {payStubDeleteConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: Z_PEOPLE_PAY_MODAL_NESTED, paddingTop: 'var(--app-top-chrome, 0px)' }}>
           <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 400 }}>
@@ -2314,71 +2324,31 @@ export default function People() {
                 loadPeopleHoursRef.current?.()
                 refreshPendingApprovalsCount()
               }}
+              tools={hoursPayTools}
+              onApproved={noteHoursApproved}
             />
           ) : null}
-          {canAccessPay && hoursPhoneRest ? (
-            <>
-              {hoursApprovedNudge ? (
-                <HoursApprovedNudgeChip
-                  nudge={hoursApprovedNudge}
-                  onOpen={openDraftPayrollFromHours}
-                  onDismiss={() => setHoursApprovedNudge(null)}
-                />
-              ) : null}
-              <div
-                id="people-hours-pay-tools"
-                style={{
-                  ...HOURS_TAB_SECTION_ANCHOR_STYLE,
-                  marginBottom: HOURS_TAB_SECTIONS_STACK_GAP,
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setReviewHoursModalOpen(true)}
-                    style={{
-                      padding: '0.35rem 0.75rem',
-                      border: '1px solid var(--border-strong)',
-                      borderRadius: 4,
-                      background: 'var(--surface)',
-                      cursor: 'pointer',
-                      fontSize: '0.875rem',
-                      fontWeight: 500,
-                    }}
-                  >
-                    Review Hours <span style={{ color: 'var(--text-green-600)' }}>✓</span>
-                  </button>
-                </div>
-              </div>
-              {reviewHoursModalOpen ? (
-                <ReviewHoursModal
-                  people={showPeopleForMatrix}
-                  initialPersonIndex={0}
-                  initialStartDate={hoursDateStart}
-                  initialEndDate={hoursDateEnd}
-                  hoursRowsForPerson={(p) =>
-                    peopleHours.filter((h) => h.person_name === p).map((h) => ({ work_date: h.work_date, hours: h.hours }))
-                  }
-                  canAddToJob={canAccessPay}
-                  canMarkReviewed={canAccessPay}
-                  onReviewedChange={() => {}}
-                  onClose={() => setReviewHoursModalOpen(false)}
-                />
-              ) : null}
-            </>
+          {hoursPhone ? null : hoursPayTools}
+          {canAccessPay && reviewHoursModalOpen ? (
+            <ReviewHoursModal
+              people={showPeopleForMatrix}
+              initialPersonIndex={0}
+              initialStartDate={hoursDateStart}
+              initialEndDate={hoursDateEnd}
+              hoursRowsForPerson={(p) =>
+                peopleHours.filter((h) => h.person_name === p).map((h) => ({ work_date: h.work_date, hours: h.hours }))
+              }
+              canAddToJob={canAccessPay}
+              canMarkReviewed={canAccessPay}
+              onReviewedChange={() => {}}
+              onClose={() => setReviewHoursModalOpen(false)}
+            />
           ) : null}
           {/* On a phone the tab as it was — the clock strip, the grid with its day sheets, the sessions — is the third view (v2.3889): hidden, not unmounted, under the other two. */}
           <div style={hoursPhoneRest ? HOURS_TAB_SECTIONS_STACK : { display: 'none' }}>
           <div
             id="people-hours-sections-nav"
+            data-pay-window
             role="navigation"
             aria-label="Hours sections"
             style={{
@@ -2425,7 +2395,7 @@ export default function People() {
           </div>
           {canAccessHours ? (
           <section id="people-hours-clock-strip" style={HOURS_TAB_SECTION_SHELL}>
-            <div style={{ ...hoursTabSectionHeaderGap(hoursTabSectionsOpen.clockStrip), display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div data-pay-window style={{ ...hoursTabSectionHeaderGap(hoursTabSectionsOpen.clockStrip), display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 aria-expanded={hoursTabSectionsOpen.clockStrip}
@@ -2504,7 +2474,7 @@ export default function People() {
           {canAccessHours && (
           <>
           <section id="people-hours-grid" style={HOURS_TAB_SECTION_SHELL}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', ...hoursTabSectionHeaderGap(hoursTabSectionsOpen.grid) }}>
+            <div data-pay-window style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', ...hoursTabSectionHeaderGap(hoursTabSectionsOpen.grid) }}>
               <button
                 type="button"
                 aria-expanded={hoursTabSectionsOpen.grid}

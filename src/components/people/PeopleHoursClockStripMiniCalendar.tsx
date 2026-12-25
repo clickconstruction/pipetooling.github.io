@@ -155,6 +155,7 @@ export function PeopleHoursClockStripMiniCalendar({
   return (
     <div
       ref={row}
+      data-pay-window
       data-testid="people-hours-mini-calendar"
       style={{
         marginBottom: '0.65rem',

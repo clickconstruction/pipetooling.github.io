@@ -54,6 +54,7 @@ export function PeopleHoursGridJobHighlight({
 
   return (
     <div
+      data-pay-window
       style={{ marginBottom: '0.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '0.5rem' }}
       title="Highlights people whose crew row lists this job (assignments on that person’s row only, not crew-lead inheritance)."
     >
@@ -152,6 +153,7 @@ export function PeopleHoursGridJobHighlight({
           </span>
           <button
             type="button"
+            data-press-in-line
             aria-label="Clear job highlight"
             onClick={() => setSelectedJobHighlight(null)}
             style={{
