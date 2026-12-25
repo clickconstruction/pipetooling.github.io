@@ -10,6 +10,7 @@ import {
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { WriteupFormFields } from './WriteupFormFields'
 import { EmptyState } from '../EmptyState'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
 export type WriteupTemplateRow = {
   id: string
@@ -44,6 +45,7 @@ type Props = {
 
 export function WriteupTemplateManagerModal({ open, onClose, templates, authUserId, onAfterChange }: Props) {
   const confirmDialog = useConfirmDialog()
+  const narrow = useNarrowViewport640()
   const [error, setError] = useState<string | null>(null)
   const [formMode, setFormMode] = useState<'none' | 'create' | 'edit'>('none')
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -228,13 +230,15 @@ export function WriteupTemplateManagerModal({ open, onClose, templates, authUser
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-      <div role="dialog" aria-modal="true"
+      <div role="dialog" data-pay-window aria-modal="true"
         style={{
           background: 'var(--surface)',
           padding: '1.5rem',
           borderRadius: 8,
           minWidth: 440,
           maxWidth: '92vw',
+          // A least width beats a greatest one, so on a phone the window stood 440 px wide on a 375 px screen.
+          ...(narrow ? { minWidth: 0, width: '100%', boxSizing: 'border-box' as const } : null),
           maxHeight: 'min(88vh, 100%)',
           overflow: 'auto',
         }}
