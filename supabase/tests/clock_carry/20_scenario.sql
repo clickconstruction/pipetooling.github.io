@@ -27,7 +27,6 @@ INSERT INTO public.users (id, email, name, role, read_only, is_digital_twin) VAL
   ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, name = EXCLUDED.name, read_only = EXCLUDED.read_only, is_digital_twin = EXCLUDED.is_digital_twin;
 
 CREATE SCHEMA cct;
-GRANT USAGE ON SCHEMA cct TO authenticated, anon;
 CREATE FUNCTION cct.same(label text, got text, want text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   IF got IS DISTINCT FROM want THEN RAISE EXCEPTION E'% differs.\n--- got ---\n%\n--- want ---\n%', label, got, want; END IF;
@@ -73,6 +72,8 @@ CREATE FUNCTION cct.today_of(p_user uuid) RETURNS text LANGUAGE sql AS $$
   FROM public.clock_sessions cs
   WHERE cs.user_id = p_user AND cs.work_date = public.app_today();
 $$;
+GRANT USAGE ON SCHEMA cct TO authenticated, anon;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA cct TO authenticated, anon;
 
 -- 1. The switch is off for everyone.
 SELECT cct.same('the switch starts off', cct.switch_of('00000000-0000-0000-0000-0000000cca01'), 'off');
