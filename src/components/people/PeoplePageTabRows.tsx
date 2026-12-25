@@ -82,7 +82,8 @@ export function PeoplePageTabRows({
       aria-selected={g.id === activeGroupId}
       data-tabkey={rows.oneLine ? g.id : undefined}
       onClick={() => onGroup(g)}
-      style={pageTabStyle(g.id === activeGroupId)}
+      // On the sliding line a section stands a thumb tall (`pageTabStyle`'s phone height, finding 463).
+      style={pageTabStyle(g.id === activeGroupId, rows.oneLine)}
     >
       {g.label}
     </button>

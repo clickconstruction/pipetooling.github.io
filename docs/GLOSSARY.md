@@ -1982,6 +1982,7 @@ Dispatch Mode's first tab opens the Dispatch home, so there home stays.
 The Bids page's **Bid** press stays in the bar.
 The role dock's row has no gear, so it keeps every press it has.
 **The one-line tab rows** are the Jobs page's tabs and the People page's sections and pills under the tick, since v2.8288 (`lib/phoneLayout/phoneTabRows.ts`): each row is one line in `ScrollableTabStrip` and never folds.
+The People page draws its one-line tab rows on every phone since v2.9895, with the tick off too, and with the tick off leaves its title undrawn there (`lib/people/peopleTabRows.ts`).
 The open tab is kept whole in view with the start of the next tab beside it (`activePeek`), and an edge with more past it carries a small arrow (`edgeMarks`), drawn only once a letter is hidden.
 The page's own title is left undrawn only while the one-row bar names the page (`PhoneBarPageNameContext`), so under the role dock's row, which names no page, the title stays.
 Under the tick Needs you is a one-line door on the Dashboard and opens on Walk the list where it is worked, since v2.8289 (→ *Needs You card*).

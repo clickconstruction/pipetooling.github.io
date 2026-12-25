@@ -23,6 +23,7 @@ import {
   type VisiblePeopleTabGroup,
 } from '../../lib/people/peopleTabGroups'
 import { PHONE_PILL_PRESS_PX, phoneTabRows } from '../../lib/phoneLayout/phoneTabRows'
+import { peopleTabRows } from '../../lib/people/peopleTabRows'
 import { installDomShims } from '../../test/renderSmokeMocks'
 
 /** The two rows as `People.tsx` drew them at v2.8285, so the comparison is with the page itself. */
@@ -227,5 +228,35 @@ describe('PeoplePageTabRows, on the new phone layout', () => {
     expect(title.style.width).toBe('')
     expect(title.style.position).toBe('')
     expect(view.container.querySelectorAll('.tab-strip-scroll')).toHaveLength(2)
+  })
+})
+
+// The phone walk of 2026-12-25 (punch list #523): with the switch off a phone drew the desk rows. The six sections
+// had 274 px beside the title for 637 px of words, and a pill stood 27 px tall.
+describe('PeoplePageTabRows on a phone with the new layout’s switch off', () => {
+  const PHONE = peopleTabRows({ narrow: true, phoneLayoutOn: false, barNamesPage: false })
+
+  it('each row is one sliding line, a section stands 44 px tall and a pill’s press 44 px', () => {
+    const view = drawRows(PEOPLE_TABS, 'hours', PHONE)
+    expect(view.container.querySelectorAll('.tab-strip-scroll')).toHaveLength(2)
+    const sections = tabsOf(view.getByRole('tablist', { name: 'People sections' })) as HTMLElement[]
+    expect(sections.map((s) => s.textContent)).toEqual(['People', 'Pay', 'Paperwork', 'Fleet & Housing', 'Review', 'Feedback'])
+    for (const s of sections) expect(s.style.minHeight).toBe('44px')
+    const pills = tabsOf(view.getByRole('tablist', { name: 'Pay views' })) as HTMLElement[]
+    for (const p of pills) expect(p.style.minHeight).toBe(`${PHONE_PILL_PRESS_PX}px`)
+    expect(pills.filter((p) => p.getAttribute('aria-selected') === 'true').map((p) => p.textContent)).toEqual(['Hours'])
+  })
+
+  it('the sections take the whole line: the title is undrawn, and a screen reader still reads it', () => {
+    const view = drawRows(PEOPLE_TABS, 'hours', PHONE)
+    const title = view.getByRole('heading', { level: 1, name: 'People' })
+    expect(title.style.width).toBe('1px')
+    expect(title.style.position).toBe('absolute')
+  })
+
+  it('a desk draws a section as tall as it was', () => {
+    const view = drawRows(PEOPLE_TABS, 'hours', peopleTabRows({ narrow: false, phoneLayoutOn: false, barNamesPage: false }))
+    for (const s of tabsOf(view.getByRole('tablist', { name: 'People sections' })) as HTMLElement[]) expect(s.style.minHeight).toBe('')
+    expect(view.container.querySelectorAll('.tab-strip-scroll')).toHaveLength(0)
   })
 })
