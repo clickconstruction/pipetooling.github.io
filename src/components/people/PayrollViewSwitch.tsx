@@ -9,13 +9,13 @@ import { PAYROLL_VIEWS, type PayrollView } from '../../lib/people/payrollViewSwi
  */
 
 const SWITCH: CSSProperties = { display: 'inline-flex', flexShrink: 0, border: '1px solid var(--border-strong)', borderRadius: 8, overflow: 'hidden' }
-/** A phone's part is as tall as a thumb needs. A computer's keeps the line short. */
+/** A phone's part is 44 px tall, a thumb's press. A computer's keeps the line short. */
 const part = (on: boolean, tall: boolean): CSSProperties => ({
   fontFamily: 'inherit',
   fontSize: '0.8rem',
   fontWeight: 650,
   lineHeight: 1.4,
-  minHeight: tall ? 36 : undefined,
+  minHeight: tall ? 44 : undefined,
   padding: '0.25rem 0.8rem',
   border: 'none',
   background: on ? 'var(--bg-blue-tint)' : 'var(--surface)',
