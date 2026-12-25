@@ -2,7 +2,7 @@
 name: "People tabs outside Pay as rows on a phone"
 number: 519
 group: close
-status: asked 2026-12-25, as the next step punch list #516 named · an audit the same day listed the tabs · ten PRs opened 2026-12-25, a tab each, none merged and none armed, left for the owner to merge
+status: asked 2026-12-25, as the next step punch list #516 named · an audit the same day listed the tabs · ten PRs opened 2026-12-25, a tab each, and eight more the same day for the presses around the tables, none merged and none armed, left for the owner to merge
 summary: >
   Punch list #516 gave a phone the People, Pay tabs and stopped there. The other People tabs still draw
   desk tables on a phone: Housing, Licenses, Writeups, the Scoreboard, App Activity, Vehicles, Scores,
@@ -85,10 +85,27 @@ Where rows did not fit:
 - **Review, the shares window** takes the screen's width and reads as rows.
 - **Who's where** opens a hover's words in a sheet. A lane's whole line is the press, since an hour's bar is 9 px wide at 375 px.
 
+**The follow-up, the presses around the tables.** The tables read as rows, and a measure at 375 px the same day found the lists and controls around them well under a fingertip: a name in the Person picker 23 px tall, a range chip 28, a pager's arrow 21 × 22, a tick a 13 px box, and typed boxes under 16 px, which an iPhone zooms into. Eight more PRs are open, #11535 to #11542, none armed:
+
+| PR | Tabs | What changed on a phone |
+| --- | --- | --- |
+| #11535 | Person, HR | a name is a 44 px line with what is said of it under the name, the list comes before the panel, and the hint reads *Pick a person below* |
+| #11536 | Contracts, Spending | every press 44 px tall, *How this tab works* 44 × 44 (stacked on #11528) |
+| #11537 | Feedback | the filter pills, the gear, **Try the deck** and both drawers, and the four counts' names at 11 px |
+| #11538 | Who's where | the pager, the day presses and Play, no letter under 11 px, and the week view's heads open their hover's words (stacked on #11528) |
+| #11539 | Day book, Vehicles | the pager, **Week** and **Month**, the kind chips and the Person pick, and under Vehicles every press and the thirteen windows it opens |
+| #11540 | Review | the range pick, the tick's label, **Ranked** and **Table**, and the Team Summary table as rows with a **Sort by** pick (stacked on #11526) |
+| #11541 | Scoreboard | the month's two arrows 44 px wide (stacked on #11522) |
+| #11542 | Writeups | a template field's *Required* tick takes a tap on its words (stacked on #11521) |
+
+Five of the eight are stacked on a first-pass PR that changes the same file, so each merges after the one it names.
+
+After the change, as dev in the sealed lens frame at 375 px on all eighteen merged together: no press of these tabs under 40 px in either direction, no typed box under 16 px or under 40 px tall, and no sideways scroll. The page's own strip of tabs is 27 px tall and belongs to `People.tsx`, which the Hours session holds.
+
 Left as they are:
 
-- Review's Team Summary table and its drilldowns still scroll sideways in their own frame on a phone.
-- Review's *Hours and Pay* inside a person's panel stays a table of three columns, which fits at 375 px.
-- The week view of Who's where keeps its hover titles.
+- Review's breakdown windows, the ones a Team Summary figure opens, still draw their tables as tables. There are seventeen of them, up to nine columns wide.
+- Review's *Hours and Pay* inside a person's panel stays a table of three columns, which fits at 375 px on one line a day.
+- The group headings on Person and HR draw 10.5 px, and Spending's tile names 10.9 px.
 
 What the owner's look should cover, since none of it was seen with real rows: a Housing unit and its assignments, a license with hours under it, a writeup's row and its two windows, the Scoreboard, App Activity, the Wheels tables with an Override rate, Scores, a person's Review panel with the shares window, the Day book's month, and a Utilization card with its Weeks.
