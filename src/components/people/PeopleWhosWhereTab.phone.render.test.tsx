@@ -105,4 +105,57 @@ describe('People → Who’s where on a phone', () => {
     expect(bar.style.height).toBe('18px')
     expect(bar.style.lineHeight).toBe('15px')
   })
+
+  // The follow-up on the presses around the tab (punch list #519): ◀ and ▶ stood 24 px, a day's name 9.9 px and
+  // "1 unsup." 8.8 px, and the week's heads kept their hover words.
+  it('the week’s pager and day presses are a fingertip tall and wide, in letters a phone can read', async () => {
+    stubPhoneWidth(true)
+    renderWithProviders(<PeopleWhosWhereTab authRole="dev" />)
+    await screen.findByRole('region', { name: "Tess's crew" })
+    for (const name of ['Earlier week', 'Later week']) {
+      const press = screen.getByRole('button', { name })
+      expect(press.style.minHeight).toBe('44px')
+      expect(press.style.minWidth).toBe('44px')
+    }
+    const days = within(screen.getByRole('group', { name: 'Days' })).getAllByRole('button')
+    expect(days).toHaveLength(7)
+    for (const d of days) {
+      expect(d.style.minHeight).toBe('44px')
+      expect(d.style.width).toBe('44px')
+      expect(d.style.fontSize).toBe('0.75rem')
+    }
+    // Nobody on Oak St can run it without Tess clocked in, so today reads its count of unsupervised crews.
+    const mark = document.querySelector<HTMLElement>('[data-ww-day-unsup]')
+    if (mark) expect(mark.style.fontSize).toBe('0.6875rem')
+  })
+
+  it('a head of the week is a press that opens its hover’s words', async () => {
+    stubPhoneWidth(true)
+    renderWithProviders(<PeopleWhosWhereTab authRole="dev" />)
+    const crew = await screen.findByRole('region', { name: "Tess's crew" })
+    const heads = crew.querySelectorAll<HTMLButtonElement>('button[data-ww-head]')
+    expect(heads.length).toBeGreaterThanOrEqual(2)
+    for (const h of heads) {
+      expect(h.style.minHeight).toBe('44px')
+      expect(h.hasAttribute('title')).toBe(false)
+    }
+    const cal = Array.from(heads).find((h) => h.getAttribute('aria-label')?.startsWith('Cal Ortiz'))!
+    fireEvent.click(cal)
+    const sheet = screen.getByRole('dialog', { name: 'Cal Ortiz' })
+    expect(sheet.textContent).toContain('helper')
+    expect(sheet.textContent).toMatch(/clocked 1 · listed 0/)
+  })
+
+  it('a desk’s week keeps its small pager, its letters and its hover words', async () => {
+    renderWithProviders(<PeopleWhosWhereTab authRole="dev" />)
+    const crew = await screen.findByRole('region', { name: "Tess's crew" })
+    expect(crew.querySelectorAll('button[data-ww-head]')).toHaveLength(0)
+    expect(crew.querySelectorAll('[title^="Cal Ortiz"]').length).toBeGreaterThan(0)
+    const earlier = screen.getByRole('button', { name: 'Earlier week' })
+    expect(earlier.style.minHeight).toBe('')
+    expect(earlier.style.minWidth).toBe('')
+    const days = within(screen.getByRole('group', { name: 'Days' })).getAllByRole('button')
+    expect(days[0]!.style.fontSize).toBe('0.62rem')
+    expect(days[0]!.style.minHeight).toBe('')
+  })
 })
