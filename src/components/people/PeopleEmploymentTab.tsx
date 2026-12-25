@@ -32,6 +32,7 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { salariedCreditSentence } from '../../lib/people/salariedWeekLine'
 import { salariedWeekOf } from '../../lib/salariedEffectiveHours'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
+import { PhoneWords } from './PhoneWords'
 
 type EmploymentPersonRow = {
   id: string
@@ -114,6 +115,23 @@ function kindLabel(kind: string): string {
   if (kind === 'dev') return 'Devs'
   return KIND_LABELS[kind as PersonKind] ?? kind
 }
+
+/** What each of a person's four pay figures means: a desk's hover on the figure, and a phone's fold under them. */
+const PAY_TOTAL_MEANS = {
+  Avg: 'Average paid per week — total paid ÷ weeks with at least one recorded payment; × 52 for the yearly figure',
+  Paid: 'All payments ever recorded against this person’s pay reports',
+  Due: 'Generated pay reports not yet fully paid',
+  Upcoming: 'Estimated pay for hours worked since the last pay report — no report generated yet',
+} as const
+/** How pay finds a person's login: the account-link chip's hover, and a phone's line under the person's name. */
+const LINK_HEALTH_MEANS = "How pay tables find this person's login user: an explicit account link, or an exact (trimmed) name match."
+/** What the Office wage box is for: its hover at a desk, and a line under the two wage boxes on a phone. */
+const OFFICE_WAGE_WORDS = {
+  salaried: 'Office rate does not apply to salaried people',
+  hourly: 'Optional: rate for office/bid/unassigned time. Blank = same as hourly wage.',
+} as const
+/** Why Schedule is dead for a person with no login. */
+const NO_SCHEDULE_WORDS = 'No login user — schedules exist only for people with an account'
 
 /** Login-user linkage health: explicit account link vs the trimmed-name match pay tables use. */
 function entryLinkHealth(e: EmploymentEntry, users: EmploymentUserRow[]): { label: string; warn: boolean } | null {
@@ -246,6 +264,8 @@ export default function PeopleEmploymentTab({
   }, [users, rows])
 
   const selected = useMemo(() => entries.find((e) => e.key === selectedKey) ?? null, [entries, selectedKey])
+  /** The picked person's account-link note, which the list's chip carries. A phone's detail has no chip, so it says it in a line. */
+  const selectedHealth = useMemo(() => (selected ? entryLinkHealth(selected, users) : null), [selected, users])
 
   useEffect(() => {
     setDraftStart(selected?.start_date ?? '')
@@ -541,7 +561,7 @@ export default function PeopleEmploymentTab({
         {health ? (
           <span
             style={chipStyle(health.warn ? 'var(--text-amber-800)' : 'var(--text-muted)', health.warn ? 'var(--bg-amber-100)' : 'var(--bg-page)')}
-            title="How pay tables find this person's login user: an explicit account link, or an exact (trimmed) name match."
+            title={LINK_HEALTH_MEANS}
           >
             {health.label}
           </span>
@@ -744,7 +764,7 @@ export default function PeopleEmploymentTab({
                 title={
                   selected.userId
                     ? `View ${selected.name}'s schedule for the coming month`
-                    : 'No login user — schedules exist only for people with an account'
+                    : NO_SCHEDULE_WORDS
                 }
                 style={{
                   display: 'inline-flex',
@@ -788,12 +808,21 @@ export default function PeopleEmploymentTab({
               {selected.archived_at ? ' · archived' : ''}
               {cfgFor(selected)?.is_salary ? ' · salaried' : ''}
             </p>
+            {/* What a desk reads by resting on the dead Schedule press, and on the list's account-link chip (punch list #520). */}
+            <PhoneWords show={narrow && !selected.userId} style={{ marginTop: '0.3rem' }}>
+              <span data-no-schedule>Schedule is off. {NO_SCHEDULE_WORDS}.</span>
+            </PhoneWords>
+            {selectedHealth ? (
+              <PhoneWords show={narrow} style={{ marginTop: '0.3rem' }}>
+                <span data-link-health><b style={{ color: selectedHealth.warn ? 'var(--text-amber-800)' : 'var(--text-700)' }}>{selectedHealth.label}.</b> {LINK_HEALTH_MEANS}</span>
+              </PhoneWords>
+            ) : null}
             </div>
             <div style={narrow ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem 1rem', flex: '1 1 100%' } : { display: 'flex', gap: '1.25rem', marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               {renderPayTotalStat(
                 'Avg',
                 payTotals?.avgPerWeek != null ? `$${Math.round(payTotals.avgPerWeek).toLocaleString('en-US')}/wk` : null,
-                'Average paid per week — total paid ÷ weeks with at least one recorded payment; × 52 for the yearly figure',
+                PAY_TOTAL_MEANS.Avg,
                 'var(--text-strong)',
                 payTotals?.avgPerWeek != null
                   ? `or $${Math.round(payTotals.avgPerWeek * 52).toLocaleString('en-US')}/yr`
@@ -802,21 +831,29 @@ export default function PeopleEmploymentTab({
               {renderPayTotalStat(
                 'Paid',
                 payTotals != null ? `$${formatCurrency(payTotals.paid)}` : null,
-                'All payments ever recorded against this person’s pay reports',
+                PAY_TOTAL_MEANS.Paid,
                 'var(--text-strong)',
               )}
               {renderPayTotalStat(
                 'Due',
                 payTotals != null ? `$${formatCurrency(payTotals.due)}` : null,
-                'Generated pay reports not yet fully paid',
+                PAY_TOTAL_MEANS.Due,
                 (payTotals?.due ?? 0) > 0 ? '#ea580c' : 'var(--text-strong)',
               )}
               {renderPayTotalStat(
                 'Upcoming',
                 payTotals != null ? `$${formatCurrency(payTotals.upcoming)}` : null,
-                'Estimated pay for hours worked since the last pay report — no report generated yet',
+                PAY_TOTAL_MEANS.Upcoming,
                 'var(--text-700)',
               )}
+              {/* A desk reads each figure's meaning by resting on it. A phone opens them here (punch list #520). */}
+              <PhoneWords show={narrow} fold="What these four mean" style={{ gridColumn: '1 / -1' }}>
+                {(Object.keys(PAY_TOTAL_MEANS) as Array<keyof typeof PAY_TOTAL_MEANS>).map((k) => (
+                  <span key={k} style={{ display: 'block', marginBottom: '0.2rem' }}>
+                    <b style={{ color: 'var(--text-700)' }}>{k}.</b> {PAY_TOTAL_MEANS[k]}
+                  </span>
+                ))}
+              </PhoneWords>
             </div>
             </div>
 
@@ -894,11 +931,7 @@ export default function PeopleEmploymentTab({
                           onChange={(e) => onOfficeHourlyWageChange(selected.name, e.target.value)}
                           disabled={payConfigSaving || cfg.is_salary}
                           placeholder={cfg.is_salary ? '—' : 'same'}
-                          title={
-                            cfg.is_salary
-                              ? 'Office rate does not apply to salaried people'
-                              : 'Optional: rate for office/bid/unassigned time. Blank = same as hourly wage.'
-                          }
+                          title={cfg.is_salary ? OFFICE_WAGE_WORDS.salaried : OFFICE_WAGE_WORDS.hourly}
                           style={{
                             width: 100,
                             padding: '0.3rem 0.5rem',
@@ -908,6 +941,10 @@ export default function PeopleEmploymentTab({
                           }}
                         />
                       </label>
+                      {/* The Office wage box's own hover, as a line a phone can read. */}
+                      <PhoneWords show={narrow} style={{ flexBasis: '100%' }}>
+                        <span data-office-wage-words>{cfg.is_salary ? OFFICE_WAGE_WORDS.salaried : OFFICE_WAGE_WORDS.hourly}</span>
+                      </PhoneWords>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem', marginBottom: '0.45rem', fontSize: '0.875rem' }}>
                       {renderSalarySwitch(cfg.is_salary, payConfigSaving, () => {

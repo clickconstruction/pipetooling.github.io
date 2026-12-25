@@ -56,6 +56,17 @@ export function paymentSource(row: Pick<PayRunPaymentRow, 'sourceKind' | 'memo'>
   return { kind, fromMemo: kind !== null }
 }
 
+/**
+ * The time of day a payment was made, for a phone, which cannot rest on the day to read it (punch list #520).
+ * A payment recorded in the app carries the day it was given and an hour the form put there, never a time read
+ * off a clock. So a stamp that falls on the hour to the millisecond says nothing, and draws nothing.
+ */
+export function paidClockWords(paidAtIso: string, clock: (ms: number) => string): string {
+  const ms = Date.parse(paidAtIso)
+  if (!Number.isFinite(ms) || ms % 3_600_000 === 0) return ''
+  return clock(ms)
+}
+
 export type PayRunMethodFilter = 'all' | PaySourceKind | 'none'
 
 /** The filter chips, in the picker's order, ending with the rows that say nothing. */

@@ -8,6 +8,8 @@ keywords: overhead, overhead rate, pool, method a, method b, method c, see the m
 
 On a phone every table here reads as rows. The name or the day comes first, then the figure that matters most. The other figures stand under them with their names. You tap a figure to open what is behind it, as you click it at a desk.
 
+On a phone, **What this counts** stands under each average at the top and under each maintenance note. You tap it to read the rule behind the figure. A desk shows the same words when the mouse rests on the figure.
+
 ## Click a lens to see its math
 
 Each of the three lens cards is a button. {{button:outline|See the math ›}} opens a window that shows the actual arithmetic with today's numbers. The pool, the overhead dollars, sits on top: office labor, bid labor and office parts, each itemized. The denominator, the number the pool is divided by, sits underneath, with the exact rule for what counts. Then comes the result.

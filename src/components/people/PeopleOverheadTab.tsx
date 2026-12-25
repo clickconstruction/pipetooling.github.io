@@ -75,6 +75,11 @@ import {
   writeOverheadTableSimpleViewToStorage,
 } from '../../lib/overheadTableViewStorage'
 import { Money, MoneyText } from '../Money'
+import { PhoneWords } from './PhoneWords'
+
+/** What the two averages over the tab count: each card's hover at a desk, and its fold on a phone (punch list #520). */
+const AVG_DAILY_COST_MEANS = 'Trailing-window average overhead cost per calendar day. Recent days (last few) may underreport because clock sessions need approval before they count.'
+const PER_100_REVENUE_MEANS = 'For each window: total Office Total ($) divided by total revenue billed (jobs_ledger_invoices.amount with sent_to_customer_at in window), expressed as dollars of overhead per $100 of revenue. Returns — when revenue is $0 in the window.'
 
 function formatOverheadTabWorkDateLabel(workDateYmd: string): string {
   const d = referenceDateForWorkDateYmd(workDateYmd)
@@ -1295,7 +1300,7 @@ export default function PeopleOverheadTab({
             fontSize: '0.875rem',
             flex: '1 1 auto',
           }}
-          title="Trailing-window average overhead cost per calendar day. Recent days (last few) may underreport because clock sessions need approval before they count."
+          title={AVG_DAILY_COST_MEANS}
           aria-label="Average daily cost of overhead"
         >
           <strong style={{ color: 'var(--text-strong)' }}>Average daily cost of overhead</strong>
@@ -1313,6 +1318,7 @@ export default function PeopleOverheadTab({
               </>
             )
           })()}
+          <PhoneWords show={narrow} fold="What this counts" style={{ flexBasis: '100%' }}>{AVG_DAILY_COST_MEANS}</PhoneWords>
         </div>
         <div
           style={{
@@ -1327,7 +1333,7 @@ export default function PeopleOverheadTab({
             fontSize: '0.875rem',
             flex: '1 1 auto',
           }}
-          title="For each window: total Office Total ($) divided by total revenue billed (jobs_ledger_invoices.amount with sent_to_customer_at in window), expressed as dollars of overhead per $100 of revenue. Returns — when revenue is $0 in the window."
+          title={PER_100_REVENUE_MEANS}
           aria-label="Average overhead per $100 in revenue"
         >
           <strong style={{ color: 'var(--text-strong)' }}>Average overhead per $100 in revenue</strong>
@@ -1345,6 +1351,7 @@ export default function PeopleOverheadTab({
               </>
             )
           })()}
+          <PhoneWords show={narrow} fold="What this counts" style={{ flexBasis: '100%' }}>{PER_100_REVENUE_MEANS}</PhoneWords>
         </div>
       </div>
       <div style={{ marginBottom: '1rem' }}>
@@ -1481,6 +1488,7 @@ export default function PeopleOverheadTab({
                 <div style={{ fontWeight: 650, color: 'var(--text-amber-900)' }}>{card.label}</div>
                 <div style={{ color: 'var(--text-strong)', margin: '0.1rem 0' }}>{card.value}</div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-amber-800)' }}>{card.hint}</div>
+                <PhoneWords show={narrow} fold="What this counts">{card.title}</PhoneWords>
               </div>
             ))}
           </div>

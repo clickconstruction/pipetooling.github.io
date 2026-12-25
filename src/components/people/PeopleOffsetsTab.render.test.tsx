@@ -214,6 +214,23 @@ describe('All offset entries, a row’s icon presses (finding 845)', () => {
       expect(press.style.minWidth).toBe('')
     }
   })
+
+  // Punch list #520: why a credit's Apply is dead lived in hover text alone, which a touch cannot read.
+  it('say on a phone why a credit cannot be applied, under that row alone', async () => {
+    atWidth(true)
+    await openEntries()
+    const words = document.querySelectorAll('[data-phone-words]')
+    expect(words).toHaveLength(1)
+    expect(words[0]!.textContent).toBe('Apply is off for a credit. A credit cannot be put on a pay report yet.')
+    expect(words[0]!.closest('tr')!.textContent).toContain('Referral bonus')
+  })
+
+  it('keep that reason in the press’s hover at a desk', async () => {
+    atWidth(false)
+    await openEntries()
+    expect(document.querySelector('[data-phone-words]')).toBeNull()
+    expect(screen.getByRole('button', { name: /unavailable for employee credit/ }).getAttribute('title')).toContain('not wired yet')
+  })
 })
 
 describe('Settle up on a phone (punch list #516)', () => {

@@ -16,6 +16,8 @@ The left side lists every employee. An employee here is anyone with a login acco
 
 On a phone the list comes first. You tap a person and their page takes the list's place. **All people** at the top brings the list back, and so does your phone's own Back.
 
+A desk shows some notes when the mouse rests on a thing. A phone shows them as words. **What these four mean** opens under the four pay figures. A line under the two wage boxes says what the Office wage is for. A person with no login has a grey **Schedule**, and a line under their name says why.
+
 Each row shows quick chips about how the person is set up:
 
 - {{chip:blue|Salaried}}: this person is paid a set week and not by the clock. The week is 8 hours on weekdays unless their desk sets another. Inside the Salaried group the chip is omitted. Instead {{chip:yellow|no workday template}} warns when their schedule has not been set up yet.

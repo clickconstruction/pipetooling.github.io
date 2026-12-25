@@ -81,6 +81,10 @@ Beside the window chips, ***Flat · By week paid · By person*** choose the layo
 
 On a phone each payment is a row with the person and the amount first. Pick boxes at the top set the dates, the grouping, the method and the order. **View the report** opens the pay report the payment went to.
 
+A phone row also says what a desk keeps for a resting mouse. The transfer id stands beside the method. *read from the memo* marks a method that the memo gave. A payment that carries a time of day shows it after the day.
+
+Under **All offset entries**, a credit has a grey **Apply**. On a phone a line under it says why.
+
 Nothing is recorded on this view. Record payment stays on the Pay run row and on Balances. One send can pay more than one week. Then each row's memo ends *· 1 of 2 from $1,067.23*. The ending shows the row's part and the whole send. So a $600.06 row is never mistaken for the whole payment.
 
 ## Printing a pay ledger
