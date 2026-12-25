@@ -2,13 +2,13 @@
 name: "Small pay fixes on a phone"
 number: 520
 group: ready
-status: written 2026-12-24 from an audit of the pay tabs punch list #516 rebuilt · five small PRs planned, one per screen
+status: written 2026-12-24 from an audit of the pay tabs punch list #516 rebuilt · five small PRs open on 2026-12-25, one per screen, none merged
 summary: >
   Punch list #516 gave a phone the pay tabs. An audit of the code found no pay screen that takes an action away on
   a phone. It found five places where a phone still gets less than a desk: Print ledger can fail without a word,
   Balances leaves out three facts, some facts live only in hover text, Overhead's charts need a mouse, and a few
   windows are cramped.
-next: Open the five PRs. Then the owner's look on a real phone, Print on an iPhone above all.
+next: The owner merges the five PRs. Then a look on a real phone, Print on an iPhone above all.
 size: M as a train of five (S · S · M · M · S)
 blocker: None to build. A real phone to close.
 mockup: not required — small fixes to screens punch list #516 already drew
@@ -59,18 +59,32 @@ No pay screen takes an action away on a phone. These are the gaps left.
 
 ## The plan
 
-| PR | What | Where |
-|---|---|---|
-| 1 | Print ledger opens the paper in the app when the browser refuses a tab, and always on a phone | `PayLedgerPrintWindow.tsx` |
-| 2 | Balances draws the date, the week's dates and number, and says *Pay to here* at both widths | `PeoplePayLedgerView.tsx` |
-| 3 | Hover text becomes words a touch can read, and a dead press says why | `PayRunPaymentsView.tsx`, `PeopleOffsetsTab.tsx`, `PeopleEmploymentTab.tsx`, `PeopleOverheadTab.tsx` |
-| 4 | Overhead's charts take a thumb: a day picker on the pool chart, a tap on a week in the lens window | `OverheadPoolTrendCard.tsx`, `OverheadLensModal.tsx` |
-| 5 | The cramped windows fit a phone | `PersonOffsetFormModal.tsx`, `PersonMoneyLedgerModal.tsx`, `EmploymentMonthScheduleModal.tsx`, `UserMonthScheduleSection.tsx` |
+Each PR is cut from `main` and stands alone. A trial merge of all five with this card was clean, so they merge in any order.
+
+| PR | What | Where | Opened as |
+|---|---|---|---|
+| 1 | Print ledger opens the paper in the app when the browser refuses a tab, and always on a phone | `PayLedgerPrintWindow.tsx` | #11509 |
+| 2 | Balances draws the date, the week's dates and number, and says *Pay to here* at both widths | `PeoplePayLedgerView.tsx` | #11510 |
+| 3 | Hover text becomes words a touch can read, and a dead press says why | `PayRunPaymentsView.tsx`, `PeopleOffsetsTab.tsx`, `PeopleEmploymentTab.tsx`, `PeopleOverheadTab.tsx`, `PhoneWords.tsx` | #11511 |
+| 4 | Overhead's charts take a thumb: a day picker on the pool chart, a tap on a week in the lens window | `OverheadPoolTrendCard.tsx`, `OverheadLensModal.tsx`, `lib/chartBarAtX.ts` | #11512 |
+| 5 | The cramped windows fit a phone | `PersonOffsetFormModal.tsx`, `PersonMoneyLedgerModal.tsx` with `PersonLedgerJobsList.tsx`, `EmploymentMonthScheduleModal.tsx`, `UserMonthScheduleSection.tsx` | #11513 |
+
+## What was decided on the way
+
+- **The paid meter stays** on a Balances phone card. It stands on the payment chip's line, and only once something was paid. An empty meter said nothing.
+- **A week with no report** shows its dates and its week number on a phone. A desk shows the dates alone, as it did.
+- **The three lens cards keep their hover.** Each is one press that opens the lens window, and that window states the rule in full.
+- **A tap on a week in a lens window** works at every width, since a tablet has no hover either. A desk draws as it did until a week is clicked.
+- **`UserMonthScheduleSection` is shared** with the User Review window's month mode. A phone there gets the same padding and the same two month steps. Nothing else in it changed.
 
 ## How to verify
 
 No session could sign in to the app while this was built, so each PR is held by a render test at phone width and by
-`npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. A person closes the card on a real phone:
+`npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. The screens that the app's sample world can fill
+were also looked at in a local preview at 375 px: Print ledger's in-app paper, a credit's date on Balances, the
+Offsets, Employment and Overhead words, both Overhead charts, the offset form and the month schedule window. The
+sample world has no pay reports, no payments and no job labor, so open reports, the Payments row and Jobs worked
+were not seen drawn. A person closes the card on a real phone:
 
 - **Print ledger… → Print** on an iPhone, from Balances and from a person's ledger window. The paper opens in the app
   and the phone's print sheet comes up.
