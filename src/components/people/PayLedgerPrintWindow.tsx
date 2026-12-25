@@ -8,6 +8,8 @@ import { fetchLaborPayConfigMap } from '../../utils/teamLabor'
 import { chunkPayStubIds } from '../../lib/pay/payStubsData'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { openPayStubWindow } from '../../lib/peopleDocuments/buildPayStubHtml'
+import { PayStubViewModal } from '../pay/PayStubViewModal'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { buildPayLedgerHtml } from '../../lib/peopleDocuments/buildPayLedgerHtml'
 import { payCountingStartDayWords } from '../../lib/people/payCountingStart'
 import {
@@ -45,18 +47,30 @@ const FRAME: CSSProperties = { width: '100%', height: 'min(62vh, 760px)', border
 const PRINT: CSSProperties = { fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, padding: '0.5rem 1.1rem', borderRadius: 6, border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer' }
 const CLOSE: CSSProperties = { fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, padding: '0.5rem 1.1rem', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', cursor: 'pointer' }
 
+/** The app's own window for the paper stands over the window that opened it. */
+const PAPER_Z_ABOVE = 10
+/** `ResponsiveModalShell`'s own height in the stack, which this window takes when it is handed none. */
+const SHELL_Z = 1100
+
 /**
  * Print ledger… (punch list #467, step 3): one person's pay ledger as a paper, for two dates the office picks. The
  * preview is the paper itself. The two dates are values in place: a press turns one into its own field. The first
  * cannot go earlier than the day pay is counted from, and the last cannot pass today. A charge or a credit not yet
  * taken from any pay is on the paper too, from the offsets the opening screen hands in (the owner, 2026-12-02).
+ *
+ * **Print** opens the paper in a tab of its own at a desk. A phone, and any browser that refuses the tab, reads and
+ * prints it in the app's own window instead, as a pay report does (punch list #520): the press used to do nothing there.
  */
+
 export function PayLedgerPrintWindow({ personName, payStubs, countFrom, offsets, zIndex, onClose }: PayLedgerPrintWindowProps) {
   const today = todayYmdInAppTz()
   const firstPeriodStart = useMemo(() => payStubs.map((s) => s.period_start).sort()[0] ?? null, [payStubs])
   const [range, setRange] = useState(() => defaultLedgerRange({ countFrom, firstPeriodStart, todayYmd: today }))
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  /** The paper as the app's own window shows it: a phone's Print, and a desk's when the browser refused the tab. */
+  const [paper, setPaper] = useState<string | null>(null)
+  const narrow = useNarrowViewport640()
 
   useEffect(() => {
     let alive = true
@@ -105,10 +119,16 @@ export function PayLedgerPrintWindow({ personName, payStubs, countFrom, offsets,
   }, [loaded, payStubs, offsets, range, countFrom, personName, today])
 
   const dead = html == null
+  const print = () => {
+    if (html == null) return
+    if (narrow || !openPayStubWindow(html, true)) setPaper(html)
+  }
   return (
+    <>
     <ResponsiveModalShell
       title={`Pay ledger · ${personName}`}
-      onRequestClose={onClose}
+      // One Escape closes one window: the paper first, when it is open over this one.
+      onRequestClose={() => (paper != null ? setPaper(null) : onClose())}
       maxWidthDesktop={860}
       zIndex={zIndex}
       footer={
@@ -119,7 +139,7 @@ export function PayLedgerPrintWindow({ personName, payStubs, countFrom, offsets,
           <button
             type="button"
             disabled={dead}
-            onClick={() => html && openPayStubWindow(html, true)}
+            onClick={print}
             style={dead ? { ...PRINT, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'not-allowed' } : PRINT}
           >
             Print
@@ -162,5 +182,7 @@ export function PayLedgerPrintWindow({ personName, payStubs, countFrom, offsets,
         <iframe title={`Pay ledger for ${personName}`} sandbox="" srcDoc={html} style={FRAME} data-testid="pay-ledger-frame" />
       )}
     </ResponsiveModalShell>
+    {paper != null ? <PayStubViewModal title={`Pay ledger · ${personName}`} html={paper} zIndex={(zIndex ?? SHELL_Z) + PAPER_Z_ABOVE} printOnOpen onClose={() => setPaper(null)} /> : null}
+    </>
   )
 }
