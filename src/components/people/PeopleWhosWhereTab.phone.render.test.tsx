@@ -77,14 +77,15 @@ describe('People → Who’s where on a phone', () => {
     expect(screen.getByRole('dialog', { name: 'Tess Rowan' }).textContent).toMatch(/listed/)
   })
 
-  it('a lane’s bar is a press a fingertip tall, and it opens the job, the time and the note', async () => {
+  it('a lane’s bar is a press a fingertip tall and the lane wide, and it opens the job, the time and the note', async () => {
     stubPhoneWidth(true)
     await openToday()
     const bars = document.querySelectorAll<HTMLElement>('[data-ww-bar]')
     expect(bars.length).toBeGreaterThanOrEqual(2)
     expect(bars[0]!.getAttribute('role')).toBe('button')
-    expect(bars[0]!.parentElement!.style.height).toBe('44px')
-    expect(bars[0]!.getAttribute('title')).toBeNull()
+    // The press is the bar's whole line: an hour's bar is too thin to tap by itself.
+    expect(bars[0]!.style.height).toBe('44px')
+    expect(bars[0]!.querySelector('[title]')).toBeNull()
     const listed = Array.from(bars).find((b) => b.getAttribute('aria-label')?.startsWith('Tess Rowan'))!
     fireEvent.click(listed)
     const sheet = screen.getByRole('dialog', { name: 'Tess Rowan' })

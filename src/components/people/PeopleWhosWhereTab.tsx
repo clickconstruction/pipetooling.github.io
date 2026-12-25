@@ -562,7 +562,8 @@ function barWords(bar: WwLane['bars'][number], job: string): WwWords {
 }
 
 function LaneRow({ lane, domain, onWords }: { lane: WwLane; domain: { startMin: number; endMin: number }; onWords?: (w: WwWords) => void }) {
-  // On a phone a bar is a fingertip tall and a press; the job's name wraps where a desk cuts it short under a hover.
+  // On a phone a bar's whole line is the press, a fingertip tall: an hour's bar is 9 px wide at 375 px, too thin to
+  // tap by itself. The job's name wraps where a desk cuts it short under a hover.
   const trackHeight = onWords ? PHONE_PRESS_MIN_HEIGHT : 20
   return (
     <>
@@ -581,10 +582,10 @@ function LaneRow({ lane, domain, onWords }: { lane: WwLane; domain: { startMin: 
           const hollow = bar.kind === 'listed'
           const label = `${bar.person.name.split(/\s+/)[0]} ${formatMinuteWindow(bar.startMin, bar.endMin)}${bar.note ? ` · ${bar.note}` : ''}`
           return (
-            <div key={`${bar.person.id}:${bar.kind}:${i}`} style={{ position: 'relative', height: trackHeight, background: 'var(--bg-subtle)', borderRadius: 6 }}>
-              <div
-                title={onWords ? undefined : `${bar.person.name} · ${formatMinuteWindow(bar.startMin, bar.endMin)}${bar.note ? ` · ${bar.note}` : ''}`}
-                {...(onWords
+            <div
+              key={`${bar.person.id}:${bar.kind}:${i}`}
+              style={{ position: 'relative', height: trackHeight, background: 'var(--bg-subtle)', borderRadius: 6, cursor: onWords ? 'pointer' : undefined }}
+              {...(onWords
                   ? {
                       role: 'button',
                       tabIndex: 0,
@@ -599,6 +600,9 @@ function LaneRow({ lane, domain, onWords }: { lane: WwLane; domain: { startMin: 
                       },
                     }
                   : null)}
+            >
+              <div
+                title={onWords ? undefined : `${bar.person.name} · ${formatMinuteWindow(bar.startMin, bar.endMin)}${bar.note ? ` · ${bar.note}` : ''}`}
                 style={{
                   position: 'absolute',
                   left: `${left}%`,
@@ -606,7 +610,6 @@ function LaneRow({ lane, domain, onWords }: { lane: WwLane; domain: { startMin: 
                   top: 1,
                   height: trackHeight - 2,
                   borderRadius: 9,
-                  cursor: onWords ? 'pointer' : undefined,
                   background: hollow ? 'transparent' : 'var(--bg-muted)',
                   border: hollow ? '1.5px dashed var(--text-faint)' : `1.5px solid ${ring.color}`,
                   boxSizing: 'border-box',
