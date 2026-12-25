@@ -14,6 +14,8 @@ Each of the three lens cards is a button. {{button:outline|See the math ›}} op
 
 Below that, **How it moved** charts the rate week by week across the 90 days. The chart has a rolling 4-week line and a dashed line for the 90-day headline. So you can see whether this week is unusual or the whole quarter is drifting.
 
+You tap or click a week's bar to read its sum under the chart. The line names the week, its rate and the numbers the rate came from. You press the same week again to clear it.
+
 **What moves it** lists the levers, each sized at today's numbers. Examples are *"+100 hr → −$0.51/hr"* on Method A, or *"+$10,000 invoiced → −0.34 pts"* on Method B. Green arrows lower the rate, and amber arrows raise it. Some field time may still await approval. Then Method A also shows what the rate would read if all of it were rejected.
 
 **Watch-outs** names the ways each lens can mislead. The ways are salaried hourly pricing on A and billing rhythm on B. On C, a raise makes the number drop even when overhead stays the same. C divides overhead by wage dollars, so a drop on C is not a saving. Compare crews on A as well. Watch-outs also states plainly whether any session is being counted on both sides of the math.
@@ -31,6 +33,8 @@ If the pill says flat but the bars climb across the last two weeks, the rise is 
 ## Click a bar to see what's in it
 
 Every bar on the ***Overhead pool — 90 days*** chart opens. You hover one for the day's split and how it compares to a typical day. Hovering also shows the single biggest line of that day. You click a **colored segment** to see that category's lines. Purple and blue are the office and bid sessions. Amber is the purchases. Or you click the **empty space above a bar** for the whole day.
+
+On a phone the bars are too thin to press, so you pick the day instead. You tap the chart, or drag a finger across it. **‹** and **›** under the chart step one day at a time. The picked day shows its total, its split and its biggest line there. You tap a category's amount to open its lines. **Open the whole day** opens all of them.
 
 The panel is built to answer "is this normal?", not just "what is it":
 
