@@ -3,6 +3,11 @@ import { supabase } from '../../lib/supabase'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { Money } from '../Money'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
+
+/** A window of this tab on a phone: as wide as the screen allows, its padding inside its width. A desk takes nothing. */
+const PHONE_WINDOW = { minWidth: 0, width: '100%', boxSizing: 'border-box' } as const
 
 type HousingUnit = {
   id: string
@@ -23,6 +28,7 @@ export type PeopleHousingTabProps = {
 
 export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
   const confirmDialog = useConfirmDialog()
+  const narrow = useNarrowViewport640()
   const [housingUnits, setHousingUnits] = useState<HousingUnit[]>([])
   const [housingLoading, setHousingLoading] = useState(false)
   const [housingError, setHousingError] = useState<string | null>(null)
@@ -211,7 +217,9 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
 
   return (
     <>
-      <div>
+      {/* The tab draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
+      <div data-pay-window>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>Housing</h2>
           <button
@@ -227,7 +235,7 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
           <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
         ) : (
           <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+            <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead style={{ background: 'var(--bg-subtle)' }}>
                 <tr>
                   <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Address</th>
@@ -249,12 +257,23 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
                       }}
                       onClick={() => setSelectedHousingId((prev) => (prev === hu.id ? null : hu.id))}
                     >
-                      <td style={{ padding: '0.75rem' }}>{hu.address || '—'}</td>
-                      <td style={{ padding: '0.75rem', textAlign: 'right' }}><Money amount={hu.rent_per_week} /></td>
-                      <td style={{ padding: '0.75rem', textAlign: 'right' }}><Money amount={hu.utilities_per_week} /></td>
-                      <td style={{ padding: '0.75rem', textAlign: 'right' }}><Money amount={hu.insurance_per_week} /></td>
-                      <td style={{ padding: '0.75rem' }}>{housingAssignees[hu.id] || '—'}</td>
-                      <td style={{ padding: '0.75rem' }} onClick={(e) => e.stopPropagation()}>
+                      <td data-cell="title" style={{ padding: '0.75rem' }}>{hu.address || '—'}</td>
+                      <td data-label="Rent/wk" style={{ padding: '0.75rem', textAlign: 'right' }}><Money amount={hu.rent_per_week} /></td>
+                      <td data-label="Utilities/wk" style={{ padding: '0.75rem', textAlign: 'right' }}><Money amount={hu.utilities_per_week} /></td>
+                      <td data-label="Insurance/wk" style={{ padding: '0.75rem', textAlign: 'right' }}><Money amount={hu.insurance_per_week} /></td>
+                      <td data-label="Assigned to" data-blank={housingAssignees[hu.id] ? undefined : ''} style={{ padding: '0.75rem' }}>{housingAssignees[hu.id] || '—'}</td>
+                      <td data-cell="whole" style={{ padding: '0.75rem' }} onClick={(e) => e.stopPropagation()}>
+                        {/* A desk opens a unit's assignments by its row. A phone gets a press that says so too. */}
+                        {narrow ? (
+                          <button
+                            type="button"
+                            aria-expanded={selectedHousingId === hu.id}
+                            onClick={() => setSelectedHousingId((prev) => (prev === hu.id ? null : hu.id))}
+                            style={{ marginRight: '0.5rem', padding: '0.25rem 0.5rem', fontSize: '0.8125rem' }}
+                          >
+                            Assignments
+                          </button>
+                        ) : null}
                         <button type="button" onClick={() => openHousingForm(hu)} style={{ marginRight: '0.5rem', padding: '0.25rem 0.5rem', fontSize: '0.8125rem' }}>
                           Edit
                         </button>
@@ -265,7 +284,7 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
                     </tr>
                     {selectedHousingId === hu.id && (
                       <tr key={`${hu.id}-detail`}>
-                        <td colSpan={6} style={{ padding: '1rem', background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
+                        <td data-cell="whole" colSpan={6} style={{ padding: '1rem', background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                           <div>
                             <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.9375rem' }}>Assignments</h4>
                             <button
@@ -280,7 +299,7 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
                             >
                               + Assign to user
                             </button>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+                            <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                               <thead>
                                 <tr>
                                   <th style={{ padding: '0.5rem', textAlign: 'left' }}>User</th>
@@ -293,17 +312,17 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
                                 {housingPossessions.map((p) => {
                                   const u = users.find((x) => x.id === p.user_id)
                                   return (
-                                    <tr key={p.id} style={{ borderTop: '1px solid var(--border)' }}>
-                                      <td style={{ padding: '0.5rem' }}>{u?.name ?? p.user_id.slice(0, 8)}</td>
-                                      <td style={{ padding: '0.5rem' }}>{p.start_date}</td>
-                                      <td style={{ padding: '0.5rem' }}>{p.end_date ?? '—'}</td>
-                                      <td style={{ padding: '0.5rem' }}>
+                                    <tr key={p.id} style={narrow ? undefined : { borderTop: '1px solid var(--border)' }}>
+                                      <td data-cell="title" style={{ padding: '0.5rem' }}>{u?.name ?? p.user_id.slice(0, 8)}</td>
+                                      <td data-label="Start" style={{ padding: '0.5rem' }}>{p.start_date}</td>
+                                      <td data-label="End" data-blank={p.end_date ? undefined : ''} style={{ padding: '0.5rem' }}>{p.end_date ?? '—'}</td>
+                                      <td data-cell="whole" style={{ padding: '0.5rem' }}>
                                         <button
                                           type="button"
                                           onClick={() => void deleteHousingPossession(p)}
-                                          style={{ padding: 0, background: 'none', border: 'none', color: 'var(--text-red-700)', cursor: 'pointer', fontSize: '0.75rem' }}
+                                          style={{ padding: 0, background: 'none', border: 'none', color: 'var(--text-red-700)', cursor: 'pointer', fontSize: narrow ? '0.875rem' : '0.75rem' }}
                                         >
-                                          ×
+                                          ×{narrow ? <span style={{ marginLeft: 6 }}>Remove</span> : null}
                                         </button>
                                       </td>
                                     </tr>
@@ -321,14 +340,14 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
               {housingUnits.length > 0 && (
                 <tfoot style={{ background: 'var(--bg-subtle)', fontWeight: 600 }}>
                   <tr>
-                    <td style={{ padding: '0.75rem', borderTop: '1px solid var(--border)' }}>Total</td>
-                    <td style={{ padding: '0.75rem', textAlign: 'right', borderTop: '1px solid var(--border)' }}>
+                    <td data-cell="title" style={{ padding: '0.75rem', borderTop: '1px solid var(--border)' }}>Total</td>
+                    <td data-label="Rent/wk" style={{ padding: '0.75rem', textAlign: 'right', borderTop: '1px solid var(--border)' }}>
                       <Money amount={housingUnits.reduce((s, u) => s + (u.rent_per_week ?? 0), 0)} />
                     </td>
-                    <td style={{ padding: '0.75rem', textAlign: 'right', borderTop: '1px solid var(--border)' }}>
+                    <td data-label="Utilities/wk" style={{ padding: '0.75rem', textAlign: 'right', borderTop: '1px solid var(--border)' }}>
                       <Money amount={housingUnits.reduce((s, u) => s + (u.utilities_per_week ?? 0), 0)} />
                     </td>
-                    <td style={{ padding: '0.75rem', textAlign: 'right', borderTop: '1px solid var(--border)' }}>
+                    <td data-label="Insurance/wk" style={{ padding: '0.75rem', textAlign: 'right', borderTop: '1px solid var(--border)' }}>
                       <Money amount={housingUnits.reduce((s, u) => s + (u.insurance_per_week ?? 0), 0)} />
                     </td>
                     <td colSpan={2} style={{ padding: '0.75rem', borderTop: '1px solid var(--border)' }} />
@@ -344,8 +363,8 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
       </div>
 
       {housingFormOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 480 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)', ...(narrow ? { paddingLeft: 8, paddingRight: 8 } : null) }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 480, ...(narrow ? PHONE_WINDOW : null) }}>
             <h3 style={{ marginTop: 0 }}>{editingHousingUnit ? 'Edit housing' : 'Add housing'}</h3>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Address *</label>
@@ -353,15 +372,15 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Rent/week ($)</label>
-              <input type="number" min={0} step={0.01} value={housingRentWeek} onChange={(e) => setHousingRentWeek(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="number" min={0} step={0.01} value={housingRentWeek} onChange={(e) => setHousingRentWeek(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Utilities/week ($)</label>
-              <input type="number" min={0} step={0.01} value={housingUtilitiesWeek} onChange={(e) => setHousingUtilitiesWeek(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="number" min={0} step={0.01} value={housingUtilitiesWeek} onChange={(e) => setHousingUtilitiesWeek(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Insurance/week ($)</label>
-              <input type="number" min={0} step={0.01} value={housingInsuranceWeek} onChange={(e) => setHousingInsuranceWeek(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="number" min={0} step={0.01} value={housingInsuranceWeek} onChange={(e) => setHousingInsuranceWeek(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="button" onClick={() => void upsertHousingUnit()} style={{ padding: '0.5rem 1rem' }}>
@@ -376,12 +395,12 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
       )}
 
       {housingPossessionFormOpen && selectedHousingId && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 280 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)', ...(narrow ? { paddingLeft: 8, paddingRight: 8 } : null) }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 280, ...(narrow ? PHONE_WINDOW : null) }}>
             <h3 style={{ marginTop: 0 }}>Assign housing to user</h3>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>User *</label>
-              <select value={housingPossessionUserId} onChange={(e) => setHousingPossessionUserId(e.target.value)} style={{ width: '100%', padding: '0.5rem' }}>
+              <select value={housingPossessionUserId} onChange={(e) => setHousingPossessionUserId(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }}>
                 <option value="">— Select —</option>
                 {users.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')).map((u) => (
                   <option key={u.id} value={u.id}>
@@ -392,11 +411,11 @@ export default function PeopleHousingTab({ users }: PeopleHousingTabProps) {
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Start date</label>
-              <input type="date" value={housingPossessionStartDate} onChange={(e) => setHousingPossessionStartDate(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="date" value={housingPossessionStartDate} onChange={(e) => setHousingPossessionStartDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>End date (optional)</label>
-              <input type="date" value={housingPossessionEndDate} onChange={(e) => setHousingPossessionEndDate(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="date" value={housingPossessionEndDate} onChange={(e) => setHousingPossessionEndDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="button" onClick={() => void upsertHousingPossession()} style={{ padding: '0.5rem 1rem' }}>
