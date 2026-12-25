@@ -6,6 +6,8 @@ import { bonusWords, daysColumnWords, daysWords, hoursUnderWords, jobScoreWords,
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { EmptyState } from '../EmptyState'
 import { MoneyText } from '../Money'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 
 /**
  * People → Review → Scoreboard (punch list #234, PR 4; until v2.6666 a dev-only sample with two
@@ -32,9 +34,12 @@ export function PeopleScoreboardTab() {
   const { read, loading, error } = useSuperintendentScores({ fromYmd: range.fromYmd, toYmd: range.toYmd })
   const lines = useMemo(() => (read ? superintendentScores(read, today <= range.toYmd ? today : range.toYmd) : []), [read, today, range.toYmd])
   const [open, setOpen] = useState<string | null>(null)
+  const narrow = useNarrowViewport640()
 
   return (
-    <div style={{ display: 'grid', gap: '0.9rem', padding: '0.5rem 0' }} data-testid="superintendent-scoreboard">
+    <div data-pay-window style={{ display: 'grid', gap: '0.9rem', padding: '0.5rem 0' }} data-testid="superintendent-scoreboard">
+      {/* The tab draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem 1rem', flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Superintendents · Schedule</h2>
         <span style={muted}>against their baselines, on the office's sign-off</span>
@@ -51,7 +56,7 @@ export function PeopleScoreboardTab() {
 
       {lines.length > 0 ? (
         <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
                 <th style={th}>Superintendent</th>
@@ -67,7 +72,8 @@ export function PeopleScoreboardTab() {
                 const isOpen = open === l.userId
                 return (
                   <tr key={l.userId} data-testid="scoreboard-row">
-                    <td style={td}>
+                    {/* Opened on a phone, the name's cell takes the whole line, so a job's sentence is not squeezed beside the bonus. */}
+                    <td data-cell="title" style={narrow && isOpen ? { ...td, flex: '1 1 100%' } : td}>
                       <button type="button" onClick={() => setOpen(isOpen ? null : l.userId)} aria-expanded={isOpen} style={{ ...btn, border: 'none', padding: 0, fontWeight: 700, fontSize: '0.9rem' }}>
                         {l.userName} {isOpen ? '▴' : '▾'}
                       </button>
@@ -84,17 +90,17 @@ export function PeopleScoreboardTab() {
                         </div>
                       ) : null}
                     </td>
-                    <td style={td}>
+                    <td data-label="Jobs signed off" style={td}>
                       {l.jobs.length === 0 ? <span style={muted}>none scored</span> : l.jobs.map((j) => `${j.jobLabel} · ${Math.round(j.certifiedPct ?? 0)}%`).join(' · ')}
                       {l.held.length > 0 ? <span style={muted}>{l.jobs.length ? ' · ' : ''}{l.held.length} not scored</span> : null}
                     </td>
-                    <td style={tdNum}>
+                    <td data-label="Hours used / earned" data-blank={l.jobs.length ? undefined : ''} style={tdNum}>
                       {l.jobs.length ? `${Math.round(l.usedHours)} h / ${Math.round(l.awardedHours)} h` : '—'}
                       {l.jobs.length ? <div style={{ ...muted, fontSize: '0.74rem' }}>{hoursUnderWords(l.hoursUnder)}</div> : null}
                     </td>
-                    <td style={tdNum}>{daysWords(l.daysVsPlan) || <span style={muted}>{daysColumnWords(l)}</span>}</td>
-                    {read?.readsWages ? <td style={{ ...tdNum, color: l.keptUsd != null && l.keptUsd < 0 ? 'var(--text-red-700)' : 'inherit' }}>{keptWords(l.keptUsd) || '—'}</td> : null}
-                    <td style={{ ...tdNum, fontWeight: 700 }}>{bonusWords(l.bonusUsd, read?.sharePct ?? 10) || '—'}</td>
+                    <td data-label="Days vs plan" style={tdNum}>{daysWords(l.daysVsPlan) || <span style={muted}>{daysColumnWords(l)}</span>}</td>
+                    {read?.readsWages ? <td data-label="Labor kept" data-blank={keptWords(l.keptUsd) ? undefined : ''} style={{ ...tdNum, color: l.keptUsd != null && l.keptUsd < 0 ? 'var(--text-red-700)' : 'inherit' }}>{keptWords(l.keptUsd) || '—'}</td> : null}
+                    <td data-cell="end" data-label="Bonus" data-blank={bonusWords(l.bonusUsd, read?.sharePct ?? 10) ? undefined : ''} style={{ ...tdNum, fontWeight: 700, ...(narrow ? { whiteSpace: 'normal' as const } : null) }}>{bonusWords(l.bonusUsd, read?.sharePct ?? 10) || '—'}</td>
                   </tr>
                 )
               })}
