@@ -142,6 +142,8 @@ describe('People → Contracts: Unassign keeps a paper that is out (finding 1000
     await screen.findByRole('button', { name: /Assign packets/ })
     await settle()
     fireEvent.click(screen.getByRole('button', { name: /Assign packets/ }))
+    // The window asks for 360 px or the room it has, whichever is less: a phone's screen never scrolls sideways under it (punch list #519).
+    expect((await screen.findByRole('dialog')).style.minWidth).toBe('min(360px, 100%)')
 
     await openUnassign()
     const ask = await screen.findByRole('alertdialog', { name: 'Unassign New hire from Pat Lee?' })

@@ -92,4 +92,15 @@ describe('PersonDeskBody, where the head scrolls', () => {
     expect(head().getAttribute('data-pin')).toBe('false')
     expect(sections().style.overflow).toBe('')
   })
+
+  it('on the People page a section asks for 340 px or the page, whichever is less (punch list #519)', () => {
+    // A 375 px phone leaves the page about 333 px: a flat 340 px column was cut off at the right edge.
+    draw('page')
+    expect(sections().style.gridTemplateColumns).toBe('repeat(auto-fit, minmax(min(340px, 100%), 1fr))')
+  })
+
+  it('in a drawer the sections stay one column', () => {
+    draw('drawer')
+    expect(sections().style.gridTemplateColumns).toBe('1fr')
+  })
 })

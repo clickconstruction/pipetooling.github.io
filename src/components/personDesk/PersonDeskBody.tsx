@@ -139,7 +139,8 @@ export function PersonDeskBody({
           overflow: variant === 'drawer' && !pinName ? 'auto' : undefined,
           flex: variant === 'drawer' && !pinName ? 1 : undefined,
           display: 'grid',
-          gridTemplateColumns: variant === 'page' ? 'repeat(auto-fit, minmax(340px, 1fr))' : '1fr',
+          // `min(340px, 100%)`: the same 340 px wherever there is room, and a 375 px phone's 333 px page fits its section (punch list #519).
+          gridTemplateColumns: variant === 'page' ? 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))' : '1fr',
           alignItems: 'start',
           // v2.7015: the sections stack from the top; a short desk no longer spreads them down the panel.
           alignContent: 'start',
