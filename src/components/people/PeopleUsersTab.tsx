@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { PayConfigRow } from '../../types/peoplePayConfig'
 import type { PersonDeskSectionId } from '../../lib/people/personDeskSections'
@@ -26,10 +26,11 @@ import { UsersTabRow, type UsersTabRowMenuAction } from './UsersTabRow'
 import type { PayConfigCellsProps } from './PayConfigCells'
 import { UsersTabPayPhoneRow, UsersTabPayPhoneSheet } from './UsersTabPayPhone'
 import { UsersTabAccountPhoneRow, UsersTabAccountPhoneSheet, type UsersTabAccountPhoneItem } from './UsersTabAccountPhone'
-import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+import { PHONE_PILL_MIN_HEIGHT, PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+import { ScrollableTabStrip } from '../ScrollableTabStrip'
 import { UsersTabPhoneRow } from './UsersTabPhoneRow'
 import { UsersTabPhoneRowSheet } from './UsersTabPhoneRowSheet'
-import { USERS_TAB_PHONE_FILTERS, countUsersTabFilter, phoneSheetActions } from '../../lib/people/usersTabPhone'
+import { USERS_TAB_PHONE_FILTERS, countUsersTabFilter, emptyGroupsLine, phoneSheetActions, splitPhoneGroups } from '../../lib/people/usersTabPhone'
 import { thumbInLine } from '../../lib/phonePress'
 import { loginAsUser } from '../../lib/loginAsUser'
 import { APP_HOSTNAME } from '../../lib/appOrigin'
@@ -123,6 +124,9 @@ interface PeopleUsersTabProps {
   reloadRoster?: () => void
 }
 
+/** A phone's press drawn as words (+ Add, + Hire): the words as they were, in a box a fingertip tall and wide. */
+const PHONE_HEADER_PRESS: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT, padding: '0 0.6rem', border: 'none', background: 'none', color: 'var(--text-link)', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', fontFamily: 'inherit' }
+
 export function PeopleUsersTab({
   isDev,
   canUseTags,
@@ -172,6 +176,8 @@ export function PeopleUsersTab({
   // v2.3702 lenses: `?lens=contact|account|pay` — a column set over the same rows; the Payroll tab deep-links to pay.
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  /** A phone's fold of the groups that hold nobody: shut until pressed. */
+  const [emptyGroupsOpen, setEmptyGroupsOpen] = useState(false)
   /** The person whose pay sheet is open on a phone. */
   const [payPhoneFor, setPayPhoneFor] = useState<UsersTabRosterListRow | null>(null)
   /** The person whose account sheet is open on a phone, looked up live so a kept value reads at once. */
@@ -289,6 +295,8 @@ export function PeopleUsersTab({
   // off the screen. There a filter belongs to the lens it was picked in, and a new lens opens on Everyone.
   const filter: UsersTabFilter = phoneLensFilter(picked, lens, narrowViewport, 'all')
   const setFilter = (next: UsersTabFilter) => setPicked({ filter: next, lens })
+  // A phone with no search and no filter folds the groups that hold nobody under the list (the Pay lens drops them).
+  const phoneFoldsEmptyGroups = narrowViewport && !usersTabSearchQ && filter === 'all' && lens !== 'pay'
   const lensChoices = usersTabLensesFor({ canAccessPay: access.canAccessPay && Boolean(payLens), isDev })
   // v2.8657: the Sites lens reads the two sister sites only while it is open, and only for a dev.
   const siteAccounts = useSiteAccounts(lens === 'sites' && isDev)
@@ -704,6 +712,60 @@ export function PeopleUsersTab({
     )
   }
 
+  /**
+   * A phone's fold of the groups that hold nobody (punch list #522, PR 3). Six empty cards used to fill the first
+   * screen with the first person under them. Now the groups that hold people come first and the empty ones are one
+   * line that opens to a line each, with the same + Add and + Hire a desk's empty group has.
+   */
+  function renderEmptyGroupsFold() {
+    if (!phoneFoldsEmptyGroups) return null
+    const groups = USERS_TAB_SECTIONS.flatMap((sec) => (sec.type === 'dev' ? (isDev ? (['dev'] as const) : []) : [sec.kind])).map((kind) => ({ kind, count: itemsOf(kind).length }))
+    const { held, empty } = splitPhoneGroups(groups)
+    if (empty.length === 0) return null
+    const labelOf = (kind: PersonKind | 'dev') => (kind === 'dev' ? 'Devs' : KIND_LABELS[kind])
+    // With nobody on the roster at all the fold is the whole list, so it stands open.
+    const open = emptyGroupsOpen || held.length === 0
+    return (
+      <section data-users-empty-groups style={{ marginBottom: '0.6rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'clip' }}>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setEmptyGroupsOpen((v) => !v)}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0.5rem 0.75rem', border: 'none', borderRadius: 0, background: 'none', color: 'var(--text-base)', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+        >
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: 'block', fontSize: '0.9375rem', fontWeight: 600 }}>{emptyGroupsLine(empty.length)}</span>
+            {open ? null : <span style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{empty.map(labelOf).join(', ')}</span>}
+          </span>
+          <span aria-hidden="true" style={{ color: 'var(--text-muted)', fontSize: '1.25rem', lineHeight: 1 }}>{open ? '⌄' : '›'}</span>
+        </button>
+        {open ? (
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {empty.map((kind) => {
+              const label = labelOf(kind)
+              const adds = kind !== 'dev' && canCreatePeopleInRoster
+              return (
+                <li key={kind} data-users-empty-group={label} style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0 0.75rem', borderTop: '1px solid var(--border)' }}>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: '0.9375rem' }}>{label}</span>
+                  {adds ? (
+                    <button type="button" aria-label={`+ Add, ${label}`} onClick={() => openAdd(kind)} style={PHONE_HEADER_PRESS}>
+                      + Add
+                    </button>
+                  ) : null}
+                  {adds && onOpenHire ? (
+                    <button type="button" aria-label={`${HIRE_CONTROL}, ${label}`} onClick={() => onOpenHire(kind)} style={{ ...PHONE_HEADER_PRESS, marginRight: '-0.6rem' }}>
+                      {HIRE_CONTROL}
+                    </button>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+      </section>
+    )
+  }
+
   /** One group (a kind, or the devs): filtered, ordered, folded. Returns null when nothing in it shows. */
   function renderGroup(sectionKind: PersonKind | 'dev') {
     const items = itemsOf(sectionKind)
@@ -714,6 +776,8 @@ export function PeopleUsersTab({
     if ((usersTabSearchQ || filter !== 'all') && visible.length === 0) return null
     // A phone's Pay lens lists who is paid, so a group with nobody in it takes no room there.
     if (narrowViewport && lens === 'pay' && !hasAnyRows) return null
+    // A phone opens on people: a group with nobody in it is one line of the fold under the list (renderEmptyGroupsFold).
+    if (phoneFoldsEmptyGroups && !hasAnyRows) return null
     const orderedRails = orderUsersTabRows(visible.map((v) => v.rail))
     const byKey = new Map(rails.map((v) => [v.rail.userId ?? v.rail.personId ?? v.item.id, v]))
     const forceOpen = Boolean(usersTabSearchQ) || filter === 'nologin' || lensForcesNoLoginOpen(lens) || (sectionKind !== 'dev' && noLoginOpenKinds.has(sectionKind))
@@ -736,7 +800,7 @@ export function PeopleUsersTab({
             <h2 style={{ margin: 0, fontSize: '0.78rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>{label}</h2>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{describeGroupCount(rails.map((v) => v.rail))}</span>
             {sectionKind !== 'dev' && canCreatePeopleInRoster ? (
-              <button type="button" onClick={() => openAdd(sectionKind)} style={{ marginLeft: 'auto', border: 'none', background: 'none', padding: 0, color: 'var(--text-link)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+              <button type="button" aria-label={`+ Add, ${label}`} onClick={() => openAdd(sectionKind)} style={{ ...PHONE_HEADER_PRESS, ...thumbInLine(17), marginLeft: 'auto', marginRight: '-0.6rem' }}>
                 + Add
               </button>
             ) : null}
@@ -754,7 +818,7 @@ export function PeopleUsersTab({
                   <button
                     type="button"
                     onClick={() => setNoLoginOpenKinds((prev) => new Set(prev).add(sectionKind))}
-                    style={{ width: '100%', textAlign: 'left', border: 'none', background: 'none', padding: '0.55rem 0.75rem', cursor: 'pointer', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.85rem', fontWeight: 600 }}
+                    style={{ width: '100%', minHeight: PHONE_PRESS_MIN_HEIGHT, textAlign: 'left', border: 'none', background: 'none', padding: '0.55rem 0.75rem', cursor: 'pointer', color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.85rem', fontWeight: 600 }}
                   >
                     + {folded.length} more without a login
                   </button>
@@ -858,19 +922,19 @@ export function PeopleUsersTab({
               onChange={(e) => setUsersTabSearch(e.target.value)}
               placeholder="Search name, email, phone…"
               aria-label="Search people on Users tab"
-              style={{ flex: '1 1 8rem', minWidth: 0, padding: '0.45rem 0.7rem', fontSize: '0.9375rem', lineHeight: 1.35, border: '1px solid var(--border-strong)', borderRadius: 8, boxSizing: 'border-box' }}
+              style={{ flex: '1 1 8rem', minWidth: 0, height: PHONE_PRESS_MIN_HEIGHT, padding: '0.45rem 0.7rem', fontSize: '0.9375rem', lineHeight: 1.35, border: '1px solid var(--border-strong)', borderRadius: 8, boxSizing: 'border-box' }}
             />
             {backToDesk ? (
-              <button type="button" onClick={backToDesk.open} className="activeAccountsCard__btnSecondary" style={{ whiteSpace: 'nowrap', padding: '0.45rem 0.8rem', fontSize: '0.9375rem', borderRadius: 8 }} title="Reopen the desk you closed last">
+              <button type="button" onClick={backToDesk.open} className="activeAccountsCard__btnSecondary" style={{ whiteSpace: 'nowrap', minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0.45rem 0.8rem', fontSize: '0.9375rem', borderRadius: 8 }} title="Reopen the desk you closed last">
                 {backToDesk.label}
               </button>
             ) : null}
             {canCreatePeopleInRoster && onOpenHire ? (
-              <button type="button" onClick={() => onOpenHire()} title="Hire someone — login, roster row, pay, workday, packet" style={{ whiteSpace: 'nowrap', padding: '0.45rem 0.8rem', fontSize: '0.9375rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit' }}>
+              <button type="button" onClick={() => onOpenHire()} title="Hire someone — login, roster row, pay, workday, packet" style={{ whiteSpace: 'nowrap', minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0.45rem 0.8rem', fontSize: '0.9375rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit' }}>
                 + Hire
               </button>
             ) : canCreatePeopleInRoster ? (
-              <button type="button" onClick={() => openAdd('helper')} title="Add to roster" style={{ whiteSpace: 'nowrap', padding: '0.45rem 0.8rem', fontSize: '0.9375rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit' }}>
+              <button type="button" onClick={() => openAdd('helper')} title="Add to roster" style={{ whiteSpace: 'nowrap', minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0.45rem 0.8rem', fontSize: '0.9375rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit' }}>
                 + Add
               </button>
             ) : null}
@@ -881,7 +945,7 @@ export function PeopleUsersTab({
                 aria-expanded={phoneToolsOpen}
                 aria-label="More tools"
                 onClick={() => setPhoneToolsOpen((v) => !v)}
-                style={{ border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', borderRadius: 8, padding: '0.35rem 0.7rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '1rem', lineHeight: 1.35 }}
+                style={{ minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', borderRadius: 8, padding: '0.35rem 0.7rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '1rem', lineHeight: 1.35 }}
               >
                 ⋯
               </button>
@@ -896,7 +960,7 @@ export function PeopleUsersTab({
                         setPhoneToolsOpen(false)
                         t.onClick()
                       }}
-                      style={{ display: 'block', width: '100%', textAlign: 'left', border: 'none', background: 'none', padding: '0.5rem 0.6rem', fontSize: '0.9rem', color: 'var(--text-700)', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 6 }}
+                      style={{ display: 'block', width: '100%', minHeight: PHONE_PRESS_MIN_HEIGHT, textAlign: 'left', border: 'none', background: 'none', padding: '0.5rem 0.6rem', fontSize: '0.9rem', color: 'var(--text-700)', cursor: 'pointer', fontFamily: 'inherit', borderRadius: 6 }}
                     >
                       {t.label}
                     </button>
@@ -928,25 +992,31 @@ export function PeopleUsersTab({
               </button>
             </p>
           ) : null}
-          <div role="group" aria-label="Filter people" style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', marginTop: '0.5rem', paddingBottom: 2, scrollbarWidth: 'none' }}>
-            {USERS_TAB_PHONE_FILTERS.map((f) => {
-              const n = f.key === 'attention' ? phoneFilterCounts?.attention : f.key === 'hours' ? phoneFilterCounts?.hours : null
-              const on = filter === f.key
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setFilter(f.key)}
-                  style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.8rem', fontWeight: 600, borderRadius: 999, padding: '0.2rem 0.7rem', cursor: 'pointer', fontFamily: 'inherit', border: on ? '1px solid #2563eb' : '1px solid var(--border)', background: on ? '#2563eb' : 'var(--surface)', color: on ? '#fff' : 'var(--text-700)' }}
-                >
-                  {f.label}
-                  {f.counted && n != null && n > 0 ? (
-                    <span style={{ fontSize: '0.7rem', borderRadius: 999, padding: '0 0.4rem', background: on ? 'rgba(255, 255, 255, 0.25)' : 'var(--bg-muted)', color: on ? '#fff' : 'var(--text-700)' }}>{n}</span>
-                  ) : null}
-                </button>
-              )
-            })}
+          {/* Punch list #522, PR 3: each chip is a 32 px pill in a press a fingertip tall, and the strip keeps the picked one in view. */}
+          <div style={{ marginTop: '0.15rem' }}>
+            <ScrollableTabStrip role="group" ariaLabel="Filter people" activeKey={filter} align="start" gap="0.35rem" edgeMarks>
+              {USERS_TAB_PHONE_FILTERS.map((f) => {
+                const n = f.key === 'attention' ? phoneFilterCounts?.attention : f.key === 'hours' ? phoneFilterCounts?.hours : null
+                const on = filter === f.key
+                return (
+                  <button
+                    key={f.key}
+                    type="button"
+                    data-tabkey={f.key}
+                    aria-pressed={on}
+                    onClick={() => setFilter(f.key)}
+                    style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', minHeight: PHONE_PRESS_MIN_HEIGHT, padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: PHONE_PILL_MIN_HEIGHT, boxSizing: 'border-box', fontSize: '0.8125rem', fontWeight: 600, borderRadius: 999, padding: '0 0.8rem', whiteSpace: 'nowrap', border: on ? '1px solid #2563eb' : '1px solid var(--border)', background: on ? '#2563eb' : 'var(--surface)', color: on ? '#fff' : 'var(--text-700)' }}>
+                      {f.label}
+                      {f.counted && n != null && n > 0 ? (
+                        <span style={{ fontSize: '0.7rem', borderRadius: 999, padding: '0 0.4rem', background: on ? 'rgba(255, 255, 255, 0.25)' : 'var(--bg-muted)', color: on ? '#fff' : 'var(--text-700)' }}>{n}</span>
+                      ) : null}
+                    </span>
+                  </button>
+                )
+              })}
+            </ScrollableTabStrip>
           </div>
         </div>
       ) : (
@@ -1101,6 +1171,7 @@ export function PeopleUsersTab({
         />
       ) : null}
       {USERS_TAB_SECTIONS.map((sec) => (sec.type === 'dev' ? (isDev ? renderGroup('dev') : null) : renderGroup(sec.kind)))}
+      {renderEmptyGroupsFold()}
       {!usersTabSearchQ && filter !== 'all' && USERS_TAB_SECTIONS.every((sec) => (sec.type === 'dev' ? !isDev || renderGroup('dev') == null : renderGroup(sec.kind) == null)) ? (
         <EmptyState compact {...nobodyUnderFilterWords(() => setFilter('all'))} />
       ) : null}
@@ -1283,6 +1354,8 @@ export function PeopleUsersTab({
                 fontSize: '0.875rem',
                 color: 'var(--text-700)',
                 fontWeight: 500,
+                // A tick is pressed by its label, so on a phone the label stands a fingertip tall.
+                ...(narrowViewport ? { minHeight: PHONE_PRESS_MIN_HEIGHT, paddingRight: '0.75rem' } : {}),
               }}
             >
               <span>Tags</span>

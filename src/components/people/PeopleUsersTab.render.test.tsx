@@ -536,3 +536,84 @@ describe('a phone row reaches what the desk row has (punch list #522)', () => {
     expect(openAdd).toHaveBeenCalledWith('helper')
   })
 })
+
+describe('the Users list on a phone opens on people (punch list #522, PR 3)', () => {
+  const fold = () => screen.queryByRole('button', { name: /roles? ha(s|ve) nobody yet/ })
+
+  it('draws the groups that hold people first and folds the empty ones into one line', async () => {
+    const openAdd = vi.fn()
+    const onOpenHire = vi.fn()
+    renderTab({ narrowViewport: true, openAdd, onOpenHire })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Alex Rivera' })).toBeTruthy())
+    await settle()
+    // No card for a group with nobody in it, so the first screen is people.
+    expect(screen.queryByText(/No estimators yet/)).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Leaders', 'Assistants', 'Helper'])
+    const line = fold()!
+    expect(line.getAttribute('aria-expanded')).toBe('false')
+    expect(line.textContent).toContain('Estimators')
+    expect(line.style.minHeight).toBe('44px')
+    // It stands after the last group that holds someone.
+    const helpers = screen.getByRole('heading', { level: 2, name: 'Helper' })
+    expect(helpers.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // Open, each empty role is a line with the presses a desk's empty group has.
+    fireEvent.click(line)
+    expect(line.getAttribute('aria-expanded')).toBe('true')
+    const estimators = document.querySelector<HTMLElement>('[data-users-empty-group="Estimators"]')!
+    const add = within(estimators).getByRole('button', { name: '+ Add, Estimators' })
+    const hire = within(estimators).getByRole('button', { name: '+ Hire, Estimators' })
+    expect(add.style.minHeight).toBe('44px')
+    expect(hire.style.minHeight).toBe('44px')
+    fireEvent.click(add)
+    expect(openAdd).toHaveBeenCalledWith('estimator')
+    fireEvent.click(hire)
+    expect(onOpenHire).toHaveBeenCalledWith('estimator')
+  })
+
+  it('a filter or a search leaves the fold out, as it leaves out an empty group', async () => {
+    renderTab({ narrowViewport: true })
+    await waitFor(() => expect(fold()).toBeTruthy())
+    await settle()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Filter people' })).getByRole('button', { name: 'Field' }))
+    expect(fold()).toBeNull()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Filter people' })).getByRole('button', { name: 'Everyone' }))
+    expect(fold()).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search people on Users tab' }), { target: { value: 'alex' } })
+    expect(fold()).toBeNull()
+  })
+
+  it('with nobody on the roster the fold is the list, so it stands open', async () => {
+    renderTab({ narrowViewport: true, users: [] })
+    await waitFor(() => expect(fold()).toBeTruthy())
+    expect(fold()!.getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('[data-users-empty-group="Leaders"]')).toBeTruthy()
+  })
+
+  it('every press of the shell is a fingertip tall: the search, the toolbar, the chips and a group header', async () => {
+    renderTab({ narrowViewport: true, onOpenHire: () => {} })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Alex Rivera' })).toBeTruthy())
+    await settle()
+    expect(screen.getByRole('searchbox', { name: 'Search people on Users tab' }).style.height).toBe('44px')
+    expect(screen.getByRole('button', { name: '+ Hire' }).style.minHeight).toBe('44px')
+    const more = screen.getByRole('button', { name: 'More tools' })
+    expect(more.style.minHeight).toBe('44px')
+    expect(more.style.minWidth).toBe('44px')
+    const chips = within(screen.getByRole('group', { name: 'Filter people' })).getAllByRole('button')
+    expect(chips.map((c) => c.getAttribute('data-tabkey'))).toEqual(['all', 'attention', 'hours', 'nologin', 'field', 'office'])
+    for (const chip of chips) expect(chip.style.minHeight).toBe('44px')
+    // A header's + Add grows to a fingertip and its margin gives the growth back, so the header stays as tall.
+    const add = screen.getByRole('button', { name: '+ Add, Leaders' })
+    expect(add.style.minHeight).toBe('44px')
+    expect(add.style.marginTop).toBe('-13.5px')
+    fireEvent.click(more)
+    for (const item of screen.getAllByRole('menuitem')) expect(item.style.minHeight).toBe('44px')
+  })
+
+  it('a desk keeps every group in the roster order, the empty ones with their own line', async () => {
+    renderTab()
+    await screen.findAllByText('Alex Rivera')
+    expect(fold()).toBeNull()
+    expect(screen.getByText(/No estimators yet/)).toBeTruthy()
+  })
+})

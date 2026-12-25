@@ -79,7 +79,7 @@ For office roles the clock strip's name now opens the desk. The desk has *Day ·
 
 A person's desk fills the screen on a phone. Scroll it and the notices and the presses at the top move away. The person's name and the **×** stay at the top, so you can close the desk from anywhere.
 
-People → Users is a directory on a phone. It has one line per person, grouped by kind. You **tap a row** to open their desk. Search and {{button:blue|+ Hire}} sit at the top. Archived and **+ Add to roster** are under the ⋯ button beside them. The **Needs you** and **Hours** chips say how many people are waiting.
+People → Users is a directory on a phone. It has one line per person, grouped by kind. The kinds that hold people come first. The kinds that hold nobody are one line under them, **roles have nobody yet**. Press it to open the list, where each kind has {{button:outline|+ Add}} and {{button:outline|+ Hire}}. You **tap a row** to open their desk. Search and {{button:blue|+ Hire}} sit at the top. Archived and **+ Add to roster** are under the ⋯ button beside them. The **Needs you** and **Hours** chips say how many people are waiting.
 
 Every row ends in **⋯**. Press it and a sheet for that person opens from the bottom of the screen:
 

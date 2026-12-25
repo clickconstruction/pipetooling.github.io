@@ -205,7 +205,7 @@ export function UsersTabPhoneRow({
           )
         ) : null}
         {onOpenMore ? (
-          <button type="button" aria-haspopup="dialog" aria-label={`Actions for ${item.name}`} onClick={endPress(onOpenMore)} style={{ ...END_PRESS, minWidth: 40, color: 'var(--text-muted)', fontSize: '1.25rem', fontWeight: 700, lineHeight: 1 }}>
+          <button type="button" aria-haspopup="dialog" aria-label={`Actions for ${item.name}`} onClick={endPress(onOpenMore)} style={{ ...END_PRESS, minWidth: PHONE_PRESS_MIN_HEIGHT, color: 'var(--text-muted)', fontSize: '1.25rem', fontWeight: 700, lineHeight: 1 }}>
             ⋯
           </button>
         ) : (
