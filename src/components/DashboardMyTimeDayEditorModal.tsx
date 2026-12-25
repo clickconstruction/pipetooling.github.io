@@ -87,6 +87,7 @@ import {
   MyTimeNotComingInConfirm,
 } from './my-time-day-editor/MyTimeNotComingInConfirm'
 import { emptyDayLine } from '../lib/myTimeSalaryPrefetch'
+import { DAY_EDITOR_PHONE_CSS } from '../lib/dayEditorPhone'
 
 export type { DayEditorSession }
 
@@ -1037,8 +1038,11 @@ export function DashboardMyTimeDayEditorModal({
     >
       {/* The window's height is the class's, which says it twice: in vh, then in dvh where a browser knows it, so a
           phone's address bar never hides the foot. An inline style holds one value a key. */}
+      {/* The editor's own phone rule: it opens from the Dashboard and from People → Hours, and reads no page's. */}
+      <style data-day-editor-phone>{DAY_EDITOR_PHONE_CSS}</style>
       <div
         className="myTimeDayEditorPanel"
+        data-day-editor
         style={{
           background: 'var(--surface)',
           padding: '1.5rem',

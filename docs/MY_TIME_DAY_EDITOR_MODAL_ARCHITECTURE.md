@@ -10,7 +10,7 @@ covers:
   - src/components/my-time-day-editor/MyTimeDayTimelineBody.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-12-10
+last_updated: 2026-12-25
 ---
 
 ## Overview
@@ -267,7 +267,7 @@ Documented in [The save engine](#the-save-engine--payroll-path). Additional piec
 
 ## Test coverage
 
-Since v2.4960 `DashboardMyTimeDayEditorModal.render.test.tsx` mounts the modal (12 cases): Reject session's one `reject_clock_session` call (v2.4964), Save's one `save_my_time_day` call with its refusal and its approved-time question, and the ways out (Close, the backdrop and Escape, whose one window listener is v2.4980's). The Not-coming-in and discard confirms have their own render smoke since v2.3919 (`MyTimeDayEditorConfirms.render.test.tsx`, 9) the NCNS flow since v2.3932 (`MyTimeNcnsFlow.render.test.tsx`, 20) and the reject confirm since v2.3946 (`MyTimeRejectSessionDialog.render.test.tsx`, 9), and the label and salary hooks since v2.3967 (`MyTimeEditorHooks.render.test.tsx`, 20); the rest of the coverage is in the `lib/` kernels it calls:
+Since v2.4960 `DashboardMyTimeDayEditorModal.render.test.tsx` mounts the modal (15 cases, three of them the phone marks of v2.9905: the editor draws its own phone rule, `DAY_EDITOR_PHONE_CSS` in `src/lib/dayEditorPhone.ts`, beside its panel, and the panel and each small window it opens carry `data-day-editor` for it): Reject session's one `reject_clock_session` call (v2.4964), Save's one `save_my_time_day` call with its refusal and its approved-time question, and the ways out (Close, the backdrop and Escape, whose one window listener is v2.4980's). The Not-coming-in and discard confirms have their own render smoke since v2.3919 (`MyTimeDayEditorConfirms.render.test.tsx`, 9) the NCNS flow since v2.3932 (`MyTimeNcnsFlow.render.test.tsx`, 20) and the reject confirm since v2.3946 (`MyTimeRejectSessionDialog.render.test.tsx`, 9), and the label and salary hooks since v2.3967 (`MyTimeEditorHooks.render.test.tsx`, 20); the rest of the coverage is in the `lib/` kernels it calls:
 
 | Kernel | Test file(s) | Cases | Regions |
 |---|---|---|---|

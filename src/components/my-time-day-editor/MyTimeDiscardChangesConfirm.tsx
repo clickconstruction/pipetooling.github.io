@@ -43,6 +43,7 @@ export function MyTimeDiscardChangesConfirm({
     >
       <div
         role="alertdialog"
+        data-day-editor
         aria-modal="true"
         aria-labelledby="discard-changes-confirm-title"
         aria-describedby="discard-changes-confirm-desc"
