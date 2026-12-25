@@ -63,7 +63,7 @@ Below it, **Needs action** lists every open item with its verb:
 - {{chip:red|Charge}} offsets → {{button:outline|Apply to report}}, which opens the apply dialog.
 - {{chip:green|Credit}} offsets are counted toward the next payment automatically.
 
-**History** folds away until you want it. History has one block per week. Each block shows the report, each recorded payment with its date and memo, and any offsets from that week. So a report and its companion weekly credit read as one story with one status. The status is {{chip:green|paid}} or {{chip:yellow|$840.00 still owed}}. **Jobs worked** folds too. Jobs worked shows hours and billing credit per job, with its own date range. The billing credit is attributed the same way as on Crew P&L.
+**History** folds away until you want it. History has one block per week. Each block shows the report, each recorded payment with its date and memo, and any offsets from that week. So a report and its companion weekly credit read as one story with one status. The status is {{chip:green|paid}} or {{chip:yellow|$840.00 still owed}}. **Jobs worked** folds too. Jobs worked shows hours and billing credit per job, with its own date range. The billing credit is attributed the same way as on Crew P&L. On a phone each job's name takes the whole line. Its hours and its billing credit stand under the name.
 
 ## See every payment made
 

@@ -30,6 +30,7 @@ import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import { hoursSetAside, setAsideWeeksWords } from '../../lib/people/payCountingStart'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { Money, MoneyText } from '../Money'
+import { PersonLedgerJobsList } from './PersonLedgerJobsList'
 
 /**
  * The person money ledger (v2.1668 settle-up redesign, owner-approved
@@ -491,28 +492,7 @@ export default function PersonMoneyLedgerModal({ personName, offsets, payStubs, 
             ) : personRow == null || personRow.perJob.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>No clocked job labor in this range.</p>
             ) : (
-              <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
-                <div style={{ display: 'flex', gap: '0.6rem', padding: '0.45rem 0.9rem', background: 'var(--bg-subtle)', fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)', fontWeight: 600 }}>
-                  <span style={{ flex: 1 }}>Job</span>
-                  <span style={{ width: 64, textAlign: 'right' }}>Hours</span>
-                  <span style={{ width: 100, textAlign: 'right' }}>Billing credit</span>
-                </div>
-                {personRow.perJob.map((l, i) => (
-                  <div key={`${l.jobId ?? 'x'}-${i}`} style={{ display: 'flex', gap: '0.6rem', padding: '0.45rem 0.9rem', borderTop: '1px solid var(--border)', fontSize: '0.8125rem', alignItems: 'center' }}>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      {l.label}
-                      {l.estimated && <span style={{ color: 'var(--text-muted)', fontSize: '0.6875rem' }}> · estimated split</span>}
-                    </span>
-                    <span style={{ width: 64, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{l.hours.toLocaleString(undefined, { maximumFractionDigits: 1 })}</span>
-                    <span style={{ width: 100, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}><Money amount={l.billing} /></span>
-                  </div>
-                ))}
-                <div style={{ display: 'flex', gap: '0.6rem', padding: '0.45rem 0.9rem', borderTop: '1px solid var(--border-strong)', fontSize: '0.8125rem', fontWeight: 600 }}>
-                  <span style={{ flex: 1 }}>Total (clocked crew labor)</span>
-                  <span style={{ width: 64, textAlign: 'right' }}>{personRow.hours.toLocaleString(undefined, { maximumFractionDigits: 1 })}</span>
-                  <span style={{ width: 100, textAlign: 'right' }}><Money amount={personRow.billing} /></span>
-                </div>
-              </div>
+              <PersonLedgerJobsList row={personRow} narrow={narrow} />
             )}
           </div>
         )}

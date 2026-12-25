@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { offsetKindForEdit, type PersonOffsetKind, type PersonOffsetInitialDraft } from '../../lib/pay/personOffsetDraft'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
 /** The form's kinds and its opening draft. The types live in `src/lib/pay/personOffsetDraft.ts`, so the kernels that prefill the form can name them without reading this file (punch list #434). */
 export type { PersonOffsetKind, PersonOffsetInitialDraft }
@@ -50,6 +51,8 @@ export function PersonOffsetFormModal({
   const [description, setDescription] = useState('')
   const [occurredDate, setOccurredDate] = useState(defaultOccurredDateYmd)
   const [saving, setSaving] = useState(false)
+  /** A phone (punch list #520): the form never stands wider than the screen, and a tall one scrolls inside itself. */
+  const narrow = useNarrowViewport640()
 
   useEffect(() => {
     if (!open) return
@@ -169,7 +172,12 @@ export function PersonOffsetFormModal({
         aria-modal="true"
         aria-labelledby="person-offset-form-title"
         onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320 }}
+        data-offset-form={narrow ? 'phone' : 'desk'}
+        style={
+          narrow
+            ? { background: 'var(--surface)', padding: '1rem', borderRadius: 8, boxSizing: 'border-box', width: 'calc(100vw - 1rem)', maxWidth: 420, maxHeight: 'calc(100dvh - var(--app-top-chrome, 0px) - 1rem)', overflowY: 'auto' }
+            : { background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320 }
+        }
       >
         <h2 id="person-offset-form-title" style={{ marginTop: 0 }}>
           {title}
