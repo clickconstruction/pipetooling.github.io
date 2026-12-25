@@ -2241,6 +2241,7 @@ a rail for Office, Alone this week and Not in.
 the **lanes** underneath name each disagreement on the bar.
 `?ww_view=` and `?ww_day=` carry the picture;
 assistants get the Hours tab's rolling window.
+On a phone a head, a lane's bar and the unsupervised mark are presses that open their hover's words in a `PhoneSheet`, and a lane's track is 44 px tall (v2.9892).
 Kernel: [`whosWhere.ts`](../src/lib/people/whosWhere.ts).
 The Team leads list is not read or written by it.
 
