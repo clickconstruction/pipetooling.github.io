@@ -208,3 +208,7 @@ Blake's row has an amber line. It reads **clocked in 4 mi from the job**. Then i
 ## Everything else
 
 Anyone **on the clock right now** shows in its own card. It has a Force clock out if someone forgot. The full ledger of past sessions lives behind **All clock activity** at the bottom.
+
+## The lists on a phone
+
+On a phone the lists sit under **Week & sessions**. A team's cost reads as one row for each person, with the days that cost something. Under **Due by Team**, tap a team to open its ledger.

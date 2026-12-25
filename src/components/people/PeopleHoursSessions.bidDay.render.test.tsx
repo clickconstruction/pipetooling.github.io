@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { stubPhoneWidth } from '../../test/phoneWidth'
 import type { ClockSessionRow } from '../../types/clockSessions'
 import { PeopleHoursSessions, type PeopleHoursSessionsProps } from './PeopleHoursSessions'
 
@@ -214,5 +215,40 @@ describe('PeopleHoursSessions, the bids of a day as labels', () => {
     await waitFor(() => expect(fetchKept).toHaveBeenCalled())
     expect(container.querySelector('[data-session-bid-labels]')).toBeNull()
     expect(screen.getByText('Called the supplier back.')).toBeTruthy()
+  })
+})
+
+// Punch list #523, PR 5: on the office job a day of bids says Bids in the job's place, and the job was a hover away.
+describe('PeopleHoursSessions on a phone, the job behind a day of bids', () => {
+  const office = { hcp_number: '9000', click_number: null, job_name: 'ZZ Test Office', job_address: '1 Made Up Way', service_type_id: null }
+  function withOfficeJob(): PeopleHoursSessionsProps {
+    const p = props('')
+    p.pendingApprovalClockSessions = [
+      row('p1', 'Dana Sample', 'Called the supplier back.', { job_ledger_id: OFFICE_JOB, jobs_ledger: office } as Partial<ClockSessionRow>),
+    ]
+    return p
+  }
+
+  it('a phone draws the job under Bids, and the section carries the pay windows’ mark', async () => {
+    stubPhoneWidth(true)
+    try {
+      fetchKept.mockResolvedValue([keptRow('b1', 4), keptRow('b2', 0)])
+      const { container } = renderWithProviders(<PeopleHoursSessions {...withOfficeJob()} />)
+      expect(container.querySelector('#people-hours-sessions')?.hasAttribute('data-pay-window')).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
+      await waitFor(() => expect(screen.getByText('Bids · 2')).toBeTruthy())
+      expect(container.querySelector('[data-job-behind]')?.textContent).toContain('ZZ Test Office')
+    } finally {
+      stubPhoneWidth(false)
+    }
+  })
+
+  it('a desk keeps the job on the hover', async () => {
+    fetchKept.mockResolvedValue([keptRow('b1', 4), keptRow('b2', 0)])
+    const { container } = renderWithProviders(<PeopleHoursSessions {...withOfficeJob()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
+    await waitFor(() => expect(screen.getByText('Bids · 2')).toBeTruthy())
+    expect(container.querySelector('[data-job-behind]')).toBeNull()
+    expect(screen.getByText('Bids · 2').getAttribute('title')).toContain('ZZ Test Office')
   })
 })

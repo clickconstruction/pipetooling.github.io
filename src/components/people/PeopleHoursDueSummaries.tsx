@@ -11,6 +11,7 @@ import type { PeopleHoursTeamsApi } from '../../hooks/usePeopleHoursTeams'
 import { WeekdayCostTable } from './WeekdayCostTable'
 import { EmptyState } from '../EmptyState'
 import { dueByTeamEmptyWords } from '../../lib/people/peopleEmptyWords'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
 export interface PeopleHoursDueSummariesProps {
   open: boolean
@@ -23,10 +24,12 @@ export interface PeopleHoursDueSummariesProps {
 export function PeopleHoursDueSummaries({ open, onToggle, teams }: PeopleHoursDueSummariesProps) {
   const { teamsFiltered, teamPeriodStart, teamPeriodEnd, getCostForPersonDateTeams } = teams
   const [teamLedgerModalTeam, setTeamLedgerModalTeam] = useState<PeopleHoursTeam | null>(null)
+  // A phone (punch list #523) has no hover to say a team's line opens its ledger, so the line says it.
+  const phone = useNarrowViewport640()
 
   return (
     <>
-      <section id="people-hours-due-summaries" style={HOURS_TAB_SECTION_SHELL}>
+      <section id="people-hours-due-summaries" data-pay-window style={HOURS_TAB_SECTION_SHELL}>
         <div style={hoursTabSectionHeaderGap(open)}>
           <button
             type="button"
@@ -54,10 +57,11 @@ export function PeopleHoursDueSummaries({ open, onToggle, teams }: PeopleHoursDu
                       tabIndex={0}
                       onClick={() => setTeamLedgerModalTeam(team)}
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTeamLedgerModalTeam(team) } }}
-                      style={{ fontWeight: 500, cursor: 'pointer' }}
+                      style={phone ? { fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', minHeight: 44 } : { fontWeight: 500, cursor: 'pointer' }}
                       title="Click to view ledger"
                     >
                       {team.name}: ${Math.round(periodCost).toLocaleString('en-US')}
+                      {phone ? <span data-ledger-cue style={{ fontWeight: 400, fontSize: '0.8125rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Ledger ›</span> : null}
                     </span>
                   )
                 })}
@@ -94,19 +98,20 @@ export function PeopleHoursDueSummaries({ open, onToggle, teams }: PeopleHoursDu
             }}
             onClick={() => setTeamLedgerModalTeam(null)}
           >
-            <div role="dialog" aria-modal="true"
+            <div role="dialog" aria-modal="true" data-pay-window
               style={{
                 background: 'var(--surface)',
                 borderRadius: 8,
                 padding: '1rem 1.25rem',
-                maxWidth: '90vw',
+                ...(phone ? { width: '94vw', boxSizing: 'border-box' as const } : null),
+                maxWidth: phone ? '94vw' : '90vw',
                 maxHeight: 'min(85vh, 100%)',
                 overflow: 'auto',
                 boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: phone ? '0.5rem' : undefined, marginBottom: '0.75rem' }}>
                 <h3 style={{ margin: 0, fontSize: '1.125rem' }}>
                   {team.name} — {teamPeriodStart} to {teamPeriodEnd}
                 </h3>
