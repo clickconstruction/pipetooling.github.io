@@ -104,6 +104,7 @@ import type { PayReportRun } from '../lib/pay/bulkPayReports'
 import { BulkGeneratePayStubsConfirm } from '../components/pay/BulkGeneratePayStubsConfirm'
 import { InviteAsUserModal } from '../components/people/InviteAsUserModal'
 import { PAY_WINDOW_PHONE_CSS } from '../lib/pay/payWindowPhone'
+import { PEOPLE_TYPED_BOX_PHONE_CSS } from '../lib/people/peopleTypedBoxPhone'
 import { payrollForecastUnpaidRows } from '../lib/pay/payrollForecastRows'
 import { RecordPayStubPaymentModal } from '../components/pay/RecordPayStubPaymentModal'
 import { useRecordPayStubPayment } from '../hooks/useRecordPayStubPayment'
@@ -1954,6 +1955,8 @@ export default function People() {
   return (
     <div>
       {hoursGridFirstColMeasurer}
+      {/* Every typed box at 16 px on a phone, on every tab: an iPhone zooms the page into a smaller one. */}
+      <style data-people-typed-boxes>{PEOPLE_TYPED_BOX_PHONE_CSS}</style>
       <PeoplePageTabRows
         groups={tabGroups}
         activeGroupId={activeGroupId}
