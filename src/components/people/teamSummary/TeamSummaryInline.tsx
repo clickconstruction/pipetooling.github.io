@@ -24,6 +24,8 @@ import {
 } from './drilldowns'
 import { TeamSummaryDrilldownModal } from './TeamSummaryDrilldownModal'
 import { TEAM_SUMMARY_INLINE_CSS } from './teamSummaryStyles'
+import { PAY_WINDOW_PHONE_CSS } from '../../../lib/pay/payWindowPhone'
+import { useNarrowViewport640 } from '../../../hooks/useNarrowViewport640'
 import { fmtH, fmtMoney } from './formatters'
 import { EmptyState } from '../../EmptyState'
 import { periodPeopleEmptyWords } from '../../../lib/people/peopleEmptyWords'
@@ -36,6 +38,47 @@ import type {
 import type { TeamSummaryInlineHandle } from '../../../lib/people/teamSummaryTypes'
 
 export type { TeamSummaryInlineHandle }
+
+/**
+ * What each column is, in a few letters. A phone draws the table as rows (punch list #519), with the header row left
+ * out, so each figure carries its column's name (`data-label`) and the sort the headers give at a desk is the
+ * **Sort by** pick in the tools row.
+ */
+const COLUMN_WORDS: Record<TeamSummarySortKey, string> = {
+  name: 'Name',
+  totalHours: 'Hours',
+  overheadHours: 'Overhead hours',
+  overheadLaborCost: 'Overhead labor',
+  overheadBurden: 'Overhead burden',
+  fieldHours: 'Field hrs',
+  gross: 'Gross revenue',
+  net: 'Net revenue',
+  profitAfterOverhead: 'Profit',
+  revPerHour: 'Gross/hr',
+  netPerHour: 'Net/hr',
+  profitPerHourAfterOverhead: 'Profit/hr',
+}
+const COLUMN_ORDER = Object.keys(COLUMN_WORDS) as TeamSummarySortKey[]
+
+/** The column a breakdown's cell stands in. */
+const DRILLDOWN_COLUMN: Partial<Record<TeamSummaryDrilldownType, TeamSummarySortKey>> = {
+  hours: 'totalHours',
+  overhead_hours: 'overheadHours',
+  overhead_labor: 'overheadLaborCost',
+  overhead_burden: 'overheadBurden',
+  field_hours: 'fieldHours',
+  gross: 'gross',
+  net: 'net',
+  profit: 'profitAfterOverhead',
+  rev_per_hr: 'revPerHour',
+  net_per_hr: 'netPerHour',
+  profit_per_hr: 'profitPerHourAfterOverhead',
+}
+
+/** What a column's cell says of itself to the phone's rows: its name, and Profit ends the first line. */
+function cellMarks(key: TeamSummarySortKey): { 'data-label': string; 'data-cell'?: 'end' } {
+  return key === 'profitAfterOverhead' ? { 'data-label': COLUMN_WORDS[key], 'data-cell': 'end' } : { 'data-label': COLUMN_WORDS[key] }
+}
 
 export function TeamSummaryInline(props: {
   /** Stable handle for parent-driven imperative operations. Optional —
@@ -108,6 +151,7 @@ export function TeamSummaryInline(props: {
   const [sortKey, setSortKey] = useState<TeamSummarySortKey>('profitAfterOverhead')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [searchQuery, setSearchQuery] = useState('')
+  const phone = useNarrowViewport640()
 
   // Drilldown router. `triggerEl` is the cell the user clicked so we
   // can return focus there on close — matches the iframe's
@@ -233,8 +277,11 @@ export function TeamSummaryInline(props: {
   return (
     <div
       className="team-summary-print-target"
+      data-pay-window
+      data-team-summary
       style={{ position: 'relative', width: '100%' }}
     >
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
       {showInlineMeta ? (
         <>
           <div className="team-summary-meta">
@@ -245,6 +292,7 @@ export function TeamSummaryInline(props: {
               <button
                 type="button"
                 className="team-summary-meta-sub-btn"
+                data-press-in-line
                 title="Click for rate decomposition"
                 onClick={(e) =>
                   setDrilldown({
@@ -274,6 +322,31 @@ export function TeamSummaryInline(props: {
         {searchQuery.trim() ? (
           <span className="team-summary-filter-status" aria-live="polite">
             Showing {visibleN} of {totalN} {totalNoun}
+          </span>
+        ) : null}
+        {phone ? (
+          <span className="team-summary-phone-sort">
+            <label>
+              Sort by{' '}
+              <select
+                aria-label="Sort by"
+                value={sortKey}
+                onChange={(e) => {
+                  const key = e.target.value as TeamSummarySortKey
+                  setSortKey(key)
+                  setSortDir(key === 'name' ? 'asc' : 'desc')
+                }}
+              >
+                {COLUMN_ORDER.map((key) => (
+                  <option key={key} value={key}>
+                    {COLUMN_WORDS[key]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="team-summary-reset-sort-btn" onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}>
+              {sortKey === 'name' ? (sortDir === 'asc' ? 'Z to A' : 'A to Z') : sortDir === 'asc' ? 'Largest first' : 'Smallest first'}
+            </button>
           </span>
         ) : null}
         <button
@@ -306,7 +379,7 @@ export function TeamSummaryInline(props: {
       </div>
 
       <div className="team-summary-scroll">
-        <table className="team-summary-table">
+        <table className="team-summary-table" data-phone-stack>
           <thead>
             <tr>
               <th
@@ -356,7 +429,7 @@ export function TeamSummaryInline(props: {
           <tbody className={visibleRows.length === 0 ? 'empty-state' : undefined}>
             {visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={13} style={{ padding: 0 }}>
+                <td colSpan={13} data-cell="whole" style={{ padding: 0 }}>
                   <EmptyState compact {...periodPeopleEmptyWords(searchQuery, () => setSearchQuery(''), 'show')} />
                 </td>
               </tr>
@@ -484,8 +557,8 @@ function Row(props: {
   const hoursTitle = isSalary ? `Salaried — ${fmtH(r.totalHours)} clocked hrs. Click for breakdown.` : 'Click for breakdown'
   return (
     <tr className={isSelected ? 'selected-person' : undefined}>
-      <td style={{ textAlign: 'center', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{rank}</td>
-      <td>
+      <td data-label="#" style={{ textAlign: 'center', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{rank}</td>
+      <td data-cell="title">
         <NameCell name={r.name} isSelected={isSelected} onToggle={onTogglePerson} />
       </td>
       <ClickCell
@@ -556,7 +629,7 @@ function Row(props: {
         extraStyle={r.net < 0 ? { color: 'var(--text-red-700)' } : undefined}
         onOpen={onOpenDrilldown}
       />
-      {r.profitAfterOverhead == null ? <DashTd /> : (
+      {r.profitAfterOverhead == null ? <DashTd profit /> : (
         <ClickCell
           type="profit"
           idx={r.idx}
@@ -639,8 +712,13 @@ const CELL_STYLE_DASH: CSSProperties = {
   color: 'var(--text-faint)',
 }
 
-function DashTd() {
-  return <td style={CELL_STYLE_DASH}>&mdash;</td>
+/**
+ * A figure with nothing to say. A phone leaves it out of the row, except **Profit**: it ends every row's first
+ * line, so a person with no profit yet still reads *Profit —* there and the other figures stay under the name.
+ */
+function DashTd(props: { profit?: boolean }) {
+  if (props.profit) return <td {...cellMarks('profitAfterOverhead')} style={CELL_STYLE_DASH}>&mdash;</td>
+  return <td data-blank style={CELL_STYLE_DASH}>&mdash;</td>
 }
 
 function ClickCell(props: {
@@ -674,6 +752,7 @@ function ClickCell(props: {
   return (
     <td
       className="click-cell"
+      {...(DRILLDOWN_COLUMN[type] ? cellMarks(DRILLDOWN_COLUMN[type]) : null)}
       tabIndex={0}
       role="button"
       aria-label={ariaLabel}
@@ -700,29 +779,29 @@ function FooterRow(props: {
   return (
     <tr style={{ fontWeight: 600, background: 'var(--bg-subtle)' }}>
       <td />
-      <td style={tdStyle}>{label}</td>
-      <td style={baseNum}>{fmtH(totals.hours)}</td>
-      <td style={baseNum}>{fmtH(totals.overheadHours)}</td>
-      <td style={{ ...baseNum, ...(totals.overheadLaborCost < 0 ? { color: 'var(--text-red-700)' } : {}) }}>
+      <td data-cell="title" style={tdStyle}>{label}</td>
+      <td {...cellMarks('totalHours')} style={baseNum}>{fmtH(totals.hours)}</td>
+      <td {...cellMarks('overheadHours')} style={baseNum}>{fmtH(totals.overheadHours)}</td>
+      <td {...cellMarks('overheadLaborCost')} style={{ ...baseNum, ...(totals.overheadLaborCost < 0 ? { color: 'var(--text-red-700)' } : {}) }}>
         {fmtMoney(totals.overheadLaborCost)}
       </td>
       {totals.overheadBurden == null ? <DashTd /> : (
-        <td style={{ ...baseNum, ...(totals.overheadBurden < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(totals.overheadBurden)}</td>
+        <td {...cellMarks('overheadBurden')} style={{ ...baseNum, ...(totals.overheadBurden < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(totals.overheadBurden)}</td>
       )}
-      <td style={baseNum}>{fmtH(totals.fieldHours)}</td>
-      <td style={{ ...baseNum, ...(totals.gross < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(totals.gross)}</td>
-      <td style={{ ...baseNum, ...(totals.net < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(totals.net)}</td>
-      {totals.profit == null ? <DashTd /> : (
-        <td style={{ ...baseNum, ...(totals.profit < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(totals.profit)}</td>
+      <td {...cellMarks('fieldHours')} style={baseNum}>{fmtH(totals.fieldHours)}</td>
+      <td {...cellMarks('gross')} style={{ ...baseNum, ...(totals.gross < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(totals.gross)}</td>
+      <td {...cellMarks('net')} style={{ ...baseNum, ...(totals.net < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(totals.net)}</td>
+      {totals.profit == null ? <DashTd profit /> : (
+        <td {...cellMarks('profitAfterOverhead')} style={{ ...baseNum, ...(totals.profit < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(totals.profit)}</td>
       )}
       {totals.hours > 0 ? (
-        <td style={{ ...baseNum, ...(teamGrossPerHr < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(teamGrossPerHr)}</td>
+        <td {...cellMarks('revPerHour')} style={{ ...baseNum, ...(teamGrossPerHr < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(teamGrossPerHr)}</td>
       ) : <DashTd />}
       {totals.hours > 0 ? (
-        <td style={{ ...baseNum, ...(teamNetPerHr < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(teamNetPerHr)}</td>
+        <td {...cellMarks('netPerHour')} style={{ ...baseNum, ...(teamNetPerHr < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(teamNetPerHr)}</td>
       ) : <DashTd />}
       {totals.hours > 0 && teamProfitPerHr != null ? (
-        <td style={{ ...baseNum, ...(teamProfitPerHr < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(teamProfitPerHr)}</td>
+        <td {...cellMarks('profitPerHourAfterOverhead')} style={{ ...baseNum, ...(teamProfitPerHr < 0 ? { color: 'var(--text-red-700)' } : {}) }}>{fmtMoney(teamProfitPerHr)}</td>
       ) : <DashTd />}
     </tr>
   )

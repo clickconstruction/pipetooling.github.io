@@ -40,6 +40,7 @@ import { PeopleReviewVerdictStrip } from './review/PeopleReviewVerdictStrip'
 import { PeopleReviewHygieneStrip } from './review/PeopleReviewHygieneStrip'
 import { PeopleReviewRankedList } from './review/PeopleReviewRankedList'
 import { PeopleReviewMathDrawer } from './review/PeopleReviewMathDrawer'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 
 export type PeopleReviewTabProps = {
   payConfig: Record<string, PayConfigRow>
@@ -396,7 +397,13 @@ export default function PeopleReviewTab({
               Bottom margin kept tight so the toolbar (Search /
               Reset / Print / Open in new window) sits visually
               close to the Overhead Method A meta line. */}
+          {/* A phone (punch list #519): the range pick, the two dates, the tick and the view switch take the pay
+              windows' rule, so each stands a fingertip tall and a box a person types in is 16 px. The tick's press
+              is its whole label. A desk takes nothing from it. */}
+          <style>{PAY_WINDOW_PHONE_CSS}</style>
           <div
+            data-pay-window
+            data-review-controls
             style={{
               display: 'flex',
               flexWrap: 'wrap',
@@ -422,6 +429,7 @@ export default function PeopleReviewTab({
                     <button
                       type="button"
                       className="team-summary-meta-sub-btn"
+                      data-press-in-line
                       title="Click for rate decomposition"
                       onClick={(e) =>
                         teamSummaryInlineRef.current?.openOverheadRateDrilldown(e.currentTarget)
