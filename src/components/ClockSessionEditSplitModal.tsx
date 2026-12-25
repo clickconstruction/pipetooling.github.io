@@ -19,6 +19,8 @@ import { todayYmdInAppTz } from '../utils/dateUtils'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
 import { fromDatetimeLocal, toDatetimeLocal } from '../utils/datetimeLocal'
 import { SearchableSelect } from './SearchableSelect'
+import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
+import { phoneSafeMinWidth } from '../lib/stickyModalHeaderStyle'
 
 export type ClockSessionEditSplitSession = {
   id: string
@@ -78,6 +80,8 @@ function ClockSessionCreateModal({
   zIndex = 1100,
 }: ClockSessionEditSplitModalCreateProps) {
   const { role } = useAuth()
+  // A phone (punch list #523): the window is no wider than the screen and slides when its fields run past it.
+  const phone = useNarrowViewport640()
   // The days this person may type onto: an assistant's hours window through today, or the one
   // day a day-audit / Team board door is about (v2.4271). The database holds the same floor.
   const { floorYmd } = useAssistantHoursWindow(role === 'assistant')
@@ -132,7 +136,8 @@ function ClockSessionCreateModal({
       role="presentation"
     >
       <div
-        style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320 }}
+        data-pay-window
+        style={{ background: 'var(--surface)', padding: phone ? '1rem' : '1.5rem', borderRadius: 8, minWidth: phoneSafeMinWidth(320), ...(phone ? { maxHeight: '100%', overflowY: 'auto' as const } : null) }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === 'Escape') handleBackdropClose()
@@ -316,6 +321,7 @@ function ClockSessionCreateModal({
 
 function ClockSessionEditSplitModalEdit({ session, onClose, onSaved, showToast, zIndex = 1100 }: ClockSessionEditSplitModalEditProps) {
   const confirmDialog = useConfirmDialog()
+  const phone = useNarrowViewport640()
   const { role } = useAuth()
   // An assistant edits inside her hours window; nobody moves a session into the future (v2.4271).
   const { floorYmd } = useAssistantHoursWindow(role === 'assistant')
@@ -402,7 +408,8 @@ function ClockSessionEditSplitModalEdit({ session, onClose, onSaved, showToast, 
       role="presentation"
     >
       <div
-        style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320 }}
+        data-pay-window
+        style={{ background: 'var(--surface)', padding: phone ? '1rem' : '1.5rem', borderRadius: 8, minWidth: phoneSafeMinWidth(320), ...(phone ? { maxHeight: '100%', overflowY: 'auto' as const } : null) }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === 'Escape') handleBackdropClose()

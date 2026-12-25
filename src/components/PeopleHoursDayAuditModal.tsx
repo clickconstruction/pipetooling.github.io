@@ -32,6 +32,8 @@ import { scheduleFormatWindow } from '../lib/jobScheduleChicago'
 import { formatScheduleDispatchHubJobTitle } from '../lib/scheduleDispatchHub'
 import { companyWeekStartSundayContaining, getDefaultWeekRange, formatDenverTimeOnly } from '../utils/dateUtils'
 import { phoneSafeMinWidth } from '../lib/stickyModalHeaderStyle'
+import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
+import { PeopleHoursReasonChip } from './people/PeopleHoursReasonChip'
 import { fetchOverheadOfficeJobLedgerIdFromAppSettings } from '../lib/overheadOfficeJobSettings'
 
 /** What the job/bid search hands back when a row is picked. */
@@ -94,6 +96,8 @@ export function PeopleHoursDayAuditModal({
   showToast,
 }: Props) {
   const prefixMap = useLedgerPrefixMap()
+  // A phone (punch list #523) cannot hover: a chip says its reason when pressed, and a note is drawn whole.
+  const phone = useNarrowViewport640()
   const [sessions, setSessions] = useState<ClockSessionRow[]>([])
   const [sessionsLoading, setSessionsLoading] = useState(true)
   const [sessionsFetchError, setSessionsFetchError] = useState<string | null>(null)
@@ -639,6 +643,11 @@ export function PeopleHoursDayAuditModal({
             {approveAllWords.button}
           </button>
         ) : null}
+        {phone && canEditCrewJobs && pendingLinkedPunchIds.length > 1 && pendingLinkedPunchIds.length < pendingLinkedSessions.length ? (
+          <span data-testid="day-audit-approve-all-note" style={{ flexBasis: '100%', fontSize: '0.75rem' }}>
+            Approves the punched sessions. Typed hours are approved one at a time, by someone other than who typed them.
+          </span>
+        ) : null}
       </div>
     ) : null
 
@@ -712,7 +721,8 @@ export function PeopleHoursDayAuditModal({
         />
       )}
       <div
-        style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: phoneSafeMinWidth(400), boxSizing: 'border-box', maxWidth: '90%', maxHeight: 'min(90vh, 100%)', overflow: 'auto' }}
+        style={{ background: 'var(--surface)', padding: phone ? '1rem' : '1.5rem', borderRadius: 8, minWidth: phoneSafeMinWidth(400), boxSizing: 'border-box', maxWidth: phone ? '100%' : '90%', maxHeight: 'min(90vh, 100%)', overflow: 'auto' }}
+        data-pay-window
         role="dialog"
         aria-labelledby="hours-day-audit-title"
       >
@@ -785,6 +795,7 @@ export function PeopleHoursDayAuditModal({
                 color: 'var(--text-blue-700)',
                 textDecoration: 'none',
                 whiteSpace: 'nowrap',
+                ...(phone ? { display: 'inline-flex', alignItems: 'center', minHeight: 44, boxSizing: 'border-box' as const } : null),
               }}
               title={`Open Schedule Dispatch for the week of ${dateLabel}`}
               aria-label={`Open Schedule Dispatch for ${personName} on ${dateLabel}`}
@@ -952,8 +963,8 @@ export function PeopleHoursDayAuditModal({
                           {linkLabel}
                         </span>
                       )}
-                      <span
-                        title={
+                      <PeopleHoursReasonChip
+                        reason={
                           isApproved
                             ? 'Approved — counts in payroll and crew assignments.'
                             : isClosed
@@ -973,7 +984,7 @@ export function PeopleHoursDayAuditModal({
                         }}
                       >
                         {isApproved ? 'Approved' : isClosed ? 'Pending' : 'Open'}
-                      </span>
+                      </PeopleHoursReasonChip>
                       {(showClockEdit || canApprove || canAssignSessionJob) ? (
                         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
                           {canAssignSessionJob ? (
@@ -1019,7 +1030,7 @@ export function PeopleHoursDayAuditModal({
                             <button
                               type="button"
                               onClick={() => setClockEditSession(s)}
-                              style={{ padding: '0.15rem 0.45rem', fontSize: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', cursor: 'pointer' }}
+                              style={{ padding: '0.15rem 0.45rem', fontSize: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', cursor: 'pointer', ...(phone ? { minWidth: 44 } : null) }}
                             >
                               Edit
                             </button>
@@ -1028,8 +1039,8 @@ export function PeopleHoursDayAuditModal({
                       ) : null}
                     </div>
                     {notesRaw ? (
-                      <div style={{ color: 'var(--text-600)' }} title={notesRaw}>
-                        {notesDisplay || '—'}
+                      <div style={phone ? { color: 'var(--text-600)', overflowWrap: 'anywhere' } : { color: 'var(--text-600)' }} title={notesRaw}>
+                        {(phone ? notesRaw : notesDisplay) || '—'}
                       </div>
                     ) : null}
                     <TypedHoursStamp stamp={typedStamp} size="full" workDate={workDate} style={{ marginTop: '0.25rem' }} />
@@ -1072,6 +1083,11 @@ export function PeopleHoursDayAuditModal({
               </button>
             ) : null}
           </div>
+          {phone && canEditCrewJobs ? (
+            <p data-testid="day-audit-resync-note" style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              Re-sync from clock rebuilds this day’s assignments from its approved clock sessions.
+            </p>
+          ) : null}
 
           {pendingApproveBanner}
 
@@ -1088,12 +1104,12 @@ export function PeopleHoursDayAuditModal({
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem', marginBottom: '0.5rem' }}>
                       {hasManualRow ? (
-                        <span
-                          title="A hand-entered split with no clock session behind it. Clear it — the hours stay unassigned until a session is approved and linked."
+                        <PeopleHoursReasonChip
+                          reason="A hand-entered split with no clock session behind it. Clear it — the hours stay unassigned until a session is approved and linked."
                           style={{ display: 'inline-flex', alignItems: 'center', padding: '0.1rem 0.45rem', borderRadius: 999, background: 'var(--bg-muted)', color: 'var(--text-muted)', fontSize: '0.6875rem', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'help' }}
                         >
                           manual · no clock
-                        </span>
+                        </PeopleHoursReasonChip>
                       ) : null}
                       {draftRow.unifiedAssignments.map((a) => {
                         const details = a.type === 'job' ? jobDetailsMap[a.id] : bidDetailsMap[a.id]
@@ -1106,23 +1122,23 @@ export function PeopleHoursDayAuditModal({
                             <span>{label}</span>
                             <span style={{ color: 'var(--text-muted)' }}>{a.pct}%</span>
                             {a.type === 'job' && officeJobLedgerId != null && a.id === officeJobLedgerId ? (
-                              <span
-                                title="Office time is overhead — it never counts toward field allocation, so it won't clear this day from the Unassigned field time list."
+                              <PeopleHoursReasonChip
+                                reason="Office time is overhead — it never counts toward field allocation, so it won't clear this day from the Unassigned field time list."
                                 style={{ padding: '0 0.3rem', fontSize: '0.6875rem', fontWeight: 600, borderRadius: 4, border: '1px solid #d97706', background: 'var(--bg-amber-tint)', color: 'var(--text-amber-700)' }}
                               >
                                 overhead
-                              </span>
+                              </PeopleHoursReasonChip>
                             ) : null}
                           </span>
                         )
                       })}
                       {dayState.kind === 'no-clock' && !hasManualRow ? (
-                        <span
-                          title="No clock session for this person on this day — there is no split without a clock session. Add or approve a session above, then link it."
+                        <PeopleHoursReasonChip
+                          reason="No clock session for this person on this day — there is no split without a clock session. Add or approve a session above, then link it."
                           style={{ color: 'var(--text-muted)', fontSize: '0.8125rem', cursor: 'help' }}
                         >
                           No clock session
-                        </span>
+                        </PeopleHoursReasonChip>
                       ) : null}
                       {dayState.kind === 'locked' && draftRow.unifiedAssignments.length === 0 ? (
                         <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>— every session is linked; use ↺ Re-sync from clock to rebuild the split</span>
