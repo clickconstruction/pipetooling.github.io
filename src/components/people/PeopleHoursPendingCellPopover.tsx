@@ -15,6 +15,7 @@ import { formatDenverTimeOnly } from '../../utils/dateUtils'
 import type { PeopleHoursPendingCellEntry } from '../../lib/peopleHoursPendingByCell'
 import { SessionBidLabels } from '../clock-sessions/SessionBidLabels'
 import type { SessionBidDay } from '../../hooks/useSessionsBidDay'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
 type Props = {
   entry: PeopleHoursPendingCellEntry
@@ -39,6 +40,13 @@ type Props = {
 }
 
 const POPOVER_WIDTH = 320
+/** The room kept clear at each side of the screen. */
+const POPOVER_MARGIN = 6
+
+/** The window's width: its own 320 px, or the screen's less both margins on a phone narrower than that (punch list #523). */
+function popoverWidth(): number {
+  return Math.min(POPOVER_WIDTH, Math.max(0, window.innerWidth - POPOVER_MARGIN * 2))
+}
 
 export function PeopleHoursPendingCellPopover({
   entry,
@@ -56,7 +64,9 @@ export function PeopleHoursPendingCellPopover({
 }: Props) {
   const prefixMap = useLedgerPrefixMap()
   const popoverRef = useRef<HTMLDivElement | null>(null)
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null)
+  // A phone cannot hover (punch list #523): a line cut short wraps, and a dead button's reason is drawn under it.
+  const phone = useNarrowViewport640()
   const [busyApprove, setBusyApprove] = useState(false)
   const { role: viewerRole } = useAuth()
   const [rejectingId, setRejectingId] = useState<string | null>(null)
@@ -73,19 +83,20 @@ export function PeopleHoursPendingCellPopover({
     function place() {
       if (!anchorEl) return
       const rect = anchorEl.getBoundingClientRect()
-      const margin = 6
+      const margin = POPOVER_MARGIN
       const vw = window.innerWidth
       const vh = window.innerHeight
-      let left = rect.right - POPOVER_WIDTH
+      const width = popoverWidth()
+      let left = rect.right - width
+      if (left + width > vw - margin) left = vw - margin - width
       if (left < margin) left = margin
-      if (left + POPOVER_WIDTH > vw - margin) left = vw - margin - POPOVER_WIDTH
       let top = rect.bottom + margin
       const measuredHeight = popoverRef.current?.offsetHeight ?? 220
       if (top + measuredHeight > vh - margin) {
         const above = rect.top - margin - measuredHeight
         top = above >= margin ? above : Math.max(margin, vh - margin - measuredHeight)
       }
-      setPos({ top, left })
+      setPos({ top, left, width })
     }
     place()
     window.addEventListener('resize', place)
@@ -180,12 +191,13 @@ export function PeopleHoursPendingCellPopover({
     <div
       ref={popoverRef}
       role="dialog"
+      data-pay-window
       aria-label={`Pending sessions for ${entry.personName} on ${dayLabel}`}
       style={{
         position: 'fixed',
         top: pos?.top ?? -9999,
         left: pos?.left ?? -9999,
-        width: POPOVER_WIDTH,
+        width: pos?.width ?? POPOVER_WIDTH,
         zIndex: 750,
         background: 'var(--surface)',
         border: '1px solid #f59e0b',
@@ -223,6 +235,7 @@ export function PeopleHoursPendingCellPopover({
             fontSize: '1rem',
             lineHeight: 1,
             padding: '0 0.15rem',
+            ...(phone ? { minWidth: 44, flexShrink: 0 } : null),
           }}
         >
           ×
@@ -264,7 +277,7 @@ export function PeopleHoursPendingCellPopover({
               }}
             >
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div style={phone ? undefined : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {formatDenverTimeOnly(inMs)}
                   {' – '}
                   {s.clocked_out_at ? formatDenverTimeOnly(outMs) : '—'}
@@ -272,9 +285,9 @@ export function PeopleHoursPendingCellPopover({
                     {dur.toFixed(2)}h
                   </span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', color: 'var(--text-700)', fontSize: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', color: 'var(--text-700)', fontSize: '0.75rem', flexWrap: phone ? 'wrap' : undefined }}>
                   <span
-                    style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    style={phone ? { minWidth: 0, overflowWrap: 'anywhere' } : { minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                     title={s.quick_add_minutes != null ? (s.notes ?? '') : label}
                   >
                     {/* A quick add is always on the Office job: the sentence is what the approver reads. */}
@@ -348,6 +361,7 @@ export function PeopleHoursPendingCellPopover({
                     fontSize: '0.75rem',
                     cursor: rejecting || busyApprove ? 'not-allowed' : 'pointer',
                     opacity: rejecting || busyApprove ? 0.6 : 1,
+                    ...(phone ? { minWidth: 44 } : null),
                   }}
                 >
                   {rejecting ? '…' : confirming ? 'Confirm ✕' : '✕'}
@@ -418,6 +432,13 @@ export function PeopleHoursPendingCellPopover({
               : `Approve all (${entry.count})`}
         </button>
       </div>
+      {phone && !busyApprove && (!canApprove || split.punchIds.length === 0) ? (
+        <div data-testid="pending-cell-dead-reason" style={{ marginTop: '0.4rem', fontSize: '0.75rem', lineHeight: 1.35, color: 'var(--text-muted)' }}>
+          {!canApprove
+            ? 'You don’t have permission to approve clock sessions.'
+            : 'Nothing here for one press. Typed hours are approved one at a time, by someone other than who typed them.'}
+        </div>
+      ) : null}
     </div>
   )
 
