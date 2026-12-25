@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { splitAwayFromArchived, type AwayRow } from '../../lib/people/awaySection'
+import { installDomShims } from '../../test/renderSmokeMocks'
 import { UsersTabAwayGroup, type UsersTabAwayGroupProps } from './UsersTabAwayGroup'
 
 const TODAY = '2026-11-10'
@@ -130,5 +131,25 @@ describe('UsersTabAwayGroup', () => {
     expect(props.onDoor).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u-corinne' }), 'bring_back')
     fireEvent.click(within(corinne!).getByRole('button', { name: /Corinne Vela — swipe left for actions/ }))
     expect(props.openDesk).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u-corinne' }))
+  })
+
+  // Punch list #522: the swipe had no visible cue, so a phone's row ends in a ⋯ that lists the same presses.
+  it('on a phone each row ends in a ⋯ that lists the presses behind the swipe, with no swipe first', () => {
+    installDomShims()
+    const props = renderGroup({ narrowViewport: true })
+    const [corinne, marisol] = screen.getAllByTestId('users-tab-away-phone-row')
+    const more = within(marisol!).getByRole('button', { name: 'Actions for Marisol Reyes' })
+    expect(more.style.minHeight).toBe('44px')
+    fireEvent.click(more)
+    expect(props.openDesk).not.toHaveBeenCalled()
+    let sheet = within(screen.getByRole('dialog', { name: 'More for Marisol Reyes' }))
+    expect(sheet.getAllByRole('menuitem').map((m) => m.firstElementChild?.firstElementChild?.textContent)).toEqual(['See what they see', 'Open desk', 'Edit the note…', 'Bring back…'])
+    fireEvent.click(sheet.getByRole('menuitem', { name: /^Edit the note…/ }))
+    expect(props.onEditNote).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u-marisol' }))
+    expect(screen.queryByRole('dialog', { name: 'More for Marisol Reyes' })).toBeNull()
+    // The row due back keeps its door under the row, so the sheet does not list it twice.
+    fireEvent.click(within(corinne!).getByRole('button', { name: 'Actions for Corinne Vela' }))
+    sheet = within(screen.getByRole('dialog', { name: 'More for Corinne Vela' }))
+    expect(sheet.getAllByRole('menuitem').map((m) => m.firstElementChild?.firstElementChild?.textContent)).toEqual(['See what they see', 'Open desk', 'Edit the note…'])
   })
 })

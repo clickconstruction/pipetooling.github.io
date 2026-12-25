@@ -27,7 +27,9 @@ import type { PayConfigCellsProps } from './PayConfigCells'
 import { UsersTabPayPhoneRow, UsersTabPayPhoneSheet } from './UsersTabPayPhone'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { UsersTabPhoneRow } from './UsersTabPhoneRow'
-import { USERS_TAB_PHONE_FILTERS, countUsersTabFilter } from '../../lib/people/usersTabPhone'
+import { UsersTabPhoneRowSheet } from './UsersTabPhoneRowSheet'
+import { USERS_TAB_PHONE_FILTERS, countUsersTabFilter, phoneSheetActions } from '../../lib/people/usersTabPhone'
+import { thumbInLine } from '../../lib/phonePress'
 import { loginAsUser } from '../../lib/loginAsUser'
 import { APP_HOSTNAME } from '../../lib/appOrigin'
 import { PeopleUserTagsPanel } from './PeopleUserTagsPanel'
@@ -305,6 +307,8 @@ export function PeopleUsersTab({
   const [editSession, setEditSession] = useState<ClockSessionRow | null>(null)
   // Phone directory (v2.3185): which row's swipe strip is open (one at a time), and the toolbar's ⋯ menu.
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null)
+  // Punch list #522: the row whose ⋯ sheet is open on a phone, by group and row, so the sheet reads the row as it stands now.
+  const [rowSheetFor, setRowSheetFor] = useState<{ sectionKind: PersonKind | 'dev'; rowId: string } | null>(null)
   const [phoneToolsOpen, setPhoneToolsOpen] = useState(false)
   const phoneToolsRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -319,6 +323,15 @@ export function PeopleUsersTab({
   const byKind = useCallback(
     (k: PersonKind) => buildUsersTabKindRoster(k, users, people),
     [users, people],
+  )
+
+  /** One group's rows: a kind's roster, or the devs. */
+  const itemsOf = useCallback(
+    (sectionKind: PersonKind | 'dev'): UsersTabRosterListRow[] =>
+      sectionKind === 'dev'
+        ? users.filter((u) => u.role === 'dev').map((u) => ({ source: 'user' as const, id: u.id, name: u.name, email: u.email, phone: u.phone ?? null, notes: u.notes, role: u.role, needs_supervision: u.needs_supervision ?? null, read_only: u.read_only ?? null, last_sign_in_at: u.last_sign_in_at ?? null, login_attached_at: u.login_attached_at }))
+        : byKind(sectionKind),
+    [users, byKind],
   )
 
   const usersTabSectionHasVisibleRows = useCallback(
@@ -574,24 +587,42 @@ export function PeopleUsersTab({
     }
   }
 
+  const phoneRowId = (item: UsersTabRosterListRow) => (item.source === 'user' ? `user-${item.id}` : `people-${item.id}`)
+
+  /** Imitate on a phone: a dev, on a row with a login behind it, on the app's own address or a local one. */
+  function canImitateOnPhone(item: UsersTabRosterListRow): boolean {
+    const host = typeof window !== 'undefined' ? window.location.hostname : ''
+    return isDev && item.source === 'user' && item.login_attached_at !== null && !!item.email && (host === APP_HOSTNAME || host === 'localhost' || host === '127.0.0.1')
+  }
+
+  /** The desk at a section, for a row's needs; undefined when the viewer cannot open the desk. */
+  function deskDoorFor(item: UsersTabRosterListRow) {
+    if (!personDesk?.canOpen) return undefined
+    return (section?: PersonDeskSectionId) => personDesk.open({ ...(item.source === 'user' ? { userId: item.id } : { personId: item.id }), displayName: item.name, ...(section ? { section } : {}) })
+  }
+
+  /** The approvals queue on one account, for the people who may open it: the desk row's hours cell and a phone's hours count. */
+  function hoursDoorFor(item: UsersTabRosterListRow) {
+    return item.source === 'user' && (access.canAccessHours || access.canAccessPay) ? () => setHoursQueueFor({ userId: item.id, name: item.name }) : undefined
+  }
+
   function renderUsersTabPhoneRow(sectionKind: PersonKind | 'dev', item: UsersTabRosterListRow, rail: RailRow) {
-    const rowId = item.source === 'user' ? `user-${item.id}` : `people-${item.id}`
+    const rowId = phoneRowId(item)
     if (lens === 'pay') {
       const cells = payCellsFor(item)
       return cells ? <UsersTabPayPhoneRow key={rowId} cells={cells} onOpen={() => setPayPhoneFor(item)} /> : null
     }
     const person = item.source === 'people' ? (item as Person) : null
-    const host = typeof window !== 'undefined' ? window.location.hostname : ''
-    const canImitate = isDev && item.source === 'user' && !!item.email && (host === APP_HOSTNAME || host === 'localhost' || host === '127.0.0.1')
     return (
       <UsersTabPhoneRow
         key={rowId}
         item={{ source: item.source, id: item.id, name: item.name, email: item.email, phone: ('phone' in item ? item.phone : null) ?? null, notes: ('notes' in item ? item.notes : null) ?? null, master_user_id: person?.master_user_id, role: 'role' in item ? item.role : null, needs_supervision: 'needs_supervision' in item ? item.needs_supervision : null, login_attached_at: item.source === 'user' ? item.login_attached_at : null }}
         rail={rail}
-        openDesk={personDesk?.canOpen ? () => personDesk.open(item.source === 'user' ? { userId: item.id, displayName: item.name } : { personId: item.id, displayName: item.name }) : undefined}
-        imitate={canImitate ? () => void imitateOnPhone(item) : undefined}
+        openDesk={deskDoorFor(item)}
+        openHours={hoursDoorFor(item)}
+        imitate={canImitateOnPhone(item) ? () => void imitateOnPhone(item) : undefined}
         imitating={loggingInAsId === item.id}
-        more={menuFor(sectionKind, item).filter((m) => m.key !== 'desk')}
+        onOpenMore={() => setRowSheetFor({ sectionKind, rowId })}
         swipeOpen={swipeOpenId === rowId}
         onSwipeChange={(open) => setSwipeOpenId((cur) => (open ? rowId : cur === rowId ? null : cur))}
         below={
@@ -603,12 +634,36 @@ export function PeopleUsersTab({
     )
   }
 
+  /** A phone row's sheet (punch list #522): what the desk's row draws beside the name, and the row's menu with Imitate. */
+  function renderPhoneRowSheet() {
+    if (!rowSheetFor || !narrowViewport) return null
+    const { sectionKind, rowId } = rowSheetFor
+    const item = itemsOf(sectionKind).find((i) => phoneRowId(i) === rowId)
+    if (!item) return null
+    const person = item.source === 'people' ? (item as Person) : null
+    const imitating = loggingInAsId === item.id
+    const imitate: UsersTabRowMenuAction | null = canImitateOnPhone(item)
+      ? { key: 'imitate', label: imitating ? 'Imitating…' : 'Imitate', title: 'Sign in as them on this page, in one press.', disabled: imitating, onClick: () => void imitateOnPhone(item) }
+      : null
+    return (
+      <UsersTabPhoneRowSheet
+        name={item.name}
+        email={item.email}
+        phone={('phone' in item ? item.phone : null) ?? null}
+        rowNeeds={railFor(sectionKind, item).rowNeeds}
+        openHours={hoursDoorFor(item)}
+        openDesk={deskDoorFor(item)}
+        activeProjects={personProjects[item.name.trim()] ?? []}
+        actions={phoneSheetActions(menuFor(sectionKind, item), imitate)}
+        createdBy={person && person.master_user_id !== authUserId ? (creatorNames[person.master_user_id] ?? 'Unknown') : null}
+        onClose={() => setRowSheetFor(null)}
+      />
+    )
+  }
+
   /** One group (a kind, or the devs): filtered, ordered, folded. Returns null when nothing in it shows. */
   function renderGroup(sectionKind: PersonKind | 'dev') {
-    const items: UsersTabRosterListRow[] =
-      sectionKind === 'dev'
-        ? users.filter((u) => u.role === 'dev').map((u) => ({ source: 'user' as const, id: u.id, name: u.name, email: u.email, phone: u.phone ?? null, notes: u.notes, role: u.role, needs_supervision: u.needs_supervision ?? null, read_only: u.read_only ?? null, last_sign_in_at: u.last_sign_in_at ?? null, login_attached_at: u.login_attached_at }))
-        : byKind(sectionKind)
+    const items = itemsOf(sectionKind)
     const label = sectionKind === 'dev' ? 'Devs' : KIND_LABELS[sectionKind]
     const rails = items.map((item) => ({ item, rail: railFor(sectionKind, item) }))
     const visible = rails.filter(({ item, rail }) => (usersTabSearchQ ? usersTabRowMatchesSearch(item, usersTabSearchQ) : true) && rowMatchesFilter(rail, filter))
@@ -719,6 +774,8 @@ export function PeopleUsersTab({
       })()
     : null
   const phoneTools: Array<{ key: string; label: string; onClick: () => void }> = [
+    // A desk has + Add to roster beside + Hire. A phone's toolbar has room for one, so the other waits here.
+    ...(canCreatePeopleInRoster && onOpenHire ? [{ key: 'add', label: '+ Add to roster', onClick: () => openAdd('helper') }] : []),
     ...(awayRows.length > 0
       ? [
           {
@@ -819,6 +876,14 @@ export function PeopleUsersTab({
                 </button>
               ))}
             </div>
+          ) : null}
+          {strayWords && lens !== 'pay' ? (
+            <p data-testid="roster-strays" style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+              {strayWords}{' '}
+              <button type="button" onClick={() => setFilter('nologin')} style={{ display: 'inline-flex', alignItems: 'center', ...thumbInLine(18), border: 'none', background: 'none', padding: '0 0.25rem', cursor: 'pointer', color: 'var(--text-link)', fontWeight: 600, fontFamily: 'inherit', fontSize: 'inherit' }}>
+                Show them
+              </button>
+            </p>
           ) : null}
           {lens === 'pay' ? null : (
           <div role="group" aria-label="Filter people" style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto', marginTop: '0.5rem', paddingBottom: 2, scrollbarWidth: 'none' }}>
@@ -954,6 +1019,7 @@ export function PeopleUsersTab({
             return cells ? <UsersTabPayPhoneSheet key={cells.n} cells={cells} onOpenWorkday={userId ? () => setWorkdayFor({ userId, payName: cells.n }) : undefined} onClose={() => setPayPhoneFor(null)} /> : null
           })()
         : null}
+      {renderPhoneRowSheet()}
       {workdayFor ? <WorkdayScheduleModal userId={workdayFor.userId} payName={workdayFor.payName} canEditPastDayOverrides={Boolean(canEditWorkdayOverrides)} onClose={() => setWorkdayFor(null)} /> : null}
       {hoursQueueFor ? (
         <PeopleHoursApprovalsQueueModal
