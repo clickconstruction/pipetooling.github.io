@@ -18,6 +18,7 @@ import {
 import { AssignSessionJobPopover } from '../clock-sessions/AssignSessionJobPopover'
 import { getBidServiceTypeTag } from '../../utils/unifiedJobBidSearch'
 import { APP_CALENDAR_TZ, denverCalendarDayKey, ymdAddDays } from '../../utils/dateUtils'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
 /**
  * The "Match sessions" flow: every clock session in the last 7 days with no
@@ -456,6 +457,8 @@ type MatchState = ReturnType<typeof useMatchClockSessions>
  * (modal). `popoverZIndex` keeps the search popover above a modal overlay.
  */
 function MatchSessionGroups({ st, layout, popoverZIndex }: { st: MatchState; layout: 'list' | 'grid'; popoverZIndex?: number }) {
+  // The window on a phone (punch list #523): a note and a match are drawn whole, since a phone cannot hover a line cut short. The inline host keeps its look.
+  const phone = useNarrowViewport640() && layout === 'list'
   return (
     <>
       {st.error ? (
@@ -484,6 +487,7 @@ function MatchSessionGroups({ st, layout, popoverZIndex }: { st: MatchState; lay
                       ✓ Matched to {done.label}
                       <button
                         type="button"
+                        data-press-in-line
                         onClick={() => void st.undoMatch(s.id)}
                         disabled={st.savingId === s.id}
                         style={{ marginLeft: 'auto', fontSize: '0.75rem', color: 'var(--text-muted)', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}
@@ -506,7 +510,7 @@ function MatchSessionGroups({ st, layout, popoverZIndex }: { st: MatchState; lay
                           <span style={{ fontSize: '0.78125rem', color: 'var(--text-muted)' }}>{durationLabel(s, st.nowMs)}</span>
                         )}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={phone ? { fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 2, overflowWrap: 'anywhere' } : { fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {s.notes.trim() ? `"${s.notes.trim()}"` : 'no clock note'}
                       </div>
                       {sugs.length > 0 ? (
@@ -516,12 +520,12 @@ function MatchSessionGroups({ st, layout, popoverZIndex }: { st: MatchState; lay
                             return (
                               <div
                                 key={i}
-                                style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid var(--border)', borderLeft: `3px solid ${SUG_EDGE[sug.kind]}`, borderRadius: 8, padding: '0.35rem 0.5rem 0.35rem 0.6rem', background: 'var(--surface)', minWidth: 0 }}
+                                style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid var(--border)', borderLeft: `3px solid ${SUG_EDGE[sug.kind]}`, borderRadius: 8, padding: '0.35rem 0.5rem 0.35rem 0.6rem', background: 'var(--surface)', minWidth: 0, flexWrap: phone ? 'wrap' : undefined }}
                               >
                                 <span style={{ fontSize: '0.625rem', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: SUG_EDGE[sug.kind], flexShrink: 0 }}>
                                   {SUG_KIND_LABEL[sug.kind]}
                                 </span>
-                                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.8125rem' }} title={`${text} · ${sug.detail}`}>
+                                <span style={phone ? { minWidth: 0, order: 2, flex: '1 1 100%', overflowWrap: 'anywhere', fontSize: '0.8125rem' } : { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.8125rem' }} title={`${text} · ${sug.detail}`}>
                                   {pill ? <span style={{ ...tradePillStyle, background: pill.color }}>{pill.tag}</span> : null}
                                   {text} <span style={{ color: 'var(--text-muted)' }}>· {sug.detail}</span>
                                 </span>
@@ -538,7 +542,7 @@ function MatchSessionGroups({ st, layout, popoverZIndex }: { st: MatchState; lay
                           })}
                         </div>
                       ) : null}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8, flexWrap: phone ? 'wrap' : undefined }}>
                         <AssignSessionJobPopover
                           session={{ id: s.id, job_ledger_id: s.job_ledger_id, bid_id: s.bid_id }}
                           onSaved={() => st.markMatchedViaSearch(s.id)}
@@ -600,6 +604,7 @@ type Props = {
 
 export function MatchClockSessionsModal({ open, onClose, onSessionsChanged }: Props) {
   const st = useMatchClockSessions(open, onSessionsChanged)
+  const phone = useNarrowViewport640()
 
   useEffect(() => {
     if (!open) return
@@ -620,6 +625,7 @@ export function MatchClockSessionsModal({ open, onClose, onSessionsChanged }: Pr
     >
       <div
         role="dialog"
+        data-pay-window
         aria-modal
         aria-label="Match sessions to jobs"
         style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, width: 'min(640px, 100%)', maxHeight: 'min(90vh, 100%)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
@@ -639,7 +645,7 @@ export function MatchClockSessionsModal({ open, onClose, onSessionsChanged }: Pr
           ) : null}
           <MatchSessionGroups st={st} layout="list" popoverZIndex={1250} />
         </div>
-        <div style={{ borderTop: '1px solid var(--border)', padding: '0.6rem 1.1rem', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ borderTop: '1px solid var(--border)', padding: '0.6rem 1.1rem', display: 'flex', alignItems: 'center', gap: 10, flexWrap: phone ? 'wrap' : undefined }}>
           <BulkApplyControls st={st} />
           <button
             type="button"

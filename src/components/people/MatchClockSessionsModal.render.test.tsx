@@ -65,6 +65,7 @@ import {
   MatchClockSessionsInline,
 } from './MatchClockSessionsModal'
 import { renderWithProviders, settle, SMOKE_AUTH_USER_ID } from '../../test/renderSmokeMocks'
+import { stubPhoneWidth } from '../../test/phoneWidth'
 
 beforeEach(() => {
   clockSessionRows = []
@@ -147,5 +148,38 @@ describe('MatchClockSessionsInline', () => {
     renderWithProviders(<MatchClockSessionsInline />)
     await screen.findByText(/still clocked in/)
     expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull()
+  })
+})
+
+// Punch list #523, PR 3: the window on a phone. The inline host, which Quickfill draws, keeps its look.
+describe('MatchClockSessionsModal on a phone', () => {
+  const longNote = { ...closedSession, notes: 'Drove to the supply house twice and then waited an hour for the gate code' }
+
+  it('carries the pay windows’ mark, draws a note whole, and Undo keeps its line’s height', async () => {
+    stubPhoneWidth(true)
+    try {
+      clockSessionRows = [longNote]
+      renderWithProviders(<MatchClockSessionsModal open onClose={() => {}} />)
+      expect(screen.getByRole('dialog', { name: 'Match sessions to jobs' }).hasAttribute('data-pay-window')).toBe(true)
+      const note = await screen.findByText(/Drove to the supply house twice/)
+      expect(note.style.textOverflow).toBe('')
+      expect(note.style.whiteSpace).toBe('')
+    } finally {
+      stubPhoneWidth(false)
+    }
+  })
+
+  it('a desk cuts the note short as it did, and so does the inline host on a phone', async () => {
+    clockSessionRows = [longNote]
+    const desk = renderWithProviders(<MatchClockSessionsModal open onClose={() => {}} />)
+    expect((await screen.findByText(/Drove to the supply house twice/)).style.textOverflow).toBe('ellipsis')
+    desk.unmount()
+    stubPhoneWidth(true)
+    try {
+      renderWithProviders(<MatchClockSessionsInline />)
+      expect((await screen.findByText(/Drove to the supply house twice/)).style.textOverflow).toBe('ellipsis')
+    } finally {
+      stubPhoneWidth(false)
+    }
   })
 })
