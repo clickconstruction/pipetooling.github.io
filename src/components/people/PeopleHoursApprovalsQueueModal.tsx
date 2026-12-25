@@ -8,6 +8,8 @@ import { useTypedStamps } from '../../hooks/useTypedStamps'
 import { TypedHoldNote, TypedHoursStamp } from '../clock/TypedHoursStamp'
 import { recordHoursApproved, type HoursApprovedSurface } from '../../lib/hoursApprovedTelemetry'
 import { sessionApprovalChips } from '../../lib/people/approvalsSessionChips'
+import { NO_CLOCK_CARRY_MARKS, clockCarryMarksOf, type ClockCarryMarks } from '../../lib/clock/clockCarry'
+import { fetchClockCarryPairs } from '../../lib/clock/clockCarryIo'
 import type { SalariedPayConfigFlags } from '../../lib/salariedEffectiveHours'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
@@ -128,6 +130,8 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
   const [blocks, setBlocks] = useState<ScheduleBlockLite[]>([])
   /** person_name → salary flags for the "salary — counts as flat hours" chip; empty when the read fails (chips are optional). */
   const [payFlagsByName, setPayFlagsByName] = useState<ReadonlyMap<string, SalariedPayConfigFlags>>(() => new Map())
+  /** The two halves of each night the app carried past midnight, for their chips; empty when the read fails (the chips are optional). */
+  const [carryMarks, setCarryMarks] = useState<ClockCarryMarks>(NO_CLOCK_CARRY_MARKS)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [flaggedOnly, setFlaggedOnly] = useState(false)
@@ -151,6 +155,11 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
       setRows(data)
       const range = pendingDateRange(data)
       void (range ? fetchScheduleBlocksForRange(range.from, range.to) : Promise.resolve([])).then(setBlocks, () => setBlocks([]))
+      // A carried session is on the day after the one it follows, so the oldest pending day covers both halves.
+      void (range ? fetchClockCarryPairs({ fromWorkDate: range.from, userId: pinUserId ?? null }) : Promise.resolve([])).then(
+        (pairs) => setCarryMarks(clockCarryMarksOf(pairs)),
+        () => setCarryMarks(NO_CLOCK_CARRY_MARKS),
+      )
       void loadTypedHoursWaiting().then((waiting) => {
         setTypedOntoApproved(waiting.filter((w) => w.state === 'approved' && (!pinUserId || w.userId === pinUserId)))
       })
@@ -408,7 +417,7 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
               </span>
             )
           })()}
-          {sessionApprovalChips({ payConfig: payFlagsByName.get((r.users?.name ?? '').trim()), clockedOutAt: r.clocked_out_at }).map((c) => (
+          {sessionApprovalChips({ payConfig: payFlagsByName.get((r.users?.name ?? '').trim()), clockedOutAt: r.clocked_out_at, carried: carryMarks.carried.has(r.id), carriedOn: carryMarks.carriedOn.has(r.id) }).map((c) => (
             <span key={c.label} style={INFO_CHIP} title={c.title}>
               {c.label}
             </span>

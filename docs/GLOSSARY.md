@@ -1446,7 +1446,12 @@ work date and location (or placeholder when GPS missing) on the second line;
 accountability uses two lines (actor line + short timestamp without seconds).
 Pending row actions are ordered **Approve**, **Reject**, **Edit**.
 Job/Bid label format: `J123 · [job name] - [address]` for jobs or `B456 · [project name] - [address]` for bids.
-Cross-midnight work (e.g. 11pm–1am) is attributed entirely to the clock-in date.
+A session never crosses midnight: at 11:59 PM Central the scheduler closes every open session on the last instant of its work date (`auto_clock_out_open_sessions_eod`, run by the pg_cron job `auto-clock-out-eod`, the scheduler's alone since `20261223201732`), so work typed across midnight (e.g. 11pm–1am) is attributed entirely to the clock-in date.
+**Clock carries past midnight** (`users.clock_carries_past_midnight`, off for everyone): for a person the office says works across midnight, the session the close shut is followed by a new one at 12:00 AM on the new day with the same job or bid and the same note (`carry_clock_sessions_past_midnight`, marked by `clock_sessions.carried_from_session_id`), so the night is two sessions and each day keeps its own hours.
+A carried session is never carried a second night, so a forgotten clock out costs one more day at most.
+The switch is the line **Past midnight** in **Hours & approvals** on the person's desk (`PersonDeskClockCarryRow`), set by a dev, a master, an assistant or the controller and never on their own account but a dev.
+In the approvals queue the first half of a carried night reads *carried on past midnight* in place of *still clocked in at midnight*, and the second half reads *started by the app at midnight* (`lib/clock/clockCarry.ts`).
+The clock button reads its sessions again when the company day turns, so a page left open over midnight shows the session the day began with.
 Devs do not appear in the Pay roster;
 if a dev's session is approved, hours go to `people_hours` but are not visible in the Hours grid.
 **Pending vs payroll visibility on the Hours grid** (**v2.533**): Because **`people_hours`** is what **Draft Payroll** reads, closed pending sessions do not yet contribute to a person's payroll total even though the Hours grid cell shows **`max(people_hours, pending closed clock hours)`**.

@@ -42,6 +42,12 @@ vi.mock('../../lib/approveClockSessions', async (orig) => {
   return { ...actual, approveClockSessions: (ids: string[]) => approveMock(ids) }
 })
 
+// The nights the app carried past midnight: the session it opened at 12:00 AM and the session that follows.
+const carryBox: { current: Array<{ id: string; carried_from_session_id: string }> } = { current: [] }
+vi.mock('../../lib/clock/clockCarryIo', () => ({
+  fetchClockCarryPairs: async () => carryBox.current,
+}))
+
 // Where each clock in was pressed (punch list #504): the reads are the hook's seam, stood in for here.
 const pressIo = vi.hoisted(() => ({ readSetup: vi.fn(), readJobPoints: vi.fn(), readPhones: vi.fn() }))
 vi.mock('../../lib/clock/pressPlaceLineIo', () => ({ supabasePressLineIo: pressIo }))
@@ -277,5 +283,40 @@ describe('PeopleHoursApprovalsQueueModal — where a clock in was pressed (punch
     expect(screen.queryByTestId('press-place-away')).toBeNull()
     expect(screen.queryByTestId('press-place-on-lot')).toBeNull()
     expect(pressIo.readSetup).not.toHaveBeenCalled()
+  })
+})
+
+describe('PeopleHoursApprovalsQueueModal — a clock that carries past midnight', () => {
+  beforeEach(() => {
+    stampsBox.current = new Map()
+    waitingBox.current = []
+    blocksBox.current = []
+    // Monday 9:00 PM to 11:59 PM Central, closed by the app; Tuesday 12:00 AM to 1:30 AM, opened by it; and a
+    // Wednesday session nobody clocked out of.
+    rowsBox.current = [
+      session('mon-night', '2026-09-29T02:00:00Z', '2026-09-29T04:59:59.999Z', 'Bids'),
+      { ...session('tue-midnight', '2026-09-29T05:00:00Z', '2026-09-29T06:30:00Z', 'Bids'), work_date: '2026-09-29' },
+      session('wed-forgot', '2026-09-30T20:00:00Z', '2026-10-01T04:59:59.999Z', 'Shop'),
+    ]
+    rowsBox.current[0] = { ...rowsBox.current[0]!, work_date: '2026-09-28' }
+    carryBox.current = [{ id: 'tue-midnight', carried_from_session_id: 'mon-night' }]
+  })
+
+  it('marks both halves of the night, and keeps the warning for a clock out nobody made', async () => {
+    await mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(await screen.findByText('carried on past midnight')).toBeTruthy()
+    expect(screen.getByText('started by the app at midnight')).toBeTruthy()
+    // One warning, on Wednesday's session: Monday's 11:59 PM end is no forgotten clock out.
+    expect(screen.getAllByText('still clocked in at midnight')).toHaveLength(1)
+  })
+
+  it('reads as before when no night was carried', async () => {
+    carryBox.current = []
+    await mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    await settle()
+    expect(screen.queryByText('carried on past midnight')).toBeNull()
+    expect(screen.getAllByText('still clocked in at midnight')).toHaveLength(2)
   })
 })

@@ -16,6 +16,7 @@ import { HoursStatementsSection } from '../../jobs/HoursStatementsSection'
 import { BTN_GREEN, BTN_QUIET, BTN_RED, Chip, DESK_EDITOR_Z, DeskEmpty, DeskRow, DeskSection, deskBtn, fmtDay, DESK_LINK_PRESS } from '../personDeskShared'
 import { formatErrorMessage } from '../../../utils/errorHandling'
 import { PersonDeskImportDays } from './PersonDeskImportDays'
+import PersonDeskClockCarryRow from './PersonDeskClockCarryRow'
 
 type OpenRow = { id: string; clocked_in_at: string; label: string | null }
 
@@ -177,6 +178,8 @@ export function PersonDeskHoursSection({
         {weekHours == null ? <span style={{ color: 'var(--text-muted)' }}>—</span> : <span>{formatHoursShort(weekHours)} closed</span>}
       </DeskRow>
       <DeskRow label="Reviewed through">{reviewedThrough ? fmtDay(reviewedThrough) : <span style={{ color: 'var(--text-muted)' }}>never</span>}</DeskRow>
+      {/* Whether the app opens a new session at 12:00 AM for a person on the clock at 11:59 PM. Draws nothing on a database without the switch. */}
+      {userId ? <PersonDeskClockCarryRow userId={userId} viewer={viewer} viewerUserId={viewerUserId} /> : null}
       {/* Punch list #265, PR 3: the dev-only door over import_clock_sessions for the days the app never recorded. */}
       {viewer.isDev && userId ? <PersonDeskImportDays userId={userId} displayName={displayName} onImported={() => { setQueueReload((k) => k + 1); onChanged() }} /> : null}
       {/* The signed hours statements for the person (punch list #212, PR 2): the list and the window, the job picked instead of the person. */}

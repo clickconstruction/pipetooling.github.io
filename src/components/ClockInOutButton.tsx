@@ -32,6 +32,7 @@ import {
   withSupabaseRetry,
 } from '../utils/errorHandling'
 import { denverCalendarDayKey, startOfYmdInAppTzMs, todayYmdInAppTz } from '../utils/dateUtils'
+import { CLOCK_READS_AFTER_DAY_TURN_MS, companyDayTurned } from '../lib/clock/clockCarry'
 import { CLOCK_OUT_NOTE_FILLED_LINE, CLOCK_OUT_REVIEW_TITLE, clockOutDayReports, clockOutNoteFromReports, type ClockOutReportInput } from '../lib/clock/clockOutNote'
 import { CLOCK_IN_JOB_OR_BID_QUESTION, CLOCK_IN_PLAN_EMPTY_LINE, CLOCK_OUT_NOTE_EMPTY_LINE, CLOCK_OUT_NOTE_FROM_PLAN_LINE, clockNoteEmpty, clockOutPlanLineShows } from '../lib/clock/clockPlanWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
@@ -616,6 +617,39 @@ export default function ClockInOutButton({
       window.removeEventListener('focus', again)
     }
   }, [loadFailed, fetchSessions])
+
+  // The company day turned while this page stayed open: read the clock again. At 11:59 PM the database closes every
+  // open session, and for a person whose clock carries past midnight it opens a new one at 12:00 AM
+  // (`lib/clock/clockCarry.ts`). Without this read the button kept last night's session, and a Clock out after
+  // midnight was refused as already closed. The carry runs on the scheduler's minute, so the clock is read at the
+  // turn, after the first carry and after the last. With no signal a read could only fail, so none is made.
+  useEffect(() => {
+    if (!userId) return
+    let day = denverCalendarDayKey(Date.now())
+    let timers: number[] = []
+    const look = () => {
+      const now = denverCalendarDayKey(Date.now())
+      if (!companyDayTurned(day, now)) return
+      day = now
+      for (const t of timers) window.clearTimeout(t)
+      timers = CLOCK_READS_AFTER_DAY_TURN_MS.map((ms) =>
+        window.setTimeout(() => {
+          if (typeof navigator === 'undefined' || navigator.onLine !== false) void fetchSessions()
+        }, ms),
+      )
+    }
+    const tick = window.setInterval(look, 20_000)
+    // A laptop asleep through midnight runs no timer: look as soon as the page is back on screen.
+    const back = () => {
+      if (document.visibilityState === 'visible') look()
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      window.clearInterval(tick)
+      for (const t of timers) window.clearTimeout(t)
+      document.removeEventListener('visibilitychange', back)
+    }
+  }, [userId, fetchSessions])
 
   useEffect(() => {
     if (!openSession && todaySessions.length === 0) return

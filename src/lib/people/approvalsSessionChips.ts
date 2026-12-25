@@ -9,9 +9,12 @@
  *
  *   salary — counts as flat hours      any is_salary person (either flavour)
  *   still clocked in at midnight       clocked_out_at is the EOD auto-cap
+ *   carried on past midnight           in its place, when the app opened a session at 12:00 AM after it
+ *   started by the app at midnight     that 12:00 AM session (`lib/clock/clockCarry.ts`)
  */
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import type { SalariedPayConfigFlags } from '../salariedEffectiveHours'
+import { CARRIED_CHIP, CARRIED_CHIP_TITLE, CARRIED_ON_CHIP, CARRIED_ON_CHIP_TITLE } from '../clock/clockCarry'
 
 export const SALARY_FLAT_HOURS_CHIP = 'salary — counts as flat hours'
 export const MIDNIGHT_CAPPED_CHIP = 'still clocked in at midnight'
@@ -60,10 +63,16 @@ export function sessionApprovalChips(args: {
   payConfig: SalariedPayConfigFlags | null | undefined
   clockedOutAt: string | null | undefined
   tz?: string
+  /** The app opened this session at 12:00 AM: the person's clock carries past midnight. */
+  carried?: boolean
+  /** The app opened a session at 12:00 AM after this one, so its 11:59 PM end is no forgotten clock-out. */
+  carriedOn?: boolean
 }): ApprovalChip[] {
   const out: ApprovalChip[] = []
   if (isSalaryFlatHoursPerson(args.payConfig)) out.push({ label: SALARY_FLAT_HOURS_CHIP, title: SALARY_FLAT_HOURS_TITLE })
-  if (isMidnightCappedClockOut(args.clockedOutAt, args.tz)) out.push({ label: MIDNIGHT_CAPPED_CHIP, title: MIDNIGHT_CAPPED_TITLE })
+  if (args.carried) out.push({ label: CARRIED_CHIP, title: CARRIED_CHIP_TITLE })
+  if (args.carriedOn) out.push({ label: CARRIED_ON_CHIP, title: CARRIED_ON_CHIP_TITLE })
+  else if (isMidnightCappedClockOut(args.clockedOutAt, args.tz)) out.push({ label: MIDNIGHT_CAPPED_CHIP, title: MIDNIGHT_CAPPED_TITLE })
   return out
 }
 
