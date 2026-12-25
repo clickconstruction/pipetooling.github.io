@@ -111,6 +111,25 @@ describe('Writeups on a phone', () => {
     expect((await screen.findByRole('dialog')).style.minWidth).toBe('0')
   })
 
+  // A height says nothing to a label drawn in the line, so the phone rule's 44 px never reached these two ticks.
+  it('a template field’s required tick is a box of its own on a phone, so its label is the press', async () => {
+    const requiredLabel = async (narrow: boolean) => {
+      stubPhoneWidth(narrow)
+      renderWithProviders(tab())
+      await waitFor(() => expect(rowOf('Hal Sample', 'Writeup')).toBeTruthy())
+      fireEvent.click(screen.getByRole('button', { name: 'Manage templates' }))
+      const dialog = await screen.findByRole('dialog')
+      fireEvent.click(within(dialog).getAllByRole('button', { name: /New template/ })[0]!)
+      fireEvent.click(within(dialog).getByRole('button', { name: '+ text' }))
+      const label = within(dialog).getByRole('checkbox', { name: /Required/ }).closest('label')!
+      expect(dialog.hasAttribute('data-pay-window')).toBe(true)
+      return label.style
+    }
+    expect((await requiredLabel(true)).display).toBe('inline-flex')
+    cleanup()
+    expect((await requiredLabel(false)).display).toBe('')
+  })
+
   it('a desk keeps the windows at their own widths and the note box at its own', async () => {
     renderWithProviders(tab())
     await waitFor(() => expect(rowOf('Hal Sample', 'Writeup')).toBeTruthy())

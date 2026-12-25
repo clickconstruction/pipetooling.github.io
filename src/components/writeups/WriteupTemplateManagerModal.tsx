@@ -43,6 +43,13 @@ type Props = {
   onAfterChange: () => void | Promise<void>
 }
 
+/**
+ * A field's *required* tick. The label draws in the line, and a height says nothing to a thing in a line, so the phone
+ * rule's 44 px did not reach it and its press was a 13 px box (punch list #519). On a phone it is a box of its own.
+ */
+const TICK = { fontSize: '0.75rem' } as const
+const TICK_ON_PHONE = { ...TICK, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' } as const
+
 export function WriteupTemplateManagerModal({ open, onClose, templates, authUserId, onAfterChange }: Props) {
   const confirmDialog = useConfirmDialog()
   const narrow = useNarrowViewport640()
@@ -357,7 +364,7 @@ export function WriteupTemplateManagerModal({ open, onClose, templates, authUser
                               )
                             }
                           />
-                          <label style={{ fontSize: '0.75rem' }}>
+                          <label style={narrow ? TICK_ON_PHONE : TICK}>
                             <input
                               type="checkbox"
                               checked={!!b.required}
@@ -426,7 +433,7 @@ export function WriteupTemplateManagerModal({ open, onClose, templates, authUser
                               Add option
                             </button>
                           </div>
-                          <label style={{ fontSize: '0.75rem' }}>
+                          <label style={narrow ? TICK_ON_PHONE : TICK}>
                             <input
                               type="checkbox"
                               checked={!!b.required}
