@@ -2,7 +2,7 @@
 name: "People tabs outside Pay as rows on a phone"
 number: 519
 group: close
-status: asked 2026-12-25, as the next step punch list #516 named · an audit the same day listed the tabs · in build on `claude/wide-tables-on-a-phone-62bdfd`, one PR a tab, opened and left for the owner to merge
+status: asked 2026-12-25, as the next step punch list #516 named · an audit the same day listed the tabs · ten PRs opened 2026-12-25, a tab each, none merged and none armed, left for the owner to merge
 summary: >
   Punch list #516 gave a phone the People, Pay tabs and stopped there. The other People tabs still draw
   desk tables on a phone: Housing, Licenses, Writeups, the Scoreboard, App Activity, Vehicles, Scores,
@@ -41,18 +41,18 @@ Pay is done (v2.9831 to v2.9845). An audit on 2026-12-25, at commit `693fd6bcfb`
 
 One PR a tab. The first five tabs had no phone layout at all.
 
-| PR | Tab | Where | What a phone gets |
-|---|---|---|---|
-| 1 | Housing | `PeopleHousingTab.tsx` | the units and a unit's assignments as rows, the two windows fitted |
-| 2 | Licenses | `PeopleLicensesTab.tsx` | the strip, a person's licenses and the hours under one as rows |
-| 3 | Writeups | `writeups/WriteupsContractsSubTab.tsx` | the eight-column table as rows, Status and the presses in reach |
-| 4 | Scoreboard | `PeopleScoreboardTab.tsx` | each person and the bonus on one line |
-| 5 | App Activity | `PeopleAppActivityPanel.tsx` | both tables as rows, the 7 day and 30 day figures named |
-| 6 | Vehicles | `PeopleVehiclesWheelsSection.tsx` | the two nine-column tables as rows, the Override rate in reach |
-| 7 | Scores | `PeopleScoresTab.tsx` | five tables as rows |
-| 8 | Review | `review/ReviewLaborBreakdownModal.tsx`, `review/PeopleReviewVerdictStrip.tsx`, `review/PeopleReviewPersonPanel.tsx` | the window fits the phone, the strip loses its fixed first column, the person's tables as rows |
-| 9 | Day book | `PeopleDayBookMonthGrid.tsx` | a month that reads at 375 px |
-| 10 | Smaller | `PeopleUtilizationTab.tsx`, `personDesk/PersonDeskBody.tsx`, `PeopleWhosWhereTab.tsx`, `PeopleContractsTab.tsx` | the Weeks cards' missing figures, the Person Desk's clipped edge, details that showed on hover alone, two windows wider than the phone |
+| Step | Tab | Where | What a phone gets | PR |
+|---|---|---|---|---|
+| 1 | Housing | `PeopleHousingTab.tsx` | the units and a unit's assignments as rows, the two windows fitted | #11519 |
+| 2 | Licenses | `PeopleLicensesTab.tsx` | the strip, a person's licenses and the hours under one as rows | #11520 |
+| 3 | Writeups | `writeups/WriteupsContractsSubTab.tsx` | the eight-column table as rows, Status and the presses in reach | #11521 |
+| 4 | Scoreboard | `PeopleScoreboardTab.tsx` | each person and the bonus on one line | #11522 |
+| 5 | App Activity | `PeopleAppActivityPanel.tsx` | both tables as rows, the 7 day and 30 day figures named | #11523 |
+| 6 | Vehicles | `PeopleVehiclesWheelsSection.tsx` | the two nine-column tables as rows, the Override rate in reach | #11524 |
+| 7 | Scores | `PeopleScoresTab.tsx` | five tables as rows | #11525 |
+| 8 | Review | `review/ReviewLaborBreakdownModal.tsx`, `review/PeopleReviewVerdictStrip.tsx`, `review/PeopleReviewPersonPanel.tsx` | the window fits the phone, the strip loses its fixed first column, the person's tables as rows | #11526 |
+| 9 | Day book | `PeopleDayBookMonthGrid.tsx` | a month that reads at 375 px | #11527 |
+| 10 | Smaller | `PeopleUtilizationTab.tsx`, `personDesk/PersonDeskBody.tsx`, `PeopleWhosWhereTab.tsx`, `PeopleContractsTab.tsx` | the Weeks cards' missing figures, the Person Desk's clipped edge, details that showed on hover alone, two windows wider than the phone | #11528 |
 
 Each PR carries a render test at phone width, its release note, its fragment, and its tab's line in `docs/PEOPLE_TABS_ARCHITECTURE.md` or the tab's own map.
 
@@ -65,7 +65,7 @@ Each PR carries a render test at phone width, its release note, its fragment, an
 
 ## How to verify
 
-This machine has no dev-login secret, so nothing here was seen in the app. Each PR was held by the repo's tests at phone width, the type check, the lint and the build.
+This machine has no dev-login secret, so nothing here was seen signed in or on a phone. Each PR was held by the repo's tests at phone width, the type check, the lint and the build. The ten merged together were opened at 375 px in the lens's sealed frame, where most of these tabs have no invented rows to draw: Licenses, Who's where and the Person page drew, and the rest showed their heads and empty states.
 
 On a real phone, or at 375 × 812 in the lens's sealed frame on invented people:
 
@@ -76,4 +76,19 @@ On a real phone, or at 375 × 812 in the lens's sealed frame on invented people:
 
 ## Where it stands
 
-The card is written and the train has started. Each PR is opened and not armed. The owner confirmed on 2026-12-25 that PRs are opened and auto-merge is left off.
+All ten PRs are open, #11519 to #11528, a tab each and none stacked on another. None is merged and none is armed. The owner confirmed on 2026-12-25 that PRs are opened and auto-merge is left off.
+
+Where rows did not fit:
+
+- **The Day book's Month view** draws a week-wide calendar for each kind of work on a phone. A month on one line needs about 840 px, and a week is the widest run that fits with a fingertip a day.
+- **Review, Jobs Worked** draws each job's figures as named pairs, two to a line. Each cell holds two amounts, and a pair does not fit beside a job number at 375 px. A phone gets **Labor by person** and **Profit by person** presses where a desk clicks a cell.
+- **Review, the shares window** takes the screen's width and reads as rows.
+- **Who's where** opens a hover's words in a sheet. A lane's whole line is the press, since an hour's bar is 9 px wide at 375 px.
+
+Left as they are:
+
+- Review's Team Summary table and its drilldowns still scroll sideways in their own frame on a phone.
+- Review's *Hours and Pay* inside a person's panel stays a table of three columns, which fits at 375 px.
+- The week view of Who's where keeps its hover titles.
+
+What the owner's look should cover, since none of it was seen with real rows: a Housing unit and its assignments, a license with hours under it, a writeup's row and its two windows, the Scoreboard, App Activity, the Wheels tables with an Override rate, Scores, a person's Review panel with the shares window, the Day book's month, and a Utilization card with its Weeks.
