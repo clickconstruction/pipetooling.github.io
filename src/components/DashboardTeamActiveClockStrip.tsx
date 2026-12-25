@@ -78,6 +78,7 @@ import { reportForViewFromJobLedgerRow, type ReportForJobLedgerRow } from '../li
 import { useAuth } from '../hooks/useAuth'
 import { useApprovesHours } from '../hooks/useApprovesHours'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
+import { CLOCK_STRIP_PHONE_CSS } from '../lib/clockStripPhone'
 
 const EMPTY_JOBS_WORKED_TODAY_REPORT_KEYS: ReadonlySet<string> = new Set<string>()
 const EMPTY_JOBS_WORKED_TODAY_REPORT_ID_BY_KEY: ReadonlyMap<string, string> = new Map<string, string>()
@@ -1315,7 +1316,8 @@ export function DashboardTeamActiveClockStrip({
     (showCurrentlyInTable || teamIsEmpty || clockedInTodayRows.length > 0)
   const stripTableHostWithTopBar: CSSProperties = {
     ...stripTableHost,
-    ...(showStripTopRightBar && !chromeOverlaysHeaderBar ? { paddingTop: '1.9rem' } : {}),
+    // A phone draws the controls as a band of their own over the table, so the host reserves nothing for them.
+    ...(showStripTopRightBar && !chromeOverlaysHeaderBar && !shortCurrentlyInHeader ? { paddingTop: '1.9rem' } : {}),
   }
   const stripTopRightHeaderReserveBase: string | null =
     scopeShowsOverlay && showClockedInHeaderChrome
@@ -1553,7 +1555,10 @@ export function DashboardTeamActiveClockStrip({
 
   return (
     <>
+    {/* The strip's own phone rule: it draws on the Dashboard and on People → Hours, and reads no page's. */}
+    <style data-clock-strip-phone>{CLOCK_STRIP_PHONE_CSS}</style>
     <div
+      data-clock-strip
       style={{
         border: '1px solid var(--border)',
         borderRadius: 4,
@@ -1564,21 +1569,37 @@ export function DashboardTeamActiveClockStrip({
       <div style={stripTableHostWithTopBar}>
         {showStripTopRightBar ? (
           <div
-            style={{
-              position: 'absolute',
-              top: '0.2rem',
-              right: '0.4rem',
-              zIndex: 5,
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              flexWrap: 'wrap',
-              columnGap: 10,
-              rowGap: 4,
-              maxWidth: 'calc(100% - 0.8rem)',
-              boxSizing: 'border-box',
-            }}
+            data-clock-strip-controls
+            style={
+              shortCurrentlyInHeader
+                ? {
+                    // A phone: a band of its own. Laid over the table, presses a thumb tall ran over the header row.
+                    display: 'flex',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    flexWrap: 'wrap',
+                    columnGap: 10,
+                    rowGap: 4,
+                    padding: '4px 6px',
+                    boxSizing: 'border-box',
+                  }
+                : {
+                    position: 'absolute',
+                    top: '0.2rem',
+                    right: '0.4rem',
+                    zIndex: 5,
+                    display: 'flex',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    flexWrap: 'wrap',
+                    columnGap: 10,
+                    rowGap: 4,
+                    maxWidth: 'calc(100% - 0.8rem)',
+                    boxSizing: 'border-box',
+                  }
+            }
           >
             {stripHeaderChromeInner}
             {scopeShowsOverlay ? (
@@ -1618,7 +1639,13 @@ export function DashboardTeamActiveClockStrip({
         ) : null}
         {showCurrentlyInTable ? (
         <div style={{ overflowX: 'auto' }} aria-live="polite">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          {/* A phone hides the header row, so the count of people it carried is said over the rows. */}
+          {shortCurrentlyInHeader ? (
+            <div data-clock-strip-count style={{ padding: '6px 8px', fontSize: '0.8125rem', fontWeight: 700, background: STRIP_SECTION_HEAD_BG, color: STRIP_SECTION_HEAD_TEXT }}>
+              Currently in ({sessions.length})
+            </div>
+          ) : null}
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
             <colgroup>
               <col style={stripCurrentlyInFirstCol} />
               <col />
@@ -1704,7 +1731,7 @@ export function DashboardTeamActiveClockStrip({
 
               return (
                 <tr key={s.id}>
-                  <td style={{ ...td, ...stripCurrentlyInFirstCol }}>
+                  <td data-cell="title" style={{ ...td, ...stripCurrentlyInFirstCol }}>
                     <span style={stripCurrentlyInNameWithSuffix}>
                     {enableCurrentlyInDispatchIcon ? (() => {
                       const jobCount = dispatchJobCounts.get(s.user_id) ?? 0
@@ -1721,6 +1748,7 @@ export function DashboardTeamActiveClockStrip({
                           <button
                             type="button"
                             onClick={() => setQuickAssignForUserId(s.user_id)}
+                            data-reach
                             title={`Nothing scheduled today for ${personName(s)} — assign work`}
                             aria-label={`Assign work for ${personName(s)} — nothing scheduled today`}
                             style={{
@@ -1751,6 +1779,7 @@ export function DashboardTeamActiveClockStrip({
                         <button
                           type="button"
                           onClick={() => setPersonDayModalFor({ userId: s.user_id, name: personName(s) })}
+                          data-reach
                           title={`See ${personName(s)}'s schedule — ${jobCount} ${jobCount === 1 ? 'job' : 'jobs'} today`}
                           aria-label={`See ${personName(s)}'s schedule, ${jobCount} ${jobCount === 1 ? 'job' : 'jobs'} today`}
                           style={{
@@ -1818,7 +1847,7 @@ export function DashboardTeamActiveClockStrip({
                     ) : null}
                     </span>
                   </td>
-                  <td style={{ ...td, textAlign: 'right' }}>
+                  <td data-cell="end" style={{ ...td, textAlign: 'right' }}>
                     {onOpenStripMyTimeEditor ? (
                       <button
                         type="button"
@@ -1841,13 +1870,13 @@ export function DashboardTeamActiveClockStrip({
                       </span>
                     )}
                   </td>
-                  <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' as const }}>
+                  <td data-label="Session | In" style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' as const }}>
                     {sessionInCell}
                   </td>
                   {showJobBidColumn && (
-                    <td style={{ ...td, minWidth: STRIP_CURRENTLY_IN_JOB_BID_COL_MIN }}>
-                      <div style={jobBidCellFlex}>
-                        <div style={jobBidLinkMemoGroup}>
+                    <td data-cell="whole" style={{ ...td, minWidth: shortCurrentlyInHeader ? 0 : STRIP_CURRENTLY_IN_JOB_BID_COL_MIN }}>
+                      <div data-strip-job-group style={jobBidCellFlex}>
+                        <div data-strip-job-group style={jobBidLinkMemoGroup}>
                           {!hasJobOrBid && !synthetic ? (
                             <span style={{ flexShrink: 0 }}>
                               <AssignSessionJobPopover
@@ -1911,16 +1940,18 @@ export function DashboardTeamActiveClockStrip({
                                 )
                               }
                               title={titleText}
+                              data-strip-wrap
                               style={{ ...buttonAsLinkReset, ...jobBidStripLink }}
                             >
-                              {linkText}
+                              {/* A phone has no pointer to rest on a short label, so it reads the whole one. */}
+                              {shortCurrentlyInHeader ? (fullJobBid ?? linkText) : linkText}
                             </button>
                           ) : bidHref && linkText ? (
-                            <Link to={bidHref} title={titleText} style={jobBidStripLink}>
-                              {linkText}
+                            <Link to={bidHref} title={titleText} data-strip-wrap style={jobBidStripLink}>
+                              {shortCurrentlyInHeader ? (fullJobBid ?? linkText) : linkText}
                             </Link>
                           ) : null}
-                          <span style={stripSessionMemoCellStyle} title={memo || undefined}>
+                          <span data-strip-wrap data-strip-memo data-memo-blank={memo ? undefined : ''} style={stripSessionMemoCellStyle} title={memo || undefined}>
                             {memo || '—'}
                           </span>
                         </div>
@@ -1945,8 +1976,8 @@ export function DashboardTeamActiveClockStrip({
                     </td>
                   )}
                   {!showJobBidColumn && (
-                    <td style={{ ...td, maxWidth: 200 }}>
-                      <div style={stripSessionMemoCellStyle} title={memo || undefined}>
+                    <td data-cell="whole" data-blank={memo ? undefined : ''} style={{ ...td, maxWidth: 200 }}>
+                      <div data-strip-wrap style={stripSessionMemoCellStyle} title={memo || undefined}>
                         {memo || '—'}
                       </div>
                     </td>
@@ -2152,6 +2183,7 @@ export function DashboardTeamActiveClockStrip({
                                 }}
                               >
                                 <table
+                                  data-strip-sessions
                                   style={{
                                     borderCollapse: 'collapse',
                                     fontSize: '0.68rem',
@@ -2433,6 +2465,7 @@ export function DashboardTeamActiveClockStrip({
               style={{ position: 'relative' }}
             >
               <table
+                data-strip-jobs
                 style={{
                   width: '100%',
                   borderCollapse: 'collapse',
@@ -2492,7 +2525,7 @@ export function DashboardTeamActiveClockStrip({
                                   ? `Show jobs worked today, ${jobsWorkedTodayRows.length} jobs`
                                   : `Hide jobs worked today, ${jobsWorkedTodayRows.length} jobs`
                               }
-                              style={stripOrangeBarChevronButton}
+      style={stripOrangeBarChevronButton}
                             >
                               <span aria-hidden>
                                 {jobsWorkedTodaySectionCollapsed ? '\u25B6' : '\u25BC'}
@@ -2518,7 +2551,7 @@ export function DashboardTeamActiveClockStrip({
                               ? `Show jobs worked today, ${jobsWorkedTodayRows.length} jobs`
                               : `Hide jobs worked today, ${jobsWorkedTodayRows.length} jobs`
                           }
-                          style={stripOrangeBarChevronButton}
+      style={stripOrangeBarChevronButton}
                         >
                           <span aria-hidden>
                             {jobsWorkedTodaySectionCollapsed ? '\u25B6' : '\u25BC'}
