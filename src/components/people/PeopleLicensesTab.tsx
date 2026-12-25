@@ -13,6 +13,14 @@ import { CLASS_RANK, TRADE_LABEL, parseLicenseTargets, parseLicenseType, type Li
 import { targetLines } from '../../lib/logbook/licenseTarget'
 import LicenseTargetWindow from '../../components/logbook/LicenseTargetWindow'
 import { MoneyText } from '../Money'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+
+/** A window of this tab on a phone: as wide as the screen allows, its padding inside its width. A desk takes nothing. */
+const PHONE_WINDOW = { minWidth: 0, width: '100%', boxSizing: 'border-box' } as const
+/** The dim ground behind a window, with a little room at each side on a phone. */
+const PHONE_WINDOW_GROUND = { paddingLeft: 8, paddingRight: 8 } as const
 
 type PersonLicenseCostLine = { id: string; person_license_id: string; amount: number; note: string | null; date: string; created_at: string | null }
 type PersonLicense = {
@@ -60,7 +68,7 @@ function LicenseExpiryTable<T extends PersonLicense>({
 }) {
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+      <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
         <thead>
           <tr>
             <th style={stripThStyle}>Person</th>
@@ -73,7 +81,7 @@ function LicenseExpiryTable<T extends PersonLicense>({
         <tbody>
           {rows.map((l) => (
             <tr key={l.id} data-license-strip-row={l.id} style={{ borderBottom: '1px solid var(--border)' }}>
-              <td style={{ padding: '0.5rem' }}>
+              <td data-cell="title" style={{ padding: '0.5rem' }}>
                 <button
                   type="button"
                   onClick={() => onPickPerson(l.person_name)}
@@ -83,10 +91,10 @@ function LicenseExpiryTable<T extends PersonLicense>({
                   {l.person_name}
                 </button>
               </td>
-              <td style={{ padding: '0.5rem', whiteSpace: 'nowrap' }}>{daysCell(l)}</td>
-              <td style={{ padding: '0.5rem' }}>{l.license_type}</td>
-              <td style={{ padding: '0.5rem' }}>{l.date_of_expiry}</td>
-              <td style={{ padding: '0.5rem' }}>{costLinesTotal(l.person_license_cost_lines) > 0 ? <MoneyText text={`$${costLinesTotal(l.person_license_cost_lines).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} /> : '—'}</td>
+              <td data-cell="end" data-label={daysHeading} style={{ padding: '0.5rem', whiteSpace: 'nowrap' }}>{daysCell(l)}</td>
+              <td data-label="License and #" style={{ padding: '0.5rem' }}>{l.license_type}</td>
+              <td data-label="Date of Expiry" style={{ padding: '0.5rem' }}>{l.date_of_expiry}</td>
+              <td data-label="Cost to Company" data-blank={costLinesTotal(l.person_license_cost_lines) > 0 ? undefined : ''} style={{ padding: '0.5rem' }}>{costLinesTotal(l.person_license_cost_lines) > 0 ? <MoneyText text={`$${costLinesTotal(l.person_license_cost_lines).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} /> : '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -98,6 +106,7 @@ function LicenseExpiryTable<T extends PersonLicense>({
 export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabProps) {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
+  const narrow = useNarrowViewport640()
   const [licenses, setLicenses] = useState<PersonLicense[]>([])
   const [licensesLoading, setLicensesLoading] = useState(false)
   const [licensesError, setLicensesError] = useState<string | null>(null)
@@ -298,7 +307,9 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
 
   return (
     <>
-      <div>
+      {/* The tab draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
+      <div data-pay-window>
         <h2 style={{ margin: '0 0 1rem 0', fontSize: '1.25rem', fontWeight: 600 }}>Licenses</h2>
         {licensesError && <p style={{ color: 'var(--text-red-700)', marginBottom: '1rem' }}>{licensesError}</p>}
         {licensesLoading ? (
@@ -322,7 +333,7 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
               )}
             </section>
             <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+              <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead style={{ background: 'var(--bg-subtle)' }}>
                   <tr>
                     <th style={{ padding: '0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Person</th>
@@ -353,7 +364,7 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
                             }}
                             onClick={() => setSelectedLicensePersonName((prev) => (prev === personName ? null : personName))}
                           >
-                            <td style={{ padding: '0.75rem' }}>
+                            <td data-cell="title" style={{ padding: '0.75rem' }}>
                               {personName}
                               {personLicenses.length > 0 && (
                                 <span style={{ marginLeft: '0.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
@@ -361,9 +372,9 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
                                 </span>
                               )}
                             </td>
-                            <td style={{ padding: '0.75rem', textAlign: 'right', width: 1 }}>
+                            <td data-cell="whole" style={{ padding: '0.75rem', textAlign: 'right', width: 1 }}>
                               {isExpanded && (
-                                <span style={{ display: 'inline-flex', gap: '0.5rem' }}>
+                                <span style={narrow ? { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' } : { display: 'inline-flex', gap: '0.5rem' }}>
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -405,13 +416,13 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
                           </tr>
                           {isExpanded && (
                             <tr>
-                              <td colSpan={2} style={{ padding: '1rem', background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
+                              <td data-cell="whole" colSpan={2} style={{ padding: '1rem', background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                   <div>
                                     {personLicenses.length === 0 ? (
                                       <EmptyState compact {...personLicensesEmptyWords(() => openLicenseForm(personName))} />
                                     ) : (
-                                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+                                      <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                                         <thead>
                                           <tr>
                                             <th style={{ padding: '0.5rem', textAlign: 'left' }}>License and #</th>
@@ -426,11 +437,11 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
                                             const costLines = l.person_license_cost_lines ?? []
                                             return (
                                               <Fragment key={l.id}>
-                                                <tr style={{ borderTop: '1px solid var(--border)' }}>
-                                                  <td style={{ padding: '0.5rem' }}>{l.license_type}</td>
-                                                  <td style={{ padding: '0.5rem' }}>{l.note || '—'}</td>
-                                                  <td style={{ padding: '0.5rem' }}>{l.date_of_expiry}</td>
-                                                  <td style={{ padding: '0.5rem', verticalAlign: 'top' }}>
+                                                <tr data-license-row={l.id} style={narrow ? undefined : { borderTop: '1px solid var(--border)' }}>
+                                                  <td data-cell="title" style={{ padding: '0.5rem' }}>{l.license_type}</td>
+                                                  <td data-label="Note" data-blank={l.note ? undefined : ''} style={{ padding: '0.5rem' }}>{l.note || '—'}</td>
+                                                  <td data-label="Date of Expiry" style={{ padding: '0.5rem' }}>{l.date_of_expiry}</td>
+                                                  <td data-cell="whole" data-label="Cost to Company" style={{ padding: '0.5rem', verticalAlign: 'top' }}>
                                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                                                         {(costLines.length > 0 || costLinesTotal(costLines) > 0) ? (
@@ -440,7 +451,7 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
                                                             aria-expanded={expandedCostLinesLicenseId === l.id}
                                                             onClick={(e) => { e.stopPropagation(); setExpandedCostLinesLicenseId((prev) => (prev === l.id ? null : l.id)) }}
                                                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setExpandedCostLinesLicenseId((prev) => (prev === l.id ? null : l.id)) } }}
-                                                            style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                                                            style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', minHeight: narrow ? PHONE_PRESS_MIN_HEIGHT : undefined }}
                                                           >
                                                             <span style={{ fontSize: '0.75em', color: 'var(--text-muted)' }}>{expandedCostLinesLicenseId === l.id ? '▾' : '▸'}</span>
                                                             {costLinesTotal(costLines) > 0 ? <MoneyText text={`$${costLinesTotal(costLines).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} /> : '—'}
@@ -453,14 +464,14 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
                                                       </div>
                                                       {expandedCostLinesLicenseId === l.id && costLines.length > 0 && (
                                                         <div style={{ marginTop: '0.5rem', padding: '0.5rem', background: 'var(--bg-subtle)', borderRadius: 4, borderLeft: '3px solid var(--border)' }}>
-                                                          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
+                                                          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
                                                             <tbody>
                                                               {costLines.map((cl) => (
                                                                 <tr key={cl.id}>
-                                                                  <td style={{ padding: '0.2rem 0.35rem 0 0' }}><MoneyText text={`$${Number(cl.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} /></td>
-                                                                  <td style={{ padding: '0.2rem 0.35rem 0 0' }}>{cl.note || '—'}</td>
-                                                                  <td style={{ padding: '0.2rem 0.35rem 0 0' }}>{cl.date}</td>
-                                                                  <td style={{ padding: '0.2rem 0' }}>
+                                                                  <td data-cell="title" style={{ padding: '0.2rem 0.35rem 0 0' }}><MoneyText text={`$${Number(cl.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`} /></td>
+                                                                  <td data-blank={cl.note ? undefined : ''} style={{ padding: '0.2rem 0.35rem 0 0' }}>{cl.note || '—'}</td>
+                                                                  <td data-cell="end" style={{ padding: '0.2rem 0.35rem 0 0' }}>{cl.date}</td>
+                                                                  <td data-cell="whole" style={{ padding: '0.2rem 0' }}>
                                                                     <button type="button" onClick={(e) => { e.stopPropagation(); openCostLineForm(l.id, cl) }} style={{ marginRight: '0.2rem', padding: '0.1rem 0.3rem', fontSize: '0.7rem' }}>Edit</button>
                                                                     <button type="button" onClick={(e) => { e.stopPropagation(); deleteCostLine(cl) }} style={{ padding: '0.1rem 0.3rem', fontSize: '0.7rem', color: 'var(--text-red-700)' }}>Delete</button>
                                                                   </td>
@@ -472,7 +483,7 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
                                                       )}
                                                     </div>
                                                   </td>
-                                                  <td style={{ padding: '0.5rem' }}>
+                                                  <td data-cell="whole" style={{ padding: '0.5rem' }}>
                                                     <button
                                                       type="button"
                                                       onClick={(e) => {
@@ -574,12 +585,12 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
       )}
 
       {licenseFormOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)', ...(narrow ? PHONE_WINDOW_GROUND : null) }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, ...(narrow ? PHONE_WINDOW : null) }}>
             <h2 style={{ marginTop: 0 }}>{editingLicense ? 'Edit license' : 'Add license'}</h2>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Person *</label>
-              <select value={licensePersonName} onChange={(e) => setLicensePersonName(e.target.value)} disabled={!!editingLicense} style={{ width: '100%', padding: '0.5rem' }}>
+              <select value={licensePersonName} onChange={(e) => setLicensePersonName(e.target.value)} disabled={!!editingLicense} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }}>
                 <option value="">— Select —</option>
                 {[...new Set([...people.map((p) => p.name), ...users.map((u) => u.name)])].filter(Boolean).sort((a, b) => (a ?? '').localeCompare(b ?? '')).map((n) => (
                   <option key={n} value={n}>{n}</option>
@@ -588,15 +599,15 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>License and # *</label>
-              <input type="text" value={licenseType} onChange={(e) => setLicenseType(e.target.value)} placeholder="e.g. Master Plumber" style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="text" value={licenseType} onChange={(e) => setLicenseType(e.target.value)} placeholder="e.g. Master Plumber" style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Note</label>
-              <input type="text" value={licenseNote} onChange={(e) => setLicenseNote(e.target.value)} placeholder="Optional" style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="text" value={licenseNote} onChange={(e) => setLicenseNote(e.target.value)} placeholder="Optional" style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Date of Expiry *</label>
-              <input type="date" value={licenseDateOfExpiry} onChange={(e) => setLicenseDateOfExpiry(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="date" value={licenseDateOfExpiry} onChange={(e) => setLicenseDateOfExpiry(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button type="button" onClick={upsertLicense} style={{ padding: '0.5rem 1rem' }}>Save</button>
@@ -607,20 +618,20 @@ export default function PeopleLicensesTab({ people, users }: PeopleLicensesTabPr
       )}
 
       {costLineFormOpen && costLineLicenseId && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)', ...(narrow ? PHONE_WINDOW_GROUND : null) }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, ...(narrow ? PHONE_WINDOW : null) }}>
             <h2 style={{ marginTop: 0 }}>{editingCostLine ? 'Edit cost line' : 'Add cost line'}</h2>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Amount ($) *</label>
-              <input type="number" min={0} step={0.01} value={costLineAmount} onChange={(e) => setCostLineAmount(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="number" min={0} step={0.01} value={costLineAmount} onChange={(e) => setCostLineAmount(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Note</label>
-              <input type="text" value={costLineNote} onChange={(e) => setCostLineNote(e.target.value)} placeholder="Optional" style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="text" value={costLineNote} onChange={(e) => setCostLineNote(e.target.value)} placeholder="Optional" style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Date *</label>
-              <input type="date" value={costLineDate} onChange={(e) => setCostLineDate(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="date" value={costLineDate} onChange={(e) => setCostLineDate(e.target.value)} style={{ width: '100%', padding: '0.5rem', boxSizing: narrow ? 'border-box' : undefined }} />
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
