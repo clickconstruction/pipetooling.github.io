@@ -75,7 +75,7 @@ export default function OpenWordsFeed({ submissions, openPrompts, nameOf, onOpen
             return (
               <div key={s.id} style={{ borderTop: '1px solid var(--border)', padding: '0.5rem 0' }}>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={() => onOpenPerson(s.reviewer_user_id)} style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 700, color: 'var(--text-strong)', cursor: 'pointer' }}>
+                  <button type="button" data-press-in-line onClick={() => onOpenPerson(s.reviewer_user_id)} style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', fontWeight: 700, color: 'var(--text-strong)', cursor: 'pointer' }}>
                     {nameOf(s.reviewer_user_id)}
                   </button>
                   <span>{new Date(s.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
