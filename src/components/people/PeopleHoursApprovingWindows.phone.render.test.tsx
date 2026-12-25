@@ -135,7 +135,7 @@ describe('the approvals list on a phone', () => {
     expect(screen.queryByRole('note')).toBeNull()
     fireEvent.click(chip)
     expect(screen.getByRole('note').textContent).toMatch(/^Longer than 12 hours/)
-    fireEvent.click(screen.getAllByRole('button', { name: '⚠ no job' })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: '⚠ no job' })[0]!)
     expect(screen.getAllByRole('note').map((n) => n.textContent).join(' ')).toMatch(/No job or bid/)
   })
 
