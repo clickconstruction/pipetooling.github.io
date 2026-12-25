@@ -10,7 +10,7 @@ const note: ReleaseNote = {
     'Each unit names its rent, utilities and insurance, and Edit and Delete sit under it in reach of a thumb.',
     'Assignments opens the people in a unit, and the two windows fit the phone.',
   ],
-  roles: ['dev', 'master_technician'],
+  roles: ['dev', 'master_technician', 'controller'],
 }
 
 export default note
