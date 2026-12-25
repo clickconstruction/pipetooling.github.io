@@ -6,6 +6,7 @@ import { quickfillStationHref } from '../../lib/quickfill/stationDeepLink'
 import { fetchUserDisplayNames, missingUserIds, userDisplayLabel } from '../../lib/userDisplayNames'
 import { formatCurrency } from '../../lib/format'
 import { PHONE_PRESS_FLOOR_PX } from '../../lib/phonePressFloor'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useAuth } from '../../hooks/useAuth'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -1404,7 +1405,10 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
   return (
     <>
-      <div>
+      {/* A phone (punch list #519): the tab and each window it opens take the pay windows' rule, so every press stands
+          a fingertip tall and a box a person types in is 16 px, which an iPhone does not zoom into. */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
+      <div data-pay-window data-vehicles-tab>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>Vehicles</h2>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -2136,7 +2140,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
           {/* Compact layout (v2.1671): short fields share rows and the dialog
               caps at 90vh with its own scroll, so small viewports can always
               reach Save/Cancel (the old stacked form clipped both). */}
-          <div ref={vehicleDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={editingVehicle ? 'Edit vehicle' : 'Add vehicle'} style={{ background: 'var(--surface)', padding: '1.25rem 1.5rem', borderRadius: 8, width: 'min(440px, 94vw)', maxHeight: 'min(90vh, 100%)', overflowY: 'auto' }}>
+          <div ref={vehicleDialog} tabIndex={-1} role="dialog" data-pay-window aria-modal="true" aria-label={editingVehicle ? 'Edit vehicle' : 'Add vehicle'} style={{ background: 'var(--surface)', padding: '1.25rem 1.5rem', borderRadius: 8, width: 'min(440px, 94vw)', maxHeight: 'min(90vh, 100%)', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: '0.75rem' }}>
               <h3 style={{ margin: 0 }}>{editingVehicle ? 'Edit vehicle' : 'Add vehicle'}</h3>
               <button
@@ -2228,7 +2232,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {handOffVehicle && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
             <h3 style={{ marginTop: 0, marginBottom: 4 }}>
               {holderByVehicle.get(handOffVehicle.id) ? 'Hand off vehicle' : 'Assign vehicle'}
             </h3>
@@ -2302,7 +2306,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {serviceFormOpen && selectedVehicleId && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div ref={serviceDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Log service" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380, maxHeight: 'min(90dvh, 100%)', overflowY: 'auto' }}>
+          <div ref={serviceDialog} tabIndex={-1} role="dialog" data-pay-window aria-modal="true" aria-label="Log service" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380, maxHeight: 'min(90dvh, 100%)', overflowY: 'auto' }}>
             <h3 style={{ marginTop: 0 }}>Log service</h3>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Service type</label>
@@ -2362,7 +2366,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {problemFormOpen && selectedVehicleId && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 400 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 400 }}>
             <h3 style={{ marginTop: 0 }}>Report a problem</h3>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>What's wrong? *</label>
@@ -2421,7 +2425,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {resolvingProblem && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 400 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 400 }}>
             <h3 style={{ marginTop: 0, marginBottom: 4 }}>Resolve problem</h3>
             <p style={{ margin: '0 0 1rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{resolvingProblem.description}</p>
             <div style={{ marginBottom: '1.25rem' }}>
@@ -2458,7 +2462,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {valueFormOpen && selectedVehicleId && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 280 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 280 }}>
             <h3 style={{ marginTop: 0 }}>Update replacement value</h3>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Date</label>
@@ -2478,7 +2482,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {plansOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 560, width: '92%', maxHeight: 'min(85vh, 100%)', overflowY: 'auto' }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 560, width: '92%', maxHeight: 'min(85vh, 100%)', overflowY: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.75rem' }}>
               <h3 style={{ margin: 0 }}>Insurance plans</h3>
               <button type="button" style={actionBtn} onClick={() => openPlanForm()}>
@@ -2571,7 +2575,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
       {/* Check-in settings (v2.2199, dev-only): the cadence + questions that drive Quickfill's Vehicle check-ins station. */}
       {checkinSettingsOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }} onClick={() => setCheckinSettingsOpen(false)}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 520, width: '92%', maxHeight: 'min(85vh, 100%)', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 520, width: '92%', maxHeight: 'min(85vh, 100%)', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0, marginBottom: '0.35rem' }}>Check-in settings</h3>
             <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
               Drives Quickfill's{' '}
@@ -2677,7 +2681,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {planFormOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 711, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
             <h3 style={{ marginTop: 0 }}>{editingPlan ? 'Edit plan' : 'Add insurance plan'}</h3>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: 4 }}>Name *</label>
@@ -2723,7 +2727,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {insVehicle && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 711, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
             <h3 style={{ marginTop: 0, marginBottom: 4 }}>
               {insuranceByVehicle.get(insVehicle.id) ? 'Change insurance plan' : 'Add to insurance'}
             </h3>
@@ -2852,7 +2856,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
       )}
       {editTask && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 711, paddingTop: 'var(--app-top-chrome, 0px)' }} onClick={() => { if (!editTaskSaving) setEditTask(null) }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 420, width: '100%' }} onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 420, width: '100%' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginTop: 0, marginBottom: 4 }}>Edit maintenance task</h3>
             <p style={{ margin: '0 0 1rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               {(() => {
@@ -2902,7 +2906,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
       )}
       {assignTask && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 711, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
             <h3 style={{ marginTop: 0, marginBottom: 4 }}>Assign maintenance task</h3>
             <p style={{ margin: '0 0 1rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               {assignTask.title}
@@ -2955,7 +2959,7 @@ export default function PeopleVehiclesTab({ users }: PeopleVehiclesTabProps) {
 
       {takeOffPeriod && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 711, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 300, maxWidth: 380 }}>
             <h3 style={{ marginTop: 0, marginBottom: 4 }}>Take off insurance</h3>
             <p style={{ margin: '0 0 1rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               {takeOffVehicleName} · {planNameById.get(takeOffPeriod.plan_id) ?? 'plan'} since {formatYmdShort(takeOffPeriod.start_date)}

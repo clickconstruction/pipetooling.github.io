@@ -2300,6 +2300,7 @@ A **quiet day** is clock time with nothing on the record;
 the row says *Nothing the app can see* and shows the clock-out note if one was left — it is a fact about the app's reach, not a score, and counts in no total.
 Amounts follow the payroll gate and are stripped server-side (`get_day_book_payload`).
 Rows written with no actor (service-role sends, backfills) are counted on the day header as *and N more by the system*.
+On a phone the tab carries `data-pay-window`, so the pager, **Week** and **Month**, the kind chips and the Person pick stand 44 px tall, and ◀ and ▶ are 44 px wide (v2.9903, punch list #519).
 The schedule keeps a ledger of moves (v2.3726);
 Who worked and its email carry each office person's one line (v2.3728, v2.3733);
 the queue counts a past day still held (deposits · contracts · billing) are recorded from a dev's or controller's Dashboard once a day (v2.3736, v2.3743, v2.3801), so a day nobody looked stays unknown.

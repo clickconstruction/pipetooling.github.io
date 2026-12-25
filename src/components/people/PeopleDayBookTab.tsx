@@ -18,6 +18,8 @@
  * plain until history exists for them.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
+import { PHONE_PRESS_MIN_HEIGHT, PHONE_SCREEN_MAX_WIDTH } from '../../lib/phonePress'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
@@ -101,6 +103,15 @@ const navButtonStyle: React.CSSProperties = {
   padding: '0.1rem 0.35rem',
   cursor: 'pointer',
 }
+
+/**
+ * The tab on a phone (punch list #519): the pay windows' rule stands each press 44 px tall and types the Person pick
+ * at 16 px. The pager's ◀ and ▶ are one glyph each, so they take a fingertip's width too, as does **Retry** in its
+ * sentence, and the pick never runs wider than the page. A desk takes nothing from it.
+ */
+const DAY_BOOK_PHONE_CSS =
+  PAY_WINDOW_PHONE_CSS +
+  ` @media (max-width: ${PHONE_SCREEN_MAX_WIDTH}px) { [data-day-book-tab] [data-day-book-pager] button { min-width: ${PHONE_PRESS_MIN_HEIGHT}px; } [data-day-book-tab] select { max-width: 100%; } [data-day-book-tab] button[data-press-in-line] { min-width: ${PHONE_PRESS_MIN_HEIGHT}px; } }`
 
 export default function PeopleDayBookTab({ authUserId, authRole, canPickPerson, memory }: Props) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -235,9 +246,11 @@ export default function PeopleDayBookTab({ authUserId, authRole, canPickPerson, 
   }
 
   return (
-    <div style={{ display: 'grid', gap: '0.8rem' }}>
+    <div data-pay-window data-day-book-tab style={{ display: 'grid', gap: '0.8rem' }}>
+      <style>{DAY_BOOK_PHONE_CSS}</style>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 0.8rem', alignItems: 'center', fontSize: '0.8rem' }}>
         <span
+          data-day-book-pager
           style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', border: '1px solid var(--border)', borderRadius: 8, padding: '0.2rem 0.35rem' }}
           role="group"
           aria-label="Range"
@@ -307,7 +320,7 @@ export default function PeopleDayBookTab({ authUserId, authRole, canPickPerson, 
       ) : state === 'error' ? (
         <p style={{ color: 'var(--text-red-600)', fontSize: '0.85rem' }}>
           The Day book could not load.{' '}
-          <button type="button" onClick={() => void load()} style={{ ...navButtonStyle, color: 'var(--text-link)', padding: 0 }}>
+          <button type="button" data-press-in-line onClick={() => void load()} style={{ ...navButtonStyle, color: 'var(--text-link)', padding: 0 }}>
             Retry
           </button>
         </p>

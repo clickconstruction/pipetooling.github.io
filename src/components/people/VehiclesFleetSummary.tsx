@@ -65,6 +65,7 @@ export function VehiclesFleetSummary({
         <button
           type="button"
           onClick={onInsurancePlans}
+          data-press-in-line
           aria-label="Insurance plans"
           style={{ font: 'inherit', fontSize: '0.86rem', background: 'none', border: 'none', padding: 0, color: 'var(--text-link)', cursor: 'pointer', whiteSpace: 'nowrap' }}
         >
@@ -76,6 +77,7 @@ export function VehiclesFleetSummary({
             <button
               type="button"
               onClick={onCheckinSettings}
+              data-press-in-line
               aria-label="Check-in settings"
               style={{ font: 'inherit', fontSize: '0.86rem', background: 'none', border: 'none', padding: 0, color: 'var(--text-link)', cursor: 'pointer', whiteSpace: 'nowrap' }}
             >
