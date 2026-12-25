@@ -992,9 +992,11 @@ export function PeopleUsersTab({
               </button>
             </p>
           ) : null}
-          {/* Punch list #522, PR 3: each chip is a 32 px pill in a press a fingertip tall, and the strip keeps the picked one in view. */}
+          {/* Punch list #522, PR 3: each chip is a 32 px pill in a press a fingertip tall, and the strip's arrow says the row goes on.
+              No `data-tabkey` on a chip: a person scrolls to a chip to press it, so it is in view already, and the People page's
+              own test reads that attribute as the mark of its tab rows. */}
           <div style={{ marginTop: '0.15rem' }}>
-            <ScrollableTabStrip role="group" ariaLabel="Filter people" activeKey={filter} align="start" gap="0.35rem" edgeMarks>
+            <ScrollableTabStrip role="group" ariaLabel="Filter people" align="start" gap="0.35rem" edgeMarks>
               {USERS_TAB_PHONE_FILTERS.map((f) => {
                 const n = f.key === 'attention' ? phoneFilterCounts?.attention : f.key === 'hours' ? phoneFilterCounts?.hours : null
                 const on = filter === f.key
@@ -1002,7 +1004,7 @@ export function PeopleUsersTab({
                   <button
                     key={f.key}
                     type="button"
-                    data-tabkey={f.key}
+                    data-users-filter={f.key}
                     aria-pressed={on}
                     onClick={() => setFilter(f.key)}
                     style={{ flex: 'none', display: 'inline-flex', alignItems: 'center', minHeight: PHONE_PRESS_MIN_HEIGHT, padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}

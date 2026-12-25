@@ -600,7 +600,7 @@ describe('the Users list on a phone opens on people (punch list #522, PR 3)', ()
     expect(more.style.minHeight).toBe('44px')
     expect(more.style.minWidth).toBe('44px')
     const chips = within(screen.getByRole('group', { name: 'Filter people' })).getAllByRole('button')
-    expect(chips.map((c) => c.getAttribute('data-tabkey'))).toEqual(['all', 'attention', 'hours', 'nologin', 'field', 'office'])
+    expect(chips.map((c) => c.getAttribute('data-users-filter'))).toEqual(['all', 'attention', 'hours', 'nologin', 'field', 'office'])
     for (const chip of chips) expect(chip.style.minHeight).toBe('44px')
     // A header's + Add grows to a fingertip and its margin gives the growth back, so the header stays as tall.
     const add = screen.getByRole('button', { name: '+ Add, Leaders' })

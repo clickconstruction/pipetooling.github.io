@@ -9,7 +9,7 @@ const note: ReleaseNote = {
     'On a phone, People, Users now lists the groups that hold people first. Before, a card for every group with nobody in it could fill the first screen.',
     'The groups with nobody in them are one line under the list. Press it and each group has + Add and + Hire.',
     'The search box, + Hire, the ⋯ beside it, the filter chips and each group’s + Add are now tall enough for a fingertip.',
-    'The filter chips keep the one you picked in view, with an arrow where the row goes on.',
+    'The row of filter chips shows an arrow where it goes on past the edge.',
   ],
   roles: ['dev', 'master_technician', 'assistant', 'controller'],
 }
