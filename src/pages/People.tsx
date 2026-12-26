@@ -3,7 +3,7 @@ import { CardAndFooterWindow } from '../components/people/CardAndFooterWindow'
 import { TeamCardsWindow } from '../components/people/TeamCardsWindow'
 import type { UserRole } from '../hooks/useAuth'
 import { PeoplePageTabRows } from '../components/people/PeoplePageTabRows'
-import { phoneTabRows } from '../lib/phoneLayout/phoneTabRows'
+import { peopleTabRows } from '../lib/people/peopleTabRows'
 import { useNewPhoneLayout } from '../hooks/useNewPhoneLayout'
 import { usePhoneBarNamesPage } from '../contexts/PhoneBarPageNameContext'
 import { canDeleteFromContractLibrary, canUseContractFormStudio } from '../lib/contracts/contractLibraryRoles'
@@ -1921,8 +1921,9 @@ export default function People() {
   /** The second row: only when the active group offers a choice. */
   const activeSubTabs = activeGroup && activeGroup.views.length > 1 ? activeGroup : null
   // The two rows are `PeoplePageTabRows`, which keeps the lit section in view (v2.8130). Under the new phone layout
-  // each row is one scrolling line, and the title is left to the top bar while it names the page.
-  const tabRows = phoneTabRows({ phoneLayoutOn: newPhoneLayout.on, barNamesPage })
+  // each row is one scrolling line, and the title is left to the top bar while it names the page. A phone reads
+  // the one-line rows with the switch off too (`peopleTabRows`, punch list #523).
+  const tabRows = peopleTabRows({ narrow: narrowViewport, phoneLayoutOn: newPhoneLayout.on, barNamesPage })
   /** Where the Day book was left, for the next time its tab opens (its params leave the URL with it). */
   const dayBookMemoryRef = useRef<DayBookDoor | null>(null)
   function goToPeopleTab(tab: PeopleTab) {

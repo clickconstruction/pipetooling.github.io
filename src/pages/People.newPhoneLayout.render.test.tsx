@@ -87,12 +87,12 @@ describe('People: the rows of tabs under the new phone layout', () => {
     expect(titleDrawn()).toBe(true)
   })
 
-  it('a phone with the switch off: the rows are the rows they were', async () => {
+  // v2.9895: with the switch off a phone drew the desk rows, six sections in 274 px beside the title and pills 27 px tall.
+  it('a phone with the switch off: both rows are one scrolling line, and the sections have the whole line', async () => {
     const { container, sections } = await drawPeople({ phone: true, switchOn: false, barNamesPage: false })
-    expect(sections.classList.contains('tab-strip-scroll')).toBe(false)
-    expect(container.querySelector('[data-phone-tab-row]')).toBeNull()
-    expect(container.querySelector('[data-tabkey]')).toBeNull()
-    expect(titleDrawn()).toBe(true)
+    expect(sections.classList.contains('tab-strip-scroll')).toBe(true)
+    expect(container.querySelectorAll('[data-phone-tab-row]').length).toBeGreaterThan(0)
+    expect(titleDrawn()).toBe(false)
   })
 
   it('a desk with the tick stored on this device: the rows are the rows they were', async () => {

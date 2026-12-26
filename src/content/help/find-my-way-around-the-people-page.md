@@ -9,6 +9,8 @@ The People page is one page with six tabs across the top. Each tab opens a row o
 
 Nothing moved off the page. The old tabs are the views in that row.
 
+On a phone each row is one line. Slide a row sideways to reach the rest. An arrow at its edge shows there is more.
+
 :::example The six tabs and their views
 {{button:blue|People}} Users · Subs · Person
 {{button:outline|Pay}} Hours · Payroll · Offsets · Employment · Overhead

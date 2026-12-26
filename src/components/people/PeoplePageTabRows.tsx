@@ -82,7 +82,8 @@ export function PeoplePageTabRows({
       aria-selected={g.id === activeGroupId}
       data-tabkey={rows.oneLine ? g.id : undefined}
       onClick={() => onGroup(g)}
-      style={pageTabStyle(g.id === activeGroupId)}
+      // On the sliding line a section stands a thumb tall (`pageTabStyle`'s phone height, finding 463).
+      style={pageTabStyle(g.id === activeGroupId, rows.oneLine)}
     >
       {g.label}
     </button>
@@ -126,7 +127,9 @@ export function PeoplePageTabRows({
               {groupButtons}
             </ScrollableTabStrip>
           </div>
-          {rows.titleDrawn ? <h1 style={TITLE}>People</h1> : <h1 className="sr-only" style={TITLE_UNDRAWN}>People</h1>}
+          {/* Each title has its own key, so a flip draws a new element. Patching one style into the other dropped
+              `marginLeft` beside a `margin` still set, which React warns of and which left the margin unset. */}
+          {rows.titleDrawn ? <h1 key="title-drawn" style={TITLE}>People</h1> : <h1 key="title-undrawn" className="sr-only" style={TITLE_UNDRAWN}>People</h1>}
         </div>
         {subTabs ? (
           <div data-phone-tab-row style={{ paddingBottom: '0.2rem', borderBottom: '1px solid var(--border)', marginBottom: '1.5rem' }}>
@@ -147,7 +150,7 @@ export function PeoplePageTabRows({
             {groupButtons}
           </div>
         </div>
-        <h1 style={TITLE}>People</h1>
+        <h1 key="title-drawn" style={TITLE}>People</h1>
       </div>
       {subTabs ? (
         <div
