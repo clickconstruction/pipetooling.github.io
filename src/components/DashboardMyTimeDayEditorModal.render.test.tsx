@@ -14,6 +14,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { renderWithProviders } from '../test/renderSmokeMocks'
 import type { DayEditorSession } from '../lib/myTimeDayTimeline'
 import { DashboardMyTimeDayEditorModal } from './DashboardMyTimeDayEditorModal'
+import { DAY_EDITOR_PHONE_CSS } from '../lib/dayEditorPhone'
 
 vi.mock('../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../test/renderSmokeMocks')
@@ -337,5 +338,36 @@ describe('the ways out — Cancel, the backdrop and Escape', () => {
     land({ data: null, error: null })
     await waitFor(() => expect(m.onClose).toHaveBeenCalledTimes(1))
     expect(m.onSaved).toHaveBeenCalledTimes(1)
+  })
+})
+
+// The phone walk of 2026-12-25: the editor fit at 375 px, but its presses stood 16 to 36 px and its note box typed at
+// 13 px. jsdom reads no media rule, so this holds the marks the rule reads; the sizes are the sealed frame's.
+describe('the editor on a phone — its own rule and its marks', () => {
+  it('draws its phone rule beside its panel, and the panel carries the mark the rule reads', async () => {
+    const m = mount()
+    await loaded()
+    const rules = m.baseElement.querySelectorAll('style[data-day-editor-phone]')
+    expect(rules).toHaveLength(1)
+    expect(rules[0]!.textContent).toBe(DAY_EDITOR_PHONE_CSS)
+    const panel = screen.getByRole('dialog')
+    expect(panel.hasAttribute('data-day-editor')).toBe(true)
+    // Every press and the note boxes sit inside the marked panel.
+    for (const name of ['Visual', 'Form', 'Close']) expect(panel.contains(screen.getByRole('button', { name }))).toBe(true)
+    expect(panel.querySelectorAll('textarea').length).toBeGreaterThan(0)
+  })
+
+  it('the Visual band is no button, so the rule gives it no height', async () => {
+    mount()
+    await loaded()
+    for (const band of screen.getAllByRole('slider')) expect(band.tagName).not.toBe('BUTTON')
+  })
+
+  it('a small window the editor opens carries the mark too', async () => {
+    mount()
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: /Add session/ }))
+    const add = await screen.findByRole('dialog', { name: /Add disjoint session/ })
+    expect(add.hasAttribute('data-day-editor')).toBe(true)
   })
 })

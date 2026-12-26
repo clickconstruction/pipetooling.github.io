@@ -65,6 +65,7 @@ export function MyTimeNotComingInConfirm({ open, busy, onCancel, onConfirm, zInd
     >
       <div
         role="dialog"
+        data-day-editor
         aria-modal="true"
         aria-labelledby="mark-not-coming-in-confirm-title"
         style={{

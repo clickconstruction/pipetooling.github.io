@@ -46,6 +46,7 @@ export function MyTimeRejectSessionDialog({
     >
       <div
         role="alertdialog"
+        data-day-editor
         aria-modal
         aria-labelledby="reject-session-dialog-title"
         style={{

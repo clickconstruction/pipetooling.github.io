@@ -62,6 +62,7 @@ export function MyTimeNcnsPrecloseDialog({ flow, zIndex }: MyTimeNcnsPrecloseDia
     >
       <div
         role="alertdialog"
+        data-day-editor
         aria-modal
         aria-labelledby="ncns-preclose-dialog-title"
         style={{
@@ -197,6 +198,7 @@ export function MyTimeNcnsDialog({ flow, personLabel, dateLabel, zIndex }: MyTim
     >
       <div
         role="alertdialog"
+        data-day-editor
         aria-modal
         aria-labelledby="ncns-dialog-title"
         style={{

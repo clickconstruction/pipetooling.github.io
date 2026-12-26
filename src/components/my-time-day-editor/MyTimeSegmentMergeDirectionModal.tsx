@@ -84,6 +84,7 @@ export function MyTimeSegmentMergeDirectionModal({
         }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        data-day-editor
         aria-modal
         aria-labelledby="my-time-merge-direction-title"
       >

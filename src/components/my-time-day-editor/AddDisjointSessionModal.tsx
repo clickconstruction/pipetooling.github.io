@@ -137,6 +137,7 @@ export function AddDisjointSessionModal({
     >
       <div
         role="dialog"
+        data-day-editor
         aria-modal="true"
         aria-labelledby="add-disjoint-session-title"
         onClick={(e) => e.stopPropagation()}

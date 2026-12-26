@@ -240,6 +240,7 @@ export function MyTimeDayClusterForm({
           <button
             type="button"
             disabled={saving}
+            data-reach
             title="Force clock out and fix hours"
             aria-label="Force clock out and fix hours"
             onClick={() => onForceClockOut(lastS)}
