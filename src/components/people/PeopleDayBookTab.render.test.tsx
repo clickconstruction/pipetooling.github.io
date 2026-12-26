@@ -67,6 +67,25 @@ describe('PeopleDayBookTab', () => {
     expect(screen.getByText(/on the clock/)).toBeTruthy()
   })
 
+  // Punch list #519: ◀ and ▶ stood 21 × 22 px on a phone, Week and Month 25 px tall, the kind chips 27.
+  it('carries the phone rule: every press 44 px tall, the pager’s steps 44 px wide, the Person pick at 16 px', async () => {
+    const { container } = renderWithProviders(<PeopleDayBookTab authUserId="u-robert" authRole="dev" canPickPerson />)
+    await waitFor(() => expect(screen.getByText('Billed 2')).toBeTruthy())
+    const tab = container.querySelector('[data-day-book-tab]')!
+    expect(tab.hasAttribute('data-pay-window')).toBe(true)
+    const css = tab.querySelector('style')!.textContent!
+    expect(css).toContain('[data-pay-window] button { min-height: 44px !important; }')
+    expect(css).toContain('[data-day-book-tab] [data-day-book-pager] button { min-width: 44px; }')
+    expect(css).toContain('[data-pay-window] select { box-sizing: border-box; height: 44px !important; }')
+    // The rule is inside the phone's media query alone, so a desk takes nothing from it.
+    expect(css.replace(/@media \(max-width: 640px\) \{[^@]*/g, '').trim()).toBe('')
+    const pager = screen.getByRole('group', { name: 'Range' })
+    expect(pager.hasAttribute('data-day-book-pager')).toBe(true)
+    expect(pager.contains(screen.getByRole('button', { name: 'Earlier week' }))).toBe(true)
+    for (const name of ['Week', 'Month', 'This week']) expect(tab.contains(screen.getByRole('button', { name }))).toBe(true)
+    expect(tab.contains(screen.getByLabelText('Person'))).toBe(true)
+  })
+
   // Empty state (punch list #184, sweep C): a range with no office day offers the pager's own Earlier week.
   it('a range with no office day offers Earlier week, which loads the week before', async () => {
     H.rpc.mockImplementation(async () => ({ data: payload({ sessions: [], events: [], system_counts: [] }), error: null }))

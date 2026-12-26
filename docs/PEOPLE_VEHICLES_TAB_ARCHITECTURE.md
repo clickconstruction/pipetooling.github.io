@@ -152,7 +152,7 @@ People has no cross-tab pointer (People keys by person). Inside this component, 
 
 ### What must STAY in `PeopleVehiclesTab`
 
-`selectedVehicleId`; the `useVehicleFleet` call; `error` + the error line; `userNameById`; the opener state for the shared dialogs above; the `loading ? … : selectedVehicle ? … : board` switch (1398–2082) until the loading-flash decision is made.
+`selectedVehicleId`; the `useVehicleFleet` call; `error` + the error line; `userNameById`; the opener state for the shared dialogs above; the `loading ? … : selectedVehicle ? … : board` switch (1398–2082) until the loading-flash decision is made. The phone rule stays here too (v2.9903): the tab's root carries `data-pay-window data-vehicles-tab` and the tab draws `PAY_WINDOW_PHONE_CSS` once, and each of the thirteen windows the tab opens carries `data-pay-window` on its own panel, since a window is drawn outside the root.
 
 ## Stage-A inventory (pure logic → `src/lib/**` + tests)
 

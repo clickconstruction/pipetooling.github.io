@@ -301,3 +301,32 @@ describe('PeopleVehiclesTab empty states (punch list #184, sweep C)', () => {
     }
   })
 })
+
+// Punch list #519: the empty lines' presses stood 21 to 24 px on a phone and the toolbar's 36.
+describe('PeopleVehiclesTab on a phone: the presses around the list', () => {
+  it('the tab carries the phone rule, and the empty line’s press and the strip’s links are inside it', async () => {
+    const saved = TABLE_ROWS.vehicles ?? []
+    TABLE_ROWS.vehicles = []
+    try {
+      const { container } = renderWithProviders(<PeopleVehiclesTab users={USERS} />)
+      await waitFor(() => expect(document.querySelector('[data-empty-state] button')).toBeTruthy())
+      const tab = container.querySelector('[data-vehicles-tab]')!
+      expect(tab.hasAttribute('data-pay-window')).toBe(true)
+      const css = container.querySelector('style')!.textContent!
+      expect(css).toContain('[data-pay-window] button { min-height: 44px !important; }')
+      expect(css).toContain("[data-pay-window] input:not([type='checkbox']):not([type='radio']):not([type='file']) { min-height: 44px; box-sizing: border-box; }")
+      for (const press of document.querySelectorAll('[data-empty-state] button')) expect(tab.contains(press)).toBe(true)
+      expect(tab.contains(screen.getByPlaceholderText('Search vehicles or people'))).toBe(true)
+      // Insurance plans sits in a line of facts: it grows inside the line.
+      const plans = screen.getByRole('button', { name: 'Insurance plans' })
+      expect(tab.contains(plans)).toBe(true)
+      expect(plans.hasAttribute('data-press-in-line')).toBe(true)
+      // A window the tab opens is drawn outside the tab, so it carries the mark itself.
+      fireEvent.click(screen.getAllByRole('button', { name: '+ Add Vehicle' })[0]!)
+      expect(await screen.findByRole('heading', { name: 'Add vehicle' })).toBeTruthy()
+      expect(screen.getByRole('dialog').hasAttribute('data-pay-window')).toBe(true)
+    } finally {
+      TABLE_ROWS.vehicles = saved
+    }
+  })
+})
