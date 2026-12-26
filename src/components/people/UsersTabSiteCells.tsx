@@ -6,6 +6,7 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 /**
  * The Users tab's Sites lens (v2.8657), dev only: each person's seat on CountTooling and on TakeoffTooling, read
  * beside their row. It reads and shows. Making, retiring or changing a seat stays on the person's desk.
+ * On a phone the two sites stand under the name, one a line (`stacked`, punch list #522).
  */
 
 export const SITE_CELL_WIDTH = 232
@@ -30,15 +31,28 @@ export function UsersSitesLensHeader() {
   )
 }
 
-/** One row's two cells. A site still being read shows a quiet mark, and a site that failed stays quiet here: the line above the list says why. */
-export function UsersTabSiteCells({ person, name, reads }: { person: SitePerson; name: string; reads: Record<SiteKey, SiteRead> }) {
+/** A phone has no column header, so each site's line opens with the site's name. */
+const STACKED_SITE: React.CSSProperties = { flex: 'none', width: '7.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }
+
+/**
+ * One row's two cells. A site still being read shows a quiet mark, and a site that failed stays quiet here: the line above the list says why.
+ * `stacked` is a phone's row (punch list #522): the two sites one under the other, each named, as wide as the row.
+ */
+export function UsersTabSiteCells({ person, name, reads, stacked = false }: { person: SitePerson; name: string; reads: Record<SiteKey, SiteRead>; stacked?: boolean }) {
+  const cell: React.CSSProperties = stacked ? { ...CELL, width: 'auto', flexShrink: 1, minWidth: 0 } : CELL
   return (
-    <span style={{ display: 'flex', gap: 6, marginLeft: 'auto', flexShrink: 0 }}>
+    <span style={stacked ? { display: 'flex', flexDirection: 'column', gap: 2 } : { display: 'flex', gap: 6, marginLeft: 'auto', flexShrink: 0 }}>
       {SITES.map((s) => {
         const read = reads[s.key]
+        const site = stacked ? (
+          <span aria-hidden style={STACKED_SITE}>
+            {s.name}
+          </span>
+        ) : null
         if (read.state !== 'ready') {
           return (
-            <span key={s.key} style={{ ...CELL, color: 'var(--text-muted)' }} title={read.state === 'loading' ? `Reading ${s.name}` : `${s.name} could not be read`} aria-label={`${name} on ${s.name}: ${read.state === 'loading' ? 'reading' : 'not read'}`}>
+            <span key={s.key} style={{ ...cell, color: 'var(--text-muted)' }} title={read.state === 'loading' ? `Reading ${s.name}` : `${s.name} could not be read`} aria-label={`${name} on ${s.name}: ${read.state === 'loading' ? 'reading' : 'not read'}`}>
+              {site}
               {read.state === 'loading' ? '…' : '—'}
             </span>
           )
@@ -47,7 +61,8 @@ export function UsersTabSiteCells({ person, name, reads }: { person: SitePerson;
         const words = siteSeatWords(seat)
         const signIn = seat.kind === 'seat' && seat.account.lastSignInAt ? lensSignInLabel(seat.account.lastSignInAt, Date.now()) : null
         return (
-          <span key={s.key} style={CELL} aria-label={`${name} on ${s.name}: ${[words.status, ...words.flags].join(', ')}`}>
+          <span key={s.key} style={cell} aria-label={`${name} on ${s.name}: ${[words.status, ...words.flags].join(', ')}`}>
+            {site}
             <span style={{ color: STATUS_COLOR[words.status], fontWeight: words.status === 'no seat' ? 400 : 600 }}>{words.status}</span>
             {signIn ? (
               <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }} title={`Last signed in to ${s.name} ${new Date(seat.kind === 'seat' && seat.account.lastSignInAt ? seat.account.lastSignInAt : Date.now()).toLocaleString()}`}>

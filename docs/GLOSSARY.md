@@ -7085,7 +7085,8 @@ People → Users (**v2.3702**, People spine PR 5): one roster, four column sets 
 `?lens=` on the URL;
 the Payroll tab's *Pay setup* button is a link to the Pay lens;
 the pay lens needs pay access and keeps people without a login visible.
-On a phone a viewer with pay access has Contact and Pay, and the Pay lens there is one row a person that opens a sheet where each value is changed in place with **Keep** and **Cancel** (v2.9838).
+A phone has the desk's lenses since v2.9888 (punch list #522), each drawn as rows: the Pay lens is one row a person that opens a sheet where each value is changed in place with **Keep** and **Cancel** (v2.9838), the Account lens is one row a person that opens a sheet where training mode and supervision are changed the same way by the people who may tick them at a desk, and the Sites lens names the two sites under each person.
+On a phone a filter chip belongs to the lens it was picked in, and another lens opens on Everyone (`phoneLensFilter`).
 The fourth, **Sites** (v2.8657), is a dev's alone: each person's seat on CountTooling and on TakeoffTooling (no seat, active or retired, the role there, a robot's seat, the last sign-in where the site sends it, a chip when the site holds another address), read over `ct-bridge` and `tt-bridge` with the `roster` verb while the lens is open, and it changes nothing.
 A person is matched by `users.counttooling_user_id` where the row holds one and by address otherwise (`siteSeatFor` in [`siteAccounts.ts`](../src/lib/people/siteAccounts.ts)), a line above the list counts each site's accounts that match nobody here, and a site that cannot be read says why without blanking the other.
 Kernel [`usersTabLens.ts`](../src/lib/people/usersTabLens.ts);

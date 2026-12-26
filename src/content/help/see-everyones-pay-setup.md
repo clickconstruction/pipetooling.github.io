@@ -11,7 +11,7 @@ Both are now **lenses** on People → Users. A lens is the same roster, grouped 
 
 ## Switch the lens
 
-Beside the search on People → Users you find {{button:outline|Contact}}, {{button:outline|Account}} and {{button:outline|Pay}}. Contact is the row you know. The Pay lens needs pay access. On a phone you have Contact and Pay.
+Beside the search on People → Users you find {{button:outline|Contact}}, {{button:outline|Account}} and {{button:outline|Pay}}. Contact is the row you know. The Pay lens needs pay access. A phone has the same lenses.
 
 The Payroll tab's {{button:outline|Pay setup ↗}} button opens the Pay lens directly. The address `/people?tab=users&lens=pay` is the same door.
 
@@ -39,11 +39,27 @@ Hourly wage **$32.00** · Office wage **Same as hourly** · Paid by **The hour**
 
 You tap a value to change it. {{button:blue|Keep}} saves it and {{button:outline|Cancel}} leaves it alone. Nothing saves while you type.
 
+The filter chips stay above the list. A chip you pick belongs to the lens you picked it in. Another lens opens on **Everyone**, so nobody is hidden by a chip you cannot see.
+
 From Payroll you get here with {{button:outline|More}} and then **People pay config**.
 
 ## The Account lens
 
 It shows the role, the last sign-in, **Training** and **Supervision**. Training is read-only mode. A dev, a controller or a pay-approved Leader may flip it, never on their own row. Supervision says whether the person can run a job or needs supervision. A **Desk** link covers what a row cannot hold: password, name, email, merge and archive.
+
+## The Account lens on a phone
+
+Each person is one row. Under the name you read their role and their last sign-in. A chip says *training mode*, *needs supervision* or *can run a job*. You tap a row and their account opens from the bottom of the screen:
+
+:::example Account on a phone
+**Ben Sample**
+
+Role **Helper** · Sign-in **signed in 3d ago** · Training mode **Off** · Supervision **Needs supervision**
+:::
+
+You tap **Training mode** or **Supervision** to change it. {{button:blue|Keep}} saves it and {{button:outline|Cancel}} leaves it alone. The people who may tick the boxes on a computer may change them here. Your own account reads plain.
+
+{{button:outline|Open desk}} goes to the person's Access & account. Password, name, email and archive are there.
 
 ## Related
 

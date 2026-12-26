@@ -21,8 +21,8 @@ If the invite link expires before they use it, a dev opens their desk and presse
 
 ## Turn it on for an existing account
 
-1. Open People → Users and switch to the **Account** lens. The lens needs a wide screen. Or open the person's desk.
-2. In the Account lens, tick the **Training** box on the person's row. Only a row with a login has one. On the desk, the same switch is the **Read-only** box on the **Training mode** row.
+1. Open People → Users and switch to the **Account** lens. Or open the person's desk.
+2. In the Account lens, tick the **Training** box on the person's row. Only a row with a login has one. On a phone, tap the person's row and change **Training mode** in the sheet that opens. On the desk, the same switch is the **Read-only** box on the **Training mode** row.
 
 The box's hover says who can set it: *A dev, a controller or a pay-approved leader sets this*.
 
