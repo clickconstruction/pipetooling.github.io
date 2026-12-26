@@ -19,6 +19,7 @@ import { EmptyState, type EmptyStateWords } from '../EmptyState'
 import { TypedHoldNote, TypedHoursStamp } from '../clock/TypedHoursStamp'
 import { recordHoursApproved } from '../../lib/hoursApprovedTelemetry'
 import { useAuth } from '../../hooks/useAuth'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
@@ -141,6 +142,12 @@ export function PeopleHoursSessions({
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
   const { role: viewerRole } = useAuth()
+  // A phone (punch list #523) has no hover: a day of bids says the job behind it under its words.
+  const phone = useNarrowViewport640()
+  const jobBehind = (job: string | null | undefined, label: string) =>
+    phone && job && job !== label ? (
+      <span data-job-behind style={{ display: 'block', color: 'var(--text-muted)', whiteSpace: 'pre-line' }}>{job}</span>
+    ) : null
   // v2.1654: collapsed by default (the list runs 30+ rows and pushed the grid
   // below the fold); an active session search forces it open so matches are
   // never hidden — same convention as the Users-tab roster search.
@@ -154,7 +161,9 @@ export function PeopleHoursSessions({
   const { stamps: typedStamps, reload: reloadTypedStamps } = useTypedStamps(pendingIds, pendingVersion)
 
   return (
-    <section id="people-hours-sessions" style={HOURS_TAB_SECTION_SHELL}>
+    <section id="people-hours-sessions" data-pay-window style={HOURS_TAB_SECTION_SHELL}>
+      {/* The rule makes a press 44 px tall. A short word such as Edit is still 41 px wide, in whichever list draws it. */}
+      {phone ? <style>{'#people-hours-sessions button { min-width: 44px; }'}</style> : null}
       <div style={hoursTabSectionHeaderGap(open)}>
         <button
           type="button"
@@ -255,6 +264,7 @@ export function PeopleHoursSessions({
                         {label}
                       </span>
                     ) : null}
+                    {label ? jobBehind(job, label) : null}
                     <TypedHoursStamp stamp={typedStamp} size="full" workDate={s.work_date} style={{ display: 'flex', marginTop: label ? '0.2rem' : 0 }} />
                   </>
                 )
@@ -324,9 +334,12 @@ export function PeopleHoursSessions({
                 const job = formatClockSessionJobOrBidLabel(s, prefixMap)
                 const label = bidDayOf(s.id)?.jobWords ?? job
                 return label ? (
-                  <span title={(job ?? label).replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
-                    {label}
-                  </span>
+                  <>
+                    <span title={(job ?? label).replace(/\n/g, ' ')} style={{ whiteSpace: 'pre-line' }}>
+                      {label}
+                    </span>
+                    {jobBehind(job, label)}
+                  </>
                 ) : null
               }}
               renderJob={(s) => (

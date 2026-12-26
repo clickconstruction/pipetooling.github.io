@@ -9,6 +9,8 @@ import {
 import { WeekdayCostTable } from './WeekdayCostTable'
 import { localCalendarDayKey, todayYmdInAppTz } from '../../utils/dateUtils'
 import type { PeopleHoursTeam } from '../../lib/people/hoursTeams'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { phoneSafeMinWidth } from '../../lib/stickyModalHeaderStyle'
 
 /** A team's type lives in `src/lib/people/hoursTeams.ts`, beside the kernel that builds the teams (punch list #434). */
 export type { PeopleHoursTeam }
@@ -42,9 +44,11 @@ export function PeopleHoursTeams({ open, onToggle, canAccessPay, showPeopleForMa
     teamDeletingId,
     getCostForPersonDateTeams,
   } = teams
+  // A phone (punch list #523): a team's name and its totals take a line each, and each × has a thumb's reach.
+  const phone = useNarrowViewport640()
   return (
     <>
-      <section id="people-hours-teams" style={HOURS_TAB_SECTION_SHELL}>
+      <section id="people-hours-teams" data-pay-window style={HOURS_TAB_SECTION_SHELL}>
         <div style={hoursTabSectionHeaderGap(open)}>
           <button
             type="button"
@@ -113,17 +117,17 @@ export function PeopleHoursTeams({ open, onToggle, canAccessPay, showPeopleForMa
                 })
                 return (
                   <div key={team.id} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.75rem', background: 'var(--surface)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem', ...(phone ? { flexWrap: 'wrap' as const, gap: '0.35rem' } : null) }}>
                       {teamsReadOnly ? (
                         <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>{team.name}</span>
                       ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0, ...(phone ? { flex: '1 1 100%', minWidth: 0 } : null) }}>
                           <input
                             type="text"
                             value={team.name}
                             onChange={(e) => setTeams((prev) => prev.map((t) => (t.id === team.id ? { ...t, name: e.target.value } : t)))}
                             onBlur={(e) => updateTeamName(team.id, e.target.value.trim() || 'New Team')}
-                            style={{ padding: '0.2rem 0.4rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontWeight: 600, minWidth: 100, fontSize: '0.875rem' }}
+                            style={{ padding: '0.2rem 0.4rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontWeight: 600, minWidth: 100, fontSize: '0.875rem', ...(phone ? { flex: '1 1 0' } : null) }}
                           />
                           <button
                             type="button"
@@ -139,6 +143,7 @@ export function PeopleHoursTeams({ open, onToggle, canAccessPay, showPeopleForMa
                               fontSize: '1rem',
                               lineHeight: 1,
                               color: 'var(--text-muted)',
+                              ...(phone ? { minWidth: 44 } : null),
                             }}
                           >
                             ×
@@ -157,7 +162,7 @@ export function PeopleHoursTeams({ open, onToggle, canAccessPay, showPeopleForMa
                         <span key={m} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', padding: '0.15rem 0.35rem', background: 'var(--bg-200)', borderRadius: 4, fontSize: '0.75rem' }}>
                           {m}
                           {!teamsReadOnly && (
-                            <button type="button" onClick={() => removeTeamMember(team.id, m)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: '0.875rem' }}>×</button>
+                            <button type="button" data-press-in-line aria-label={`Remove ${m} from ${team.name}`} onClick={() => removeTeamMember(team.id, m)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontSize: '0.875rem', ...(phone ? { minWidth: 44 } : null) }}>×</button>
                           )}
                         </span>
                       ))}
@@ -217,11 +222,12 @@ export function PeopleHoursTeams({ open, onToggle, canAccessPay, showPeopleForMa
             aria-modal="true"
             aria-labelledby="people-delete-team-title"
             onClick={(e) => e.stopPropagation()}
+            data-pay-window
             style={{
               background: 'var(--surface)',
               padding: '1.5rem',
               borderRadius: 8,
-              minWidth: 320,
+              minWidth: phoneSafeMinWidth(320),
               maxWidth: 'min(92vw, 420px)',
             }}
           >
