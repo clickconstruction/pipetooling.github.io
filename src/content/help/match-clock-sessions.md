@@ -51,3 +51,7 @@ Some sessions have **exactly one** Dispatch match. That is one scheduled job tha
 ## What doesn't show up
 
 Salaried office schedules, the automatic salary sessions, are left out on purpose. They legitimately carry no job. Rejected and revoked sessions are out too.
+
+## On a phone
+
+Match sessions opens on a phone from **Week & sessions**. Each suggestion shows its whole reason on its own line, under **Assign**. A clock note is shown whole.

@@ -21,6 +21,8 @@ import {
 import { useLedgerDisplayPrefixes } from '../../contexts/LedgerDisplayPrefixContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { supabase } from '../../lib/supabase'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { phoneSafeMinWidth } from '../../lib/stickyModalHeaderStyle'
 import {
   formatErrorMessage,
   withSupabaseRetry,
@@ -88,6 +90,8 @@ export function PeopleHoursAlignModal({
 }: Props) {
   const { prefixMap } = useLedgerDisplayPrefixes()
   const { showToast } = useToastContext()
+  // A phone (punch list #523): a note is drawn whole, and a schedule pick says the hours a desk has on its hover.
+  const phone = useNarrowViewport640()
   const [initialSessions] = useState(sessions)
   const queue = useMemo(
     () => buildAlignHoursQueue(initialSessions),
@@ -286,6 +290,7 @@ export function PeopleHoursAlignModal({
     >
       <div
         role="dialog"
+        data-pay-window
         aria-modal="true"
         aria-labelledby="align-hours-title"
         style={{
@@ -323,7 +328,7 @@ export function PeopleHoursAlignModal({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              style={mutedActionStyle}
+              style={phone ? { ...mutedActionStyle, minWidth: 44 } : mutedActionStyle}
             >
               ✕
             </button>
@@ -376,7 +381,7 @@ export function PeopleHoursAlignModal({
                         opacity: busy ? 0.6 : 1,
                       }}
                     >
-                      <div style={{ flex: '1 1 260px', minWidth: 240 }}>
+                      <div style={{ flex: '1 1 260px', minWidth: phoneSafeMinWidth(240) }}>
                         <div style={{ fontSize: '0.875rem', fontWeight: 600 }}>
                           {row.personName}
                           {s.origin === 'salary_schedule' ? (
@@ -427,15 +432,19 @@ export function PeopleHoursAlignModal({
                         {notes ? (
                           <div
                             title={notes}
-                            style={{
-                              fontSize: '0.8125rem',
-                              color: 'var(--text-muted)',
-                              marginTop: 2,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              maxWidth: 420,
-                            }}
+                            style={
+                              phone
+                                ? { fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 2, overflowWrap: 'anywhere' }
+                                : {
+                                    fontSize: '0.8125rem',
+                                    color: 'var(--text-muted)',
+                                    marginTop: 2,
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    maxWidth: 420,
+                                  }
+                            }
                           >
                             “{notes}”
                           </div>
@@ -484,6 +493,7 @@ export function PeopleHoursAlignModal({
                                 style={chipStyle}
                               >
                                 {p.hcp_number || '—'} · {p.job_name}
+                                {phone && p.windowsLabel ? <span data-pick-windows style={{ color: 'var(--text-muted)' }}> · {p.windowsLabel}</span> : null}
                               </button>
                             ))}
                             {picks.length >= 2 ? (
@@ -568,7 +578,8 @@ export function PeopleHoursAlignModal({
             borderTop: '1px solid var(--border)',
           }}
         >
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', ...(phone ? { minWidth: 0 } : null) }}>
+            {phone ? 'A schedule pick says its hours. Split by schedule % shares a session across the scheduled jobs by scheduled time. ' : null}
             Assigning marks the session with that job or bid; splits need lead
             re-approval.
           </span>

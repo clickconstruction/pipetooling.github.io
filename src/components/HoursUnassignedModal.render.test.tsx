@@ -87,6 +87,7 @@ vi.mock('../hooks/useAuth', async () => {
 
 import { HoursUnassignedModal } from './HoursUnassignedModal'
 import { renderWithProviders } from '../test/renderSmokeMocks'
+import { stubPhoneWidth } from '../test/phoneWidth'
 
 afterEach(() => {
   cleanup()
@@ -144,5 +145,27 @@ describe('HoursUnassignedModal (v2.2966 — no split without a clock session)', 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     // No crew-table write happened — the only mutation was the session update.
     expect(updateCalls.every((c) => 'job_ledger_id' in (c.patch as object))).toBe(true)
+  })
+})
+
+// Punch list #523, PR 3: the window on a phone, which cannot hover.
+describe('HoursUnassignedModal on a phone', () => {
+  it('carries the pay windows’ mark and draws the words a desk reads on a hover', async () => {
+    stubPhoneWidth(true)
+    try {
+      await renderModal()
+      expect(screen.getByRole('dialog').hasAttribute('data-pay-window')).toBe(true)
+      const skipped = await screen.findByText(/Skipped — no clock session: Fri, Sep 4/)
+      expect(skipped.textContent).toContain('Approve or add a session for the day first')
+    } finally {
+      stubPhoneWidth(false)
+    }
+  })
+
+  it('a desk keeps those words on the hover', async () => {
+    await renderModal()
+    const skipped = await screen.findByText(/Skipped — no clock session: Fri, Sep 4/)
+    expect(skipped.textContent).not.toContain('Approve or add a session for the day first')
+    expect(skipped.getAttribute('title')).toContain('Approve or add a session for the day first')
   })
 })

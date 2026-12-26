@@ -40,3 +40,7 @@ Marcus clocked 8.6 hours with the note "finishing top out at the riverside house
 :::
 
 The modal is the pop-up window. When you close it, the Hours grid and session lists refresh with everything you aligned.
+
+## On a phone
+
+Align hours opens on a phone from **Week & sessions**. Each session's note is shown whole. A schedule chip says the hours the person was scheduled on that job, after the job's name.

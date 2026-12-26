@@ -16,6 +16,7 @@ import { useJobBidSearchEvidence } from '../hooks/useJobBidSearchEvidence'
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { formatBidLedgerShortLine, formatJobLedgerShortLine } from '../lib/ledgerDisplayPrefixes'
 import { phoneSafeMinWidth } from '../lib/stickyModalHeaderStyle'
+import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import { ymdAddDays, formatDenverTimeOnly } from '../utils/dateUtils'
 import { useToastContext } from '../contexts/ToastContext'
 import { DashboardMyTimeDayEditorModal } from './DashboardMyTimeDayEditorModal'
@@ -139,6 +140,8 @@ export function HoursUnassignedModal({
   canEditCrewJobs = true,
 }: Props) {
   const prefixMap = useLedgerPrefixMap()
+  // A phone (punch list #523): the words a desk reads on a hover are drawn, and a note is drawn whole.
+  const phone = useNarrowViewport640()
   const [loading, setLoading] = useState(true)
   const [selectedDay, setSelectedDay] = useState('')
   /** v2.2966: the range's live (not rejected/revoked) sessions for this person — picks go on them. */
@@ -753,7 +756,7 @@ export function HoursUnassignedModal({
   if (loading) {
     return (
       <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1001, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-        <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: phoneSafeMinWidth(400), boxSizing: 'border-box' }}>
+        <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: phoneSafeMinWidth(400), boxSizing: 'border-box' }}>
           <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
         </div>
       </div>
@@ -762,7 +765,7 @@ export function HoursUnassignedModal({
 
   return (
     <div style={{ position: 'fixed', padding: 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1001 }}>
-      <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: phoneSafeMinWidth(400), boxSizing: 'border-box', maxWidth: '90%', maxHeight: 'min(90vh, 100%)', overflow: 'auto' }}>
+      <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: phone ? '1rem' : '1.5rem', borderRadius: 8, minWidth: phoneSafeMinWidth(400), boxSizing: 'border-box', maxWidth: phone ? '100%' : '90%', maxHeight: 'min(90vh, 100%)', overflow: 'auto' }}>
         <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.125rem' }}>Assign {personName} to jobs or bids</h3>
         <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: skippedNoClockDays.length > 0 ? '0.5rem' : '1rem' }}>
           {personName} has hours on Correct days but no assignments. Pick the job or bid for each day — it goes on that day's clock sessions and the split follows.
@@ -773,6 +776,7 @@ export function HoursUnassignedModal({
             style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: '1rem', cursor: 'help' }}
           >
             Skipped — no clock session: {skippedNoClockDays.map((d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })).join(', ')}. There is no split without a clock session.
+            {phone ? ' Approve or add a session for the day first, with the day audit’s Add session, then come back.' : null}
           </p>
         ) : null}
         {unassignedDays.length === 0 ? (
@@ -784,7 +788,7 @@ export function HoursUnassignedModal({
               <select
                 value={effectiveSelectedDay}
                 onChange={(e) => setSelectedDay(e.target.value)}
-                style={{ padding: '0.5rem 0.75rem', minWidth: 180, border: '1px solid var(--border-strong)', borderRadius: 4 }}
+                style={{ padding: '0.5rem 0.75rem', minWidth: phoneSafeMinWidth(180), border: '1px solid var(--border-strong)', borderRadius: 4 }}
               >
                 {unassignedDays.map((d) => (
                   <option key={d} value={d}>
@@ -876,8 +880,8 @@ export function HoursUnassignedModal({
                             )}
                           </div>
                           {notesRaw ? (
-                            <div style={{ color: 'var(--text-600)' }} title={notesRaw}>
-                              {notesDisplay || '—'}
+                            <div style={{ color: 'var(--text-600)', ...(phone ? { overflowWrap: 'anywhere' as const } : null) }} title={notesRaw}>
+                              {(phone ? notesRaw : notesDisplay) || '—'}
                             </div>
                           ) : null}
                         </div>
@@ -893,10 +897,10 @@ export function HoursUnassignedModal({
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                     <label style={{ fontSize: '0.875rem' }}>Common Jobs</label>
                         {canEditCrewJobs && !commonJobsEditMode && (
-                          <button type="button" onClick={() => setCommonJobsEditMode(true)} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Edit</button>
+                          <button type="button" data-press-in-line onClick={() => setCommonJobsEditMode(true)} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-muted)', ...(phone ? { minWidth: 44 } : null) }}>Edit</button>
                         )}
                         {canEditCrewJobs && commonJobsEditMode && (
-                          <button type="button" onClick={() => setCommonJobsEditMode(false)} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Done</button>
+                          <button type="button" data-press-in-line onClick={() => setCommonJobsEditMode(false)} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.8125rem', color: 'var(--text-muted)', ...(phone ? { minWidth: 44 } : null) }}>Done</button>
                         )}
                       </div>
                       {!commonJobsEditMode ? (
@@ -950,7 +954,9 @@ export function HoursUnassignedModal({
                                       )
                                       setCommonJobs((prev) => prev.filter((x) => x.id !== j.id))
                                     }}
-                                    style={{ padding: '0.1rem 0.25rem', border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1 }}
+                                    style={{ padding: '0.1rem 0.25rem', border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1, ...(phone ? { minWidth: 44 } : null) }}
+                                    data-press-in-line
+                                    aria-label="Remove from common jobs"
                                     title="Remove from common jobs"
                                   >
                                     ×
@@ -1131,6 +1137,7 @@ export function HoursUnassignedModal({
                             style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', cursor: 'help' }}
                           >
                             No clock session — there is no split without one.
+                            {phone ? ' Add or approve a session first.' : null}
                           </span>
                         )}
                         {dayState.kind === 'link' && !jobSearchOpen ? (
