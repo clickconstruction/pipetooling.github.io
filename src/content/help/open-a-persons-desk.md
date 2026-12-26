@@ -79,4 +79,27 @@ For office roles the clock strip's name now opens the desk. The desk has *Day ·
 
 A person's desk fills the screen on a phone. Scroll it and the notices and the presses at the top move away. The person's name and the **×** stay at the top, so you can close the desk from anywhere.
 
-People → Users is a directory on a phone. It has one line per person, grouped by kind. You **tap a row** to open their desk. You **swipe a row left** for the row's actions. Those are {{button:blue|Desk}}, {{button:purple|Imitate}} and {{button:gray|More}}. Imitate is devs only, one tap. More holds Invite, Edit, Link account, Combine and Archive. Search and {{button:blue|+ Add}} sit at the top. Team leads and Archived are under the ⋯ button. The **Needs you** and **Hours** chips say how many people are waiting.
+People → Users is a directory on a phone. It has one line per person, grouped by kind. You **tap a row** to open their desk. Search and {{button:blue|+ Hire}} sit at the top. Archived and **+ Add to roster** are under the ⋯ button beside them. The **Needs you** and **Hours** chips say how many people are waiting.
+
+Every row ends in **⋯**. Press it and a sheet for that person opens from the bottom of the screen:
+
+:::example A person's sheet on a phone
+**Ben Sample**
+
+Call **512-555-0142** · Email **ben@example.com**
+
+Needs you: Paperwork, 1 contract never sent. {{button:outline|Send ›}}
+
+Active projects: Oak Ridge Rough-in
+
+Open desk · Edit name, title & phone · Card and footer…
+:::
+
+- **Call** and **Email** open your phone's dialer and your mail.
+- **Needs you** lists what waits on you for this person. Each line ends in the press that clears it.
+- **Active projects** opens a project the person is on.
+- The rest is the row's menu. It holds Invite, Edit, Link account, Combine and Archive, as a desk's ⋯ does. A dev finds **Imitate** there too.
+
+A count like **⏱ 4** on a row is a press. It opens that person's hours waiting for approval.
+
+You can still **swipe a row left**. That shows {{button:blue|Desk}}, {{button:purple|Imitate}} and {{button:gray|More}}. More opens the same sheet.

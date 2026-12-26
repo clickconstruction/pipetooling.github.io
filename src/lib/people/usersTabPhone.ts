@@ -1,8 +1,9 @@
 /**
  * People → Users on a phone (v2.3185): the directory treatment — one line per
  * person in a card per kind, the row is the door to the desk, and a left swipe
- * reveals Desk · Imitate · More. Pure helpers for the row and the toolbar; the
- * component owns pointer events and state.
+ * reveals Desk · Imitate · More. Since punch list #522 the row ends in a ⋯ that
+ * opens the row's sheet, and More opens the same sheet. Pure helpers for the row
+ * and the toolbar; the component owns pointer events and state.
  */
 import type { RailRow } from './deskRailAttention'
 import type { RowNeeds } from './rowNeeds'
@@ -39,6 +40,16 @@ export function isTwinEmail(email: string | null | undefined): boolean {
 export function needsYouCount(rowNeeds: RowNeeds | undefined): number {
   if (!rowNeeds) return 0
   return rowNeeds.needs.filter((n) => n.tone !== 'fact').reduce((s, n) => s + Math.max(1, n.count), 0)
+}
+
+/**
+ * A row's menu as a phone's sheet lists it (punch list #522): the desk's own actions in the desk's order, with
+ * Imitate after the desk's door where the viewer may use it, and first where the viewer has no desk.
+ */
+export function phoneSheetActions<T extends { key: string }>(menu: readonly T[], imitate: T | null): T[] {
+  if (!imitate) return [...menu]
+  const at = menu.findIndex((m) => m.key === 'desk')
+  return [...menu.slice(0, at + 1), imitate, ...menu.slice(at + 1)]
 }
 
 /** Width of one revealed swipe action, px. */

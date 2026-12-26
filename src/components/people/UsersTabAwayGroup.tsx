@@ -4,7 +4,9 @@ import { AWAY_PREVIEW_WORDS } from '../../lib/people/awayPreview'
 import { MORE_SWIPE_GREY, SWIPE_ACTION_WIDTH, personInitial } from '../../lib/people/usersTabPhone'
 import { humanRoleLabel } from '../../lib/roleLabels'
 import { PersonNameDoor } from '../personDesk/PersonNameDoor'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { UsersTabChip } from './UsersTabRow'
+import { UsersTabPhoneRowSheet } from './UsersTabPhoneRowSheet'
 import { useSwipeRow } from './useSwipeRow'
 
 /**
@@ -16,6 +18,8 @@ import { useSwipeRow } from './useSwipeRow'
  * and ends in See what they see. Edit the note… and the door (Bring back… or Restore) wait in the ⋯ menu; on
  * the day back the row turns amber and the door comes out onto the row, since it is then the next press.
  * On a phone the group is one card like every other group, each row an avatar row that slides over its presses.
+ * Since punch list #522 a phone's row ends in a ⋯ that lists the same presses in a sheet, so the swipe is not
+ * the only way to them.
  */
 
 type DoorKind = 'bring_back' | 'restore'
@@ -47,6 +51,21 @@ function doorKindFor(row: AwayRow, bringBackThroughDesk: boolean): DoorKind {
 function doorWords(kind: DoorKind, restoring: boolean): { label: string; title: string } {
   if (kind === 'bring_back') return { label: AWAY_SECTION_WORDS.bringBack, title: AWAY_SECTION_WORDS.bringBackTitle }
   return { label: restoring ? 'Restoring…' : AWAY_SECTION_WORDS.restore, title: AWAY_SECTION_WORDS.restoreTitle }
+}
+
+type AwayAction = { key: string; label: string; title?: string; disabled?: boolean; onClick: () => void }
+type AwayPresses = Pick<UsersTabAwayGroupProps, 'bringBackThroughDesk' | 'onEditNote' | 'onDoor' | 'openDesk' | 'restoringUserId'>
+
+/** The row's rare presses, as the desk's ⋯ lists them: the desk, the note, and the door while the day back is ahead. */
+function awayMenu(row: AwayRow, { bringBackThroughDesk, onEditNote, onDoor, openDesk, restoringUserId }: AwayPresses): AwayAction[] {
+  const kind = doorKindFor(row, bringBackThroughDesk)
+  const restoring = restoringUserId === row.userId
+  const door = doorWords(kind, restoring)
+  const menu: AwayAction[] = []
+  if (openDesk) menu.push({ key: 'desk', label: AWAY_SECTION_WORDS.openDesk, onClick: () => openDesk(row) })
+  menu.push({ key: 'note', label: AWAY_SECTION_WORDS.editNote, title: AWAY_SECTION_WORDS.editNoteTitle, onClick: () => onEditNote(row) })
+  if (awayDoorPlace(row) !== 'row') menu.push({ key: 'door', label: door.label, title: door.title, disabled: restoring, onClick: () => onDoor(row, kind) })
+  return menu
 }
 
 function Bell() {
@@ -98,10 +117,7 @@ function AwayDeskRow({ row, bringBackThroughDesk, onSee, onEditNote, onDoor, ope
   const restoring = restoringUserId === row.userId
   const door = doorWords(kind, restoring)
   const doorOnRow = awayDoorPlace(row) === 'row'
-  const menu: Array<{ key: string; label: string; title?: string; disabled?: boolean; onClick: () => void }> = []
-  if (openDesk) menu.push({ key: 'desk', label: AWAY_SECTION_WORDS.openDesk, onClick: () => openDesk(row) })
-  menu.push({ key: 'note', label: AWAY_SECTION_WORDS.editNote, title: AWAY_SECTION_WORDS.editNoteTitle, onClick: () => onEditNote(row) })
-  if (!doorOnRow) menu.push({ key: 'door', label: door.label, title: door.title, disabled: restoring, onClick: () => onDoor(row, kind) })
+  const menu = awayMenu(row, { bringBackThroughDesk, onEditNote, onDoor, openDesk, restoringUserId })
 
   return (
     <li data-testid="users-tab-away-row" style={{ padding: '0.45rem 0', borderBottom: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
@@ -174,7 +190,7 @@ function AwayDeskRow({ row, bringBackThroughDesk, onSee, onEditNote, onDoor, ope
   )
 }
 
-function AwayPhoneRow({ row, bringBackThroughDesk, onSee, onEditNote, onDoor, openDesk, restoringUserId, swipeOpen, onSwipeChange }: Omit<UsersTabAwayGroupProps, 'rows' | 'narrowViewport' | 'swipeOpenId' | 'onSwipeChange'> & { row: AwayRow; swipeOpen: boolean; onSwipeChange: (open: boolean) => void }) {
+function AwayPhoneRow({ row, bringBackThroughDesk, onSee, onEditNote, onDoor, openDesk, restoringUserId, swipeOpen, onSwipeChange, onOpenMore }: Omit<UsersTabAwayGroupProps, 'rows' | 'narrowViewport' | 'swipeOpenId' | 'onSwipeChange'> & { row: AwayRow; swipeOpen: boolean; onSwipeChange: (open: boolean) => void; onOpenMore: () => void }) {
   const kind = doorKindFor(row, bringBackThroughDesk)
   const restoring = restoringUserId === row.userId
   const door = doorWords(kind, restoring)
@@ -220,52 +236,66 @@ function AwayPhoneRow({ row, bringBackThroughDesk, onSee, onEditNote, onDoor, op
             </button>
           ))}
         </div>
+        {/* The slider takes the drag. The door and the ⋯ are side by side in it, so no press sits inside another. */}
         <div
-          role="button"
-          tabIndex={0}
-          aria-label={`${row.displayName} — swipe left for actions`}
-          onClick={onRowClick}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              onRowClick()
-            } else if (e.key === 'ArrowLeft') onSwipeChange(true)
-            else if (e.key === 'ArrowRight') onSwipeChange(false)
-          }}
           {...swipe.handlers}
           style={{
             position: 'relative',
             display: 'flex',
-            alignItems: 'center',
-            gap: '0.6rem',
-            padding: '0.5rem 0.75rem',
+            alignItems: 'stretch',
+            gap: '0.35rem',
+            padding: '0 0.3rem 0 0.75rem',
             minHeight: 46,
             boxSizing: 'border-box',
             background: 'var(--surface)',
             transform: `translateX(${swipe.offset}px)`,
             transition: swipe.dragging ? 'none' : 'transform 160ms ease-out',
             touchAction: 'pan-y',
-            cursor: openDesk ? 'pointer' : 'default',
             userSelect: 'none',
           }}
         >
-          <span aria-hidden style={{ width: 30, height: 30, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-700)', background: 'var(--bg-muted)', boxShadow: `0 0 0 2px var(--surface), 0 0 0 4px ${ring}` }}>
-            {personInitial(row.displayName)}
-          </span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              <span style={{ fontWeight: 600 }}>{row.displayName}</span> <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{humanRoleLabel(row.role)}</span>
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={`${row.displayName} — swipe left for actions`}
+            onClick={onRowClick}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onRowClick()
+              } else if (e.key === 'ArrowLeft') onSwipeChange(true)
+              else if (e.key === 'ArrowRight') onSwipeChange(false)
+            }}
+            style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.5rem 0', cursor: 'pointer' }}
+          >
+            <span aria-hidden style={{ width: 30, height: 30, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-700)', background: 'var(--bg-muted)', boxShadow: `0 0 0 2px var(--surface), 0 0 0 4px ${ring}` }}>
+              {personInitial(row.displayName)}
             </span>
-            <span data-testid="away-when" title={awayWhenTitle(row)} style={{ display: 'block', fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(row.due ? { color: 'var(--text-amber-800)', fontWeight: 600 } : { color: 'var(--text-muted)' }) }}>
-              {row.when.back}
-              {row.when.distance ? `, ${row.when.distance}` : ''}
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ fontWeight: 600 }}>{row.displayName}</span> <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{humanRoleLabel(row.role)}</span>
+              </span>
+              <span data-testid="away-when" title={awayWhenTitle(row)} style={{ display: 'block', fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...(row.due ? { color: 'var(--text-amber-800)', fontWeight: 600 } : { color: 'var(--text-muted)' }) }}>
+                {row.when.back}
+                {row.when.distance ? `, ${row.when.distance}` : ''}
+              </span>
+              <span data-testid="away-note-line" style={{ display: 'block', fontSize: '0.75rem', fontStyle: 'italic', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.noteLine ? `“${row.noteLine}”` : AWAY_SECTION_WORDS.noWords}</span>
             </span>
-            <span data-testid="away-note-line" style={{ display: 'block', fontSize: '0.75rem', fontStyle: 'italic', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.noteLine ? `“${row.noteLine}”` : AWAY_SECTION_WORDS.noWords}</span>
-          </span>
-          {row.alertOn ? <Bell /> : null}
-          <span aria-hidden style={{ color: 'var(--text-muted)', paddingLeft: 2 }}>
-            ›
-          </span>
+            {row.alertOn ? <Bell /> : null}
+          </div>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`Actions for ${row.displayName}`}
+            onClick={() => {
+              if (swipe.suppressClick.current) return
+              if (swipeOpen) onSwipeChange(false)
+              onOpenMore()
+            }}
+            style={{ alignSelf: 'stretch', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', minWidth: 40, minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0 0.2rem', border: 'none', borderRadius: 0, background: 'none', color: 'var(--text-muted)', fontFamily: 'inherit', fontSize: '1.25rem', fontWeight: 700, lineHeight: 1, cursor: 'pointer' }}
+          >
+            ⋯
+          </button>
         </div>
       </div>
       {doorOnRow ? (
@@ -281,9 +311,12 @@ function AwayPhoneRow({ row, bringBackThroughDesk, onSee, onEditNote, onDoor, op
 
 export function UsersTabAwayGroup(props: UsersTabAwayGroupProps) {
   const { rows, narrowViewport, swipeOpenId, onSwipeChange, ...rest } = props
+  /** Phone: the row whose ⋯ sheet is open, by login, so the sheet reads the row as it stands now. */
+  const [sheetUserId, setSheetUserId] = useState<string | null>(null)
   if (rows.length === 0) return null
   const count = awayGroupCount(rows)
   if (narrowViewport) {
+    const sheetRow = sheetUserId ? rows.find((r) => r.userId === sheetUserId) : undefined
     return (
       <section id="users-tab-away" aria-label={AWAY_SECTION_WORDS.heading} style={{ marginBottom: '0.6rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'clip' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', padding: '0.55rem 0.75rem 0.25rem' }}>
@@ -293,9 +326,16 @@ export function UsersTabAwayGroup(props: UsersTabAwayGroupProps) {
         <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {rows.map((r) => {
             const rowId = `away-${r.userId}`
-            return <AwayPhoneRow key={r.userId} row={r} {...rest} swipeOpen={swipeOpenId === rowId} onSwipeChange={(open) => onSwipeChange(rowId, open)} />
+            return <AwayPhoneRow key={r.userId} row={r} {...rest} swipeOpen={swipeOpenId === rowId} onSwipeChange={(open) => onSwipeChange(rowId, open)} onOpenMore={() => setSheetUserId(r.userId)} />
           })}
         </ul>
+        {sheetRow ? (
+          <UsersTabPhoneRowSheet
+            name={sheetRow.displayName}
+            actions={[{ key: 'see', label: AWAY_PREVIEW_WORDS.press, title: AWAY_PREVIEW_WORDS.pressTitle, onClick: () => rest.onSee(sheetRow) }, ...awayMenu(sheetRow, rest)]}
+            onClose={() => setSheetUserId(null)}
+          />
+        ) : null}
       </section>
     )
   }

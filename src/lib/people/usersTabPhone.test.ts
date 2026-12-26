@@ -10,6 +10,7 @@ import {
   needsYouCount,
   personInitial,
   phoneRowNote,
+  phoneSheetActions,
   swipeOffset,
   swipeSettles,
 } from './usersTabPhone'
@@ -107,5 +108,16 @@ describe('phoneRowNote', () => {
     expect(phoneRowNote('  Master Plumber (#RMP41130) ')).toBe('Master Plumber (#RMP41130)')
     expect(phoneRowNote('   ')).toBeNull()
     expect(phoneRowNote(null)).toBeNull()
+  })
+})
+
+describe('phoneSheetActions', () => {
+  const menu = [{ key: 'desk' }, { key: 'note' }, { key: 'card' }]
+  it('is the desk menu as it stands when the viewer may not imitate', () => {
+    expect(phoneSheetActions(menu, null).map((m) => m.key)).toEqual(['desk', 'note', 'card'])
+  })
+  it('puts Imitate after the desk door, and first where there is no desk', () => {
+    expect(phoneSheetActions(menu, { key: 'imitate' }).map((m) => m.key)).toEqual(['desk', 'imitate', 'note', 'card'])
+    expect(phoneSheetActions(menu.slice(1), { key: 'imitate' }).map((m) => m.key)).toEqual(['imitate', 'note', 'card'])
   })
 })

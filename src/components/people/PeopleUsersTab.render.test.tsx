@@ -8,7 +8,7 @@ import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { PeopleUsersTab } from './PeopleUsersTab'
-import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import type { UsersTabTagsApi } from '../../hooks/useUsersTabTags'
 import type { Person, UserRow } from '../../hooks/usePeopleRoster'
 
@@ -83,7 +83,7 @@ const TAGS = { showUsersTabTags: false, showUsersTabTagOrgSignals: false } as un
 /** A roster row with an email and no login: the one row the ⋯ menu offers Invite as user on. */
 const ROSTER_ONLY: Person = { id: 'p1', master_user_id: 'u2', kind: 'helper', name: 'Rio Vance', email: 'rio@example.com', phone: null, notes: null, account_user_id: null }
 
-function renderTab(extra: { setTrainingMode?: (userId: string, on: boolean) => void; isDev?: boolean; people?: Person[]; users?: UserRow[]; narrowViewport?: boolean; payLens?: ComponentProps<typeof PeopleUsersTab>['payLens']; onOpenHire?: (kind?: string) => void; openAdd?: (kind: string) => void; reloadRoster?: () => void; deleteFreshPerson?: (row: { userId: string; name: string }) => void } = {}) {
+function renderTab(extra: { setTrainingMode?: (userId: string, on: boolean) => void; setEditingUserNote?: ComponentProps<typeof PeopleUsersTab>['setEditingUserNote']; isDev?: boolean; people?: Person[]; users?: UserRow[]; narrowViewport?: boolean; payLens?: ComponentProps<typeof PeopleUsersTab>['payLens']; onOpenHire?: (kind?: string) => void; openAdd?: (kind: string) => void; reloadRoster?: () => void; deleteFreshPerson?: (row: { userId: string; name: string }) => void } = {}) {
   const ui = () => (
     <PeopleUsersTab
       isDev={false}
@@ -350,5 +350,60 @@ describe('the Pay lens on a phone (punch list #516)', () => {
     renderTab({ narrowViewport: true, payLens: wages() })
     await screen.findAllByText('Alex Rivera')
     expect(screen.queryByRole('group', { name: 'Roster lens' })).toBeNull()
+  })
+})
+
+describe('a phone row reaches what the desk row has (punch list #522)', () => {
+  const ALEX: UserRow = { ...USERS[0]!, phone: '512-555-0142' }
+
+  it("the row's ⋯ opens a sheet with call, email, the active projects and the row's menu, Imitate with it for a dev", async () => {
+    const setEditingUserNote = vi.fn()
+    renderTab({ narrowViewport: true, isDev: true, users: [ALEX, USERS[1]!, USERS[2]!], setEditingUserNote })
+    // The row's own load: the project a step names Alex on.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Alex Rivera' })).toBeTruthy())
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Alex Rivera' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'More for Alex Rivera' }))
+    expect(sheet.getByRole('link', { name: /Call/ }).getAttribute('href')).toBe('tel:+15125550142')
+    expect(sheet.getByRole('link', { name: /Email/ }).getAttribute('href')).toBe('mailto:alex@example.com')
+    expect((await sheet.findByRole('link', { name: /Oak Ridge Rough-in/ })).getAttribute('href')).toBe('/workflows/p1')
+    // jsdom's address is localhost, where a dev may imitate: the press a phone had behind the swipe alone.
+    const labels = sheet.getAllByRole('menuitem').map((m) => m.firstElementChild?.firstElementChild?.textContent)
+    expect(labels).toContain('Imitate')
+    expect(labels).toContain('Edit name, title & phone')
+    fireEvent.click(sheet.getByRole('menuitem', { name: /^Edit name, title & phone/ }))
+    expect(setEditingUserNote).toHaveBeenCalledWith({ id: 'u1', name: 'Alex Rivera', notes: '', phone: '512-555-0142' })
+    expect(screen.queryByRole('dialog', { name: 'More for Alex Rivera' })).toBeNull()
+  })
+
+  it('offers no Imitate to someone who is not a dev', async () => {
+    renderTab({ narrowViewport: true })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Alex Rivera' })).toBeTruthy())
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Alex Rivera' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'More for Alex Rivera' }))
+    expect(sheet.queryByRole('menuitem', { name: /Imitate/ })).toBeNull()
+    expect(sheet.getByRole('menuitem', { name: /^Edit name, title & phone/ })).toBeTruthy()
+  })
+
+  it('counts the roster records with no users row, and Show them picks No login', async () => {
+    renderTab({ narrowViewport: true, people: [ROSTER_ONLY] })
+    const strays = await screen.findByTestId('roster-strays')
+    expect(strays.textContent).toContain('1 roster record has no users row yet.')
+    await settle()
+    fireEvent.click(within(strays).getByRole('button', { name: 'Show them' }))
+    expect(within(screen.getByRole('group', { name: 'Filter people' })).getByRole('button', { name: 'No login' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Actions for Rio Vance' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Actions for Alex Rivera' })).toBeNull()
+  })
+
+  it('keeps + Add to roster under the toolbar ⋯ when + Hire has the toolbar', async () => {
+    const openAdd = vi.fn()
+    renderTab({ narrowViewport: true, onOpenHire: () => {}, openAdd })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions for Alex Rivera' })).toBeTruthy())
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'More tools' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '+ Add to roster' }))
+    expect(openAdd).toHaveBeenCalledWith('helper')
   })
 })

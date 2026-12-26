@@ -65,7 +65,7 @@ On the day back the row turns amber and reads *back today*. After that day it re
 
 ## On a phone
 
-Away is one card, like every other group. Tap a row to open their desk. Swipe the row left for **See what they see**, **Edit the note…** and **Bring back…**. On the day back, Bring back sits under the row.
+Away is one card, like every other group. Tap a row to open their desk. Press **⋯** at the end of the row for **See what they see**, **Edit the note…** and **Bring back…**. A swipe to the left on the row shows the same three. On the day back, Bring back sits under the row.
 
 ## See what they see
 
