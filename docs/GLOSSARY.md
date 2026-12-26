@@ -6715,6 +6715,7 @@ An open one dated before the first date comes in as *Brought forward*, the day p
 The kernels are `buildLedgerPaperOffReport` and `ledgerPaperSequence`, and *open* is the rule Settle up uses, an offset with no pay report on it.
 It took the place of the **Pay statement**, which listed payments only.
 The kernel is `src/lib/people/payLedgerPaper.ts` and the page is `src/lib/peopleDocuments/buildPayLedgerHtml.ts`.
+Since v2.9871 (punch list #520) its **Print** opens the paper in the app's own window (`PayStubViewModal`) on a phone, and at a desk when the browser refuses the tab, where the press used to do nothing.
 
 ### Pay counting start
 The day the firm began counting pay (`app_settings.pay_counting_start`, migration **`20261201231000`**, punch list #467).

@@ -115,4 +115,6 @@ The foot of the paper names any hours not yet on a pay report. Those hours are n
 
 The ledger shows the person's own pay only. It never shows company revenue. A payment's memo is the office's note, so the paper leaves it off. So the ledger is safe to hand to the person. You press **Print**, then print or save as PDF.
 
+At a desk, **Print** opens the paper in a tab of its own. On a phone, the paper opens in a window of the app and the print sheet comes up. A desk whose browser blocks the new tab gets that same window. Its own {{button:blue|Print}} prints a second copy.
+
 The ledger took the place of the Pay statement. The Pay statement listed payments, so it left out a week that had none.

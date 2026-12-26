@@ -3,10 +3,11 @@
  * Render smoke for Print ledger… (punch list #467, step 3): the window reads one person's lines, shows the paper as
  * its preview, opens on the day pay is counted from, and redraws when a date is changed.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { stubPhoneWidth } from '../../test/phoneWidth'
 
 const TABLE_ROWS: Record<string, unknown[]> = {
   pay_stub_payments: [{ pay_stub_id: 'w2', amount: 350, paid_at: '2026-07-29T17:00:00Z', memo: 'an office note', source_kind: 'cashapp', source_id: '#D-4KX2M7QPL' }],
@@ -31,7 +32,11 @@ vi.mock('../../hooks/useAuth', async () => {
   return useAuthModuleMock()
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  stubPhoneWidth(false)
+  vi.restoreAllMocks()
+})
 
 const STUBS = [
   { id: 'old', period_start: '2026-03-01', period_end: '2026-03-07', hours_total: 10, gross_pay: 180 },
@@ -103,5 +108,68 @@ describe('PayLedgerPrintWindow', () => {
     await screen.findByTestId('pay-ledger-frame')
     expect(document.querySelector('[data-pay-ledger-range]')?.getAttribute('data-pay-ledger-range')?.startsWith('2026-03-01..')).toBe(true)
     expect(frameDoc()).toContain('Mar 1 –')
+  })
+
+  // Punch list #520: Print used to ignore a refused tab, so on a phone the press did nothing and said nothing.
+  describe('Print', () => {
+    const PAPER_TITLE = 'Pay ledger · Dana Whitfield'
+    async function drawAndPrint() {
+      renderWithProviders(<PayLedgerPrintWindow personName="Dana Whitfield" payStubs={STUBS} countFrom="2026-04-01" onClose={onClose} />)
+      await screen.findByTestId('pay-ledger-frame')
+      fireEvent.click(screen.getByRole('button', { name: 'Print' }))
+    }
+    const onClose = vi.fn()
+    const paperFrame = () => screen.queryByTitle(PAPER_TITLE) as HTMLIFrameElement | null
+    // The paper's frame prints through its own window, which jsdom does not have: every frame gets one that counts.
+    const framePrint = vi.fn()
+    const frameWindow = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')
+    beforeEach(() => {
+      framePrint.mockClear()
+      Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get: () => ({ focus: () => {}, print: framePrint }) })
+    })
+    afterEach(() => {
+      if (frameWindow) Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', frameWindow)
+    })
+
+    it('opens the paper in the app on a phone, and asks for no tab', async () => {
+      stubPhoneWidth(true)
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
+      await drawAndPrint()
+      expect(open).not.toHaveBeenCalled()
+      const frame = paperFrame()
+      expect(frame?.getAttribute('srcdoc')).toContain('Pay ledger — Dana Whitfield')
+      // The paper prints as soon as it is drawn, from the window it is read in, and once.
+      fireEvent.load(frame!)
+      fireEvent.load(frame!)
+      expect(framePrint).toHaveBeenCalledTimes(1)
+    })
+
+    it('opens the paper in the app at a desk when the browser refuses the tab', async () => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
+      await drawAndPrint()
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(paperFrame()?.getAttribute('srcdoc')).toContain('Pay ledger — Dana Whitfield')
+    })
+
+    it('keeps to the tab at a desk when the browser opens one', async () => {
+      const tab = { document: { write: vi.fn(), close: vi.fn() }, focus: vi.fn(), print: vi.fn(), close: vi.fn(), onafterprint: null }
+      vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
+      await drawAndPrint()
+      expect(tab.print).toHaveBeenCalledTimes(1)
+      expect(paperFrame()).toBeNull()
+    })
+
+    it('closes the paper alone on Escape, and the window on the next', async () => {
+      stubPhoneWidth(true)
+      onClose.mockClear()
+      await drawAndPrint()
+      expect(paperFrame()).not.toBeNull()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      await vi.waitFor(() => expect(paperFrame()).toBeNull())
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByTestId('pay-ledger-frame')).toBeTruthy()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
   })
 })
