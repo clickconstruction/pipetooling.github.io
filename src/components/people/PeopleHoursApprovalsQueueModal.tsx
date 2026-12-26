@@ -40,6 +40,8 @@ import {
 import { EmptyState } from '../EmptyState'
 import { approvalsFilterEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PeopleHoursReasonChip } from './PeopleHoursReasonChip'
 
 type Props = {
   onClose: () => void
@@ -121,6 +123,8 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
   const confirmDialog = useConfirmDialog()
   const prefixMap = useLedgerPrefixMap()
   const { user: authUser, role } = useAuth()
+  // A phone (punch list #523): a session's presses under its facts, a name cut short wraps, and a hover's words are drawn.
+  const phone = useNarrowViewport640()
   const [rows, setRows] = useState<ClockSessionRow[] | null>(null)
   // Where each clock in was pressed (punch list #504): the queue opens only for the people who approve hours, and
   // nobody reads a line on their own row.
@@ -378,10 +382,10 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
         key={s.id}
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) auto',
+          gridTemplateColumns: phone ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) auto',
           gap: '0.35rem 0.75rem',
           alignItems: 'center',
-          padding: '0.4rem 0.6rem 0.4rem 1.6rem',
+          padding: phone ? '0.4rem 0.6rem' : '0.4rem 0.6rem 0.4rem 1.6rem',
           borderTop: '1px solid var(--border)',
           background: s.flagged ? 'var(--bg-amber-tint)' : 'transparent',
           fontSize: '0.8125rem',
@@ -394,36 +398,36 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
           </span>
           <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{formatHoursShort(s.hours)}</span>
           {s.flags.long ? (
-            <span style={FLAG_CHIP} title="Longer than 12 hours — a forgotten clock-out looks exactly like this. Check before approving.">
+            <PeopleHoursReasonChip style={FLAG_CHIP} reason="Longer than 12 hours — a forgotten clock-out looks exactly like this. Check before approving.">
               ⚠ long day
-            </span>
+            </PeopleHoursReasonChip>
           ) : null}
           {s.flags.tiny ? (
-            <span style={FLAG_CHIP} title="Under a minute — almost always a double-tap. Reject it, or Edit the times if it was real.">
+            <PeopleHoursReasonChip style={FLAG_CHIP} reason="Under a minute — almost always a double-tap. Reject it, or Edit the times if it was real.">
               ⚠ near-zero
-            </span>
+            </PeopleHoursReasonChip>
           ) : null}
           {s.flags.noJob ? (
-            <span style={FLAG_CHIP} title="No job or bid — the hours get paid but no job carries the labor. Assign one first.">
+            <PeopleHoursReasonChip style={FLAG_CHIP} reason="No job or bid — the hours get paid but no job carries the labor. Assign one first.">
               ⚠ no job
-            </span>
+            </PeopleHoursReasonChip>
           ) : null}
           {(() => {
             const m = scheduleMatches.get(s.id)
             if (!m) return null
             return (
-              <span style={m.within ? INFO_CHIP : FLAG_CHIP} title={scheduleMatchTitle(m)} data-testid={m.within ? 'on-schedule-chip' : 'off-schedule-chip'}>
+              <PeopleHoursReasonChip style={m.within ? INFO_CHIP : FLAG_CHIP} reason={scheduleMatchTitle(m)} testId={m.within ? 'on-schedule-chip' : 'off-schedule-chip'}>
                 {m.within ? ON_SCHEDULE_CHIP : '⚠ off the schedule'}
-              </span>
+              </PeopleHoursReasonChip>
             )
           })()}
           {sessionApprovalChips({ payConfig: payFlagsByName.get((r.users?.name ?? '').trim()), clockedOutAt: r.clocked_out_at, carried: carryMarks.carried.has(r.id), carriedOn: carryMarks.carriedOn.has(r.id) }).map((c) => (
-            <span key={c.label} style={INFO_CHIP} title={c.title}>
+            <PeopleHoursReasonChip key={c.label} style={INFO_CHIP} reason={c.title}>
               {c.label}
-            </span>
+            </PeopleHoursReasonChip>
           ))}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', minWidth: 0 }}>
-            <span style={{ color: jobLabel ? 'var(--text-700)' : 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '18rem' }} title={jobLabel ?? undefined}>
+            <span style={phone ? { color: jobLabel ? 'var(--text-700)' : 'var(--text-muted)', minWidth: 0, overflowWrap: 'anywhere' } : { color: jobLabel ? 'var(--text-700)' : 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '18rem' }} title={jobLabel ?? undefined}>
               {jobLabel ?? 'No job/bid'}
             </span>
             <AssignSessionJobPopover
@@ -442,7 +446,7 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
           </span>
           {note ? (
             <span
-              style={{ color: 'var(--text-muted)', fontStyle: 'italic', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}
+              style={phone ? { color: 'var(--text-muted)', fontStyle: 'italic', minWidth: 0, flexBasis: '100%', overflowWrap: 'anywhere' } : { color: 'var(--text-muted)', fontStyle: 'italic', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}
               title={note}
             >
               “{note}”
@@ -456,7 +460,7 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
             </span>
           ) : null}
         </div>
-        <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'nowrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: phone ? '0.5rem' : '0.3rem', flexWrap: phone ? 'wrap' : 'nowrap', alignItems: 'center' }}>
           {stamp?.hold ? (
             <TypedHoldNote hold={stamp.hold} style={{ maxWidth: '13rem' }} />
           ) : (
@@ -587,6 +591,7 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
       }}
     >
       <div
+        data-pay-window
         style={{
           background: 'var(--surface)',
           borderRadius: 8,
@@ -596,6 +601,8 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 16px 40px rgba(0,0,0,0.25)',
+          // On a phone the bar of presses is half the screen tall, so the whole window slides and the list keeps no slide of its own.
+          ...(phone ? { overflowY: 'auto' as const } : null),
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '0.35rem' }}>
@@ -627,7 +634,7 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
               )}
             </p>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', lineHeight: 1, color: 'var(--text-muted)', padding: '0 0.15rem' }}>
+          <button type="button" aria-label="Close" onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', lineHeight: 1, color: 'var(--text-muted)', padding: '0 0.15rem', ...(phone ? { minWidth: 44, flexShrink: 0 } : null) }}>
             ×
           </button>
         </div>
@@ -703,7 +710,16 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
           </button>
         </div>
 
-        <div style={{ overflow: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.6rem', paddingRight: '0.1rem' }}>
+        {/* What a desk reads on a hover of the bar above (punch list #523): a phone cannot hover, so it reads the words. */}
+        {phone && !loading && (typedCount > 0 || everything.setAside > 0 || onSchedule.ids.length > 0) ? (
+          <div data-testid="approvals-phone-notes" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', margin: '0 0 0.6rem', fontSize: '0.75rem', lineHeight: 1.4, color: 'var(--text-muted)' }}>
+            {typedCount > 0 ? <span>Typed by hand: hours someone typed rather than punched. Whoever typed them cannot approve them.</span> : null}
+            {everything.setAside > 0 ? <span>{everything.setAside} typed by hand or held — approved one at a time, not by an Approve button.</span> : null}
+            {onSchedule.ids.length > 0 ? <span>On the schedule: dispatch had the person on that job that day, and the day’s clocked hours land within an hour of it.</span> : null}
+          </div>
+        ) : null}
+
+        <div style={{ overflow: phone ? 'visible' : 'auto', flex: phone ? 'none' : 1, display: 'flex', flexDirection: 'column', gap: '0.6rem', paddingRight: '0.1rem' }}>
           {typedOntoApproved.length > 0 ? (
             <section
               data-testid="typed-onto-approved"
@@ -722,7 +738,7 @@ export function PeopleHoursApprovalsQueueModal({ onClose, onChanged, onEditSessi
                   key={w.entryId}
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) auto',
+                    gridTemplateColumns: phone ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) auto',
                     gap: '0.35rem 0.75rem',
                     alignItems: 'center',
                     padding: '0.4rem 0.6rem',

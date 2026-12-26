@@ -42,6 +42,14 @@ Tick **Flagged only** to see nothing but the flagged sessions. The big green but
 
 Some sessions need no reading. Dispatch had that person on that job that day. The day's clocked hours land within an hour of the scheduled hours. Those rows carry the chip {{chip:blue|on the schedule}}. A row that was scheduled but clocked more than an hour off reads {{chip:yellow|off the schedule}}. Press {{button:green|Approve the N on the schedule}} at the top to approve the matching rows in one press. The rest stay for you to read. A long day, a near-zero session or a row with no job never matches.
 
+## On a phone
+
+The queue reads the same on a phone. Each session's buttons sit under its facts, and a long job name wraps.
+
+A phone cannot hover. Press a flag such as {{chip:yellow|⚠ long day}} and its reason shows on a line under it. Press the flag again and the line goes away.
+
+In **Review & approve** each person and day is a row of its own. The row lists each session's times and job.
+
 ## Approving
 
 Every Approve button says what it's about to do. It shows the count and the hours:

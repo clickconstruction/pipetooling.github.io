@@ -13,6 +13,8 @@ import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { formatDenverTimeOnly } from '../../utils/dateUtils'
 import type { PeopleHoursPendingByCellMap } from '../../lib/peopleHoursPendingByCell'
 import { summarizePeopleHoursPendingByCell } from '../../lib/peopleHoursPendingByCell'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PeopleHoursReasonChip } from './PeopleHoursReasonChip'
 
 type Props = {
   pendingByCellMap: PeopleHoursPendingByCellMap
@@ -35,6 +37,8 @@ export function PeopleHoursBulkApprovePendingModal({
   const prefixMap = useLedgerPrefixMap()
   const { user: authUser, role } = useAuth()
   const [busy, setBusy] = useState(false)
+  // A phone (punch list #523): the table reads as rows, and each session's times and job are drawn, since a hover held them.
+  const phone = useNarrowViewport640()
   const summary = summarizePeopleHoursPendingByCell(pendingByCellMap)
   const entries = Array.from(pendingByCellMap.values()).sort((a, b) => {
     if (a.workDate !== b.workDate) return a.workDate.localeCompare(b.workDate)
@@ -92,6 +96,7 @@ export function PeopleHoursBulkApprovePendingModal({
       }}
     >
       <div
+        data-pay-window
         style={{
           background: 'var(--surface)',
           borderRadius: 8,
@@ -127,6 +132,7 @@ export function PeopleHoursBulkApprovePendingModal({
               lineHeight: 1,
               color: 'var(--text-muted)',
               padding: '0 0.15rem',
+              ...(phone ? { minWidth: 44, flexShrink: 0 } : null),
             }}
           >
             ×
@@ -158,7 +164,7 @@ export function PeopleHoursBulkApprovePendingModal({
             marginBottom: '0.75rem',
           }}
         >
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
             <thead style={{ background: 'var(--bg-subtle)', position: 'sticky', top: 0, zIndex: 1 }}>
               <tr>
                 <th style={{ padding: '0.4rem 0.6rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
@@ -195,15 +201,15 @@ export function PeopleHoursBulkApprovePendingModal({
                   .join('\n')
                 return (
                   <tr key={`${e.personName}|${e.workDate}`}>
-                    <td style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid var(--border)' }}>
+                    <td data-label="Day" style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid var(--border)' }}>
                       {dayLabel}
                     </td>
-                    <td style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid var(--border)' }}>
+                    <td data-cell="title" style={{ padding: '0.4rem 0.6rem', borderBottom: '1px solid var(--border)' }}>
                       {e.personName}
                       {(chipsByKey.get(`${e.personName}|${e.workDate}`) ?? []).map((c) => (
-                        <span
+                        <PeopleHoursReasonChip
                           key={c.label}
-                          title={c.title}
+                          reason={c.title}
                           style={{
                             display: 'inline-block',
                             marginLeft: '0.4rem',
@@ -219,10 +225,12 @@ export function PeopleHoursBulkApprovePendingModal({
                           }}
                         >
                           {c.label}
-                        </span>
+                        </PeopleHoursReasonChip>
                       ))}
                     </td>
                     <td
+                      data-cell={phone ? 'whole' : undefined}
+                      data-label="Sessions"
                       style={{
                         padding: '0.4rem 0.6rem',
                         borderBottom: '1px solid var(--border)',
@@ -236,8 +244,14 @@ export function PeopleHoursBulkApprovePendingModal({
                         const typedId = e.sessionIds.find((id) => split.typedIds.includes(id) || split.heldIds.includes(id))
                         return typedId ? <TypedHoursStamp stamp={stamps.get(typedId)} size="compact" workDate={e.workDate} style={{ marginLeft: '0.4rem' }} /> : null
                       })()}
+                      {phone ? (
+                        <span data-session-lines style={{ display: 'block', whiteSpace: 'pre-line', color: 'var(--text-muted)' }}>
+                          {ranges}
+                        </span>
+                      ) : null}
                     </td>
                     <td
+                      data-cell="end"
                       style={{
                         padding: '0.4rem 0.6rem',
                         borderBottom: '1px solid var(--border)',
@@ -260,7 +274,7 @@ export function PeopleHoursBulkApprovePendingModal({
             {split.heldIds.length > 0 ? ` — ${split.heldIds.length} waiting on someone other than you` : ''}.
           </p>
         ) : null}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: phone ? 'wrap' : undefined }}>
           <button
             type="button"
             onClick={onClose}
