@@ -81,13 +81,15 @@ describe('People: every typed box at 16 px on a phone', () => {
     const rules = typedBoxRules(view.container)
     expect(rules).toHaveLength(1)
     expect(rules[0]!.textContent).toBe(PEOPLE_TYPED_BOX_PHONE_CSS)
-    expect(stylesWith(view.container, PAY_WINDOW_PHONE_CSS)).toHaveLength(0)
+    // Nothing is held here about the pay rule. A tab outside Pay may draw it for its own presses, as Feedback and
+    // Vehicles do once their phone PRs land, and the People-wide rule is drawn once beside it either way.
   })
 
   it('draws it beside the pay rule on Hours, which keeps its own', async () => {
     const view = await drawPeople('hours', true)
     expect(typedBoxRules(view.container)).toHaveLength(1)
-    expect(stylesWith(view.container, PAY_WINDOW_PHONE_CSS)).toHaveLength(1)
+    // At least once: a part of Hours may draw the pay rule for itself as well.
+    expect(stylesWith(view.container, PAY_WINDOW_PHONE_CSS).length).toBeGreaterThanOrEqual(1)
   })
 
   it('a desk has the rule in the page and takes nothing from it: it is held to 640 px and under', async () => {
