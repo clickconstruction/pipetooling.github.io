@@ -10,6 +10,8 @@ import { SCORECARD_WINDOWS } from '../../lib/scorecard/loadScorecard'
 import { SCORES_SOURCE_WORDS } from '../../lib/scorecard/scorecardWire'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { EmptyState } from '../EmptyState'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 
 /**
  * People → Review → Scores (team scorecard, design spike 2026-11-15): the team's two numbers over one
@@ -32,6 +34,20 @@ const tone = (clears: boolean | null): string => (clears == null ? 'inherit' : c
 const who = (r: Pick<EstimatorRow, 'estimatorName' | 'accountManagerName'>): string => [...new Set([r.estimatorName, r.accountManagerName].filter(Boolean))].join(' · ') || '—'
 const bidLabel = (r: Pick<EstimatorRow, 'bidNumber' | 'projectName'>): string => [r.bidNumber ? `B${r.bidNumber}` : null, r.projectName].filter(Boolean).join(' ') || 'A bid'
 
+/**
+ * A table's name on a phone (punch list #519). At a desk the first column's head names the table (*Awarded above
+ * the hurdle*), and a phone draws no header row, so the name stands over the rows there. A desk draws nothing.
+ */
+function PhoneTableName({ children }: { children: string }) {
+  const narrow = useNarrowViewport640()
+  if (!narrow) return null
+  return (
+    <div data-phone-table-name style={{ padding: '0.5rem 4px 0.25rem', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>
+      {children}
+    </div>
+  )
+}
+
 export function PeopleScoresTab() {
   const jobDetail = useJobDetailModal()
   const todayYmd = todayYmdInAppTz()
@@ -43,7 +59,9 @@ export function PeopleScoresTab() {
   const ownerLines = useMemo(() => (read ? fieldByOwner(read.field.rows, read.ownersByJob, read.hurdle) : []), [read])
 
   return (
-    <div style={{ display: 'grid', gap: '0.9rem', padding: '0.5rem 0' }} data-testid="team-scores">
+    <div data-pay-window style={{ display: 'grid', gap: '0.9rem', padding: '0.5rem 0' }} data-testid="team-scores">
+      {/* The tab draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem 1rem', flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Scores</h2>
         <span style={muted}>two numbers, one formula each, judged against the hurdle</span>
@@ -61,7 +79,7 @@ export function PeopleScoresTab() {
 
       {read ? (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0.9rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '0.9rem' }}>
             <section style={card} data-testid="field-score" aria-label="Field score">
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
                 <b style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>Field</b>
@@ -206,7 +224,8 @@ function OwnerRows({ lines }: { lines: FieldOwnerLine[] }) {
   if (lines.length === 0) return null
   return (
     <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }} data-testid="field-owner-rows">
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <PhoneTableName>Who runs the jobs</PhoneTableName>
+      <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
             <th style={th}>Who runs the jobs</th>
@@ -219,15 +238,15 @@ function OwnerRows({ lines }: { lines: FieldOwnerLine[] }) {
         <tbody>
           {lines.map((l) => (
             <tr key={l.owner?.id ?? 'none'} data-testid="field-owner-row">
-              <td style={td}>
+              <td data-cell="title" style={td}>
                 <b>{l.owner?.name ?? 'No superintendent'}</b>
                 {l.noBill > 0 ? <span style={{ ...muted, marginLeft: 6, color: 'var(--text-amber-700)' }}>{l.noBill} with hours and no bill</span> : null}
                 {!l.owner ? <div style={{ ...muted, fontSize: '0.74rem' }}>Jobs with no project superintendent and no GC project superintendent. A shared job splits evenly between its superintendents.</div> : null}
               </td>
-              <td style={tdNum}>{l.jobs}</td>
-              <td style={tdNum}>{h0(l.paidHours)}</td>
-              <td style={{ ...tdNum, fontWeight: 600 }}>{usd0(l.grossProfitUsd)}</td>
-              <td style={{ ...tdNum, fontWeight: 700, color: tone(l.clears) }}>{l.perHourUsd == null ? '—' : usdPerHour(l.perHourUsd)}</td>
+              <td data-label="Jobs" style={tdNum}>{l.jobs}</td>
+              <td data-label="Paid hours" style={tdNum}>{h0(l.paidHours)}</td>
+              <td data-label="Gross profit" style={{ ...tdNum, fontWeight: 600 }}>{usd0(l.grossProfitUsd)}</td>
+              <td data-cell="end" data-blank={l.perHourUsd == null ? '' : undefined} style={{ ...tdNum, fontWeight: 700, color: tone(l.clears) }}>{l.perHourUsd == null ? '—' : usdPerHour(l.perHourUsd)}</td>
             </tr>
           ))}
         </tbody>
@@ -239,7 +258,8 @@ function OwnerRows({ lines }: { lines: FieldOwnerLine[] }) {
 function FieldRows({ rows, burden, openJob }: { rows: FieldScoreJobRow[]; burden: number; openJob: ((jobId: string) => void) | null }) {
   return (
     <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }} data-testid="field-rows">
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <PhoneTableName>Jobs</PhoneTableName>
+      <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
             <th style={th}>Job</th>
@@ -257,7 +277,7 @@ function FieldRows({ rows, burden, openJob }: { rows: FieldScoreJobRow[]; burden
             const note = fieldRowNote(r)
             return (
               <tr key={r.jobId} data-testid="field-row">
-                <td style={td}>
+                <td data-cell="title" style={td}>
                   {openJob ? (
                     <button type="button" onClick={() => openJob(r.jobId)} style={{ ...btn, border: 'none', padding: 0, fontWeight: 600, fontSize: '0.86rem' }} title="Open the job">
                       {r.label}
@@ -279,13 +299,13 @@ function FieldRows({ rows, burden, openJob }: { rows: FieldScoreJobRow[]; burden
                     </div>
                   ) : null}
                 </td>
-                <td style={tdNum}>{r.paidHours > 0 ? h0(r.paidHours) : '—'}</td>
-                <td style={tdNum}>{r.earnedUsd == null ? '—' : usd0(r.earnedUsd)}</td>
-                <td style={tdNum}>{usd0(r.laborUsd)}</td>
-                <td style={tdNum}>{usd0(r.materialsUsd)}</td>
-                <td style={tdNum}>{usd0(r.subUsd)}</td>
-                <td style={{ ...tdNum, fontWeight: 600 }}>{usd0(r.grossProfitUsd)}</td>
-                <td style={{ ...tdNum, fontWeight: 700, color: tone(r.clears) }}>{r.perHourUsd == null ? '—' : usdPerHour(r.perHourUsd)}</td>
+                <td data-label="Paid hours" data-blank={r.paidHours > 0 ? undefined : ''} style={tdNum}>{r.paidHours > 0 ? h0(r.paidHours) : '—'}</td>
+                <td data-label="Earned" data-blank={r.earnedUsd == null ? '' : undefined} style={tdNum}>{r.earnedUsd == null ? '—' : usd0(r.earnedUsd)}</td>
+                <td data-label={`Labor ×${burden}`} style={tdNum}>{usd0(r.laborUsd)}</td>
+                <td data-label="Materials" style={tdNum}>{usd0(r.materialsUsd)}</td>
+                <td data-label="Subs" style={tdNum}>{usd0(r.subUsd)}</td>
+                <td data-label="Gross profit" style={{ ...tdNum, fontWeight: 600 }}>{usd0(r.grossProfitUsd)}</td>
+                <td data-cell="end" data-blank={r.perHourUsd == null ? '' : undefined} style={{ ...tdNum, fontWeight: 700, color: tone(r.clears) }}>{r.perHourUsd == null ? '—' : usdPerHour(r.perHourUsd)}</td>
               </tr>
             )
           })}
@@ -315,7 +335,8 @@ function EstimatorRows({ awarded, closeouts, underHurdle, held, waiting, toFinis
       ) : null}
 
       <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <PhoneTableName>Awarded above the hurdle</PhoneTableName>
+        <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
               <th style={th}>Awarded above the hurdle</th>
@@ -331,25 +352,25 @@ function EstimatorRows({ awarded, closeouts, underHurdle, held, waiting, toFinis
           <tbody>
             {awarded.length === 0 ? (
               <tr>
-                <td style={td} colSpan={8}>
+                <td data-cell="whole" style={td} colSpan={8}>
                   <EmptyState compact main="Nothing waiting on the estimators here: no bid awarded above the hurdle in the window." tail="A bid lands here on the day it is awarded with a priced stamp and labor hours that clear the hurdle." />
                 </td>
               </tr>
             ) : null}
             {awarded.map((r) => (
               <tr key={r.bidId} data-testid="estimator-row">
-                <td style={td}>
+                <td data-cell="title" style={td}>
                   <a href={`/bids?bidId=${encodeURIComponent(r.bidId)}`} style={{ color: 'inherit', fontWeight: 600 }}>{bidLabel(r)}</a>
                   <div style={{ ...muted, fontSize: '0.74rem' }}>{r.kind === 'closed' ? `${r.job?.label ?? 'the job'} · closed, at the actual` : r.job ? `${r.job.label} · open, at the estimate` : 'no job linked · at the estimate'}</div>
                   {r.note ? <div style={{ ...muted, fontSize: '0.74rem', color: 'var(--text-amber-700)' }}>{r.note}</div> : null}
                 </td>
-                <td style={td}>{r.customerName ?? '—'}</td>
-                <td style={td}>{who(r)}</td>
-                <td style={td}>{r.outcomeYmd ?? '—'}</td>
-                <td style={tdNum}>{usd0(r.expectedGrossProfitUsd)}</td>
-                <td style={{ ...tdNum, color: tone(r.clearsAtAward) }}>{r.expectedPerHourUsd == null ? '—' : usdPerHour(r.expectedPerHourUsd)}</td>
-                <td style={{ ...tdNum, fontWeight: 700 }}>{usd0(r.countedUsd)}</td>
-                <td style={{ ...tdNum, color: r.adjustmentUsd == null ? 'inherit' : r.adjustmentUsd < 0 ? 'var(--text-red-700)' : 'var(--text-green-700)' }}>{r.adjustmentUsd == null ? '—' : usd0(r.adjustmentUsd)}</td>
+                <td data-label="GC" data-blank={r.customerName ? undefined : ''} style={td}>{r.customerName ?? '—'}</td>
+                <td data-label="Who" style={td}>{who(r)}</td>
+                <td data-label="Awarded" data-blank={r.outcomeYmd ? undefined : ''} style={td}>{r.outcomeYmd ?? '—'}</td>
+                <td data-label="Expected profit" style={tdNum}>{usd0(r.expectedGrossProfitUsd)}</td>
+                <td data-label="$/h at award" data-blank={r.expectedPerHourUsd == null ? '' : undefined} style={{ ...tdNum, color: tone(r.clearsAtAward) }}>{r.expectedPerHourUsd == null ? '—' : usdPerHour(r.expectedPerHourUsd)}</td>
+                <td data-cell="end" data-label="Counts today" style={{ ...tdNum, fontWeight: 700 }}>{usd0(r.countedUsd)}</td>
+                <td data-label="Moved by" data-blank={r.adjustmentUsd == null ? '' : undefined} style={{ ...tdNum, color: r.adjustmentUsd == null ? 'inherit' : r.adjustmentUsd < 0 ? 'var(--text-red-700)' : 'var(--text-green-700)' }}>{r.adjustmentUsd == null ? '—' : usd0(r.adjustmentUsd)}</td>
               </tr>
             ))}
           </tbody>
@@ -358,7 +379,8 @@ function EstimatorRows({ awarded, closeouts, underHurdle, held, waiting, toFinis
 
       {closeouts.length > 0 ? (
         <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }} data-testid="estimator-closeouts">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <PhoneTableName>Closed in the period</PhoneTableName>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
                 <th style={th}>Closed in the period</th>
@@ -372,15 +394,15 @@ function EstimatorRows({ awarded, closeouts, underHurdle, held, waiting, toFinis
             <tbody>
               {closeouts.map((r) => (
                 <tr key={r.bidId} data-testid="closeout-row">
-                  <td style={td}>
+                  <td data-cell="title" style={td}>
                     <a href={`/bids?bidId=${encodeURIComponent(r.bidId)}`} style={{ color: 'inherit', fontWeight: 600 }}>{bidLabel(r)}</a>
                     <div style={{ ...muted, fontSize: '0.74rem' }}>{r.job?.label ?? ''}{r.note ? ` · ${r.note}` : ''}</div>
                   </td>
-                  <td style={td}>{who(r)}</td>
-                  <td style={td}>{r.job?.closedYmd ?? r.outcomeYmd ?? '—'}</td>
-                  <td style={tdNum}>{usd0(r.expectedGrossProfitUsd)}</td>
-                  <td style={tdNum}>{usd0(r.job?.actualGrossProfitUsd ?? null)}</td>
-                  <td style={{ ...tdNum, fontWeight: 700, color: r.adjustmentUsd == null ? 'inherit' : r.adjustmentUsd < 0 ? 'var(--text-red-700)' : 'var(--text-green-700)' }}>{r.adjustmentUsd == null ? '—' : usd0(r.adjustmentUsd)}</td>
+                  <td data-label="Who" style={td}>{who(r)}</td>
+                  <td data-label="Closed" data-blank={r.job?.closedYmd ?? r.outcomeYmd ? undefined : ''} style={td}>{r.job?.closedYmd ?? r.outcomeYmd ?? '—'}</td>
+                  <td data-label="Expected profit" style={tdNum}>{usd0(r.expectedGrossProfitUsd)}</td>
+                  <td data-label="Actual profit" style={tdNum}>{usd0(r.job?.actualGrossProfitUsd ?? null)}</td>
+                  <td data-cell="end" data-label="Moved by" data-blank={r.adjustmentUsd == null ? '' : undefined} style={{ ...tdNum, fontWeight: 700, color: r.adjustmentUsd == null ? 'inherit' : r.adjustmentUsd < 0 ? 'var(--text-red-700)' : 'var(--text-green-700)' }}>{r.adjustmentUsd == null ? '—' : usd0(r.adjustmentUsd)}</td>
                 </tr>
               ))}
             </tbody>
@@ -401,7 +423,8 @@ function EstimatorRows({ awarded, closeouts, underHurdle, held, waiting, toFinis
       ) : null}
 
       <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <PhoneTableName>Out, waiting on a decision</PhoneTableName>
+        <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
               <th style={th}>Out, waiting on a decision</th>
@@ -415,22 +438,22 @@ function EstimatorRows({ awarded, closeouts, underHurdle, held, waiting, toFinis
           <tbody>
             {waiting.length === 0 ? (
               <tr>
-                <td style={td} colSpan={6}>
+                <td data-cell="whole" style={td} colSpan={6}>
                   <EmptyState compact main="Nothing waiting on a decision: no priced proposal is out." tail="A proposal lands here once it is sent with a priced stamp and labor hours, until it is won or lost." />
                 </td>
               </tr>
             ) : null}
             {waiting.map((r) => (
               <tr key={r.bidId} data-testid="waiting-row">
-                <td style={td}>
+                <td data-cell="title" style={td}>
                   <a href={`/bids?bidId=${encodeURIComponent(r.bidId)}`} style={{ color: 'inherit', fontWeight: 600 }}>{bidLabel(r)}</a>
                   {r.note ? <div style={{ ...muted, fontSize: '0.74rem', color: 'var(--text-amber-700)' }}>{r.note}</div> : null}
                 </td>
-                <td style={td}>{r.customerName ?? '—'}</td>
-                <td style={td}>{who(r)}</td>
-                <td style={{ ...tdNum, fontWeight: (r.daysOut ?? 0) > 21 ? 700 : 400 }}>{r.daysOut ?? '—'}</td>
-                <td style={tdNum}>{usd0(r.expectedGrossProfitUsd)}</td>
-                <td style={{ ...tdNum, color: tone(r.clearsAtAward) }}>{r.expectedPerHourUsd == null ? '—' : usdPerHour(r.expectedPerHourUsd)}</td>
+                <td data-label="GC" data-blank={r.customerName ? undefined : ''} style={td}>{r.customerName ?? '—'}</td>
+                <td data-label="Who" style={td}>{who(r)}</td>
+                <td data-cell="end" data-label="Days out" data-blank={r.daysOut == null ? '' : undefined} style={{ ...tdNum, fontWeight: (r.daysOut ?? 0) > 21 ? 700 : 400 }}>{r.daysOut ?? '—'}</td>
+                <td data-label="Priced profit" style={tdNum}>{usd0(r.expectedGrossProfitUsd)}</td>
+                <td data-label="$/h" data-blank={r.expectedPerHourUsd == null ? '' : undefined} style={{ ...tdNum, color: tone(r.clearsAtAward) }}>{r.expectedPerHourUsd == null ? '—' : usdPerHour(r.expectedPerHourUsd)}</td>
               </tr>
             ))}
           </tbody>
