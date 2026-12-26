@@ -38,7 +38,7 @@ export function PeopleHoursPendingBanner({
     // Finding 565: nothing waits in this week, and sessions wait in others. Said here, with the press that lists them.
     if (!outsideWeekAloneLine) return null
     return (
-      <div role="status" data-testid="hours-pending-elsewhere" style={{ marginBottom: '0.5rem', border: '1px solid #f59e0b', background: 'var(--bg-amber-100)', borderRadius: 6 }}>
+      <div role="status" data-pay-window data-testid="hours-pending-elsewhere" style={{ marginBottom: '0.5rem', border: '1px solid #f59e0b', background: 'var(--bg-amber-100)', borderRadius: 6 }}>
         <EmptyState
           compact
           main={`Nothing is pending in this week. ${outsideWeekAloneLine}`}
@@ -50,6 +50,7 @@ export function PeopleHoursPendingBanner({
   return (
     <div
       role="status"
+      data-pay-window
       style={{
         marginBottom: '0.5rem',
         padding: '0.45rem 0.6rem',
@@ -84,6 +85,7 @@ export function PeopleHoursPendingBanner({
             {onOpenQueue ? (
               <button
                 type="button"
+                data-press-in-line
                 onClick={onOpenQueue}
                 title="Open the all-weeks approvals queue"
                 style={{

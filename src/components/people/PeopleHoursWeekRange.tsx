@@ -30,7 +30,7 @@ export function PeopleHoursWeekRange({
     </p>
   )
   return (
-    <section id="people-hours-week" aria-labelledby="people-hours-week-heading" style={HOURS_TAB_SECTION_ANCHOR_STYLE}>
+    <section id="people-hours-week" data-pay-window aria-labelledby="people-hours-week-heading" style={HOURS_TAB_SECTION_ANCHOR_STYLE}>
       <h3
         id="people-hours-week-heading"
         style={{
@@ -55,13 +55,14 @@ export function PeopleHoursWeekRange({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', justifyContent: 'center', width: '100%', flexWrap: 'wrap' }}>
+            {/* These two arrows are a phone's alone. The pay rule gives them a thumb's height, and `minWidth` its width: they drew 30 px wide. */}
             <button
               type="button"
               aria-label="Previous week"
               onClick={() => shiftHoursWeek(-1)}
               disabled={atFloor}
               title={atFloor ? 'Earlier weeks are not available for your role' : undefined}
-              style={{ padding: '0.35rem 0.65rem', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', cursor: atFloor ? 'not-allowed' : 'pointer', fontSize: '1.125rem', lineHeight: 1, opacity: atFloor ? 0.45 : 1 }}
+              style={{ minWidth: 44, padding: '0.35rem 0.65rem', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', cursor: atFloor ? 'not-allowed' : 'pointer', fontSize: '1.125rem', lineHeight: 1, opacity: atFloor ? 0.45 : 1 }}
             >
               ‹
             </button>
@@ -72,7 +73,7 @@ export function PeopleHoursWeekRange({
               type="button"
               aria-label="Next week"
               onClick={() => shiftHoursWeek(1)}
-              style={{ padding: '0.35rem 0.65rem', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', cursor: 'pointer', fontSize: '1.125rem', lineHeight: 1 }}
+              style={{ minWidth: 44, padding: '0.35rem 0.65rem', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', cursor: 'pointer', fontSize: '1.125rem', lineHeight: 1 }}
             >
               ›
             </button>

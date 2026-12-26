@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { CLOCK_SESSION_HOURS_SELECT, CLOCK_SESSION_LIST_SELECT } from '../../lib/clockSessionSelect'
@@ -23,6 +23,10 @@ import { APPROVALS_WAITING_EMPTY, ON_THE_CLOCK_EMPTY } from '../../lib/people/pe
  * sheets, the sessions — drawn by the page under this component. A person —
  * from either list — opens as their own screen: the Person Desk's Hours
  * section, with now, the week, what is waiting and Approve.
+ *
+ * The page's pay tools (`tools`: the Draft Payroll chip and Review Hours) stand under the switch on all three views
+ * (punch list #523), and an approval made on a person's screen is told to the page (`onApproved`), so the chip
+ * comes up where the approving is done.
  */
 
 export type HoursPhoneViewKey = 'in' | 'approvals' | 'sessions'
@@ -43,6 +47,8 @@ export function PeopleHoursPhoneView({
   viewerUserId,
   reloadKey,
   onChanged,
+  tools,
+  onApproved,
 }: {
   view: HoursPhoneViewKey
   onView: (v: HoursPhoneViewKey) => void
@@ -52,6 +58,10 @@ export function PeopleHoursPhoneView({
   reloadKey: number
   /** Hours changed from the person screen — the page refreshes its own lists. */
   onChanged: () => void
+  /** The page's pay tools, drawn under the switch on every view. Left out, nothing is drawn there. */
+  tools?: ReactNode
+  /** Sessions approved from a person's screen, so the page can point at Draft Payroll. */
+  onApproved?: (approved: number) => void
 }) {
   const prefixMap = useLedgerPrefixMap()
   const [open, setOpen] = useState<ClockSessionRow[] | null>(null)
@@ -123,13 +133,14 @@ export function PeopleHoursPhoneView({
   }
 
   return (
-    <div data-hours-phone>
+    <div data-hours-phone data-pay-window>
       <div role="tablist" aria-label="Hours views" style={{ position: 'sticky', top: 0, zIndex: 5, display: 'flex', border: '1px solid var(--border-strong)', borderRadius: 10, overflow: 'hidden', marginBottom: '0.75rem', background: 'var(--surface)' }}>
         {seg('in', 'Who’s in', open == null ? null : inRows.length)}
         {seg('approvals', 'Approvals', pending == null ? null : waitingSessions)}
         {seg('sessions', 'Week & sessions', null)}
       </div>
       {failed ? <p style={{ margin: '0 0 0.6rem', color: 'var(--text-red-700)', fontSize: '0.8125rem' }}>Could not read the clock just now. Pull to refresh, or try again in a moment.</p> : null}
+      {tools ? <div data-hours-phone-tools>{tools}</div> : null}
 
       {view === 'in' ? (
         <>
@@ -226,6 +237,7 @@ export function PeopleHoursPhoneView({
               setChangeKey((k) => k + 1)
               onChanged()
             }}
+            onApproved={onApproved}
           />
         </div>
       ) : null}

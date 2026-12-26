@@ -13,6 +13,8 @@ On a phone, **People → Hours** opens on three views. One switch stays at the t
 
 You tap a person in either list and their own screen opens. The person's screen shows what they are on now, the week so far, what is waiting, and **Approve**.
 
+With pay access, {{button:outline|Review Hours}} sits under the switch on all three views. After you approve hours, a green line appears above the button. The green line counts what you approved and offers **Draft payroll** for the pay week. You press **Draft payroll** and Draft Payroll opens on Payroll.
+
 ## The grid
 
 Under **Week & sessions**, the grid trades its tiny desktop targets for one simple rule. The rule is **tap the day, act in the sheet**. Every cell is one big button. There is no fiddly badge or corner icon to hit.

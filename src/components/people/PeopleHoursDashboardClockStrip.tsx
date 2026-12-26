@@ -345,7 +345,7 @@ export function PeopleHoursDashboardClockStrip({ onSessionsChanged, addSessionPe
         narrowViewport640={narrowViewport640}
       />
       {narrowViewport640 ? (
-        <div style={{ marginBottom: '0.65rem' }}>
+        <div data-pay-window style={{ marginBottom: '0.65rem' }}>
           <div
             style={{
               fontWeight: 600,

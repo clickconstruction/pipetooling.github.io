@@ -62,5 +62,7 @@ describe('PeopleHoursWeekRange assistant window', () => {
       />
     )
     expect((screen.getByLabelText('Previous week') as HTMLButtonElement).disabled).toBe(true)
+    // A phone's arrows are a thumb wide. They drew 30 px (the phone walk of 2026-12-25).
+    for (const name of ['Previous week', 'Next week']) expect(screen.getByLabelText(name).style.minWidth).toBe('44px')
   })
 })
