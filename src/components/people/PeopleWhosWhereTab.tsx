@@ -85,6 +85,12 @@ const navButtonStyle: CSSProperties = {
   cursor: 'pointer',
 }
 
+/** The steppers and words of the pager on a phone (punch list #519): a fingertip tall and wide. A desk drew ◀ at 24 px. */
+const navButtonPhoneStyle: CSSProperties = { ...navButtonStyle, minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT }
+
+/** The smallest letters this tab draws on a phone are 11 px: a desk's 0.55 to 0.65rem (8.8 to 10.4 px) could not be read there. */
+const smallType = (phone: boolean, desk: string): string => (phone ? '0.6875rem' : desk)
+
 const HEAD_SIZE = 40
 
 /** What a hover says at a desk, for a phone's sheet: who or what, then one fact a line. */
@@ -127,10 +133,10 @@ function Head({ head, size = HEAD_SIZE, onWords }: { head: WwHead; size?: number
         </span>
       )}
       <span style={{ fontSize: '0.7rem', marginTop: 3, whiteSpace: 'nowrap', maxWidth: size + 16, overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text-700)' }}>{head.person.name.split(/\s+/)[0]}</span>
-      <span style={{ fontSize: '0.62rem', color: 'var(--text-faint)', fontStyle: hollow ? 'italic' : 'normal', whiteSpace: 'nowrap' }}>
+      <span style={{ fontSize: smallType(!!onWords, '0.62rem'), color: 'var(--text-faint)', fontStyle: hollow ? 'italic' : 'normal', whiteSpace: 'nowrap' }}>
         {hollow ? `listed ${formatMinuteLabel(head.startMin)}` : `in ${formatMinuteLabel(head.startMin)}`}
       </span>
-      {head.listedAt && <span style={{ fontSize: '0.6rem', color: 'var(--text-amber-700)', whiteSpace: 'nowrap' }}>listed elsewhere</span>}
+      {head.listedAt && <span style={{ fontSize: smallType(!!onWords, '0.6rem'), color: 'var(--text-amber-700)', whiteSpace: 'nowrap' }}>listed elsewhere</span>}
     </>
   )
   if (!onWords) return <div title={title} style={frame}>{body}</div>
@@ -161,6 +167,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
   const narrow = useNarrowViewport640()
   const [words, setWords] = useState<WwWords | null>(null)
   const onWords = narrow ? setWords : undefined
+  const navStyle = narrow ? navButtonPhoneStyle : navButtonStyle
 
   const { floorYmd } = useAssistantHoursWindow(isAssistant)
 
@@ -286,7 +293,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', border: '1px solid var(--border)', borderRadius: 8, padding: '0.2rem 0.35rem' }} role="group" aria-label="Week">
             <button
               type="button"
-              style={{ ...navButtonStyle, opacity: canGoEarlier ? 1 : 0.35 }}
+              style={{ ...navStyle, opacity: canGoEarlier ? 1 : 0.35 }}
               onClick={earlierWeek}
               aria-label="Earlier week"
               disabled={!canGoEarlier}
@@ -294,29 +301,29 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
               ◀
             </button>
             <b style={{ padding: '0 0.3rem', whiteSpace: 'nowrap', fontSize: '0.95rem' }}>Week of {formatWorkDateYmdWeekdayShortFriendly(week.start).replace(/^\w+,\s*/, '')}</b>
-            <button type="button" style={navButtonStyle} onClick={() => setDay((d) => ymdAddDays(weekOf(d).start, 7))} aria-label="Later week">
+            <button type="button" style={navStyle} onClick={() => setDay((d) => ymdAddDays(weekOf(d).start, 7))} aria-label="Later week">
               ▶
             </button>
             {week.start !== weekOf(today).start && (
-              <button type="button" style={navButtonStyle} onClick={() => setDay(today)}>
+              <button type="button" style={navStyle} onClick={() => setDay(today)}>
                 This week
               </button>
             )}
           </span>
         ) : (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', border: '1px solid var(--border)', borderRadius: 8, padding: '0.2rem 0.35rem' }} role="group" aria-label="Day">
-            <button type="button" style={navButtonStyle} onClick={() => setView('week')} title="Back to the week" aria-label="Back to the week">
+            <button type="button" style={navStyle} onClick={() => setView('week')} title="Back to the week" aria-label="Back to the week">
               ⇱ Week
             </button>
-            <button type="button" style={{ ...navButtonStyle, opacity: canGoEarlier ? 1 : 0.35 }} onClick={earlierDay} aria-label="Earlier day" disabled={!canGoEarlier}>
+            <button type="button" style={{ ...navStyle, opacity: canGoEarlier ? 1 : 0.35 }} onClick={earlierDay} aria-label="Earlier day" disabled={!canGoEarlier}>
               ◀
             </button>
             <b style={{ padding: '0 0.3rem', whiteSpace: 'nowrap', fontSize: '0.95rem' }}>{formatWorkDateYmdWeekdayShortFriendly(day)}</b>
-            <button type="button" style={navButtonStyle} onClick={() => setDay((d) => ymdAddDays(d, 1))} aria-label="Later day">
+            <button type="button" style={navStyle} onClick={() => setDay((d) => ymdAddDays(d, 1))} aria-label="Later day">
               ▶
             </button>
             {day !== today && (
-              <button type="button" style={navButtonStyle} onClick={() => setDay(today)}>
+              <button type="button" style={navStyle} onClick={() => setDay(today)}>
                 Today
               </button>
             )}
@@ -338,13 +345,14 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
                 style={{
                   font: 'inherit',
                   width: 44,
+                  minHeight: narrow ? PHONE_PRESS_MIN_HEIGHT : undefined,
                   padding: '0.15rem 0',
                   textAlign: 'center',
                   border: `1px solid ${on ? 'var(--text-link)' : 'var(--border)'}`,
                   borderRadius: 6,
                   background: on ? 'var(--bg-blue-tint)' : 'var(--surface)',
                   color: on ? 'var(--text-link)' : 'var(--text-muted)',
-                  fontSize: '0.62rem',
+                  fontSize: narrow ? '0.75rem' : '0.62rem',
                   cursor: blocked ? 'default' : 'pointer',
                   opacity: blocked ? 0.35 : weekend ? 0.7 : 1,
                   lineHeight: 1.2,
@@ -352,11 +360,11 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
               >
                 {new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' })}
                 <br />
-                <b style={{ fontSize: '0.8rem', color: on ? 'var(--text-link)' : 'var(--text-700)' }}>{counts[d] ?? 0}</b>
+                <b style={{ fontSize: narrow ? '0.9375rem' : '0.8rem', color: on ? 'var(--text-link)' : 'var(--text-700)' }}>{counts[d] ?? 0}</b>
                 {crews && (crews.unsupervisedByDay[d] ?? 0) > 0 && (
                   <>
                     <br />
-                    <span style={{ fontSize: '0.55rem', color: 'var(--text-red-600)', fontWeight: 700 }}>{crews.unsupervisedByDay[d]} unsup.</span>
+                    <span data-ww-day-unsup style={{ fontSize: smallType(narrow, '0.55rem'), color: 'var(--text-red-600)', fontWeight: 700 }}>{crews.unsupervisedByDay[d]} unsup.</span>
                   </>
                 )}
               </button>
@@ -370,7 +378,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
               onClick={() => setPlaying((p) => !p)}
               aria-label={playing ? 'Pause' : 'Play the day'}
               title={playing ? 'Pause' : 'Walk the day'}
-              style={{ width: 30, height: 30, borderRadius: '50%', border: 'none', background: '#2563eb', color: 'white', cursor: 'pointer', font: 'inherit', fontSize: '0.8rem' }}
+              style={{ width: narrow ? PHONE_PRESS_MIN_HEIGHT : 30, height: narrow ? PHONE_PRESS_MIN_HEIGHT : 30, flex: 'none', borderRadius: '50%', border: 'none', background: '#2563eb', color: 'white', cursor: 'pointer', font: 'inherit', fontSize: '0.8rem' }}
             >
               {playing ? '❚❚' : '▶'}
             </button>
@@ -389,7 +397,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
                 }}
                 style={{ width: '100%', margin: 0 }}
               />
-              <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', justifyContent: 'space-between', fontSize: '0.6rem', color: 'var(--text-faint)', pointerEvents: 'none' }}>
+              <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'flex', justifyContent: 'space-between', fontSize: smallType(narrow, '0.6rem'), color: 'var(--text-faint)', pointerEvents: 'none' }}>
                 {ticks.map((t) => (
                   <span key={t}>{formatMinuteLabel(t)}</span>
                 ))}
@@ -403,7 +411,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
       {state === 'error' && (
         <p style={{ color: 'var(--text-red-600)', fontSize: '0.85rem' }}>
           Could not load the week{errorMessage ? ` — ${errorMessage}` : ''}.{' '}
-          <button type="button" onClick={() => void load()} style={{ ...navButtonStyle, color: 'var(--text-link)', textDecoration: 'underline' }}>
+          <button type="button" onClick={() => void load()} style={{ ...navButtonStyle, color: 'var(--text-link)', textDecoration: 'underline', ...(narrow ? thumbInLine(18) : null) }}>
             Try again
           </button>
         </p>
@@ -415,6 +423,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
           week={crews}
           loading={state === 'loading'}
           whenEmpty={whosWhereWeekEmptyWords({ isThisWeek: week.start === weekOf(today).start, canGoEarlier, showThisWeek: () => setDay(today), earlierWeek })}
+          onWords={onWords}
         />
       )}
 
@@ -450,7 +459,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
                         type="button"
                         data-ww-unsupervised
                         onClick={() => onWords({ title: `${island.target.label} is unsupervised`, lines: [UNSUPERVISED_WORDS] })}
-                        style={{ ...BARE_PRESS, fontWeight: 700, fontSize: '0.65rem', color: 'var(--text-red-600)', marginLeft: 6, textTransform: 'uppercase', letterSpacing: '0.04em', textDecoration: 'underline', ...thumbInLine(18) }}
+                        style={{ ...BARE_PRESS, fontWeight: 700, fontSize: '0.6875rem', color: 'var(--text-red-600)', marginLeft: 6, textTransform: 'uppercase', letterSpacing: '0.04em', textDecoration: 'underline', ...thumbInLine(18) }}
                       >
                         unsupervised
                       </button>
@@ -473,7 +482,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
               <aside style={{ background: 'var(--bg-subtle)', border: '1px dashed var(--border)', borderRadius: 16, padding: '0.6rem 0.75rem 0.7rem', fontSize: '0.75rem' }}>
                 {moment.noJob.length > 0 && (
                   <>
-                    <div style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 4 }}>Clocked in, no job</div>
+                    <div style={{ fontSize: smallType(narrow, '0.65rem'), fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 4 }}>Clocked in, no job</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 0.2rem', marginBottom: moment.notIn.length > 0 ? 8 : 0 }}>
                       {moment.noJob.map((h) => (
                         <Head key={h.person.id} head={h} size={34} onWords={onWords} />
@@ -487,7 +496,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
                       type="button"
                       onClick={() => setNotInOpen((o) => !o)}
                       aria-expanded={notInOpen}
-                      style={{ ...navButtonStyle, padding: 0, fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)' }}
+                      style={{ ...navButtonStyle, padding: 0, fontSize: smallType(narrow, '0.65rem'), fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)', minHeight: narrow ? PHONE_PRESS_MIN_HEIGHT : undefined }}
                     >
                       Not in that day · {moment.notIn.length} {notInOpen ? '▾' : '▸'}
                     </button>
@@ -529,14 +538,14 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
                 <div />
                 <div ref={trackRef} onClick={(e) => { const m = minuteFromTrackEvent(e); if (m != null) { minuteTouched.current = true; setPlaying(false); setMinute(m) } }} style={{ position: 'relative', height: 16, cursor: 'pointer' }} aria-hidden>
                   {ticks.map((t) => (
-                    <span key={t} style={{ position: 'absolute', left: `${trackPercent(t, domain)}%`, transform: 'translateX(-50%)', color: 'var(--text-faint)', fontSize: '0.6rem', top: 0 }}>
+                    <span key={t} style={{ position: 'absolute', left: `${trackPercent(t, domain)}%`, transform: 'translateX(-50%)', color: 'var(--text-faint)', fontSize: smallType(narrow, '0.6rem'), top: 0 }}>
                       {formatMinuteLabel(t)}
                     </span>
                   ))}
                 </div>
                 {/* Playhead: sits over the track column only */}
                 <div aria-hidden style={{ position: 'absolute', top: 0, bottom: 16, left: `calc(min(150px, max(96px, 25%)) + 8px + (100% - min(150px, max(96px, 25%)) - 8px) * ${trackPercent(clampedMinute, domain) / 100})`, width: 2, background: '#2563eb', pointerEvents: 'none', opacity: 0.85 }}>
-                  <span style={{ position: 'absolute', top: -14, left: '50%', transform: 'translateX(-50%)', fontSize: '0.6rem', fontWeight: 700, color: 'var(--text-link)', whiteSpace: 'nowrap' }}>{formatMinuteLabel(clampedMinute)}</span>
+                  <span style={{ position: 'absolute', top: -14, left: '50%', transform: 'translateX(-50%)', fontSize: smallType(narrow, '0.6rem'), fontWeight: 700, color: 'var(--text-link)', whiteSpace: 'nowrap' }}>{formatMinuteLabel(clampedMinute)}</span>
                 </div>
               </div>
             </div>
@@ -614,7 +623,7 @@ function LaneRow({ lane, domain, onWords }: { lane: WwLane; domain: { startMin: 
                   border: hollow ? '1.5px dashed var(--text-faint)' : `1.5px solid ${ring.color}`,
                   boxSizing: 'border-box',
                   color: hollow ? 'var(--text-faint)' : 'var(--text-700)',
-                  fontSize: '0.62rem',
+                  fontSize: onWords ? '0.75rem' : '0.62rem',
                   lineHeight: `${trackHeight - 5}px`,
                   paddingLeft: 6,
                   whiteSpace: 'nowrap',

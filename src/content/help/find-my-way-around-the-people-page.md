@@ -39,7 +39,7 @@ Click **Pay** and you land on the view you used last under Pay, not always Hours
 
 Some views draw differently on a phone.
 
-- **Who's where** has no hover on a phone. Tap a head or a bar to read who, when and the note.
+- **Who's where** has no hover on a phone. Tap a head or a bar to read who, when and the note. That works on the week and on a day.
 - **Utilization** shows a person's average, long days and hours outside the drawn week on their card. Tap **Weeks** to read each week as a row.
 - **Person** fits a narrow screen without cutting off its right edge.
 

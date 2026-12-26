@@ -2243,6 +2243,7 @@ the **lanes** underneath name each disagreement on the bar.
 `?ww_view=` and `?ww_day=` carry the picture;
 assistants get the Hours tab's rolling window.
 On a phone a head, a lane's line and the unsupervised mark are presses that open their hover's words in a `PhoneSheet`, and a lane's line is 44 px tall (v2.9892).
+Since v2.9902 the week's heads are such presses too, the pager's steps and the day presses stand 44 px tall and wide, and no letter of the tab is under 11 px on a phone.
 Kernel: [`whosWhere.ts`](../src/lib/people/whosWhere.ts).
 The Team leads list is not read or written by it.
 
