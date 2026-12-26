@@ -8,6 +8,7 @@ import { EmptyState } from '../EmptyState'
 import { MoneyText } from '../Money'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 /**
  * People → Review → Scoreboard (punch list #234, PR 4; until v2.6666 a dev-only sample with two
@@ -24,6 +25,9 @@ const thNum: CSSProperties = { ...th, textAlign: 'right' }
 const td: CSSProperties = { padding: '0.45rem 0.6rem', borderBottom: '1px solid var(--border)', fontSize: '0.86rem', verticalAlign: 'top' }
 const tdNum: CSSProperties = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
 const btn: CSSProperties = { border: '1px solid var(--border-strong)', background: 'var(--surface)', borderRadius: 6, padding: '0.25rem 0.6rem', font: 'inherit', fontSize: '0.8rem', cursor: 'pointer', color: 'inherit' }
+
+/** A month step on a phone: ‹ and › drew 27 px wide (punch list #519). */
+const stepOnPhone: CSSProperties = { ...btn, minWidth: PHONE_PRESS_MIN_HEIGHT }
 
 export function PeopleScoreboardTab() {
   const { role } = useAuth()
@@ -44,9 +48,10 @@ export function PeopleScoreboardTab() {
         <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Superintendents · Schedule</h2>
         <span style={muted}>against their baselines, on the office's sign-off</span>
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-          <button type="button" style={btn} onClick={() => setMonth((m) => monthShift(m, -1))} aria-label="Earlier month">‹</button>
+          {/* One glyph each: the phone rule gives a press its height, and a step needs a fingertip's width too. */}
+          <button type="button" style={narrow ? stepOnPhone : btn} onClick={() => setMonth((m) => monthShift(m, -1))} aria-label="Earlier month">‹</button>
           <b style={{ fontSize: '0.9rem', minWidth: 130, textAlign: 'center' }} data-testid="scoreboard-month">{monthWords(month)}</b>
-          <button type="button" style={btn} onClick={() => setMonth((m) => monthShift(m, 1))} disabled={month >= monthOf(today)} aria-label="Later month">›</button>
+          <button type="button" style={narrow ? stepOnPhone : btn} onClick={() => setMonth((m) => monthShift(m, 1))} disabled={month >= monthOf(today)} aria-label="Later month">›</button>
         </span>
       </div>
 
