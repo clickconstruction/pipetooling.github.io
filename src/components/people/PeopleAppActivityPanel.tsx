@@ -6,6 +6,7 @@ import { formatNotificationDatetime } from '../../utils/formatNotificationDateti
 import { useToastContext } from '../../contexts/ToastContext'
 import { PersonActivityDetailModal } from './PersonActivityDetailModal'
 import { telHrefFor } from '../../lib/phoneContact'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 
 type ActivityGrantUserRow = {
   id: string
@@ -144,7 +145,10 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
 
   return (
     <>
+      {/* The panel draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
       <div
+        data-pay-window
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -181,6 +185,7 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
       {canManageGrants && activityGrantsSectionOpen && (
         <div
           id="people-activity-grants-panel"
+          data-pay-window
           style={{
             marginBottom: '1.5rem',
             padding: '1rem',
@@ -197,7 +202,7 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Loading grants…</p>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', maxWidth: 720, fontSize: '0.875rem' }}>
+              <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', maxWidth: 720, fontSize: '0.875rem' }}>
                 <thead>
                   <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
                     <th style={{ padding: '0.5rem 0.75rem' }}>Name</th>
@@ -215,10 +220,10 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
                       const granted = activityViewerGrantSet.has(u.id)
                       const busy = activityGrantBusyId === u.id
                       return (
-                        <tr key={u.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>{u.name || '—'}</td>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>{u.email || '—'}</td>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>
+                        <tr key={u.id} data-activity-grant-row={u.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                          <td data-cell="title" style={{ padding: '0.5rem 0.75rem' }}>{u.name || '—'}</td>
+                          <td data-label="Email" data-blank={u.email ? undefined : ''} style={{ padding: '0.5rem 0.75rem' }}>{u.email || '—'}</td>
+                          <td data-label="Phone" data-blank={u.phone ? undefined : ''} style={{ padding: '0.5rem 0.75rem' }}>
                             {u.phone ? (
                               <a href={telHrefFor(u.phone)} style={{ color: 'var(--text-link)', textDecoration: 'underline' }}>
                                 {u.phone}
@@ -227,8 +232,8 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
                               '—'
                             )}
                           </td>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>{u.role.replace(/_/g, ' ')}</td>
-                          <td style={{ padding: '0.5rem 0.75rem' }}>
+                          <td data-cell="end" style={{ padding: '0.5rem 0.75rem' }}>{u.role.replace(/_/g, ' ')}</td>
+                          <td data-cell="whole" style={{ padding: '0.5rem 0.75rem' }}>
                             {granted ? (
                               <button
                                 type="button"
@@ -312,7 +317,7 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
           )}
         </div>
       )}
-      <div>
+      <div data-pay-window>
       <p style={{ marginTop: 0, marginBottom: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
         Approximate active time while the app tab is visible (UTC calendar days). One heartbeat per minute per user.
       </p>
@@ -321,7 +326,7 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
         <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', maxWidth: 960 }}>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', maxWidth: 960 }}>
             <thead>
               <tr style={{ borderBottom: '2px solid var(--border)', textAlign: 'left' }}>
                 <th style={{ padding: '0.5rem 0.75rem' }}>Name</th>
@@ -333,8 +338,8 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.userId} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '0.5rem 0.75rem' }}>
+                <tr key={r.userId} data-activity-row={r.userId} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <td data-cell="title" style={{ padding: '0.5rem 0.75rem' }}>
                     <button
                       type="button"
                       onClick={() => setActivityDetailPerson({ userId: r.userId, name: r.name || r.email || '—' })}
@@ -355,12 +360,12 @@ export default function PeopleAppActivityPanel({ enabled, canManageGrants, users
                       {r.name || '—'}
                     </button>
                   </td>
-                  <td style={{ padding: '0.5rem 0.75rem' }}>{r.email || '—'}</td>
-                  <td style={{ padding: '0.5rem 0.75rem' }}>
+                  <td data-label="Email" data-blank={r.email ? undefined : ''} style={{ padding: '0.5rem 0.75rem' }}>{r.email || '—'}</td>
+                  <td data-label="Last seen" data-blank={r.lastSeen ? undefined : ''} style={{ padding: '0.5rem 0.75rem' }}>
                     {r.lastSeen ? formatNotificationDatetime(r.lastSeen) : '—'}
                   </td>
-                  <td style={{ padding: '0.5rem 0.75rem' }}>{formatActiveSeconds(r.active7)}</td>
-                  <td style={{ padding: '0.5rem 0.75rem' }}>{formatActiveSeconds(r.active30)}</td>
+                  <td data-label="Active (7d)" style={{ padding: '0.5rem 0.75rem' }}>{formatActiveSeconds(r.active7)}</td>
+                  <td data-label="Active (30d)" style={{ padding: '0.5rem 0.75rem' }}>{formatActiveSeconds(r.active30)}</td>
                 </tr>
               ))}
             </tbody>
