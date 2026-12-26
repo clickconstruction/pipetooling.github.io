@@ -84,7 +84,7 @@ Each measure is set against that person's own earlier window, as in *was 34%*. N
 
 ## Reading a month
 
-**Month** turns the range into a grid. There is one row per kind of work: Billing, Deposits, Contracts, Approvals, Schedule and Estimating. There is one column per day. Each cell holds the initials of who did that work that day. The grid answers *is the work getting done, by whom, and where are the gaps*. Nobody is scored by how much.
+**Month** turns the range into a grid. There is one row per kind of work: Billing, Deposits, Contracts, Approvals, Schedule and Estimating. There is one column per day. Each cell holds the initials of who did that work that day. On a phone, each kind of work draws its own month as weeks. The weeks start on Monday. Each day shows its date over the initials. The grid answers *is the work getting done, by whom, and where are the gaps*. Nobody is scored by how much.
 
 :::example One row of the grid
 **Deposits** · applied on 9 of 20 working days

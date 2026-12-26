@@ -2295,6 +2295,7 @@ estimators and the **Estimating strip** v2.3727 — sent · after due date · de
 grey under five) · lost with no reason · unfollowed · prices asked → in · robot delta · hours per $100k, each against the person's own previous window;
 **Month** = the rhythm grid, v2.3712 — kinds of work × days, initials in the cells, a run of three empty working days while that queue held work turns amber, never a volume score) listing **what each office person got done on each day**, read from the records the app already stamps with the actor — never typed: *Billed 3 · J102 J258 J273*, *Applied 4 deposits*, *Sent 2 contracts*, *Approved 12 clock sessions · 5 people · 61.5h*, *Moved 2 jobs to Paid*, *Answered 3 dispatch requests*, *Deleted 4 records · recoverable*.
 Devs and controllers only (v2.3732).
+On a phone the Month view draws each kind of work as weeks, seven days across and Monday first, each day 44 px tall with its date (v2.9890).
 Week stepper, kind chips, a person select, and a door URL (`dayb_from` / `dayb_to` / `dayb_person`).
 A **quiet day** is clock time with nothing on the record;
 the row says *Nothing the app can see* and shows the clock-out note if one was left — it is a fact about the app's reach, not a score, and counts in no total.
