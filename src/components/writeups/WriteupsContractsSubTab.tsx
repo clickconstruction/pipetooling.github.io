@@ -28,6 +28,8 @@ import { ATTENDANCE_STRIP_DAYS, attendanceStrip, type AttendanceExcuse, type Att
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { EmptyState } from '../EmptyState'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 
 /** The strip's window (v2.6140): ninety days to today, the rows fetched to match. */
 const ATTENDANCE_WINDOW_DAYS = ATTENDANCE_STRIP_DAYS
@@ -323,6 +325,7 @@ export function WriteupsContractsSubTab({
     }
   }
 
+  const narrow = useNarrowViewport640()
   const selectStyle: CSSProperties = {
     padding: '0.35rem 0.5rem',
     border: '1px solid var(--border-strong)',
@@ -352,7 +355,9 @@ export function WriteupsContractsSubTab({
       : emptyWordsWithPress(emptyWords({ kind: 'make', noun: 'writeups', control: 'New writeup' }), { onPress: openNewWriteup })
 
   return (
-    <div>
+    <div data-pay-window>
+      {/* The tab draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>Writeups</h2>
@@ -473,7 +478,7 @@ export function WriteupsContractsSubTab({
         <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
       ) : (
         <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+          <table data-phone-stack style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
             <thead style={{ background: 'var(--bg-subtle)' }}>
               <tr>
                 <th style={th}>Type</th>
@@ -489,7 +494,7 @@ export function WriteupsContractsSubTab({
             <tbody>
               {filteredSorted.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ padding: 0 }}>
+                  <td data-cell="whole" colSpan={8} style={{ padding: 0 }}>
                     <EmptyState compact {...listEmpty} />
                   </td>
                 </tr>
@@ -498,19 +503,19 @@ export function WriteupsContractsSubTab({
                   row.kind === 'writeup' ? (
                     <tr key={`writeup-${row.writeup.id}`} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={td}>Writeup</td>
-                      <td style={td}>{row.writeup.subject_name}</td>
-                      <td style={td}>{row.writeup.template_name}</td>
-                      <td style={td}>{row.writeup.author_name}</td>
-                      <td style={td}>{new Date(row.writeup.created_at).toLocaleString()}</td>
-                      <td style={td}>{row.writeup.status}</td>
-                      <td style={td}>
+                      <td data-cell="title" style={td}>{row.writeup.subject_name}</td>
+                      <td data-label="Template" style={td}>{row.writeup.template_name}</td>
+                      <td data-label="Author" style={td}>{row.writeup.author_name}</td>
+                      <td data-label="Created" style={td}>{new Date(row.writeup.created_at).toLocaleString()}</td>
+                      <td data-cell="end" style={td}>{row.writeup.status}</td>
+                      <td data-label="Disclosure" data-blank={row.writeup.disclosure === 'discussed_with_subject' || row.writeup.disclosure === 'withheld_from_subject' ? undefined : ''} style={td}>
                         {row.writeup.disclosure === 'discussed_with_subject'
                           ? 'Discussed'
                           : row.writeup.disclosure === 'withheld_from_subject'
                             ? 'Withheld'
                             : '—'}
                       </td>
-                      <td style={{ ...td, whiteSpace: 'nowrap' }}>
+                      <td data-cell="whole" style={{ ...td, whiteSpace: 'nowrap' }}>
                         <button
                           type="button"
                           onClick={() => {
@@ -548,16 +553,16 @@ export function WriteupsContractsSubTab({
                           NCNS
                         </span>
                       </td>
-                      <td style={td}>{row.ncns.subject_name}</td>
-                      <td style={td}>
+                      <td data-cell="title" style={td}>{row.ncns.subject_name}</td>
+                      <td data-cell="whole" style={td}>
                         <div>{NCNS_TEMPLATE_SORT_KEY}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Work date: {formatNcnsWorkDateCell(row.ncns.work_date)}</div>
                       </td>
-                      <td style={td}>{row.ncns.author_name}</td>
-                      <td style={td}>{new Date(row.ncns.created_at).toLocaleString()}</td>
-                      <td style={td}>Recorded</td>
-                      <td style={td}>—</td>
-                      <td style={{ ...td, whiteSpace: 'nowrap' }}>
+                      <td data-label="Author" style={td}>{row.ncns.author_name}</td>
+                      <td data-label="Created" style={td}>{new Date(row.ncns.created_at).toLocaleString()}</td>
+                      <td data-cell="end" style={td}>Recorded</td>
+                      <td data-label="Disclosure" data-blank="" style={td}>—</td>
+                      <td data-cell="whole" style={{ ...td, whiteSpace: 'nowrap' }}>
                         <button
                           type="button"
                           onClick={() => setNcnsDetailRow(row.ncns)}
@@ -589,8 +594,8 @@ export function WriteupsContractsSubTab({
                           <span aria-hidden>◔</span> Late
                         </span>
                       </td>
-                      <td style={td}>{row.late.subject_name}</td>
-                      <td style={td}>
+                      <td data-cell="title" style={td}>{row.late.subject_name}</td>
+                      <td data-cell="whole" style={td}>
                         <div title={row.late.title}>{row.late.label}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Work date: {row.late.work_date}</div>
                         {row.late.excuse ? (
@@ -615,14 +620,14 @@ export function WriteupsContractsSubTab({
                           </div>
                         ) : canAnnotate ? (
                           noteOpenKey === latenessCellKey(row.late.user_id, row.late.work_date) ? (
-                            <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.3rem', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', flexWrap: narrow ? 'wrap' : undefined, gap: '0.35rem', marginTop: '0.3rem', alignItems: 'center' }}>
                               <input
                                 type="text"
                                 value={noteDraft}
                                 autoFocus
                                 onChange={(e) => setNoteDraft(e.target.value)}
                                 placeholder="What happened? (e.g. Excused — dentist, told office 7:40)"
-                                style={{ flex: 1, minWidth: 220, padding: '0.25rem 0.4rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.78rem' }}
+                                style={{ flex: narrow ? '1 1 100%' : 1, minWidth: narrow ? 0 : 220, boxSizing: narrow ? 'border-box' : undefined, padding: '0.25rem 0.4rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.78rem' }}
                               />
                               <button
                                 type="button"
@@ -652,10 +657,10 @@ export function WriteupsContractsSubTab({
                           )
                         ) : null}
                       </td>
-                      <td style={{ ...td, color: 'var(--text-muted)' }}>clock records</td>
-                      <td style={td}>{row.late.work_date}</td>
-                      <td style={{ ...td, color: 'var(--text-muted)' }}>{row.late.excuse ? 'Excused' : 'Derived'}</td>
-                      <td style={td}>—</td>
+                      <td data-label="Author" style={{ ...td, color: 'var(--text-muted)' }}>clock records</td>
+                      <td data-label="Created" style={td}>{row.late.work_date}</td>
+                      <td data-cell="end" style={{ ...td, color: 'var(--text-muted)' }}>{row.late.excuse ? 'Excused' : 'Derived'}</td>
+                      <td data-label="Disclosure" data-blank="" style={td}>—</td>
                       <td style={td} />
                     </tr>
                   )
