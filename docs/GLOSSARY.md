@@ -2864,6 +2864,7 @@ On a phone, and wherever the browser refuses the new tab, **Print** opens the re
 Since v2.9837 the Draft Payroll window fills a phone's screen and draws its people as rows (`DraftPayrollPhoneList`), the week on one line with its two day boxes behind it (`DraftPayrollPhonePeriod`), and the table and the rows read one person through one function, `rowOf`.
 Every window the pay tabs open carries `data-pay-window`, and at 640 px and under its presses stand 44 px tall and its boxes type at 16 px (`PAY_WINDOW_PHONE_CSS` in `lib/pay/payWindowPhone.ts`, drawn by People on Payroll, Offsets, Employment and Overhead).
 A wide table marked `data-phone-stack` reads as rows there with its own markup (`lib/phoneStackTable.ts`): `data-cell` names the title, the closing figure or a line of its own, and `data-label` names a fact.
+Since v2.9880 (punch list #520) the facts those tabs keep in hover text are words on a phone (`PhoneWords`, a line or a fold named *What this counts*): a payment's transfer id, its *read from the memo* note and its time of day, why a credit's **Apply** is dead, what Employment's four pay figures and its Office wage box mean, why **Schedule** is dead, and the rule behind Overhead's averages and maintenance notes.
 Sibling view: **Balances**.
 
 ### Balances (People → Pay → Payroll)

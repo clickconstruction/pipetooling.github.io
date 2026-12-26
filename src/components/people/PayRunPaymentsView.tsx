@@ -16,7 +16,7 @@ import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling
 import { useToastContext } from '../../contexts/ToastContext'
 import { formatCurrency } from '../../lib/format'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
-import { formatWorkDateYmdMonthDayShort, calendarYmdInAppTzFromIso, companyWeekStartSundayContaining, isoWeekNumberFromGregorianYmd, todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
+import { formatDenverTimeOnly, formatWorkDateYmdMonthDayShort, calendarYmdInAppTzFromIso, companyWeekStartSundayContaining, isoWeekNumberFromGregorianYmd, todayYmdInAppTz, ymdAddDays } from '../../utils/dateUtils'
 import { useUserDisplayNames } from '../../hooks/useUserDisplayNames'
 import {
   PAY_RUN_METHOD_FILTERS,
@@ -25,6 +25,7 @@ import {
   countPaymentsByMethod,
   defaultSortDir,
   filterPayRunPayments,
+  paidClockWords,
   paymentSource,
   paymentWindowStartYmd,
   payRunPaymentTotals,
@@ -225,17 +226,26 @@ export default function PayRunPaymentsView({ onViewStub, headerSlot }: PayRunPay
     const source = paymentSource(r)
     const memo = (r.memo ?? '').trim()
     const stub = stubById[r.stub.id]
+    // What a desk reads by resting on the day and on the method (punch list #520): a phone draws them as words.
+    const paidClock = narrow ? paidClockWords(r.paidAt, formatDenverTimeOnly) : ''
     return (
       <tr key={r.id}>
-        <td data-label="Paid" style={td} title={r.paidAt}>{shortDate(calendarYmdInAppTzFromIso(r.paidAt))}</td>
+        <td data-label="Paid" style={td} title={r.paidAt}>
+          {shortDate(calendarYmdInAppTzFromIso(r.paidAt))}
+          {paidClock ? <span data-paid-clock style={muted}>, {paidClock}</span> : null}
+        </td>
         <td data-cell="title" style={td}>{r.stub.personName}</td>
         <td data-label="For" style={td}>{ledgerPayPeriodShortLabel(r.stub.periodStart, r.stub.periodEnd)}</td>
         <td data-cell="end" style={{ ...td, textAlign: 'right' }}><Money amount={r.amount} /></td>
-        <td data-blank={source.kind ? undefined : ''} style={td}>
+        <td data-blank={source.kind ? undefined : ''} style={narrow ? { ...td, whiteSpace: 'normal' } : td}>
           {source.kind ? (
+            <>
             <span style={source.fromMemo ? { ...tag, borderStyle: 'dashed', background: 'transparent', color: 'var(--text-700)' } : tag} title={source.fromMemo ? 'Read from the memo — recorded before the method was kept on the payment' : r.sourceId ? `${paySourceLabel(source.kind)} · ${r.sourceId}` : undefined}>
               {paySourceLabel(source.kind)}
             </span>
+            {narrow && !source.fromMemo && r.sourceId ? <span data-source-id style={{ ...muted, marginLeft: 6, fontSize: '0.75rem' }}>{r.sourceId}</span> : null}
+            {narrow && source.fromMemo ? <span data-from-memo style={{ ...muted, marginLeft: 6, fontSize: '0.75rem' }}>read from the memo</span> : null}
+            </>
           ) : (
             <span style={muted}>—</span>
           )}

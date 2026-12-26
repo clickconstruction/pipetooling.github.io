@@ -17,6 +17,10 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import { Money, MoneyText } from '../Money'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+import { PhoneWords } from './PhoneWords'
+
+/** Why a credit's Apply is dead, in the words a phone draws under the row's presses. A desk reads its own on the press. */
+const CREDIT_APPLY_DEAD_WORDS = 'Apply is off for a credit. A credit cannot be put on a pay report yet.'
 
 /** Above Record payment / nested pay dialogs when opening PersonOffsetFormModal from Pay History. */
 const Z_PEOPLE_OFFSET_FORM = 1210
@@ -583,6 +587,8 @@ export default function PeopleOffsetsTab({ people, users, payStubs, payStubDeduc
                             </svg>
                             {narrow640 ? <span style={{ marginLeft: 6 }}>Delete</span> : null}
                           </button>
+                          {/* Why Apply is dead for a credit: a desk reads it on the press, and a phone cannot hover (punch list #520). */}
+                          <PhoneWords show={narrow640 && !o.pay_stub_id && o.type === 'employee_credit'} style={{ flexBasis: '100%' }}>{CREDIT_APPLY_DEAD_WORDS}</PhoneWords>
                         </div>
                       </td>
                     </tr>

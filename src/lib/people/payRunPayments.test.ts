@@ -4,6 +4,7 @@ import {
   derivePaymentMethod,
   defaultSortDir,
   filterPayRunPayments,
+  paidClockWords,
   PAY_RUN_METHOD_FILTERS,
   paymentSource,
   paymentWindowStartYmd,
@@ -55,6 +56,22 @@ describe('paymentSource (v2.3717)', () => {
     expect(paymentSource({ sourceKind: 'venmo', memo: 'Venmo' })).toEqual({ kind: null, fromMemo: false })
     expect(paymentSource({ sourceKind: null, memo: null })).toEqual({ kind: null, fromMemo: false })
     expect(derivePaymentMethod('Paid via Client Mehow')).toBe('client_direct')
+  })
+})
+
+describe('paidClockWords (punch list #520)', () => {
+  const clock = (ms: number) => `clock:${new Date(ms).toISOString().slice(11, 16)}`
+  it('says the time of a payment that carries one', () => {
+    expect(paidClockWords('2026-12-08T20:14:31Z', clock)).toBe('clock:20:14')
+    expect(paidClockWords('2026-12-08T20:00:00.250Z', clock)).toBe('clock:20:00')
+  })
+  it('says nothing for a stamp on the hour, which is the form’s own hour and no time anyone read', () => {
+    expect(paidClockWords('2026-12-08T18:00:00Z', clock)).toBe('')
+    expect(paidClockWords('2026-12-08T12:00:00-06:00', clock)).toBe('')
+  })
+  it('says nothing for a stamp it cannot read', () => {
+    expect(paidClockWords('', clock)).toBe('')
+    expect(paidClockWords('not a day', clock)).toBe('')
   })
 })
 
