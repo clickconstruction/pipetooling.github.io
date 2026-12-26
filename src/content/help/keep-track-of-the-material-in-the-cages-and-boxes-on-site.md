@@ -156,7 +156,21 @@ Tap {{button:outline|More}} beside the box's name. Then tap **Say it better** to
 
 To hand the line back to the app, clear your words. Then tap {{button:blue|Use the app’s line}}. An empty box has no line yet. Tap **Say what is in it** to give it one.
 
-Search finds a box by your words too. Type toilets and the box that says Kohler toilets is listed. **Print labels** shows each box's name with its line. That tells you which label you are printing. The printed label still carries the name alone.
+Search finds a box by your words too. Type toilets and the box that says Kohler toilets is listed. In **Print labels**, chips with the same name can look identical.
+
+On **Paper sheet**, a loose pile's label shows what is in it in small type under the name. Your own words come first. Leave the field blank and the app uses the parts on hand. An empty pile with no description has no extra line.
+
+A long list can take several sheets of Letter paper. Keep them together in order, like **Sheet 1 of 3**. Each sheet repeats the name, job and code for the same container. Use the **Counted** column beside each part. Write additions on the blank lines at the end. Tape labels keep their usual layout.
+
+If a heading or a part takes too much room, the window lists each held label by name and code. The print button shows how many can print and how many are held. If none fit, the button is off. Printing from the browser then gives you a warning page.
+
+Before closing the labels window, note the printed code in each held message. A label’s position can change as you tick boxes or reopen the window. Never choose a box by position.
+
+When you reopen the window with several boxes, press **None** to clear the selection. Tick one box at a time. Compare the printed code beneath the QR code in the label preview with your note. Check the place and parts against the box details. If you are unsure, stop before editing, printing or marking the box as labelled.
+
+Both the app button and the browser’s print shortcut prepare only the labels that fit. After a mixed run, only the held labels stay ticked in the open window. Shorten the words the message points to and retry just the labels you have checked.
+
+The app requests a mark for each ready box when its print window closes. The browser’s print shortcut alone leaves the marks unchanged. Cancelling can still leave marks after you use the app button. Check the paper. If nothing printed, use **Take the mark off** if shown. Do this before closing the labels window or starting another run. This clears only new marks. After a mixed run, tick the ready labels again if you need to retry them.
 
 ## Find a box on the site
 
@@ -230,7 +244,7 @@ Under the boxes, a line counts the job's reserved stickers, the ones not yet on 
 
 The Labels window asks first what the labels print on. Pick **Brother tape** for the P-touch, or **Paper sheet** for any printer. Each box becomes one strip of tape with the QR, the stencil and the code. The address prints under the stencil on two lines. The second line is the box's code. A short name makes a short strip, so a run uses less tape.
 
-A label prints the letter and number alone. A box named G12 COPPER 90 prints as G12, so the label stays true when the box holds something else. A name with no letter and number prints whole. A line under the boxes says which labels print shorter.
+The large name on the label shows just the letters and number. A loose pile can also have a description in small type on paper. A box named G12 COPPER 90 prints as G12, so the label stays true when the box holds something else. A name with no letter and number prints whole. A line under the boxes says which labels print shorter.
 
 The app prints straight to the P-touch from Chrome or Edge on a computer. There is nothing to install. The first time, the window lists three steps. Plug the P-touch in with its USB cable and switch it on. Quit Brother's P-touch Editor if it is open. Press **Connect the P-touch** and pick the printer in the browser's list. The browser remembers it.
 
