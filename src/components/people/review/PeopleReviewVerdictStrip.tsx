@@ -6,6 +6,7 @@
 import type { ReviewVerdict } from '../../../lib/people/reviewRanked'
 import { CATEGORY_TAG_INK } from '../../../lib/banking/categoryTags'
 import { fmtH, fmtMoney } from '../teamSummary/formatters'
+import { useNarrowViewport640 } from '../../../hooks/useNarrowViewport640'
 
 const FIXED_SEGMENT_COLOR: Record<string, string> = {
   costs: 'var(--text-faint)',
@@ -97,11 +98,13 @@ export function PeopleReviewVerdictStrip({
   ratesLoading: boolean
 }) {
   const profitText = verdict.profit == null ? (ratesLoading ? '…' : '—') : fmtMoney(verdict.profit)
+  // On a phone the two cards stand one over the other: side by side, the first one's 220 px leaves the bar 100.
+  const narrow = useNarrowViewport640()
   return (
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: 'minmax(220px, 1.3fr) minmax(0, 2.2fr)',
+        gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : 'minmax(220px, 1.3fr) minmax(0, 2.2fr)',
         gap: '0.6rem',
         marginBottom: '0.75rem',
       }}

@@ -12,7 +12,7 @@ covers:
   - src/hooks/useTeamSummaryData.ts
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-10-09
+last_updated: 2026-12-24
 ---
 
 > **Line numbers are as of `a05cef4c4`** (the `mapped_at` commit) and drift with every edit — search the symbol named beside each range. Regenerate the fact sheets with `npm run map -- <file>`.
@@ -111,6 +111,7 @@ No render smoke exists for `PeopleReviewTab`, `TeamSummaryInline` or `drilldowns
 - **Sub-components:** `ChecklistTitleWithLinks` ×3, `Link` (reports), `Fragment`; ledger labels via `effectiveJobLedgerNumber` / `formatJobLedgerNumberLabel` / `resolveJobLedgerPrefix` + `prefixMap`.
 - **External coupling:** `users`/`people`/`payConfig` props, `authRole` (`displayReportTemplateName`), region A (Method rows), region C's `teamSummaryBreakdowns` (headline), `reviewView` (H).
 - **Extraction:** ~~delete the dead `forTeamSummary` path~~ (done v2.3904); **Stage A** ~~the loader whole to `lib/people/loadReviewPersonData.ts`~~ (done v2.3981, 16 tests over a mocked client; row types in `reviewPersonTypes.ts`), then, under those tests, ~~`lib/people/reviewPersonAllocation.ts` — fetched rows in, `ReviewLaborJob[]`/`ReviewCrewJob[]`/contributors out~~ (done v2.4011: `reviewPersonJobScope` names the jobs after the first wave, `buildReviewPersonAllocation` shapes everything read; 31 tests, no mock); ~~**Stage B** `PeopleReviewPersonPanel.tsx`~~ **done v2.4914** ([`review/PeopleReviewPersonPanel.tsx`](../src/components/people/review/PeopleReviewPersonPanel.tsx), 6 render cases): the render branch, its state, the rollups, the four helpers, the loader and the load, verbatim. It takes `{ selectedPersonName, hasSelection, roster, payConfig, people, users, period, customRangeStart, customRangeEnd, onlyPaidInFull, reviewView, overheadRates, teamSummaryBreakdowns, getDaysInRange }` and reads `useAuth` / `useLedgerPrefixMap` itself. It stays mounted while the roster has anyone, because the tab never reset Jobs Worked's and Hours and Pay's collapse, the open job groups or the expanded row across a person switch; `roster` and `users` stay load keys, as in the tab's effect. `selectedReviewPersonIndex` and its clamp stay in the tab.
+- **On a phone (punch list #519, v2.9887):** Jobs Worked, Reports Filed and both task lists carry `data-phone-stack` and read as rows at 640 px and under; a Jobs Worked cell names both of its column's figures (`data-label`), the facts stand two to a line, and a day row draws **Labor by person** and **Profit by person** as presses through the row's `openShares`, which the figures' own clicks call too. Hours and Pay stays a three-column table. The panel draws `PAY_WINDOW_PHONE_CSS` itself, inside the loaded branch, so a panel with nobody selected still draws nothing.
 
 ### F. Jobs Worked expanded-row detail grid (sub-region of E)
 
@@ -123,6 +124,7 @@ No render smoke exists for `PeopleReviewTab`, `TeamSummaryInline` or `drilldowns
 - **Render location:** 4038–4163 on `reviewLaborBreakdownContext !== null`; rows = `reviewLaborByJobAndPerson[ctx.jobId]`, "(you)" highlight, totals footer, mismatch footnote when `|sumOfRows − totalLaborOnJob| > 1` (4155). Since v2.4911 a sub sheet's row is costed as the job costs it (`laborJobSubCost`: a line's direct $ and rate override count), so the rows add up to the job's total; before, a direct-$ line with no hours (JP1007's $2,150) showed as "—" and the footnote fired. A sheet with several assignees stays one row under all the names here, while each person's panel books an equal share of it (1/N for N names, `laborJobShareOfMatchedPerson`, the split Team Summary books) since v2.5013, the owner's call of 2026-10-09.
 - **State:** `reviewLaborBreakdownContext` 373 (`ReviewLaborBreakdownContext` 363–372: `mode`, `jobId`, `jobName`, `jobAddress`, `jobNumberLabel`, `totalLaborOnJob`, `revenueBeforeOverhead`, `userPersonName`); openers at 3009, 3043, 3351, 3385; closers 4049, 4066; **also reset to null by E's loader** (`loadReviewDataCore` 1043). That reset, plus `reviewLaborByJobAndPerson` (E-owned, read only here), means the context state moves with E's panel in Stage B, not into the modal.
 - **Extraction:** ~~`ReviewLaborBreakdownModal({ ctx, rows, onClose })`; rides with F~~ **done v2.4909** with F ([`review/ReviewLaborBreakdownModal.tsx`](../src/components/people/review/ReviewLaborBreakdownModal.tsx) with its `ReviewLaborBreakdownContext` type, 5 render cases); the context state stays in the tab.
+- **On a phone (v2.9887):** the dialog drops its 480 px floor for the screen's width and its table reads as rows, a person's line ending on labor or, in profit mode, on the profit slice.
 
 ### H. Ranked view (v2.2678)
 
@@ -130,6 +132,7 @@ No render smoke exists for `PeopleReviewTab`, `TeamSummaryInline` or `drilldowns
 - **Memos:** `reviewSplitPartsRate` 744–747, `teamSummaryPriorBreakdowns` 748–755, `reviewVerdict` 756–759, `reviewRankedBars` 760–763, `reviewPersonMath` 764–769, `reviewHygieneItems` 770–773 — all from [`lib/people/reviewRanked.ts`](../src/lib/people/reviewRanked.ts) over the enriched breakdowns, so the view cannot disagree with the table.
 - **Effects:** office-like charges 778–799 (v2.2698, `loadOfficeLikeChargeRows` + `summarizeOfficeLikeCharges`, fails soft to null); prior period 868–896 (`priorPeriodRange` → `loadTeamReviewUnion` + `derivePersonTeamSummary`, reqId-guarded). Both keyed on `teamSummaryRows` identity, ranked view only, separate from C's deferral choreography.
 - **Render:** view toggle 2548–2575; ranked block 2586–2615 (`PeopleReviewVerdictStrip`, `PeopleReviewHygieneStrip`, `PeopleReviewRankedList` → `handleInlineTogglePerson`, `PeopleReviewMathDrawer`); E's headline card returns null in ranked view.
+- **On a phone (v2.9887):** `PeopleReviewVerdictStrip` draws one column, and the ranked block's grid asks `minmax(min(320px, 100%), 1fr)`.
 
 ### I. Drilldown bodies — `teamSummary/drilldowns.tsx` (absorbed)
 

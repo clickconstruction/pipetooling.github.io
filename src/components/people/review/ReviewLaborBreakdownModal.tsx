@@ -1,6 +1,11 @@
 import type { ReviewLaborContributor } from '../../../lib/people/reviewPersonTypes'
 import { stripAddressZipState } from './reviewFormat'
 import { Money } from '../../Money'
+import { useNarrowViewport640 } from '../../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../../lib/pay/payWindowPhone'
+
+/** The window on a phone: as wide as the screen lets it be, where a desk holds it to 480 px at least. */
+const PHONE_WINDOW: React.CSSProperties = { minWidth: 0, width: '100%', maxWidth: '100%', boxSizing: 'border-box', padding: '1rem' }
 
 /** Which job the contributors window is about, and whether it shows labor or profit shares. */
 export type ReviewLaborBreakdownContext = {
@@ -35,14 +40,17 @@ export function ReviewLaborBreakdownModal({
   const headerLabel = [ctx.jobNumberLabel, ctx.jobName].filter(Boolean).join(' · ') || (ctx.mode === 'profit' ? 'Profit breakdown' : 'Labor breakdown')
   const isProfit = ctx.mode === 'profit'
   const profitNegative = ctx.revenueBeforeOverhead < 0
+  const narrow = useNarrowViewport640()
   return (
     <div
       onClick={onClose}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 800, paddingTop: 'var(--app-top-chrome, 0px)' }}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 800, paddingTop: 'var(--app-top-chrome, 0px)', ...(narrow ? { paddingLeft: 8, paddingRight: 8 } : null) }}
     >
-      <div role="dialog" aria-modal="true"
+      {/* The window draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
+      <div role="dialog" aria-modal="true" data-pay-window
         onClick={(e) => e.stopPropagation()}
-        style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 480, maxWidth: '92vw', maxHeight: 'min(85vh, 100%)', overflow: 'auto' }}
+        style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 480, maxWidth: '92vw', maxHeight: 'min(85vh, 100%)', overflow: 'auto', ...(narrow ? PHONE_WINDOW : null) }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', marginBottom: '0.75rem' }}>
           <div>
@@ -77,7 +85,7 @@ export function ReviewLaborBreakdownModal({
           <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: 0 }}>No labor recorded for this job.</p>
         ) : (
           <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 4 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+            <table data-phone-stack data-review-shares style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
               <thead style={{ background: 'var(--bg-subtle)' }}>
                 <tr>
                   <th style={{ padding: '0.5rem 0.75rem', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Person</th>
@@ -106,18 +114,18 @@ export function ReviewLaborBreakdownModal({
                       key={r.personName}
                       style={{ borderBottom: '1px solid var(--border)', background: isYou ? 'var(--bg-amber-100)' : undefined }}
                     >
-                      <td style={{ padding: '0.5rem 0.75rem' }}>
+                      <td data-cell="title" style={{ padding: '0.5rem 0.75rem' }}>
                         <div style={{ fontWeight: isYou ? 600 : 400 }}>
                           {r.personName}
                           {isYou ? <span style={{ marginLeft: '0.4rem', fontSize: '0.75em', color: 'var(--text-amber-800)', fontWeight: 600 }}>(you)</span> : null}
                         </div>
                         {sourceLabel ? <div style={{ fontSize: '0.75em', color: 'var(--text-faint)' }}>{sourceLabel}</div> : null}
                       </td>
-                      <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right' }}>{r.hours > 0 ? r.hours.toFixed(2) : '—'}</td>
-                      <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right' }}>{r.laborCost > 0 ? <Money amount={r.laborCost} /> : '—'}</td>
-                      <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: 'var(--text-muted)' }}>{denom > 0 && r.laborCost > 0 ? `${pct}%` : '—'}</td>
+                      <td data-label="Hours" data-blank={r.hours > 0 ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right' }}>{r.hours > 0 ? r.hours.toFixed(2) : '—'}</td>
+                      <td {...(isProfit ? { 'data-label': 'Labor' } : { 'data-cell': 'end' })} style={{ padding: '0.5rem 0.75rem', textAlign: 'right' }}>{r.laborCost > 0 ? <Money amount={r.laborCost} /> : '—'}</td>
+                      <td data-label="Share" data-blank={denom > 0 && r.laborCost > 0 ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', color: 'var(--text-muted)' }}>{denom > 0 && r.laborCost > 0 ? `${pct}%` : '—'}</td>
                       {isProfit && (
-                        <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', fontWeight: isYou ? 600 : 400, color: profitSlice >= 0 ? undefined : 'var(--text-red-700)' }}>
+                        <td data-cell="end" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', fontWeight: isYou ? 600 : 400, color: profitSlice >= 0 ? undefined : 'var(--text-red-700)' }}>
                           {Math.abs(profitSlice) >= 0.5 ? <Money amount={profitSlice} /> : '—'}
                         </td>
                       )}
@@ -127,14 +135,14 @@ export function ReviewLaborBreakdownModal({
               </tbody>
               <tfoot>
                 <tr>
-                  <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', fontWeight: 600 }}>Total</td>
-                  <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', fontWeight: 600 }}>{sumHours > 0 ? sumHours.toFixed(2) : '—'}</td>
-                  <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', fontWeight: 600 }}>{sumOfRows > 0 ? <Money amount={sumOfRows} /> : '—'}</td>
-                  <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', color: 'var(--text-muted)' }}>
+                  <td data-cell="title" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', fontWeight: 600 }}>Total</td>
+                  <td data-label="Hours" data-blank={sumHours > 0 ? undefined : ''} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', fontWeight: 600 }}>{sumHours > 0 ? sumHours.toFixed(2) : '—'}</td>
+                  <td {...(isProfit ? { 'data-label': 'Labor' } : { 'data-cell': 'end' })} style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', fontWeight: 600 }}>{sumOfRows > 0 ? <Money amount={sumOfRows} /> : '—'}</td>
+                  <td data-label="Share" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', color: 'var(--text-muted)' }}>
                     {denom > 0 ? `${Math.round((sumOfRows / denom) * 100)}%` : '—'}
                   </td>
                   {isProfit && (
-                    <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', fontWeight: 600, color: ctx.revenueBeforeOverhead >= 0 ? undefined : 'var(--text-red-700)' }}>
+                    <td data-cell="end" style={{ padding: '0.5rem 0.75rem', textAlign: 'right', borderTop: '2px solid var(--border)', fontWeight: 600, color: ctx.revenueBeforeOverhead >= 0 ? undefined : 'var(--text-red-700)' }}>
                       {Math.abs(ctx.revenueBeforeOverhead) >= 0.5 ? <Money amount={denom > 0 ? (sumOfRows / denom) * ctx.revenueBeforeOverhead : 0} /> : '—'}
                     </td>
                   )}
