@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { PersonNameDoor } from '../personDesk/PersonNameDoor'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
@@ -39,6 +39,9 @@ import {
   type ContractsRosterFilter,
 } from '../../lib/contractsRosterFilter'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
+import { PHONE_PRESS_MIN_HEIGHT, thumbInLine } from '../../lib/phonePress'
 import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { buildAgreementSummaries } from '../../lib/contractsAgreementsPanel'
 import {
@@ -134,6 +137,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   const [contractsHelpModalOpen, setContractsHelpModalOpen] = useState(false)
   /** Below 660px the expanded person's documents render as cards — the 8-column table cuts its Actions off-screen on phones. */
   const contractsNarrowViewport = useNarrowViewport660()
+  /** A phone (punch list #519): the tab's presses stand a fingertip tall by the pay windows' rule, and the two a rule cannot size take their own. */
+  const contractsPhone = useNarrowViewport640()
   /** ≥1100px shows the Agreements panel beside the roster (v2.1407); per-device hide toggle. */
   const contractsWideViewport = useMatchMedia('(min-width: 1100px)')
   const [agreementsPanelHidden, setAgreementsPanelHidden] = useState<boolean>(() => {
@@ -1802,37 +1807,47 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     void reloadSubCompanies()
   }, [officeKeepsCompanies, reloadSubCompanies])
 
+  // The round i a desk draws at 22 px. On a phone the press around it is a fingertip square and the ring keeps its size.
+  const helpRing: CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 22,
+    height: 22,
+    padding: 0,
+    fontSize: '0.8125rem',
+    fontWeight: 600,
+    fontStyle: 'italic',
+    fontFamily: 'Georgia, serif',
+    border: '1.5px solid var(--border-blue)',
+    borderRadius: '50%',
+    background: 'transparent',
+    color: 'var(--text-blue-700)',
+    cursor: 'pointer',
+  }
+
   return (
     <>
-        <div>
+        <style>{PAY_WINDOW_PHONE_CSS}</style>
+        <div data-pay-window data-contracts-tab>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: contractsPhone ? 0 : '0.45rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>Contracts</h2>
-              <button
-                type="button"
-                onClick={() => setContractsHelpModalOpen(true)}
-                title="How this tab works"
-                aria-label="How this tab works"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 22,
-                  height: 22,
-                  padding: 0,
-                  fontSize: '0.8125rem',
-                  fontWeight: 600,
-                  fontStyle: 'italic',
-                  fontFamily: 'Georgia, serif',
-                  border: '1.5px solid var(--border-blue)',
-                  borderRadius: '50%',
-                  background: 'transparent',
-                  color: 'var(--text-blue-700)',
-                  cursor: 'pointer',
-                }}
-              >
-                i
-              </button>
+              {contractsPhone ? (
+                <button
+                  type="button"
+                  data-contracts-help
+                  onClick={() => setContractsHelpModalOpen(true)}
+                  aria-label="How this tab works"
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: PHONE_PRESS_MIN_HEIGHT, height: PHONE_PRESS_MIN_HEIGHT, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
+                >
+                  <span aria-hidden style={helpRing}>i</span>
+                </button>
+              ) : (
+                <button type="button" onClick={() => setContractsHelpModalOpen(true)} title="How this tab works" aria-label="How this tab works" style={helpRing}>
+                  i
+                </button>
+              )}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button
@@ -2057,7 +2072,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                             >
                               <td style={{ padding: underCompany ? '0.75rem 0.75rem 0.75rem 1.75rem' : '0.75rem', ...(underCompany ? { borderLeft: '3px solid var(--border-strong)' } : {}) }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                                  <PersonNameDoor name={personName} payName={personName} />
+                                  <PersonNameDoor name={personName} payName={personName} style={contractsPhone ? { ...thumbInLine(21), minWidth: PHONE_PRESS_MIN_HEIGHT } : undefined} />
                                   {statusCounts.unsent > 0 ? <ContractStatusChip status="unsent" label={`${statusCounts.unsent} unsent`} /> : null}
                                   {statusCounts.sent > 0 ? <ContractStatusChip status="sent" label={`${statusCounts.sent} waiting`} /> : null}
                                   {statusCounts.signed > 0 ? <ContractStatusChip status="signed" label={`${statusCounts.signed} signed`} /> : null}
@@ -2411,7 +2426,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
 
       {contractsAssignModalOpen && selectedContractsPersonName && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710, paddingTop: 'var(--app-top-chrome, 0px)' }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 'min(360px, 100%)', maxWidth: 'min(92vw, 520px)', width: '100%', maxHeight: 'min(85vh, 100%)', overflow: 'auto' }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 'min(360px, 100%)', maxWidth: 'min(92vw, 520px)', width: '100%', maxHeight: 'min(85vh, 100%)', overflow: 'auto' }}>
             <h3 style={{ margin: '0 0 1rem', fontSize: '1.125rem' }}>Assign packets — {selectedContractsPersonName}</h3>
             {contractsError && <p style={{ color: 'var(--text-red-700)', marginBottom: '0.75rem', fontSize: '0.875rem' }}>{contractsError}</p>}
             {contractTemplates.length === 0 ? (
@@ -2663,7 +2678,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
 
       {contractDocumentModalOpen && (
         <div style={{ position: 'fixed', padding: 'calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px))', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 710 }}>
-          <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 'min(360px, 100%)', maxWidth: 'min(92vw, 520px)', maxHeight: 'min(90vh, 100%)', overflow: 'auto' }}>
+          <div role="dialog" data-pay-window aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 'min(360px, 100%)', maxWidth: 'min(92vw, 520px)', maxHeight: 'min(90vh, 100%)', overflow: 'auto' }}>
             <h3 style={{ margin: '0 0 1rem', fontSize: '1.125rem' }}>
               {editingContractDocument
                 ? 'Edit document'
@@ -3367,6 +3382,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           >
             <div
               role="dialog"
+              data-pay-window
               aria-modal="true"
               aria-labelledby="contract-delete-confirm-title"
               onClick={(e) => e.stopPropagation()}
@@ -3374,7 +3390,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                 background: 'var(--surface)',
                 padding: '1.5rem',
                 borderRadius: 8,
-                minWidth: 320,
+                minWidth: 'min(320px, 100%)',
                 maxWidth: 'min(92vw, 420px)',
               }}
             >

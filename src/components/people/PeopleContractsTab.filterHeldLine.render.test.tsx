@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import PeopleContractsTab from './PeopleContractsTab'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { stubPhoneWidth } from '../../test/phoneWidth'
 
 vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
@@ -95,5 +96,38 @@ describe('People → Contracts: one line under the filter presses while a search
     expect(screen.queryByText(WORDS)).toBeNull()
     expect(group.hasAttribute('aria-describedby')).toBe(false)
     expect(presses.every((b) => !(b as HTMLButtonElement).disabled)).toBe(true)
+  })
+})
+
+describe('People → Contracts on a phone: the presses around the list (punch list #519)', () => {
+  afterEach(() => stubPhoneWidth(false))
+
+  it('the tab takes the phone rule, and How this tab works is a fingertip square around the same small ring', async () => {
+    stubPhoneWidth(true)
+    const { container } = renderWithProviders(<PeopleContractsTab people={people} users={[]} canDeletePeopleContracts />)
+    await screen.findByRole('group', { name: 'Filter people by contract status' })
+    const tab = container.querySelector('[data-contracts-tab]')!
+    expect(tab.hasAttribute('data-pay-window')).toBe(true)
+    // The rule stands every press in the tab 44 px tall, Contract library among them, and types its boxes at 16 px.
+    expect(container.querySelector('style')?.textContent).toContain('[data-pay-window] button { min-height: 44px !important; }')
+    expect(tab.contains(screen.getByRole('button', { name: /Contract library/ }))).toBe(true)
+    const help = screen.getByRole('button', { name: 'How this tab works' })
+    expect(help.style.width).toBe('44px')
+    expect(help.style.height).toBe('44px')
+    // No hover on a phone, so no hover words: the press is named for a screen reader.
+    expect(help.hasAttribute('title')).toBe(false)
+    const ring = help.querySelector('span')!
+    expect(ring.style.width).toBe('22px')
+    expect(ring.textContent).toBe('i')
+  })
+
+  it('a desk keeps the 22 px ring as the press, with its hover words', async () => {
+    renderWithProviders(<PeopleContractsTab people={people} users={[]} canDeletePeopleContracts />)
+    await screen.findByRole('group', { name: 'Filter people by contract status' })
+    const help = screen.getByRole('button', { name: 'How this tab works' })
+    expect(help.style.width).toBe('22px')
+    expect(help.style.height).toBe('22px')
+    expect(help.getAttribute('title')).toBe('How this tab works')
+    expect(help.hasAttribute('data-contracts-help')).toBe(false)
   })
 })

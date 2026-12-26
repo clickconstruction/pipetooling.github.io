@@ -22,6 +22,7 @@ import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useMercuryLedgerNicknames } from '../../hooks/useMercuryLedgerNicknames'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 import { PersonNameDoor } from '../personDesk/PersonNameDoor'
 import { MercuryTransactionAllocationsModal, type MercuryJobSplit } from '../MercuryTransactionAllocationsModal'
 import type { SearchableSelectOption } from '../SearchableSelect'
@@ -419,7 +420,12 @@ export default function PeopleSpendingTab({ canSeePayroll }: Props) {
   }
 
   return (
-    <div style={{ display: 'grid', gap: '0.8rem' }}>
+    <>
+    {/* A phone (punch list #519): the period pills, Show the details, a job's name and Put on a job stand a fingertip
+        tall, and the two date boxes type at 16 px, by the pay windows' rule. The window Put on a job opens is drawn
+        outside the mark, so it keeps the look it has wherever else it opens. */}
+    <style>{PAY_WINDOW_PHONE_CSS}</style>
+    <div data-pay-window data-spending-tab style={{ display: 'grid', gap: '0.8rem' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 0.6rem', alignItems: 'center' }}>
         <span role="group" aria-label="Period" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
           {SPENDING_PERIODS.map((p) => (
@@ -453,7 +459,7 @@ export default function PeopleSpendingTab({ canSeePayroll }: Props) {
       {state.kind === 'error' && (
         <p style={{ color: 'var(--text-red-600)', fontSize: '0.85rem' }}>
           Could not load the card charges. {state.message}{' '}
-          <button type="button" style={linkButtonStyle} onClick={() => void load()}>
+          <button type="button" data-press-in-line style={linkButtonStyle} onClick={() => void load()}>
             Try again
           </button>
         </p>
@@ -531,6 +537,7 @@ export default function PeopleSpendingTab({ canSeePayroll }: Props) {
           </p>
         </>
       )}
+    </div>
 
       {assign && (
         <MercuryTransactionAllocationsModal
@@ -554,6 +561,6 @@ export default function PeopleSpendingTab({ canSeePayroll }: Props) {
           }}
         />
       )}
-    </div>
+    </>
   )
 }

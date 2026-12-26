@@ -188,6 +188,33 @@ describe('PeopleSpendingTab', () => {
     expect(screen.getByRole('button', { name: /Main St remodel/ })).toBeTruthy()
   })
 
+  // Punch list #519: the pills stood 28 px and the empty line's Last month 21 px on a phone.
+  it('on a phone the tab takes the press rule, and the window Put on a job opens stands outside it', async () => {
+    H.narrow = true
+    await renderSettled(<PeopleSpendingTab canSeePayroll />, { loaded: () => screen.findByRole('list', { name: 'Card spend by person' }) })
+    const tab = document.querySelector('[data-spending-tab]')!
+    expect(tab.hasAttribute('data-pay-window')).toBe(true)
+    expect(document.querySelector('style')?.textContent).toContain('[data-pay-window] button { min-height: 44px !important; }')
+    // Every press of the tab is inside the mark: the six period pills and each person's Show the details.
+    const period = screen.getByRole('group', { name: 'Period' })
+    expect(tab.contains(period)).toBe(true)
+    expect(within(period).getAllByRole('button')).toHaveLength(6)
+    expect(tab.contains(screen.getByRole('button', { name: 'Show Malachi R.' }))).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Show Malachi R.' }))
+    const list = await screen.findByRole('list', { name: 'Malachi R.: charges not on a job yet' })
+    fireEvent.click(within(list).getByRole('button', { name: 'Put on a job' }))
+    await waitFor(() => expect(H.assignProps).not.toBeNull())
+    expect(tab.contains(await screen.findByRole('dialog', { name: 'Assign window' }))).toBe(false)
+  })
+
+  it('the empty line’s Last month is inside the rule too', async () => {
+    H.charges = []
+    H.narrow = true
+    await renderSettled(<PeopleSpendingTab canSeePayroll={false} />, { loaded: () => waitFor(() => expect(document.querySelector('[data-empty-state]')).toBeTruthy()) })
+    const empty = document.querySelector('[data-empty-state]') as HTMLElement
+    expect(document.querySelector('[data-spending-tab]')!.contains(within(empty).getByRole('button', { name: 'Last month' }))).toBe(true)
+  })
+
   it('says the read is not live yet when the database does not have it', async () => {
     H.rpcError = { message: 'Could not find the function public.list_card_charges_window(p_end_ymd, p_start_ymd) in the schema cache', code: 'PGRST202' }
     await renderSettled(<PeopleSpendingTab canSeePayroll />, { loaded: () => screen.findByText(/not live in the database yet/) })
