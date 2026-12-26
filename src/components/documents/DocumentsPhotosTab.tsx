@@ -1,6 +1,6 @@
 /**
  * Documents → Photos (punch list #232, v2.6270): every photo uploaded to the app, newest first, across every job the
- * reader may see. A search box and two rows of chips (the source, and where the photo is) are asked of the server;
+ * reader may see. A search box and chips for source, storage and time are asked of the server;
  * the rows group by day, each with its thumbnail, its caption, its job and customer, its source and person and time,
  * and the Drive line in the row's own words with the press that goes with it. A thumbnail opens the viewer; the
  * job's name opens the job window; the source chip opens the report's card, the Tally's On site tab on that box, the
@@ -63,6 +63,7 @@ import { UploadedPhotoViewer } from './UploadedPhotoViewer'
 import { asTakenOnPage, isMarkedOnPage } from '../../lib/photos/markedOnPage'
 import type { MarkedOnPageIo } from '../../lib/photos/jobPhotoNotesIo'
 import { useMarkedOnPage } from '../../hooks/useMarkedOnPage'
+import { PHOTO_FACTS_WORDS } from '../../lib/photos/photoFacts'
 import { MARK_WORDS } from '../../lib/photos/photoMarks'
 
 /** Above the job window (1010) and the viewer (1100), so a report's card opened from the viewer reads on top. */
@@ -113,13 +114,20 @@ export function DocumentsPhotosTab({
   const jobDetail = useJobDetailModal()
   const [source, setSource] = useState<SourcePick>('all')
   const [where, setWhere] = useState<WherePick>('everywhere')
+  const [noTime, setNoTime] = useState(false)
   const [typed, setTyped] = useState('')
   const [asked, setAsked] = useState('')
   const [limit, setLimit] = useState(PHOTOS_PAGE)
-  const [read, setRead] = useState<UploadedPhotosRead | null>(null)
-  const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
+  // A different filter must never display the previous list or count, even for the
+  // first paint before the new request starts. Show more keeps the same filters.
+  const filters = useMemo(() => ({ source, where, typed: asked, noTime }), [source, where, asked, noTime])
+  const [result, setResult] = useState<{ filters: typeof filters; read: UploadedPhotosRead | null; failure: OfflineRecoveryLastError | null } | null>(null)
   const [reading, setReading] = useState(false)
-  const [waiting, setWaiting] = useState<number | null>(null)
+  const [count, setCount] = useState<{ filters: typeof filters; value: number | null } | null>(null)
+  const current = result?.filters === filters ? result : null
+  const read = current?.read ?? null
+  const failure = current?.failure ?? null
+  const waiting = count?.filters === filters ? count.value : null
   const [open, setOpen] = useState<number | null>(null)
   const [report, setReport] = useState<ReportForView | null>(null)
   // A photo as taken that is not among the rows, opened by itself from its marked copy.
@@ -138,31 +146,31 @@ export function DocumentsPhotosTab({
     const stillNewest = asks.next()
     setReading(true)
     try {
-      const next = await io.list({ source, where, typed: asked, limit })
+      const next = await io.list({ ...filters, limit })
       if (!stillNewest()) return
-      setRead(next)
-      setFailure(null)
+      setResult({ filters, read: next, failure: null })
     } catch (e) {
       if (!stillNewest()) return
-      setFailure(recoveryFailureFromError(e, 'The photos did not read.'))
+      setResult({ filters, read: null, failure: recoveryFailureFromError(e, 'The photos did not read.') })
     } finally {
       if (stillNewest()) setReading(false)
     }
-  }, [asks, io, source, where, asked, limit])
+  }, [asks, io, filters, limit])
 
   useEffect(() => {
     void load()
   }, [load])
 
   useEffect(() => {
+    if (!read) return
     let live = true
-    void io.waiting().then((n) => {
-      if (live) setWaiting(n)
+    void io.waiting(filters).then((value) => {
+      if (live) setCount({ filters, value })
     })
     return () => {
       live = false
     }
-  }, [io, read])
+  }, [io, filters, read])
 
   const rows = useMemo(() => read?.rows ?? [], [read])
   // The marked copies among the rows shown, each with the photo it was drawn on, and those photos that are not
@@ -173,7 +181,7 @@ export function DocumentsPhotosTab({
   const groups = useMemo(() => (addressSort.groups ? addressBands(addressSort.groups).map((b) => ({ ymd: b.key, label: b.label, rows: b.rows })) : dayGroups(rows, todayYmdInAppTz())), [addressSort.groups, rows])
   // From an opened marked copy, the photo it was drawn on: where **See it as taken** goes.
   const takenDoor = useMemo(() => (open == null ? null : asTakenOnPage({ rows, open: rows[open], takenOf, offPage })), [open, rows, takenOf, offPage])
-  const narrowed = photosNarrowed({ source, where, typed: asked })
+  const narrowed = photosNarrowed(filters)
   const empty = photosEmptyWords(narrowed)
   const chips = sourceChips(role)
 
@@ -296,6 +304,36 @@ export function DocumentsPhotosTab({
             {c.label}
           </button>
         ))}
+      </div>
+      <div role="group" aria-label="Time" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={chipLabel}>Time</span>
+        <button
+          type="button"
+          aria-pressed={noTime}
+          onClick={() => {
+            setNoTime(!noTime)
+            setLimit(PHOTOS_PAGE)
+          }}
+          style={chipStyle(noTime, phone)}
+        >
+          {PHOTO_FACTS_WORDS.filterNoTime}
+        </button>
+        {narrowed || typed ? (
+          <button
+            type="button"
+            onClick={() => {
+              setNoTime(false)
+              setSource('all')
+              setWhere('everywhere')
+              setTyped('')
+              setAsked('')
+              setLimit(PHOTOS_PAGE)
+            }}
+            style={chipStyle(false, phone)}
+          >
+            Clear filters
+          </button>
+        ) : null}
       </div>
       <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
       <AddressSortSentence text={addressSort.sentence} failure={addressSort.failure} />

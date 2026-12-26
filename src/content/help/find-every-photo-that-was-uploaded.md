@@ -2,7 +2,7 @@
 title: find every photo that was uploaded
 category: Office
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent
-keywords: photos, pictures, uploaded, newest, who took it, where saved, google drive, not in drive, documents, photos tab, report photo, box photo, checklist photo, job photo, task card photo, bid photo, from the bid, text photo
+keywords: photos, pictures, uploaded, newest, who took it, where saved, google drive, not in drive, documents, photos tab, report photo, box photo, checklist photo, job photo, task card photo, bid photo, from the bid, text photo, no time of its own
 where: /documents?tab=photos
 order: 47
 ---
@@ -20,7 +20,7 @@ A task card's photo has no job. The row shows the card's title and where the car
 
 A bid's photo shows its bid where the job would be. The row reads the bid's number, its name and the customer. You see a bid's photos only when you can open that bid. Read [add photos to a bid](/help/add-photos-to-a-bid) for how those photos are added.
 
-The time is the moment the camera fired. A photo kept on a phone with no signal and sent the next morning keeps its own time.
+Open a job or report photo to see where its time came from. A camera can save the time even when the phone has no signal.
 
 A photo someone drew on has a second row. That row is the marked copy, and it says *marked* beside its source. Read [add a photo to a job](/help/add-a-photo-to-a-job) for how a photo is marked.
 
@@ -36,6 +36,8 @@ On the right the row says where the photo is.
 Type in the box at the top. You can type a job, a customer, a person or a stage. The list narrows as you type.
 
 Press a source chip to see one kind of photo. Press **In Drive** or **Not in Drive yet** to see photos by where they are.
+
+Press **No time of its own** to find job and report photos that arrived without a camera time. Older photos with an unknown time source stay off this list. You can still search or pick a source. Press the same button again to keep your other choices. Press **Clear filters** to see all photos again.
 
 :::tryit
 Press **Not in Drive yet**. Every photo the app could not file is on this list with its reason. A job with no Drive folder is the usual reason. Press **Make the job's Drive folders** to fix it. A task card's photo waits when the Tasks folder is not set. Press **Set the Tasks folder** to open Where files go.
