@@ -260,3 +260,38 @@ describe('PeoplePageTabRows on a phone with the new layout’s switch off', () =
     expect(view.container.querySelectorAll('.tab-strip-scroll')).toHaveLength(0)
   })
 })
+
+// Found on the union of the phone PRs, 2026-12-26: crossing the phone width logged React's "Removing a style property
+// during rerender (marginLeft) when a conflicting property is set (margin)". The drawn title and the undrawn one sat
+// at one place in the tree, so React kept the element and patched one style into the other.
+describe('PeoplePageTabRows when the title’s drawing flips', () => {
+  const DESK = peopleTabRows({ narrow: false, phoneLayoutOn: false, barNamesPage: false })
+  const PHONE = peopleTabRows({ narrow: true, phoneLayoutOn: false, barNamesPage: false })
+  const FLIPS = [
+    ['a desk and a phone, the switch off', DESK, PHONE],
+    ['the role dock and a bar that names the page, the switch on', ON_DOCK, ON_BAR_NAMES_PAGE],
+  ] as const
+
+  it.each(FLIPS)('logs nothing either way: %s', (_name, drawn, undrawn) => {
+    installDomShims()
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { groups, activeGroupId, subTabs } = rowsFor(PEOPLE_TABS, 'hours')
+    const ui = (rows: typeof drawn) => (
+      <PeoplePageTabRows groups={groups} activeGroupId={activeGroupId} subTabs={subTabs} activeTab="hours" rows={rows} onGroup={() => {}} onView={() => {}} />
+    )
+    const view = render(ui(drawn))
+    const title = () => view.getByRole('heading', { level: 1, name: 'People' })
+    expect(title().style.fontSize).toBe('1.5rem')
+    for (const [rows, width] of [[undrawn, '1px'], [drawn, ''], [undrawn, '1px']] as const) {
+      view.rerender(ui(rows))
+      expect(title().style.width).toBe(width)
+      // Each title carries its own style whole: the undrawn one's four margins are 0, where the patch left its left
+      // margin unset, and the drawn one is back in the line.
+      expect(title().style.marginLeft).toBe(width ? '0px' : '0.5rem')
+      expect(title().style.position).toBe(width ? 'absolute' : '')
+    }
+    expect(logged.mock.calls.map((c) => String(c[0]))).toEqual([])
+    logged.mockRestore()
+  })
+})
+
