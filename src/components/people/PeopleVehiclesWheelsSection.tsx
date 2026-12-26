@@ -19,6 +19,7 @@ import { Link } from 'react-router-dom'
 import { EmptyState } from '../EmptyState'
 import { addVehicleEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { MoneyText } from '../Money'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 
 /** formatCurrency returns digits only; every money cell here carries the sign. */
 function usd(n: number): string {
@@ -135,7 +136,9 @@ export function PeopleVehiclesWheelsSection({ users, onOpenPayConfig, onAddVehic
   const idleTrucks = snap?.trucks.filter((t) => !t.holderUserId) ?? []
 
   return (
-    <section style={{ marginTop: '1.5rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)' }} aria-label="Wheels — vehicle cost per field hour">
+    <section data-pay-window style={{ marginTop: '1.5rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)' }} aria-label="Wheels — vehicle cost per field hour">
+      {/* The section draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -201,7 +204,7 @@ export function PeopleVehiclesWheelsSection({ users, onOpenPayConfig, onAddVehic
               </div>
 
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <table data-phone-stack data-wheels-people style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
                       <th style={th}>Person</th>
@@ -218,22 +221,22 @@ export function PeopleVehiclesWheelsSection({ users, onOpenPayConfig, onAddVehic
                   <tbody>
                     {activeRows.length === 0 ? (
                       <tr>
-                        <td colSpan={9} style={{ ...td, color: 'var(--text-muted)' }}>
+                        <td data-cell="whole" colSpan={9} style={{ ...td, color: 'var(--text-muted)' }}>
                           Nobody has a vehicle deal yet. Set one per person in Pay setup (People → Users → Pay), under Vehicle.
                         </td>
                       </tr>
                     ) : (
                       activeRows.map((r) => (
                         <tr key={r.name}>
-                          <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{r.name}</td>
+                          <td data-cell="title" style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{r.name}</td>
                           <td style={td}><VehicleArrangementChip arrangement={r.arrangement} /></td>
-                          <td style={{ ...td, whiteSpace: 'nowrap' }}>{r.truck ? r.truck.name : <span style={{ color: 'var(--text-faint)' }}>—</span>}</td>
-                          <td style={tdNum}>{r.fuelUsd > 0 ? <MoneyText text={usd(r.fuelUsd)} /> : <span style={{ color: 'var(--text-faint)' }}>$0</span>}</td>
-                          <td style={tdNum}>{fmtH(r.fieldHours)}</td>
-                          <td style={tdNum}>{r.fuelPerFieldHour != null ? <MoneyText text={`$${r.fuelPerFieldHour.toFixed(2)}`} /> : '—'}</td>
-                          <td style={{ ...tdNum, fontWeight: 600 }}>{r.fixedRate != null ? <MoneyText text={`$${r.fixedRate.toFixed(2)}`} /> : '—'}</td>
-                          <td style={tdNum}><OverrideCell row={r} onSaved={() => void load()} /></td>
-                          <td style={{ ...td, color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{r.note}</td>
+                          <td data-label="Truck" data-blank={r.truck ? undefined : ''} style={{ ...td, whiteSpace: 'nowrap' }}>{r.truck ? r.truck.name : <span style={{ color: 'var(--text-faint)' }}>—</span>}</td>
+                          <td data-label="Fuel · 90d" style={tdNum}>{r.fuelUsd > 0 ? <MoneyText text={usd(r.fuelUsd)} /> : <span style={{ color: 'var(--text-faint)' }}>$0</span>}</td>
+                          <td data-label="Field h" style={tdNum}>{fmtH(r.fieldHours)}</td>
+                          <td data-label="Fuel / field h" data-blank={r.fuelPerFieldHour != null ? undefined : ''} style={tdNum}>{r.fuelPerFieldHour != null ? <MoneyText text={`$${r.fuelPerFieldHour.toFixed(2)}`} /> : '—'}</td>
+                          <td data-cell="end" data-label="Fixed / field h" data-blank={r.fixedRate != null ? undefined : ''} style={{ ...tdNum, fontWeight: 600 }}>{r.fixedRate != null ? <MoneyText text={`$${r.fixedRate.toFixed(2)}`} /> : '—'}</td>
+                          <td data-cell="whole" data-label="Override" data-blank={r.arrangement === 'none' ? '' : undefined} style={tdNum}><OverrideCell row={r} onSaved={() => void load()} /></td>
+                          <td data-cell="whole" data-blank={r.note ? undefined : ''} style={{ ...td, color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{r.note}</td>
                         </tr>
                       ))
                     )}
@@ -257,7 +260,7 @@ export function PeopleVehiclesWheelsSection({ users, onOpenPayConfig, onAddVehic
               <div>
                 <div style={{ fontSize: '0.8rem', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 4 }}>Company trucks · running cost</div>
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <table data-phone-stack data-wheels-trucks style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr>
                         <th style={th}>Truck</th>
@@ -274,27 +277,27 @@ export function PeopleVehiclesWheelsSection({ users, onOpenPayConfig, onAddVehic
                     <tbody>
                       {heldTrucks.length === 0 && idleTrucks.length === 0 ? (
                         <tr>
-                          <td colSpan={9} style={{ ...td, padding: 0 }}>
+                          <td data-cell="whole" colSpan={9} style={{ ...td, padding: 0 }}>
                             <EmptyState compact {...addVehicleEmptyWords(onAddVehicle ?? null)} />
                           </td>
                         </tr>
                       ) : null}
                       {heldTrucks.map((t) => (
                         <tr key={t.vehicleId}>
-                          <td style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{t.name}</td>
-                          <td style={{ ...td, whiteSpace: 'nowrap' }}>{t.holderName ?? '—'}</td>
-                          <td style={tdNum}><MoneyText text={usd(t.cost.fuel)} /></td>
-                          <td style={tdNum}><MoneyText text={usd(t.cost.insurance + t.cost.registration)} /></td>
-                          <td style={tdNum}><MoneyText text={usd(t.cost.service)} /></td>
-                          <td style={tdNum}>{t.cost.hasReplacementValue ? <MoneyText text={usd(t.cost.wear)} /> : <span title="No replacement value on file: add one on the vehicle and its wear counts" style={{ color: 'var(--text-faint)' }}>—</span>}</td>
-                          <td style={{ ...tdNum, fontWeight: 600 }}><MoneyText text={usd(t.cost.total)} /></td>
-                          <td style={tdNum}>{fmtH(t.holderFieldHours)}</td>
-                          <td style={{ ...tdNum, fontWeight: 600 }}>{t.cost.ratePerFieldHour != null ? <MoneyText text={`$${t.cost.ratePerFieldHour.toFixed(2)}`} /> : <span title="No field hours for the holder in the window">—</span>}</td>
+                          <td data-cell="title" style={{ ...td, fontWeight: 600, whiteSpace: 'nowrap' }}>{t.name}</td>
+                          <td data-label="Holder" data-blank={t.holderName ? undefined : ''} style={{ ...td, whiteSpace: 'nowrap' }}>{t.holderName ?? '—'}</td>
+                          <td data-label="Fuel" style={tdNum}><MoneyText text={usd(t.cost.fuel)} /></td>
+                          <td data-label="Ins + reg" style={tdNum}><MoneyText text={usd(t.cost.insurance + t.cost.registration)} /></td>
+                          <td data-label="Service" style={tdNum}><MoneyText text={usd(t.cost.service)} /></td>
+                          <td data-label="Wear" data-blank={t.cost.hasReplacementValue ? undefined : ''} style={tdNum}>{t.cost.hasReplacementValue ? <MoneyText text={usd(t.cost.wear)} /> : <span title="No replacement value on file: add one on the vehicle and its wear counts" style={{ color: 'var(--text-faint)' }}>—</span>}</td>
+                          <td data-label="Total" style={{ ...tdNum, fontWeight: 600 }}><MoneyText text={usd(t.cost.total)} /></td>
+                          <td data-label="Holder field h" style={tdNum}>{fmtH(t.holderFieldHours)}</td>
+                          <td data-cell="end" data-label="$ / field h" data-blank={t.cost.ratePerFieldHour != null ? undefined : ''} style={{ ...tdNum, fontWeight: 600 }}>{t.cost.ratePerFieldHour != null ? <MoneyText text={`$${t.cost.ratePerFieldHour.toFixed(2)}`} /> : <span title="No field hours for the holder in the window">—</span>}</td>
                         </tr>
                       ))}
                       {idleTrucks.length > 0 ? (
                         <tr>
-                          <td colSpan={9} style={{ ...td, color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
+                          <td data-cell="whole" colSpan={9} style={{ ...td, color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
                             {idleTrucks.length} parked or unassigned: {idleTrucks.map((t) => `${t.name} (${usd(t.cost.insurance + t.cost.registration + t.cost.service + t.cost.wear)} carried in the window)`).join(', ')}
                           </td>
                         </tr>
