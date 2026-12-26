@@ -79,6 +79,8 @@ The whole letter is on page 1. It opens with a box that holds the balance due, t
 
 Page 2 is the account behind the letter. It holds the statement of account, the notice history and the *Enclosures* list.
 
+In the phone preview under **Settings → What customers see → Lien letters**, find the invoice number and balance together. The work, dates and any payments follow. **Open the PDF** shows the paper layout.
+
 A long letter sets its lines closer so the signature stays on page 1. The type never goes under 10 point.
 
 A letter recorded before this layout opens the way it was sent.
