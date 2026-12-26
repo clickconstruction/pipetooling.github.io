@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
@@ -57,6 +57,7 @@ import { OVERHEAD_METHOD_INKS } from '../../lib/overheadMethodInks'
 import { OverheadLensModal, type OverheadLensDetail } from './OverheadLensModal'
 import { OverheadPeopleTable } from './OverheadPeopleTable'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { overheadValuePressStyle } from '../../lib/people/overheadValuePress'
 import { ManHoursCard } from './ManHoursCard'
 import { loadOverheadPoolSnapshot } from '../../lib/overheadPoolSnapshot'
 import type { OverheadPeoplePartsInput } from '../../lib/overheadPeopleTable'
@@ -1146,16 +1147,7 @@ export default function PeopleOverheadTab({
     setOverheadBreakdownModal(null)
   }, [overheadDateStart, overheadDateEnd])
 
-  const overheadValueCellButtonStyle: CSSProperties = {
-    border: 'none',
-    background: 'none',
-    cursor: 'pointer',
-    color: 'var(--text-link)',
-    textDecoration: 'underline',
-    padding: 0,
-    font: 'inherit',
-    textAlign: 'center',
-  }
+  const overheadValueCellButtonStyle = overheadValuePressStyle(narrow)
 
   function shiftOverheadWeek(deltaWeeks: number) {
     const s = new Date(overheadDateStart + 'T12:00:00')
