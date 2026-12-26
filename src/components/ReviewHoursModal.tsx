@@ -8,6 +8,7 @@ import { formatBidLedgerSummaryLine, formatJobLedgerSummaryLine } from '../lib/l
 import { STICKY_MODAL_CLOSE_BUTTON_STYLE, stickyModalHeaderStyle, stickyModalPanelStyle } from '../lib/stickyModalHeaderStyle'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
 import { localCalendarDayKey } from '../utils/dateUtils'
+import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 
 /** This panel's padding is '1rem 1.25rem', not the 1.5rem default. */
 const REVIEW_HOURS_INSET = { x: '1.25rem', top: '1rem', bottom: '1rem' }
@@ -55,7 +56,8 @@ type SessionRow = {
   bid_id: string | null
 }
 
-type SubItemWithIds = { notes: string; seconds: number; sessionIds: string[] }
+/** `whole` is a no-job note before its cut at 50 characters, which a phone draws since it has no hover (#523). */
+type SubItemWithIds = { notes: string; seconds: number; sessionIds: string[]; whole?: string }
 
 type BreakdownItem = {
   key: string
@@ -101,6 +103,8 @@ export function ReviewHoursModal({
   const prefixMap = useLedgerPrefixMap()
   // Mounted only while open — freeze the roster behind it.
   useBodyScrollLock(true)
+  // A phone (punch list #523) cannot hover: a job's name and a clock note are drawn whole, on as many lines as they need.
+  const phone = useNarrowViewport640()
   const [personIndex, setPersonIndex] = useState(initialPersonIndex)
   const [startDate, setStartDate] = useState(initialStartDate)
   const [endDate, setEndDate] = useState(initialEndDate)
@@ -291,7 +295,7 @@ export function ReviewHoursModal({
               label: 'No job or bid',
               seconds: [...focusItems.values()].reduce((a, v) => a + v.seconds, 0),
               children: [...focusItems.entries()]
-                .map(([, v]) => ({ notes: v.label, seconds: v.seconds, sessionIds: v.sessionIds }))
+                .map(([key, v]) => ({ notes: v.label, seconds: v.seconds, sessionIds: v.sessionIds, whole: key.slice('focus:'.length) }))
                 .sort((a, b) => b.seconds - a.seconds),
             },
           ]
@@ -390,11 +394,11 @@ export function ReviewHoursModal({
     >
       {/* This panel is the scroller — the week-nav bar sticks so the × stays
           reachable down a long roster instead of scrolling away (v2.990 pattern). */}
-      <div role="dialog" aria-modal="true"
+      <div role="dialog" aria-modal="true" data-pay-window
         style={{
           background: 'var(--surface)',
           borderRadius: 8,
-          maxWidth: '90vw',
+          maxWidth: phone ? '100%' : '90vw',
           maxHeight: 'min(85vh, 100%)',
           overflow: 'auto',
           boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
@@ -445,6 +449,7 @@ export function ReviewHoursModal({
             aria-label="Close"
             style={{
               ...STICKY_MODAL_CLOSE_BUTTON_STYLE,
+              ...(phone ? { minWidth: 44 } : null),
               position: 'absolute',
               top: 0,
               right: 0,
@@ -549,7 +554,7 @@ export function ReviewHoursModal({
                             >
                               <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flex: 1, minWidth: 0 }}>
                                 <span aria-hidden style={{ flexShrink: 0 }}>{isExpanded ? '▼' : '▶'}</span>
-                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.label}>
+                                <span style={phone ? { minWidth: 0, overflowWrap: 'anywhere' } : { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.label}>
                                   {item.label}
                                 </span>
                               </span>
@@ -576,8 +581,8 @@ export function ReviewHoursModal({
                                         borderBottom: subIdx < item.children!.length - 1 ? '1px solid var(--border)' : 'none',
                                       }}
                                     >
-                                      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-muted)' }} title={sub.notes}>
-                                        {truncated}
+                                      <span style={phone ? { flex: 1, minWidth: 0, overflowWrap: 'anywhere', color: 'var(--text-muted)' } : { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-muted)' }} title={sub.notes}>
+                                        {phone ? (subWithIds.whole ?? sub.notes) : truncated}
                                       </span>
                                       <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                                         <span style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0, color: 'var(--text-faint)' }}>
@@ -591,6 +596,7 @@ export function ReviewHoursModal({
                                               setAssignFocusSub(subWithIds)
                                             }}
                                             style={{
+                                              ...(phone ? { minWidth: 44 } : null),
                                               padding: '0.15rem 0.4rem',
                                               fontSize: '0.75rem',
                                               border: '1px solid #3b82f6',
@@ -621,7 +627,7 @@ export function ReviewHoursModal({
                               fontSize: '0.875rem',
                             }}
                           >
-                            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.label}>
+                            <span style={phone ? { flex: 1, minWidth: 0, overflowWrap: 'anywhere' } : { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.label}>
                               {item.label}
                             </span>
                             <span style={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0, color: 'var(--text-muted)' }}>

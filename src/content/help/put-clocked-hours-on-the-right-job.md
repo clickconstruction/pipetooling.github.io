@@ -35,3 +35,7 @@ A day with pay but no punch has nothing to put a job on. The Team board shows th
 ## If nothing changes when you link
 
 The link edits the person's clock session. That needs pay access on the session. A dev, a controller, or a pay-approved leader has it. The toast may say no sessions were updated. Then your account can see the board but not edit that person's clock. Ask a pay-approved leader to link it.
+
+## On a phone
+
+The day audit opens from a day on **Week & sessions**. Tap a session's status chip to read what it means. Each clock note is shown whole. The window that adds or edits a session is never wider than the screen.
