@@ -1,5 +1,5 @@
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   overheadLensRateWithExtraDenominator,
   overheadLensSensitivity,
@@ -8,6 +8,7 @@ import {
 import { OVERHEAD_METHOD_INKS } from '../../lib/overheadMethodInks'
 import { MoneyText } from '../Money'
 import type { OverheadLensDetail } from '../../lib/overheadLensDetail'
+import { chartBarAtX } from '../../lib/chartBarAtX'
 
 /**
  * People → Overhead lens modal (v2.2674): the arithmetic behind Method A / B /
@@ -15,6 +16,10 @@ import type { OverheadLensDetail } from '../../lib/overheadLensDetail'
  * across the 90-day window with a rolling line, and the levers that move it
  * (sized from the kernel's sensitivity math). Presentational — the tab feeds
  * it what its 90-day effect already computed.
+ *
+ * Punch list #520: a week's sum lived in the bar's SVG `<title>`, which only a resting mouse reads. A tap on a week
+ * now says it in a line under the chart, at every width, since a tablet cannot hover either. The two grids let a
+ * column go under 300 px, so the window fits a small phone.
  */
 
 export type { OverheadLensDetail }
@@ -65,6 +70,9 @@ function fmtRate(lens: OverheadLensKey, r: number | null): string {
   return `${money2(r)} / $1`
 }
 
+/** Two columns where there is room for 300 px each, and one column no wider than the window on a small phone. */
+const LENS_GRID = 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))'
+
 const W = 760
 const H = 180
 const ML = 52
@@ -93,6 +101,9 @@ export function OverheadLensModal({
   onClose: () => void
 }) {
   const narrow = useNarrowViewport640()
+  /** The week a tap picked on the chart, whose sum stands under it. Another lens is another chart, so the pick is dropped. */
+  const [pickedWeek, setPickedWeek] = useState<number | null>(null)
+  useEffect(() => setPickedWeek(null), [lens])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -192,6 +203,16 @@ export function OverheadLensModal({
 
   const stop = (e: React.MouseEvent) => e.stopPropagation()
 
+  /** One week's sum in words: the bar's hover at a desk, and the line a tap draws under the chart. */
+  const weekWords = (w: NonNullable<typeof series>['weeks'][number]): string =>
+    `${shortMd(w.startYmd)} – ${shortMd(w.endYmd)}${w.days < 7 ? ` (${w.days} days)` : ''}: ${money(w.poolUsd)} ÷ ${lens === 'A' ? hours(w.denominator) : money(w.denominator)} = ${fmtRate(lens, w.rate)}${w.rate != null && chart && w.rate > chart.cap ? ' (off the chart — bar clipped)' : ''}`
+  const pickWeekAt = (e: React.MouseEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    const i = chartBarAtX({ clientX: e.clientX, left: box.left, width: box.width, viewWidth: W, padLeft: ML, padRight: MR, count: series?.weeks.length ?? 0 })
+    if (i != null) setPickedWeek((was) => (was === i ? null : i))
+  }
+  const shownWeek = pickedWeek != null ? series?.weeks[pickedWeek] ?? null : null
+
   return (
     <div
       role="dialog"
@@ -205,7 +226,7 @@ export function OverheadLensModal({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem',
+        padding: narrow ? 'calc(0.5rem + var(--app-top-chrome, 0px)) 0.5rem 0.5rem' : 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem',
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
@@ -222,7 +243,7 @@ export function OverheadLensModal({
           width: 'min(880px, 100%)',
           maxHeight: 'min(92vh, 100%)',
           overflow: 'auto',
-          padding: '1rem 1.25rem',
+          padding: narrow ? '0.85rem' : '1rem 1.25rem',
           boxShadow: '0 20px 60px rgba(0,0,0,0.35)',
         }}
       >
@@ -278,7 +299,7 @@ export function OverheadLensModal({
           <strong style={{ fontSize: '1.35rem', color: cfg.ink }}><MoneyText text={fmtRate(lens, rate)} /></strong>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: LENS_GRID, gap: '0.75rem' }}>
           <section style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.6rem 0.75rem' }}>
             <h3 style={{ margin: '0 0 0.35rem 0', fontSize: '0.7rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
               Numerator — the pool
@@ -321,7 +342,8 @@ export function OverheadLensModal({
                 viewBox={`0 0 ${W} ${H}`}
                 role="img"
                 aria-label={`${cfg.name} week by week, with a rolling ${series.rollingDays}-day line and the 90-day headline`}
-                style={{ display: 'block', width: '100%', height: 'auto' }}
+                style={{ display: 'block', width: '100%', height: 'auto', cursor: 'pointer' }}
+                onClick={pickWeekAt}
               >
                 {chart.ticks.map((t) => (
                   <g key={t}>
@@ -334,9 +356,10 @@ export function OverheadLensModal({
                 {series.weeks.map((w, i) => {
                   const x = ML + i * chart.bw + 3
                   const bwid = Math.max(2, chart.bw - 6)
-                  const tip = `${shortMd(w.startYmd)} – ${shortMd(w.endYmd)}${w.days < 7 ? ` (${w.days} days)` : ''}: ${money(w.poolUsd)} ÷ ${lens === 'A' ? hours(w.denominator) : money(w.denominator)} = ${fmtRate(lens, w.rate)}${w.rate != null && w.rate > chart.cap ? ' (off the chart — bar clipped)' : ''}`
+                  const tip = weekWords(w)
+                  const isPicked = pickedWeek === i
                   return (
-                    <g key={w.endYmd}>
+                    <g key={w.endYmd} data-picked={isPicked ? '' : undefined}>
                       <title>{tip}</title>
                       {w.rate == null ? (
                         <text x={x + bwid / 2} y={H - MB - 5} textAnchor="middle" fill="var(--text-faint)" fontSize={9}>
@@ -344,7 +367,7 @@ export function OverheadLensModal({
                         </text>
                       ) : (
                         <>
-                          <rect x={x} y={chart.y(w.rate)} width={bwid} height={Math.max(0.5, H - MB - chart.y(w.rate))} rx={2} fill={cfg.color} opacity={0.5} />
+                          <rect x={x} y={chart.y(w.rate)} width={bwid} height={Math.max(0.5, H - MB - chart.y(w.rate))} rx={2} fill={cfg.color} opacity={isPicked ? 0.95 : 0.5} />
                           {w.rate > chart.cap && (
                             <text x={x + bwid / 2} y={MT + 8} textAnchor="middle" fill={cfg.ink} fontSize={9} fontWeight={700}>
                               ▲
@@ -352,7 +375,7 @@ export function OverheadLensModal({
                           )}
                         </>
                       )}
-                      <rect x={x} y={MT} width={bwid} height={H - MT - MB} fill="transparent" />
+                      <rect x={x} y={MT} width={bwid} height={H - MT - MB} fill="transparent" stroke={isPicked ? 'var(--text-strong)' : 'none'} strokeWidth={isPicked ? 1 : 0} />
                       {i % 2 === 0 && (
                         <text x={x + bwid / 2} y={H - 8} textAnchor="middle" fill="var(--text-faint)" fontSize={9.5}>
                           {shortMd(w.endYmd)}
@@ -371,6 +394,13 @@ export function OverheadLensModal({
                   </>
                 )}
               </svg>
+              {shownWeek ? (
+                <div role="status" data-lens-week style={{ marginTop: '0.35rem', padding: '0.4rem 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--bg-page)', fontSize: '0.8125rem', color: 'var(--text-strong)', fontVariantNumeric: 'tabular-nums' }}>
+                  <MoneyText text={weekWords(shownWeek)} />
+                </div>
+              ) : narrow ? (
+                <div data-lens-week-hint style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-faint)' }}>Tap a week to see its sum.</div>
+              ) : null}
               <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
                 <span>
                   <i aria-hidden style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: cfg.color, opacity: 0.5, marginRight: 5, verticalAlign: -1 }} />
@@ -391,7 +421,7 @@ export function OverheadLensModal({
           )}
         </section>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0.75rem', marginTop: '0.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: LENS_GRID, gap: '0.75rem', marginTop: '0.75rem' }}>
           <section style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '0.6rem 0.75rem' }}>
             <h3 style={{ margin: '0 0 0.35rem 0', fontSize: '0.7rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
               What moves it
