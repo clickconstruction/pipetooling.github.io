@@ -158,6 +158,18 @@ export const TEAM_SUMMARY_INLINE_CSS = `
   margin-top: 0.5rem;
 }
 
+/* --- A phone (punch list #519): the table reads as rows, drawn by the shared phone-stack rule. A figure a person
+   presses for its breakdown stands a fingertip tall, the picked person's tint belongs to the row, and the tools
+   wrap inside the page's width. --- */
+@media (max-width: 640px) {
+  .team-summary-table[data-phone-stack] > * > tr > td.click-cell { display: flex; align-items: center; gap: 0.3rem; min-height: 44px; }
+  .team-summary-table[data-phone-stack] > tbody > tr.selected-person { background: var(--bg-blue-tint); }
+  .team-summary-tools input[type="search"] { min-width: 0; flex: 1 1 160px; }
+  .team-summary-tools .team-summary-print-btn { margin-left: 0; }
+  .team-summary-phone-sort { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 100%; font-size: 0.85rem; color: var(--text-muted); }
+  .team-summary-phone-sort select { margin-left: 0.35rem; max-width: 100%; }
+}
+
 /* --- Horizontal scroll wrapper (no vertical scroll — the page scrolls) --- */
 .team-summary-scroll {
   overflow-x: auto;

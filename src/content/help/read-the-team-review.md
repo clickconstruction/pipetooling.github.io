@@ -101,3 +101,5 @@ One-off tasks still show one per line with their scheduled date. The heading tel
 ## When you want the columns
 
 {{button:outline|Table}} brings back the Team Summary table with every column. It has the per-cell drilldowns, Print, and Open in new window. The two views read the same numbers, so switching never changes a total.
+
+On a phone each person is a row, with the figures under the name. **Sort by** stands in for the column headings there.
