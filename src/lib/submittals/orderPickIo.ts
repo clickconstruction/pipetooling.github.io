@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database'
+import { fetchAllRows } from '../supabasePaging'
 import { PICK_LIMIT, picksToRead, type PickOrder } from './orderPick'
 
 type Client = SupabaseClient<Database>
@@ -9,8 +10,8 @@ type Client = SupabaseClient<Database>
  * 502-U2). A line with no pick is left out. Read apart from the log's own read, so the log draws when this fails.
  */
 export async function loadOrderPicks(supabase: Client, bidId: string): Promise<Record<string, string>> {
-  const { data, error } = await supabase.from('bid_procurement_items').select('id, purchase_order_id').eq('bid_id', bidId)
-  if (error) throw error
+  const data = await fetchAllRows((from, to) => supabase.from('bid_procurement_items').select('id, purchase_order_id').eq('bid_id', bidId)
+    .order('id').range(from, to), 'procurement_order_picks')
   const picks: Record<string, string> = {}
   for (const r of data ?? []) if (r.purchase_order_id) picks[r.id] = r.purchase_order_id
   return picks
