@@ -27,7 +27,7 @@ Each row shows quick chips about how the person is set up:
 
 With a person selected, the header row offers two buttons and four totals:
 
-- {{button:blue|Schedule}} opens a large month view of their upcoming schedule. The month view shows dispatch blocks and clock sessions day by day, starting today. Use the arrows to page a month back or forward. The button is disabled for roster rows with no login account, since schedules belong to logins.
+- {{button:blue|Schedule}} opens a large month view of their upcoming schedule. The month view shows dispatch blocks and clock sessions day by day, starting today. Use the arrows to page a month back or forward. The button is disabled for roster rows with no login account, since schedules belong to logins. On a phone the month view fills the screen, and its two arrows are a fingertip wide.
 - {{button:blue|Pay history}} lists every payment recorded against their pay reports. Each payment shows its date, amount and note. Newest come first, over the last 90 days. A button at the bottom loads 90 more days at a time. Each payment links to the full **Pay report** it belongs to.
 - **Avg**: average paid per week. Only weeks that received a payment count. The matching per-year figure sits underneath.
 - **Paid**: everything ever paid to this person.

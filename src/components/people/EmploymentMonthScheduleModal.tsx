@@ -3,6 +3,7 @@ import { UserMonthScheduleSection } from '../userReview/UserMonthScheduleSection
 import { PERSON_MONTH_SCHEDULE_WINDOW_DAYS } from '../../hooks/usePersonMonthScheduleData'
 import { denverCalendarDayKey, ymdAddDays } from '../../utils/dateUtils'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
 const MODAL_Z = 1200
 const TITLE_ID = 'employment-month-schedule-title'
@@ -36,6 +37,8 @@ export function EmploymentMonthScheduleModal({ userId, displayName, onClose }: E
   }, [onClose])
 
   useBodyScrollLock(true)
+  /** A phone (punch list #520): the window fills the screen, so the day rails get its whole width. */
+  const narrow = useNarrowViewport640()
 
   return (
     <div
@@ -47,7 +50,7 @@ export function EmploymentMonthScheduleModal({ userId, displayName, onClose }: E
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem',
+        padding: narrow ? 'var(--app-top-chrome, 0px) 0 0' : 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem',
         boxSizing: 'border-box',
       }}
       role="dialog"
@@ -57,11 +60,12 @@ export function EmploymentMonthScheduleModal({ userId, displayName, onClose }: E
     >
       <div
         data-pay-window
+        data-month-schedule={narrow ? 'phone' : 'desk'}
         style={{
           background: 'var(--surface)',
-          borderRadius: 8,
-          width: 'min(96vw, 1400px)',
-          height: 'min(94vh, 1100px, 100%)',
+          borderRadius: narrow ? 0 : 8,
+          width: narrow ? '100%' : 'min(96vw, 1400px)',
+          height: narrow ? '100%' : 'min(94vh, 1100px, 100%)',
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',

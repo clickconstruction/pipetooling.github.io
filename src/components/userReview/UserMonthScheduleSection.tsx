@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useIntervalNowMs } from '../../hooks/useIntervalNowMs'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import {
   PERSON_MONTH_SCHEDULE_WINDOW_DAYS,
   usePersonMonthScheduleData,
@@ -49,6 +50,9 @@ const chevronStyle: CSSProperties = {
   boxSizing: 'border-box',
   flexShrink: 0,
 }
+
+/** A phone's step to the month before or after: a fingertip each way (punch list #520). A desk keeps the small one. */
+const chevronPhoneStyle: CSSProperties = { ...chevronStyle, minWidth: PHONE_PRESS_MIN_HEIGHT, minHeight: PHONE_PRESS_MIN_HEIGHT, borderRadius: 8 }
 
 export type UserMonthScheduleSectionProps = {
   userId: string
@@ -270,7 +274,7 @@ export function UserMonthScheduleSection({
           display: 'flex',
           flexDirection: 'column',
           gap: '0.4rem',
-          padding: '0.75rem 1rem',
+          padding: narrow ? '0.5rem 0.6rem' : '0.75rem 1rem',
           borderBottom: '1px solid var(--border)',
           flexShrink: 0,
         }}
@@ -293,7 +297,7 @@ export function UserMonthScheduleSection({
               }
               title="Previous 30 days"
               aria-label="Previous 30 days"
-              style={chevronStyle}
+              style={narrow ? chevronPhoneStyle : chevronStyle}
             >
               <ChevronLeft size={14} strokeWidth={2.25} aria-hidden />
             </button>
@@ -311,7 +315,7 @@ export function UserMonthScheduleSection({
               }
               title="Next 30 days"
               aria-label="Next 30 days"
-              style={chevronStyle}
+              style={narrow ? chevronPhoneStyle : chevronStyle}
             >
               <ChevronRight size={14} strokeWidth={2.25} aria-hidden />
             </button>
@@ -325,7 +329,7 @@ export function UserMonthScheduleSection({
 
       <div
         style={{
-          padding: '0.75rem 1rem 1rem',
+          padding: narrow ? '0.5rem 0.6rem 0.75rem' : '0.75rem 1rem 1rem',
           overflow: 'auto',
           flex: 1,
           minHeight: 0,
@@ -379,7 +383,7 @@ export function UserMonthScheduleSection({
         style={{
           flexShrink: 0,
           borderTop: '1px solid var(--border)',
-          padding: '0.5rem 1rem 0.75rem',
+          padding: narrow ? '0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom, 0px))' : '0.5rem 1rem 0.75rem',
           display: 'grid',
           gridTemplateColumns: '1fr auto 1fr',
           alignItems: 'center',
