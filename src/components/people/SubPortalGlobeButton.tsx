@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -63,14 +64,33 @@ type SlugResult = { slug?: string; unchanged?: boolean; error?: string }
 
 const SHORT_PREFIX = PORTAL_SHORT_ORIGIN.replace(/^https:\/\//, '')
 
+/** The globe with its words, as a phone's sheet draws it: an outlined press a fingertip tall. The globe keeps its tint. */
+const LABELLED_PRESS: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 8,
+  minHeight: PHONE_PRESS_MIN_HEIGHT,
+  padding: '0 0.9rem',
+  border: '1px solid var(--border-strong)',
+  borderRadius: 8,
+  background: 'var(--surface)',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  fontSize: '0.875rem',
+  fontWeight: 600,
+}
+
 export default function SubPortalGlobeButton({
   personId,
   personName,
   size = 15,
+  pressLabel,
 }: {
   personId: string
   personName: string
   size?: number
+  /** Given, the press draws these words beside the globe and stands a fingertip tall: a phone's sheet, where a bare globe is too small to press (punch list #521). Left out, it is the bare globe. */
+  pressLabel?: string
 }) {
   const { user, role } = useAuth()
   const { showToast } = useToastContext()
@@ -440,18 +460,23 @@ export default function SubPortalGlobeButton({
         aria-label={`Manage ${personName}'s sub portal`}
         data-portal-tone={globeTint.tone}
         onClick={openModal}
-        style={{
-          background: 'none',
-          border: 'none',
-          padding: 2,
-          cursor: 'pointer',
-          color: globeTint.color,
-          display: 'inline-flex',
-          alignItems: 'center',
-          verticalAlign: 'middle',
-        }}
+        style={
+          pressLabel
+            ? { ...LABELLED_PRESS, color: globeTint.color }
+            : {
+                background: 'none',
+                border: 'none',
+                padding: 2,
+                cursor: 'pointer',
+                color: globeTint.color,
+                display: 'inline-flex',
+                alignItems: 'center',
+                verticalAlign: 'middle',
+              }
+        }
       >
         <PortalGlobeIcon size={size} />
+        {pressLabel ? <span style={{ color: 'var(--text-strong)' }}>{pressLabel}</span> : null}
       </button>
       <SubPortalVisitsModal personId={visitsOpen ? personId : null} personName={personName} onClose={() => { setVisitsOpen(false); visits.reload() }} />
       {open && (

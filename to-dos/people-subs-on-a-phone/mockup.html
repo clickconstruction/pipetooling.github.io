@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>People → Subs on a phone: the mock-up</title>
+<style>
+body{margin:0;padding:24px 12px;font-family:system-ui,-apple-system,sans-serif;background:#fafafa;color:#111827}
+.cap{max-width:700px;margin:0 auto 16px;font-size:14px;color:#5b6472}
+.wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.ph{width:320px;background:#fff;border:1px solid #c4c9d1;border-radius:16px;overflow:hidden;font-size:14px;line-height:1.35}
+.pad{padding:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{border:1px solid #c4c9d1;border-radius:99px;padding:0 12px;min-height:44px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:600}
+.chip.on{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.card{border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{color:#1d4ed8;font-weight:650;font-size:15px}
+.fig{color:#1d4ed8;font-weight:700}
+.meta{font-size:12px;color:#6b7280;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+.credit{font-size:12px;color:#15803d;margin-top:3px}
+.pills{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.pill{font-size:11px;font-weight:650;border-radius:99px;padding:1px 8px}
+.ok{background:#ecfdf5;color:#059669}.warn{background:#fffbeb;color:#92400e}.miss{background:#f3f4f6;color:#6b7280}
+.more{margin-top:7px;display:flex;justify-content:space-between;align-items:center;min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid #e5e7eb;border-radius:8px;background:#f8fafc;font-size:13px;font-weight:600;color:#374151}
+.sheet{border-top:1px solid #c4c9d1;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.18);margin-top:60px}
+.grab{width:38px;height:4px;border-radius:2px;background:#c4c9d1;margin:8px auto 2px}
+.ttl{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 10px;border-bottom:1px solid #e5e7eb;font-weight:700;font-size:17px}
+.h{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#9ca3af;margin:14px 0 4px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #c4c9d1;border-radius:8px;font-weight:600;background:#fff}
+.sm{font-size:13px;color:#6b7280}
+.row{display:flex;justify-content:space-between;gap:10px}
+.box{border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin-top:14px}
+.dim{background:#e5e7eb;height:60px}
+</style></head><body>
+<p class="cap">Two phone screens of People → Subs. Left: the roster as cards, each with one press at its foot. Right: the sheet that press opens, which holds what the desk's table holds in its other columns. All names and amounts are invented.</p>
+<div class="wrap">
+  <div class="ph"><div class="pad">
+    <div class="chips"><span class="chip">Owed · 1</span><span class="chip on">Active · 2</span><span class="chip">On the bench · 1</span><span class="chip">All · 3</span></div>
+    <div class="card">
+      <div class="top"><span class="name">Ridgeline Coring LLC</span><span class="fig">$2,150.00 ›</span></div>
+      <div class="meta"><span class="dot"></span>Active · 1 sheet on 1 job · $2,150.00 ready</div>
+      <div class="credit">credit $120.00</div>
+      <div class="pills"><span class="pill ok">Agreement signed</span><span class="pill warn">COI expiring</span><span class="pill miss">Gen. Cond. unsigned</span></div>
+      <div class="more"><span>Bench · Portal · 2 documents · 1 work order</span><span>›</span></div>
+    </div>
+    <div class="card">
+      <div class="top"><span class="name">Dana Whitlock</span><span style="color:#9ca3af">—</span></div>
+      <div class="meta"><span class="dot" style="background:#f59e0b"></span>Active · last worked Sep 2 · 3 months <span class="pill" style="background:#ede9fe;color:#6d28d9">Teammate</span></div>
+      <div class="pills"><span class="pill miss">W-9 missing</span></div>
+      <div class="more"><span>Bench · Portal · 0 documents · 0 work orders</span><span>›</span></div>
+    </div>
+  </div></div>
+
+  <div class="ph"><div class="dim"></div><div class="sheet" style="margin-top:0">
+    <div class="grab"></div>
+    <div class="ttl"><span>Ridgeline Coring LLC</span><span style="color:#6b7280">×</span></div>
+    <div class="pad" style="padding-top:0">
+      <div class="h">Status</div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="dot"></span><b>Active</b></div>
+      <div class="sm">last worked Dec 12</div>
+      <div style="margin-top:8px"><span class="btn">Bench…</span></div>
+      <div class="h">Login and portal</div>
+      <div class="sm">roster only — no login</div>
+      <div style="margin-top:6px"><span class="btn">🌐&nbsp; Manage their portal</span></div>
+      <div class="h">Open work orders</div>
+      <div class="row"><span>J901 · 12 Quarry Rd <span class="sm">· sheet (offered)</span></span><b>$900.00</b></div>
+      <div class="h">Compliance</div>
+      <div class="pills"><span class="pill ok">Agreement signed</span><span class="pill warn">COI expiring</span><span class="pill miss">Gen. Cond. unsigned</span></div>
+      <div class="h">Track record</div>
+      <div>4 sheets · 3 settled · $150.00 backcharged</div>
+      <div class="box">
+        <div class="row" style="align-items:center"><b>Documents — Ridgeline Coring LLC</b><span class="btn" style="color:#1d4ed8;font-size:12.5px">+ File a document</span></div>
+        <div style="margin-top:8px">COI 2026 <span class="sm">(signed)</span></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="btn" style="font-weight:400">coi ⌄</span><span class="sm">expires</span><span class="btn" style="font-weight:400">01/15/2027</span></div>
+      </div>
+    </div>
+  </div></div>
+</div>
+</body></html>
