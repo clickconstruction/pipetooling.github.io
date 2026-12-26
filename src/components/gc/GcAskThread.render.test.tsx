@@ -184,7 +184,7 @@ describe('GcTradeAsks', () => {
 
 // v2.8440: Take the ask back… on an ask the company has not heard about, behind a confirm whose button names the act.
 describe('GcTradeAsks · Take the ask back… (v2.8440)', () => {
-  /** The clinic's sitework with one more company asked a minute ago: no email sent, nothing opened, no contact. */
+  /** The clinic's sitework with one more company asked a minute ago and no opening or contact visible on the board. */
   function withFreshAsk() {
     const base = clinicBoardRows()
     return clinicBoardRows({
@@ -196,6 +196,31 @@ describe('GcTradeAsks · Take the ask back… (v2.8440)', () => {
     return { ...writes(), takeBack: vi.fn(() => Promise.resolve()) }
   }
 
+  it.each([0, 2])('shows a portal opening for a still-invited ask with seen revision %i', async (seen_rev) => {
+    const base = withFreshAsk()
+    const rows = {
+      ...base,
+      projects: base.projects.map((p) => ({
+        ...p,
+        planSets: [...p.planSets, ...[1, 2, 3].map((rev) => ({ ...p.planSets[0]!, rev, label: 'Revision ' + rev }))],
+      })),
+      invites: base.invites.map((i) => ({ ...i, seen_rev })),
+    }
+    const w = backWrites()
+    renderWithProviders(<GcTradeAsks state={boardStateFromRows(rows)} projectId="p1" packageId="k1" writes={w} />)
+    expect(screen.queryByText('has not opened it')).toBeNull()
+    expect(screen.getByText('opened a plan set')).toBeTruthy()
+    expect(screen.getByText('quote in')).toBeTruthy()
+    expect(screen.getByText('looking')).toBeTruthy()
+    const cell = document.querySelector('[data-gc-ask-back="i9"]') as HTMLElement
+    fireEvent.click(within(cell).getByRole('button', { name: 'Take the ask back…' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog.textContent).toContain('opened this ask in their portal')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(w.takeBack).not.toHaveBeenCalled()
+  })
+
   it('shows on an ask still open, asks first in its words, and takes it back on the press', async () => {
     const w = backWrites()
     renderWithProviders(<GcTradeAsks state={boardStateFromRows(withFreshAsk())} projectId="p1" packageId="k1" writes={w} />)
@@ -203,9 +228,11 @@ describe('GcTradeAsks · Take the ask back… (v2.8440)', () => {
     expect(document.querySelector('[data-gc-ask-back="i1"]')).toBeNull()
     expect(document.querySelector('[data-gc-ask-back="i2"]')).not.toBeNull()
     const cell = document.querySelector('[data-gc-ask-back="i9"]') as HTMLElement
-    fireEvent.click(within(cell).getByRole('button', { name: 'Take the ask back…' }))
+    const press = within(cell).getByRole('button', { name: 'Take the ask back…' })
+    expect(press.getAttribute('title')).toContain('even by email, we keep it as withdrawn. Otherwise we delete it.')
+    fireEvent.click(press)
     const ask = await screen.findByRole('alertdialog', { name: 'Take the Sitework ask back from ZZ Test trade no page, delete me?' })
-    expect(within(ask).getByText(/has not opened this ask, sent a quote or heard from us about it\. The ask is deleted/)).toBeTruthy()
+    expect(within(ask).getByText(/emails about this ask even if they don’t appear here.*we keep it.*Otherwise we delete the ask/)).toBeTruthy()
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(w.takeBack).not.toHaveBeenCalled()
@@ -214,18 +241,20 @@ describe('GcTradeAsks · Take the ask back… (v2.8440)', () => {
     const again = await screen.findByRole('alertdialog', { name: 'Take the Sitework ask back from ZZ Test trade no page, delete me?' })
     fireEvent.click(within(again).getByRole('button', { name: 'Take the ask back' }))
     await waitFor(() => expect(w.takeBack).toHaveBeenCalledWith('i9'))
+    expect(w.takeBack).toHaveBeenCalledTimes(1)
   })
 
-  it('a refusal from the server draws its reason beside the press', async () => {
+  it('a statement of work blocks withdrawal and the server reason appears beside the button', async () => {
     const w = backWrites()
     // A Supabase refusal is a plain object, never an Error: the row must still read its reason.
-    vi.mocked(w.takeBack).mockRejectedValueOnce({ message: 'ZZ Test trade no page, delete me stays asked on Sitework, since we emailed them about it. Close an ask they heard about with Will not do it or Cannot do it.', code: 'P0001' })
+    vi.mocked(w.takeBack).mockRejectedValueOnce({ message: 'ZZ Test trade no page, delete me stays asked on Sitework, since a statement of work names this ask.', code: 'P0001' })
     renderWithProviders(<GcTradeAsks state={boardStateFromRows(withFreshAsk())} projectId="p1" packageId="k1" writes={w} />)
     const cell = document.querySelector('[data-gc-ask-back="i9"]') as HTMLElement
     fireEvent.click(within(cell).getByRole('button', { name: 'Take the ask back…' }))
     const ask = await screen.findByRole('alertdialog', { name: 'Take the Sitework ask back from ZZ Test trade no page, delete me?' })
     fireEvent.click(within(ask).getByRole('button', { name: 'Take the ask back' }))
-    await within(cell).findByText('The ask did not come back: ZZ Test trade no page, delete me stays asked on Sitework, since we emailed them about it. Close an ask they heard about with Will not do it or Cannot do it.')
+    await within(cell).findByText('The ask did not come back: ZZ Test trade no page, delete me stays asked on Sitework, since a statement of work names this ask.')
+    expect(w.takeBack).toHaveBeenCalledWith('i9')
     expect((within(cell).getByRole('button', { name: 'Take the ask back…' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -245,7 +274,7 @@ describe('GcTradeAsks · Take the ask back… (v2.8440)', () => {
 
   it('an ask we took back reads we took it back on its chip, with no press left on it', () => {
     const base = withFreshAsk()
-    const rows = { ...base, invites: base.invites.map((i) => (i.id === 'i2' ? { ...i, status: 'declined', declined_why: 'withdrawn', declined_on: '2026-10-07' } : i)) }
+    const rows = { ...base, invites: base.invites.map((i) => (i.id === 'i2' ? { ...i, status: 'declined', seen_rev: 0, declined_why: 'withdrawn', declined_on: '2026-10-07' } : i)) }
     renderWithProviders(<GcTradeAsks state={boardStateFromRows(rows)} projectId="p1" packageId="k1" writes={backWrites()} />)
     expect(screen.getByText('we took it back').getAttribute('title')).toBe('We took this ask back after they heard about it. It is not their answer.')
     expect(screen.queryByText('passed')).toBeNull()

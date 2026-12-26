@@ -84,7 +84,7 @@ An ask made on the wrong company can come back. What happens turns on what the c
 
 1. Find the ask under its trade on the project's card.
 2. Press {{button:outline|Take the ask back…}} beside {{button:outline|Cannot do it}}.
-3. Read the window. The window says what happens to this ask.
+3. Read the confirmation. The app checks for emails about this ask, even those you cannot see on the board. An email keeps the ask on file as withdrawn.
 4. Press {{button:red|Take the ask back}}.
 
 The button shows on every ask that is still open. An ask shows no button in each of these cases.
@@ -97,13 +97,15 @@ An awarded trade comes back first. See [award a trade on a GC project](/help/awa
 
 ## When the company heard nothing
 
-The company has not opened the ask. We sent no email about the ask. No call is logged on the ask.
+The company has not opened the ask. We sent no email about the ask and logged no contact with the company about it. An office note alone does not count as contact.
 
 The ask is deleted. The company reads as never asked on that trade. You can ask them again.
 
 ## When the company heard about it
 
 The company opened the ask in its portal. Or we emailed them, called them or sent them a text about it.
+
+The {{chip:blue|opened a plan set}} chip means the company viewed a set in its portal. It may have been an earlier set.
 
 The ask is kept, and the ask closes. Its chip reads {{chip:gray|we took it back}}. The close is ours. The close does not count as a pass on the company's record. The company's count of quotes leaves the ask out.
 
