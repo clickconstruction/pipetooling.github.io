@@ -1,50 +1,73 @@
 /**
  * The final check (punch list #111): `final_draw` questions drawn one part at a time so every part is asked,
  * answered all at once and handed in. The bar is `final_pass` right; a pass is recorded once, a miss says the
- * score and offers Try again with a fresh draw. Pure state inside; the side effect is `onPassed`.
+ * score and offers Try again with a fresh draw. A passing hand-in survives a lost response in this tab.
  *
  * v2.5575: a pass ends with the day it is due again and one blue press home (`onHome`) beside *Read a lesson
  * again* (`onReadAgain`); each question is a labelled group with the question as a heading inside the box; every
  * answer row and press is 44 px tall on a touch screen.
  */
-import { useMemo, useState } from 'react'
-import { drawFinalCheck, gradeFinalCheck, type Course, type FinalCheckResult } from '../../lib/training/courseContent'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { drawFinalCheck, gradeFinalCheck, type FinalCheckResult } from '../../lib/training/courseContent'
+import { forgetFinal, keepFinal, pendingFinal, restoreFinal, type FinalScope } from '../../lib/training/finalRecovery'
 import { BTN, BTN_DISABLED, BTN_PRIMARY, BTN_QUIET, inlineBold } from './trainingUi'
 
 export function FinalCheck({
-  course,
+  scope,
   onPassed,
   saving,
+  saveError,
   recordedLine,
   onHome,
   onReadAgain,
 }: {
-  course: Course
-  onPassed: (r: FinalCheckResult, answers: Record<string, number>) => Promise<boolean>
+  scope: FinalScope
+  onPassed: (r: FinalCheckResult, answers: Record<string, number>, attemptId: string, previousId: string | null) => Promise<boolean>
   saving: boolean
+  saveError: string | null
   /** "Recorded, due again Oct 16, 2027." once the pass is on record; null before. */
   recordedLine: string | null
   onHome: () => void
   onReadAgain: () => void
 }) {
-  const [seed, setSeed] = useState(() => Date.now() % 1_000_000)
-  const [picks, setPicks] = useState<Record<string, number>>({})
-  const [result, setResult] = useState<FinalCheckResult | null>(null)
-  const [recorded, setRecorded] = useState(false)
+  const { course } = scope
+  const [restored] = useState(() => restoreFinal(scope))
+  const [seed, setSeed] = useState(() => restored?.seed ?? Date.now() % 1_000_000)
+  const [picks, setPicks] = useState<Record<string, number>>(() => restored?.picks ?? {})
   const drawn = useMemo(() => drawFinalCheck(course, seed), [course, seed])
+  const [result, setResult] = useState<FinalCheckResult | null>(() => restored ? gradeFinalCheck(drawn, picks, course.finalPass) : null)
+  const [attempt, setAttempt] = useState(restored)
+  const [stored, setStored] = useState(true)
+  const recorded = attempt != null && scope.latestId === attempt.id
+  useEffect(() => {
+    if (attempt && recorded) forgetFinal(scope, attempt.id)
+  }, [attempt, recorded, scope])
+
   const answered = drawn.filter((q) => picks[q.id] != null).length
   const canHandIn = answered === drawn.length && result == null && !saving
 
+  // Two clicks in the same render must not mint two attempt IDs or replace the retry snapshot.
+  const inFlight = useRef(false)
   const handIn = async () => {
-    const r = gradeFinalCheck(drawn, picks, course.finalPass)
-    setResult(r)
-    if (r.passed) setRecorded(await onPassed(r, picks))
+    if (inFlight.current || saving || recorded || answered !== drawn.length) return
+    inFlight.current = true
+    try {
+      const r = gradeFinalCheck(drawn, picks, course.finalPass)
+      setResult(r)
+      if (!r.passed) return
+      const next = attempt ?? pendingFinal(scope, seed, picks, drawn, r.right)
+      setAttempt(next)
+      setStored(keepFinal(scope, next))
+      if (await onPassed(r, picks, next.id, next.previous)) forgetFinal(scope, next.id)
+    } finally {
+      inFlight.current = false
+    }
   }
   const tryAgain = () => {
     setSeed((s) => s * 31 + 11)
     setPicks({})
     setResult(null)
-    setRecorded(false)
+    setAttempt(null)
   }
 
   return (
@@ -104,10 +127,17 @@ export function FinalCheck({
               Hand it in
             </button>
           </>
+        ) : result.passed && !recorded ? (
+          <div data-final-result="pending" role="status">
+            <p>{result.right} of {result.total} right. {saving ? 'Saving your final check…' : 'Save unconfirmed. Retry with these answers.'}</p>
+            {saveError && <p style={{ color: 'var(--text-red-700)' }}>{saveError}</p>}
+            {!stored && <p>This browser cannot keep your answers on refresh. Stay on this page until the save is confirmed.</p>}
+            {!saving && <button type="button" className="trainingPress" style={BTN_PRIMARY} onClick={handIn}>Retry save</button>}
+          </div>
         ) : result.passed ? (
           <div style={{ display: 'grid', gap: '0.75rem', width: '100%' }} data-final-result="passed">
             <span style={{ fontWeight: 700, color: 'var(--text-green-800)' }}>
-              Passed. {result.right} of {result.total} right.{recorded && recordedLine ? ` ${recordedLine}` : saving ? ' Recording…' : recorded ? '' : ' Not recorded yet. Try again in a moment.'}
+              Passed. {result.right} of {result.total} right.{recordedLine ? ` ${recordedLine}` : ' Recorded.'}
             </span>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button type="button" className="trainingPress" onClick={onHome} style={BTN_PRIMARY}>

@@ -34,6 +34,7 @@ export type TrainingPolicy = {
 }
 
 export type TrainingPass = {
+  id?: string
   slug: string
   /** YYYY-MM-DD, the app's calendar day the final check was passed. */
   passedOn: string

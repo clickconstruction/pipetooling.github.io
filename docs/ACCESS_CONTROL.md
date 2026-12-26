@@ -2077,8 +2077,10 @@ The private request snapshot and log have no client table access.
 - **`training_lesson_passes`** (`user_id`, `course_slug`, `lesson_key`, `passed_at`, `tries`) and **`training_passes`** (`content_version`, `passed_on`, `passed_at`, `score`, `total`, `answers`): SELECT own rows or `training_office()` (dev, master, assistant, controller);
   INSERT own rows (and UPDATE own lesson passes);
   no UPDATE or DELETE on a pass for `authenticated`.
-  Written only through **`training_pass_lesson(slug, lesson_key, tries)`** and **`training_finish_course(slug, content_version, score, total, pass, answers)`**, both SECURITY INVOKER, so RLS, the read-only training-mode fence and the twin fence apply to the caller's own row;
-  the finish refuses a score under the bar.
+  **`training_pass_lesson`**, **`training_finish_course`** and **`training_finish_course_once`** run as SECURITY INVOKER under the caller’s RLS and write fences.
+  Both final checks refuse a score under the bar.
+  The retryable function checks the signed-in user and retake date, serializes submissions per learner and course, and checks the expected previous pass before inserting.
+  A replay must match the recorded learner, course, version, score, total and answers.
 - **`training_state_for(user)`** (SECURITY DEFINER, authenticated + service_role): the SQL twin of `src/lib/training/trainingState.ts`, own rows for anyone, everyone's for `training_office()`.
   **`training_standings(slug)`**: everyone active who must take the course with their colour, office only;
   samples, twins and archived accounts left out.

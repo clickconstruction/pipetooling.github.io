@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useIsMobile } from '../hooks/useIsMobile'
@@ -16,7 +16,7 @@ import { LessonCheck } from '../components/training/LessonCheck'
 import { FinalCheck } from '../components/training/FinalCheck'
 import { Chip } from '../components/training/Chip'
 import { BTN, BTN_DISABLED, BTN_PRIMARY, BTN_QUIET, VERDICT_TONES, inlineBold } from '../components/training/trainingUi'
-import { formatErrorMessage } from '../utils/errorHandling'
+import { errorKindOf, formatErrorMessage } from '../utils/errorHandling'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../components/OfflineRetryPanel'
 
@@ -27,7 +27,7 @@ import OfflineRetryPanel from '../components/OfflineRetryPanel'
  * the parts and their lessons with a tick on each one done; a lesson is five minutes and ends in Check yourself,
  * four questions the person must get right (`LessonCheck`, recorded once by `training_pass_lesson`); the Final
  * check opens once every lesson is done and its pass is the course's pass (`FinalCheck`, recorded by
- * `training_finish_course`). Lessons open in any order; `?lesson=<key>` and `?final=1` are the doors.
+ * `training_finish_course_once`). Lessons open in any order; `?lesson=<key>` and `?final=1` are the doors.
  *
  * Anyone signed in may read a course that is on; a dev may read one that is off (a preview, said so). The
  * lessons come from the bundle (`courseRegistry`, lazy with this page); the policy and the record come from the
@@ -35,6 +35,8 @@ import OfflineRetryPanel from '../components/OfflineRetryPanel'
  */
 
 type Loaded = {
+  userId: string
+  slug: string
   policy: TrainingPolicy | null
   catalogMissing: boolean
   passedKeys: Set<string>
@@ -64,6 +66,9 @@ export default function Training() {
   const [reading, setReading] = useState(false)
   const [railOpen, setRailOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [superseded, setSuperseded] = useState(false)
+  const [finalError, setFinalError] = useState<string | null>(null)
+  const currentSave = useRef<string | null>(null)
   const [checkSeed, setCheckSeed] = useState(() => Date.now() % 1_000_000)
   const userId = user?.id ?? null
 
@@ -76,6 +81,8 @@ export default function Training() {
         if (!alive) return
         setLoadError(null)
         setLoaded({
+          userId,
+          slug: course.slug,
           policy: catalog.policies.find((p) => p.slug === course.slug) ?? null,
           catalogMissing: catalog.missing,
           passedKeys: new Set(mine.lessonPasses[course.slug] ?? []),
@@ -160,23 +167,49 @@ export default function Training() {
     [course, lesson, loaded, showToast],
   )
 
+  // A response that arrives after a sign-out or course change belongs to the old page.
+  useEffect(() => {
+    setSaving(false)
+    setFinalError(null)
+    setSuperseded(false)
+    return () => { currentSave.current = null }
+  }, [course, userId])
+
   const onFinalPassed = useCallback(
-    async (r: FinalCheckResult, answers: Record<string, number>): Promise<boolean> => {
-      if (!course) return false
+    async (r: FinalCheckResult, answers: Record<string, number>, attemptId: string, previousId: string | null): Promise<boolean> => {
+      if (!course || !loaded || !userId || currentSave.current) return false
+      currentSave.current = attemptId
+      setFinalError(null)
       setSaving(true)
       try {
-        await finishCourse({ courseSlug: course.slug, contentVersion: course.contentVersion, score: r.right, total: r.total, pass: course.finalPass, answers })
-        setLoaded((prev) => (prev ? { ...prev, passes: [{ slug: course.slug, passedOn: today, contentVersion: course.contentVersion }, ...prev.passes] } : prev))
+        const passedOn = await finishCourse({ attemptId, previousId, userId, retakeFrom: loaded.policy?.retakeFrom ?? null, courseSlug: course.slug, contentVersion: course.contentVersion, score: r.right, total: r.total, pass: course.finalPass, answers })
+        if (currentSave.current !== attemptId) return true
+        if (passedOn === null) {
+          // The server rejected an obsolete attempt. Retire only its snapshot and reread the actual standing.
+          setSuperseded(true)
+          setLoaded(null)
+          setReloadKey((n) => n + 1)
+          return true
+        }
+        const pass = { id: attemptId, slug: course.slug, passedOn, contentVersion: course.contentVersion }
+        setLoaded((prev) => prev ? { ...prev, passes: [pass, ...prev.passes] } : prev)
         showToast('Passed. Your training is recorded.', 'success')
         return true
       } catch (e) {
-        showToast(formatErrorMessage(e, 'Could not record the pass'), 'error')
+        if (currentSave.current === attemptId) {
+          setFinalError(errorKindOf(e) === 'network'
+            ? 'Check your connection. Your pass may already be recorded.'
+            : formatErrorMessage(e, 'Could not record the pass'))
+        }
         return false
       } finally {
-        setSaving(false)
+        if (currentSave.current === attemptId) {
+          currentSave.current = null
+          setSaving(false)
+        }
       }
     },
-    [course, showToast, today],
+    [course, loaded, showToast, userId],
   )
 
   if (gate === 'wait') return <div style={WRAP}>Loading…</div>
@@ -206,7 +239,7 @@ export default function Training() {
       </div>
     )
   }
-  if (!loaded || !progress || !lesson) return <div style={WRAP}>Loading…</div>
+  if (!loaded || loaded.userId !== userId || loaded.slug !== course.slug || !progress || !lesson) return <div style={WRAP}>Loading…</div>
 
   // Punch list #188 row 71 (v2.6763): he turns courses on and should read one first, so the owner previews a course that is off with a dev.
   const canPreview = isOwnerOrDev(role)
@@ -340,11 +373,18 @@ export default function Training() {
         </nav>
 
         <main style={{ padding: '1rem 1.25rem 1.5rem', maxWidth: '72ch', minWidth: 0 }}>
-          {showFinal ? (
+          {showFinal && superseded ? (
+            <div data-final-result="superseded">
+              <p role="status">Your training record changed. No new pass was added from this attempt.</p>
+              <button type="button" className="trainingPress" style={BTN_PRIMARY} onClick={() => setSuperseded(false)}>Start a new final check</button>
+            </div>
+          ) : showFinal ? (
             <FinalCheck
-              course={course}
+              key={`${loaded.userId}:${course.slug}:${course.contentVersion}:${loaded.policy?.retakeFrom}`}
+              scope={{ course, userId: loaded.userId, retakeFrom: loaded.policy?.retakeFrom ?? null, latestId: loaded.passes[0]?.id ?? null }}
               onPassed={onFinalPassed}
               saving={saving}
+              saveError={finalError}
               recordedLine={standing?.dueOn ? `Recorded, due again ${ymdWords(standing.dueOn, today)}.` : null}
               onHome={() => navigate('/dashboard')}
               onReadAgain={() => {
