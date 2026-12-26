@@ -108,7 +108,8 @@ import ContractBookPreview from './pages/ContractBookPreview'
 import FileOpen from './pages/FileOpen'
 import TaskShortcut from './pages/TaskShortcut'
 import { LeaveSignIn, SignedOutGate } from './components/SignInReturn'
-import { ToastProvider, useToastContext } from './contexts/ToastContext'
+import { AppToastProvider } from './contexts/AppToastProvider'
+import { useToastContext } from './contexts/ToastContext'
 import { ConfirmDialogProvider } from './contexts/ConfirmDialogContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { LedgerDisplayPrefixProvider } from './contexts/LedgerDisplayPrefixContext'
@@ -590,7 +591,7 @@ function ArchivedCallerGate({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <ThemeProvider>
-      <ToastProvider>
+      <AppToastProvider>
         <ConfirmDialogProvider>
         <ArchivedCallerGate>
         <LedgerDisplayPrefixBridge>
@@ -600,7 +601,7 @@ export default function App() {
         </LedgerDisplayPrefixBridge>
         </ArchivedCallerGate>
         </ConfirmDialogProvider>
-      </ToastProvider>
+      </AppToastProvider>
     </ThemeProvider>
   )
 }

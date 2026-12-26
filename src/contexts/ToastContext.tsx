@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Toast, type ToastAction, type ToastAnchor, type ToastPlacement } from '../components/Toast'
 import { errorLineOffersNote, troubleMemory } from '../lib/tellTheDev/trouble'
 import { isTellTheDevListening, requestTellTheDev } from '../lib/tellTheDev/openBox'
@@ -19,7 +19,10 @@ function errorLinePress(message: string): ToastAction | undefined {
 
 type ToastType = 'info' | 'warning' | 'error' | 'success'
 
+type ActionOptions = { type?: ToastType; durationMs?: number; key?: string }
 type ToastContextValue = {
+  showReportError: (message: string) => void
+  showReportActionToast: (message: string, action: ToastAction, opts?: ActionOptions) => void
   showToast: (
     message: string,
     type?: ToastType,
@@ -33,12 +36,12 @@ type ToastContextValue = {
    * `key` names what the toast is about (one bid, one report): a newer toast with the same key takes the
    * older one's place, so a thing put away and brought back within the window shows one Undo, not two (v2.8603).
    */
-  showActionToast: (message: string, action: ToastAction, opts?: { type?: ToastType; durationMs?: number; key?: string }) => void
+  showActionToast: (message: string, action: ToastAction, opts?: ActionOptions) => void
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null)
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
+export function ToastProvider({ children, reportViewerId }: { children: React.ReactNode; reportViewerId?: string | null }) {
   const [toasts, setToasts] = useState<
     Array<{
       id: number
@@ -48,9 +51,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       anchor?: ToastAnchor
       placement?: ToastPlacement
       action?: ToastAction
+      reportOnly?: boolean
       key?: string
     }>
   >([])
+
+  // Invalidate the old notices before paint, even if their card is off the page.
+  // A return to the same account gets a new token so late failures stay dismissed.
+  const reportViewer = useMemo(() => ({ id: reportViewerId }), [reportViewerId])
+  const activeViewer = useRef(reportViewer)
+  useLayoutEffect(() => {
+    if (activeViewer.current === reportViewer) return
+    activeViewer.current = reportViewer
+    setToasts((prev) => prev.some((t) => t.reportOnly) ? prev.filter((t) => !t.reportOnly) : prev)
+  }, [reportViewer])
 
   const showToast = useCallback(
     (
@@ -59,21 +73,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       durationMs?: number,
       anchor?: ToastAnchor,
       placement: ToastPlacement = 'corner',
+      reportOnly = false,
     ) => {
       const id = Date.now()
       // Tell the dev (punch list #380): the last error lines shown ride on a note, in this tab's memory alone.
       if (type === 'error') troubleMemory.noteErrorLine(message)
       const action = type === 'error' ? errorLinePress(message) : undefined
-      setToasts((prev) => [...prev, { id, message, type, durationMs: action ? Math.max(durationMs ?? 0, ERROR_LINE_WITH_PRESS_MS) : durationMs, anchor, placement, action }])
+      setToasts((prev) => [...prev, { id, message, type, durationMs: action ? Math.max(durationMs ?? 0, ERROR_LINE_WITH_PRESS_MS) : durationMs, anchor, placement, action, reportOnly }])
     },
     [],
   )
 
   const showActionToast = useCallback(
-    (message: string, action: ToastAction, opts?: { type?: ToastType; durationMs?: number; key?: string }) => {
+    (message: string, action: ToastAction, opts?: ActionOptions, reportOnly = false) => {
       const id = Date.now()
       const key = opts?.key
-      setToasts((prev) => [...prev.filter((t) => key == null || t.key !== key), { id, message, type: opts?.type ?? 'success', durationMs: opts?.durationMs ?? 10000, action, placement: 'corner', key }])
+      setToasts((prev) => [...prev.filter((t) => key == null || t.key !== key), { id, message, type: opts?.type ?? 'success', durationMs: opts?.durationMs ?? 10000, action, placement: 'corner', key, reportOnly }])
     },
     [],
   )
@@ -82,7 +97,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }
 
-  const contextValue = useMemo(() => ({ showToast, showActionToast }), [showToast, showActionToast])
+  const contextValue = useMemo<ToastContextValue>(() => ({
+    showToast,
+    showActionToast,
+    showReportError: (message) => {
+      if (reportViewer.id !== null && activeViewer.current === reportViewer) {
+        showToast(message, 'error', undefined, undefined, 'corner', true)
+      }
+    },
+    showReportActionToast: (message, action, opts) => {
+      if (reportViewer.id !== null && activeViewer.current === reportViewer) {
+        showActionToast(message, action, opts, true)
+      }
+    },
+  }), [showToast, showActionToast, reportViewer])
 
   return (
     <ToastContext.Provider value={contextValue}>
