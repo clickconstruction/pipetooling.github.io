@@ -59,6 +59,12 @@ The map reads the same live feed as the Currently In bar. So it changes as peopl
 
 The map opens as a full-screen sheet. You tap a pin and that stop shows as a bar under the map with two big buttons. The other stops are listed beneath. You close with ✕.
 
+## The Currently In bar on a phone
+
+On a phone each person clocked in is a row. Their name and their hours today lead the row. The session and the job sit under them. A long job name wraps onto a second line, so nothing is cut off.
+
+**Map**, **My Team** and **Company** stand in a band over the rows. Every button is tall enough for a thumb.
+
 ## A job with no map location yet
 
 A job whose address has not been placed yet is named under the map as *1 job has no map location yet*. A link there lets you still open it. The address is looked up in the background the first time any map needs it. For the everything-view with filters, you use *Open the full map ›* in the footer.
