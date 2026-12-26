@@ -17,7 +17,7 @@ Each person's file has three layers:
 
 ## Add what happened
 
-1. Open **People → HR** and pick the person. The dot next to each name tells you the file's state. {{chip:green|●}} means the summary is current. {{chip:yellow|●}} means entries are newer than the summary. {{chip:gray|●}} means no file yet.
+1. Open **People → HR** and pick the person. The dot next to each name tells you the file's state. {{chip:green|●}} means the summary is current. {{chip:yellow|●}} means entries are newer than the summary. {{chip:gray|●}} means no file yet. On a phone each name is a line tall enough to tap. Its count of entries is said in words under it.
 2. On the **Timeline**, press {{button:blue|+ Add entry}}. Set **the day it happened**. Use today's date only when it happened today. Pick a source: Conversation, Payroll event, Incident, Review, Milestone, Job event, or Field report. Then write the fact.
 3. Tap {{button:blue|Add entry}}.
 

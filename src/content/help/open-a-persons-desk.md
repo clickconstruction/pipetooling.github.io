@@ -15,7 +15,7 @@ You tap a person's **name** anywhere it is underlined with dots. That is People 
 
 Or you press **/** on any page, type a name, and press **Enter**.
 
-Or you open the **People → Person** tab. It is the same desk as a page, with a roster rail on the left. The rail's dots say who needs you. {{chip:yellow|amber}} means paperwork unsent or expiring, or a missing roster row. {{chip:red|red}} means expired paperwork. A **Needs attention** group at the top lists them first. Sessions waiting for approval show as a count on the row but never color the dot. Hours are a queue, not an alarm. On a phone the rail and the desk take turns.
+Or you open the **People → Person** tab. It is the same desk as a page, with a roster rail on the left. The rail's dots say who needs you. {{chip:yellow|amber}} means paperwork unsent or expiring, or a missing roster row. {{chip:red|red}} means expired paperwork. A **Needs attention** group at the top lists them first. Sessions waiting for approval show as a count on the row but never color the dot. Hours are a queue, not an alarm. On a phone the rail and the desk take turns. Each name there is a line tall enough to tap. A name that needs you says why under it.
 
 ## The header
 

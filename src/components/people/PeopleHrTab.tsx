@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { supabase } from '../../lib/supabase'
 import { earlierStintsLine, tenureLabel, type Stint } from '../../lib/people/employmentStints'
 import { useSearchParams } from 'react-router-dom'
@@ -280,6 +282,26 @@ export default function PeopleHrTab() {
   const rosterRow = (p: HrPerson, archived: boolean) => {
     const fr = freshnessByPerson.get(p.id)
     const on = p.id === selectedPersonId
+    if (narrow) {
+      // A phone's line (punch list #519): a fingertip tall, the name at a size to read, and the wide list's short
+      // count (3 · 12d) said in words under it.
+      const said = [fr && fr.entryCount > 0 ? `${fr.entryCount} ${fr.entryCount === 1 ? 'entry' : 'entries'}` : '', !archived && fr?.state === 'stale' && fr.staleDays > 0 ? `summary ${fr.staleDays} ${fr.staleDays === 1 ? 'day' : 'days'} behind` : ''].filter(Boolean).join(' · ')
+      return (
+        <button
+          key={p.id}
+          type="button"
+          data-hr-person
+          onClick={() => openPerson(p.id, 'timeline')}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', minHeight: PHONE_PRESS_MIN_HEIGHT, textAlign: 'left', padding: '0.4rem 0.85rem', fontFamily: 'inherit', fontSize: '0.9375rem', border: 'none', cursor: 'pointer', background: on ? 'var(--bg-blue-tint)' : 'transparent', color: archived ? 'var(--text-muted)' : on ? 'var(--text-blue-800)' : 'var(--text-base)', fontWeight: on ? 600 : 400 }}
+        >
+          <span aria-hidden style={{ width: 9, height: 9, borderRadius: '50%', flex: 'none', background: DOT_COLOR[fr?.state ?? 'empty'] }} />
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+            {said ? <span data-hr-said style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-muted)' }}>{said}</span> : null}
+          </span>
+        </button>
+      )
+    }
     return (
       <button
         key={p.id}
@@ -337,10 +359,12 @@ export default function PeopleHrTab() {
       {/* Punch list #315: the plans an agent kept for a yes, every file's while none is open. */}
       {selectedPerson ? null : <HrKeptPlansSection nameForPerson={(id) => people.find((p) => p.id === id)?.name ?? 'this person'} onOpenPerson={(id) => openPerson(id, 'timeline')} reloadKey={fileChangeKey} />}
 
-      <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: narrow ? '0.5rem 1.25rem' : '1.25rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        {/* The roster's phone rule (punch list #519): its presses a fingertip tall, its search box at 16 px. */}
+        <style>{PAY_WINDOW_PHONE_CSS}</style>
         {/* Roster */}
         {narrow && selectedPerson ? null : (
-        <aside style={{ flex: narrow ? '1 1 100%' : '0 0 250px', minWidth: 220, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '0.75rem 0' }}>
+        <aside data-pay-window data-hr-roster style={{ flex: narrow ? '1 1 100%' : '0 0 250px', minWidth: 220, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '0.75rem 0' }}>
           <div style={{ padding: '0 0.75rem 0.5rem' }}>
             <input
               type="text"
@@ -361,7 +385,7 @@ export default function PeopleHrTab() {
               <button
                 type="button"
                 onClick={() => setShowArchived((v) => !v)}
-                style={{ display: 'block', width: '100%', textAlign: 'left', textTransform: 'uppercase', fontSize: '0.66rem', letterSpacing: '0.08em', color: 'var(--text-faint)', padding: '0.6rem 0.85rem 0.2rem', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer' }}
+                style={{ display: 'block', width: '100%', textAlign: 'left', textTransform: 'uppercase', fontSize: '0.66rem', letterSpacing: '0.08em', color: 'var(--text-faint)', padding: '0.6rem 0.85rem 0.2rem', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', minHeight: narrow ? PHONE_PRESS_MIN_HEIGHT : undefined }}
               >
                 {showArchived ? '▾' : '▸'} Archived ({rosterSections.archived.length})
               </button>
@@ -371,18 +395,18 @@ export default function PeopleHrTab() {
         </aside>
         )}
 
-        {/* The file */}
-        <section style={{ flex: '1 1 480px', minWidth: 0 }}>
+        {/* The file. On a narrow screen with no one picked it holds only the hint, which stands over the list it speaks of. */}
+        <section style={{ flex: '1 1 480px', minWidth: 0, order: narrow && !selectedPerson ? -1 : undefined }}>
           {!selectedPerson ? (
             <>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', paddingTop: '0.5rem' }}>
+            <div data-hr-hint style={{ color: 'var(--text-muted)', fontSize: '0.9rem', paddingTop: narrow ? 0 : '0.5rem' }}>
               Pick a person to open their file. Dots: <span style={{ color: 'var(--text-green-600)' }}>●</span> summary current · <span style={{ color: 'var(--text-amber-700)' }}>●</span> entries newer than the summary · <span style={{ color: 'var(--text-faint)' }}>●</span> no file yet.
             </div>
             </>
           ) : (
             <>
               {narrow ? (
-                <button type="button" onClick={() => { setSelectedPersonId(null); writePersonToAddress(null) }} style={{ font: 'inherit', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-link)', background: 'none', border: 'none', padding: '0 0 0.5rem', cursor: 'pointer' }}>
+                <button type="button" onClick={() => { setSelectedPersonId(null); writePersonToAddress(null) }} style={{ fontFamily: 'inherit', fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-link)', background: 'none', border: 'none', padding: 0, minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT, textAlign: 'left', cursor: 'pointer' }}>
                   ‹ All people
                 </button>
               ) : null}
