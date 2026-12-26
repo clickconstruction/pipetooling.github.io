@@ -11,6 +11,9 @@
  *
  * The URL carries the view and the day (`ww_view`, `ww_day`) so a link opens on the
  * same picture. Assistants see the same rolling window the Hours tab gives them.
+ *
+ * On a phone (punch list #519) a head and a lane's bar are presses: a desk reads who, when
+ * and the note from a hover, which a phone has not got, so a press opens them in a sheet.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -45,6 +48,9 @@ import {
   type WwPerson,
 } from '../../lib/people/whosWhere'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PhoneSheet } from '../PhoneSheet'
+import { PHONE_PRESS_MIN_HEIGHT, thumbInLine } from '../../lib/phonePress'
 
 type Props = {
   authRole: string | null
@@ -81,13 +87,22 @@ const navButtonStyle: CSSProperties = {
 
 const HEAD_SIZE = 40
 
-function Head({ head, size = HEAD_SIZE }: { head: WwHead; size?: number }) {
+/** What a hover says at a desk, for a phone's sheet: who or what, then one fact a line. */
+type WwWords = { title: string; lines: string[] }
+
+/** A press that draws as the thing it wraps: no frame, no ground, the page's own letters. */
+const BARE_PRESS: CSSProperties = { border: 'none', background: 'transparent', padding: 0, margin: 0, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer' }
+
+const UNSUPERVISED_WORDS = 'Nobody listed or clocked on this job today can run it — no master, and no helper or sub with “needs supervision” switched off'
+
+function Head({ head, size = HEAD_SIZE, onWords }: { head: WwHead; size?: number; onWords?: (w: WwWords) => void }) {
   const ring = roleRing(head.person.role)
   const hollow = head.state === 'listed'
   const when = hollow ? `listed ${formatMinuteWindow(head.startMin, head.endMin)}` : `in ${formatMinuteLabel(head.startMin)}${head.endMin == null ? '' : ` · out ${formatMinuteLabel(head.endMin)}`}`
   const title = [head.person.name, ring.label, when, head.listedAt ? `listed at ${head.listedAt}` : null].filter(Boolean).join(' · ')
-  return (
-    <div title={title} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: size + 16, position: 'relative' }}>
+  const frame: CSSProperties = { display: 'flex', flexDirection: 'column', alignItems: 'center', width: size + 16, position: 'relative' }
+  const body = (
+    <>
       <span
         aria-hidden
         style={{
@@ -116,7 +131,14 @@ function Head({ head, size = HEAD_SIZE }: { head: WwHead; size?: number }) {
         {hollow ? `listed ${formatMinuteLabel(head.startMin)}` : `in ${formatMinuteLabel(head.startMin)}`}
       </span>
       {head.listedAt && <span style={{ fontSize: '0.6rem', color: 'var(--text-amber-700)', whiteSpace: 'nowrap' }}>listed elsewhere</span>}
-    </div>
+    </>
+  )
+  if (!onWords) return <div title={title} style={frame}>{body}</div>
+  const lines = [ring.label, when, head.listedAt ? `listed at ${head.listedAt}` : null].filter((l): l is string => !!l)
+  return (
+    <button type="button" data-ww-head aria-label={title} onClick={() => onWords({ title: head.person.name, lines })} style={{ ...BARE_PRESS, ...frame, minHeight: PHONE_PRESS_MIN_HEIGHT }}>
+      {body}
+    </button>
   )
 }
 
@@ -135,6 +157,10 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
   const prefixMap = useLedgerPrefixMap()
   const today = useMemo(() => todayYmdInAppTz(), [])
   const isAssistant = authRole === 'assistant'
+  // A phone has no hover: a head, a bar and the unsupervised mark open their words in a sheet.
+  const narrow = useNarrowViewport640()
+  const [words, setWords] = useState<WwWords | null>(null)
+  const onWords = narrow ? setWords : undefined
 
   const { floorYmd } = useAssistantHoursWindow(isAssistant)
 
@@ -418,17 +444,27 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
                 <div style={{ fontWeight: 700, fontSize: '0.85rem', lineHeight: 1.25 }}>
                   {island.target.label}
                   {island.target.detail && <span style={{ fontWeight: 400, color: 'var(--text-muted)', marginLeft: 6 }}>{island.target.detail}</span>}
-                  {island.coverage === 'unsupervised' && (
-                    <span title="Nobody listed or clocked on this job today can run it — no master, and no helper or sub with “needs supervision” switched off" style={{ fontWeight: 700, fontSize: '0.65rem', color: 'var(--text-red-600)', marginLeft: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      unsupervised
-                    </span>
-                  )}
+                  {island.coverage === 'unsupervised' &&
+                    (onWords ? (
+                      <button
+                        type="button"
+                        data-ww-unsupervised
+                        onClick={() => onWords({ title: `${island.target.label} is unsupervised`, lines: [UNSUPERVISED_WORDS] })}
+                        style={{ ...BARE_PRESS, fontWeight: 700, fontSize: '0.65rem', color: 'var(--text-red-600)', marginLeft: 6, textTransform: 'uppercase', letterSpacing: '0.04em', textDecoration: 'underline', ...thumbInLine(18) }}
+                      >
+                        unsupervised
+                      </button>
+                    ) : (
+                      <span title={UNSUPERVISED_WORDS} style={{ fontWeight: 700, fontSize: '0.65rem', color: 'var(--text-red-600)', marginLeft: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        unsupervised
+                      </span>
+                    ))}
                 </div>
                 {island.target.address && <div style={{ fontSize: '0.7rem', color: 'var(--text-faint)', marginBottom: 6 }}>{island.target.address}</div>}
                 {!island.target.address && <div style={{ height: 6 }} />}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 0.2rem' }}>
                   {island.heads.map((h) => (
-                    <Head key={`${h.person.id}:${h.state}`} head={h} />
+                    <Head key={`${h.person.id}:${h.state}`} head={h} onWords={onWords} />
                   ))}
                 </div>
               </section>
@@ -440,7 +476,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
                     <div style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 4 }}>Clocked in, no job</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 0.2rem', marginBottom: moment.notIn.length > 0 ? 8 : 0 }}>
                       {moment.noJob.map((h) => (
-                        <Head key={h.person.id} head={h} size={34} />
+                        <Head key={h.person.id} head={h} size={34} onWords={onWords} />
                       ))}
                     </div>
                   </>
@@ -488,7 +524,7 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
             <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: '0.6rem 0.75rem', background: 'var(--surface)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(96px, 150px) 1fr', rowGap: 6, columnGap: 8, fontSize: '0.7rem', position: 'relative' }}>
                 {lanes.map((lane) => (
-                  <LaneRow key={lane.target.key} lane={lane} domain={domain} />
+                  <LaneRow key={lane.target.key} lane={lane} domain={domain} onWords={onWords} />
                 ))}
                 <div />
                 <div ref={trackRef} onClick={(e) => { const m = minuteFromTrackEvent(e); if (m != null) { minuteTouched.current = true; setPlaying(false); setMinute(m) } }} style={{ position: 'relative', height: 16, cursor: 'pointer' }} aria-hidden>
@@ -507,14 +543,34 @@ export default function PeopleWhosWhereTab({ authRole }: Props) {
           )}
         </>
       )}
+      {words && (
+        <PhoneSheet label={words.title} title={words.title} width={420} onClose={() => setWords(null)} dataAttrs={{ 'data-ww-words': '' }}>
+          <div style={{ padding: '0.6rem 1rem 1rem', display: 'grid', gap: 6, fontSize: '0.9rem', overflowY: 'auto' }}>
+            {words.lines.map((line) => (
+              <div key={line}>{line}</div>
+            ))}
+          </div>
+        </PhoneSheet>
+      )}
     </div>
   )
 }
 
-function LaneRow({ lane, domain }: { lane: WwLane; domain: { startMin: number; endMin: number } }) {
+/** A bar's hover, as a sheet's lines: the job, the time, and the note if one was left. */
+function barWords(bar: WwLane['bars'][number], job: string): WwWords {
+  return { title: bar.person.name, lines: [job, formatMinuteWindow(bar.startMin, bar.endMin), bar.kind === 'listed' ? 'listed, not clocked in' : null, bar.note || null].filter((l): l is string => !!l) }
+}
+
+function LaneRow({ lane, domain, onWords }: { lane: WwLane; domain: { startMin: number; endMin: number }; onWords?: (w: WwWords) => void }) {
+  // On a phone a bar's whole line is the press, a fingertip tall: an hour's bar is 9 px wide at 375 px, too thin to
+  // tap by itself. The job's name wraps where a desk cuts it short under a hover.
+  const trackHeight = onWords ? PHONE_PRESS_MIN_HEIGHT : 20
   return (
     <>
-      <div style={{ color: 'var(--text-muted)', fontWeight: 600, paddingTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={lane.target.label}>
+      <div
+        style={onWords ? { color: 'var(--text-muted)', fontWeight: 600, paddingTop: 4, overflowWrap: 'anywhere' } : { color: 'var(--text-muted)', fontWeight: 600, paddingTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+        title={onWords ? undefined : lane.target.label}
+      >
         {lane.target.label}
       </div>
       <div style={{ display: 'grid', gap: 3 }}>
@@ -526,22 +582,40 @@ function LaneRow({ lane, domain }: { lane: WwLane; domain: { startMin: number; e
           const hollow = bar.kind === 'listed'
           const label = `${bar.person.name.split(/\s+/)[0]} ${formatMinuteWindow(bar.startMin, bar.endMin)}${bar.note ? ` · ${bar.note}` : ''}`
           return (
-            <div key={`${bar.person.id}:${bar.kind}:${i}`} style={{ position: 'relative', height: 20, background: 'var(--bg-subtle)', borderRadius: 6 }}>
+            <div
+              key={`${bar.person.id}:${bar.kind}:${i}`}
+              style={{ position: 'relative', height: trackHeight, background: 'var(--bg-subtle)', borderRadius: 6, cursor: onWords ? 'pointer' : undefined }}
+              {...(onWords
+                  ? {
+                      role: 'button',
+                      tabIndex: 0,
+                      'data-ww-bar': '',
+                      'aria-label': `${bar.person.name} · ${formatMinuteWindow(bar.startMin, bar.endMin)}${bar.note ? ` · ${bar.note}` : ''}`,
+                      onClick: () => onWords(barWords(bar, lane.target.label)),
+                      onKeyDown: (e: React.KeyboardEvent) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          onWords(barWords(bar, lane.target.label))
+                        }
+                      },
+                    }
+                  : null)}
+            >
               <div
-                title={`${bar.person.name} · ${formatMinuteWindow(bar.startMin, bar.endMin)}${bar.note ? ` · ${bar.note}` : ''}`}
+                title={onWords ? undefined : `${bar.person.name} · ${formatMinuteWindow(bar.startMin, bar.endMin)}${bar.note ? ` · ${bar.note}` : ''}`}
                 style={{
                   position: 'absolute',
                   left: `${left}%`,
                   width: `${width}%`,
                   top: 1,
-                  height: 18,
+                  height: trackHeight - 2,
                   borderRadius: 9,
                   background: hollow ? 'transparent' : 'var(--bg-muted)',
                   border: hollow ? '1.5px dashed var(--text-faint)' : `1.5px solid ${ring.color}`,
                   boxSizing: 'border-box',
                   color: hollow ? 'var(--text-faint)' : 'var(--text-700)',
                   fontSize: '0.62rem',
-                  lineHeight: '15px',
+                  lineHeight: `${trackHeight - 5}px`,
                   paddingLeft: 6,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',

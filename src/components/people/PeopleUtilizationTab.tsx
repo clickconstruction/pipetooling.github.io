@@ -34,6 +34,7 @@ import { BAND_FILL } from '../../lib/people/utilizationColors'
 import { describeWeek, describeWeekShort } from '../../lib/people/weekAvailability'
 import { formatHours, workingWeekLineWords } from '../../lib/people/workingHours'
 import { salariedWeekWords } from '../../lib/salariedEffectiveHours'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { EmptyState } from '../EmptyState'
 import { PersonNameDoor } from '../personDesk/PersonNameDoor'
@@ -108,7 +109,7 @@ function verdictColor(p: PersonUtilization): string {
 
 function WeekRows({ weeks }: { weeks: readonly PersonWeek[] }) {
   return (
-    <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 720 }}>
+    <table data-phone-stack data-utilization-weeks style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 720 }}>
       <thead>
         <tr>
           <th style={TH}>Week</th>
@@ -123,21 +124,21 @@ function WeekRows({ weeks }: { weeks: readonly PersonWeek[] }) {
       <tbody>
         {[...weeks].reverse().map((w) => (
           <tr key={w.week.start}>
-            <td style={{ ...TD, whiteSpace: 'nowrap' }}>
+            <td data-cell="title" style={{ ...TD, whiteSpace: 'nowrap' }}>
               {formatPayWeekLabel(w.week)}
               {w.partial ? <span style={{ ...MUTED, marginLeft: 6 }}>so far</span> : null}
             </td>
-            <td style={{ ...TD, ...NUM }}>
+            <td data-label="Worked" style={{ ...TD, ...NUM }}>
               {w.workedHours} h{w.pendingHours ? <span style={{ ...MUTED, marginLeft: 6 }}>{w.pendingHours} h waiting</span> : null}
               {w.openNow ? <span style={{ ...MUTED, marginLeft: 6 }}>on the clock</span> : null}
             </td>
-            <td style={{ ...TD, ...NUM }}>
+            <td data-label="Of" style={{ ...TD, ...NUM }}>
               {w.availableHours} h{w.hoursOff ? <span style={{ ...MUTED, marginLeft: 6 }}>{w.hoursOff} h off</span> : null}
             </td>
-            <td style={{ ...TD, ...NUM }}>{w.pct != null && w.workedHours > 0 ? `${w.pct}%` : '—'}</td>
-            <td style={{ ...TD, ...NUM }}>{w.longDays ? `${w.longDays} · longest ${w.longestDayHours} h` : '—'}</td>
-            <td style={{ ...TD, ...NUM, color: w.outsideHours ? '#d97706' : 'var(--text-muted)' }}>{w.outsideHours == null ? 'not drawn' : w.outsideHours ? `${w.outsideHours} h` : '—'}</td>
-            <td style={TD}>
+            <td data-cell="end" data-blank={w.pct != null && w.workedHours > 0 ? undefined : ''} style={{ ...TD, ...NUM }}>{w.pct != null && w.workedHours > 0 ? `${w.pct}%` : '—'}</td>
+            <td data-label={`Days over ${UTILIZATION_LONG_DAY_HOURS} h`} data-blank={w.longDays ? undefined : ''} style={{ ...TD, ...NUM }}>{w.longDays ? `${w.longDays} · longest ${w.longestDayHours} h` : '—'}</td>
+            <td data-label="Outside the drawn hours" data-blank={w.outsideHours === 0 ? '' : undefined} style={{ ...TD, ...NUM, color: w.outsideHours ? '#d97706' : 'var(--text-muted)' }}>{w.outsideHours == null ? 'not drawn' : w.outsideHours ? `${w.outsideHours} h` : '—'}</td>
+            <td data-cell="whole" style={TD}>
               <BandChip band={w.band} />
             </td>
           </tr>
@@ -247,6 +248,18 @@ export default function PeopleUtilizationTab({ authRole, authUserId, io: ioIn }:
                   {open ? 'Hide weeks' : 'Weeks'}
                 </button>
               </div>
+            </div>
+            <div data-card-facts style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 14px', marginTop: 8, fontSize: '0.8125rem' }}>
+              <span>
+                <span style={MUTED}>Average</span> <b style={NUM}>{p.kind === 'salaried' ? 'schedule' : p.avgPct != null ? `${p.avgPct}%` : '—'}</b>
+              </span>
+              <span>
+                <span style={MUTED}>Days over {UTILIZATION_LONG_DAY_HOURS} h</span> <b style={{ ...NUM, color: p.longDays ? '#d97706' : 'var(--text-muted)' }}>{p.longDays || '—'}</b>
+              </span>
+              <span>
+                <span style={MUTED}>Outside the drawn hours</span>{' '}
+                <b style={{ ...NUM, color: p.outsideHours ? '#d97706' : 'var(--text-muted)' }}>{p.outsideHours == null ? 'not drawn' : p.outsideHours ? `${p.outsideHours} h` : '—'}</b>
+              </span>
             </div>
             {open ? (
               <div style={{ marginTop: 8, overflowX: 'auto' }}>
@@ -359,7 +372,9 @@ export default function PeopleUtilizationTab({ authRole, authUserId, io: ioIn }:
   }
 
   return (
-    <div style={{ display: 'grid', gap: '0.85rem' }}>
+    <div data-pay-window style={{ display: 'grid', gap: '0.85rem' }}>
+      {/* The tab draws the phone rule itself: `People.tsx` draws it for the pay tabs alone (punch list #519). */}
+      <style>{PAY_WINDOW_PHONE_CSS}</style>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
         <div style={{ display: 'grid', gap: 2 }}>
           <h2 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-strong)' }}>Utilization</h2>

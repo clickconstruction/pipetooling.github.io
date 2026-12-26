@@ -33,6 +33,14 @@ You only see the tabs and views your role could open before. A tab with a single
 
 Click **Pay** and you land on the view you used last under Pay, not always Hours. The memory lives on this device, like the Contracts filter.
 
+## On a phone
+
+Some views draw differently on a phone.
+
+- **Who's where** has no hover on a phone. Tap a head or a bar to read who, when and the note.
+- **Utilization** shows a person's average, long days and hours outside the drawn week on their card. Tap **Weeks** to read each week as a row.
+- **Person** fits a narrow screen without cutting off its right edge.
+
 ## Old links still work
 
 A bookmark or a Dashboard card that pointed at a tab still opens the same view. {{chip:gray|?tab=hours}} opens **Pay → Hours**. A contract record link opens **Paperwork → Contracts** with the record. A person link opens **People → Person**.
