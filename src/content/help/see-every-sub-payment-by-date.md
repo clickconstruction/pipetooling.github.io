@@ -2,7 +2,7 @@
 title: see every payment made to subs by date
 category: Billing & Money
 roles: dev, master_technician, assistant, controller
-keywords: ledger, sub payments, mercury, bank line, match, match to a sub payment, banking, paid a sub, find bank lines, checked, tick, not checked, bank reconciliation, statement, by sub, running balance, we owe, 1099, how paid, check number, reconcile, bank statement, date sent, back-charge, backcharge, csv, export, print, month total, paid to, sub labor, payment history, when was it paid
+keywords: ledger, sub payments, mercury, bank line, match, match to a sub payment, banking, paid a sub, find bank lines, checked, tick, not checked, bank reconciliation, statement, by sub, running balance, we owe, 1099, how paid, check number, reconcile, bank statement, date sent, back-charge, backcharge, csv, export, print, month total, paid to, sub labor, payment history, when was it paid, phone, mobile, card
 order: 32
 ---
 Jobs → Subs → Ledger lists every payment made to a sub, newest first. You hold it beside a bank statement and check each line.
@@ -106,6 +106,28 @@ Only the people who run Banking's Ledger see the picker. They are the controller
 {{button:outline|Download CSV}} saves the lines to sort in a spreadsheet. The file has a column for the day each was checked.
 
 {{button:outline|Print}} makes a page of the same lines. On a phone both buttons sit under the list.
+
+## On a phone
+
+On a phone each payment is a card. Press the card to open its sheet.
+
+A payment's card has a **Checked against the bank** box under it. Tick it once you find the payment on the statement. A ticked box says the day and who ticked it.
+
+{{button:outline|Find bank lines}} sits with the chips above the list. A payment with a bank line that fits gets a picker on its card.
+
+A matched payment shows the bank line in green. Press {{button:outline|Undo}} beside it to take the match off.
+
+The card also says the sending number and what is left on the sheet.
+
+:::example A payment's card on a phone
+**Nov 3 · Harlow Drywall** $20.00
+
+S-2300 · Check 1042 · sending 12 · draw
+
+Left on the sheet $15.00
+
+{{chip:gray|Checked against the bank}}
+:::
 
 ## Gather old payments into one
 

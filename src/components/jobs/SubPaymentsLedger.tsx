@@ -11,7 +11,7 @@
  * PR 3: the same lines **By sub**. One row per person, and a name (or the Paid to picker) opens that person's
  * statement with what we owed after each line. People → Subs mounts this too, opening on By sub.
  */
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import type { LaborJob, SubSendingResult } from '../../types/laborJob'
 import { subLaborJobBalance } from '../../lib/subLaborOutstanding'
 import { sheetLabel } from '../../lib/jobs/subPaymentMoveRemove'
@@ -68,6 +68,9 @@ import { useSubPaymentBank } from '../../hooks/useSubPaymentBank'
 import { SubLedgerPeople, SubLedgerStatement } from './SubLedgerBySub'
 import { chip, field, jobLink, outPress, pill, td, th, tile, tileLabel, tileSub } from './subLedgerStyles'
 import { MoneyText } from '../Money'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
+import { PHONE_PRESS_MIN_HEIGHT, PICK_BOX_THUMB } from '../../lib/phonePress'
+import { ledgerTickPhoneWords } from '../../lib/subWorkOrders/subLedgerPhone'
 
 export type LedgerGrouping = 'date' | 'sub'
 
@@ -118,6 +121,14 @@ function Amount({ line }: { line: LedgerLine }) {
     </>
   )
 }
+
+/** A phone's ledger line (punch list #521): the card, the press that opens its sheet, and the bank row under it. */
+const phoneCard: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }
+const phoneLine: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr auto', gap: '2px 10px', padding: '0.55rem 0.7rem', background: 'none', border: 'none', color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', textAlign: 'left', cursor: 'pointer', width: '100%', minHeight: PHONE_PRESS_MIN_HEIGHT }
+const phoneBankRow: CSSProperties = { display: 'grid', borderTop: '1px solid var(--border)', padding: '0 0.7rem' }
+const phoneTick: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, minHeight: PHONE_PRESS_MIN_HEIGHT, cursor: 'pointer', fontSize: '0.8125rem' }
+const phoneTickBox: CSSProperties = { width: 20, height: 20, flex: 'none', margin: 0, cursor: 'pointer' }
+const phoneMatched: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingBottom: 8, fontSize: '0.78rem', color: 'var(--text-green-700)' }
 
 function Left({ line }: { line: LedgerLine }) {
   if (line.leftOnSheet === 0) return <span style={pill('green')}>paid in full</span>
@@ -302,8 +313,11 @@ export function SubPaymentsLedger({ error, readError, onRetry, laborJobs, laborJ
     </>
   )
 
+  /** What a phone's tick says: the day it was ticked and who ticked it, since a phone has no hover to say it. */
+  const tickWords = (r: LedgerLine) => ledgerTickPhoneWords({ checkedDay: r.checkedAt ? ledgerDayWords(calendarYmdInAppTzFromIso(r.checkedAt), true) : '', checkedBy: r.checkedBy, sending: !!r.sendingNo })
+
   const outPresses = (
-    <span style={{ display: 'inline-flex', gap: 8 }}>
+    <span data-pay-window={narrow ? '' : undefined} style={{ display: 'inline-flex', gap: 8, flexWrap: narrow ? 'wrap' : undefined }}>
       <button type="button" onClick={printList} disabled={nothingToSend} style={outPress}>
         {statement ? 'Print the statement' : 'Print'}
       </button>
@@ -335,8 +349,10 @@ export function SubPaymentsLedger({ error, readError, onRetry, laborJobs, laborJ
 
   return (
     <div data-sub-payments-ledger>
+      {/* On a phone the bar's presses and the list's stand a fingertip tall, by the pay windows' own rule (#516). A desk takes nothing from it. */}
+      {narrow ? <style>{PAY_WINDOW_PHONE_CSS}</style> : null}
       {error ? <p style={{ color: 'var(--text-red-700)', marginBottom: '1rem' }}>{error}</p> : null}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+      <div data-pay-window={narrow ? '' : undefined} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
         <span role="group" aria-label="Group the ledger" style={{ display: 'inline-flex', gap: 4 }}>
           <button type="button" aria-pressed={by === 'date'} onClick={() => setBy('date')} style={chip(by === 'date')}>
             By date
@@ -359,7 +375,7 @@ export function SubPaymentsLedger({ error, readError, onRetry, laborJobs, laborJ
         )}
         {narrow ? null : outPresses}
       </div>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+      <div data-pay-window={narrow ? '' : undefined} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
         {LEDGER_PERIODS.map((p) => (
           <button key={p.key} type="button" aria-pressed={period === p.key} onClick={() => setPeriod(p.key)} style={chip(period === p.key)}>
             {p.label}
@@ -394,8 +410,8 @@ export function SubPaymentsLedger({ error, readError, onRetry, laborJobs, laborJ
             <button type="button" aria-pressed={notChecked} onClick={() => setNotChecked((v) => !v)} title="Show only the payments not yet ticked against the bank" style={chip(notChecked)}>
               Not checked
             </button>
-            {onSetChecked && by === 'date' && !narrow ? (
-              <button type="button" onClick={() => void findBankLines()} disabled={bankApi.reading || periodLines.length === 0} title="Read the bank's outgoing lines for this period and offer the ones that line up with a payment" style={outPress}>
+            {onSetChecked && by === 'date' ? (
+              <button type="button" data-ledger-find-bank onClick={() => void findBankLines()} disabled={bankApi.reading || periodLines.length === 0} title="Read the bank's outgoing lines for this period and offer the ones that line up with a payment" style={narrow ? { ...outPress, minHeight: PHONE_PRESS_MIN_HEIGHT } : outPress}>
                 {bankApi.reading ? 'Reading the bank…' : bankApi.bank ? 'Read the bank again' : 'Find bank lines'}
               </button>
             ) : null}
@@ -479,7 +495,7 @@ export function SubPaymentsLedger({ error, readError, onRetry, laborJobs, laborJ
       ) : months.length === 0 ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)' }}>{empty}</div>
       ) : narrow ? (
-        <div data-ledger-phone style={{ display: 'grid', gap: 8 }}>
+        <div data-ledger-phone data-pay-window style={{ display: 'grid', gap: 8 }}>
           {months.map((m) => (
             <div key={m.ym || 'undated'} style={{ display: 'grid', gap: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', marginTop: 4 }}>
@@ -494,22 +510,75 @@ export function SubPaymentsLedger({ error, readError, onRetry, laborJobs, laborJ
                     {ledgerDayWords(r.ymd)} · {r.text}
                   </div>
                 ) : (
-                  <button key={r.id} type="button" data-ledger-line={r.id} onClick={() => openSheet(r.sheetId)} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '2px 10px', padding: '0.55rem 0.7rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', width: '100%' }}>
-                    <span style={{ minWidth: 0, fontWeight: 600 }}>
-                      {dayCell(r)} <span style={{ fontWeight: 600 }}>· {r.paidTo}</span>
-                      {r.crew ? <span style={{ ...pill('gray'), marginLeft: 6 }}>crew</span> : teamKeys.has(r.paidToKey) ? <span style={{ ...pill('gray'), marginLeft: 6 }}>team</span> : null}
-                    </span>
-                    <span style={{ whiteSpace: 'nowrap' }}>
-                      <Amount line={r} />
-                    </span>
-                    <span style={{ gridColumn: '1 / -1', fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: 0 }}>
-                      {r.checkedAt ? <span style={{ color: 'var(--text-green-700)', fontWeight: 600 }}>✓ checked · </span> : null}
-                      {r.job}
-                      {r.kind === 'backcharge' ? ' · Back-charge' : ''}
-                      {ledgerHowPaidWords(r) ? ` · ${ledgerHowPaidWords(r)}` : ''}
-                      {r.memo ? ` · ${r.memo}` : ''}
-                    </span>
-                  </button>
+                  <div key={r.id} data-ledger-card={r.id} style={phoneCard}>
+                    <button type="button" data-ledger-line={r.id} onClick={() => openSheet(r.sheetId)} style={phoneLine}>
+                      <span style={{ minWidth: 0, fontWeight: 600 }}>
+                        {dayCell(r)} <span style={{ fontWeight: 600 }}>· {r.paidTo}</span>
+                        {r.crew ? <span style={{ ...pill('gray'), marginLeft: 6 }}>crew</span> : teamKeys.has(r.paidToKey) ? <span style={{ ...pill('gray'), marginLeft: 6 }}>team</span> : null}
+                      </span>
+                      <span style={{ whiteSpace: 'nowrap' }}>
+                        <Amount line={r} />
+                      </span>
+                      <span style={{ gridColumn: '1 / -1', fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: 0 }}>
+                        {/* With the tick under the line, the tick says it. Without one, the line still does. */}
+                        {r.checkedAt && !(onSetChecked && r.checkable) ? <span style={{ color: 'var(--text-green-700)', fontWeight: 600 }}>✓ checked · </span> : null}
+                        {r.job}
+                        {r.kind === 'backcharge' ? ' · Back-charge' : ''}
+                        {r.fromCredit ? ' · From credit' : ledgerHowPaidWords(r) ? ` · ${ledgerHowPaidWords(r)}` : ''}
+                        {r.sendingNo ? ` · ${sendingTagWords(r.sendingNo)}` : ''}
+                        {r.memo ? ` · ${r.memo}` : ''}
+                      </span>
+                      <span data-ledger-left={r.id} style={{ gridColumn: '1 / -1', fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: 0 }}>
+                        {r.leftOnSheet === 0 ? null : 'Left on the sheet '}
+                        <Left line={r} />
+                      </span>
+                    </button>
+                    {onSetChecked && (r.checkable || bankApi.matchedByPayment.has(r.id) || bankOffers.has(r.id)) ? (
+                      <div data-ledger-bank-row={r.id} style={phoneBankRow}>
+                        {r.checkable ? (
+                          <label data-ledger-tick={r.id} style={{ ...phoneTick, color: r.checkedAt ? 'var(--text-green-700)' : 'var(--text-strong)' }}>
+                            <input
+                              type="checkbox"
+                              data-ledger-check={r.id}
+                              checked={!!r.checkedAt}
+                              onChange={() => void toggleChecked(r)}
+                              aria-label={`Checked against the bank: ${r.paidTo}, ${ledgerDayWords(r.ymd, true)}`}
+                              style={phoneTickBox}
+                            />
+                            <span style={{ minWidth: 0 }}>
+                              {tickWords(r).main}
+                              {tickWords(r).note ? <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{tickWords(r).note}</span> : null}
+                            </span>
+                          </label>
+                        ) : null}
+                        {bankApi.matchedByPayment.has(r.id) ? (
+                          <div data-ledger-matched={r.id} style={phoneMatched}>
+                            <span style={{ minWidth: 0 }}>{bankMatchedWords(bankApi.bankById.get(bankApi.matchedByPayment.get(r.id) ?? ''), withYear)}</span>
+                            <button type="button" onClick={() => void unmatchLine(r)} aria-label="Take this payment off its bank line" title="Take this payment off its bank line. Its tick is cleared with it." style={{ ...outPress, flex: 'none', minHeight: PHONE_PRESS_MIN_HEIGHT }}>
+                              Undo
+                            </button>
+                          </div>
+                        ) : bankOffers.has(r.id) ? (
+                          <select
+                            data-ledger-match={r.id}
+                            aria-label={`Match to a bank line: ${r.paidTo}, ${ledgerDayWords(r.ymd, true)}`}
+                            value=""
+                            onChange={(e) => {
+                              if (e.target.value) void matchLine(r, e.target.value)
+                            }}
+                            style={{ ...field, ...PICK_BOX_THUMB, width: '100%', marginBottom: 8, fontSize: 16 }}
+                          >
+                            <option value="">Match to a bank line…</option>
+                            {(bankOffers.get(r.id) ?? []).map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {bankLineWords(c, withYear)}
+                              </option>
+                            ))}
+                          </select>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
                 ),
               )}
             </div>
