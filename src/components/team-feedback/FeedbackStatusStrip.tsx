@@ -1,6 +1,7 @@
 /** People → Feedback (v2.2835): the strip — switch, one sentence, three counts, Try the deck, gear. */
 import type { CSSProperties } from 'react'
 import type { FeedbackStats } from '../../lib/people/feedbackTabRows'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 type Props = {
   enabled: boolean
@@ -41,10 +42,11 @@ export default function FeedbackStatusStrip({ enabled, saving, cadenceDays, last
         </span>
       )}
       <div style={{ display: 'flex', gap: '0.5rem', marginLeft: narrow ? 0 : 'auto', flexWrap: 'wrap' }}>
-        <Stat n={stats.dueNow == null ? '—' : String(stats.dueNow)} label="due now" />
-        <Stat n={String(stats.ratedThisMonth)} label="rated this month" />
-        <Stat n={String(stats.wordsThisMonth)} label="words this month" />
+        <Stat narrow={narrow} n={stats.dueNow == null ? '—' : String(stats.dueNow)} label="due now" />
+        <Stat narrow={narrow} n={String(stats.ratedThisMonth)} label="rated this month" />
+        <Stat narrow={narrow} n={String(stats.wordsThisMonth)} label="words this month" />
         <Stat
+          narrow={narrow}
           n={stats.skippedLately == null ? '—' : String(stats.skippedLately)}
           label="skipped last deal"
           title={`People whose most recent deal was skipped instead of answered. A skip re-arms the full ${cadenceDays}-day wait, so this is why an "On" deck can go quiet.`}
@@ -53,18 +55,19 @@ export default function FeedbackStatusStrip({ enabled, saving, cadenceDays, last
       <button type="button" onClick={onTryDeck} title="Deal yourself the deck with your real teammates. Nothing is saved." style={primary}>
         Try the deck
       </button>
-      <button type="button" onClick={onOpenSettings} aria-label="Team feedback settings" title="Settings and the retired questions" style={gear}>
+      <button type="button" onClick={onOpenSettings} aria-label="Team feedback settings" title="Settings and the retired questions" style={narrow ? { ...gear, minWidth: PHONE_PRESS_MIN_HEIGHT, padding: 0 } : gear}>
         ⚙
       </button>
     </div>
   )
 }
 
-function Stat({ n, label, title }: { n: string; label: string; title?: string }) {
+/** A count and its name. The name drew 9.9 px, too small to read on a phone: 11 px there (punch list #519). */
+function Stat({ n, label, title, narrow }: { n: string; label: string; title?: string; narrow?: boolean }) {
   return (
     <div title={title} style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 7, padding: '0.3rem 0.65rem', minWidth: 78 }}>
       <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-strong)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{n}</div>
-      <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>
+      <div data-feedback-stat-name style={{ fontSize: narrow ? '0.6875rem' : '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>
     </div>
   )
 }

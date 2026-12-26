@@ -19,6 +19,7 @@ import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling
 import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PAY_WINDOW_PHONE_CSS } from '../../lib/pay/payWindowPhone'
 import { currentReviewMonth } from '../../lib/prospects/teamMemberReviews'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import type { SourcedReviewRow } from '../../lib/people/crewReview'
@@ -166,7 +167,12 @@ function FeedbackTab() {
   if (loading && !settings) return <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
 
   return (
-    <div>
+    <>
+    {/* A phone (punch list #519): the strip, the list, the feed and the two drawers take the pay windows' rule, so each
+        press stands a fingertip tall and the search box types at 16 px. The deck is drawn outside the mark: it is the
+        crew's own screen and keeps its look. */}
+    <style>{PAY_WINDOW_PHONE_CSS}</style>
+    <div data-pay-window data-feedback-tab>
       <FeedbackStatusStrip
         enabled={enabled}
         saving={enabledSaving}
@@ -197,7 +203,8 @@ function FeedbackTab() {
         />
       )}
       {settingsOpen && <FeedbackSettingsDrawer row={settings} onSaved={setSettings} onClose={() => setSettingsOpen(false)} narrow={narrow} />}
-      {authUser?.id && previewOpen && <CrewReviewDeck open onClose={() => setPreviewOpen(false)} userId={authUser.id} source="home_button" skipIntro preview />}
     </div>
+      {authUser?.id && previewOpen && <CrewReviewDeck open onClose={() => setPreviewOpen(false)} userId={authUser.id} source="home_button" skipIntro preview />}
+    </>
   )
 }

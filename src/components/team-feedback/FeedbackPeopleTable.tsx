@@ -53,7 +53,7 @@ export default function FeedbackPeopleTable({ rows, nowMs, enabled, selectedUser
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search…"
           aria-label="Search people"
-          style={{ marginLeft: narrow ? 0 : 'auto', minWidth: 160, padding: '0.3rem 0.6rem', font: 'inherit', fontSize: '0.8125rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-base)' }}
+          style={{ marginLeft: narrow ? 0 : 'auto', flex: narrow ? '1 1 160px' : undefined, minWidth: 160, padding: '0.3rem 0.6rem', font: 'inherit', fontSize: '0.8125rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-base)' }}
         />
       </div>
 
