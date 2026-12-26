@@ -1,19 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RailRow } from './deskRailAttention'
 import type { RowNeeds } from './rowNeeds'
-import {
-  SWIPE_ACTION_WIDTH,
-  USERS_TAB_PHONE_FILTERS,
-  classifySwipe,
-  countUsersTabFilter,
-  isTwinEmail,
-  needsYouCount,
-  personInitial,
-  phoneRowNote,
-  phoneSheetActions,
-  swipeOffset,
-  swipeSettles,
-} from './usersTabPhone'
+import { SWIPE_ACTION_WIDTH, USERS_TAB_PHONE_FILTERS, classifySwipe, countUsersTabFilter, isTwinEmail, needsYouCount, personInitial, phoneRowNote, phoneSheetActions, swipeOffset, swipeSettles, emptyGroupsLine, splitPhoneGroups } from './usersTabPhone'
 
 const needs = (over: Partial<RowNeeds> = {}): RowNeeds =>
   ({ hoursWaiting: 0, hoursLine: null, needs: [], attention: 'green', reasons: [], ...over }) as unknown as RowNeeds
@@ -119,5 +107,24 @@ describe('phoneSheetActions', () => {
   it('puts Imitate after the desk door, and first where there is no desk', () => {
     expect(phoneSheetActions(menu, { key: 'imitate' }).map((m) => m.key)).toEqual(['desk', 'imitate', 'note', 'card'])
     expect(phoneSheetActions(menu.slice(1), { key: 'imitate' }).map((m) => m.key)).toEqual(['imitate', 'note', 'card'])
+  })
+})
+
+describe('a phone opens on people (punch list #522, PR 3)', () => {
+  it('keeps the groups that hold someone in the roster order, and sets the empty ones apart', () => {
+    const groups = [
+      { kind: 'master', count: 0 },
+      { kind: 'assistant', count: 0 },
+      { kind: 'helper', count: 3 },
+      { kind: 'sub', count: 0 },
+      { kind: 'dev', count: 1 },
+    ]
+    expect(splitPhoneGroups(groups)).toEqual({ held: ['helper', 'dev'], empty: ['master', 'assistant', 'sub'] })
+    expect(splitPhoneGroups([])).toEqual({ held: [], empty: [] })
+  })
+
+  it('counts the empty roles in one line', () => {
+    expect(emptyGroupsLine(1)).toBe('1 role has nobody yet')
+    expect(emptyGroupsLine(6)).toBe('6 roles have nobody yet')
   })
 })

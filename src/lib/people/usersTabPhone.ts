@@ -93,3 +93,19 @@ export function phoneRowNote(notes: string | null | undefined): string | null {
  * themes (punch list #194, v2.6068).
  */
 export const MORE_SWIPE_GREY = '#6b7280'
+
+/**
+ * A phone opens on people (punch list #522, PR 3): the groups that hold someone, in the roster's own order, and
+ * apart from them the ones that hold nobody, which the tab folds into one line under the list.
+ */
+export function splitPhoneGroups<K>(groups: ReadonlyArray<{ kind: K; count: number }>): { held: K[]; empty: K[] } {
+  const held: K[] = []
+  const empty: K[] = []
+  for (const g of groups) (g.count > 0 ? held : empty).push(g.kind)
+  return { held, empty }
+}
+
+/** The fold's line: how many of the roster's roles hold nobody yet. */
+export function emptyGroupsLine(n: number): string {
+  return n === 1 ? '1 role has nobody yet' : `${n} roles have nobody yet`
+}

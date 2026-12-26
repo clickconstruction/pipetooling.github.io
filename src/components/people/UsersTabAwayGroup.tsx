@@ -292,7 +292,7 @@ function AwayPhoneRow({ row, bringBackThroughDesk, onSee, onEditNote, onDoor, op
               if (swipeOpen) onSwipeChange(false)
               onOpenMore()
             }}
-            style={{ alignSelf: 'stretch', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', minWidth: 40, minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0 0.2rem', border: 'none', borderRadius: 0, background: 'none', color: 'var(--text-muted)', fontFamily: 'inherit', fontSize: '1.25rem', fontWeight: 700, lineHeight: 1, cursor: 'pointer' }}
+            style={{ alignSelf: 'stretch', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', minWidth: PHONE_PRESS_MIN_HEIGHT, minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0 0.2rem', border: 'none', borderRadius: 0, background: 'none', color: 'var(--text-muted)', fontFamily: 'inherit', fontSize: '1.25rem', fontWeight: 700, lineHeight: 1, cursor: 'pointer' }}
           >
             ⋯
           </button>
