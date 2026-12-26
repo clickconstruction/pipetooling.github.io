@@ -58,6 +58,8 @@ Then comes **Open reports**. Open reports lists every pay report that is not exa
 
 You click a row to see the payments under it. Each payment shows the date, the memo and the amount. The Cash App id lives in the memo.
 
+On a phone each open week is a card with the same facts. The meter stands beside the payment chip once something was paid. *Pay to here* stands under the week's balance. A week with no report shows its dates and its week number. A charge off any report shows its date.
+
 Below the table:
 
 - **Hours with no report yet** lists this person's weeks with clocked or salaried hours and no pay report. Each week has an estimate at their current pay setup and a {{button:outline|Report}} button. These rows are the same as Draft Payroll's *Earlier weeks*. Without them, Balances could read "clear" while a week was still unreported.

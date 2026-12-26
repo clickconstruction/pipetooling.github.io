@@ -155,6 +155,8 @@ const TD: CSSProperties = { padding: '0.36rem 0.4rem', borderBottom: '1px solid 
 const BTN: CSSProperties = { font: 'inherit', fontSize: '0.72rem', fontWeight: 650, padding: '0.22rem 0.6rem', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', whiteSpace: 'nowrap' }
 const BTN_PRIMARY: CSSProperties = { ...BTN, background: '#2563eb', borderColor: '#2563eb', color: '#fff' }
 const BTN_LINK: CSSProperties = { font: 'inherit', fontSize: '0.72rem', fontWeight: 650, padding: 0, border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer' }
+/** A fact a desk draws in a column of its own and a phone draws under the row's words (punch list #520). */
+const PHONE_FACT: CSSProperties = { display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }
 /** The header's own line, for a screen that hands in no place beside the switch. */
 const HEADER_LINE: CSSProperties = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem 0.75rem', marginBottom: '0.4rem' }
 /** The fold the archived people stand under: a dashed box, as the card's drawing has it (punch list #470). */
@@ -166,7 +168,7 @@ const CHIP = (on: boolean): CSSProperties => ({ font: 'inherit', fontSize: '0.68
 function Meter({ r }: { r: OpenReportRow }) {
   const pct = Math.max(0, Math.min(100, Math.round((r.paid / (r.net || 1)) * 100)))
   return (
-    <span title={`${money(r.paid)} of ${money(r.net)}`} aria-hidden style={{ position: 'relative', display: 'inline-block', width: 56, height: 7, borderRadius: 4, background: r.state === 'unpaid' ? 'transparent' : 'var(--border)', boxShadow: r.state === 'unpaid' ? 'inset 0 0 0 1px var(--border-strong)' : 'none', overflow: 'hidden', verticalAlign: 'middle' }}>
+    <span data-paid-meter title={`${money(r.paid)} of ${money(r.net)}`} aria-hidden style={{ position: 'relative', display: 'inline-block', width: 56, height: 7, borderRadius: 4, background: r.state === 'unpaid' ? 'transparent' : 'var(--border)', boxShadow: r.state === 'unpaid' ? 'inset 0 0 0 1px var(--border-strong)' : 'none', overflow: 'hidden', verticalAlign: 'middle' }}>
       <span style={{ position: 'absolute', inset: 0, width: r.state === 'overpaid' ? '100%' : `${pct}%`, background: METER_FILL[r.state] }} />
     </span>
   )
@@ -688,11 +690,15 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
             <span style={{ minWidth: 0 }}>
               <b style={{ fontSize: '0.84rem' }}>{period}</b>
               <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{r.hours.toFixed(2)} h · net <MoneySC n={r.net} /> · paid {r.paid > 0.005 ? <MoneySC n={r.paid} /> : '—'}</span>
-              <span style={{ display: 'block', marginTop: 2 }}><StatePill r={r} /></span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginTop: 2 }}>
+                <StatePill r={r} />
+                {/* The paid meter (punch list #520): beside the words that say the same, and only once something was paid. */}
+                {r.paid > 0.005 ? <Meter r={r} /> : null}
+              </span>
             </span>
             <span style={{ textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
               <span style={{ display: 'block', fontWeight: 800, color: r.balance < -0.005 ? 'var(--text-link)' : 'var(--text-strong)' }}>{r.balance < -0.005 ? '+' : ''}<MoneySC n={r.balance} /></span>
-              {r.payToHere != null ? <span style={{ display: 'block', fontSize: '0.66rem', color: 'var(--text-muted)' }}>to here <MoneySC n={r.payToHere} /></span> : null}
+              {r.payToHere != null ? <span data-pay-to-here style={{ display: 'block', fontSize: '0.66rem', color: 'var(--text-muted)' }}>pay to here <MoneySC n={r.payToHere} /></span> : null}
             </span>
           </div>
           {isOpen ? (
@@ -778,7 +784,13 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
       {open.rows.length === 0 ? (
         <p style={{ margin: '0 0 0.4rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Every report is settled.</p>
       ) : isMobile ? (
-        <div>{open.rows.map(openReportRow)}</div>
+        <div>
+          {open.rows.map(openReportRow)}
+          {/* A desk says this when the column's name is hovered. A phone cannot hover, so it reads it here. */}
+          {open.rows.some((r) => r.payToHere != null) ? (
+            <p data-pay-to-here-means style={{ margin: '0.35rem 0 0', fontSize: '0.72rem', color: 'var(--text-muted)' }}>Pay to here is what one send must be to clear every open week, from the oldest through that one.</p>
+          ) : null}
+        </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
@@ -814,6 +826,8 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
                 <span style={{ minWidth: 0 }}>
                   <span style={{ ...PILL, background: 'rgba(245,158,11,0.14)', color: 'var(--text-amber-700)' }}>Hours</span>
                   <b>{u.hours.toFixed(2)} h</b> · week of {shortDate(u.weekStart, nowYear)}
+                  {/* A phone has no first column, so the week's dates stand under the line, with the week's number as an open report has it. */}
+                  {isMobile ? <span data-unreported-week style={PHONE_FACT}>{ledgerPayPeriodShortLabel(u.weekStart, u.weekEnd)}</span> : null}
                 </span>
                 <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', fontWeight: 700 }}>est. <MoneySC n={u.estGross} /></span>
                 {onGenerateReport ? (
@@ -844,6 +858,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
             <span style={{ minWidth: 0 }}>
               <span style={{ ...PILL, background: KIND_PILL[o.kind].bg, color: KIND_PILL[o.kind].fg }}>{offsetTypeLabel(o.type)}</span>
               <span style={{ color: 'var(--text-strong)', overflowWrap: 'anywhere' }}>{(o.description ?? '').trim() || offsetTypeLabel(o.type)}</span>
+              {isMobile ? <span data-offset-date style={PHONE_FACT}>{shortDate(o.occurred_date, nowYear)}</span> : null}
             </span>
             <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', fontWeight: 700, color: o.kind === 'charge' ? 'var(--text-red-600)' : '#16a34a' }}>
               {o.kind === 'charge' ? '−' : '+'}<MoneySC n={o.amount} />
@@ -867,7 +882,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
           {settleUpSentence(settle, selected.name, money)}
           {settle.mode === 'send' && settle.owed > 0.005 && (counts.unpaid + counts.partial + counts.residue) > 1 ? (
             <span style={{ display: 'block', fontSize: '0.72rem' }}>
-              Oldest first, <MoneyText text={money(settle.toSend)} /> lands as {allocateOldestFirst(settle.toSend, open.rows).splits.length} payments — a shorter send fills the oldest weeks first; read the amount for any week off the Pay to here column.
+              Oldest first, <MoneyText text={money(settle.toSend)} /> lands as {allocateOldestFirst(settle.toSend, open.rows).splits.length} payments — a shorter send fills the oldest weeks first; read the amount for any week off its Pay to here.
             </span>
           ) : null}
         </span>
