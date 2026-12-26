@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useRealtimeChannel } from '../../hooks/useRealtimeChannel'
 import { useUpdateFocusOpenerBridge } from '../../contexts/UpdateFocusOpenerBridgeContext'
@@ -849,7 +849,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         <JobModeChangesLine
           changes={unseenChangeCount(myChanges.receipts, userId, jobId)}
           more={[arrivesTodayPart(loadsOn(jobId).length), jobId === jobCalendarTarget?.id ? runningLowPart(lowPartCount) : null, crewHoldPart(holdsOn(jobId))]}
-          press={loadsOn(jobId).length > 0 ? { label: ITS_HERE, name: `${ITS_HERE}: say a delivery came`, onPress: () => setArrivalJob(jobId) } : null}
+          press={loadsOn(jobId).length > 0 ? { label: ITS_HERE, name: `${ITS_HERE}: say a delivery came`, onPress: () => setArrival({ jobId, ...arrivalViewer }) } : null}
           onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null}
         />
         {!arrivalJob && jobId === jobCalendarTarget?.id && authUser && !readOnly ? (
@@ -1072,7 +1072,14 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   const crewHolds = useCrewJobHolds(jobCalendarTarget?.id)
   // The loads that arrive today on this job (punch list #502, PR 3b), and the job whose arrival sheet is open.
   const jobDeliveries = useJobDeliveries(jobCalendarTarget?.id)
-  const [arrivalJob, setArrivalJob] = useState<string | null>(null)
+  const arrivalViewer = { userId, actorId: authUser?.id, role, readOnly }
+  const [arrival, setArrival] = useState<(typeof arrivalViewer & { jobId: string }) | null>(null)
+  // Retire the sheet immediately on a context change. Returning to the old view requires a fresh press.
+  const arrivalJob = arrival && arrival.jobId === jobCalendarTarget?.id && arrival.userId === userId &&
+    arrival.actorId === authUser?.id && arrival.role === role && arrival.readOnly === readOnly ? arrival.jobId : null
+  useLayoutEffect(() => {
+    if (arrival && !arrivalJob) setArrival(null)
+  }, [arrival, arrivalJob])
 
   // The day's press (the right button): its six states are the kernel's (`pickJobModeDayPress`),
   // read once here for the desktop grid and the phone's press bar alike.
@@ -1546,7 +1553,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     />
   ) : null
   const arrivalSheet = arrivalJob ? (
-    <DeliveryArrivalSheet jobId={arrivalJob} loads={loadsOn(arrivalJob)} userId={authUser?.id ?? null} byName={profileName ?? authUser?.email?.split('@')[0] ?? 'someone'} onChanged={jobDeliveries.reload} onClose={() => setArrivalJob(null)} />
+    <DeliveryArrivalSheet jobId={arrivalJob} loads={loadsOn(arrivalJob)} userId={authUser?.id ?? null} byName={profileName ?? authUser?.email?.split('@')[0] ?? 'someone'} onChanged={jobDeliveries.reload} onClose={() => setArrival(null)} />
   ) : null
   const pressBarEl = pressBar ? (
     <JobModePressBar rows={pressBar} dayPressTone={rightButton.tone} noJobReason={leaveDisabledReason} onPress={handlePressBar} held={held} oneRow={newPhoneLayout.on} />

@@ -13,8 +13,9 @@
  *
  * The reads and the one write are `deliveryLoadsIo.ts`, handed in so a test draws made-up loads.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { inventoryChanged } from '../../lib/materials/deliveryInventoryUpdate'
 import { DeliveryRecovery } from './DeliveryInventory'
 import DeliveryArrivalSheet from './DeliveryArrivalSheet'
 import { EmptyState } from '../EmptyState'
@@ -68,7 +69,15 @@ const callPress: CSSProperties = { display: 'inline-flex', alignItems: 'center',
 const herePress: CSSProperties = { minHeight: 36, padding: '0 0.9rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }
 const beside: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem 0.6rem', fontSize: '0.875rem', color: 'var(--text-muted)' }
 
-export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, arrivalIo }: { io?: DeliveryLoadsIo; /** The arrival sheet's reads and its press, for a test. */ arrivalIo?: DeliveryArrivalIo }) {
+type Props = { io?: DeliveryLoadsIo; arrivalIo?: DeliveryArrivalIo }
+
+export default function MaterialsDeliveriesTab(props: Props) {
+  const { user, role, readOnly } = useAuth()
+  // A mounted tab must never carry the previous viewer's loads or pending reads forward.
+  return <ViewerDeliveries key={JSON.stringify([user?.id, role, readOnly])} {...props} />
+}
+
+function ViewerDeliveries({ io = supabaseDeliveryLoadsIo, arrivalIo }: Props) {
   const today = todayYmdInAppTz()
   const { user: authUser, profileName, readOnly } = useAuth()
   /** The load whose arrival sheet is open, with its job. */
@@ -77,20 +86,27 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, a
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const revision = useRef(0)
   const read = useCallback(async () => {
+    const own = ++revision.current
     setBusy(true)
     try {
-      setLoads(await io.read(today))
+      const latest = await io.read(today)
+      if (own !== revision.current) return
+      setLoads(latest)
       setFailure(null)
     } catch (e) {
-      setFailure(recoveryFailureFromError(e, DELIVERIES_READ_FAILED))
+      if (own === revision.current) setFailure(recoveryFailureFromError(e, DELIVERIES_READ_FAILED))
     } finally {
-      setBusy(false)
+      if (own === revision.current) setBusy(false)
     }
   }, [io, today])
 
   useEffect(() => {
     void read()
+    const refreshOrders = () => { void read() }
+    inventoryChanged.addEventListener('refresh', refreshOrders)
+    return () => inventoryChanged.removeEventListener('refresh', refreshOrders)
   }, [read])
 
   const sections = useMemo(() => (loads ? deliveriesByDay(loads, today) : []), [loads, today])
@@ -152,7 +168,7 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, a
   return (
     <div data-testid="materials-deliveries-tab">
       {!arriving && authUser && !readOnly ? (
-        <DeliveryRecovery key={authUser.id} userId={authUser.id} io={arrivalIo ?? (io === supabaseDeliveryLoadsIo ? supabaseDeliveryArrivalIo : undefined)} />
+        <DeliveryRecovery onSettled={read} userId={authUser.id} io={arrivalIo ?? (io === supabaseDeliveryLoadsIo ? supabaseDeliveryArrivalIo : undefined)} />
       ) : null}
       {failure ? <OfflineRetryPanel failure={failure} onRetry={read} surface="materials-deliveries" idempotent busy={busy} style={{ margin: '0 0 0.75rem' }} /> : null}
       {loads === null ? (
@@ -183,6 +199,18 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, a
                     {row.detail ? (
                       <div style={under}>
                         <ValueSentence text={row.detail} />
+                      </div>
+                    ) : null}
+                    {row.load.orderInfo?.visibleId && (busy || failure) ? (
+                      <div style={under} data-testid="delivery-order">
+                        {busy ? 'Checking the linked order…' : 'Could not read the linked order'}
+                      </div>
+                    ) : row.load.orderInfo ? (
+                      <div style={{ ...under, overflowWrap: 'anywhere' }} data-testid="delivery-order">
+                        <span style={{ color: row.load.orderInfo.conflict ? 'var(--text-amber-700)' : 'var(--text-base)', fontWeight: 600 }}>
+                          {row.load.orderInfo.label}
+                        </span>
+                        {!busy && !failure && row.load.inventoryNote ? <div>{row.load.inventoryNote}</div> : null}
                       </div>
                     ) : null}
                     {row.standing !== 'in' && row.load.expectedOn ? <div style={under}>Due {dayValue(row.load)}</div> : null}
