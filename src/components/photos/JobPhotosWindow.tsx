@@ -48,6 +48,7 @@ import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../l
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
+import { PHOTO_FACTS_WORDS, photoHasNoTimeOfItsOwn } from '../../lib/photos/photoFacts'
 import type { JobPhotosRead } from '../../lib/photos/jobPhotos'
 import { captionWords, dayGroups, jobWindowPath, threadPath, timeWords, type SourcePick, type UploadedPhotoRow } from '../../lib/photos/uploadedPhotos'
 import { pressThroughOutbox } from '../../lib/offline/pressThroughOutbox'
@@ -599,6 +600,14 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
                     </div>
                   ) : null}
                 </div>
+                {photoHasNoTimeOfItsOwn(t.takenAtFrom) ? (
+                  <div style={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                    <p role="status" style={{ ...holdLine, flex: '1 1 16rem' }}>{PHOTO_FACTS_WORDS.shotNoTime}</p>
+                    <button type="button" style={markPress} onClick={() => host.openCamera()}>
+                      {PHOTO_FACTS_WORDS.takeAgain}
+                    </button>
+                  </div>
+                ) : null}
               </div>
               )
             })}
