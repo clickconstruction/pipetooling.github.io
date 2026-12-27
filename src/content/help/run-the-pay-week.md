@@ -2,7 +2,7 @@
 title: run the pay week from Hours to Tally
 category: Office
 roles: dev, master_technician, controller
-keywords: phone, mobile, pay week, payroll, hours, approve, draft payroll, generate, pay reports, pay run, week band, tally, mark payroll, checklist, next step, weekly, no payroll, login, signed in, second login
+keywords: phone, mobile, pay week, stops, four stops, all pay reports, payroll, hours, approve, draft payroll, generate, pay reports, pay run, week band, tally, mark payroll, checklist, next step, weekly, no payroll, login, signed in, second login
 order: 62
 ---
 
@@ -62,7 +62,30 @@ The small search at the right finds a person. The figures then count that person
 
 ## Doing it on a phone
 
-On a phone the Pay run is a list of rows under the same week bands. Each row shows the name, the hours, what is left to pay and whether it was paid. You tap a row and the report opens from the bottom of the screen.
+On a phone **People → Pay → Payroll** opens on the pay week. The week reads as four stops in order. Each stop says where the week stands and offers the next press.
+
+:::example The pay week on a phone
+**Pay week Dec 20–26** · w52 · 5 people
+
+**1 Hours** · 3 sessions wait on approval for 2 people. &nbsp; {{button:outline|Open 3 approvals}}
+
+**2 Pay reports** · 5 people have hours and no report. &nbsp; {{button:blue|Generate 3 reports}}
+
+**3 Pay** · The reports come first.
+
+**4 Bank** · Mark the payroll lines on Tally.
+:::
+
+- **Hours** counts the sessions that wait on approval. {{button:outline|Open 3 approvals}} opens the queue.
+- **Pay reports** counts who has hours and no report. {{button:blue|Generate 3 reports}} makes the reports that are ready.
+- A person whose hours wait on approval is held. A line under the button names them.
+- **Pay** lists the week's reports, the unpaid ones first. {{button:green|Record payment}} beside a name opens the same window as before.
+- You tap a name on **Pay** and the report opens from the bottom of the screen.
+- **Bank** offers {{button:outline|Open Tally}} once a payment is recorded.
+- {{button:outline|‹}} and {{button:outline|›}} beside the week move a week at a time.
+- {{button:outline|All pay reports}} at the foot opens the list of every report. {{button:outline|‹ Pay week}} goes back.
+
+The list is rows under the same week bands. Each row shows the name, the hours, what is left to pay and whether it was paid. You tap a row and the report opens from the bottom of the screen.
 
 :::example A report on a phone
 **Ben Sample** · 12/6–12 · Partial
@@ -74,11 +97,11 @@ Balance **$624.00** &nbsp; {{button:outline|Copy}}
 {{button:outline|View}} {{button:outline|Print}}
 :::
 
-- {{button:green|Record payment}} is on the report and never on the row. A scroll cannot press it by accident.
+- On the list, {{button:green|Record payment}} is on the report and never on the row. A scroll cannot press it by accident.
 - The report stays open after you record a payment, so you see the new balance.
 - You tap the amount beside **Less** or **Additional** to change its lines.
 - {{button:outline|Payment details}}, {{button:outline|Year calendar}} and {{button:outline|Delete pay report}} are further down the report.
-- {{button:blue|Draft payroll}} is at the top of the page and names its week. {{button:outline|More}} beside it holds **Plan payouts**, **Match Cash App** and **Pay setup**.
+- {{button:blue|Draft payroll}} is at the top of the list and names its week. {{button:outline|More}} beside it holds **Plan payouts**, **Match Cash App** and **Pay setup**.
 
 **Draft Payroll on a phone** fills the screen, one row a person. {{button:outline|‹}} and {{button:outline|›}} move a week at a time. You tap the week between them to pick other days. Each row ends in the press that person needs next:
 

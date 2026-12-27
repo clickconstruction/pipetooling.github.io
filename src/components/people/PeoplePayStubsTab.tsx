@@ -71,6 +71,10 @@ import { PAY_RUN_STATE_WORDS, payRunReportFigures, type PayRunReportFigures } fr
 import { PayRunPhoneHeader } from './PayRunPhoneHeader'
 import { PayRunPhoneList } from './PayRunPhoneList'
 import { PayRunReportSheet } from './PayRunReportSheet'
+import { PayWeekStops, type PayWeekFromPage } from './PayWeekStops'
+import { PAY_WEEK_WORDS, payWeekStops, type PayWeekPressKey } from '../../lib/pay/payWeekStops'
+import { payStubOverlapsPeriod } from '../../lib/pay/missingPayReports'
+import { TALLY_PAYROLL_HREF } from '../../lib/people/payWeekLinks'
 
 /** Compact "7/2" (local month/day, no year) for the ledger's Created / Last Paid cells; full date stays in the title tooltip. */
 function shortMonthDay(timestamp: string): string {
@@ -141,6 +145,11 @@ export type PeoplePayStubsTabProps = {
   /** Open the parent-owned Draft Payroll modal (seeds the prior-week period). */
   onOpenDraftPayroll: () => void
   draftPayrollDisabled: boolean
+  /**
+   * The pay week for a phone (punch list #524, way 2). Handed in, a phone opens Payroll on the week's four stops
+   * and keeps this list one press away. Left out, a phone draws the list as it did. A desk never reads it.
+   */
+  payWeek?: PayWeekFromPage
 }
 
 export default function PeoplePayStubsTab({
@@ -169,6 +178,7 @@ export default function PeoplePayStubsTab({
   onOpenDraftPayroll,
   draftPayrollDisabled,
   headerSlot,
+  payWeek,
 }: PeoplePayStubsTabProps) {
   // Finding 845: a payment's Delete stood 19 px at every width. On a phone it stands a fingertip tall. A desk takes none.
   const narrow640 = useNarrowViewport640()
@@ -198,6 +208,8 @@ export default function PeoplePayStubsTab({
     }
   })
   const [showWeekNumber, setShowWeekNumber] = useState(false)
+  // A phone opens on the pay week (punch list #524). A link that came with a name to search lands on the list it searches.
+  const [phoneView, setPhoneView] = useState<'week' | 'all'>(() => (ledgerPersonSearch.trim() ? 'all' : 'week'))
   const [payStubCalendarPerson, setPayStubCalendarPerson] = useState<string | null>(null)
   const [payStubCalendarYear, setPayStubCalendarYear] = useState(() => new Date().getFullYear())
   const [payStubCalendarData, setPayStubCalendarData] = useState<{ earnedByDate: Record<string, number>; paidByDate: Record<string, number> } | null>(null)
@@ -523,6 +535,40 @@ export default function PeoplePayStubsTab({
     setPayStubCalendarData({ earnedByDate, paidByDate })
   }
 
+  /** The pay week's stops, for a phone the page handed a week to. Null at a desk, and for a caller with no week. */
+  const weekAnswer = useMemo(() => {
+    if (!isMobile || !payWeek) return null
+    const order = new Map(payWeek.people.map((p, i) => [p.person, i] as const))
+    const reports = payStubs
+      .filter((s) => payStubOverlapsPeriod(s, payWeek.week.start, payWeek.week.end))
+      .flatMap((s) => {
+        const figures = figuresById.get(s.id)
+        return figures ? [{ id: s.id, person: s.person_name, hours: Number(s.hours_total) || 0, figures }] : []
+      })
+      .sort((a, b) => (order.get(a.person) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.person) ?? Number.MAX_SAFE_INTEGER))
+    return payWeekStops({
+      week: payWeek.week,
+      people: payWeek.people,
+      missing: payWeek.missing,
+      reports,
+      hoursRead: payWeek.hoursRead,
+      pending: payWeek.pending,
+      pendingError: payWeek.pendingError,
+      generating: payWeek.generating,
+      failures: payWeek.failures,
+      canOpenHours: payWeek.canOpenHours,
+    })
+  }, [isMobile, payWeek, payStubs, figuresById])
+  const weekShown = weekAnswer !== null && phoneView === 'week'
+
+  function pressWeekStop(key: PayWeekPressKey) {
+    if (!payWeek || !weekAnswer) return
+    if (key === 'approvals') payWeek.onOpenApprovals()
+    else if (key === 'generate') payWeek.onGenerate(weekAnswer.ready)
+    else if (key === 'draft') payWeek.onOpenDraftPayroll()
+    else navigate(TALLY_PAYROLL_HREF)
+  }
+
   const sheetStub = sheetStubId === null ? null : (payStubs.find((s) => s.id === sheetStubId) ?? null)
   const sheetFigures = sheetStub ? figuresById.get(sheetStub.id) : undefined
 
@@ -538,7 +584,28 @@ export default function PeoplePayStubsTab({
               <div style={isMobile ? { marginBottom: '0.75rem' } : undefined}>
                 {headerInLine ? <h2 className="sr-only" style={PAYROLL_TITLE_UNDRAWN}>Pay run</h2> : null}
                 {isMobile && !headerInLine ? <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.125rem' }}>Pay run</h2> : null}
-                {isMobile ? (
+                {weekShown && weekAnswer && payWeek ? (
+                  <PayWeekStops
+                    answer={weekAnswer}
+                    failures={payWeek.failures}
+                    onShiftWeek={payWeek.onShiftWeek}
+                    onPress={pressWeekStop}
+                    onOpenReport={setSheetStubId}
+                    onRecord={(id) => {
+                      const stub = payStubs.find((s) => s.id === id)
+                      if (stub) onRecordPayment(stub)
+                    }}
+                    recordingId={markingPayStubId}
+                    onRetryFailure={payWeek.onRetryFailure}
+                    retryingPerson={payWeek.retryingPerson}
+                    onAllReports={() => setPhoneView('all')}
+                  />
+                ) : isMobile ? (<>
+                  {weekAnswer ? (
+                    <button type="button" data-pay-week-back onClick={() => setPhoneView('week')} style={{ minHeight: PHONE_PRESS_MIN_HEIGHT, marginBottom: '0.5rem', padding: '0 0.875rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-base)', fontFamily: 'inherit', fontSize: '0.9375rem', fontWeight: 600, cursor: 'pointer' }}>
+                      ‹ {PAY_WEEK_WORDS.back}
+                    </button>
+                  ) : null}
                   <PayRunPhoneHeader
                     openCount={ledgerOpenBalanceSummary.openCount}
                     openAmount={ledgerOpenBalanceSummary.totalRemaining}
@@ -559,7 +626,7 @@ export default function PeoplePayStubsTab({
                       else navigate(USERS_TAB_PAY_LENS_PATH)
                     }}
                   />
-                ) : (<>
+                </>) : (<>
                 {payrollHeaderRow(
                   <div
                     data-pay-run-header
@@ -587,7 +654,7 @@ export default function PeoplePayStubsTab({
                 />
                 </>)}
               </div>
-              {payStubs.length === 0 ? (
+              {weekShown ? null : payStubs.length === 0 ? (
                 <EmptyState compact {...payRunEmptyWords({ draftPayroll: draftPayrollDisabled ? null : onOpenDraftPayroll, whyShown: isMobile })} />
               ) : ledgerFilteredPayStubs.length === 0 ? (
                 <EmptyState compact {...searchEmptyWords('pay reports', ledgerPersonSearch, () => setLedgerPersonSearch(''))} />
@@ -960,7 +1027,7 @@ export default function PeoplePayStubsTab({
                   </table>
                 </div>
               )}
-              {ledgerVisiblePayStubs.length > 0 && ledgerHiddenBySegment ? (
+              {!weekShown && ledgerVisiblePayStubs.length > 0 && ledgerHiddenBySegment ? (
                 <p style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
                   {ledgerHiddenBySegment.count} {ledgerHiddenBySegment.label} report{ledgerHiddenBySegment.count === 1 ? '' : 's'} hidden —{' '}
                   <button

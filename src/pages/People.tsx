@@ -102,6 +102,8 @@ import { useDraftPayrollPendingApprovals } from '../hooks/useDraftPayrollPending
 import { usePayrollCatchUp } from '../hooks/usePayrollCatchUp'
 import { useBulkGeneratePayStubs } from '../hooks/useBulkGeneratePayStubs'
 import type { PayReportRun } from '../lib/pay/bulkPayReports'
+import { peopleMissingPayReports } from '../lib/pay/missingPayReports'
+import type { PayWeekFromPage } from '../components/people/PayWeekStops'
 import { BulkGeneratePayStubsConfirm } from '../components/pay/BulkGeneratePayStubsConfirm'
 import { InviteAsUserModal } from '../components/people/InviteAsUserModal'
 import { PAY_WINDOW_PHONE_CSS } from '../lib/pay/payWindowPhone'
@@ -491,6 +493,20 @@ export default function People() {
   })
   const [generatingPayStubPerson, setGeneratingPayStubPerson] = useState<string | null>(null)
   const [draftPayrollModalOpen, setDraftPayrollModalOpen] = useState(false)
+  /**
+   * A phone on the Pay run opens on the pay week's four stops (punch list #524, way 2). The stops read what Draft
+   * Payroll reads for the same period, so its counts and its prices load while they are on the screen too.
+   */
+  const payWeekStopsOn = narrowViewport && activeTab === 'pay_stubs' && canAccessPay && !(canSeePayrollViews(canAccessPay, authRole) && payrollView !== 'reports')
+  /** The pay period whose hours are the ones now held, as `start:end`. The stops count nobody before it matches. */
+  const [payWeekHoursReadFor, setPayWeekHoursReadFor] = useState<string | null>(null)
+  // The stops open on the last full pay week, the one Draft payroll's press names.
+  useEffect(() => {
+    if (!payWeekStopsOn) return
+    const week = previousCompletePayWeek()
+    setPayStubPeriodStart(week.start)
+    setPayStubPeriodEnd(week.end)
+  }, [payWeekStopsOn])
   /** T5-03 (J7-9): approvals since the Hours → Draft Payroll chip last cleared. */
   const [hoursApprovedNudge, setHoursApprovedNudge] = useState<HoursApprovedNudge | null>(null)
   const noteHoursApproved = (approved: number | null) => setHoursApprovedNudge((prev) => foldHoursApproved(prev, approved))
@@ -519,7 +535,7 @@ export default function People() {
     periodEnd: '',
   })
   const { draftPayrollPendingApprovalCount, draftPayrollPendingApprovalLoading, draftPayrollPendingApprovalError, draftPayrollPendingByUserId, loadDraftPayrollPendingApprovals } =
-    useDraftPayrollPendingApprovals({ draftOpen: draftPayrollModalOpen, canAccessPay, periodStart: payStubPeriodStart, periodEnd: payStubPeriodEnd })
+    useDraftPayrollPendingApprovals({ draftOpen: draftPayrollModalOpen || payWeekStopsOn, canAccessPay, periodStart: payStubPeriodStart, periodEnd: payStubPeriodEnd })
   /** Punch list #217 (people-docs-1): the pending sessions by pay name, so Draft Payroll's bars can dot the rows they belong to. */
   const draftPayrollPendingByPerson = useMemo(() => {
     const out: Record<string, number> = {}
@@ -1353,7 +1369,9 @@ export default function People() {
   useEffect(() => {
     if (activeTab === 'pay_stubs' && canAccessPay && payStubPeriodStart <= payStubPeriodEnd) {
       const t = setTimeout(() => {
-        loadPeopleHours(payStubPeriodStart, payStubPeriodEnd)
+        void loadPeopleHours(payStubPeriodStart, payStubPeriodEnd).then((landed) => {
+          if (landed) setPayWeekHoursReadFor(`${payStubPeriodStart}:${payStubPeriodEnd}`)
+        })
         loadHoursDaysCorrect(payStubPeriodStart, payStubPeriodEnd)
       }, 80)
       return () => clearTimeout(t)
@@ -1362,13 +1380,13 @@ export default function People() {
 
   useEffect(() => {
     draftPayrollRealtimeSnapRef.current = {
-      draftOpen: draftPayrollModalOpen,
+      draftOpen: draftPayrollModalOpen || payWeekStopsOn,
       activeTab,
       canAccessPay,
       periodStart: payStubPeriodStart,
       periodEnd: payStubPeriodEnd,
     }
-  }, [draftPayrollModalOpen, activeTab, canAccessPay, payStubPeriodStart, payStubPeriodEnd])
+  }, [draftPayrollModalOpen, payWeekStopsOn, activeTab, canAccessPay, payStubPeriodStart, payStubPeriodEnd])
 
   useEffect(() => {
     if (!draftPayrollModalOpen) {
@@ -1590,7 +1608,7 @@ export default function People() {
   }
 
   const { getPayrollEffectiveHours, getPayrollCostForPersonDate } = usePayrollPreviewPricing({
-    enabled: draftPayrollModalOpen && canAccessPay,
+    enabled: (draftPayrollModalOpen || payWeekStopsOn) && canAccessPay,
     periodStart: payStubPeriodStart,
     periodEnd: payStubPeriodEnd,
     payConfig,
@@ -1645,6 +1663,46 @@ export default function People() {
     setError,
     showToast,
   })
+  /**
+   * The pay week for a phone's Payroll tab (punch list #524, way 2). The people still owed a report are
+   * `peopleMissingPayReports`' answer on the prices Draft Payroll uses, so the stop's count is the window's own.
+   * **Generate** hands its people to the confirm that exists, and nothing is made until that is confirmed.
+   */
+  const payWeekForPhone: PayWeekFromPage | undefined = (() => {
+    if (!payWeekStopsOn || payStubPeriodStart > payStubPeriodEnd) return undefined
+    const start = payStubPeriodStart
+    const end = payStubPeriodEnd
+    const days = getDaysInRange(start, end)
+    return {
+      week: { start, end },
+      people: showPeopleForHours.map((person) => ({
+        person,
+        hours: days.reduce((sum, d) => sum + getPayrollEffectiveHours(person, d), 0),
+        estGross: days.reduce((sum, d) => sum + getPayrollCostForPersonDate(person, d), 0),
+      })),
+      missing: peopleMissingPayReports({ people: showPeopleForHours, payStubs, start, end, days, costForPersonDate: getPayrollCostForPersonDate }),
+      hoursRead: payWeekHoursReadFor === `${start}:${end}`,
+      pending: draftPayrollPendingApprovalCount === null ? null : { count: draftPayrollPendingApprovalCount, byPerson: draftPayrollPendingByPerson },
+      pendingError: draftPayrollPendingApprovalError,
+      generating: bulkGeneratingPayStubs,
+      failures: bulkFailures,
+      canOpenHours: canAccessHours,
+      onShiftWeek: shiftPayStubWeek,
+      onOpenApprovals: () =>
+        setSearchParams((p) => {
+          const next = new URLSearchParams(p)
+          next.set('tab', 'hours')
+          next.set('approvals', '1')
+          return next
+        }),
+      onGenerate: (people) => {
+        if (people.length > 0) setBulkGenerateConfirm({ start, end, candidates: people })
+      },
+      onOpenDraftPayroll: () => setDraftPayrollModalOpen(true),
+      onRetryFailure: (person) => void retryBulkFailure(person),
+      retryingPerson: retryingBulkPerson,
+    }
+  })()
   const addSessionPeople = useMemo(
     () => buildAddSessionPeople(showPeopleForHours, users),
     [showPeopleForHours, users],
@@ -2127,6 +2185,7 @@ export default function People() {
           }}
           draftPayrollDisabled={showPeopleForHours.length === 0}
           headerSlot={canSeePayrollLedgerViews ? payrollHeaderSlot : undefined}
+          payWeek={payWeekForPhone}
         />
       )}
 

@@ -49,7 +49,8 @@ export interface UsePeopleHoursDataResult {
   /** The sessions section's search text. Its four filtered lists live in `PeopleHoursSessions`; the text stays here because the section unmounts while the tab loads (every week change). */
   hoursClockSessionsSearch: string
   setHoursClockSessionsSearch: React.Dispatch<React.SetStateAction<string>>
-  loadPeopleHours: (start: string, end: string) => Promise<void>
+  /** Resolves true when these rows are the ones now held. False when the read failed, or a newer read was asked for meanwhile. */
+  loadPeopleHours: (start: string, end: string) => Promise<boolean>
   loadPendingClockSessions: (start: string, end: string) => Promise<void>
   loadApprovedClockSessions: (start: string, end: string) => Promise<void>
   loadRejectedClockSessions: (start: string, end: string) => Promise<void>
@@ -95,18 +96,23 @@ export function usePeopleHoursData(deps: UsePeopleHoursDataDeps): UsePeopleHours
   const [rejectedClockSessions, setRejectedClockSessions] = useState<ClockSessionRow[]>([])
   const [hoursClockSessionsSearch, setHoursClockSessionsSearch] = useState('')
 
-  async function loadPeopleHours(start: string, end: string) {
-    if (!canAccessHours && !canAccessPay) return
+  /** The newest read wins: a slower, older range never lands on top of the one asked for last. */
+  const peopleHoursLoadIdRef = useRef(0)
+  async function loadPeopleHours(start: string, end: string): Promise<boolean> {
+    if (!canAccessHours && !canAccessPay) return false
+    const loadId = ++peopleHoursLoadIdRef.current
     const { data, error } = await supabase
       .from('people_hours')
       .select('person_name, person_id, work_date, hours')
       .gte('work_date', start)
       .lte('work_date', end)
+    if (loadId !== peopleHoursLoadIdRef.current) return false
     if (error) {
       setError(error.message)
-      return
+      return false
     }
     setPeopleHours((data ?? []) as HoursRow[])
+    return true
   }
 
   async function loadPendingClockSessions(start: string, end: string) {
