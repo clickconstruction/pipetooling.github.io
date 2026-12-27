@@ -54304,6 +54304,7 @@ export type Database = {
       has_payroll_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_working_hours: { Args: { p_user_id: string }; Returns: boolean }
       helper_on_job: { Args: { p_job_id: string }; Returns: boolean }
+      helper_on_jobs: { Args: Record<PropertyKey, never>; Returns: string[] }
       highlight: {
         Args: { p_message_id: string; p_text: string }
         Returns: string
@@ -57148,6 +57149,7 @@ export type Database = {
         Args: { p_job_id: string; p_since?: string }
         Returns: Json
       }
+      on_site_jobs: { Args: Record<PropertyKey, never>; Returns: string[] }
       on_site_line_on_hand: {
         Args: {
           p_container_id: string
@@ -59510,6 +59512,10 @@ export type Database = {
       subcontractor_can_read_jobs_ledger_row: {
         Args: { p_job_id: string }
         Returns: boolean
+      }
+      subcontractor_readable_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       submit_collect_payment_certification: {
         Args: {
