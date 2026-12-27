@@ -46,7 +46,7 @@ That comparison ran as the database owner with each person's sign-in set, so the
 
 **Same wording.** On the local copy, with every migration applied, exactly 7 of 7,597 policies differ after this file, and none after a second run. Each of the seven is byte for byte what it was once `( SELECT is_office_staff() AS is_office_staff)`, `( SELECT is_dev() AS is_dev)` and `( SELECT is_assistant() AS is_assistant)` are read back as the bare calls and the set test as the row call. The copy's starting wording of all nine permissive read policies on the three tables matches prod's.
 
-**Time.** The new wording cannot be timed under the real policies until it is pushed, so there are two sets of figures.
+**Time.** Before the push the new wording could not be timed under the real policies, so two sets of figures were taken then. The reads after the push are under Release order.
 
 Today's reads under the real policies, signed in as `authenticated` as the first person of each role, every row of the table:
 
@@ -68,10 +68,10 @@ What the filter figures are and are not:
 
 - For `customers` the filter passed the rows the real read returns for every role (528, 528, 45, 17, 528), and the old filter is close to the real read. The new figure is the best estimate there is of the read after the push.
 - For a dev and the office on `job_schedule_blocks` the same holds: the old filter matches the real read to within 5 ms.
-- For a helper, a subcontractor and an estimator on `job_schedule_blocks` the filter is not their read. The owner's lookup of each block's job is not held to their policies on `jobs_ledger`, so the filter passed 2,105, 1,491 and 2,700 blocks where they really read 244, 1,488 and 866. Their figure after the push is not known. Today's 612 to 646 ms is the office's 603 ms, which is the bare office test, and 9 to 43 ms of everything else.
+- For a helper, a subcontractor and an estimator on `job_schedule_blocks` the filter is not their read. The owner's lookup of each block's job is not held to their policies on `jobs_ledger`, so the filter passed 2,105, 1,491 and 2,700 blocks where they really read 244, 1,488 and 866. Their figure after the push was not known before it. Today's 612 to 646 ms is the office's 603 ms, which is the bare office test, and 9 to 43 ms of everything else.
 - For `mercury_transactions` there is one figure, because as a plain filter a test that names no column is run once by the planner under either wording. As a policy the old wording runs it per row: that is the 214 to 417 ms above, and the bed counts the calls. The figure is what a read costs with the test run once: 9 ms to return every line, 0.3 ms to return none.
 
-**What is left per row on the schedule, measured.** With `assistants_share_master(…)` taken out of the new wording the helper's filter drops from 237 ms to 4.0 ms. With `can_access_project_row(…)` taken out it drops to 234 ms. So nearly all of what is left is `assistants_share_master`, whose body is `is_office_staff()` and which runs for each job the lookup finds. Under the real policies a crew member's lookup finds few jobs, so the real cost is smaller than 237 ms. It is a change to what the policy says, not to how it is written, so it is left for a file of its own.
+**What is left per row on the schedule, measured.** With `assistants_share_master(…)` taken out of the new wording the helper's filter drops from 237 ms to 4.0 ms. With `can_access_project_row(…)` taken out it drops to 234 ms. So nearly all of what is left is `assistants_share_master`, whose body is `is_office_staff()` and which runs for each job the lookup finds. Under the real policies a crew member's lookup finds few jobs, so the real cost is smaller than 237 ms: after the push a helper's whole read took 34 ms. It is a change to what the policy says, not to how it is written, so it is left for a file of its own.
 
 **Not checked:** `cost_agent` and `anon`. The database login these reads used may not take the `cost_agent` role, whose own policies are not touched. `anon` may execute none of the helpers, old or new, so it should meet the refusal it met. That is reasoned, not run.
 
@@ -100,7 +100,15 @@ WHERE schemaname = 'public' AND cmd = 'SELECT'
   AND qual ~ 'SELECT (is_office_staff|is_dev|is_assistant|customers_on_my_schedule)\(\)';
 ```
 
-Then time the three tables under the real policies for a dev, the office, a helper, a subcontractor and an estimator, and the Materials on site tables beside them, against the figures above.
+**Pushed 2026-12-27, within two minutes of the merge at 10:54 UTC.** The query read 7, no read policy on the three tables is left with a bare helper, and prod has 7,597 policies as before. The same reads under the real policies, as the first person of each role, before the push and after, the better of two runs:
+
+| Table | Dev | Office | Helper | Subcontractor | Estimator |
+|---|---|---|---|---|---|
+| `job_schedule_blocks` | 304 → 4.6 ms | 603 → 4.7 ms | 646 → 33.5 ms | 632 → 21.3 ms | 612 → 9.6 ms |
+| `mercury_transactions` | 214 → 8.4 ms | 417 → 8.6 ms | 408 → 3.9 ms | 409 → 3.9 ms | 409 → 3.9 ms |
+| `customers` | 61 → 0.7 ms | 120 → 0.8 ms | 272 → 2.7 ms | 271 → 2.5 ms | 120 → 1.1 ms |
+
+Every read returned the rows it returned before: 2,700, 2,700, 244, 1,488 and 866 schedule blocks, and 528, 528, 45, 17 and 528 customers. The bank lines were 15,490 for a dev and the office, one more than before because a line had arrived, and none for the other three. The Materials on site tables and `jobs_ledger`, timed beside them, read as they did after `20261227063000`: 12 to 14 ms and 2.5 to 5.1 ms.
 
 ## Undo
 
