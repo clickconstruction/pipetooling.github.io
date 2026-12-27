@@ -2,15 +2,16 @@
 name: "Payroll run on a phone"
 number: 524
 group: gated
-status: asked 2026-12-27 · the run mapped and walked on a phone the same day · three ways drawn · nothing built
+status: asked 2026-12-27 · the run mapped and walked on a phone the same day · three ways drawn · way 1's line that names the login in v2.9914 · the rest not built
 summary: >
   The owner asked to run payroll from the phone and said it was a desk's alone. Payroll on a phone was built
   on 2026-12-17 (punch list #516), and the phone in the picture is signed in with a login that has Hours and
   no pay access. This card holds the map of the run, what a phone measured for each step, and three ways to
   go on: the payroll login on the phone, the pay week on one screen, and a pay pass of one person at a time.
-next: The owner picks a way on the mock-up. Until then, sign the phone in with the payroll login and run one week.
-ask: owner · decide · Which of the three ways, and which login runs payroll on your phone?
-size: S for way 1 · M as a train of two for way 2 (M · S) · L as a train of four for way 3 (M · M · S · S)
+next: Sign the phone in with the dev login and run one week. Then the owner picks: way 1's phone-only sign out, way 2, or both.
+ask: owner · decide · After a week on the dev login: the phone-only sign out, the pay week screen, or both?
+size: S for way 1 · M as a train of two for way 2 (M · S) · L as a train of four for way 3 (M · M · S · S); left: way 1's sign out (S), then the pick
+ver: v2.9914
 blocker: The owner's pick.
 ---
 
@@ -39,6 +40,15 @@ So the phone is not missing a feature a desk has. The login is.
 Card #516 found the same on 2026-12-17 and wrote: *The owner's own payroll login is the one to use.*
 Ten days later the phone is still on the other login.
 One likely reason is that **Sign out** ends that login on every device (`supabase.auth.signOut()` with no scope, in `Layout.tsx` and `Settings.tsx`), so a swap on the phone signs the desk out.
+
+## Which login it was
+
+The owner then read it as a fault: signed in as a dev, and Pay looked like a login with no pay access.
+The phone's installed app holds a second login of the owner's own, in the assistant role.
+The app's activity record for 2026-12-27 has the minutes on People → Hours on that second login, and none on the dev login.
+On 2026-12-17, the day of card #516's picture, it was the same login.
+So the gate was right, and nothing on the screen said which login the phone held.
+v2.9914 draws that: *Signed in as* the name and the role, *Payroll is not on this login*, and who it opens for.
 
 ## The run as it is
 
@@ -103,7 +113,7 @@ It is the owner's call and nothing here does it.
 
 | PR | What | Where |
 |---|---|---|
-| 1 (way 1) | Payroll says why it is missing on a login without pay access, and a phone can sign out by itself. The presses that measured under 44 px. | `People.tsx` where Pay draws for a login with Hours alone, `Layout.tsx` and `Settings.tsx` (`signOut({ scope: 'local' })`, as `impersonationExit.ts` has it), `PayRunReportSheet.tsx`, `PeoplePayStubsTab.tsx` |
+| 1 (way 1) | Built in v2.9914: Pay names the login and says why Payroll is missing (`payLoginLine.ts`, `PeoplePayLoginLine.tsx`). Left: a phone can sign out by itself, and the presses that measured under 44 px. | `People.tsx` where Pay draws for a login with Hours alone, `Layout.tsx` and `Settings.tsx` (`signOut({ scope: 'local' })`, as `impersonationExit.ts` has it), `PayRunReportSheet.tsx`, `PeoplePayStubsTab.tsx` |
 | 2 (way 2) | A kernel that works the four stops out, and the screen | new `src/lib/pay/payWeekStops.ts` over `draftPayrollBars.ts`, `draftPayrollPendingApprovals.ts` and `payRunReport.ts`; a phone branch in `PeoplePayStubsTab.tsx` beside `PayRunPhoneHeader.tsx` |
 | 3 (way 2) | The guide, and the green line on Hours landing on the stops | `src/content/help/run-the-pay-week.md`, `HoursApprovedNudgeChip.tsx` |
 | 4 (from way 3) | Record payment remembers how each person was paid last | `RecordPayStubPaymentModal.tsx`, `recordPayStubPayment.ts` |

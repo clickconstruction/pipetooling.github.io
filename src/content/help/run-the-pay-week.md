@@ -2,7 +2,7 @@
 title: run the pay week from Hours to Tally
 category: Office
 roles: dev, master_technician, controller
-keywords: phone, mobile, pay week, payroll, hours, approve, draft payroll, generate, pay reports, pay run, week band, tally, mark payroll, checklist, next step, weekly
+keywords: phone, mobile, pay week, payroll, hours, approve, draft payroll, generate, pay reports, pay run, week band, tally, mark payroll, checklist, next step, weekly, no payroll, login, signed in, second login
 order: 62
 ---
 
@@ -90,6 +90,7 @@ Every other pay window fits the phone too. {{button:outline|Print}} opens the su
 
 ## If a stop doesn't offer the next
 
+- No **Payroll** under Pay: the login you are on has no pay access. A grey line under the sections names the login and its role. Payroll opens for a dev, the controller and a pay-approved leader. A phone can hold a different login from your desk. You sign in there with the login that has pay access.
 - No chip after approving: the chip shows only for people with pay access. It shows only on the Hours tab of People. Approvals from the Dashboard's My Team section do not raise it. You open Hours and it will be there after the next approval.
 - No green line on Draft Payroll: someone with hours still has no report. The grey line above the table says who.
 - No **Mark payroll** on a transaction: it already has job splits. You remove them first, or leave it. A transaction split to jobs is not payroll.
