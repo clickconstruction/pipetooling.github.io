@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import type { UserRole } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import { recordNavClick } from '../../lib/navClickTelemetry'
+import { SIGN_OUT_WORDS } from '../../lib/signOutReach'
 import { GEAR_SECTION_LABELS } from '../../lib/gearMenuSections'
 import {
   phoneDockPage,
@@ -39,7 +40,10 @@ export type PhoneDockMoreSheetProps = {
   onSwap: (index: number, key: PhoneDockPageKey) => void
   onReset: () => void
   modes: PhoneDockModeRow[]
+  /** Sign out everywhere: what the sheet's Sign out always did. */
   onSignOut: () => void | Promise<void>
+  /** Sign out on this device alone (punch list #524). */
+  onSignOutThisDevice: () => void | Promise<void>
   /** My logbook joins Settings, as in the gear menu this sheet replaces (v2.6502). Since v2.9669 the Layout shows it to every signed-in person: it holds their own places. */
   showMyLogbook?: boolean
 }
@@ -97,7 +101,7 @@ const rowBtn: CSSProperties = {
  * the parent's `swapIndex` (the hold) wins when both are set.
  */
 export function PhoneDockMoreSheet(props: PhoneDockMoreSheetProps) {
-  const { open, swapIndex, onClose, role, userId, slots, customized, onSwap, onReset, modes, onSignOut, showMyLogbook = false } = props
+  const { open, swapIndex, onClose, role, userId, slots, customized, onSwap, onReset, modes, onSignOut, onSignOutThisDevice, showMyLogbook = false } = props
   const navigate = useNavigate()
   const [rows, setRows] = useState<ActivityMinutesRow[] | null>(null)
   /** The slot a tap on *The dock* row chose to change; cleared whenever the sheet closes. */
@@ -393,11 +397,23 @@ export function PhoneDockMoreSheet(props: PhoneDockMoreSheetProps) {
                 type="button"
                 onClick={() => {
                   onClose()
+                  void onSignOutThisDevice()
+                }}
+                data-testid="more-sign-out-device"
+                style={{ ...rowBtn, color: 'var(--text-red-700)' }}
+              >
+                <span>{SIGN_OUT_WORDS.device}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
                   void onSignOut()
                 }}
+                data-testid="more-sign-out-everywhere"
                 style={{ ...rowBtn, borderBottom: 'none', color: 'var(--text-red-700)' }}
               >
-                <span>Sign out</span>
+                <span>{SIGN_OUT_WORDS.everywhere}</span>
               </button>
             </div>
           </>

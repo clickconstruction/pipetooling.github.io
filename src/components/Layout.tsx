@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore, Suspense, Fragment, type CSSProperties } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { SIGN_OUT_WORDS, signOutHere } from '../lib/signOutReach'
 import { activeUsersQuery } from '../lib/people/fetchActiveUsers'
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { DEFAULT_BID_LEDGER_PREFIX } from '../lib/ledgerDisplayPrefixes'
@@ -385,13 +386,9 @@ export default function Layout() {
   useEffect(() => {
     if (!phoneDockActive) closePhoneDockSheet()
   }, [phoneDockActive, closePhoneDockSheet])
-  const signOutEverywhere = async () => {
-    await supabase.auth.signOut()
-    if (typeof localStorage !== 'undefined') {
-      Object.keys(localStorage).filter((k) => k.startsWith('sb-')).forEach((k) => localStorage.removeItem(k))
-    }
-    window.location.href = '/sign-in'
-  }
+  // Two presses, each named for what it ends (punch list #524): this device's session alone, or every device's.
+  const signOutEverywhere = () => signOutHere('everywhere')
+  const signOutThisDevice = () => signOutHere('device')
   // What a note to the dev says was on (punch list #380).
   const tellTheDevModes = useMemo(
     () => [jobModeFooterActive ? 'Job Mode' : '', dispatchModeActive ? 'Dispatch Mode' : '', taskModeActive ? 'Task Mode' : ''].filter(Boolean),
@@ -2247,11 +2244,14 @@ export default function Layout() {
                   type="button"
                   onClick={async () => {
                     setGearOpen(false)
-                    await signOutEverywhere()
+                    await signOutThisDevice()
                   }}
+                  title={SIGN_OUT_WORDS.deviceWhy}
+                  data-testid="gear-sign-out-device"
                   style={{
                     display: 'block',
                     width: '100%',
+                    whiteSpace: 'nowrap',
                     padding: '0.5rem 1rem',
                     textAlign: 'left',
                     background: 'none',
@@ -2262,7 +2262,31 @@ export default function Layout() {
                     borderBottom: '1px solid var(--chrome-border)',
                   }}
                 >
-                  Sign out
+                  {SIGN_OUT_WORDS.device}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setGearOpen(false)
+                    await signOutEverywhere()
+                  }}
+                  title={SIGN_OUT_WORDS.everywhereWhy}
+                  data-testid="gear-sign-out-everywhere"
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    whiteSpace: 'nowrap',
+                    padding: '0.5rem 1rem',
+                    textAlign: 'left',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: 'inherit',
+                    color: 'var(--text-red-600)',
+                    borderBottom: '1px solid var(--chrome-border)',
+                  }}
+                >
+                  {SIGN_OUT_WORDS.everywhere}
                 </button>
                 <button
                   type="button"
@@ -2612,6 +2636,7 @@ export default function Layout() {
           onReset={() => writePhoneDockSlots(authUser?.id, null)}
           modes={phoneDockModes}
           onSignOut={signOutEverywhere}
+          onSignOutThisDevice={signOutThisDevice}
           showMyLogbook={showMyLogbook}
         />
       ) : null}

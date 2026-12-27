@@ -49,7 +49,7 @@ The header is your map. On a phone, most of these live behind the {{icon:gear}} 
 The header stays on one line. On a small phone, **Tell the dev**, **People** and **Customers** move under the gear too.
 
 :::example Header icons (top-right)
-{{icon:gear}} **Gear menu** — Dark Mode toggle, Calendar, Help (this page), Settings, Sign out
+{{icon:gear}} **Gear menu** — Dark Mode toggle, Calendar, Help (this page), Settings, the two sign outs
 :::
 
 The gear menu lists **Dashboard**, **Job Mode** and **Task Mode** under **Modes**, on every screen. On a phone [the row at the top](/help/job-mode-clocking#the-row-at-the-top) offers the same three for five seconds when the app opens. Then the row shrinks into the gear. An estimator has the list alone.
@@ -61,7 +61,7 @@ The gear menu reads in groups. Each group has a small label.
 - **Pages** lists the pages the menu opens. The Checklist and the Calendar come first.
 - **Help and settings** holds Help and Settings.
 
-Sign out and Hard Reload sit last, under a grey band.
+**Sign out on this device**, **Sign out everywhere** and Hard Reload sit last, under a grey band. [Which sign out to press](/help/change-the-login-on-one-device) says what each ends.
 
 On a phone, leaders and devs also find **New phone layout** under **Show**. The layout is a trial. The guide [try the new phone layout](/help/try-the-new-phone-layout) says what it changes.
 

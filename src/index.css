@@ -4735,6 +4735,8 @@ body.my-time-boundary-dragging {
 .settingsRailNote { margin: 0.3rem 0 0 0.55rem; font-size: 0.76rem; color: var(--text-muted); }
 .settingsRailFooter { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
 .settingsRailFooter button { font: inherit; font-size: 0.8rem; padding: 0.3rem 0.65rem; }
+/* On a phone the footer's presses are a thumb tall (punch list #524): the two sign outs sit side by side there. */
+@media (max-width: 640px) { .settingsRailFooter button { min-height: 44px; } }
 .settingsRailSelectLabel { font-size: 0.72rem; color: var(--text-muted); }
 /* The narrow layout's section press and its sheet (SettingsSectionPick.tsx): the press reads as a field, a fingertip
    tall, and the sheet draws the rail's own rows, each a fingertip tall. */

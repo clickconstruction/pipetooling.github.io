@@ -56,7 +56,8 @@ describe('Layout: a dev’s gear menu', () => {
     const menu = container.querySelector('[data-navtrack="gear-menu"]') as HTMLElement
     const rows = Array.from(menu.querySelectorAll('button')).map((b) => b.textContent)
     expect(rows[rows.length - 1]).toBe('Hard Reload')
-    expect(rows).toContain('Sign out')
+    expect(rows).toContain('Sign out on this device')
+    expect(rows).toContain('Sign out everywhere')
     expect(menu.textContent).not.toMatch(/Global Reload/)
   })
 })
