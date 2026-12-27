@@ -51,9 +51,10 @@ describe('DashboardYourWeekCard', () => {
   })
 
   it('a lead reads the crew against the target, the no-target note and the dashed line’s words', async () => {
-    // The card reads the real clock, so the job with no target finishes in this pay week whatever day the suite runs: a fixed Nov 4 fell out of the week on Sunday Nov 8 (v2.6674's CI).
+    // The card reads the real clock, so every job here finishes in this pay week whatever day the suite runs: a fixed Nov 4 fell out of the week on Sunday Nov 8 (v2.6674's CI), and the two jobs with a target fell out of the eight weeks of dots on Sunday Dec 27, which took the dashed line with them.
     const thisWeek = payWeekContaining(todayYmdInAppTz())
-    const withNone = [...jobs, { job_id: 'c', job_number: '1186', job_name: 'Drain', finished_ymd: thisWeek.start, expected_hours: null, budget_hours: null, crew_hours: 9, my_first_ymd: thisWeek.start }]
+    const dated = jobs.map((j) => ({ ...j, finished_ymd: thisWeek.start, my_first_ymd: thisWeek.start }))
+    const withNone = [...dated, { job_id: 'c', job_number: '1186', job_name: 'Drain', finished_ymd: thisWeek.start, expected_hours: null, budget_hours: null, crew_hours: 9, my_first_ymd: thisWeek.start }]
     render(<DashboardYourWeekCard userId="u" io={io({ signal: 'crew_vs_target', name: 'Luis', role: 'superintendent', hours: [], licenses: [], jobs: withNone, callbacks: [] })} />)
     expect(await screen.findByText('Your crew against the target')).toBeTruthy()
     expect(screen.getByText('One more job finished with no target, so it is not counted.')).toBeTruthy()
