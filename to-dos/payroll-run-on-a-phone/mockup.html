@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Run payroll from a phone: three ways</title>
+<style>
+:root{--bg:#0b1220;--page:#0f172a;--surface:#1e293b;--surface2:#273449;--border:#334155;--border2:#475569;--text:#f1f5f9;--muted:#94a3b8;--blue:#2563eb;--bluetext:#93c5fd;--green:#15803d;--greentext:#86efac;--amber:#fbbf24;--amberbg:#422006;--red:#fca5a5}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 12px 48px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);line-height:1.45;font-size:15px}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:20px;margin:0 0 4px}h3{font-size:15px;margin:14px 0 4px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+p{margin:6px 0}.lead{color:var(--muted);max-width:760px}
+.note{border:1px solid var(--amber);background:var(--amberbg);color:#fde68a;border-radius:10px;padding:12px 14px;margin:16px 0;max-width:820px}
+.note b{color:#fff}
+.way{border:1px solid var(--border);border-radius:14px;background:#0d1526;padding:18px 16px;margin:22px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;margin-right:6px;vertical-align:middle}
+.t-s{background:#14532d;color:#bbf7d0}.t-m{background:#1e3a8a;color:#bfdbfe}.t-l{background:#581c87;color:#e9d5ff}.t-pick{background:#fbbf24;color:#1c1917}
+.phones{display:flex;flex-wrap:wrap;gap:18px;margin:14px 0 6px}
+.col{width:300px;max-width:100%}
+.cap{font-size:13px;color:var(--muted);margin:0 0 6px;min-height:36px}
+.ph{width:300px;max-width:100%;min-height:560px;background:var(--page);border:1px solid var(--border2);border-radius:22px;overflow:hidden;font-size:13px;line-height:1.3;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border);font-size:16px}
+.top .sp{margin-left:auto}
+.tabs{display:flex;gap:4px;padding:10px 12px 0;white-space:nowrap;overflow:hidden;align-items:center;color:var(--muted)}
+.tabs span{padding:7px 11px}.tabs .on{background:var(--blue);color:#fff;font-weight:700}
+.pills{display:flex;gap:6px;padding:8px 12px;white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--border)}
+.pill{border:1px solid var(--border2);border-radius:99px;padding:5px 11px}.pill.on{background:#fff;color:#0f172a;font-weight:700;border-color:#fff}
+.body{padding:12px;flex:1;display:flex;flex-direction:column;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;border:1px solid var(--border2);padding:0 12px;font-weight:600;text-align:center}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}.btn.green{background:var(--green);border-color:var(--green);color:#fff}.btn.big{min-height:52px;font-size:15px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--border)}
+.row:first-child{border-top:0}
+.amt{margin-left:auto;text-align:right;font-weight:700;font-size:15px;white-space:nowrap}
+.c{font-size:.72em}.sub{color:var(--muted);font-size:12px}.ok{color:var(--greentext)}.warn{color:var(--amber)}
+.why{border:1px dashed var(--bluetext);border-radius:10px;padding:10px 12px;color:#dbeafe;background:#172554}
+.new{box-shadow:inset 0 0 0 2px var(--amber)}.why.new,.btn.new{box-shadow:0 0 0 2px var(--amber)}
+.newtag{font-size:11px;font-weight:700;color:#1c1917;background:var(--amber);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.stop{display:flex;gap:10px;align-items:flex-start}
+.num{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:var(--muted)}
+.num.done{background:var(--green);border-color:var(--green);color:#fff}.num.now{background:var(--blue);border-color:var(--blue);color:#fff}
+.stop .t{font-weight:700;font-size:14px}.stop .grow{flex:1;min-width:0}
+.meter{height:10px;border-radius:5px;background:var(--surface2);overflow:hidden;display:flex;margin:6px 0 2px}
+.meter i{display:block;height:100%}.meter .g{background:#22c55e}.meter .b{background:#3b82f6}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid var(--border2);border-radius:99px;padding:7px 11px;min-height:36px;display:flex;align-items:center}.chip.on{background:#fff;color:#0f172a;border-color:#fff;font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px}
+.facts div{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:14px}
+.facts b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:3px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}td,th{border-top:1px solid var(--border);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tbl{overflow-x:auto}
+@media(max-width:680px){.col,.ph{width:100%}.ph{min-height:0}}
+</style></head><body><div class="wrap">
+
+<h1>Run payroll from a phone: three ways</h1>
+<p class="lead">Mock-ups for punch list card <b>Payroll run on a phone</b>, drawn 2026-12-27. Every name and amount is made up. Nothing here is built. An amber outline marks what would be new.</p>
+
+<div class="note"><b>Read this first.</b> Payroll already runs on a phone. It was built on 2026-12-17 (punch list #516). The phone in the picture is signed in with a login that has Hours and no pay access, so People → Pay shows Hours alone. That login has no Payroll at a desk either. A login with pay access gets the whole run on the phone today: Draft Payroll, Generate, Record payment, View and Print. So the first question is which login is on the phone. The second is whether the run should be easier to follow on a small screen.</div>
+
+<!-- ===================== WAY 1 ===================== -->
+<div class="way">
+<h2><span class="tag t-s">Small</span><span class="tag t-pick">Do this first</span>Way 1. The payroll login on this phone</h2>
+<p class="lead">No new screen. The phone gets a login that can run payroll, and the app stops hiding why Payroll is missing. Swapping logins is safe to do on a phone, because signing out there no longer signs the desk out.</p>
+<div class="phones">
+<div class="col"><p class="cap">This login today. Pay holds Hours and nothing says why. The amber line is the new part.</p>
+<div class="ph">
+<div class="top"><span>☰</span><span>⌂</span><span>⌕</span><span class="sp">👥</span><span>⚙</span></div>
+<div class="tabs"><span>People</span><span class="on">Pay</span><span>Paperwork</span><span>Fleet</span></div>
+<div class="body">
+<div class="why new"><b>Payroll is not on this login.</b><br>This login has Hours. Payroll opens for the owner, the controller and a pay-approved leader.<span class="newtag">new</span></div>
+<div style="display:flex;border:1px solid var(--border2);border-radius:10px;overflow:hidden;text-align:center"><span style="flex:1;padding:12px 4px">Who’s in 0</span><span style="flex:1;padding:12px 4px">Approvals 5</span><span style="flex:1;padding:12px 4px;background:var(--blue);font-weight:700">Week &amp; sessions</span></div>
+<div class="card"><div class="row"><div><b>Ana Sample</b><div class="sub">3 days · 3 sessions · since Dec 23</div></div><div class="amt">25.6h</div></div><div class="row"><div><b>Ben Sample</b><div class="sub">2 days · 2 sessions · since Dec 24</div></div><div class="amt">16.8h</div></div></div>
+<p class="sub" style="margin-top:auto">Hours history before Dec 13, 2026 is not available for your role.</p>
+</div></div></div>
+
+<div class="col"><p class="cap">The same phone on a login with pay access. This screen is built and live now.</p>
+<div class="ph">
+<div class="top"><span>☰</span><span>⌂</span><span>⌕</span><span class="sp">👥</span><span>⚙</span></div>
+<div class="tabs"><span>People</span><span class="on">Pay</span><span>Paperwork</span><span>Fleet</span></div>
+<div class="pills"><span class="pill">Hours</span><span class="pill on">Payroll</span><span class="pill">Offsets</span><span class="pill">Employ</span></div>
+<div class="body">
+<div><b style="font-size:16px">$1,928<span class="c">.50</span></b> <span class="sub">left to pay</span></div>
+<div style="display:flex;gap:8px"><span class="btn blue" style="flex:1">Draft payroll Dec 20–26</span><span class="btn">More</span></div>
+<div class="card"><div class="sub"><b style="color:var(--text)">12/13–19</b> w51 · 2 of 2 open · $2,328<span class="c">.50</span> gross</div>
+<div class="row"><div><b>Ben Sample</b><div class="sub">38.50 h · paid $400<span class="c">.00</span></div></div><div class="amt">$408<span class="c">.50</span><div class="sub warn">Partial</div></div><span>›</span></div>
+<div class="row"><div><b>Cruz Sample</b><div class="sub">40.00 h</div></div><div class="amt">$1,520<span class="c">.00</span><div class="sub">Unpaid · 8d</div></div><span>›</span></div></div>
+</div></div></div>
+
+<div class="col"><p class="cap">Settings. One new press, so a swap on the phone leaves the desk signed in.</p>
+<div class="ph">
+<div class="top"><span>☰</span><span>⌂</span><b>Settings</b><span class="sp">⚙</span></div>
+<div class="body">
+<div class="card"><b>Signed in</b><div class="sub">office@sample.example · Assistant</div></div>
+<span class="btn new">Sign out on this phone<span class="newtag">new</span></span>
+<p class="sub">Other phones and the desk stay signed in.</p>
+<span class="btn">Sign out everywhere</span>
+<p class="sub">Today this is the only Sign out. It ends this login on every device.</p>
+</div></div></div>
+</div>
+<div class="facts">
+<div><b>Cost</b>Nothing to try it: sign the phone in with the payroll login. One small PR after that for the amber line, the phone-only sign out and the few presses that measured under 44 px. No migration.</div>
+<div><b>Left at the desk</b>Nothing in a normal week. Giving a login pay access is a role change, and that stays at a desk.</div>
+<div><b>Risks</b>Whoever holds the phone holds payroll. A swap each pay day is still a chore. The other door is to make the phone’s login a controller, and then that person sees every wage on every screen.</div>
+</div>
+</div>
+
+<!-- ===================== WAY 2 ===================== -->
+<div class="way">
+<h2><span class="tag t-m">Medium</span><span class="tag t-pick">Recommended build</span>Way 2. The pay week on one screen</h2>
+<p class="lead">On a phone, Payroll opens on the week as four stops in order. Each stop says where it stands and offers its one press. Every press opens a window that exists today. A desk draws as it does now.</p>
+<div class="phones">
+<div class="col"><p class="cap">Monday morning. Hours are approved, reports are next.</p>
+<div class="ph">
+<div class="top"><span>☰</span><span>⌂</span><span>⌕</span><span class="sp">👥</span><span>⚙</span></div>
+<div class="pills"><span class="pill">Hours</span><span class="pill on">Payroll</span><span class="pill">Offsets</span><span class="pill">Employ</span></div>
+<div class="body new">
+<div style="display:flex;align-items:center;gap:8px"><span class="btn" style="min-width:44px">‹</span><div style="flex:1;text-align:center"><b style="font-size:15px">Pay week Dec 20–26</b><div class="sub">w52 · 5 people · $5,260<span class="c">.25</span></div></div><span class="btn" style="min-width:44px">›</span></div>
+<div class="card stop"><span class="num done">✓</span><div class="grow"><div class="t">Hours</div><div class="sub ok">All approved · 153.25 h</div></div></div>
+<div class="card stop" style="border-color:var(--blue)"><span class="num now">2</span><div class="grow"><div class="t">Pay reports</div><div class="sub">5 people have no report yet</div><span class="btn blue big" style="margin-top:8px">Generate 5 reports</span></div></div>
+<div class="card stop"><span class="num">3</span><div class="grow"><div class="t">Pay</div><div class="sub">0 of 5 paid · $5,260<span class="c">.25</span> to send</div></div></div>
+<div class="card stop"><span class="num">4</span><div class="grow"><div class="t">Bank</div><div class="sub">Mark the payroll lines on Tally</div></div></div>
+<p class="sub" style="margin-top:auto;text-align:center;text-decoration:underline">All pay reports · Balances · Payments</p>
+</div></div></div>
+
+<div class="col"><p class="cap">Stop 3 open. One row a person, the press each one needs.</p>
+<div class="ph">
+<div class="top"><span>☰</span><span>⌂</span><span>⌕</span><span class="sp">👥</span><span>⚙</span></div>
+<div class="body new">
+<div style="text-align:center"><b style="font-size:15px">Pay week Dec 20–26</b></div>
+<div class="card stop"><span class="num done">✓</span><div class="grow"><div class="t">Hours</div></div><span class="sub ok">153.25 h</span></div>
+<div class="card stop"><span class="num done">✓</span><div class="grow"><div class="t">Pay reports</div></div><span class="sub ok">5 of 5</span></div>
+<div class="card" style="border-color:var(--blue)"><div class="stop"><span class="num now">3</span><div class="grow"><div class="t">Pay</div><div class="sub">2 of 5 paid · $3,481<span class="c">.75</span> to send</div><div class="meter"><i class="g" style="width:34%"></i><i class="b" style="width:66%"></i></div></div></div>
+<div class="row"><div><b>Ana Sample</b><div class="sub ok">paid today · Cash App</div></div><div class="amt ok">$976<span class="c">.00</span></div></div>
+<div class="row"><div><b>Ben Sample</b><div class="sub">29.50 h</div></div><div class="amt">$619<span class="c">.50</span></div><span class="btn green">Record</span></div>
+<div class="row"><div><b>Cruz Sample</b><div class="sub">29.00 h</div></div><div class="amt">$1,102<span class="c">.00</span></div><span class="btn green">Record</span></div>
+<div class="row"><div><b>Dee Sample</b><div class="sub ok">paid today · Mercury</div></div><div class="amt ok">$802<span class="c">.50</span></div></div>
+<div class="row"><div><b>Flo Sample</b><div class="sub">salary 8h</div></div><div class="amt">$1,760<span class="c">.25</span></div><span class="btn green">Record</span></div></div>
+<div class="card stop"><span class="num">4</span><div class="grow"><div class="t">Bank</div></div></div>
+</div></div></div>
+
+<div class="col"><p class="cap">A stop that is held says why, and the rest still go.</p>
+<div class="ph">
+<div class="top"><span>☰</span><span>⌂</span><span>⌕</span><span class="sp">👥</span><span>⚙</span></div>
+<div class="body new">
+<div style="text-align:center"><b style="font-size:15px">Pay week Dec 20–26</b></div>
+<div class="card stop" style="border-color:var(--amber)"><span class="num" style="border-color:var(--amber);color:var(--amber)">1</span><div class="grow"><div class="t">Hours</div><div class="sub warn">5 sessions wait on approval · 42.4 h · 2 people</div><div class="sub">Unapproved time is not paid.</div><span class="btn big" style="margin-top:8px;border-color:var(--amber);color:var(--amber)">Approve the 5</span></div></div>
+<div class="card stop"><span class="num">2</span><div class="grow"><div class="t">Pay reports</div><div class="sub">3 people are ready now</div><span class="btn blue" style="margin-top:8px">Generate 3 reports</span><div class="sub" style="margin-top:6px">Held: Ana Sample and Ben Sample, hours waiting.</div></div></div>
+<div class="card stop"><span class="num">3</span><div class="grow"><div class="t">Pay</div><div class="sub">0 of 5 paid</div></div></div>
+<div class="card stop"><span class="num">4</span><div class="grow"><div class="t">Bank</div></div></div>
+</div></div></div>
+</div>
+<div class="facts">
+<div><b>Cost</b>Two PRs, no migration. PR 1 is a kernel that works the four stops out from rows the page already reads, and the screen. PR 2 is the guide and the green line on Hours landing here.</div>
+<div><b>Left at the desk</b>Nothing in a normal week. Balances, Payments, Plan payouts, Match Cash App and Pay setup stay one press away, as they are now.</div>
+<div><b>Risks</b>It is a new front door, so it must open today’s windows and never copy them. Stop 4 counts bank lines, and those arrive a day or two after the money is sent.</div>
+</div>
+</div>
+
+<!-- ===================== WAY 3 ===================== -->
+<div class="way">
+<h2><span class="tag t-l">Large</span>Way 3. The pay pass: one person at a time</h2>
+<p class="lead">Paying happens in another app, so a phone run is a loop: read the amount, send it, come back, record it. This way turns that loop into one card a person, with the usual method remembered and one press to record.</p>
+<div class="phones">
+<div class="col"><p class="cap">Person 3 of 5. Copy the amount, send it, come back and press once.</p>
+<div class="ph">
+<div class="top"><span>‹</span><b>Pay week Dec 20–26</b><span class="sp sub">3 of 5</span></div>
+<div class="body new">
+<div class="meter"><i class="g" style="width:40%"></i></div>
+<div style="text-align:center;padding:14px 0 4px"><div style="font-size:18px;font-weight:700">Cruz Sample</div><div class="sub">29.00 h · 12/20–26</div>
+<div style="font-size:40px;font-weight:800;margin:10px 0 2px">$1,102<span style="font-size:20px">.00</span></div>
+<span class="btn" style="display:inline-flex;min-width:120px">Copy amount</span></div>
+<div><div class="sub" style="margin-bottom:6px">How it was sent · last time Cash App</div><div class="chips"><span class="chip on">Cash App</span><span class="chip">Mercury</span><span class="chip">Apple Pay</span><span class="chip">Other</span></div></div>
+<span class="btn green big" style="margin-top:auto">Paid $1,102.00 by Cash App</span>
+<div style="display:flex;gap:8px"><span class="btn" style="flex:1">Skip for now</span><span class="btn" style="flex:1">Part paid…</span></div>
+</div></div></div>
+
+<div class="col"><p class="cap">After the press. The record can be taken back for a few seconds.</p>
+<div class="ph">
+<div class="top"><span>‹</span><b>Pay week Dec 20–26</b><span class="sp sub">4 of 5</span></div>
+<div class="body new">
+<div class="meter"><i class="g" style="width:60%"></i></div>
+<div style="text-align:center;padding:14px 0 4px"><div style="font-size:18px;font-weight:700">Dee Sample</div><div class="sub">30.50 h · 12/20–26</div>
+<div style="font-size:40px;font-weight:800;margin:10px 0 2px">$802<span style="font-size:20px">.50</span></div>
+<span class="btn" style="display:inline-flex;min-width:120px">Copy amount</span></div>
+<div><div class="sub" style="margin-bottom:6px">How it was sent · last time Mercury</div><div class="chips"><span class="chip">Cash App</span><span class="chip on">Mercury</span><span class="chip">Apple Pay</span><span class="chip">Other</span></div></div>
+<span class="btn green big" style="margin-top:auto">Paid $802.50 by Mercury</span>
+<div class="card" style="background:#14532d;border-color:#22c55e;display:flex;align-items:center;gap:8px"><span style="flex:1">Recorded $1,102.00 for Cruz Sample.</span><b style="text-decoration:underline">Undo</b></div>
+</div></div></div>
+
+<div class="col"><p class="cap">The end of the pass. What was held is named with its reason.</p>
+<div class="ph">
+<div class="top"><span>‹</span><b>Pay week Dec 20–26</b></div>
+<div class="body new">
+<div style="text-align:center;padding:10px 0"><div style="font-size:30px;font-weight:800">4 of 5 paid</div><div class="sub">$3,500<span class="c">.00</span> recorded today</div></div>
+<div class="card"><div class="row"><div><b>Ana Sample</b></div><div class="amt ok">$976<span class="c">.00</span></div></div><div class="row"><div><b>Ben Sample</b></div><div class="amt ok">$619<span class="c">.50</span></div></div><div class="row"><div><b>Cruz Sample</b></div><div class="amt ok">$1,102<span class="c">.00</span></div></div><div class="row"><div><b>Dee Sample</b></div><div class="amt ok">$802<span class="c">.50</span></div></div>
+<div class="row"><div><b>Flo Sample</b><div class="sub warn">Skipped · still owed</div></div><div class="amt">$1,760<span class="c">.25</span></div><span class="btn">Pay</span></div></div>
+<span class="btn blue big" style="margin-top:auto">Mark the bank lines on Tally</span>
+</div></div></div>
+</div>
+<div class="facts">
+<div><b>Cost</b>Three or four PRs. The usual method comes from each person’s last payment, so no migration is needed for it. Undo, part payments and the skip list are the long part.</div>
+<div><b>Left at the desk</b>Less and Additional lines, a payment split over two reports, and the Cash App file match. Each would open the window that exists.</div>
+<div><b>Risks</b>It is the fastest way to mark someone paid who was not. Card #516 kept Record payment off the row for that reason, and this way moves it to one big press. The app still sends no money, so a slip here is a wrong record of real pay.</div>
+</div>
+</div>
+
+<!-- ===================== COMPARE ===================== -->
+<div class="way">
+<h2>Side by side</h2>
+<div class="tbl"><table>
+<tr><th></th><th>Way 1. Payroll login</th><th>Way 2. Pay week screen</th><th>Way 3. Pay pass</th></tr>
+<tr><td><b>Lets a normal week finish on the phone</b></td><td>Yes, today</td><td>Yes, with Way 1</td><td>Yes, with Way 1</td></tr>
+<tr><td><b>Presses for 5 people, hours already approved</b></td><td>About 20 across two screens</td><td>About 18 on one screen</td><td>About 9</td></tr>
+<tr><td><b>Build</b></td><td>None, then one small PR</td><td>Two PRs</td><td>Three or four PRs</td></tr>
+<tr><td><b>Migration</b></td><td>None</td><td>None</td><td>None planned</td></tr>
+<tr><td><b>New ways to make a wrong record</b></td><td>None</td><td>None</td><td>One: the single press</td></tr>
+</table></div>
+<h3>The pick</h3>
+<p><b>Way 1 now, then Way 2.</b> Way 1 is the reason the phone shows no payroll, and it costs nothing to try. Way 2 is the build worth making: it puts the order of the week on the screen and adds no new way to record a payment. Way 3’s best part, the remembered method on the Record payment window, can join Way 2 as a third PR once two pay weeks have run on it.</p>
+<p class="lead">The first PR: <b>Payroll says why it is missing on a login without pay access, and a phone can sign out by itself.</b></p>
+</div>
+
+</div></body></html>
