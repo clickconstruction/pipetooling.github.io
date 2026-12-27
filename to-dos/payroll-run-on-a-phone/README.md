@@ -2,17 +2,17 @@
 name: "Payroll run on a phone"
 number: 524
 group: ready
-status: asked 2026-12-27 · the run mapped and walked on a phone the same day · three ways drawn · way 1's line that names the login in v2.9914 · a device's own sign out in v2.9916 · the small presses in v2.9917, so way 1 is whole · the owner picked way 2 on 2026-12-27 · way 3 not built
+status: asked 2026-12-27 · the run mapped and walked on a phone the same day · three ways drawn · way 1's line that names the login in v2.9914 · a device's own sign out in v2.9916 · the small presses in v2.9917, so way 1 is whole · the owner picked way 2 on 2026-12-27, its four stops on the phone in v2.9918 · way 2's guide and green line, and way 3 not built
 summary: >
   The owner asked to run payroll from the phone and said it was a desk's alone. Payroll on a phone was built
   on 2026-12-17 (punch list #516), and the phone in the picture is signed in with a login that has Hours and
   no pay access. This card holds the map of the run, what a phone measured for each step, and three ways to
   go on: the payroll login on the phone, the pay week on one screen, and a pay pass of one person at a time.
-next: Way 2, the pay week on one screen, as a train of two PRs.
+next: Way 2's second PR, the guide and the green line landing on the stops. Then the owner runs one week on the phone.
 ask: owner · decide · Which login runs payroll on your phone?
-size: S for way 1 · M as a train of two for way 2 (M · S) · L as a train of four for way 3 (M · M · S · S); left: way 2 (M · S)
-ver: v2.9914 · v2.9916 · v2.9917
-blocker: None. Way 2 is being built.
+size: S for way 1 · M as a train of two for way 2 (M · S) · L as a train of four for way 3 (M · M · S · S); left: way 2's second PR (S)
+ver: v2.9914 · v2.9916 · v2.9917 · v2.9918
+blocker: None. Way 2's second PR is being built.
 ---
 
 # Payroll run on a phone
@@ -84,11 +84,14 @@ Walked 2026-12-27 in the lens's sealed frame at 393 × 852 and 375 × 812, dark 
 | **More**: Plan payouts, Match Cash App | fit. Each window's **×** is 20 to 32 px wide | refused |
 | Balances, Payments, Offsets and **+ Add Offset**, Employment | fit, tables drawn as rows | refused |
 | Tally → Transactions | the page fits. **Mark payroll** was not pressed, since the sample company has no bank lines | refused |
+| The pay week's four stops (v2.9918) | fit at both sizes, no sideways scroll, no press of the stops under 44 px. **Generate 5 reports**, **Record payment**, a row's report, the week before, **All pay reports**, **Draft payroll Dec 20–26**, **Open Tally** and **Open 5 approvals** each pressed | no Payroll tab, nothing new |
 
 Not looked at: a real iPhone, the keyboard over the Record payment window, Print, and **Mark payroll** with bank lines.
+The hold on stop 2 was not seen in the frame: the page leaves sample accounts out of the logins it matches a waiting session to, and the frame's people are sample accounts. Its tests cover it.
 After an approval the frame's Approvals count did not drop. The frame answers that call with a fixed reply, so this says nothing of the live app.
 
 For five people with hours already approved the run is about 20 presses: three to make the reports, three a person to record, and one to Tally.
+On the stops the reports take two, since the week is open already.
 
 ## The three ways
 
@@ -104,6 +107,7 @@ For five people with hours already approved the run is about 20 presses: three t
 Way 1 is the reason the phone shows no payroll and costs nothing to try.
 Way 2 puts the order of the week on the screen and adds no new way to record a payment.
 Way 3's remembered method can join way 2 as a third PR after two pay weeks.
+The owner picked way 2 on 2026-12-27, beside way 1. Way 3 is not picked.
 
 The other door for way 1 is to make the phone's login a controller.
 That is a role change by a dev at a desk, and the person then reads every wage on every screen.
@@ -114,7 +118,7 @@ It is the owner's call and nothing here does it.
 | PR | What | Where |
 |---|---|---|
 | 1 (way 1) | Built in v2.9914: Pay names the login and says why Payroll is missing (`payLoginLine.ts`, `PeoplePayLoginLine.tsx`). Built in v2.9916: **Sign out on this device** beside **Sign out everywhere**, in the gear menu, the More sheet and Settings (`signOutReach.ts`). Built in v2.9917: the presses that measured under 44 px, each a fingertip on a phone (the filter, *show all*, the sheet's Less and Additional, each pay window's ×, the green line's ×). | `People.tsx` where Pay draws for a login with Hours alone, `Layout.tsx` and `Settings.tsx` (`signOut({ scope: 'local' })`, as `impersonationExit.ts` has it), `PayRunReportSheet.tsx`, `PeoplePayStubsTab.tsx` |
-| 2 (way 2) | A kernel that works the four stops out, and the screen | new `src/lib/pay/payWeekStops.ts` over `draftPayrollBars.ts`, `draftPayrollPendingApprovals.ts` and `payRunReport.ts`; a phone branch in `PeoplePayStubsTab.tsx` beside `PayRunPhoneHeader.tsx` |
+| 2 (way 2) | Built in v2.9918: a kernel that works the four stops out, and the screen. A phone opens Payroll on the week, **Generate** holds a person whose hours wait on approval and names them, and **All pay reports** opens the list as it was. | `src/lib/pay/payWeekStops.ts` over `draftPayrollBars.ts`, `missingPayReports.ts` and `payRunReport.ts`; `PayWeekStops.tsx`, drawn by the phone branch in `PeoplePayStubsTab.tsx` from what `People.tsx` hands it |
 | 3 (way 2) | The guide, and the green line on Hours landing on the stops | `src/content/help/run-the-pay-week.md`, `HoursApprovedNudgeChip.tsx` |
 | 4 (from way 3) | Record payment remembers how each person was paid last | `RecordPayStubPaymentModal.tsx`, `recordPayStubPayment.ts` |
 
@@ -126,4 +130,5 @@ In the lens's sealed frame, as #516 says. The frame takes writes into its own co
 Pay rows to add: `people_pay_config`, `people_hours`, `hours_days_correct`, and for an earlier week `pay_stubs`, `pay_stub_days` and `pay_stub_payments`.
 Hold the frame's clock on a Sunday morning so **Draft payroll** names the week before.
 The Generate confirm and the Record payment window carry no `role="dialog"`, so find them by their buttons.
+The stops are `[data-pay-week-stops]`, each stop `[data-pay-week-stop]` with its `data-state`.
 Never run a pay step on live rows for a look.
