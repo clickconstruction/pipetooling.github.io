@@ -1,130 +1,69 @@
 import { describe, expect, it } from 'vitest'
-import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 // @ts-expect-error — scripts/lib/runTsc.mjs runs the kernel on bare Node, so it is plain JS with no types
 import * as kernel from '../../scripts/lib/typecheckMemory.mjs'
 
 /**
- * scripts/lib/typecheckMemory.mjs writes the one line every tsc ends with: its time, the heap it held against
- * its cap, the most it held resident, and a warning from four fifths of the cap (punch list #434, PR 2).
- * These pin when a run collects, how the hook's line leaves the stream, the two units a peak comes in, the
- * words at the sizes measured on 2026-11-24, the warning and its GitHub annotation, the hook itself run in a
- * real Node, and the runner's wiring.
+ * scripts/lib/typecheckMemory.mjs writes the one line every tsc ends with: its time and the most it held
+ * resident against what the machine has, and a warning from four fifths of the machine (punch list #434,
+ * PR 2; read from outside the process since v2.9911, when the compiler became a native program). These pin
+ * the two readers, the keeper of the largest reading, the words, the warning and its GitHub annotation, and
+ * the runner's wiring.
  */
-type Report = { heapUsedMb: number; residentPeakMb: number; collected: boolean; collectMs: number }
-type Splitter = { push: (chunk: string | Uint8Array) => string; end: () => string; raw: () => string | null }
-type Words = { who: string; label?: string; report: Report; capMb: number }
+type Keeper = { take: (kb: number | null) => void; peakMb: () => number | null }
+type Words = { who: string; label?: string; peakMb: number | null; totalMb: number }
 const k = kernel as {
-  MEMORY_MARK: string
-  HOOK_FILE: string
-  NEAR_CAP_SHARE: number
-  HEAP_REAL_SHARE: number
-  COLLECT_ENV: string
+  SAMPLE_MS: number
+  NEAR_SHARE: number
   CARD: string
-  collects: (env?: Record<string, string | undefined>) => boolean
-  hookNodeArgs: (o: { hookPath: string; collect: boolean }) => string[]
-  memoryLineSplitter: () => Splitter
-  readMemoryReport: (raw: unknown) => Report | null
-  heapIsReal: (report: Report) => boolean
-  heldMb: (report: Report) => number
-  nearCap: (report: Report, capMb: number) => boolean
+  peakKbFromProcStatus: (text: unknown) => number | null
+  residentKbFromPs: (text: unknown) => number | null
+  peakKeeper: () => Keeper
+  machineMb: (totalMemBytes: number) => number
+  nearMachine: (peakMb: number | null, totalMb: number) => boolean
   wallWords: (ms: number) => string
   memoryWords: (o: Words & { wallMs: number }) => string
-  nearCapWords: (o: Words) => string | null
-  nearCapAnnotation: (o: { words: string | null; label?: string; env?: Record<string, string | undefined> }) => string | null
+  nearWords: (o: Words) => string | null
+  nearAnnotation: (o: { words: string | null; label?: string; env?: Record<string, string | undefined> }) => string | null
 }
 
 const MB = 1024 * 1024
 const repo = join(__dirname, '..', '..')
 const read = (...parts: string[]) => readFileSync(join(repo, ...parts), 'utf8')
-const hookPath = join(repo, 'scripts', 'lib', k.HOOK_FILE)
 
-/** A runner's cap (v2.8482) and the largest part's cold numbers on 2026-11-24. */
-const RUNNER_CAP = 13312
-const largestPart: Report = { heapUsedMb: 8578, residentPeakMb: 9085, collected: true, collectMs: 6100 }
+/** A GitHub runner's memory, as `os.totalmem()` gave it on 2026-11-24. */
+const RUNNER_MB = 15701
 
-describe('typecheckMemory: when a run collects first', () => {
-  it('CI forces the collection, a dev machine does not, and the switch wins either way', () => {
-    expect(k.collects({ CI: 'true' })).toBe(true)
-    expect(k.collects({ CI: '1' })).toBe(true)
-    expect(k.collects({})).toBe(false)
-    expect(k.collects({ CI: 'false' })).toBe(false)
-    expect(k.collects({ CI: '' })).toBe(false)
-    expect(k.collects({ [k.COLLECT_ENV]: '1' })).toBe(true)
-    expect(k.collects({ CI: 'true', [k.COLLECT_ENV]: '0' })).toBe(false)
+describe('typecheckMemory: reading a running tsc from outside', () => {
+  it("Linux gives the kernel's own high-water mark, which is the peak and not what is held now", () => {
+    const status = ['Name:\ttsc', 'VmPeak:\t 9000000 kB', 'VmSize:\t 8000000 kB', 'VmHWM:\t 4194304 kB', 'VmRSS:\t 1048576 kB', 'Threads:\t16', ''].join('\n')
+    expect(k.peakKbFromProcStatus(status)).toBe(4194304)
+    expect(k.peakKbFromProcStatus('Name:\ttsc\nVmRSS:\t 12 kB\n')).toBeNull()
+    expect(k.peakKbFromProcStatus('')).toBeNull()
   })
 
-  it('tsc always gets the hook, and --expose-gc only when the run collects', () => {
-    expect(k.hookNodeArgs({ hookPath: '/repo/scripts/lib/hook.cjs', collect: false })).toEqual(['--require', '/repo/scripts/lib/hook.cjs'])
-    expect(k.hookNodeArgs({ hookPath: '/repo/scripts/lib/hook.cjs', collect: true })).toEqual(['--require', '/repo/scripts/lib/hook.cjs', '--expose-gc'])
-  })
-})
-
-describe("typecheckMemory: the hook's line leaves the stream", () => {
-  const line = `${k.MEMORY_MARK}{"heapUsedBytes":1}\n`
-
-  it('passes every other line through whole and keeps the report', () => {
-    const s = k.memoryLineSplitter()
-    expect(s.push('first line\nsecond ')).toBe('first line\n')
-    expect(s.push('line\n')).toBe('second line\n')
-    expect(s.push(line)).toBe('')
-    expect(s.end()).toBe('')
-    expect(s.raw()).toBe('{"heapUsedBytes":1}')
+  it('a Mac gives what ps says the process holds now, and nothing for a process that has ended', () => {
+    expect(k.residentKbFromPs('  5001792\n')).toBe(5001792)
+    expect(k.residentKbFromPs('')).toBeNull()
+    expect(k.residentKbFromPs('  RSS\n 123\n')).toBeNull()
+    expect(k.residentKbFromPs('0\n')).toBeNull()
   })
 
-  it('finds the line when it is cut across chunks, even inside the mark', () => {
-    for (let cut = 1; cut < line.length; cut += 1) {
-      const s = k.memoryLineSplitter()
-      const passed = s.push(`before\n${line.slice(0, cut)}`) + s.push(line.slice(cut)) + s.end()
-      expect(passed, `cut at ${cut}`).toBe('before\n')
-      expect(s.raw(), `cut at ${cut}`).toBe('{"heapUsedBytes":1}')
-    }
+  it('the keeper holds the largest reading in MB and answers null when there was none', () => {
+    const none = k.peakKeeper()
+    none.take(null)
+    none.take(Number.NaN)
+    expect(none.peakMb()).toBeNull()
+    const some = k.peakKeeper()
+    for (const kb of [1024, 4194304, null, 2048]) some.take(kb)
+    expect(some.peakMb()).toBe(4096)
   })
 
-  it('keeps what a half-written line held before the mark, and a last line with no line break', () => {
-    const s = k.memoryLineSplitter()
-    expect(s.push(`half a line${line}`)).toBe('half a line\n')
-    expect(s.raw()).toBe('{"heapUsedBytes":1}')
-    const t = k.memoryLineSplitter()
-    expect(t.push('no line break at the end')).toBe('')
-    expect(t.end()).toBe('no line break at the end')
-    expect(t.end()).toBe('')
-    expect(t.raw()).toBeNull()
-  })
-
-  it("V8's heap-death trace passes through untouched and leaves no report", () => {
-    const trace = '\n<--- Last few GCs --->\n\nFATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n 1: 0xb7c2e0 node::Abort()\n'
-    const s = k.memoryLineSplitter()
-    expect(s.push(trace) + s.end()).toBe(trace)
-    expect(s.raw()).toBeNull()
-  })
-})
-
-describe('typecheckMemory: reading the numbers', () => {
-  it('a peak in kilobytes, as Linux and a current Node give it', () => {
-    const raw = JSON.stringify({ heapUsedBytes: 8578 * MB, rssBytes: 9000 * MB, maxRss: 9085 * 1024, collected: true, collectMs: 6100 })
-    expect(k.readMemoryReport(raw)).toEqual(largestPart)
-  })
-
-  it('a peak in bytes, as a Mac with an older libuv gives it, large or small', () => {
-    const big = JSON.stringify({ heapUsedBytes: 8000 * MB, rssBytes: 8300 * MB, maxRss: 8556 * MB, collected: false, collectMs: 0 })
-    expect(k.readMemoryReport(big)).toEqual({ heapUsedMb: 8000, residentPeakMb: 8556, collected: false, collectMs: 0 })
-    // 30 MB in bytes is under a 48 GB machine's memory in kilobytes, so the machine's size could not tell the unit.
-    const small = JSON.stringify({ heapUsedBytes: 4 * MB, rssBytes: 29 * MB, maxRss: 30 * MB, collected: false, collectMs: 0 })
-    expect(k.readMemoryReport(small)?.residentPeakMb).toBe(30)
-  })
-
-  it('a process that holds far less as it exits than it did at its most still reads its peak in kilobytes', () => {
-    const raw = JSON.stringify({ heapUsedBytes: 300 * MB, rssBytes: 2000 * MB, maxRss: 8813 * 1024, collected: true, collectMs: 400 })
-    expect(k.readMemoryReport(raw)).toEqual({ heapUsedMb: 300, residentPeakMb: 8813, collected: true, collectMs: 400 })
-  })
-
-  it('answers null for anything that is not the report', () => {
-    expect(k.readMemoryReport('not json')).toBeNull()
-    expect(k.readMemoryReport('null')).toBeNull()
-    expect(k.readMemoryReport('{}')).toBeNull()
-    expect(k.readMemoryReport(JSON.stringify({ heapUsedBytes: 0, rssBytes: 1, maxRss: 1 }))).toBeNull()
+  it('reads four times a second, so a part of a few seconds is read more than once', () => {
+    expect(k.SAMPLE_MS).toBe(250)
+    expect(k.machineMb(RUNNER_MB * MB)).toBe(RUNNER_MB)
+    expect(k.machineMb(Number.NaN)).toBe(0)
   })
 })
 
@@ -136,70 +75,33 @@ describe('typecheckMemory: the words', () => {
     expect(k.wallWords(3_725_000)).toBe('1:02:05')
   })
 
-  /** The deploy's `tsc -b` of the app part, cold, on 2026-11-27: it still held its program as it exited. */
-  const deployBuild: Report = { heapUsedMb: 7995, residentPeakMb: 9357, collected: true, collectMs: 4900 }
-  /** A cold `tsc -p` of the same part the same day, on a runner with a 13,568 MB cap: it had let its program go. */
-  const coldPart: Report = { heapUsedMb: 33, residentPeakMb: 8857, collected: true, collectMs: 100 }
-
-  it('the heap is the program\'s only when a collection ran and tsc still held its program', () => {
-    expect(k.HEAP_REAL_SHARE).toBe(0.25)
-    expect(k.heapIsReal(deployBuild)).toBe(true)
-    expect(k.heapIsReal(coldPart)).toBe(false)
-    // A warm part with this change's tests to check still held it: 3,492 MB of a 3,877 MB peak.
-    expect(k.heapIsReal({ heapUsedMb: 3492, residentPeakMb: 3877, collected: true, collectMs: 1300 })).toBe(true)
-    // A warm part that found nothing changed had let it go: 28 MB of a 3,520 MB peak.
-    expect(k.heapIsReal({ heapUsedMb: 28, residentPeakMb: 3520, collected: true, collectMs: 0 })).toBe(false)
-    // Not collected, the heap in use is partly what was not yet thrown away, whatever its size.
-    expect(k.heapIsReal({ ...deployBuild, collected: false })).toBe(false)
-  })
-
-  it('a run that still held its program says what the program needs, against its cap', () => {
-    expect(k.memoryWords({ who: 'build', label: 'app', report: deployBuild, capMb: RUNNER_CAP, wallMs: 349_000 })).toBe(
-      "build: app's tsc took 5:49, ended holding 7,995 MB of its 13,312 MB heap (60%) after a collection of 4.9 s, and held 9,357 MB resident at most.",
+  it("a run says its time and its peak against the machine's memory", () => {
+    expect(k.memoryWords({ who: 'typecheck', label: 'middle', peakMb: 6014, totalMb: RUNNER_MB, wallMs: 41_000 })).toBe(
+      "typecheck: middle's tsc took 0:41 and held 6,014 MB resident at most, 38% of this machine's 15,701 MB.",
     )
   })
 
-  it('a run that had let its program go says its peak alone, and never the 33 MB', () => {
-    const words = k.memoryWords({ who: 'typecheck', label: 'app', report: coldPart, capMb: 13568, wallMs: 335_000 })
-    expect(words).toBe("typecheck: app's tsc took 5:35 and held 8,857 MB resident at most, 65% of its 13,568 MB heap.")
-    expect(words).not.toMatch(/33 MB|collection|ended/)
-  })
-
-  it('a run that did not collect says its peak alone too, and a run with no label is plain tsc', () => {
-    const warm: Report = { heapUsedMb: 3300, residentPeakMb: 3988, collected: false, collectMs: 0 }
-    expect(k.memoryWords({ who: 'build', report: warm, capMb: 16384, wallMs: 41_000 })).toBe(
-      'build: tsc took 0:41 and held 3,988 MB resident at most, 24% of its 16,384 MB heap.',
-    )
+  it('a run with no reading says its time alone, and a run with no label is plain tsc', () => {
+    expect(k.memoryWords({ who: 'build', peakMb: null, totalMb: RUNNER_MB, wallMs: 400 })).toBe('build: tsc took 0:00.')
+    expect(k.memoryWords({ who: 'build', label: 'app', peakMb: 900, totalMb: 0, wallMs: 4_000 })).toBe("build: app's tsc took 0:04 and held 900 MB resident at most.")
   })
 })
 
 describe('typecheckMemory: the warning', () => {
-  const at = (heapUsedMb: number, residentPeakMb: number): Report => ({ heapUsedMb, residentPeakMb, collected: true, collectMs: 0 })
-
-  it('reads the larger of the heap in use and the peak resident size', () => {
-    expect(k.heldMb(at(8578, 9085))).toBe(9085)
-    expect(k.heldMb(at(300, 8813))).toBe(8813)
-    // A Mac that compresses memory can show less resident than the heap holds.
-    expect(k.heldMb(at(9000, 7000))).toBe(9000)
-  })
-
-  it('starts at four fifths of the cap, which is three weeks of room on a runner at 130 MB a day', () => {
-    expect(k.NEAR_CAP_SHARE).toBe(0.8)
-    const roomMb = RUNNER_CAP * (1 - k.NEAR_CAP_SHARE)
-    expect(roomMb / 130).toBeGreaterThan(20)
-    expect(k.nearCap(largestPart, RUNNER_CAP)).toBe(false)
-    expect(k.nearCap(at(10000, 10649), RUNNER_CAP)).toBe(false)
-    expect(k.nearCap(at(10000, 10650), RUNNER_CAP)).toBe(true)
-    expect(k.nearCap(at(10650, 9000), RUNNER_CAP)).toBe(true)
-    expect(k.nearCap(largestPart, 0)).toBe(false)
+  it("starts at four fifths of the machine's memory", () => {
+    expect(k.NEAR_SHARE).toBe(0.8)
+    expect(k.nearMachine(12560, RUNNER_MB)).toBe(false)
+    expect(k.nearMachine(12561, RUNNER_MB)).toBe(true)
+    expect(k.nearMachine(null, RUNNER_MB)).toBe(false)
+    expect(k.nearMachine(12561, 0)).toBe(false)
   })
 
   it('says nothing under it, and above it names the room left and the card', () => {
-    expect(k.nearCapWords({ who: 'typecheck', label: 'tests-rest', report: largestPart, capMb: RUNNER_CAP })).toBeNull()
-    const words = k.nearCapWords({ who: 'typecheck', label: 'tests-rest', report: at(10400, 10900), capMb: RUNNER_CAP })
+    expect(k.nearWords({ who: 'typecheck', label: 'middle', peakMb: 6014, totalMb: RUNNER_MB })).toBeNull()
+    const words = k.nearWords({ who: 'typecheck', label: 'middle', peakMb: 13000, totalMb: RUNNER_MB })
     expect(words).toBe(
-      "typecheck: NEAR ITS HEAP. tests-rest's tsc held 10,900 MB against a 13,312 MB heap (82%), which leaves 2,412 MB. " +
-        "This is a warning and the check's answer stands. The program grows with the code and tsc dies at the cap with no verdict, so cut the program before then: " +
+      "typecheck: NEAR THE MACHINE'S MEMORY. middle's tsc held 13,000 MB of this machine's 15,701 MB (83%), which leaves 2,701 MB for everything else. " +
+        "This is a warning and the check's answer stands. The program grows with the code and a machine out of memory kills tsc with no verdict, so cut the program before then: " +
         'punch list #434, to-dos/type-check-in-parts.md.',
     )
     expect(words).toContain(k.CARD)
@@ -207,65 +109,26 @@ describe('typecheckMemory: the warning', () => {
   })
 
   it('is an annotation on GitHub Actions alone, with the percent sign escaped', () => {
-    const words = k.nearCapWords({ who: 'build', label: 'app', report: at(300, 11000), capMb: RUNNER_CAP })
-    expect(k.nearCapAnnotation({ words, label: 'app', env: {} })).toBeNull()
-    expect(k.nearCapAnnotation({ words: null, label: 'app', env: { GITHUB_ACTIONS: 'true' } })).toBeNull()
-    const annotation = k.nearCapAnnotation({ words, label: 'app', env: { GITHUB_ACTIONS: 'true' } })
-    expect(annotation).toMatch(/^::warning title=The type check is near its heap \(app\)::build: NEAR ITS HEAP\. /)
+    const words = k.nearWords({ who: 'build', label: 'app', peakMb: 13000, totalMb: RUNNER_MB })
+    expect(k.nearAnnotation({ words, label: 'app', env: {} })).toBeNull()
+    expect(k.nearAnnotation({ words: null, label: 'app', env: { GITHUB_ACTIONS: 'true' } })).toBeNull()
+    const annotation = k.nearAnnotation({ words, label: 'app', env: { GITHUB_ACTIONS: 'true' } })
+    expect(annotation).toMatch(/^::warning title=The type check is near the machine's memory \(app\)::build: NEAR THE MACHINE'S MEMORY\. /)
     expect(annotation).toContain('(83%25)')
     expect(annotation).not.toMatch(/\d%[^2]/)
     expect(annotation?.split('\n')).toHaveLength(1)
   })
 })
 
-describe('typecheckMemory: the hook, run in a real Node', () => {
-  /** Runs a one-line program with the hook preloaded and answers what the runner would read. */
-  function runHooked(extraNodeArgs: string[], program: string) {
-    const out = spawnSync(process.execPath, [...extraNodeArgs, '--require', hookPath, '-e', program], { encoding: 'utf8' })
-    const s = k.memoryLineSplitter()
-    const passed = s.push(out.stderr) + s.end()
-    return { status: out.status, passed, raw: s.raw(), report: s.raw() === null ? null : k.readMemoryReport(s.raw()) }
-  }
-
-  it("writes one report as the process exits and leaves the exit code and the rest of stderr alone", () => {
-    const run = runHooked([], "console.error('an error line'); process.exit(2)")
-    expect(run.status).toBe(2)
-    expect(run.passed).toBe('an error line\n')
-    expect(run.report).not.toBeNull()
-    expect(run.report?.collected).toBe(false)
-    expect(run.report?.heapUsedMb).toBeGreaterThan(0)
-    // A bare Node holds tens of MB, whichever unit this machine's Node gives its peak in.
-    expect(run.report?.residentPeakMb).toBeGreaterThan(10)
-    expect(run.report?.residentPeakMb).toBeLessThan(1024)
-  })
-
-  it('collects first when Node was given --expose-gc, and says that it did', () => {
-    // No size is compared here: what a run that did not collect still holds is V8's own timing.
-    const collected = runHooked(['--expose-gc'], 'process.exitCode = 0')
-    expect(collected.status).toBe(0)
-    expect(collected.passed).toBe('')
-    expect(collected.report?.collected).toBe(true)
-    expect(collected.report?.collectMs).toBeGreaterThanOrEqual(0)
-    expect(collected.report?.heapUsedMb).toBeGreaterThan(0)
-  })
-
-  it('holds the same mark as the kernel, and loads by --require: --import stops tsc from starting on Node 20.0', () => {
-    expect(read('scripts', 'lib', k.HOOK_FILE)).toContain(`const MARK = '${k.MEMORY_MARK}'`)
-    expect(k.HOOK_FILE).toMatch(/\.cjs$/)
-    expect(k.hookNodeArgs({ hookPath, collect: true })).not.toContain('--import')
-  })
-})
-
 describe('typecheckMemory: the wiring', () => {
-  it('the runner preloads the hook, takes its line out of stderr and prints the words after the death line', () => {
+  it('the runner reads the process as it runs and prints the words when tsc answered', () => {
     const runner = read('scripts', 'lib', 'runTsc.mjs')
-    expect(runner).toContain('const HOOK_PATH = fileURLToPath(new URL(`./${HOOK_FILE}`, import.meta.url))')
-    expect(runner).toContain('hookNodeArgs({ hookPath: HOOK_PATH, collect: collects(process.env) })')
-    expect(runner).toContain('const pass = memoryLine.push(chunk)')
-    expect(runner).toContain('memoryWords({ who, label, report, capMb, wallMs: Date.now() - startedAt })')
-    expect(runner.indexOf('deathWords({ who, code, signal, heapDeath, capMb })')).toBeLessThan(runner.indexOf('memoryWords({ who, label'))
+    expect(runner).toContain('if (child.pid) readResident(child.pid, peak.take)')
+    expect(runner).toContain('}, SAMPLE_MS)')
+    expect(runner).toContain('memoryWords({ who, label, peakMb, totalMb, wallMs: Date.now() - startedAt })')
+    expect(runner.indexOf('deathWords({ who, code, signal, crashed })')).toBeLessThan(runner.indexOf('memoryWords({ who, label'))
     // The warning never changes the answer: the exit code is tsc's own.
-    expect(runner).toContain('resolveRun(exitCodeFor({ code, signal }))')
+    expect(runner).toContain('resolveRun(exitCodeFor({ code, signal, crashed }))')
     expect(runner).not.toMatch(/near[^\n]*resolveRun\(1\)/)
   })
 

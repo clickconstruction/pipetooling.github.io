@@ -208,7 +208,7 @@ describe('typecheckLock: the wiring', () => {
     const pkg = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
     expect(pkg.scripts.typecheck).toBe('node scripts/typecheck-queued.mjs')
     const wrapper = readFileSync(join(repo, 'scripts', 'typecheck-queued.mjs'), 'utf8')
-    // The heap is no longer written here: scripts/lib/typecheckHeap.mjs sizes it from the machine (typecheckHeap.test.ts).
+    // No heap is written here: tsc is TypeScript 7's native compiler since v2.9911, which has no heap cap (nativeTsc.test.ts).
     // Nor is one tsconfig: the wrapper runs the three parts of scripts/lib/typecheckParts.mjs (typecheckParts.test.ts).
     expect(wrapper).not.toContain('max-old-space-size')
     expect(wrapper).toContain("process.env.TYPECHECK_NO_LOCK === '1'")

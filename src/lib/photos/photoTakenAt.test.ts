@@ -6,7 +6,7 @@ import { exifBlock, exifDateTimeOriginal, readTakenAt, readTakenAtFacts, takenAt
  * header in either byte order, IFD0 with the pointer to the Exif IFD, and there DateTimeOriginal, an optional
  * OffsetTimeOriginal and an optional DateTimeDigitized; then the start of scan so the parser knows to stop.
  */
-function jpeg(opts: { le?: boolean; original?: string | null; digitized?: string | null; offset?: string | null; jfifFirst?: boolean; noExif?: boolean }): Uint8Array {
+function jpeg(opts: { le?: boolean; original?: string | null; digitized?: string | null; offset?: string | null; jfifFirst?: boolean; noExif?: boolean }): Uint8Array<ArrayBuffer> {
   const le = opts.le ?? false
   const strings: Array<{ tag: number; text: string }> = []
   if (opts.original) strings.push({ tag: 0x9003, text: `${opts.original}\0` })

@@ -79,7 +79,7 @@ A Master Plumber can:
 
 ### Frontend
 - **React 18.3.1** - UI framework
-- **TypeScript 5.6.2** - Type safety
+- **TypeScript 7.1.2** - Type safety: its native compiler runs `npm run typecheck` and the build's check; TypeScript 5.6 stays installed for eslint and the scripts that read source through the compiler's API
 - **Vite 5.4.10** - Build tool and dev server
 - **React Router DOM 6.28.0** - Client-side routing
 

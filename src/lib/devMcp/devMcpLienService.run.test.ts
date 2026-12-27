@@ -21,7 +21,7 @@ const world = {
   tables: {} as Record<string, Row[]>,
   writes: [] as Array<{ method: string; table: string; query: string; body: unknown }>,
   log: [] as Row[],
-  staged: {} as Record<string, Uint8Array>,
+  staged: {} as Record<string, Uint8Array<ArrayBuffer>>,
   signed: [] as string[],
   removed: [] as string[],
   drive: [] as Row[],
@@ -137,7 +137,7 @@ afterAll(() => {
 
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46])
 let JPG_SHA = ''
-async function sha256(bytes: Uint8Array): Promise<string> {
+async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 

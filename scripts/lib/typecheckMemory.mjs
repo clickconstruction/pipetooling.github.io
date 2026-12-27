@@ -3,125 +3,69 @@
  * Plain JS with no dependencies: scripts/lib/runTsc.mjs runs it on bare Node, and
  * src/lib/typecheckMemory.test.ts pins it.
  *
- * The heap tsc needs grows with the code, about 130 MB a day for the largest part on 2026-11-24, and tsc
- * dies at its cap with no warning. So every run of tsc ends with one line: how long it took, the heap it
- * held at the end against its cap, and the most it held resident. The numbers come from a hook preloaded
- * into tsc (scripts/lib/tscMemoryHook.cjs), which writes one marked line to stderr as tsc exits; the runner
- * takes that line out of the stream and prints these words in its place.
+ * The memory tsc needs grows with the code, and TypeScript 7's compiler has no cap of its own: its limit
+ * is the machine, which kills it with no verdict. So every run of tsc ends with one line: how long it took
+ * and the most it held resident, against what the machine has. A run that held four fifths of the machine
+ * gets a warning after it.
  *
- * Two numbers, because neither is right alone. The peak resident size is exact everywhere and covers the
- * whole run, but it moves a few hundred MB from run to run with the collector's timing. The heap in use
- * after a forced collection is what the program needs, the steadier number and the one the card's tables
- * hold; but only CI forces the collection, and it is the program's only while tsc still holds its program
- * as it exits. The build's `tsc -b` does (7,995 MB on a deploy, 2026-11-27). `tsc -p` with a build-info
- * file has mostly let it go, cold or warm: three cold parts that had held 7 to 9 GB read about 30 MB. So
- * the line names the heap only when it is a quarter of the peak or more (v2.8707), and the warning reads
- * the larger of the two.
+ * Where the number comes from. The compiler is a native program since v2.9911, so nothing can be loaded
+ * into it to report on itself, as the hook was into TypeScript 5.6. The runner reads the process from
+ * outside while it runs, every `SAMPLE_MS`. On Linux it reads the kernel's own high-water mark (`VmHWM` in
+ * `/proc/<pid>/status`), which is exact up to the last read. On a Mac it reads what `ps` says the process
+ * holds at that moment and keeps the largest, so a peak between two reads can be missed by a little.
+ * Windows has neither, and the line there is the time alone.
  */
 
-/** The start of the hook's line on stderr. scripts/lib/tscMemoryHook.cjs writes the same words. */
-export const MEMORY_MARK = 'tsc-memory-report:'
-/** The hook, beside this file. */
-export const HOOK_FILE = 'tscMemoryHook.cjs'
-/** A run that held this share of its cap or more is near it. A fifth of a runner's 13,312 MB is about three weeks at 130 MB a day. */
-export const NEAR_CAP_SHARE = 0.8
-/** `1` forces the collection on any machine, `0` never forces it. Unset, CI forces it and a dev machine does not. */
-export const COLLECT_ENV = 'TYPECHECK_COLLECT'
-/** Under this share of the peak, the heap in use at the end is not the program's: tsc had let its program go. */
-export const HEAP_REAL_SHARE = 0.25
+/** How often the runner reads what tsc holds, in ms. */
+export const SAMPLE_MS = 250
+/** A run that held this share of the machine's memory or more is near it. */
+export const NEAR_SHARE = 0.8
 /** Where the numbers and the plan live. */
 export const CARD = 'punch list #434, to-dos/type-check-in-parts.md'
 
 const MB = 1024 * 1024
 const KB = 1024
 
-/** Whether tsc is given `--expose-gc`, so the hook can force one collection before it reads the heap. */
-export function collects(env = {}) {
-  if (env[COLLECT_ENV] === '1') return true
-  if (env[COLLECT_ENV] === '0') return false
-  return Boolean(env.CI) && env.CI !== 'false' && env.CI !== '0'
+/** The peak resident size in kB out of Linux's `/proc/<pid>/status`, or null when the text does not hold one. */
+export function peakKbFromProcStatus(text) {
+  const found = /^VmHWM:\s+(\d+)\s+kB\s*$/m.exec(String(text))
+  return found ? Number(found[1]) : null
 }
 
-/** Node's own arguments, before tsc's path: the hook by its full path, and `--expose-gc` when the run collects. */
-export function hookNodeArgs({ hookPath, collect }) {
-  return collect ? ['--require', hookPath, '--expose-gc'] : ['--require', hookPath]
-}
-
-/**
- * Takes the hook's line out of a stream without keeping the stream.
- * `push(chunk)` answers the text to pass through, whole lines only; `end()` answers what was held back;
- * `raw()` answers the JSON text the hook wrote, or null when it wrote none (a heap death, a kill).
- */
-export function memoryLineSplitter() {
-  let partial = ''
-  let found = null
-  const take = (line, newline) => {
-    const at = line.indexOf(MEMORY_MARK)
-    if (at === -1) return line + newline
-    found = line.slice(at + MEMORY_MARK.length)
-    return at > 0 ? line.slice(0, at) + newline : ''
-  }
-  return {
-    push(chunk) {
-      const lines = (partial + String(chunk)).split('\n')
-      partial = lines.pop() ?? ''
-      return lines.map((line) => take(line, '\n')).join('')
-    },
-    end() {
-      const rest = partial
-      partial = ''
-      return rest ? take(rest, '') : ''
-    },
-    raw() {
-      return found
-    },
-  }
+/** The resident size in kB out of `ps -o rss= -p <pid>`, or null: a process that has ended prints nothing. */
+export function residentKbFromPs(text) {
+  const line = String(text).trim()
+  return /^\d+$/.test(line) && Number(line) > 0 ? Number(line) : null
 }
 
 /**
- * The hook's JSON as numbers in MB, or null when it cannot be read.
- * `maxRss` is kilobytes by Node's docs and bytes on a Mac whose Node carries a libuv older than 1.45.
- * A peak is never under what is held now, so a `maxRss` at least half of `rssBytes` can only be bytes:
- * as kilobytes it would be a peak 500 times what the process holds as it exits.
+ * Keeps the largest reading. `take(kb)` takes one, null and nonsense ignored; `peakMb()` answers the largest
+ * so far in MB, or null when there was none: a run too short to be read once, or a platform with no reader.
  */
-export function readMemoryReport(raw) {
-  let o
-  try {
-    o = JSON.parse(String(raw))
-  } catch {
-    return null
-  }
-  if (!o || typeof o !== 'object') return null
-  const heapUsed = Number(o.heapUsedBytes)
-  const maxRss = Number(o.maxRss)
-  const rss = Number(o.rssBytes)
-  if (!(heapUsed > 0) || !(maxRss > 0)) return null
-  const peakBytes = rss > 0 && maxRss >= rss / 2 ? maxRss : maxRss * KB
+export function peakKeeper() {
+  let peakKb = 0
   return {
-    heapUsedMb: Math.round(heapUsed / MB),
-    residentPeakMb: Math.round(peakBytes / MB),
-    collected: o.collected === true,
-    collectMs: Number.isFinite(Number(o.collectMs)) ? Math.max(0, Number(o.collectMs)) : 0,
+    take(kb) {
+      if (Number.isFinite(kb) && kb > peakKb) peakKb = kb
+    },
+    peakMb() {
+      return peakKb > 0 ? Math.round(peakKb / KB) : null
+    },
   }
 }
 
-/** True when the heap in use is the program's: a collection ran, and tsc still held its program as it exited. */
-export function heapIsReal(report) {
-  return report.collected && report.heapUsedMb >= report.residentPeakMb * HEAP_REAL_SHARE
+/** `os.totalmem()` in MB. */
+export function machineMb(totalMemBytes) {
+  return Number.isFinite(totalMemBytes) && totalMemBytes > 0 ? Math.round(totalMemBytes / MB) : 0
 }
 
-/** The MB the warning reads: the larger of the heap in use at the end and the peak resident size. */
-export function heldMb(report) {
-  return Math.max(report.heapUsedMb, report.residentPeakMb)
-}
-
-/** True when the run held `NEAR_CAP_SHARE` of its cap or more. */
-export function nearCap(report, capMb) {
-  return capMb > 0 && heldMb(report) >= capMb * NEAR_CAP_SHARE
+/** True when the run held `NEAR_SHARE` of the machine's memory or more. */
+export function nearMachine(peakMb, totalMb) {
+  return peakMb !== null && totalMb > 0 && peakMb >= totalMb * NEAR_SHARE
 }
 
 const mb = (n) => `${Math.round(n).toLocaleString('en-US')} MB`
-const share = (n, capMb) => `${Math.round((n / capMb) * 100)}%`
+const share = (n, of) => `${Math.round((n / of) * 100)}%`
 
 /** `m:ss`, or `h:mm:ss` past an hour. */
 export function wallWords(ms) {
@@ -136,24 +80,22 @@ export function wallWords(ms) {
 const named = (label) => (label ? `${label}'s tsc` : 'tsc')
 
 /**
- * The last line of every tsc that answered. `who` is `typecheck` or `build`, `label` the part's name.
- * A warm run holds about a third of a cold one, and the time says which this was. The heap is named only
- * when it is the program's (`heapIsReal`); otherwise the line is the peak alone, against the cap.
+ * The last line of every tsc that answered. `who` is `typecheck` or `build`, `label` the part's name,
+ * `peakMb` the keeper's answer and `totalMb` the machine's memory. With no reading it is the time alone.
  */
-export function memoryWords({ who, label, report, capMb, wallMs }) {
+export function memoryWords({ who, label, peakMb, totalMb, wallMs }) {
   const start = `${who}: ${named(label)} took ${wallWords(wallMs)}`
-  if (!heapIsReal(report)) return `${start} and held ${mb(report.residentPeakMb)} resident at most, ${share(report.residentPeakMb, capMb)} of its ${mb(capMb)} heap.`
-  const heap = `ended holding ${mb(report.heapUsedMb)} of its ${mb(capMb)} heap (${share(report.heapUsedMb, capMb)}) after a collection of ${(report.collectMs / 1000).toFixed(1)} s`
-  return `${start}, ${heap}, and held ${mb(report.residentPeakMb)} resident at most.`
+  if (peakMb === null) return `${start}.`
+  if (!(totalMb > 0)) return `${start} and held ${mb(peakMb)} resident at most.`
+  return `${start} and held ${mb(peakMb)} resident at most, ${share(peakMb, totalMb)} of this machine's ${mb(totalMb)}.`
 }
 
-/** The line a run near its cap gets after its memory line, or null. It is a warning: the check's answer stands. */
-export function nearCapWords({ who, label, report, capMb }) {
-  if (!nearCap(report, capMb)) return null
-  const held = heldMb(report)
+/** The line a run near the machine's memory gets after its memory line, or null. It is a warning: the check's answer stands. */
+export function nearWords({ who, label, peakMb, totalMb }) {
+  if (!nearMachine(peakMb, totalMb)) return null
   return (
-    `${who}: NEAR ITS HEAP. ${named(label)} held ${mb(held)} against a ${mb(capMb)} heap (${share(held, capMb)}), which leaves ${mb(Math.max(0, capMb - held))}. ` +
-    `This is a warning and the check's answer stands. The program grows with the code and tsc dies at the cap with no verdict, so cut the program before then: ${CARD}.`
+    `${who}: NEAR THE MACHINE'S MEMORY. ${named(label)} held ${mb(peakMb)} of this machine's ${mb(totalMb)} (${share(peakMb, totalMb)}), which leaves ${mb(Math.max(0, totalMb - peakMb))} for everything else. ` +
+    `This is a warning and the check's answer stands. The program grows with the code and a machine out of memory kills tsc with no verdict, so cut the program before then: ${CARD}.`
   )
 }
 
@@ -166,8 +108,8 @@ function commandData(text) {
  * The GitHub Actions line that puts the warning on the run's page and the pull request's checks, or null
  * anywhere else. The title holds no `:` and no `,`, which a command's property would need escaped.
  */
-export function nearCapAnnotation({ words, label, env = {} }) {
+export function nearAnnotation({ words, label, env = {} }) {
   if (!words || env.GITHUB_ACTIONS !== 'true') return null
-  const title = `The type check is near its heap${label ? ` (${label})` : ''}`
+  const title = `The type check is near the machine's memory${label ? ` (${label})` : ''}`
   return `::warning title=${commandData(title)}::${commandData(words)}`
 }

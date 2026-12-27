@@ -143,8 +143,8 @@ async function readMembers(developmentId: string, door: DevelopmentDoor): Promis
       withSupabaseRetry(() => supabase.from('bids').select(BID_COLUMNS).eq('development_id', developmentId).limit(500), 'development: bids'),
       withSupabaseRetry(() => supabase.from('jobs_ledger').select(JOB_COLUMNS).eq('development_id', developmentId).limit(500), 'development: jobs'),
     ])
-    memberBids = ((bidsRaw ?? []) as unknown as MemberBid[]) ?? []
-    memberJobs = ((jobsRaw ?? []) as unknown as MemberJob[]) ?? []
+    memberBids = (bidsRaw ?? []) as unknown as MemberBid[]
+    memberJobs = (jobsRaw ?? []) as unknown as MemberJob[]
     // The schedule's three columns (punch list #367) are read apart from the bid, so a database that does not
     // have them yet answers this one read with a refusal and the page still draws, with no schedule on it.
     const schedules = await readBidSchedules(developmentId)
