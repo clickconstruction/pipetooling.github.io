@@ -76,7 +76,7 @@ The crew's two sets were compared as the database owner with each person's sign-
 | Subcontractor | 40 | 9.2, 9.1 ms | 2,280 ms | 1,011 ms |
 | Estimator | 3 | 5.9, 5.8 ms | 1,116 ms | 396 ms |
 
-After the push a read of one of these tables is that set worked out once, then a plain scan. The scan was 0.1 ms with the policies off on the 26th. The helper's and the subcontractor's figures were taken with prod's current crew sets inside them. For a helper on eighty jobs those took 2.2 ms and 5.3 ms, and the restated body of the larger one ran in 0.6 ms, so their sets should come in under these figures. That part is reasoned from the pieces, not run whole, and the reads cannot be timed under the new policies until the push.
+After the push a read of one of these tables is that set worked out once, then a plain scan. The scan was 0.1 ms with the policies off on the 26th. The helper's and the subcontractor's figures were taken with prod's current crew sets inside them. For a helper on eighty jobs those took 2.2 ms and 5.3 ms, and the restated body of the larger one ran in 0.6 ms, so their sets should come in under these figures. That part was reasoned from the pieces, not run whole, because the reads could not be timed under the new policies before the push. The reads after it are under Release order.
 
 **Not checked:** `cost_agent` and `anon`. All twelve policies are for `authenticated` only, and neither role may execute `on_site_jobs()` or `on_site_can_touch_job`, so nothing changes for either. That is reasoned, not run.
 
@@ -104,7 +104,18 @@ SELECT count(*) FROM pg_policies
 WHERE schemaname = 'public' AND cmd = 'SELECT' AND qual ~ 'SELECT on_site_jobs\(\)';
 ```
 
-And a helper's read of `job_material_movements` under the real policies should take milliseconds, where it takes over two seconds today.
+**Pushed 2026-12-27, after the merge at 08:01 UTC.** The query read 12, no read policy calls the row function, the 14 write policies still do, and prod has 7,597 policies as before. The same reads under the real policies, as the first person of each role, before the push and after, the better of two runs:
+
+| Table | Dev | Office | Helper | Subcontractor | Estimator |
+|---|---|---|---|---|---|
+| `job_material_movements` | 583 → 15.7 ms | 611 → 13.4 ms | 2,232 → 14.4 ms | 2,209 → 13.2 ms | 1,115 → 12.2 ms |
+| `job_containers` | 202 → 11.2 ms | 216 → 12.3 ms | 748 → 13.8 ms | 781 → 12.5 ms | 395 → 12.2 ms |
+| `job_box_photos` | 179 → 11.2 ms | 192 → 12.1 ms | 666 → 13.7 ms | 696 → 12.7 ms | 349 → 12.2 ms |
+| `box_stickers` | 460 → 43 ms | 462 → 48 ms | 1,481 → 63 ms | 829 → 29 ms | 413 → 28 ms |
+| `job_container_names` | 403 → 23 ms | 430 → 25 ms | 1,422 → 27 ms | 781 → 13 ms | 394 → 12 ms |
+| `jobs_ledger` | 2.5 → 2.4 ms | 3.3 → 3.3 ms | 10.7 → 5.0 ms | 7.7 → 4.4 ms | 3.9 → 3.5 ms |
+
+`job_places` and `sticker_runs` went from 13 to 41 ms to 10 to 14 ms. `plan_parts` is the one table that did not gain: 9.0, 9.3, 18.6, 16.3 and 11.9 ms before, 11.4, 12.5, 16.5, 15.3 and 14.2 ms after, so a dev, the office and an estimator read it 2 to 3 ms slower. Every read returned the rows it returned before the push, on all ten tables timed and for all five roles.
 
 ## Undo
 
