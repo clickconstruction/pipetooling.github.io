@@ -1,3 +1,5 @@
+import { useIsMobile } from '../../hooks/useIsMobile'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { hoursApprovedChipCopy, type HoursApprovedNudge } from '../../lib/people/payWeekLinks'
 
 /**
@@ -15,6 +17,8 @@ export function HoursApprovedNudgeChip({
   onDismiss: () => void
 }) {
   const copy = hoursApprovedChipCopy(nudge)
+  // On a phone the × is a fingertip wide (it stood 17 px, punch list #524).
+  const isMobile = useIsMobile()
   return (
     <div
       role="status"
@@ -62,6 +66,7 @@ export function HoursApprovedNudgeChip({
           border: 'none',
           padding: '0 0.25rem',
           cursor: 'pointer',
+          ...(isMobile ? { minWidth: PHONE_PRESS_MIN_HEIGHT, minHeight: PHONE_PRESS_MIN_HEIGHT } : null),
         }}
       >
         ×

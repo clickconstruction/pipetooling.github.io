@@ -28,9 +28,12 @@ const PRESS: CSSProperties = {
 }
 
 /** An amount that opens its window of lines: it looks like a value that can change, and the class gives it a thumb's reach on a phone. */
+/** Less and Additional are presses on a phone's sheet, so each stands a fingertip tall with its amount in the middle (they stood 26 px, punch list #524). */
+const AMOUNT_PRESS: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT }
+
 function AmountPress({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   return (
-    <button type="button" className="vipChange" aria-label={label} onClick={onPress}>
+    <button type="button" className="vipChange" aria-label={label} onClick={onPress} style={AMOUNT_PRESS}>
       {children}
     </button>
   )
