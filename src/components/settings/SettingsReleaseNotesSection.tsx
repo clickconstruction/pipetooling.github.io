@@ -8,6 +8,8 @@ import {
   type ReleaseNote,
   type ReleaseNoteKind,
 } from '../../lib/releaseNotes'
+import { buildSeenFacts, deviceStorage, readBuildSeen, type BuildSeen } from '../../lib/buildSeen'
+import { ValueLine, ValueLines, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 const KIND_BADGE: Record<ReleaseNoteKind, { label: string; color: string }> = {
   feature: { label: 'New', color: '#16a34a' },
@@ -24,6 +26,13 @@ type Props = {
   notes: ReleaseNote[]
   /** Viewer's role; notes that declare `roles` are hidden from other roles (devs and unknown see all). */
   role?: UserRole | null
+  /**
+   * The device's record of when it changed version (`buildSeen.ts`). Left out, the section reads the device's
+   * own. A test hands one in, or null for a device that holds none.
+   */
+  seen?: BuildSeen | null
+  /** The moment the record's time is said against. A test's clock. */
+  now?: Date
 }
 
 /**
@@ -31,9 +40,15 @@ type Props = {
  * Paged (B16 / J28-F5): 15 at a time behind a "Show earlier" button instead of
  * ~1,800 cards in one commit, and role-aware (J28-F12) when a note says who it is for.
  */
-export default function SettingsReleaseNotesSection({ notes, role = null }: Props) {
+export default function SettingsReleaseNotesSection({ notes, role = null, seen, now }: Props) {
   const [shown, setShown] = useState(RELEASE_NOTES_PAGE_SIZE)
   const newest = notes[0]
+  // The app updates itself on a move between pages, the move to this one included. These lines say so: a
+  // screen that looked old a minute ago may have been the version before (the owner's iPhone, 2026-12-26).
+  const deviceFacts = useMemo(
+    () => buildSeenFacts(seen === undefined ? readBuildSeen(deviceStorage()) : seen, newest?.version, now ?? new Date()),
+    [seen, newest?.version, now],
+  )
   const feed = useMemo(() => releaseNotesForRole(notes, role), [notes, role])
   const page = releaseNotesPage(feed.length, shown)
   const visible = feed.slice(0, page.visible)
@@ -42,7 +57,7 @@ export default function SettingsReleaseNotesSection({ notes, role = null }: Prop
 
   return (
     <div>
-      <p style={{ marginTop: 0, marginBottom: '1rem', color: 'var(--text-muted)' }}>
+      <p style={{ marginTop: 0, marginBottom: deviceFacts.length > 0 ? '0.5rem' : '1rem', color: 'var(--text-muted)' }}>
         Current version: <strong style={{ color: 'var(--text-strong)' }}>{newest?.version ?? '—'}</strong>. Every
         update ships with a note of what changed, newest first.
         {hiddenForRole > 0 && (
@@ -53,6 +68,17 @@ export default function SettingsReleaseNotesSection({ notes, role = null }: Prop
           </>
         )}
       </p>
+      {deviceFacts.length > 0 ? (
+        <div data-build-seen style={{ marginBottom: '1rem', fontSize: '0.875rem' }}>
+          <ValueLines>
+            {deviceFacts.map((fact) => (
+              <ValueLine key={fact.key} label={fact.label}>
+                <WorkedOutValue>{fact.value}</WorkedOutValue>
+              </ValueLine>
+            ))}
+          </ValueLines>
+        </div>
+      ) : null}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
         {visible.map((note) => {
           const badge = KIND_BADGE[note.kind]

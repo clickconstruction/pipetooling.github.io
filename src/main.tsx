@@ -13,12 +13,18 @@ import { hardReloadFromRoot } from './lib/hardReload'
 import { markInvitePendingFromHash, safeSessionStorage } from './lib/acceptInviteState'
 import { watchTypedText } from './lib/typedText'
 import { installModalBackdropGuard } from './lib/modalBackdropGuard'
+import { APP_VERSION } from './lib/appVersion'
+import { deviceStorage, noteBuildSeen } from './lib/buildSeen'
 import './index.css'
 
 // Every file the page needed to start has come, or this line would not run. The script in `index.html` that
 // mends a page whose own script did not come (finding 767) stands down here: a file lost from now on is a page
 // chunk, which the handler below and the route boundaries mend.
 entryLoaded()
+
+// The device's own record of when it changed version (`buildSeen.ts`): written on the first start of a version,
+// so Settings → Release notes can say when this device took the version it names and what it ran before.
+noteBuildSeen(deviceStorage(), APP_VERSION, new Date())
 
 // A window closes on a click outside it only when the press and the release were both outside it:
 // a drag that starts inside (a signature off the pad's edge, a text selection) no longer closes it.
