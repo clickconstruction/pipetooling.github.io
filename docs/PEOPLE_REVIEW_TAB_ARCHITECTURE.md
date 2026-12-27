@@ -12,7 +12,7 @@ covers:
   - src/hooks/useTeamSummaryData.ts
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-12-24
+last_updated: 2026-12-26
 ---
 
 > **Line numbers are as of `a05cef4c4`** (the `mapped_at` commit) and drift with every edit — search the symbol named beside each range. Regenerate the fact sheets with `npm run map -- <file>`.
@@ -52,9 +52,9 @@ Mounted at `People.tsx` 4153–4172 behind `activeTab === 'review' && isDev` (mo
 | C. Team Summary orchestration | `teamSummaryRows` 358–361 · effect 898–946 · `loadTeamReviewUnion` (in `lib/people` since v2.3955) · `openTeamSummaryWindow` 2230–2394 | ~375 | high — bridge refs, cache, A, B | med | render side and union loader extracted; rows, refresh and cache in **`useTeamSummaryData` since v2.4976** | `derivePersonTeamSummary` 12, `formatters` (enrichment), cost kernels, `loadTeamReviewUnion` 15, `useTeamSummaryData` 12 |
 | D. Popup document builder | shell in `openTeamSummaryWindow` 2256–2271, 2307–2374 | 1,575 (module) | low — pure string from a context | low | **extracted (v2.1305)** | `buildTeamSummaryHtml.test.ts` 12 |
 | E. Per-person panel | `loadReviewDataCore` 1025–1754 · effect 1756–1772 · render 2641–4037 | ~2,350 | med — reads B, A, C's `teamSummaryBreakdowns` | med (the loader is in `lib/people` since v2.3981, its shaping a pure kernel since v2.4011; 16 + 31 tests) | loader, rollups + earned rule extracted; render inline | `reviewEarned` 5, `reviewJobsRollup` 3, `reviewTasksRollup` 4; **loader untested** |
-| F. Jobs Worked expanded grids | `renderLaborRow` 2968–3309 (grid 3072–3306) · `renderCrewRow` 3310–3651 (grid 3414–3648) | 2 × 235 | low — pure render off a row | low | inline, **duplicated** | none |
-| G. Labor/Profit contributors modal | `reviewLaborBreakdownContext` 363–373 · render 4038–4163 | ~140 | low | low | inline | none |
-| H. Ranked view | `reviewView` 380–384 · memos 744–773 · effects 778–799, 868–896 · render 2548–2575, 2586–2615 | ~160 | med — reads C's rows/breakdowns | low | components + kernel **extracted** (v2.2678) | `reviewRanked` 17, `reviewOfficeLikeCharges` 4; `reviewViewStorage` + 4 components none |
+| F. Jobs Worked expanded grids | `renderLaborRow` 2968–3309 (grid 3072–3306) · `renderCrewRow` 3310–3651 (grid 3414–3648) | 2 × 235 | low — pure render off a row | low | **extracted** (v2.4909, `ReviewJobExpandedDetail`) | `ReviewJobExpandedDetail.render`; the rows on a phone in `PeopleReviewPersonPanel.phone.render` (v2.9887) |
+| G. Labor/Profit contributors modal | `reviewLaborBreakdownContext` 363–373 · render 4038–4163 | ~140 | low | low | **extracted** (v2.4909, `ReviewLaborBreakdownModal`) | `ReviewLaborBreakdownModal.render`, and two phone cases in `PeopleReviewPersonPanel.phone.render` (v2.9887) |
+| H. Ranked view | `reviewView` 380–384 · memos 744–773 · effects 778–799, 868–896 · render 2548–2575, 2586–2615 | ~160 | med — reads C's rows/breakdowns | low | components + kernel **extracted** (v2.2678) | `reviewRanked` 17, `reviewOfficeLikeCharges` 4, `PeopleReviewMathDrawer.render`, the verdict strip's two cases in `PeopleReviewPersonPanel.phone.render` (v2.9887), the ranked list's empty state in `peopleEmptyStates.render`; `reviewViewStorage` and `PeopleReviewHygieneStrip` none |
 | I. Drilldown bodies | `drilldowns.tsx` (15 components) | 1,625 (module) | low — props only; one context hook | low | **already a leaf module** | none (helpers `formatters` 5, `addressDisplay` 10) |
 
 No render smoke exists for `drilldowns.tsx`; `PeopleReviewTab.phone.render.test.tsx` draws the tab's controls with nobody on the roster and `TeamSummaryInline.phone.render.test.tsx` draws the table (v2.9904).

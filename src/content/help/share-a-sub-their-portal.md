@@ -18,7 +18,7 @@ The portal reads in **English or Español**. The {{button:gray|🖨 Print statem
 
 ## Turn it on
 
-Click the **globe icon** next to any sub's name on **People → Subs**. **The globe's colour is its state**. A **faint grey** globe means no link has ever been created. A **blue** globe means their portal is live. A **red** globe means it was turned off. The customer globe uses the same colours. So you can see at a glance who has a portal.
+Click the **globe icon** next to any sub's name on **People → Subs**. **The globe's colour is its state**. A **faint grey** globe means no link has ever been created. A **blue** globe means their portal is live. A **red** globe means it was turned off. The customer globe uses the same colours. So you can see at a glance who has a portal. On a phone, press the foot of the sub's card. Then press **Manage their portal**.
 
 A sub who has never had a portal opens to **No portal link yet**. Looking creates nothing. Click {{button:blue|Create their link}} and their private link is made. A "Portal link created" message pops up to confirm it. A person's desk says the same: its **Portal** row reads **No link yet** and offers {{button:blue|Create their link}}. From then on, the top of the globe's pop-up shows their **portal address**. The address looks something like `my.clickplumbing.com/dv-mechanical-k4tp`:
 

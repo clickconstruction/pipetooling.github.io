@@ -14,7 +14,7 @@ The Hours tab shows one week at a time. When approvals slip for a while, the old
 - The Dashboard's **Needs you** card grows a {{chip:yellow|Time approvals}} item. It appears once the oldest unapproved session is three or more days old. {{button:amber|Open approvals}} lands you in the queue.
 - On **People → Hours**, the header's {{button:outline-amber|Approvals}} button opens it any time. The button shows a count when anything is waiting.
 - The amber *not yet in payroll* banner sits above the Hours grid. It has an {{button:outline-amber|All weeks}} button beside {{button:amber|Review & approve}}. The banner itself only knows about the week on screen. When older weeks are still waiting, it says so at the end: **+16 sessions in earlier weeks**. That text is a link into the queue.
-- In both Review & approve and the queue, a row can wear one of two notes. *salary — counts as flat hours* means payroll credits the person's flat day, not the session length. *still clocked in at midnight* means the system closed the session at 11:59 PM. Check the real end time with Edit before approving that one.
+- In both Review & approve and the queue, a row can wear a note. The queue has two more notes for a night the app carried past midnight. See [let someone's clock carry past midnight](/help/let-someones-clock-carry-past-midnight). *salary — counts as flat hours* means payroll credits the person's flat day, not the session length. *still clocked in at midnight* means the system closed the session at 11:59 PM. Check the real end time with Edit before approving that one.
 
 ## Reading the queue
 

@@ -2,7 +2,7 @@
 name: "People → Subs on a phone"
 number: 521
 group: close
-status: asked 2026-12-25 with the audit of People on a phone · built the same day as three PRs, opened and not armed · PR 1, the roster's cards and a sub's sheet, in v2.9870 · PR 2, the ledger's bank tick and bank lines, and PR 3, the four tiles, wait on their merge · looked at in the lens's sealed frame at 375 px on invented people · not looked at on a real phone
+status: asked 2026-12-25 with the audit of People on a phone · built the same day as three PRs, all merged 2026-12-26 · PR 1, the roster's cards and a sub's sheet, in v2.9870 · PR 2, the ledger's bank tick and bank lines, in v2.9886 · PR 3, the four tiles, in v2.9884 · looked at in the lens's sealed frame at 375 px on invented people · not looked at on a real phone
 summary: >
   People → Subs drew cards on a phone and kept the bench, the documents, the portal, the work orders and the track
   record behind a link to the desk's six-column table, which scrolled sideways. This card puts all of it on the card

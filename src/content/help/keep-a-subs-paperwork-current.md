@@ -11,7 +11,7 @@ Each sub on People → Subs wears a badge that says whether their paperwork is i
 
 ## Three doors, same form
 
-- You open **People → Subs** and click **▶ Documents** under the sub. Then you click {{button:outline|+ File a document}}.
+- You open **People → Subs** and click **▶ Documents** under the sub. Then you click {{button:outline|+ File a document}}. On a phone, press the foot of the sub's card. The documents are at the bottom of the sheet that opens.
 - You open the Person Desk from any person's name and go to **Paperwork**. You click {{button:outline|File a document}} on the *On file* row.
 - You open **Jobs → Subs** and click a sheet's rail to open its story. On the Signed row you click **Binds under**. It reads *no MSA on file · no COI on file*, where MSA is the master subcontract agreement. The Desk opens on Paperwork. The story updates when you close it.
 

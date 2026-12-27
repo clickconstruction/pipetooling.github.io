@@ -41,7 +41,7 @@ You tap a value to change it. {{button:blue|Keep}} saves it and {{button:outline
 
 The filter chips stay above the list. A chip you pick belongs to the lens you picked it in. Another lens opens on **Everyone**, so nobody is hidden by a chip you cannot see.
 
-From Payroll you get here with {{button:outline|More}} and then **People pay config**.
+From Payroll you get here with {{button:outline|More}} and then **Pay setup**.
 
 ## The Account lens
 

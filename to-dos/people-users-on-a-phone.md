@@ -2,7 +2,7 @@
 name: "People, Users on a phone"
 number: 522
 group: close
-status: asked 2026-12-24 · PR 1, the row's ⋯ and its sheet, in v2.9876 on claude/users-on-a-phone-280af7 · PR 2, the Account and Sites lenses and the Pay lens's filter chips, in v2.9888 on claude/users-lenses-on-a-phone · PR 3, the list's fingertip presses and the fold of empty groups, in v2.9897 on claude/users-phone-shell · all three open, none merged
+status: asked 2026-12-24 · PR 1, the row's ⋯ and its sheet, in v2.9876 · PR 2, the Account and Sites lenses and the Pay lens's filter chips, in v2.9888 · PR 3, the list's fingertip presses and the fold of empty groups, in v2.9897 · all three merged 2026-12-26
 summary: >
   On a phone People, Users offered less than a desk. A row dropped the email and phone links, the active
   projects, each need and the hours queue. The row's menu and Imitate sat behind a left swipe nothing showed.

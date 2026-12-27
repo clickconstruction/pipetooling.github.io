@@ -13,7 +13,7 @@ The stages are Rough-in, Top-out and Trim & final. A sub is a subcontractor, a c
 
 **Jobs → Subs** replaced Work Orders and Sub Labor. The tab opens on **Pay**. It has three views on the same sub sheets:
 
-- **Pay** is by sub. It is the pay run: who is owed, what is ready, the Pay button. This is the old Sub Labor tab, unchanged.
+- **Pay** is by sub. It is the pay run: who is owed, what is ready, the Pay button. Pay also lists the people who are paid up or overpaid. Pay took the place of the old Sub Labor tab.
 - **Work** is by job. It lists every sub sheet with money open or an agreement behind it, plus every stage with a window. This is the old Work Orders board with a Window column.
 - **Ledger** is by date. It lists every payment made.
 

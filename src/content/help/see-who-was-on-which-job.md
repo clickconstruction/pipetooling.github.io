@@ -37,7 +37,7 @@ J258 · Oak St ×3 · J291 · Elm Ct ×2
 - A **solid** head is clocked in at that minute. The small time under it is when they clocked in.
 - A **hollow** head is listed on the schedule for that job and time, but not clocked in anywhere. Masters usually appear this way, since they do not clock. For a master, a hollow head is normal. An island with nobody who can run the job wears an **unsupervised** mark.
 - The **ring** says the role. Blue is a master and purple is a subcontractor. Green is a helper and teal is the office.
-- A head marked *listed elsewhere* clocked in on this job but was scheduled on another. You hover over any head for the full story. The story gives the name, role, in and out times, and where they were listed.
+- A head marked *listed elsewhere* clocked in on this job but was scheduled on another. You hover over any head for the full story. On a phone, tap the head instead. The story gives the name, role, in and out times, and where they were listed.
 
 :::example An island at 10:40 am
 **J258 · Oak St** &nbsp;Ramirez · 1408 Oak St

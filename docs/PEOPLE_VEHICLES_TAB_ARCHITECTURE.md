@@ -8,7 +8,7 @@ covers:
   - src/components/people/PeopleVehiclesTab.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-12-15
+last_updated: 2026-12-26
 ---
 
 > **Line numbers are as of `a05cef4c4`** (the `mapped_at` commit) and move with every edit, so search for the symbol named beside each range. Regenerate the fact sheet with `npm run map -- src/components/people/PeopleVehiclesTab.tsx`.
@@ -50,9 +50,9 @@ This is a **sub-decomposition** map. The parent [`PEOPLE_TABS_ARCHITECTURE.md`](
 | H. Hand-off / motor pool | state 174–178 · `MOTOR_POOL_OPTION` 122 · `openHandOff` 635–640 · `submitHandOff` 642–701 · render 2182–2254 | ~145 | low-med: opened from the card (1347) and the panel (1459) | med: 3 non-atomic writes | inline; write plan extracted | `handOffWrites` (3), `currentPossession` + motor-pool tests; smoke counts buttons |
 | I. Check-in settings (owner or dev) | state 183–185 · `fleetRules` 1195 · 1197–1214 · render 2524–2629 | ~130 | low | low | inline | `vehicleCheckinSettings.test.ts` (3); dialog untested |
 | J. Catch-up + odometer history | state 211–214, 216 · 895–918 · mounts 2773–2805 | ~60 inline | low | low | **modals extracted** (`VehicleCatchUpModals` 312, `VehicleOdometerHistoryModal` 206) | `vehicleCatchUp` (2), `vehicleOdometerHistory` (5); smoke drives the history sheet; catch-up modals have no render test |
-| K. Wheels (owner or dev) | mount 2084–2085 | 2 inline | none (props: `users`) | low | **extracted** (`PeopleVehiclesWheelsSection`, 314) | `lib/people/wheels` (14), `wheelsData` (13), `fleetTruckRateSql` (5); render smoke (1) |
+| K. Wheels (owner or dev) | mount 2084–2085 | 2 inline | none (props: `users`) | low | **extracted** (`PeopleVehiclesWheelsSection`, 314) | `lib/people/wheels` (14), `wheelsData` (13), `fleetTruckRateSql` (5); render smoke (2) and phone render smoke (2, v2.9881) |
 
-Test inventory: `PeopleVehiclesTab.render.test.tsx` has **one** `it` (177 lines). Its supabase mock ignores filters, so every `eq`/`in`/`is` returns the whole table. It covers board cards, holders, groups, the strip, insurance lines, task chips, the odometer-history sheet (open, add reading, close), and the opened panel (quick entry, ledger rows, service/problem/maintenance blocks). No e2e spec covers Vehicles; `viewport-smoke.spec.ts` only visits `/people`.
+Test inventory: `PeopleVehiclesTab.render.test.tsx` has five `it`s, the phone rule's since v2.9903. Its supabase mock ignores filters, so every `eq`/`in`/`is` returns the whole table. It covers board cards, holders, groups, the strip, insurance lines, task chips, the odometer-history sheet (open, add reading, close), and the opened panel (quick entry, ledger rows, service/problem/maintenance blocks). No e2e spec covers Vehicles; `viewport-smoke.spec.ts` only visits `/people`.
 
 ---
 
@@ -222,7 +222,7 @@ Done: `VehiclesFleetSummary` (v2.2169), `VehicleCatchUpModals` (v2.2106), `Vehic
 11. **`VehicleFleetBoard` + `VehicleCard`** (B). About −250 lines.
 12. **`VehiclePanel`** (C, with the Insurance card, Open problems and Maintenance section as children): last, and only after the loading-flash decision. About −430 lines.
 
-Side track (not a move): a render smoke for `VehicleCatchUpModals` and for `PeopleVehiclesWheelsSection`. Verify each step with `npm run typecheck && npm run lint && npm test`, one PR per step.
+Side track (not a move): a render smoke for `VehicleCatchUpModals` (`PeopleVehiclesWheelsSection` has its two). Verify each step with `npm run typecheck && npm run lint && npm test`, one PR per step.
 
 ## Hazards
 

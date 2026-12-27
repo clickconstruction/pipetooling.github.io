@@ -10,7 +10,7 @@ covers:
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
 sections: What this surface is; Shared substrate; Master summary table; PeopleContractsTab dossiers; PeopleOverheadTab dossiers; Stage-A candidates; Test coverage; Cross-surface duplication; Recommended extraction order; What must stay in the parents; Preserve-quirks list; Recent churn
-last_updated: 2026-12-08
+last_updated: 2026-12-26
 ---
 
 ## What this surface is
@@ -244,7 +244,7 @@ Already extracted with tests (do not re-do): `contractsQuickSend`, `contractsRos
 
 ## Test coverage
 
-`PeopleContractsTab` has five render smokes, each over one flow (`PeopleContractsTab.docLink`, `.signedKept`, `.subCompany`, `.subCompanyPapers` and `.wordsForSend`, each `.render.test.tsx`), `ContractLibraryModal` four (`.cursor`, `.escape`, `.outside`, `.tabs`) and `ContractsAgreementsPanel` one; none exists for `PeopleOverheadTab`, nor for `OverheadPoolTrendCard`, `OverheadPoolDayModal`, `OverheadLensModal`, `OverheadPeopleTable`, `OverheadPeopleCellModal` or `ContractQuickSendPicker`. Test counts are `it(`/`test(` occurrences.
+`PeopleContractsTab` has nine render smokes, each over one flow (`PeopleContractsTab.docLink`, `.filterHeldLine`, `.linkMade`, `.packetTemplates`, `.signedKept`, `.subCompany`, `.subCompanyPapers`, `.unassign` and `.wordsForSend`, each `.render.test.tsx`; the phone's presses in `.filterHeldLine`, v2.9898, and the window widths in `.unassign`, v2.9892), `ContractLibraryModal` four (`.cursor`, `.escape`, `.outside`, `.tabs`) and `ContractsAgreementsPanel` one; none exists for `PeopleOverheadTab`, `OverheadPoolDayModal` or `ContractQuickSendPicker`. `OverheadPoolTrendCard.phone` and `OverheadLensModal.phone` came in v2.9883, and `OverheadPeopleTable.phone` and `OverheadPeopleCellModal.split` have theirs. Test counts are `it(`/`test(` occurrences.
 
 | Region | Kernel tests | Inline, untested | Risk flag |
 |---|---|---|---|

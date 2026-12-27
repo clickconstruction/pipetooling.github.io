@@ -11,7 +11,7 @@ A GC is a general contractor, the builder you send the bid to. Each GC gets its 
 
 ## Add a GC
 
-1. Open the bid's **Counts / Takeoffs / Pricing / Cover Letter** pages. The strip at the top reads **Send to**. It shows one group per GC. Each group shows whether it was sent and its ★ price. The bid's own GC comes first.
+1. Open the bid's **Counts / Takeoffs / Pricing / Cover Letter** pages. The strip at the top reads **Send to**. It shows one group per GC. Each group shows whether it was sent and how many prices that GC gets. The bid's own GC comes first.
 2. Press {{button:blue|＋ Add GC}}. Pick the GC. Choose which packet to **start from**. Its counts, takeoff and prices are copied. You can name it. It defaults to the GC's name. The new GC joins the bid's *Also sent to* list on its own.
 3. Inside a GC group, **+ version** adds another version to that packet. Its **Start from** picker lists every version on the bid. It opens on this packet's own version. Pick one from **another GC** to copy that version into this packet. The copy carries the counts, the takeoff and the prices. The name pre-fills from the source. Keep it or type your own. The ✎ on any version still renames it or points it at a different GC.
 
@@ -92,7 +92,7 @@ The bid's board due date rolls up on its own. It becomes the **earliest due amon
 
 Two estimators may price the same job as two versions. A lock keeps one version in one pair of hands.
 
-1. Find your version on the Versions strip.
+1. Find your version on the **Send to** strip.
 2. Press the open lock beside its name. The lock is off on every version until someone presses it.
 3. The version now reads {{chip:yellow|Locked · you}}. Only you change its counts, takeoff, prices, CountTooling projects and plan sets.
 

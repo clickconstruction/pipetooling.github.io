@@ -2,7 +2,7 @@
 name: "Small pay fixes on a phone"
 number: 520
 group: ready
-status: written 2026-12-24 from an audit of the pay tabs punch list #516 rebuilt · six small PRs open on 2026-12-25, none merged
+status: written 2026-12-24 from an audit of the pay tabs punch list #516 rebuilt · six small PRs, all merged 2026-12-26 (v2.9871, v2.9874, v2.9880, v2.9883, v2.9889 and v2.9908)
 summary: >
   Punch list #516 gave a phone the pay tabs. An audit of the code found no pay screen that takes an action away on
   a phone. It found five places where a phone still gets less than a desk: Print ledger can fail without a word,
