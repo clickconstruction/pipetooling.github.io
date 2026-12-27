@@ -234,7 +234,7 @@ function resumableOffset(res: Response): number {
 }
 
 /** One piece. Answers the file's id when it was the last piece, else how far Drive has got. */
-export async function putResumablePiece(token: string, sessionUri: string, bytes: Uint8Array, contentRange: string): Promise<{ id: string } | { offset: number }> {
+export async function putResumablePiece(token: string, sessionUri: string, bytes: Uint8Array<ArrayBuffer>, contentRange: string): Promise<{ id: string } | { offset: number }> {
   const res = await fetch(sessionUri, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Range': contentRange }, body: bytes })
   if (res.status === 308) {
     await res.body?.cancel()

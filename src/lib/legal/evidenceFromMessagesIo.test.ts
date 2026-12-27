@@ -20,7 +20,7 @@ type Row = Record<string, unknown>
 const state = {
   tables: {} as Record<string, Row[]>,
   errors: {} as Record<string, { code: string; message: string }>,
-  objects: {} as Record<string, string | Uint8Array>,
+  objects: {} as Record<string, string | Uint8Array<ArrayBuffer>>,
   queries: [] as Array<{ table: string; ops: Array<[string, unknown[]]> }>,
 }
 

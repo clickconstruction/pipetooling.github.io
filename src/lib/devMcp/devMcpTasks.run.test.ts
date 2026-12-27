@@ -41,8 +41,8 @@ const world = {
   census: {} as Record<string, { x: number; y: number }>,
   censusAsked: [] as string[],
   /** The staging bucket and the photo bucket, by path, and what was signed, put and removed. */
-  staged: {} as Record<string, Uint8Array>,
-  bucket: {} as Record<string, Uint8Array>,
+  staged: {} as Record<string, Uint8Array<ArrayBuffer>>,
+  bucket: {} as Record<string, Uint8Array<ArrayBuffer>>,
   storage: [] as string[],
   /** The next put into the photo bucket is refused. */
   refusePut: false,
@@ -216,7 +216,7 @@ afterAll(() => {
 
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46])
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00])
-async function sha256(bytes: Uint8Array): Promise<string> {
+async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
@@ -658,8 +658,8 @@ describe('what an independent review found (v2.7589)', () => {
 })
 
 describe('plan_task_photo → apply_task_photo', () => {
-  const fileOf = async (bytes: Uint8Array, name = 'spot.jpg') => ({ name, size_bytes: bytes.length, sha256: await sha256(bytes) })
-  const stageOf = async (bytes: Uint8Array) => `${DEV}/task-spot-photos/${(await sha256(bytes)).slice(0, 32)}.jpg`
+  const fileOf = async (bytes: Uint8Array<ArrayBuffer>, name = 'spot.jpg') => ({ name, size_bytes: bytes.length, sha256: await sha256(bytes) })
+  const stageOf = async (bytes: Uint8Array<ArrayBuffer>) => `${DEV}/task-spot-photos/${(await sha256(bytes)).slice(0, 32)}.jpg`
   const pathOn = (id: string) => [...(world.tables.checklist_items as Row[]), ...(world.tables.checklist_tech_tree_group_tasks as Row[])].find((x) => x.id === id)!.spot_photo_path as string | null
 
   it('a plan writes nothing, puts nothing in a bucket, and hands back where to PUT the file', async () => {
@@ -789,8 +789,8 @@ describe('plan_task_photo → apply_task_photo', () => {
 })
 
 describe('what an independent review found, on the photo (v2.7592)', () => {
-  const fileOf = async (bytes: Uint8Array) => ({ name: 'spot.jpg', size_bytes: bytes.length, sha256: await sha256(bytes) })
-  const stageOf = async (bytes: Uint8Array) => `${DEV}/task-spot-photos/${(await sha256(bytes)).slice(0, 32)}.jpg`
+  const fileOf = async (bytes: Uint8Array<ArrayBuffer>) => ({ name: 'spot.jpg', size_bytes: bytes.length, sha256: await sha256(bytes) })
+  const stageOf = async (bytes: Uint8Array<ArrayBuffer>) => `${DEV}/task-spot-photos/${(await sha256(bytes)).slice(0, 32)}.jpg`
 
   it('a photo put on, taken off and put on again is a second act, and the call log does not turn it away', async () => {
     const photo = { task: BARE_TASK, file: await fileOf(JPG) }

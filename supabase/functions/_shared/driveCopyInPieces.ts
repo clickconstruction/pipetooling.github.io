@@ -13,9 +13,9 @@ export interface DrivePieceDoors {
   /** Where an address stands: whole (the file's id), part way (the offset), or null when Drive no longer knows it. */
   status(uri: string): Promise<{ id: string } | { offset: number } | null>
   /** One piece. Answers the file's id when it was the last, else how far Drive has got. */
-  put(uri: string, bytes: Uint8Array, contentRange: string): Promise<{ id: string } | { offset: number }>
+  put(uri: string, bytes: Uint8Array<ArrayBuffer>, contentRange: string): Promise<{ id: string } | { offset: number }>
   /** The file's bytes from `start` to `end`, both counted. */
-  read(start: number, end: number): Promise<Uint8Array>
+  read(start: number, end: number): Promise<Uint8Array<ArrayBuffer>>
   /** Keeps the address and how far it has got, so a later run picks up. */
   save(uri: string | null, offset: number | null): Promise<void>
 }

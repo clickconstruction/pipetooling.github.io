@@ -34,7 +34,7 @@ const world = {
   windows: [] as Row[],
   writes: [] as Array<{ method: string; table: string; query: string; body: unknown }>,
   log: [] as Row[],
-  staged: {} as Record<string, Uint8Array>,
+  staged: {} as Record<string, Uint8Array<ArrayBuffer>>,
   signed: [] as string[],
   removed: [] as string[],
   drive: [] as Row[],
@@ -172,7 +172,7 @@ afterAll(() => {
 })
 
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0x5a, 0x5a])
-async function sha256(bytes: Uint8Array): Promise<string> {
+async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 let PDF_SHA = ''

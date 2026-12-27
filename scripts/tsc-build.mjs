@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * The build's `tsc -b`, the first half of `npm run build` and `npm run analyze`, under the heap the machine
- * can give it (scripts/lib/typecheckHeap.mjs) and with the one line that says a heap death was no verdict.
+ * The build's `tsc -b`, the first half of `npm run build` and `npm run analyze`, on TypeScript 7's native
+ * compiler (scripts/lib/runTsc.mjs) and with the one line that says a death was no verdict.
  * It checks the app part alone (scripts/lib/typecheckParts.mjs): the tests do not ship, and the merge queue's
  * `checks` job has checked them on the same content. The app part names the lowest project and the middle one
  * in `references` (punch list #434, steps 4a and 6a), and build mode builds a reference first, in the same
@@ -24,7 +24,10 @@ import { buildRuns, buildStopWords } from './lib/typecheckParts.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-/** Removes a config's build info, as tsc itself names it, so its `tsc -b` checks the project from nothing. */
+/**
+ * Removes a config's build info, as tsc itself names it, so its `tsc -b` checks the project from nothing.
+ * The name is read with TypeScript 5.6's API, which 7 does not have: it is the config's own `tsBuildInfoFile`.
+ */
 function dropBuildInfo(config) {
   const parsed = ts.getParsedCommandLineOfConfigFile(resolve(ROOT, config), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} })
   const file = parsed && ts.getTsBuildInfoEmitOutputFilePath(parsed.options)

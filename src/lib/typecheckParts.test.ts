@@ -346,7 +346,7 @@ describe('typecheckParts: the wiring', () => {
     const keep = wrapper.indexOf("keepKernelListCurrent({ root: ROOT, who: 'typecheck' })")
     expect(keep).toBeGreaterThan(wrapper.indexOf('async function runParts()'))
     expect(keep).toBeLessThan(wrapper.indexOf('for (const [index, part] of PARTS.entries())'))
-    expect(wrapper).toContain("runTscUnderHeap('typecheck', ['-p', part.config, ...process.argv.slice(2)], { label: part.name })")
+    expect(wrapper).toContain("runTsc('typecheck', ['-p', part.config, ...process.argv.slice(2)], { label: part.name })")
     expect(wrapper).toContain('if (stopsTheRest({ part, code })) break')
     expect(wrapper).toContain('const hint = listHintWords({ part, code })')
     expect(wrapper).toContain('return worstExit(results.map((r) => r.code))')

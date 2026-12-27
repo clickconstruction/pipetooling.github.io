@@ -24,13 +24,13 @@ const RECORDING = enc.encode('ZZ test recording, the planned bytes')
 const OTHER_SAME_SIZE = enc.encode('ZZ test recording, some other bytes!')
 const PHOTO = enc.encode('a small photo')
 
-async function sha(bytes: Uint8Array): Promise<string> {
+async function sha(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
 
 const world = {
-  objects: new Map<string, Uint8Array>(),
+  objects: new Map<string, Uint8Array<ArrayBuffer>>(),
   records: [] as Row[],
   rpc: [] as Array<{ dry: boolean; body: Row }>,
   signed: [] as string[],

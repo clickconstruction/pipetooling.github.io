@@ -49,7 +49,7 @@ export async function listFormTemplates(): Promise<FormTemplateRow[]> {
   return ((res ?? []) as unknown as Record<string, unknown>[]).map(normalise)
 }
 
-export async function sha256Hex(bytes: ArrayBuffer | Uint8Array): Promise<string> {
+export async function sha256Hex(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>): Promise<string> {
   const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
   const digest = await crypto.subtle.digest('SHA-256', buf)
   return Array.from(new Uint8Array(digest))

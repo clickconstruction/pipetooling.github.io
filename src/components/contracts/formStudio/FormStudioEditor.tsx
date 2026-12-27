@@ -247,7 +247,7 @@ export function FormStudioEditor({
       const plan = buildFillPlan(schema, values, { todayLabel, signature: { mode: 'type', text: 'Sample Signer' } })
       const out = await fillFormPdf(lib, pdf, plan, { cursiveFontBytes: cursive, fontkit, debugBoxes: previewBoxes })
       if (previewUrl) URL.revokeObjectURL(previewUrl)
-      setPreviewUrl(URL.createObjectURL(new Blob([out.bytes], { type: 'application/pdf' })))
+      setPreviewUrl(URL.createObjectURL(new Blob([out.bytes as BlobPart], { type: 'application/pdf' })))
       if (out.skipped.length > 0) setNotice(`Preview skipped ${out.skipped.length} bind(s) the PDF does not have: ${out.skipped.slice(0, 4).join(', ')}${out.skipped.length > 4 ? '…' : ''}`)
     } catch (e) {
       setError(formatErrorMessage(e))

@@ -298,14 +298,14 @@ function isMissingObject(error: unknown): boolean {
   return e?.statusCode === '404' || e?.status === 404 || /not.?found|does not exist/i.test(typeof e?.message === 'string' ? e.message : '')
 }
 
-async function downloadBytes(db: Db, bucket: string, path: string): Promise<Uint8Array> {
+async function downloadBytes(db: Db, bucket: string, path: string): Promise<Uint8Array<ArrayBuffer>> {
   const { data, error } = await db.storage.from(bucket).download(path)
   if (error || !data) throw error ?? new Error(`Could not read ${path}`)
   return new Uint8Array(await data.arrayBuffer())
 }
 
 /** A tagged line's raw copy, or null when it is not there; a read that fails for another reason throws. */
-async function rawCopy(db: Db, lineId: string): Promise<Uint8Array | null> {
+async function rawCopy(db: Db, lineId: string): Promise<Uint8Array<ArrayBuffer> | null> {
   const { data, error } = await db.storage.from(MY_MAIL_RAW_BUCKET).download(myMailRawPath(lineId))
   if (error) {
     if (isMissingObject(error)) return null
@@ -336,7 +336,7 @@ async function filedCopy(db: Db, copy: EvidenceSentCopy): Promise<{ html: string
 }
 
 /** The `.eml` for one ready email, and how it was made. */
-async function emlForStep(db: Db, step: EvidenceStep, data: EvidenceFromMessagesData): Promise<{ body: Uint8Array | string; copy: EvidenceCopy }> {
+async function emlForStep(db: Db, step: EvidenceStep, data: EvidenceFromMessagesData): Promise<{ body: Uint8Array<ArrayBuffer> | string; copy: EvidenceCopy }> {
   const item = step.item
   if (item.kind === 'sent') {
     const { html, files } = await filedCopy(db, item.copy)

@@ -18,11 +18,11 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
-    "baseUrl": ".",
+    "types": ["node", "google.maps"],
     "paths": {
-      "@/*": ["src/*"],
-      "npm:@supabase/supabase-js@2": ["node_modules/@supabase/supabase-js"],
-      "https://esm.sh/@supabase/supabase-js@2": ["node_modules/@supabase/supabase-js"]
+      "@/*": ["./src/*"],
+      "npm:@supabase/supabase-js@2": ["./node_modules/@supabase/supabase-js"],
+      "https://esm.sh/@supabase/supabase-js@2": ["./node_modules/@supabase/supabase-js"]
     }
   },
   "include": ["src"]

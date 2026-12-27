@@ -122,7 +122,7 @@ function answered(code) {
  * it ended with a declaration unwritten. tsc exits 0 when it wrote them all clean and 2 when it wrote them all
  * and found type errors, so the rest still runs past type errors in the lowest layer. It exits 1 when it left
  * one out: a file whose export a declaration cannot name (TS7056, TS4023) is skipped, and a config it cannot
- * read writes none. A heap death writes none either. On a cold machine the rest would then answer with one
+ * read writes none. A death writes none either. On a cold machine the rest would then answer with one
  * TS6305 for every import of a file left out; on a warm one they would check against an older tree's
  * declaration. Both exit codes were read off real runs on 2026-11-29.
  */
