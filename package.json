@@ -234,6 +234,7 @@
     "test:pg:away-notes": "bash scripts/pgtest-away-notes.sh",
     "test:pg:permit-skim": "bash scripts/pgtest-permit-skim.sh",
     "test:pg:permit-policies": "bash scripts/pgtest-permit-policies.sh",
+    "test:pg:job-reads-once": "bash scripts/pgtest-job-reads-once.sh",
     "test:pg:builder-name-answers": "bash scripts/pgtest-builder-name-answers.sh",
     "test:pg:crew-removed-time": "bash scripts/pgtest-crew-removed-time.sh",
     "test:pg:site-links": "bash scripts/pgtest-site-links.sh",
