@@ -1858,6 +1858,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "on_site_job_counts": [{"args":{"p_job_id":"string"},"returns":"Json"}],
   "on_site_job_in_development": [{"args":{"p_development_id":"string","p_job_id":"string"},"returns":"boolean"}],
   "on_site_job_summary": [{"args":{"p_job_id":"string","p_since?":"string"},"returns":"Json"}],
+  "on_site_jobs": [{"args":{},"returns":"string[]"}],
   "on_site_line_on_hand": [{"args":{"p_container_id":"string","p_part_id?":"string","p_part_name?":"string"},"returns":"number"}],
   "on_site_move_job": [{"args":{"p":"Json","p_dry_run?":"boolean"},"returns":"Json"}],
   "on_site_move_job_run": [{"args":{"p":"Json","p_door":"string","p_dry_run":"boolean"},"returns":"Json"}],

@@ -57149,6 +57149,7 @@ export type Database = {
         Args: { p_job_id: string; p_since?: string }
         Returns: Json
       }
+      on_site_jobs: { Args: Record<PropertyKey, never>; Returns: string[] }
       on_site_line_on_hand: {
         Args: {
           p_container_id: string
