@@ -301,8 +301,17 @@ const srOnly: CSSProperties = {
   border: 0,
 }
 
+/**
+ * The left and right padding of every cell in the bar. A cell that sometimes gives the bar's controls room on its
+ * right writes `paddingRight` on every draw, this value when it gives none: a style that sets `padding` whole and
+ * adds `paddingRight` only some of the time has its right padding cleared by React when the longhand leaves.
+ */
+const STRIP_CELL_PAD_X = '0.4rem'
+/** A cell that gives the controls no room: its own right padding, said outright. */
+const NO_HEADER_RESERVE: CSSProperties = { paddingRight: STRIP_CELL_PAD_X }
+
 const th = {
-  padding: '0.25rem 0.4rem',
+  padding: `0.25rem ${STRIP_CELL_PAD_X}`,
   textAlign: 'left' as const,
   borderBottom: '1px solid var(--border)',
   fontWeight: 600,
@@ -310,7 +319,7 @@ const th = {
   color: 'var(--text-700)',
 }
 const td = {
-  padding: '0.2rem 0.4rem',
+  padding: `0.2rem ${STRIP_CELL_PAD_X}`,
   fontSize: '0.75rem',
   borderBottom: '1px solid var(--border)',
   verticalAlign: 'middle' as const,
@@ -1334,13 +1343,13 @@ export function DashboardTeamActiveClockStrip({
   // The Map button (v2.3756) is one more control in the cluster; the header's last column makes room for it.
   const stripTopRightHeaderReserve: CSSProperties = stripTopRightHeaderReserveBase
     ? { paddingRight: mapChrome ? `calc(${stripTopRightHeaderReserveBase} + 3.6rem)` : stripTopRightHeaderReserveBase }
-    : {}
+    : NO_HEADER_RESERVE
   // The floating controls land on the FIRST orange header — Currently In when
   // it renders. The Clocked-in-today / merged header below then keeps its full
   // width: paying the reserve there crushed the collapsed titles at mid
   // viewports (v2.1467).
   const clockedInHeaderReserve: CSSProperties =
-    chromeOverlaysHeaderBar && !showCurrentlyInTable && !teamIsEmpty ? stripTopRightHeaderReserve : {}
+    chromeOverlaysHeaderBar && !showCurrentlyInTable && !teamIsEmpty ? stripTopRightHeaderReserve : NO_HEADER_RESERVE
   const mergeClockedInHeaderIntoJobs =
     clockedInTodayExpandMode === 'collapsed' &&
     clockedInTodayRows.length > 0 &&
@@ -2488,9 +2497,9 @@ export function DashboardTeamActiveClockStrip({
                         maxWidth: mergeClockedInHeaderIntoJobs ? CLOCKED_IN_TODAY_EXPAND_COL : undefined,
                         textAlign: mergeClockedInHeaderIntoJobs ? ('left' as const) : ('center' as const),
                         verticalAlign: 'middle',
-                        ...(mergeClockedInHeaderIntoJobs
-                          ? { paddingRight: 2, boxSizing: 'border-box' as const }
-                          : {}),
+                        // Written on every draw (`STRIP_CELL_PAD_X`): folding the section away and back flips this.
+                        paddingRight: mergeClockedInHeaderIntoJobs ? 2 : STRIP_CELL_PAD_X,
+                        ...(mergeClockedInHeaderIntoJobs ? { boxSizing: 'border-box' as const } : {}),
                       }}
                     >
                       {mergeClockedInHeaderIntoJobs ? (
