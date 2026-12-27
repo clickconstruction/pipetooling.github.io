@@ -1,18 +1,18 @@
 ---
 name: "Payroll run on a phone"
 number: 524
-group: ready
-status: asked 2026-12-27 · the run mapped and walked on a phone the same day · three ways drawn · way 1's line that names the login in v2.9914 · a device's own sign out in v2.9916 · the small presses in v2.9917, so way 1 is whole · the owner picked way 2 on 2026-12-27, its four stops on the phone in v2.9918 · way 2's guide and green line, and way 3 not built
+group: close
+status: asked 2026-12-27 · the run mapped and walked on a phone the same day · three ways drawn · way 1's line that names the login in v2.9914 · a device's own sign out in v2.9916 · the small presses in v2.9917, so way 1 is whole · the owner picked way 2 on 2026-12-27, its four stops on the phone in v2.9918, its guide and the green line in v2.9919, so way 2 is whole · way 3 not picked, not built
 summary: >
   The owner asked to run payroll from the phone and said it was a desk's alone. Payroll on a phone was built
   on 2026-12-17 (punch list #516), and the phone in the picture is signed in with a login that has Hours and
   no pay access. This card holds the map of the run, what a phone measured for each step, and three ways to
   go on: the payroll login on the phone, the pay week on one screen, and a pay pass of one person at a time.
-next: Way 2's second PR, the guide and the green line landing on the stops. Then the owner runs one week on the phone.
+next: The owner runs one pay week on the phone, signed in with the payroll login, since this screen pays people. Then way 3 is picked, or the folder is deleted.
 ask: owner · decide · Which login runs payroll on your phone?
-size: S for way 1 · M as a train of two for way 2 (M · S) · L as a train of four for way 3 (M · M · S · S); left: way 2's second PR (S)
-ver: v2.9914 · v2.9916 · v2.9917 · v2.9918
-blocker: None. Way 2's second PR is being built.
+size: S for way 1 · M as a train of two for way 2 (M · S) · L as a train of four for way 3 (M · M · S · S); left: nothing of ways 1 and 2
+ver: v2.9914 · v2.9916 · v2.9917 · v2.9918 · v2.9919
+blocker: The owner's own week on the phone.
 ---
 
 # Payroll run on a phone
@@ -76,6 +76,7 @@ Walked 2026-12-27 in the lens's sealed frame at 393 × 852 and 375 × 812, dark 
 |---|---|---|
 | Hours: the three views, a person's screen, the approvals queue, **Approve everything** and its confirm | fits, no sideways scroll, presses 44 px | the same |
 | The green line and **Draft payroll for Dec 20–26 →** | drawn after an approval | not drawn |
+| The green line on a phone since v2.9919, **Pay week Dec 20–26 →** | drawn after an approval, 44 px tall. Its press opens Payroll on the stops and no window | not drawn |
 | Payroll: the Pay run list | fits. **Open**, **Paid** and **All** stand 42 px. *show all* is 20 px tall | no Payroll tab |
 | Draft Payroll window | fills the screen, one row a person | refused |
 | **Generate 5 reports** and its confirm | pressed. Five reports made, the rows turned to **Record payment** and **View** | refused |
@@ -119,7 +120,7 @@ It is the owner's call and nothing here does it.
 |---|---|---|
 | 1 (way 1) | Built in v2.9914: Pay names the login and says why Payroll is missing (`payLoginLine.ts`, `PeoplePayLoginLine.tsx`). Built in v2.9916: **Sign out on this device** beside **Sign out everywhere**, in the gear menu, the More sheet and Settings (`signOutReach.ts`). Built in v2.9917: the presses that measured under 44 px, each a fingertip on a phone (the filter, *show all*, the sheet's Less and Additional, each pay window's ×, the green line's ×). | `People.tsx` where Pay draws for a login with Hours alone, `Layout.tsx` and `Settings.tsx` (`signOut({ scope: 'local' })`, as `impersonationExit.ts` has it), `PayRunReportSheet.tsx`, `PeoplePayStubsTab.tsx` |
 | 2 (way 2) | Built in v2.9918: a kernel that works the four stops out, and the screen. A phone opens Payroll on the week, **Generate** holds a person whose hours wait on approval and names them, and **All pay reports** opens the list as it was. | `src/lib/pay/payWeekStops.ts` over `draftPayrollBars.ts`, `missingPayReports.ts` and `payRunReport.ts`; `PayWeekStops.tsx`, drawn by the phone branch in `PeoplePayStubsTab.tsx` from what `People.tsx` hands it |
-| 3 (way 2) | The guide, and the green line on Hours landing on the stops | `src/content/help/run-the-pay-week.md`, `HoursApprovedNudgeChip.tsx` |
+| 3 (way 2) | Built in v2.9919: the guide rewritten around the four stops, with **3. Pay** new, and the green line on Hours landing on the stops on a phone with the words **Pay week** and its dates. | `src/content/help/run-the-pay-week.md`, `clear-the-hours-approvals-backlog.md`, `payWeekLinks.ts` (`hoursApprovedLandsOnStops`), `People.tsx`; `HoursApprovedNudgeChip.tsx` reads its words from the kernel and is not changed |
 | 4 (from way 3) | Record payment remembers how each person was paid last | `RecordPayStubPaymentModal.tsx`, `recordPayStubPayment.ts` |
 
 Rules carried from #516, #520 and #523: a desk draws as it did, the new parts reuse `PAY_WINDOW_PHONE_CSS`, `phoneThumbPressesCss`, `data-phone-stack` and `PhoneSheet`, and no window gets a second copy.

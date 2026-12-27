@@ -113,7 +113,7 @@ import { RecordPayStubPaymentModal } from '../components/pay/RecordPayStubPaymen
 import { useRecordPayStubPayment } from '../hooks/useRecordPayStubPayment'
 import { DraftPayrollModal } from '../components/pay/DraftPayrollModal'
 import { PeopleHoursPayTools } from '../components/people/PeopleHoursPayTools'
-import { foldHoursApproved, type HoursApprovedNudge } from '../lib/people/payWeekLinks'
+import { foldHoursApproved, hoursApprovedLandsOnStops, type HoursApprovedNudge } from '../lib/people/payWeekLinks'
 import { PayrollCatchUpModal } from '../components/pay/PayrollCatchUpModal'
 import { HirePersonModal } from '../components/people/HirePersonModal'
 import { DESK_EDITOR_Z } from '../components/personDesk/personDeskShared'
@@ -510,6 +510,8 @@ export default function People() {
   /** T5-03 (J7-9): approvals since the Hours → Draft Payroll chip last cleared. */
   const [hoursApprovedNudge, setHoursApprovedNudge] = useState<HoursApprovedNudge | null>(null)
   const noteHoursApproved = (approved: number | null) => setHoursApprovedNudge((prev) => foldHoursApproved(prev, approved))
+  /** On a phone the green line lands on the pay week's stops and opens no window (punch list #524, way 2). */
+  const hoursNudgeLandsOnStops = hoursApprovedLandsOnStops({ phone: narrowViewport, canAccessPay })
   const openDraftPayrollFromHours = () => {
     const week = hoursApprovedNudge?.week
     if (week) {
@@ -520,10 +522,13 @@ export default function People() {
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
       next.set('tab', 'pay_stubs')
+      // The stops are the Pay run's: a link that named Balances or Payments would land beside them.
+      if (hoursNudgeLandsOnStops) next.delete('view')
       return next
     })
     setActiveTab('pay_stubs')
-    setDraftPayrollModalOpen(true)
+    if (hoursNudgeLandsOnStops) setPayrollView('reports')
+    else setDraftPayrollModalOpen(true)
   }
   const [forecastModalOpen, setForecastModalOpen] = useState(false)
   const [draftPayrollHoursBreakdownPerson, setDraftPayrollHoursBreakdownPerson] = useState<string | null>(null)
@@ -2004,7 +2009,7 @@ export default function People() {
   // The pay tools of Hours (punch list #523): a desk draws them over the sections, a phone under its switch on all three views.
   const hoursPayTools = canAccessPay ? (
     <PeopleHoursPayTools
-      nudge={hoursApprovedNudge}
+      nudge={hoursApprovedNudge ? { ...hoursApprovedNudge, stops: hoursNudgeLandsOnStops } : null}
       onOpenDraftPayroll={openDraftPayrollFromHours}
       onDismissNudge={() => setHoursApprovedNudge(null)}
       onReviewHours={() => setReviewHoursModalOpen(true)}

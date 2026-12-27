@@ -25,6 +25,16 @@ export type HoursApprovedNudge = {
   count: number | null
   /** The week Draft Payroll opens on (its default: the last complete Sun–Sat pay week). */
   week: PayWeek
+  /** True where the press lands on the phone's pay week, its four stops, and opens no window (punch list #524). */
+  stops?: boolean
+}
+
+/**
+ * Where the green line's press lands: a phone with pay access opens Payroll on the pay week's stops, and
+ * every other screen opens the Draft Payroll window, as it did.
+ */
+export function hoursApprovedLandsOnStops(input: { phone: boolean; canAccessPay: boolean }): boolean {
+  return input.phone && input.canAccessPay
 }
 
 /** Fold one more approval into the nudge (counts add; an uncounted approval keeps null). */
@@ -34,11 +44,12 @@ export function foldHoursApproved(prev: HoursApprovedNudge | null, approved: num
   return { count: (prev?.count ?? 0) + approved, week }
 }
 
-/** The chip's copy: "6 sessions approved · Draft payroll for Aug 24 – 30 →". */
+/** The chip's copy: "6 sessions approved · Draft payroll for Aug 24 – 30 →", and on the stops "Pay week Aug 24–30 →". */
 export function hoursApprovedChipCopy(nudge: HoursApprovedNudge): { lead: string; action: string } {
   const lead =
     nudge.count === null ? 'Hours approved' : `${nudge.count} session${nudge.count === 1 ? '' : 's'} approved`
-  return { lead, action: `Draft payroll for ${formatPayWeekLabel(nudge.week)} →` }
+  const week = formatPayWeekLabel(nudge.week)
+  return { lead, action: nudge.stops ? `Pay week ${week} →` : `Draft payroll for ${week} →` }
 }
 
 /** Pay run's main press: "Draft payroll Dec 6–12", the week its window opens on. `week` alone is the value in it. */

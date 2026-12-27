@@ -65,4 +65,4 @@ Approved sessions leave the list right away. The hours land in payroll behind th
 Sessions the system creates from a salary schedule approve themselves within the hour. Only real punches wait in this queue.
 :::
 
-If you have payroll access, approving raises a green chip at the top of the Hours tab. It reads **Draft payroll for <week> →**. It opens Draft Payroll on that pay week. See [run the pay week from Hours to Tally](?g=run-the-pay-week).
+If you have payroll access, approving raises a green chip at the top of the Hours tab. The chip reads **Draft payroll for <week> →**. The link opens Draft Payroll on that pay week. On a phone the chip reads **Pay week <week> →** and opens the four stops of that week. See [run the pay week from Hours to Tally](?g=run-the-pay-week).
