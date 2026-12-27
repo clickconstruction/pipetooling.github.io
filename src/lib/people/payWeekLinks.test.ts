@@ -7,6 +7,7 @@ import {
   draftPayrollPressWords,
   foldHoursApproved,
   hoursApprovedChipCopy,
+  hoursApprovedLandsOnStops,
 } from './payWeekLinks'
 import { previousCompletePayWeek } from '../payWeekAnchor'
 
@@ -40,6 +41,21 @@ describe('hours-approved nudge', () => {
     expect(copy.action.endsWith(' →')).toBe(true)
     expect(hoursApprovedChipCopy({ count: null, week: n.week }).lead).toBe('Hours approved')
     expect(hoursApprovedChipCopy({ count: 6, week: n.week }).lead).toBe('6 sessions approved')
+  })
+  it('names the pay week where the press lands on the stops', () => {
+    const week = previousCompletePayWeek(new Date('2026-12-27T10:30:00-06:00'))
+    expect(hoursApprovedChipCopy({ count: 2, week, stops: true })).toEqual({ lead: '2 sessions approved', action: 'Pay week Dec 20–26 →' })
+    expect(hoursApprovedChipCopy({ count: 2, week, stops: false }).action).toBe('Draft payroll for Dec 20–26 →')
+    expect(hoursApprovedChipCopy({ count: 2, week }).action).toBe('Draft payroll for Dec 20–26 →')
+  })
+  it('lands on the stops on a phone with pay access, and on the window everywhere else', () => {
+    expect(hoursApprovedLandsOnStops({ phone: true, canAccessPay: true })).toBe(true)
+    expect(hoursApprovedLandsOnStops({ phone: false, canAccessPay: true })).toBe(false)
+    expect(hoursApprovedLandsOnStops({ phone: true, canAccessPay: false })).toBe(false)
+  })
+  it('keeps the week and the count through another approval, whatever the landing', () => {
+    const week = previousCompletePayWeek(now)
+    expect(foldHoursApproved({ count: 1, week, stops: true }, 2, now)).toEqual({ count: 3, week })
   })
 })
 

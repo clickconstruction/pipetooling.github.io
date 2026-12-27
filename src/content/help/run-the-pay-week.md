@@ -6,9 +6,11 @@ keywords: phone, mobile, pay week, stops, four stops, all pay reports, payroll, 
 order: 62
 ---
 
-The pay week is three stops on three surfaces. Each stop now points at the next one, so you can run the whole thing without remembering the order.
+The pay week is four stops in order. The stops are Hours, Pay reports, Pay and Bank. Each stop points at the next one, so you can run the week without remembering the order.
 
-## 1. Approve the hours
+On a phone, **People → Pay → Payroll** opens on the four stops. At a desk the same four are on three pages. The app records payroll and sends no money.
+
+## 1. Hours
 
 You open **People → Hours**. You approve the week's sessions from the grid cells or the {{button:outline|Hours approvals}} queue. Or you tap {{button:green|Approve all}} on a pending week. Unapproved time is missing from payroll, the Hours grid and the Overhead numbers. So this comes first.
 
@@ -20,7 +22,9 @@ As soon as something is approved, a green chip appears at the top of the Hours t
 
 You tap the link and land on the next stop with the pay week already selected. The chip clears when you open Draft Payroll or dismiss it. Assistants approve hours too but do not see the chip. The next stop is pay data.
 
-## 2. Generate the pay reports
+On a phone the link reads **Pay week Aug 24–30 →**. The link opens Payroll on the four stops of that week and opens no window.
+
+## 2. Pay reports
 
 You open **People → Pay → Payroll** and press {{button:blue|Draft payroll Aug 24–30}}. The button names the week it opens on. The period is the last complete Sun to Sat pay week. You tap {{button:blue|Generate 6 reports}} to make a report for everyone with pay due and no report yet. The button counts them. A report that does not generate stays in the window with the reason and {{button:outline|Try again ▸}}. The rest still generate. You tap {{button:blue|Report}} on a row to make one person's. Either way nothing opens on its own. The row turns into {{button:outline|View}} and {{button:green|Record payment}}. A toast, a small popup note, says the report is there. A salaried person whose whole week is unpaid time off comes to $0 and is left out. So does one who had not started yet. The count beside the button is the list the button uses.
 
@@ -32,7 +36,17 @@ When every person with pay due has a report, a green line appears under the butt
 Every report for this period is generated. Next: mark the payroll transactions on Tally so they resolve without touching job spend. &nbsp; **Open Tally →**
 :::
 
-## 3. Mark the payroll transactions
+## 3. Pay
+
+You send the money the way you always do, by Cash App, the bank or a check. The app sends none of it.
+
+Then you record each payment. You press {{button:green|Record payment}} on that person's row. The window asks for the amount, the day, how it was sent and a note. You press {{button:green|Confirm}} and the report reads paid.
+
+- A part payment leaves the report open. The row reads *Partial* and shows what is left.
+- {{button:outline|View}} on a row opens the whole report.
+- On a phone, stop 3 counts who is paid and adds up what is left to send.
+
+## 4. Bank
 
 You open **Job Parts Tally → Transactions**. The payroll run shows up as a bank transaction like any other purchase. On each one with no jobs assigned, you press {{button:outline|Mark payroll}} and confirm. It resolves without a job split, so job spend is not double-counted. Anyone with payroll access can do this: a dev, a controller, or a pay-approved leader. The auto-mark **rules** are for a dev or the controller. See [mark payroll transactions in the tally](?g=tally-payroll-marking).
 
@@ -116,4 +130,7 @@ Every other pay window fits the phone too. {{button:outline|Print}} opens the su
 - No **Payroll** under Pay: the login you are on has no pay access. A grey line under the sections names the login and its role. Payroll opens for a dev, the controller and a pay-approved leader. A phone can hold a different login from your desk. You sign in there with the login that has pay access.
 - No chip after approving: the chip shows only for people with pay access. It shows only on the Hours tab of People. Approvals from the Dashboard's My Team section do not raise it. You open Hours and it will be there after the next approval.
 - No green line on Draft Payroll: someone with hours still has no report. The grey line above the table says who.
+- A grey **Generate** on the phone's stop 2: everyone with no report has hours that wait on approval. You press {{button:outline|Open 3 approvals}} on stop 1 first.
+- A name under *Held* on stop 2: that person has a session waiting on approval. You approve it and the name joins the count.
+- No {{button:outline|Open Tally}} on stop 4: no payment is recorded for the week yet.
 - No **Mark payroll** on a transaction: it already has job splits. You remove them first, or leave it. A transaction split to jobs is not payroll.
