@@ -52334,6 +52334,10 @@ export type Database = {
           tbl: unknown
         }[]
       }
+      customers_on_my_schedule: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       cut_drive_link: { Args: { p_link_id: string }; Returns: string }
       day_book_payload_for: {
         Args: { p_from: string; p_person?: string; p_to: string; p_uid: string }

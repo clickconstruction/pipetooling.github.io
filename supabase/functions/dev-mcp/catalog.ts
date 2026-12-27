@@ -1078,6 +1078,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "customer_portal_views": [{"args":{"p_customer_ids":"string[]"},"returns":"{ customer_id: string first_opened_at: string last_opened_at: string opens: number paper_id: string paper_kind: string }[]"}],
   "customer_rating_called": [{"args":{"p_note?":"string","p_rating_id":"string"},"returns":"Json"}],
   "customer_reference_columns": [{"args":{},"returns":"{ col: unknown key: string tbl: unknown }[]"}],
+  "customers_on_my_schedule": [{"args":{},"returns":"string[]"}],
   "cut_drive_link": [{"args":{"p_link_id":"string"},"returns":"string"}],
   "day_book_payload_for": [{"args":{"p_from":"string","p_person?":"string","p_to":"string","p_uid":"string"},"returns":"Json"}],
   "debug_cost_estimate_check": [{"args":{"p_bid_id":"string"},"returns":"Json"}],
