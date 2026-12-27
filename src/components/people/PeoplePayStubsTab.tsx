@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { PAYROLL_TITLE_UNDRAWN, payrollHeaderPlace } from './payrollHeaderLine'
 import { useNavigate } from 'react-router-dom'
@@ -65,7 +65,7 @@ import { payRunEmptyWords, searchEmptyWords } from '../../lib/people/peopleEmpty
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import type { PayStubRow } from '../../lib/pay/payStubsData'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
-import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+import { PHONE_PRESS_MIN_HEIGHT, thumbInLine } from '../../lib/phonePress'
 import { ledgerPayPeriodShortLabel, payWeekNumberWord } from '../../lib/pay/payPeriodShortLabel'
 import { PAY_RUN_STATE_WORDS, payRunReportFigures, type PayRunReportFigures } from '../../lib/pay/payRunReport'
 import { PayRunPhoneHeader } from './PayRunPhoneHeader'
@@ -93,6 +93,9 @@ export type { PayStubRow }
 
 /** Pay History overlays: base layer; nested dialogs must be higher. */
 const Z_PEOPLE_PAY_MODAL = 1100
+
+/** *show all* sits in a line of words. On a phone it stands a fingertip tall and the line stays as tall as it was drawn (it stood 20 px, punch list #524). */
+const SHOW_ALL_PHONE: CSSProperties = { display: 'inline-flex', alignItems: 'center', ...thumbInLine(20) }
 
 /** Lives in `src/lib/pay/payPeriodShortLabel.ts` (punch list #516); exported again here for the views that read it from this file. */
 export { ledgerPayPeriodShortLabel }
@@ -674,6 +677,7 @@ export default function PeoplePayStubsTab({
                       color: 'var(--text-link)',
                       textDecoration: 'underline',
                       cursor: 'pointer',
+                      ...(isMobile ? SHOW_ALL_PHONE : null),
                     }}
                   >
                     show all
@@ -1041,6 +1045,7 @@ export default function PeoplePayStubsTab({
                       color: 'var(--text-link)',
                       textDecoration: 'underline',
                       cursor: 'pointer',
+                      ...(isMobile ? SHOW_ALL_PHONE : null),
                     }}
                   >
                     show all

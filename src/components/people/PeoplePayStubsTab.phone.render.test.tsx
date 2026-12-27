@@ -117,6 +117,30 @@ describe('the Pay run on a phone', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('stands the filter, show all and the sheet’s Less and Additional a fingertip tall (punch list #524)', async () => {
+    await draw()
+    for (const name of ['Open 2', 'Paid 1', 'All 3']) expect(screen.getByRole('button', { name }).style.minHeight).toBe('44px')
+    fireEvent.click(row('Ben Sample'))
+    const s = within(sheet('Ben Sample'))
+    for (const name of [/^Less, /, /^Additional, /]) {
+      const press = s.getByRole('button', { name })
+      expect(press.style.minHeight).toBe('44px')
+      expect(press.style.minWidth).toBe('44px')
+    }
+  })
+
+  it('stands show all a fingertip tall in its line of words, which stays as tall as it was drawn', async () => {
+    // Every report is paid, so Open is empty and the line that offers show all is drawn.
+    await draw({ payStubs: [report('cal', 'Cal Madeup', 500, '2026-07-12', '2026-07-18')], payStubPaymentsByStubId: { cal: [sent('p2', 'cal', 500)] } })
+    const all = screen.getAllByRole('button', { name: 'show all' })
+    expect(all.length).toBeGreaterThan(0)
+    for (const press of all) {
+      expect(press.style.minHeight).toBe('44px')
+      expect(press.style.marginTop).toBe('-12px')
+      expect(press.style.marginBottom).toBe('-12px')
+    }
+  })
+
   it('offers no Delete to someone who may not delete', async () => {
     await draw({ canDeletePayReports: false })
     fireEvent.click(row('Ada Example'))

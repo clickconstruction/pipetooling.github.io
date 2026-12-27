@@ -81,7 +81,7 @@ export function PayRunPhoneHeader({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
         <div role="group" aria-label="Filter pay reports by payment status" style={{ display: 'inline-flex', flex: '0 0 auto', border: '1px solid var(--border-strong)', borderRadius: 8, overflow: 'hidden' }}>
           {SEGMENTS.map((s) => (
-            <button key={s.key} type="button" aria-pressed={segment === s.key} onClick={() => onSegment(s.key)} style={{ minHeight: PHONE_PRESS_MIN_HEIGHT - 2, padding: '0 0.625rem', border: 'none', borderRadius: 0, background: segment === s.key ? '#2563eb' : 'var(--surface)', color: segment === s.key ? '#fff' : 'var(--text-700)', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer' }}>
+            <button key={s.key} type="button" aria-pressed={segment === s.key} onClick={() => onSegment(s.key)} style={{ minHeight: PHONE_PRESS_MIN_HEIGHT, padding: '0 0.625rem', border: 'none', borderRadius: 0, background: segment === s.key ? '#2563eb' : 'var(--surface)', color: segment === s.key ? '#fff' : 'var(--text-700)', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer' }}>
               {s.label} {counts[s.key]}
             </button>
           ))}
