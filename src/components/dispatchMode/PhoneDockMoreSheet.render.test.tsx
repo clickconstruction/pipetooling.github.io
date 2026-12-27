@@ -31,6 +31,7 @@ function mount(overrides: Partial<PhoneDockMoreSheetProps> = {}) {
     onReset: vi.fn(),
     modes: [],
     onSignOut: vi.fn(),
+    onSignOutThisDevice: vi.fn(),
     ...overrides,
   }
   renderWithProviders(<PhoneDockMoreSheet {...props} />)
@@ -136,6 +137,24 @@ describe('PhoneDockMoreSheet', () => {
     fireEvent.click(screen.getByText('Reset to the role’s four'))
     expect(props.onReset).toHaveBeenCalledTimes(1)
     expect(props.onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('PhoneDockMoreSheet: two sign outs (punch list #524)', () => {
+  it('ends on Sign out on this device, then Sign out everywhere', () => {
+    mount()
+    const rows = screen.getAllByRole('button').map((b) => b.textContent)
+    expect(rows.slice(-2)).toEqual(['Sign out on this device', 'Sign out everywhere'])
+  })
+
+  it('each press closes the sheet and calls its own sign out, never the other', () => {
+    const props = mount()
+    fireEvent.click(screen.getByTestId('more-sign-out-device'))
+    expect(props.onSignOutThisDevice).toHaveBeenCalledTimes(1)
+    expect(props.onSignOut).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('more-sign-out-everywhere'))
+    expect(props.onSignOut).toHaveBeenCalledTimes(1)
+    expect(props.onSignOutThisDevice).toHaveBeenCalledTimes(1)
   })
 })
 

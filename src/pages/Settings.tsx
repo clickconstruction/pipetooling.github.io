@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { leaveViewAsHere } from '../lib/impersonationExit'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { SIGN_OUT_WORDS, signOutHere } from '../lib/signOutReach'
 import { useAuth } from '../hooks/useAuth'
 import {
   impersonationExitDisplayLabel,
@@ -637,15 +638,6 @@ export default function Settings() {
     handlePasswordChange,
   } = useSettingsAccount({ authUser, myRole })
 
-  async function handleSignOut() {
-    await supabase.auth.signOut()
-    // Manually clear Supabase auth keys so full page load sees no session
-    if (typeof localStorage !== 'undefined') {
-      const keys = Object.keys(localStorage).filter((k) => k.startsWith('sb-'))
-      keys.forEach((k) => localStorage.removeItem(k))
-    }
-    window.location.href = '/sign-in'
-  }
 
   const [notificationHistoryOpen, setNotificationHistoryOpen] = useState(false)
   const [mutedTasksOpen, setMutedTasksOpen] = useState(false)
@@ -1275,8 +1267,12 @@ export default function Settings() {
           }
           footer={
             <>
-              <button type="button" onClick={handleSignOut}>
-                Sign out
+              {/* Two presses, each named for what it ends (punch list #524). */}
+              <button type="button" onClick={() => void signOutHere('device')} title={SIGN_OUT_WORDS.deviceWhy} data-testid="settings-sign-out-device">
+                {SIGN_OUT_WORDS.device}
+              </button>
+              <button type="button" onClick={() => void signOutHere('everywhere')} title={SIGN_OUT_WORDS.everywhereWhy} data-testid="settings-sign-out-everywhere">
+                {SIGN_OUT_WORDS.everywhere}
               </button>
               <button type="button" onClick={openPasswordChange}>
                 Change password

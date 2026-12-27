@@ -134,7 +134,7 @@ describe('Layout: the gear menu’s sections and switches', () => {
     expect(groups.Pages!.slice(0, 2)).toEqual(['Checklist', 'Calendar'])
     // My logbook is every signed-in person's since v2.9669: it holds the places kept from their own clock presses.
     expect(groups['Help and settings']).toEqual(['My logbook', 'Help', 'Settings'])
-    expect(groups.last).toEqual(['Sign out', 'Hard Reload'])
+    expect(groups.last).toEqual(['Sign out on this device', 'Sign out everywhere', 'Hard Reload'])
     expect(menu.textContent).not.toMatch(/Fix Mode|Pin Mode/)
   })
 
