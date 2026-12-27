@@ -11,6 +11,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import SettingsReleaseNotesSection from './SettingsReleaseNotesSection'
 import { RELEASE_NOTES } from '../../content/releaseNotes'
 import { RELEASE_NOTES_PAGE_SIZE, releaseNotesForRole } from '../../lib/releaseNotes'
+import { BUILD_SEEN_STORAGE_KEY } from '../../lib/buildSeen'
 
 describe('SettingsReleaseNotesSection', () => {
   it('shows the current version from the newest note', () => {
@@ -49,5 +50,48 @@ describe('SettingsReleaseNotesSection', () => {
     expect(screen.getByText(/apply to your role/)).toBeTruthy()
     const hiddenNote = RELEASE_NOTES.find((n) => n.roles && !n.roles.includes('helpers'))
     if (hiddenNote) expect(screen.queryByText(hiddenNote.title)).toBeNull()
+  })
+
+  // v2.9909: the app updates itself on the move to this page, so the page says when the device changed version.
+  describe('when this device changed version', () => {
+    const newest = RELEASE_NOTES[0]
+    if (newest == null) throw new Error('release notes are empty')
+    const now = new Date('2026-12-27T00:40:00.000Z')
+
+    it('says when the device changed to the current version and what it ran before', () => {
+      const { container } = render(
+        <SettingsReleaseNotesSection notes={RELEASE_NOTES} now={now} seen={{ version: newest.version, since: '2026-12-27T00:17:00.000Z', before: 'v2.9869' }} />,
+      )
+      const block = container.querySelector('[data-build-seen]')
+      expect(block?.textContent).toMatch(/This device changed to it(today|yesterday) at \d{1,2}:\d{2} [AP]M/)
+      expect(block?.textContent).toContain('Before that it ranv2.9869')
+      // Each value is drawn apart from its label, as a value the app worked out.
+      expect([...(block?.querySelectorAll('[data-value="worked-out"]') ?? [])].map((el) => el.textContent)).toHaveLength(2)
+    })
+
+    it('a device with no earlier version says when it first opened this one', () => {
+      const { container } = render(<SettingsReleaseNotesSection notes={RELEASE_NOTES} now={now} seen={{ version: newest.version, since: '2026-12-27T00:17:00.000Z', before: null }} />)
+      const block = container.querySelector('[data-build-seen]')
+      expect(block?.textContent).toContain('First opened on this device')
+      expect(block?.textContent).not.toContain('Before that')
+    })
+
+    it('says nothing for a device with no record, or with a record for another version', () => {
+      const none = render(<SettingsReleaseNotesSection notes={RELEASE_NOTES} seen={null} />)
+      expect(none.container.querySelector('[data-build-seen]')).toBeNull()
+      none.unmount()
+      const other = render(<SettingsReleaseNotesSection notes={RELEASE_NOTES} now={now} seen={{ version: 'v2.1', since: '2026-12-27T00:17:00.000Z', before: null }} />)
+      expect(other.container.querySelector('[data-build-seen]')).toBeNull()
+    })
+
+    it('reads the record the app wrote on this device when none is handed in', () => {
+      window.localStorage.setItem(BUILD_SEEN_STORAGE_KEY, JSON.stringify({ version: newest.version, since: '2026-12-27T00:17:00.000Z', before: 'v2.9869' }))
+      try {
+        const { container } = render(<SettingsReleaseNotesSection notes={RELEASE_NOTES} now={now} />)
+        expect(container.querySelector('[data-build-seen]')?.textContent).toContain('Before that it ranv2.9869')
+      } finally {
+        window.localStorage.removeItem(BUILD_SEEN_STORAGE_KEY)
+      }
+    })
   })
 })

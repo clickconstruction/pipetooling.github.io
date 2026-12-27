@@ -8833,6 +8833,7 @@ The short, user-readable summary of a release shown at **Settings → Release no
 Do not confuse the two: the **release note** is 1–4 plain-language bullets for users (no file paths);
 the **`RECENT_FEATURES.md` entry** is the full technical changelog record for developers/agents.
 A vitest drift test (`src/lib/releaseNotes.test.ts`) fails CI when the newest versions of the two diverge (v2.944).
+Under *Current version* the page says when this device changed to that version and what it ran before (v2.9909, `src/lib/buildSeen.ts`, a record the app writes on the device at its first start on a version), because the app updates itself on the move to Settings.
 
 ### How fast a change ships
 The Settings tab beside **Release notes** (v2.6399, the office roles: `canSeeShipPace` = `GC_OFFICE_TEAM`) that answers *can I have X* with a number: the median and the 90th percentile of the hours from a pull request opening to its merge over the last 24 hours, said as a sentence (*A change asked for today has been taking about 4 hours to reach the app.

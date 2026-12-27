@@ -30,6 +30,12 @@ On a phone, a sheet that rises from the bottom keeps its last button there. Whil
 
 The app also checks for new versions on its own about once an hour. It checks again when you return to a tab that has been sitting in the background. So a phone left open overnight finds the morning's update by itself.
 
+## A screen that still looks like the old version
+
+A new version saves its files before the app can reload onto it. On a phone that can take a minute. Until then the app shows the version it had. So the first screens after you open the app can be the old ones.
+
+The app then reloads at the next quiet moment, and a move to another page is one. To see which version a device runs, open {{icon:gear}} **Settings** and pick **Release notes**. The page says when this device changed to its version. See [When this device changed version](/help/release-notes#when-this-device-changed-version).
+
 ## The first time on a device
 
 The first time you open ClickTooling on a device, it saves its own files there. The save runs in the background while you work. Keep the app open for a minute or two that first time.
