@@ -3,6 +3,7 @@ import { CardAndFooterWindow } from '../components/people/CardAndFooterWindow'
 import { TeamCardsWindow } from '../components/people/TeamCardsWindow'
 import type { UserRole } from '../hooks/useAuth'
 import { PeoplePageTabRows } from '../components/people/PeoplePageTabRows'
+import { PeoplePayLoginLine } from '../components/people/PeoplePayLoginLine'
 import { peopleTabRows } from '../lib/people/peopleTabRows'
 import { useNewPhoneLayout } from '../hooks/useNewPhoneLayout'
 import { usePhoneBarNamesPage } from '../contexts/PhoneBarPageNameContext'
@@ -241,7 +242,7 @@ export default function People() {
   const [payrollView, setPayrollView] = useState<PayrollView>(() => payrollViewFromParam(searchParams.get('view')))
   /** The place beside the Payroll view's switch, where the open view draws its own header (punch list #470). */
   const [payrollHeaderSlot, setPayrollHeaderSlot] = useState<HTMLDivElement | null>(null)
-  const { user: authUser, role: authRole, readOnly: authReadOnly } = useAuth()
+  const { user: authUser, role: authRole, profileName: authProfileName, readOnly: authReadOnly } = useAuth()
   const isDocVisible = useDocumentVisibility()
   const { showToast } = useToastContext()
   const prefixMap = useLedgerPrefixMap()
@@ -1971,6 +1972,9 @@ export default function People() {
         }}
         onView={goToPeopleTab}
       />
+      {/* A login with no pay access has Hours alone under Pay. The line names the login and says who Payroll opens
+          for, so a second login on a phone is not read as a fault (punch list #524). */}
+      <PeoplePayLoginLine roleRead={roleRead} inPayGroup={activeGroupId === 'pay'} canAccessPay={canAccessPay} name={authProfileName} email={authUser?.email} role={authRole} />
       {/* Until the role is read the page cannot say what this person may open (finding 582). A section that waits on
           it says so, and a read that failed says why and offers Retry, where the body stood empty with no word. */}
       {roleWait === 'failed' ? (
