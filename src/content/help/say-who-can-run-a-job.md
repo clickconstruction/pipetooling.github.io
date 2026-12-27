@@ -11,7 +11,7 @@ When the office decides someone can, you flip the switch. That one switch is the
 
 ## Flip the switch
 
-- **People → Users → Account**: every helper and sub row has a box in the **Supervision** column. You tick it and the row reads *can run*.
+- **People → Users → Account**: every helper and sub row has a box in the **Supervision** column. You tick it and the row reads *can run*. On a phone, tap the person's row. Change **Supervision** in the sheet that opens, then press **Keep**.
 - **Their desk**: the **Supervision** row under Access & account. You tick **Can run a job on their own**.
 - **People → Users**: you open the ⋯ menu on a helper or sub and choose *Can run a job*. You choose *Needs supervision* to put it back. The row shows a small chip with the current state.
 

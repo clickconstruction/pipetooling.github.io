@@ -40,7 +40,7 @@ Its bar is one green tick and one blue. Hover: *1 of 10 done · next: Send RFQ*.
 
 ## On the workflow tabs
 
-Since v2.3241 the strip is folded by default. It shows one line beside the bid's name. The line holds the ten ticks, *7 of 10 done · decided*, and the review stamp. You tap it to unfold the full strip with its phase labels and doors. You tap again to fold. Your device remembers which you prefer. While a bid is unreviewed, {{button:blue|Mark reviewed}} sits right beside the line.
+Since v2.3241 the strip is folded by default. It shows one line beside the bid's name. The line holds the ten ticks, *7 of 10 done · decided*, and the review stamp. You tap it to unfold the full strip with its doors. The phase labels show on every tab but Counts. You tap again to fold. Your device remembers which you prefer. While a bid is unreviewed, {{button:blue|Mark reviewed}} sits right beside the line.
 
 You pick a bid on **Counts, Takeoffs, Labor, Pricing** or **Cover Letter**. The same strip sits above the bid's title. So you can see what is left without leaving the tab. Its steps are the same doors. Click **Plans in Drive** from Counts and Edit Bid opens on the Job Plans link. Click **Sent** from Takeoffs and Cover Letter opens on Mark sent today.
 

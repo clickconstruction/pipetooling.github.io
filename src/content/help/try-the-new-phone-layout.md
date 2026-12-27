@@ -104,7 +104,7 @@ The **Jobs** page keeps its tabs on one row. Slide the row sideways to reach the
 
 A small arrow at an edge of the row means more tabs are that way. The tab you have open is always whole on the screen.
 
-The **People** page has the same row for its sections. The pills under the sections are one row too. Slide that row the same way.
+The **People** page has the same row for its sections. The pills under the sections are one row too. Slide that row the same way. The People page draws these rows on a phone with the layout off too.
 
 Every tab and pill keeps its words and its order. Each one opens what it opened before.
 

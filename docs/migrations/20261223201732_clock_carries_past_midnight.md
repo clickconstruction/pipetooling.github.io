@@ -50,3 +50,5 @@ DROP FUNCTION IF EXISTS public.carry_clock_sessions_past_midnight();
 ```
 
 That stops the carry and keeps every session it opened. Turning the switch off for each person does the same with no SQL. The two columns stay: a read that names a dropped column is refused, and the sessions the carry opened keep their mark.
+
+**Applied** to prod by 2026-12-26: `npm run check:migration-drift` read 1,635 local files against 1,635 remote versions, fully applied, this version among them (run in the docs pass after #11485); types regenerated in #11502.

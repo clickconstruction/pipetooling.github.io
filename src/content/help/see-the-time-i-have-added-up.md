@@ -69,7 +69,7 @@ Open that row to see the bids as labels above your notes. A label says what was 
 
 ## When a day is marked
 
-A day with an amber mark is a day nobody clocked out of. The clock stopped itself at midnight, so the time on it is too long.
+A day with an amber mark is a day the clock stopped itself at midnight. If nobody clocked out, the time on it is too long. If your clock carries past midnight and you were still at work, the time is right. The mark goes once the office approves the session.
 
 - If you clock in and out yourself, press the day and fix its end time.
 - If you are salaried, ask the office to fix it.

@@ -44,7 +44,7 @@ The line under the bar says the same in words.
 
 ## Overpaid and paid up
 
-Two short lists sit under **Who's owed**. They hold the people with nothing open. So nobody drops off Pay by being paid.
+Two short lists sit under **Who's owed**. The two lists hold the people who are paid up and the people who were paid too much. So nobody drops off Pay by being paid. An overpaid person can still be owed on another sheet, and then they are on both lists.
 
 - **Overpaid** lists each person with a sheet paid past its total. The row reads *over by $400.00*.
 - **Paid up** lists each person with nothing open and nothing over. The most lately paid comes first.

@@ -2,7 +2,7 @@
 name: "People tabs outside Pay as rows on a phone"
 number: 519
 group: close
-status: asked 2026-12-25, as the next step punch list #516 named · an audit the same day listed the tabs · ten PRs opened 2026-12-25, a tab each, and eight more the same day for the presses around the tables, none merged and none armed, left for the owner to merge
+status: asked 2026-12-25, as the next step punch list #516 named · an audit the same day listed the tabs · ten PRs opened 2026-12-25, a tab each, and eight more the same day for the presses around the tables · all eighteen merged 2026-12-26 (v2.9872 to v2.9907) · not looked at on a real phone
 summary: >
   Punch list #516 gave a phone the People, Pay tabs and stopped there. The other People tabs still draw
   desk tables on a phone: Housing, Licenses, Writeups, the Scoreboard, App Activity, Vehicles, Scores,

@@ -5,7 +5,7 @@ file: EDGE_FUNCTIONS.md
 type: API Reference
 purpose: Complete API documentation for all 213 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
-last_updated: 2026-12-17
+last_updated: 2026-12-26
 estimated_read_time: 20-25 minutes
 difficulty: Intermediate
 
@@ -2774,7 +2774,7 @@ Devs: **Settings → Templates & testing → Workflow email (Edge Function)** (c
 
 **Change requests** (v2.2934): `pick_dates` skips the day-before rule while `step_commitments.change_requested_at` is set and clears `change_requested_at / _note` on a successful pick. `sub-portal` exposes it as `dates.changeRequested`.
 
-**Watchers** (v2.2932): after `progress`, `mark_work_done`, an `accept_offer` with a pick, and `pick_dates`, the function calls `notifyJobWatchers` (`_shared/jobWatchers.ts`): explicit `job_watchers` rows ∪ the job's assigned superintendents (`jobWatchersCore.resolveWatchers`), filtered by kind, folded to one email per user × job × kind per hour via `job_watcher_notices`, sent through Resend with `buildWatchEmail`. Secrets: `RESEND_API_KEY`, `APP_ORIGIN`.
+**Watchers** (v2.2932): after `progress`, `mark_work_done`, an `accept_offer` with a pick, and `pick_dates`, the function calls `notifyJobWatchers` (`_shared/jobWatchers.ts`): explicit `job_watchers` rows ∪ the job's assigned superintendents (`jobWatchersCore.resolveWatchers`), filtered by kind, folded to one email per user × job × kind per hour via `job_watcher_notices`, sent through Resend with `buildWatchEmail`. Its **Open Jobs → Subs** link names `&view=work` since v2.9865, since the tab opens on Pay; `npm run check:edge-drift` still read `submit-sub-portal` behind that change on 2026-12-26, so the deployed mail opens Pay until the function is deployed. Secrets: `RESEND_API_KEY`, `APP_ORIGIN`.
 
 **Progress** (v2.2931): `progress` (`laborJobId`, `pct` ∈ {0, 25, 50, 75} and/or `note`) writes `people_labor_jobs.progress_*`, mirrors `pct` onto a step-anchored sheet's `project_workflow_steps.percent_complete`, inserts a `sub_progress` row in `job_activity_events` on the sheet's Pipeline job, and drops dispatch note `sub_note` only when a note came along. `mark_work_done` stamps `progress_pct = 100`.
 

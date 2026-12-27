@@ -37,7 +37,7 @@ Every line item on the job is a stage. Under each row in **① Line Items** the 
 
 {{gif:schedule-a-sub-subs-tab.gif|Jobs → Subs → Work: jobs grouped, the Window column with the GC chip, a bell on every job}}
 
-**Subs** replaced Work Orders and Sub Labor. The **Work / Pay** switch at the top is the only choice. Work is by job: stages, windows, work orders. Pay is by sub: who is owed, and the pay run. Pay is the old Sub Labor tab unchanged.
+**Subs** replaced Work Orders and Sub Labor. The switch at the top reads **Pay**, **Work** and **Ledger**. The tab opens on **Pay**, so press **Work** here. Work is by job: stages, windows, work orders. Pay is by sub: who is owed, and the pay run. Ledger is by date: every payment made.
 
 A **stage** is one of the job's line items read as a unit of sub work. A **window** is the span you want it done in.
 

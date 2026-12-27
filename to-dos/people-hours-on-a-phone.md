@@ -2,7 +2,7 @@
 name: "People hours on a phone"
 number: 523
 group: close
-status: asked 2026-12-24 · a train of five opened the same day, none merged · PR 1, the press rule and the pay tools on every view, in v2.9877
+status: asked 2026-12-24 · a train of five opened the same day, all merged 2026-12-26 (v2.9877, v2.9885, v2.9891, v2.9893 and v2.9894), and four more from the phone walk of 2026-12-25 merged with them (v2.9895, v2.9899, v2.9901 and v2.9905) · PR 1, the press rule and the pay tools on every view, in v2.9877
 summary: >
   People, Hours was the one Pay view the phone work of punch list #516 left out. Its windows took no phone rule, and
   Review Hours and the Draft payroll line showed on Week & sessions alone. This card gives Hours what the other

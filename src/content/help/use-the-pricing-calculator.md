@@ -68,7 +68,7 @@ Each button opens the **Percent row** window with the number in it. The window d
 
 **Make a new row…** asks for a name. The new row lands at the end of the table with a count of 1.
 
-A number below zero cannot be a price, so both buttons go grey. A sent bid shows its lock message in place of the window.
+A number below zero cannot be a price, so both buttons go grey. A sent bid shows its lock message in place of the window. On a bid with versions, only a locked version does this.
 
 [Price a bid with the Workbench](/help/price-a-bid-with-the-workbench#price-a-row-as-a-percent-of-other-rows) covers the window.
 

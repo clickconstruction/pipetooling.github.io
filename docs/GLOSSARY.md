@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-17
+last_updated: 2026-12-26
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -1446,7 +1446,7 @@ work date and location (or placeholder when GPS missing) on the second line;
 accountability uses two lines (actor line + short timestamp without seconds).
 Pending row actions are ordered **Approve**, **Reject**, **Edit**.
 Job/Bid label format: `J123 · [job name] - [address]` for jobs or `B456 · [project name] - [address]` for bids.
-A session never crosses midnight: at 11:59 PM Central the scheduler closes every open session on the last instant of its work date (`auto_clock_out_open_sessions_eod`, run by the pg_cron job `auto-clock-out-eod`, the scheduler's alone since `20261223201732`), so work typed across midnight (e.g. 11pm–1am) is attributed entirely to the clock-in date.
+A punched session never crosses midnight: at 11:59 PM Central the scheduler closes every open session on the last instant of its work date (`auto_clock_out_open_sessions_eod`, run by the pg_cron job `auto-clock-out-eod`, the scheduler's alone since `20261223201732`), so work typed across midnight (e.g. 11pm–1am) is attributed entirely to the clock-in date.
 **Clock carries past midnight** (`users.clock_carries_past_midnight`, off for everyone): for a person the office says works across midnight, the session the close shut is followed by a new one at 12:00 AM on the new day with the same job or bid and the same note (`carry_clock_sessions_past_midnight`, marked by `clock_sessions.carried_from_session_id`), so the night is two sessions and each day keeps its own hours.
 A carried session is never carried a second night, so a forgotten clock out costs one more day at most.
 The switch is the line **Past midnight** in **Hours & approvals** on the person's desk (`PersonDeskClockCarryRow`), set by a dev, a master, an assistant or the controller and never on their own account but a dev.
@@ -1973,7 +1973,7 @@ Since v2.8285 **Show** also holds **New phone layout** on a phone, for the roles
 **New phone layout** is one tick in the gear menu's **Show** group, off until someone ticks it (v2.8285).
 It is kept per device, not per person: the stored key `pt_new_phone_layout` carries no user id, so a dev who ticks it keeps it while looking as another role through View as.
 The one rule is `newPhoneLayoutOn` in `lib/phoneLayout/newPhoneLayout.ts`, read through the hook `useNewPhoneLayout`: the tick is on AND the screen is a phone's width by `useNarrowViewport640`.
-With the tick off, or at a desk, every screen draws what it drew before the switch.
+With the tick off, or at a desk, every screen draws what it drew before the switch, except that a phone's People page keeps the one-line tab rows either way since v2.9895.
 The tick is drawn at a phone's width only, for the roles in `NEW_PHONE_LAYOUT_TICK_ROLES` (dev, master technician and, since v2.9845, controller), and for anyone on a device that already has it on, so the way off is always on the screen drawn the new way.
 **The one-row bar** is the phone's header under the tick: the menu where the role has one, the page's name in words (`phoneBarPageName`), Search, the green phone that calls the office and the gear, 51 px tall.
 Home leaves the bar only while Job Mode's tabs are up, whose first tab opens the Dashboard.
@@ -2353,11 +2353,12 @@ the card was `to-dos/team-scorecard/README.md`, closed 2026-11-29 and kept in gi
 access in `ACCESS_CONTROL.md` → People → Review → Scores.
 
 ### Team Summary (People → Review)
-Dev-only per-person rollup table embedded in **People → Review** (and also openable in a fully-interactive popup via **Open in new window** — renamed from *Open in print view* in **v2.542** since the popup is interactive, printing is just one of many things you can do with it).
+Per-person rollup table for the owner or a dev (since v2.6757, `canSeeReviewTab`, a dev's alone before) embedded in **People → Review** (and also openable in a fully-interactive popup via **Open in new window** — renamed from *Open in print view* in **v2.542** since the popup is interactive, printing is just one of many things you can do with it).
 Built by **`derivePersonTeamSummary`** in **[`src/pages/People.tsx`](../src/pages/People.tsx)** from a single shared **`TeamReviewUnion`** loaded by **`loadTeamReviewUnion`** (one snapshot fetched per period / paid toggle change, not per row;
 popup short-circuits to the cached inline rows when the cache key still matches — see `teamSummaryDataCacheRef` / `buildTeamSummaryCacheKey` from **v2.542**).
-Renders **11 columns**: **Name** · **Hours** · **Overhead hrs** · **Overhead labor** · **Field hrs** · **Gross Revenue** · **Net Revenue** · **Profit (after overhead)** · **Gross Revenue/hr** · **Net Revenue/hr** · **Profit/hr (after overhead)**, sorted by `r.profit` desc with name tiebreak;
+Renders **12 columns**: **Name** · **Hours** · **Overhead hrs** · **Overhead labor** · **Overhead burden** · **Field hrs** · **Gross Revenue** · **Net Revenue** · **Profit (after overhead)** · **Gross Revenue/hr** · **Net Revenue/hr** · **Profit/hr (after overhead)**, sorted by `r.profit` desc with name tiebreak;
 footer is the team total.
+On a phone each person is a row with **Profit** ending the first line, and a **Sort by** pick with a press that turns the order round stands in for the headers (v2.9904).
 
 Every cell is click-to-drilldown (`data-type` attribute → modal HTML built by `buildXxxBody`).
 Numeric **0** values render as `—` and are not clickable.
@@ -2862,7 +2863,7 @@ Since v2.9831 (punch list #516) a phone draws the Pay run as rows under the same
 There the header is what is left to pay, **Draft payroll** and its week with **More** beside it (Plan payouts, Match Cash App and Pay setup, `payRunMoreRows`) and the filter with the search (`PayRunPhoneHeader`), and every width reads a report's figures from one kernel, `lib/pay/payRunReport.ts`.
 On a phone, and wherever the browser refuses the new tab, **Print** opens the report in the app's own window and prints it from there.
 Since v2.9837 the Draft Payroll window fills a phone's screen and draws its people as rows (`DraftPayrollPhoneList`), the week on one line with its two day boxes behind it (`DraftPayrollPhonePeriod`), and the table and the rows read one person through one function, `rowOf`.
-Every window the pay tabs open carries `data-pay-window`, and at 640 px and under its presses stand 44 px tall and its boxes type at 16 px (`PAY_WINDOW_PHONE_CSS` in `lib/pay/payWindowPhone.ts`, drawn by People on Payroll, Offsets, Employment and Overhead).
+Every window the pay tabs open carries `data-pay-window`, and at 640 px and under its presses stand 44 px tall and its boxes type at 16 px (`PAY_WINDOW_PHONE_CSS` in `lib/pay/payWindowPhone.ts`, drawn by People on Hours, Payroll, Offsets, Employment and Overhead, and by most tabs outside Pay for themselves since v2.9872).
 A wide table marked `data-phone-stack` reads as rows there with its own markup (`lib/phoneStackTable.ts`): `data-cell` names the title, the closing figure or a line of its own, and `data-label` names a fact.
 Since v2.9880 (punch list #520) the facts those tabs keep in hover text are words on a phone (`PhoneWords`, a line or a fold named *What this counts*): a payment's transfer id, its *read from the memo* note and its time of day, why a credit's **Apply** is dead, what Employment's four pay figures and its Office wage box mean, why **Schedule** is dead, and the rule behind Overhead's averages and maintenance notes.
 Sibling view: **Balances**.
@@ -4130,7 +4131,7 @@ Not the bottom-bar Inbox (that is the team's queue for customer requests).
 The variant levels inside a bid, re-anchored in v2.2161–v2.2163 to the owner's rule: **versions draft this bid for different GCs;
 price options send more than one price to the same GC.**
 A **GC packet** is the group of `bid_versions` rows that go to one GC (`bid_versions.customer_id`;
-NULL = the bid's own GC) — computed by the pure kernel `src/lib/bids/gcPackets.ts` (`groupVersionsByGc` → `GcPacket { key, gcId, name, versions, sentOn, sentValue, outcome, sharedLetter? }`) and shown as the **Send to** strip (`BidVersionPicker`, one group per GC, "+ version" inside a group, "＋ Another GC…" GC-first create which clones counts/takeoff (its stage boxes and Sold in rules too, v2.4388)/★ prices via `create_bid_version` + `clone_count_rows_to_bid_version` and records the GC in `bid_gc_recipients`), as per-GC lines under Bid Board rows (`BidBoardGcRows` / `BidBoardGcLines`, `useBidGcPackets`) and as Followup's "Sent to — by GC" (`BidPackageSendsDetails`).
+NULL = the bid's own GC) — computed by the pure kernel `src/lib/bids/gcPackets.ts` (`groupVersionsByGc` → `GcPacket { key, gcId, name, versions, sentOn, sentValue, outcome, sharedLetter? }`) and shown as the **Send to** strip (`BidVersionPicker`, one group per GC, "+ version" inside a group, **＋ Add GC** GC-first create which clones counts/takeoff (its stage boxes and Sold in rules too, v2.4388)/★ prices via `create_bid_version` + `clone_count_rows_to_bid_version` and records the GC in `bid_gc_recipients`), as per-GC lines under Bid Board rows (`BidBoardGcRows` / `BidBoardGcLines`, `useBidGcPackets`) and as Followup's "Sent to — by GC" (`BidPackageSendsDetails`).
 A **version** (`bid_versions`) is one sendable bid inside a packet — its own counts (`bids_count_rows.bid_version_id`, v2.2132), takeoff mappings, rough-in lines, prices and letter flags (`include_in_submission`, `is_alternate`, `sort_order`, `starred_price_book_version_id`);
 a second version in the same GC group is a same-GC variant with its own takeoff (a VE);
 on the Workbench each version is a card saying **Open ›** that switches onto it — the alternate's card on the base's row, and since v2.6000 the base's card on an own-takeoff alternate's row — and since v2.6003 the strip's first chip names the version the prices land on (*📐 name · alternate* / *name · base*, `versionOnScreen.ts`).
@@ -4144,7 +4145,7 @@ lost only when every sent packet lost — a shared-letter packet with no answer 
 the bid room's `roomRollUpOutcome` mirrors it).
 **Shared-letter packet** (v2.2163): a `bid_gc_recipients` GC with no version of its own — got the same letter as the bid's GC;
 shown dimmed ("same letter as X") with no outcome select, and unanswered it has no say in the roll-up;
-"track separately" on the strip opens ＋ Another GC… prefilled.
+"track separately" on the strip opens ＋ Add GC prefilled.
 **Adopt** (v2.2137) = the reverse of split: an existing board bid becomes a version of another bid (`adopt_bid_as_version`;
 source row keeps `adopted_into_bid_id`);
 since v2.6230 the adopt carries the bid's plan sets and CountTooling projects with it (`bid_plan_sets.bid_version_id`, `bid_count_sources.bid_version_id`;
@@ -5610,6 +5611,7 @@ A teammate named beside a sub is not paid from the sheet.
 `subOwedBreakdown.ts`, `SubOwedBlock`, `?owed=<people id>` from a link) with a check that they add up to the column, and *Whose is it…* (`WhoseSheetWindow`) settles a shared sheet.
 **Jobs → Subs** reads the rule since v2.7389: the Pay view groups a teammate's own sheet under them with the *Team · sub labor* chip, counts it in *Owed for sub labor*, reads it Ready unless the office holds it or gives it a later day (`teamSheetPayWhen`), and their sheets share a sending and can hold a credit;
 *Crew pay* is left for a sheet with no name on it.
+Since v2.9867 a name on Pay opens the same `SubOwedBlock` in place, so what makes up a person's figure reads on both pages.
 The **New Sub Labor** form's people step is one pick called *Paid to* (v2.7394, `sheetCrewWords.ts`): ticking a name takes the place of the one ticked before, a picked job's team is offered under the chips and never ticked, and a second name draws a warning with a press that takes it off.
 A sheet saved earlier with several names keeps them, since the form drops none by itself and the database refuses none.
 The Job window's Costs tab draws ***subs on this job*** (v2.7402, `JobSubsOwedBlock`;
@@ -5622,7 +5624,7 @@ The dev seat's `sheetSentTo` and Banking's `bankSideSheets` read the same rule s
 The papers the office hands a sub (punch list #350): a **Statement of account** for a period (what each sheet comes to, what was paid, what is *Still open*, the last payments and one line of how it adds up) and a **Work statement** for one sheet (its lines, back-charges, payments, *Paid so far* and *Still open on this statement*);
 and a **Payment record** for one sending (who was paid, how, what it was applied to with open before and after, and what stays open), under the sending's own number `PR-<n>` since v2.7475.
 No paper says invoice, receipt or owed, and six sentences that wait on counsel print boxed as draft wording (`SUB_PAPER_COUNSEL_PENDING`).
-The window is `SubPapersWindow` (`SubPapersWindowConnected.tsx` over the view in `SubPapersWindow.tsx`): *Statement of account…* on a person's group in **Jobs → Subs → Pay** and on their block in **People → Subs**, *Work statement…* in Print's place on the ⋯ menu of a sheet that is one person's (a shared sheet and a crew sheet keep Print) and under an open sheet in the block, *Payment record…* beside a payment in a sheet's opened row, and the window after Record payment (`AfterRecordPaymentWindow`), which says the sub has been sent nothing and, since v2.7983, offers to send the record (*Send the payment record…* opens the papers window on its send step).
+The window is `SubPapersWindow` (`SubPapersWindowConnected.tsx` over the view in `SubPapersWindow.tsx`): *Statement of account…* on a person's group in **Jobs → Subs → Pay**, on their block in **People → Subs** and, since v2.9867, in their opened row on Pay, *Work statement…* in Print's place on the ⋯ menu of a sheet that is one person's (a shared sheet and a crew sheet keep Print) and under an open sheet in the block, *Payment record…* beside a payment in a sheet's opened row, and the window after Record payment (`AfterRecordPaymentWindow`), which says the sub has been sent nothing and, since v2.7983, offers to send the record (*Send the payment record…* opens the papers window on its send step).
 Since v2.8303 the Pay view on a phone opens it from a sheet's bottom sheet of verbs (`subPayPhoneVerbs`): *Work statement…* in Print's place and *Statement of account…* after it, with a payment record reached from the window's own pick.
 Since v2.8025 those presses show only for the office roles who see sub pay (`isOfficeRole`), and a superintendent who reaches the Pay view keeps Print.
 The window opens at once on its own frame, *Getting the papers ready…*, until the letterhead, the roster row and the register are read (`SubPapersWaiting`, v2.8100), and it stacks above the phone's *What we owe* sheet it is opened from (`SCHEDULE_SHEET_Z`, v2.8094).
@@ -5923,7 +5925,7 @@ Help: *raise a purchase order*.
 
 ### Three price truths per part
 One part legitimately shows three numbers, joined one-way and frozen at different moments — coherent by design (journey map C8): **Parts Book cost** (`material_part_prices.price`, one per part × supply house, history in `material_part_price_history`) is the live cost you maintain;
-the **takeoff line price** (`bids_takeoff_*` `unit_price` with `source_material_part_price_id` provenance) is copied from the book when the part is assigned to a fixture and moves only when someone presses **Refresh prices** on Takeoffs, which a sent bid allows only after Revise (v2.4395, `takeoffPriceDrift.ts`), so a sent bid keeps adding up;
+the **takeoff line price** (`bids_takeoff_*` `unit_price` with `source_material_part_price_id` provenance) is copied from the book when the part is assigned to a fixture and moves only when someone presses **Refresh prices** on Takeoffs, which a sent bid allows only after Revise (v2.4395, `takeoffPriceDrift.ts`, and since v2.9864 a version that never went out allows it without Revise), so what was sent keeps adding up;
 the **PO line price** (`purchase_order_items.price_at_time`, `materialPOUtils.ts`) is stamped when the line is added and is what the bid's exact-materials totals sum — **Price confirmation** (below) is the assistant's "still good" stamp on it.
 Part prices are *costs*;
 Bids' price books are *sell* prices.
@@ -9109,6 +9111,8 @@ A company truck with no insurance, registration, service or replacement value on
   its **Record payment** window, Make Payment until v2.7176, is the pay stubs' own with the *How it was sent* chips — *Sub payment method* above — and since v2.7235 takes one check across several sheets with the extra kept as the *Sub credit*, placed on its sheets by hand since v2.7404;
   since v2.7389 a sheet that names one teammate and no sub is owed to that teammate, *Sub sheet: whose it is* above, and since v2.7420 a sheet paid past its total offers *Keep the $… over as credit…*) and **Ledger** (v2.7174, every payment by date or by sub — *Sub payments ledger* above).
   Superintendents see Pay only.
+  The tab opens on Pay since v2.9865, and an address with `&wo=` or `&wof=` and no view still opens Work.
+  Pay lists the **Overpaid** and the **Paid up** under *Who's owed* since v2.9866 (`payPeople.ts`).
   Since v2.2963 Work has four columns: Sub · stage, **Window** (dates as text + the **GC chip**, a read-out of the eye since v2.3128: GC off · Not shown · set on Edit · On ‹GC›'s portal › · GC asked ›;
   the dates open the **stage calendar**), Agreed · Paid · Open stacked, and **Where it stands → next** (the rail, an arrow, the move as a button, a ⋯ menu).
   The four tiles above it open **queues** (On a handshake, Stages waiting, Offers out, Signed this month).
