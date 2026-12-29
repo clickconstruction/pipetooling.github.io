@@ -79,8 +79,8 @@ export function BridgeNetPositionChart({ history }: { history: NetPositionDay[] 
 
 export function BridgeCashChart({ forecast, cashTodayUsd }: { forecast: CashForecast; cashTodayUsd: number }) {
   const H = 230
-  const n = forecast.days.length
-  if (n === 0) return null
+  if (!forecast.days.length) return null
+  const n = Math.max(1, forecast.days[forecast.days.length - 1]!.offset)
   const { y, grid } = frame([cashTodayUsd, ...forecast.days.map((d) => d.cashUsd), forecast.floorUsd], H)
   const x = (o: number) => ML + (o / n) * (W - ML - MR)
   const path = [`M ${x(0).toFixed(1)} ${y(cashTodayUsd).toFixed(1)}`, ...forecast.days.map((d) => `L ${x(d.offset).toFixed(1)} ${y(d.cashUsd).toFixed(1)}`)].join(' ')
@@ -99,7 +99,7 @@ export function BridgeCashChart({ forecast, cashTodayUsd }: { forecast: CashFore
       <path d={path} fill="none" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="6 4" />
       {forecast.days.map((d) => (
         <g key={d.ymd}>
-          <title>{`${d.ymd} · cash ${money(d.cashUsd)}${d.billsUsd ? ` · bills −$${Math.round(d.billsUsd).toLocaleString('en-US')}` : ''}${d.receiptsUsd ? ` · receipts +$${Math.round(d.receiptsUsd).toLocaleString('en-US')}` : ''}`}</title>
+          <title>{`${d.ymd} · cash ${money(d.cashUsd)}${d.billsUsd ? ` · bills ${d.billsUsd < 0 ? '+' : '−'}$${Math.round(Math.abs(d.billsUsd)).toLocaleString('en-US')}` : ''}${d.receiptsUsd ? ` · receipts +$${Math.round(d.receiptsUsd).toLocaleString('en-US')}` : ''}`}</title>
           <rect x={x(d.offset) - (W - ML - MR) / n / 2} y={MT} width={(W - ML - MR) / n} height={H - MT - MB} fill="transparent" />
           {d.billsUsd > 0 && (
             <text x={x(d.offset)} y={H - MB - 4} textAnchor="middle" fill="#dc2626" fontSize={11}>

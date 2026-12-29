@@ -115,7 +115,7 @@ export async function readFieldContribution(input: { userId: string; hideZzTestJ
   ])
   const weeks = await loadVectorDaysInputs(supabase, { start: range.start, end: range.end, todayYmd, officeJobLedgerId, zzTestJobIds: withLeftOutJobIds(zz, leftOutJobIds) })
   const common = { zoom: 'weeks' as const, anchorYmd: range.end, todayYmd, people: who.people, wages: who.wages, sessions: weeks.sessions, ratePerHourByJob: weeks.ratePerHourByJob, assumedHalfJobs: weeks.assumedHalfJobs, jobLabels: weeks.jobLabels }
-  const headline = buildHeadline({ recorded: buildVectorGrid({ ...common, mode: 'recorded' }), approved: buildVectorGrid({ ...common, mode: 'approved' }), weeks: 2 * HEADLINE_AVERAGE_WEEKS + 1 })
+  const headline = buildHeadline({ recorded: buildVectorGrid({ ...common, mode: 'recorded' }), approved: buildVectorGrid({ ...common, ratePerHourByJob: weeks.approvedRatePerHourByJob ?? common.ratePerHourByJob, mode: 'approved' }), weeks: 2 * HEADLINE_AVERAGE_WEEKS + 1 })
   return fieldContributionReading(headlineAverages(headline.weeks))
 }
 

@@ -150,7 +150,7 @@ export function BridgeOwedPanel({ panel, onClose }: { panel: OwedPanel; onClose:
             <div data-testid="bridge-owed-late">{panel.lateLine}</div>
             <p>
               This week runs from today through Saturday. Next week starts on Sunday. The 14 day view begins today.
-              Supply houses include open balances on dated bills in the forecast. Payroll uses future Fridays.
+              Today includes overdue supply bills, bills without dates and all unpaid payroll. Future supply bills keep their due dates.
               Ready sheets count on the next subcontractor pay run. Queued sheets count on the first run on or after their payable date.
               Without a weekly pay day, the forecast uses today for ready sheets and the payable date for queued sheets.
               All open balances count in Owed by you, including sheets on hold or waiting.

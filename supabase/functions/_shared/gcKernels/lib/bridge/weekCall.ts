@@ -113,7 +113,7 @@ export type WeekCallInput = {
   moveNumbers: Partial<Record<MoveKey, number | null>>
   counts: { billJobs: number | null; lateInvoices: number | null }
   /** The soonest supply bills due on or before the low point: the one bill to ask more days on. */
-  supplyDue: { usd: number; ymd: string } | null
+  supplyDue: { usd: number; ymd: string; overdue?: boolean } | null
   dayLabel: (ymd: string) => string
 }
 
@@ -186,7 +186,7 @@ function cashTile(input: WeekCallInput, leads: boolean): WeekTile {
   if (!leads) return { id: 'cash', label: 'Cash low point, 8 weeks', value: shortK(f.lowest.cashUsd), sub: `On ${input.dayLabel(f.lowest.ymd)}. Under the ${floor} floor ${from}.`, tone: 'red', ...note }
   // "The bank has" is only true when every account counts.
   const bank = input.cashTodayUsd == null ? '' : input.cashNote ? ` Cash on hand is ${shortK(input.cashTodayUsd)} today.` : ` The bank has ${shortK(input.cashTodayUsd)} today.`
-  const goes = first && first.offset > 0 ? `Cash goes under ${floor} on ${input.dayLabel(first.ymd)}.` : `Cash is under the ${floor} floor.`
+  const goes = first && first.offset > 0 ? `Cash goes under ${floor} on ${input.dayLabel(first.ymd)}.` : input.cashTodayUsd != null && input.cashTodayUsd >= f.floorUsd ? `Today’s forecast falls below ${floor} after reserves.` : `Cash is under the ${floor} floor.`
   return { id: 'cash', label: 'Cash comes first this week', value: `Under the floor ${whenWords(first?.offset ?? 0)}`, sub: `${goes}${bank}`, tone: 'red', wide: true, ...note }
 }
 
@@ -280,7 +280,7 @@ function cashMoves(input: WeekCallInput, step: StageReading | null): WeekMove[] 
   const chase = concreteMove({ key: 'chase', title: '' }, input, 'cash')
   if (chase) out.push({ ...chase, why: `${shortUsd(chase.then ?? 0)} is late. The forecast leans on it.` })
   if (input.supplyDue && input.supplyDue.usd > 0) {
-    out.push({ key: 'other', kind: 'cash', title: 'Ask the supply houses for more days.', why: `${shortUsd(input.supplyDue.usd)} of supply bills is due ${input.dayLabel(input.supplyDue.ymd)}.`, door: null, then: null })
+    out.push({ key: 'other', kind: 'cash', title: 'Ask the supply houses for more days.', why: input.supplyDue.overdue ? `${shortUsd(input.supplyDue.usd)} in supply bills is overdue.` : `${shortUsd(input.supplyDue.usd)} of supply bills is due ${input.dayLabel(input.supplyDue.ymd)}.`, door: null, then: null })
   }
   if (out.length === 0) out.push({ key: 'other', kind: 'cash', title: 'Delay what can wait. Spend nothing on other links.', why: '', door: null, then: null })
   const first = step ? proposedMoves(step.id, input, 'step').find((m) => m.key !== 'chase') : null
@@ -305,7 +305,7 @@ export function buildWeekCall(input: WeekCallInput): WeekCallModel {
   if (cashLeads && input.forecast) {
     const first = firstDayUnderFloor(input.forecast, input.cashTodayUsd, input.todayYmd)
     const floor = shortK(input.forecast.floorUsd)
-    const goes = first && first.offset > 0 ? `Cash goes under ${floor} on ${input.dayLabel(first.ymd)}.` : `Cash is under the ${floor} floor.`
+    const goes = first && first.offset > 0 ? `Cash goes under ${floor} on ${input.dayLabel(first.ymd)}.` : input.cashTodayUsd != null && input.cashTodayUsd >= input.forecast.floorUsd ? `Today’s forecast falls below ${floor} after reserves.` : `Cash is under the ${floor} floor.`
     const still = step ? ` ${step.name} is still the narrowest step.` : ''
     return { link: 'capital', cashLeads, tiles, card: { label: WEEK_CARD_LABEL, lead: 'Keep cash above the floor.', line: `${goes}${still}`, moves: cashMoves(input, step), tone: 'lit' } }
   }

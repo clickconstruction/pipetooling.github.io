@@ -11,6 +11,7 @@ export type FieldPaceInput = {
   sessions: ReadonlyArray<VectorSession>
   /** Earned $ per field hour, per job (contract ÷ expected hours). */
   ratePerHourByJob: ReadonlyMap<string, number>
+  approvedRatePerHourByJob?: ReadonlyMap<string, number>
   windowStart: string
   todayYmd: string
   /** Weeks in the window; the paces divide by it. */
@@ -45,7 +46,7 @@ export function fieldPaceByHours(input: FieldPaceInput): FieldPace | null {
     const usd = s.hours * rate
     earned += usd
     hours += s.hours
-    if (s.approved) approvedEarned += usd
+    if (s.approved) approvedEarned += s.hours * ((input.approvedRatePerHourByJob ?? input.ratePerHourByJob).get(s.jobId) ?? 0)
     else pending += s.hours
   }
   if (!any) return null

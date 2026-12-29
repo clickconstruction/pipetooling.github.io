@@ -21,6 +21,11 @@ function grids(sessions: VectorSession[]) {
 }
 
 describe('buildHeadline', () => {
+  it('reports only waiting field hours against recorded field hours', () => {
+    const h = buildHeadline(grids([s('u1', TODAY, 6), s('u2', TODAY, 2, true), { ...s('u2', TODAY, 5, true), officeJob: true }]))
+    expect(h.thisWeek).toMatchObject({ recordedHours: 8, approvedHours: 6, pendingHours: 2 })
+  })
+
   it('reads the last eight pay weeks, oldest first, the current week last and marked', () => {
     const h = buildHeadline(grids([s('u1', '2026-10-06', 8), s('u1', '2026-08-18', 8)]))
     expect(h.weeks).toHaveLength(8)

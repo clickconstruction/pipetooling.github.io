@@ -112,7 +112,7 @@ type SessionRow = { work_date: string; clocked_in_at: string; clocked_out_at: st
 /** Job-number order for the jobs a read returns: the label leads with the job's number, compared as a number. */
 export const byJobLabel = (a: BridgeJobRow, b: BridgeJobRow): number => a.label.localeCompare(b.label, 'en-US', { numeric: true }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
-export async function loadEarnedJobs(db: SupabaseClient<Database>, jobIds: string[], opts: { asOfYmd?: string } = {}): Promise<{ jobs: BridgeJobRow[]; earnedJobs: EarnedRevenueJob[]; lifetimeHoursAsOf: Map<string, number> }> {
+export async function loadEarnedJobs(db: SupabaseClient<Database>, jobIds: string[], opts: { asOfYmd?: string; includePending?: boolean } = {}) {
   const chunks = <T,>(arr: T[], n: number): T[][] => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n))
 
   // Jobs + lifetime hours for the jobs touched.
@@ -120,6 +120,8 @@ export async function loadEarnedJobs(db: SupabaseClient<Database>, jobIds: strin
   const lifetimeHours = new Map<string, number>()
   /** Lifetime hours through `opts.asOfYmd` — the denominator's past, for Vectors by the day's ↻ mark. */
   const lifetimeHoursAsOf = new Map<string, number>()
+  const pendingHours = new Map<string, number>()
+  const pendingHoursAsOf = new Map<string, number>()
   for (const ids of chunks(jobIds, 150)) {
     const [jobRows, lifeRows] = await Promise.all([
       withSupabaseRetry(
@@ -129,19 +131,18 @@ export async function loadEarnedJobs(db: SupabaseClient<Database>, jobIds: strin
       fetchAllRows(
         async (from, to) => ({
           data: (await withSupabaseRetry(
-            async () =>
-              db
-                .from('clock_sessions')
-                .select('work_date, clocked_in_at, clocked_out_at, job_ledger_id')
+            async () => {
+              const q = db.from('clock_sessions')
+                .select('work_date, clocked_in_at, clocked_out_at, job_ledger_id, approved_at')
                 .in('job_ledger_id', ids)
-                .not('approved_at', 'is', null)
                 .is('rejected_at', null)
                 .is('revoked_at', null)
                 .not('clocked_out_at', 'is', null)
-                .order('id')
-                .range(from, to),
+              if (!opts.includePending) q.not('approved_at', 'is', null)
+              return q.order('id').range(from, to)
+            },
             'bridge lifetime hours',
-          )) as SessionRow[] | null,
+          )) as Array<SessionRow & { approved_at: string | null }> | null,
           error: null,
         }),
         'bridge lifetime hours',
@@ -159,8 +160,9 @@ export async function loadEarnedJobs(db: SupabaseClient<Database>, jobIds: strin
     for (const s of lifeRows) {
       if (!s.job_ledger_id) continue
       const h = hoursOf(s.clocked_in_at, s.clocked_out_at)
-      addTo(lifetimeHours, s.job_ledger_id, h)
-      if (opts.asOfYmd && s.work_date <= opts.asOfYmd) addTo(lifetimeHoursAsOf, s.job_ledger_id, h)
+      const pending = opts.includePending && !s.approved_at
+      addTo(pending ? pendingHours : lifetimeHours, s.job_ledger_id, h)
+      if (opts.asOfYmd && s.work_date <= opts.asOfYmd) addTo(pending ? pendingHoursAsOf : lifetimeHoursAsOf, s.job_ledger_id, h)
     }
   }
   // The jobs read has no ORDER BY, and Postgres returns its rows in whatever order the plan gives: a dev's read (through
@@ -175,7 +177,7 @@ export async function loadEarnedJobs(db: SupabaseClient<Database>, jobIds: strin
     status: j.status,
     lifetimeHours: lifetimeHours.get(j.id) ?? 0,
   }))
-  return { jobs, earnedJobs, lifetimeHoursAsOf }
+  return { jobs, earnedJobs, lifetimeHoursAsOf, pendingHours, pendingHoursAsOf }
 }
 
 export async function loadBridgeData(db: SupabaseClient<Database>, opts: { zzTestJobIds: BridgeZzTestJobIds }): Promise<BridgeData> {

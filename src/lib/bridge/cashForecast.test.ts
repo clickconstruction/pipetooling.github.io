@@ -16,7 +16,7 @@ describe('buildCashForecast', () => {
         { ymd: '2026-10-01', usd: 999, label: 'beyond window', kind: 'bill' },
       ],
     })
-    expect(f.days.map((d) => d.cashUsd)).toEqual([9_400, 3_300, 3_200, 11_100, 11_000])
+    expect(f.days.map((d) => d.cashUsd)).toEqual([9_500, 9_400, 3_300, 3_200, 11_100, 11_000])
     expect(f.lowest).toEqual({ ymd: '2026-09-06', offset: 3, cashUsd: 3_200 })
     expect(f.clearsFloor).toBe(false)
     expect(f.daysUnderFloor).toBe(2)
@@ -47,4 +47,18 @@ describe('scheduleReceipt', () => {
     expect(scheduleReceipt('2026-06-01', '2026-09-03')).toEqual({ ymd: null, status: 'doubtful', daysLate: 94 })
     expect(scheduleReceipt('2026-08-01', '2026-09-03', { graceDays: 7, doubtfulAfterDays: 30 })).toEqual({ ymd: null, status: 'doubtful', daysLate: 33 })
   })
+})
+
+it('sees a shortfall today before tomorrow’s receipt, net of credits and without another day of overhead', () => {
+  const f = buildCashForecast({
+    todayYmd: '2026-09-03', daysAhead: 1, cashTodayUsd: 100, floorUsd: 50, dailyDrainUsd: 5,
+    events: [
+      { kind: 'bill', ymd: '2026-09-03', label: 'Payroll', usd: 95 },
+      { kind: 'bill', ymd: '2026-09-03', label: 'Supply credit', usd: -10 },
+      { kind: 'receipt', ymd: '2026-09-04', label: 'Paid', usd: 100 },
+    ],
+  })
+  expect(f.lowest).toEqual({ ymd: '2026-09-03', offset: 0, cashUsd: 15 })
+  expect(f.totalBillsUsd).toBe(85)
+  expect(f.endUsd).toBe(110)
 })

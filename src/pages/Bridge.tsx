@@ -31,7 +31,7 @@ import { BRIDGE_DOOR_PANEL_ID, BridgeDoors } from '../components/bridge/BridgeDo
 import { MONEY_LIST_DAYS, laterPress, listWindow } from '../lib/bridge/moneyLists'
 import { peopleSummary } from '../lib/bridge/peopleStrip'
 import { BridgePeople } from '../components/bridge/BridgePeople'
-import { DEFAULT_PAY_DAYS, buildBills, md } from '../lib/bridge/sheetBuild'
+import { DEFAULT_PAY_DAYS, buildBills, md, supplyToReview } from '../lib/bridge/sheetBuild'
 import { BridgeWeeklySend } from '../components/bridge/BridgeWeeklySend'
 import { loadVectorDaysInputs, type VectorDaysInputs } from '../lib/bridge/loadVectorDays'
 import { buildVectorGrid, monthStartOf, vectorAnchorStep, vectorRangeFor, vectorRangeLabel, type VectorTimeMode, type VectorZoom } from '../lib/bridge/vectorDays'
@@ -274,7 +274,7 @@ export default function Bridge() {
     [],
   )
 
-  // Bills: supply due dates and payroll Fridays from the loader, plus the dated sub pay runs (the sheet kernel's read).
+  // The screen and weekly report share reserves, scheduled bills and future estimates.
   const bills = useMemo(() => (data ? buildBills(data, fin.data) : []), [data, fin.data])
 
   const forecast = useMemo(() => {
@@ -308,7 +308,7 @@ export default function Bridge() {
     if (!data || !weeksRange || !weeksInputs || !vectorInputs) return null
     const common = { zoom: 'weeks' as const, anchorYmd: weeksRange.end, todayYmd: data.todayYmd, people: vectorInputs.people, wages: vectorInputs.wages, sessions: weeksInputs.sessions, ratePerHourByJob: weeksInputs.ratePerHourByJob, assumedHalfJobs: weeksInputs.assumedHalfJobs, jobLabels: weeksInputs.jobLabels }
     const recorded = buildVectorGrid({ ...common, mode: 'recorded' })
-    const approved = buildVectorGrid({ ...common, mode: 'approved' })
+    const approved = buildVectorGrid({ ...common, ratePerHourByJob: weeksInputs.approvedRatePerHourByJob ?? common.ratePerHourByJob, mode: 'approved' })
     const headline = buildHeadline({ recorded, approved })
     // The week cards (link PR 8): sessions counted by the pay week they fall in.
     const sessionsByWeek = new Map<string, number>()
@@ -478,14 +478,14 @@ export default function Bridge() {
       flow: stageFlow,
       moveNumbers,
       counts: { billJobs: billPile?.knownJobs ?? null, lateInvoices: late.length + doubtful.length },
-      // The hazards are the supply invoices due, by day: the one bill a call can ask more days on.
-      supplyDue: forecast ? (data.hazards.find((h) => h.ymd > data.todayYmd && h.ymd <= forecast.lowest.ymd) ?? null) : null,
+      supplyDue: forecast ? supplyToReview(bills, forecast.lowest.ymd) : null,
       dayLabel: md,
     }
-  }, [data, thisWeekStart, receipts, doubtful, headline, forecast, cashToday, cashAccounts, bank, stageFlow, moveNumbers, billPile])
+  }, [data, thisWeekStart, receipts, doubtful, headline, bills, forecast, cashToday, cashAccounts, bank, stageFlow, moveNumbers, billPile])
   const weekModel = useMemo(() => (weekInput ? buildWeekCall(weekInput) : null), [weekInput])
   // The real things behind each move on the card (punch list #334, PR 8; `callDive.ts`), from what the page has
   // already read: nothing here is a new count.
+  const overdueSupply = weekInput?.supplyDue?.overdue
   const supplyDueYmd = weekInput?.supplyDue?.ymd ?? null
   // The hours behind each job with no percent, and whose they are (punch list #334, PR 10; `jobHours.ts`). One read
   // for those jobs, again after a refresh.
@@ -566,9 +566,9 @@ export default function Bridge() {
       // The bills behind the cash moves' ask: the ones that fall due on the day it names, a row for each supply house.
       supplyBills: [
         ...Object.values(fin.data?.apBills ?? {})
-          .filter((b) => b.open > 0 && supplyDueYmd != null && b.dueDateYmd === supplyDueYmd)
+          .filter((b) => b.open !== 0 && supplyDueYmd != null && b.dueDateYmd != null && (overdueSupply ? b.dueDateYmd < supplyDueYmd : b.dueDateYmd === supplyDueYmd))
           .reduce((houses, b) => {
-            const h = houses.get(b.houseName) ?? { houseId: b.houseId ?? null, name: b.houseName, usd: 0, dueYmd: b.dueDateYmd, bills: 0 }
+            const h = houses.get(b.houseName) ?? { houseId: b.houseId ?? null, name: b.houseName, usd: 0, dueYmd: overdueSupply ? null : b.dueDateYmd, bills: 0 }
             houses.set(b.houseName, { ...h, usd: h.usd + b.open, bills: h.bills + 1 })
             return houses
           }, new Map<string, { houseId: string | null; name: string; usd: number; dueYmd: string | null; bills: number }>())
@@ -576,7 +576,7 @@ export default function Bridge() {
       ].sort((a, b) => b.usd - a.usd),
       dayLabel: md,
     }
-  }, [data, collectDesk, billPile, fin.data, supplyDueYmd, pctPrompt, pctSetThisVisit, jobHours, pctFacts.facts, pctFacts.addresses])
+  }, [data, collectDesk, billPile, fin.data, supplyDueYmd, overdueSupply, pctPrompt, pctSetThisVisit, jobHours, pctFacts.facts, pctFacts.addresses])
   // Where each line of the card stands as a to-do (punch list #334, PR 9; `callTodoState.ts`). The page asks for the
   // cards that carry one of its own tags (PR 12), or one of its tagged addresses in a link, and reads again after a
   // card is made or changed here.
@@ -729,8 +729,9 @@ export default function Bridge() {
         const zzTestJobIds = await readZzTestJobIds()
         if (cancelled) return
         const v = await loadVectorDaysInputs(supabase, { start: daysRange.start, end: daysRange.end, todayYmd: data.todayYmd, officeJobLedgerId: data.officeJobLedgerId, zzTestJobIds })
+        if (cancelled) return
         daysCacheRef.current.set(key, v)
-        if (!cancelled) setDaysInputs(v)
+        setDaysInputs(v)
       } catch (e) {
         if (!cancelled) setDaysError(formatErrorMessage(e))
       }
@@ -749,10 +750,10 @@ export default function Bridge() {
       people: vectorInputs.people,
       wages: vectorInputs.wages,
       sessions: daysInputs.sessions,
-      ratePerHourByJob: daysInputs.ratePerHourByJob,
+      ratePerHourByJob: daysMode === 'approved' ? daysInputs.approvedRatePerHourByJob ?? daysInputs.ratePerHourByJob : daysInputs.ratePerHourByJob,
       assumedHalfJobs: daysInputs.assumedHalfJobs,
       jobLabels: daysInputs.jobLabels,
-      priorRatePerHourByJob: daysInputs.priorRatePerHourByJob,
+      priorRatePerHourByJob: daysMode === 'approved' ? daysInputs.priorApprovedRatePerHourByJob : daysInputs.priorRatePerHourByJob,
     })
   }, [data, daysZoom, daysMode, daysRange, daysInputs, vectorInputs])
 
@@ -863,7 +864,7 @@ export default function Bridge() {
   // What the hours still waiting on approval earn and cost, by day (v2.6965): from the recorded sessions the headline already loads.
   const waitingDays = useMemo(() => {
     if (!data || !weeksInputs || !vectorInputs) return null
-    return buildWaitingDays({ start: data.windowStart, end: data.todayYmd, wages: vectorInputs.wages, sessions: weeksInputs.sessions, ratePerHourByJob: weeksInputs.ratePerHourByJob })
+    return buildWaitingDays({ start: data.windowStart, end: data.todayYmd, wages: vectorInputs.wages, sessions: weeksInputs.sessions, ratePerHourByJob: weeksInputs.ratePerHourByJob, approvedRatePerHourByJob: weeksInputs.approvedRatePerHourByJob })
   }, [data, weeksInputs, vectorInputs])
 
   // What is left after overhead (v2.6840): the Daily profit rate panel's reading, opened from the eight week chart.
@@ -1028,7 +1029,7 @@ export default function Bridge() {
   const billsByDay = groupByDay(bills)
   const receiptsByDay = groupByDay(receipts)
   // Fourteen days on the page, the rest of the eight weeks behind one press (punch list #303, cut 4).
-  const listLast = data ? ymdAddDays(data.todayYmd, MONEY_LIST_DAYS) : ''
+  const listLast = data ? ymdAddDays(data.todayYmd, MONEY_LIST_DAYS - 1) : ''
   const billsList = listWindow(billsByDay, listLast, listsAll)
   const receiptsList = listWindow(receiptsByDay, listLast, listsAll)
   const billsPress = laterPress(billsList.later, listsAll, shortK)
@@ -1239,15 +1240,15 @@ export default function Bridge() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '0.6rem', marginTop: '0.6rem' }}>
             <div id="bridge-bills-due" style={{ ...panel, scrollMarginTop: 'calc(var(--app-top-chrome, 0px) + 3rem)' }}>
-              <div style={label}>Bills coming due · next {listsAll ? '8 weeks' : `${MONEY_LIST_DAYS} days`}</div>
-              <div style={{ ...det, marginTop: '0.2rem' }}>payroll ≈ {money(data.payrollWeeklyEstUsd)}/week (8-week labor average{data.crew.pendingClosedHours > 0 ? ' — reads low while hours await approval' : ''}) · {fin.data?.ap.subPay == null ? 'subcontractor dates unavailable' : 'subcontractors when ready or queued, using the pay run if set'} · other spend ≈ {money(data.dailyDrainUsd)}/day (office parts, 90-day rate)</div>
+              <div style={label}>Cash set aside and bills · next {listsAll ? '8 weeks' : `${MONEY_LIST_DAYS} days`}</div>
+              <div style={{ ...det, marginTop: '0.2rem' }}>{fin.data ? 'Today includes overdue and undated supply bills and all unpaid payroll, including work in progress. Fridays cover future work only.' : 'Payable balances unavailable. Estimates exclude reserves.'} Payroll ≈ {money(data.payrollWeeklyEstUsd)}/week (8-week labor average{data.crew.pendingClosedHours > 0 ? ' — reads low while hours await approval' : ''}) · {fin.data?.ap.subPay == null ? 'subcontractor dates unavailable' : 'subcontractors when ready or queued, using the pay run if set'} · other spend ≈ {money(data.dailyDrainUsd)}/day (office parts, 90-day rate)</div>
               <ul style={{ listStyle: 'none', margin: '0.3rem 0 0', padding: 0 }}>
                 {billsList.shown.map((b) => (
                   <li key={b.ymd} style={listRow}>
                     <span>
                       {md(b.ymd)} · {b.labels.join(' + ')}
                     </span>
-                    <span style={{ marginLeft: 'auto', fontWeight: 700, fontSize: '0.78rem', color: 'var(--text-red-700)', fontVariantNumeric: 'tabular-nums' }}>−{money(b.usd)}</span>
+                    <span style={{ marginLeft: 'auto', fontWeight: 700, fontSize: '0.78rem', color: 'var(--text-red-700)', fontVariantNumeric: 'tabular-nums' }}>{b.usd < 0 ? '+' : '−'}{money(Math.abs(b.usd))}</span>
                   </li>
                 ))}
               </ul>

@@ -20,8 +20,8 @@ import type { BridgeZzTestJobIds } from './zzTestJobs'
  * - every closed clock session in the period, with its approval state
  *   (`loadVectorSessions`, the Vectors loader's own read);
  * - the jobs those sessions touched, priced the way the Bridge prices them
- *   (`loadEarnedJobs` → contract ÷ expected hours), so a month cell here and
- *   a pay-week row on Vectors read the same rate for the same job;
+ *   (`loadEarnedJobs` → contract ÷ expected hours), with lifetime hours
+ *   matching each view's approval filter regardless of the selected period;
  * - the same jobs' rates AS THEY STOOD A WEEK AGO (v2.4220): lifetime hours
  *   through the cutoff and the % complete the job carried then (the last
  *   `job_pct_events` row at or before it — seed rows included, so a job whose
@@ -41,7 +41,10 @@ export type VectorDaysInputs = {
   start: string
   end: string
   sessions: VectorSession[]
+  /** Recorded rates spread the same earned amount over all eligible closed hours. */
   ratePerHourByJob: Map<string, number>
+  approvedRatePerHourByJob?: Map<string, number>
+  priorApprovedRatePerHourByJob?: Map<string, number>
   assumedHalfJobs: Set<string>
   jobLabels: Map<string, string>
   /** The rates a week ago, for the ↻ mark. */
@@ -55,8 +58,8 @@ export async function loadVectorDaysInputs(db: SupabaseClient<Database>, args: {
   const cutoffEndIso = new Date(endOfYmdInAppTzMs(cutoffYmd)).toISOString()
   const sessions = await loadVectorSessions(db, args.start, args.end, args.officeJobLedgerId, args.zzTestJobIds)
   const jobIds = [...new Set(sessions.map((s) => (s.officeJob || s.onBid ? null : s.jobId)).filter((v): v is string => !!v))]
-  const [{ jobs, earnedJobs, lifetimeHoursAsOf }, pctRows] = await Promise.all([
-    loadEarnedJobs(db, jobIds, { asOfYmd: cutoffYmd }),
+  const [{ jobs, earnedJobs, lifetimeHoursAsOf, pendingHours, pendingHoursAsOf }, pctRows] = await Promise.all([
+    loadEarnedJobs(db, jobIds, { asOfYmd: cutoffYmd, includePending: true }),
     fetchAllRowsChunkedIn(
       jobIds,
       async (chunk, from, to) => ({
@@ -70,17 +73,22 @@ export async function loadVectorDaysInputs(db: SupabaseClient<Database>, args: {
       { chunkSize: 200 },
     ),
   ])
-  const earned = buildEarnedRevenue({ jobs: earnedJobs, sessions: [] })
+  // Include pending hours outside the selected period too. Changing the zoom or approving a
+  // closed shift must not change what the same recorded hour earned.
+  const recordedJobs = earnedJobs.map((j) => ({ ...j, lifetimeHours: j.lifetimeHours + (pendingHours.get(j.id) ?? 0) }))
+  const earned = buildEarnedRevenue({ jobs: recordedJobs, sessions: [] })
+  const approved = buildEarnedRevenue({ jobs: earnedJobs, sessions: [] })
 
   // The % each job carried at the cutoff: the newest event at or before it.
   const priorPctByJob = new Map<string, number | null>()
   for (const r of pctRows) if (!priorPctByJob.has(r.job_id)) priorPctByJob.set(r.job_id, r.pct == null ? null : Number(r.pct))
   const priorExpected = new Map<string, number>()
+  const priorApproved = new Map<string, number>()
   for (const j of earnedJobs) {
     const life = lifetimeHoursAsOf.get(j.id) ?? 0
-    if (life <= 0) continue
     const pct = priorPctByJob.has(j.id) ? priorPctByJob.get(j.id) ?? null : j.pctComplete
-    priorExpected.set(j.id, expectedHoursForJob({ ...j, pctComplete: pct, lifetimeHours: life }).hours)
+    priorApproved.set(j.id, expectedHoursForJob({ ...j, pctComplete: pct, lifetimeHours: life }).hours)
+    priorExpected.set(j.id, expectedHoursForJob({ ...j, pctComplete: pct, lifetimeHours: life + (pendingHoursAsOf.get(j.id) ?? 0) }).hours)
   }
 
   return {
@@ -88,6 +96,8 @@ export async function loadVectorDaysInputs(db: SupabaseClient<Database>, args: {
     end: args.end,
     sessions,
     ratePerHourByJob: ratePerHourByJob(jobs, earned.expectedHoursByJob),
+    approvedRatePerHourByJob: ratePerHourByJob(jobs, approved.expectedHoursByJob),
+    priorApprovedRatePerHourByJob: ratePerHourByJob(jobs, priorApproved),
     assumedHalfJobs: new Set(earned.assumedHalfJobs),
     jobLabels: new Map(jobs.map((j) => [j.id, j.label])),
     priorRatePerHourByJob: ratePerHourByJob(jobs, priorExpected),

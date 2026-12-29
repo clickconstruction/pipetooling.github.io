@@ -150,6 +150,7 @@ export function useBridgeReading({ role, userId, refreshKey, billOpen, buildOpen
         if (cancelled) return
         const d = await loadBridgeData(supabase, { zzTestJobIds })
         if (cancelled) return
+        daysCacheRef.current.clear()
         setData(d)
         onDataReadRef.current?.(d)
       } catch (e) {
@@ -464,8 +465,9 @@ export function useBridgeReading({ role, userId, refreshKey, billOpen, buildOpen
         const zzTestJobIds = await readZzTestJobIds()
         if (cancelled) return
         const v = await loadVectorDaysInputs(supabase, { start: weeksRange.start, end: weeksRange.end, todayYmd: data.todayYmd, officeJobLedgerId: data.officeJobLedgerId, zzTestJobIds })
+        if (cancelled) return
         daysCacheRef.current.set(key, v)
-        if (!cancelled) setWeeksInputs(v)
+        setWeeksInputs(v)
       } catch (e) {
         if (!cancelled) setWeeksError(formatErrorMessage(e))
       }
@@ -475,7 +477,7 @@ export function useBridgeReading({ role, userId, refreshKey, billOpen, buildOpen
     }
   }, [data, weeksRange, zzKey, readZzTestJobIds])
   // The field's pace by hours (follow-up A): earned per week on recorded time, the way the top line reads it; approved-only reads low while hours wait.
-  const fieldPace = useMemo(() => (data && weeksInputs ? fieldPaceByHours({ sessions: weeksInputs.sessions, ratePerHourByJob: weeksInputs.ratePerHourByJob, windowStart: data.windowStart, todayYmd: data.todayYmd, weeks: BRIDGE_DAYS_BACK / 7 }) : null), [data, weeksInputs])
+  const fieldPace = useMemo(() => (data && weeksInputs ? fieldPaceByHours({ sessions: weeksInputs.sessions, ratePerHourByJob: weeksInputs.ratePerHourByJob, approvedRatePerHourByJob: weeksInputs.approvedRatePerHourByJob, windowStart: data.windowStart, todayYmd: data.todayYmd, weeks: BRIDGE_DAYS_BACK / 7 }) : null), [data, weeksInputs])
   // The weakest link (link PR 1): Bill and Collect from what the page already reads — the piles from the finance hook, the paces from the window's flows by day.
   const stageInput = useMemo<StageFlowInput | null>(() => {
     if (!data) return null
@@ -535,7 +537,7 @@ export function useBridgeReading({ role, userId, refreshKey, billOpen, buildOpen
     const jobs = shapeBillDeskJobs({ pile: billPile, jobs: billJobs, points: buildInputs?.points ?? [], sessions: weeksInputs?.sessions ?? [], labels: r.labels, readyDaysByJob: r.readyDaysByJob, invoices: r.invoices, windowStart: data.windowStart, todayYmd: data.todayYmd })
     const bills = shapeBillDeskBills({ invoices: r.invoices, labels: r.labels, readyDaysByJob: r.readyDaysByJob, todayYmd: data.todayYmd })
     return { facts, desk: buildBillDesk({ ...page, jobs, bills, dayLabel: md }) }
-  }, [billOpen, data, billPile, billJobs, stageInput, stageFlow, fin.data, billReads, billReadKey, buildInputs, weeksInputs])
+  }, [billOpen, data, billPile, billJobs, stageInput, stageFlow, fin.data, billReads, billReadKey, buildInputs, weeksInputs, cashToday])
   // The Build desk's reading (v2.5929): the kernel over the page's Build reads, the top line's 13 weeks of sessions, the card's paces and the desk's own reads.
   const buildDesk = useMemo(() => {
     if (!buildInputs || !weeksInputs || !weeksRange || !data) return null
