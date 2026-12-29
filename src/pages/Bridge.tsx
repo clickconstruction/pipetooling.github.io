@@ -31,7 +31,7 @@ import { BRIDGE_DOOR_PANEL_ID, BridgeDoors } from '../components/bridge/BridgeDo
 import { MONEY_LIST_DAYS, laterPress, listWindow } from '../lib/bridge/moneyLists'
 import { peopleSummary } from '../lib/bridge/peopleStrip'
 import { BridgePeople } from '../components/bridge/BridgePeople'
-import { DEFAULT_PAY_DAYS, SUB_LABOR_DEFAULT_DAYS, buildBills, md } from '../lib/bridge/sheetBuild'
+import { DEFAULT_PAY_DAYS, buildBills, md } from '../lib/bridge/sheetBuild'
 import { BridgeWeeklySend } from '../components/bridge/BridgeWeeklySend'
 import { loadVectorDaysInputs, type VectorDaysInputs } from '../lib/bridge/loadVectorDays'
 import { buildVectorGrid, monthStartOf, vectorAnchorStep, vectorRangeFor, vectorRangeLabel, type VectorTimeMode, type VectorZoom } from '../lib/bridge/vectorDays'
@@ -274,7 +274,7 @@ export default function Bridge() {
     [],
   )
 
-  // Bills: supply due dates and payroll Fridays from the loader, plus sub labor owed on the default horizon (the sheet kernel's read).
+  // Bills: supply due dates and payroll Fridays from the loader, plus the dated sub pay runs (the sheet kernel's read).
   const bills = useMemo(() => (data ? buildBills(data, fin.data) : []), [data, fin.data])
 
   const forecast = useMemo(() => {
@@ -1240,7 +1240,7 @@ export default function Bridge() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '0.6rem', marginTop: '0.6rem' }}>
             <div id="bridge-bills-due" style={{ ...panel, scrollMarginTop: 'calc(var(--app-top-chrome, 0px) + 3rem)' }}>
               <div style={label}>Bills coming due · next {listsAll ? '8 weeks' : `${MONEY_LIST_DAYS} days`}</div>
-              <div style={{ ...det, marginTop: '0.2rem' }}>payroll ≈ {money(data.payrollWeeklyEstUsd)}/week (8-week labor average{data.crew.pendingClosedHours > 0 ? ' — reads low while hours await approval' : ''}) · sub labor owed on a {SUB_LABOR_DEFAULT_DAYS}-day horizon · other spend ≈ {money(data.dailyDrainUsd)}/day (office parts, 90-day rate)</div>
+              <div style={{ ...det, marginTop: '0.2rem' }}>payroll ≈ {money(data.payrollWeeklyEstUsd)}/week (8-week labor average{data.crew.pendingClosedHours > 0 ? ' — reads low while hours await approval' : ''}) · {fin.data?.ap.subPay == null ? 'subcontractor dates unavailable' : 'subcontractors when ready or queued, using the pay run if set'} · other spend ≈ {money(data.dailyDrainUsd)}/day (office parts, 90-day rate)</div>
               <ul style={{ listStyle: 'none', margin: '0.3rem 0 0', padding: 0 }}>
                 {billsList.shown.map((b) => (
                   <li key={b.ymd} style={listRow}>

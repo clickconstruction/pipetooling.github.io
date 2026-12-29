@@ -6,6 +6,7 @@
  * with the page. Nothing here toasts, routes or draws.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { todayYmdInAppTz } from '../utils/dateUtils'
 import { supabase } from '../lib/supabase'
 import { isOwnerOrDev } from '../lib/doorRoles'
 import type { UserRole } from './useAuth'
@@ -125,7 +126,7 @@ export function useBridgeReading({ role, userId, refreshKey, billOpen, buildOpen
       cancelled = true
     }
   }, [leftOutRules])
-  const fin = useDashboardFinancials(isOwnerOrDev(role) && leftOutJobIds != null, refreshKey, role, userId, leftOutJobIds)
+  const fin = useDashboardFinancials(isOwnerOrDev(role) && leftOutJobIds != null, refreshKey, role, userId, leftOutJobIds, todayYmdInAppTz())
   /** The ids every Bridge read takes (v2.6813): the ZZ test jobs while they are hidden, and the jobs of whatever the Bridge leaves out. Null keeps every job. */
   const readZzTestJobIds = useCallback(async (): Promise<ReadonlySet<string> | null> => {
     const zz = hideZz ? await loadZzTestJobIds(userId) : null

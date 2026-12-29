@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DashboardFinancials } from '../dashboardFinancialsLoad'
 import type { FinancialItem } from '../dashboardFinancials'
 import type { BridgeData } from './loadBridgeData'
-import { buildReceipts, buildWeekMailFromReads, type MondaySheetReads } from './sheetBuild'
+import { buildBills, buildReceipts, buildWeekMailFromReads, type MondaySheetReads } from './sheetBuild'
 import type { BidSent } from './bidWins'
 import type { EstimateSent } from './estimateWins'
 import type { DemandInput } from './demandPace'
@@ -225,5 +225,28 @@ describe('a bill an in kind deal pays (punch list #301)', () => {
     const { receipts, doubtful } = buildReceipts({ data: data(), fin: f, collectDesk: null })
     expect(receipts.length + doubtful.length).toBe(1)
     expect(buildWeekMailFromReads(reads({ fin: f })).leftOut).toBe('')
+  })
+})
+
+describe('Bridge sub pay runs on the screen and weekly sheet', () => {
+  it('sums open balances once per run and leaves waiting sheets in AP', () => {
+    const f = fin()
+    const items = [55.25, 12.5, 16, 300].map((amount, i) => item('sublabor:' + i, amount, TODAY))
+    Object.assign(f.ap, bucket(items), {
+      subLaborTotal: 383.75,
+      subPay: {
+        'sublabor:0': { ymd: TODAY, reason: 'Ready' },
+        'sublabor:1': { ymd: TODAY, reason: 'Ready' },
+        'sublabor:2': { ymd: '2026-11-02', reason: 'Queued' },
+        'sublabor:3': { ymd: null, reason: 'On hold' },
+      },
+    })
+    expect(buildBills(data({ bills: [] }), f)).toEqual([
+      { ymd: TODAY, label: 'Sub labor owed', usd: 67.75 },
+      { ymd: '2026-11-02', label: 'Sub labor owed', usd: 16 },
+    ])
+    f.ap.subPay = null
+    expect(buildBills(data({ bills: [] }), f)).toEqual([])
+    expect(f.ap.total).toBe(383.75)
   })
 })

@@ -36,6 +36,7 @@ function PayeeDetails({ group, supply }: { group: Payee; supply: boolean }) {
               <span>
                 {supply ? 'Issued' : 'Created'} {entry.date ? dateLabel(entry.date) : '—'}
               </span>
+              {entry.reason && <span>{entry.reason}{entry.due ? (entry.estimated ? ' · Estimated ' : ' · Pay run ') + dateLabel(entry.due) : ''}</span>}
               {supply && entry.amount > 0 && <span>{entry.due ? 'Due ' + dateLabel(entry.due) : 'Due date unknown'}</span>}
             </span>
           </div>

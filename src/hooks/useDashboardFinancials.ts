@@ -28,6 +28,7 @@ export function useDashboardFinancials(
   viewerUserId?: string | null,
   /** More job ids to leave out, beside the ZZ test jobs: the Bridge's own left-out list. Pass a stable set. */
   alsoLeaveOut?: ReadonlySet<string> | null,
+  subPayToday?: string,
 ): {
   data: DashboardFinancials | null
   loading: boolean
@@ -58,7 +59,7 @@ export function useDashboardFinancials(
         // What the Bridge leaves out (punch list #334) leaves through the same ids. For a dev who shows ZZ tests they
         // are ids alone, so the ZZ jobs the list does not name keep their money (v2.8281).
         const zzTestJobIds = withLeftOutJobIds(zz, alsoLeaveOut)
-        const next = await loadDashboardFinancials(supabase, { assistantAggregates: viewerRole === 'assistant', zzTestJobIds })
+        const next = await loadDashboardFinancials(supabase, { assistantAggregates: viewerRole === 'assistant', zzTestJobIds, subPayToday })
         if (!cancelled) setData(next)
       } catch (e) {
         if (!cancelled) setError(formatErrorMessage(e, 'Failed to load financials'))
@@ -69,7 +70,7 @@ export function useDashboardFinancials(
     return () => {
       cancelled = true
     }
-  }, [enabled, refreshKey, viewerRole, viewerUserId, hideZz, alsoLeaveOut])
+  }, [enabled, refreshKey, viewerRole, viewerUserId, hideZz, alsoLeaveOut, subPayToday])
 
   return { data, loading, error }
 }

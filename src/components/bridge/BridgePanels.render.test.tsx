@@ -14,6 +14,30 @@ let phoneViewport = false
 vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => phoneViewport }))
 
 describe('BridgeOwedPanel', () => {
+  it('keeps waiting sheets owed and separates them from today’s estimate', () => {
+    const today = '2026-12-29'
+    const empty = { total: 0, count: 0 }
+    const panel = buildOwedPanel({
+      todayYmd: today, cashUsd: null, ar: { ...empty, items: [] }, arCollections: empty, unbilled: empty,
+      ap: {
+        total: 350, supplyTotal: 0, payrollTotal: 0, upcomingTotal: 0, subLaborTotal: 350,
+        items: [100, 250].map((amount, i) => ({ key: 'sublabor:' + i, amount, label: 'Cedar Tile', dateYmd: today, sublabel: null, address: null })),
+        subPay: { 'sublabor:0': { ymd: today, estimated: true, reason: 'Ready' }, 'sublabor:1': { ymd: null, reason: 'On hold' } },
+      },
+      bills: [{ ymd: today, usd: 100, label: 'Sub labor owed' }],
+      noContractJobs: 0, noPctJobs: 0, pendingClosedHours: 0, unattributedNoncard: 0, dayLabel: (y) => y,
+    })
+    renderWithProviders(<BridgeOwedPanel panel={panel} onClose={() => {}} />)
+    expect(screen.getByTestId('bridge-sector-subs').textContent).toContain('$350')
+    expect(screen.getByTestId('bridge-forecast').querySelector('tr[data-sector=subs]')?.textContent).toContain('$100.00')
+    expect(screen.getByText(/Next estimated payment/)).toBeTruthy()
+    const summary = screen.getByText(/Subcontractors without a pay date/)
+    expect(summary.textContent).toContain('$250.00')
+    fireEvent.click(summary)
+    expect(screen.getByText('On hold')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Review in Jobs/ }).getAttribute('href')).toBe('/jobs?tab=subs&view=pay')
+  })
+
   it('draws the two bar sets, the waterfall and the sources, and closes', () => {
     const panel = buildOwedPanel({
       todayYmd: '2026-10-10',
