@@ -28,6 +28,7 @@ export type PieceRow = {
    * A bid archived off the working board with no job and no answer out (the Gray Fox spike, 2026-11-02): it sits
    * in its own fold between the live rows and the done ones, since nobody is chasing it and it is not decided.
    */
+  parked?: boolean
   archived: boolean
   /** Where a live row sits (the owner, 2026-11-02): bids in play first, then each bid with the job it became, then the jobs with no bid. */
   rank: PieceRank
@@ -97,6 +98,7 @@ export function buildPieceRows(args: {
         waiting: waitingFor(b, null),
         done: status === 'lost',
         archived: status === 'archived',
+        parked: status === 'parked',
         rank: 0,
         activityAt: newest(b.updated_at, b.outcome_at, b.bid_date_sent, b.created_at),
       })
@@ -149,7 +151,7 @@ export function buildPieceRows(args: {
 
 /** The rows that work or wait: not done, not archived. */
 export function liveRows(rows: readonly PieceRow[]): PieceRow[] {
-  return rows.filter((r) => !r.done && !r.archived)
+  return rows.filter((r) => !r.done && !r.archived && !r.parked)
 }
 
 /** The archived fold's words: *10 archived bids · $2,503.68 bid*; the sum only where a bid carries a price. */

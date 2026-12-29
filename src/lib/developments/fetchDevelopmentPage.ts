@@ -26,7 +26,7 @@ import { readChangeOrderPages } from '../changeOrders/changeOrderPages'
 import { changeOrderIdsOnJob, loadChangeOrderBilling } from '../changeOrders/changeOrderBillingIo'
 
 const BID_COLUMNS =
-  'id, bid_number, project_name, address, customer_id, estimator_id, account_manager_id, development_id, outcome, outcome_at, bid_value, agreed_value, priced_revenue_usd, bid_date_sent, bid_due_date, estimated_job_start_date, plans_link, design_drawing_plan_date, gc_contact_name, gc_contact_phone, gc_contact_email, created_at, updated_at, working_board_archived_at, working_board_archived_by, service_type_id, last_contact, notes'
+  'id, bid_number, project_name, address, customer_id, estimator_id, account_manager_id, development_id, outcome, outcome_at, bid_value, agreed_value, priced_revenue_usd, bid_date_sent, bid_due_date, estimated_job_start_date, plans_link, design_drawing_plan_date, gc_contact_name, gc_contact_phone, gc_contact_email, created_at, updated_at, working_board_archived_at, working_board_archived_by, bid_review, service_type_id, last_contact, notes'
 /** The same bid without its three money columns: what the overview door reads at the address. */
 const BID_COLUMNS_NO_MONEY = BID_COLUMNS.split(', ')
   .filter((c) => c !== 'bid_value' && c !== 'agreed_value' && c !== 'priced_revenue_usd')
@@ -153,7 +153,10 @@ async function readMembers(developmentId: string, door: DevelopmentDoor): Promis
     // The RPC is not in the generated types until the post-push types PR lands.
     const raw = await withSupabaseRetry(() => supabase.rpc('list_development_overview' as never, { p_development_id: developmentId } as never), 'read the development')
     overview = parseDevelopmentOverview(raw)
-    memberBids = overview.bids
+    // Read reviews only for bids the caller can already read under RLS.
+    const reviews = await withSupabaseRetry(() => supabase.from('bids').select('id, bid_review, updated_at' as string).eq('development_id', developmentId).limit(500), 'development: reviews')
+    const byId = new Map((reviews as unknown as Pick<MemberBid, 'id'|'bid_review'|'updated_at'>[] ?? []).map(b=>[b.id,b]))
+    memberBids = overview.bids.map(b=>({...b, ...byId.get(b.id)}))
     memberJobs = overview.jobs
   }
   const keys = memberAddressKeys({ bids: memberBids, jobs: memberJobs })

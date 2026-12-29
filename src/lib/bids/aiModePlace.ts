@@ -21,7 +21,7 @@ export const AI_MODE_PARAM = 'mode'
 export const AI_DETAILS_PARAM = 'details'
 /** AI mode's own Plans view. No tab of the page has this key. */
 export const AI_PLANS_TAB = 'plans'
-const HUMAN_BOARD_PARAMS = [DEVELOPMENT_FILTER_PARAM, PRICING_RULES_FLAG, PULSE_BREAKDOWN_PARAM, 'lostSummary']
+const HUMAN_BOARD_PARAMS = [DEVELOPMENT_FILTER_PARAM, PRICING_RULES_FLAG, PULSE_BREAKDOWN_PARAM, 'lostSummary', 'review']
 
 export type AiOpenBid = { id: string; view: AiView }
 
