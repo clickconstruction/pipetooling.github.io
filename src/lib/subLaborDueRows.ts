@@ -6,7 +6,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../types/database'
-import { laborItemsSubtotal } from './peopleLaborJobItemLineCost'
+import { subLaborJobBalance, type SubLaborJobBalance } from './subLaborOutstanding'
+import type { LaborJob } from '../types/laborJob'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
 
 /** One sub-labor job with an outstanding balance (labor total − payments − backcharges > 0). */
@@ -18,6 +19,7 @@ export type SubLaborDueJobRow = {
   /** created_at's day in the company calendar (YYYY-MM-DD) — sub jobs have no due date, so age anchors here. */
   createdYmd: string | null
   balance: number
+  forPay?: { sheet: LaborJob; amounts: SubLaborJobBalance }
 }
 
 type LaborJobRow = {
@@ -45,11 +47,13 @@ type LaborPaymentRow = {
   amount: number
 }
 
-export async function readSubLaborDueJobRows(db: SupabaseClient<Database>): Promise<SubLaborDueJobRow[]> {
-  const { data: jobs, error: jobsErr } = await db
-    .from('people_labor_jobs')
-    .select('id, assigned_to_name, address, job_number, labor_rate, distance_miles, created_at')
-    .order('created_at', { ascending: false })
+export async function readSubLaborDueJobRows(db: SupabaseClient<Database>, forPay = false): Promise<SubLaborDueJobRow[]> {
+  const cols = 'id, assigned_to_name, address, job_number, labor_rate, distance_miles, created_at'
+  const sheets = db.from('people_labor_jobs')
+  const query = forPay
+    ? sheets.select('id, assigned_to_name, address, job_number, labor_rate, distance_miles, created_at, job_date, job_ledger_id, stage, stage_changed_at, stage_source, payable_after, pay_hold_reason, progress_pct, progress_at')
+    : sheets.select(cols)
+  const { data: jobs, error: jobsErr } = await query.order('created_at', { ascending: false })
 
   if (jobsErr) throw new Error(jobsErr.message)
   if (!jobs?.length) return []
@@ -68,6 +72,8 @@ export async function readSubLaborDueJobRows(db: SupabaseClient<Database>): Prom
       .order('sequence_order', { ascending: true }),
   ])
 
+  if (itemsRes.error) throw new Error(itemsRes.error.message)
+  if (paymentsRes.error) throw new Error(paymentsRes.error.message)
   const items = (itemsRes.data ?? []) as LaborItemRow[]
   const payments = (paymentsRes.data ?? []) as LaborPaymentRow[]
 
@@ -84,20 +90,8 @@ export async function readSubLaborDueJobRows(db: SupabaseClient<Database>): Prom
 
   const rows: SubLaborDueJobRow[] = []
   for (const job of jobs as LaborJobRow[]) {
-    const jobRate = job.labor_rate ?? 0
-    const jobItems = itemsByJob.get(job.id) ?? []
-    let totalCost = laborItemsSubtotal(jobItems, jobRate)
-    const jobPayments = paymentsByJob.get(job.id) ?? []
-    const paid = jobPayments
-      .filter((p) => Number(p.amount) >= 0)
-      .reduce((s, p) => s + Number(p.amount), 0)
-    const backcharges = jobPayments
-      .filter((p) => Number(p.amount) < 0)
-      .reduce((s, p) => s + Math.abs(Number(p.amount)), 0)
-    if (totalCost === 0 && (paid > 0 || backcharges > 0)) {
-      totalCost = paid + backcharges
-    }
-    const balance = totalCost - paid - backcharges
+    const amounts = subLaborJobBalance({ labor_rate: job.labor_rate, items: itemsByJob.get(job.id), payments: paymentsByJob.get(job.id) })
+    const { balance } = amounts
     if (balance > 0) {
       rows.push({
         id: job.id,
@@ -106,6 +100,7 @@ export async function readSubLaborDueJobRows(db: SupabaseClient<Database>): Prom
         jobNumber: job.job_number,
         createdYmd: job.created_at ? calendarYmdInAppTzFromIso(job.created_at) || null : null,
         balance,
+        ...(forPay ? { forPay: { sheet: job as LaborJob, amounts } } : {}),
       })
     }
   }

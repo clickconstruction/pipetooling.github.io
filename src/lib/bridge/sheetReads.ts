@@ -72,7 +72,7 @@ async function readMondaySheet(db: SupabaseClient<Database>, opts: MondaySheetRe
   const data = await loadBridgeData(db, { zzTestJobIds: opts.zzTestJobIds })
   const weeksRange = vectorRangeFor('weeks', data.todayYmd)
   const [fin, vectorInputs, weeksInputs, buildInputs, billJobs, demandInputs, bidsSent, estimatesSent] = await Promise.all([
-    soft('the money owed and due', () => loadDashboardFinancials(db, { assistantAggregates: false, zzTestJobIds: opts.zzTestJobIds })),
+    soft('the money owed and due', () => loadDashboardFinancials(db, { assistantAggregates: false, subPayToday: data.todayYmd, zzTestJobIds: opts.zzTestJobIds })),
     soft('the people', () => loadBridgeVectorInputs(db, data, { zzTestJobIds: opts.zzTestJobIds })),
     soft('the eight weeks', () => loadVectorDaysInputs(db, { start: weeksRange.start, end: weeksRange.end, todayYmd: data.todayYmd, officeJobLedgerId: data.officeJobLedgerId, zzTestJobIds: opts.zzTestJobIds })),
     soft('the build pace', () => loadBuildPaceInputs(db, { windowStart: data.windowStart, todayYmd: data.todayYmd, officeJobLedgerId: data.officeJobLedgerId, zzTestJobIds: opts.zzTestJobIds })),
@@ -81,6 +81,7 @@ async function readMondaySheet(db: SupabaseClient<Database>, opts: MondaySheetRe
     soft('the bids sent', () => loadBidsSent(db, { zzTestJobIds: sent.zzTestJobIds, leftOut: sent.leftOut })),
     soft('the estimates sent', () => loadEstimatesSent(db, { leftOut: sent.leftOut, zzTestJobIds: sent.zzTestJobIds })),
   ])
+  if (fin?.ap?.subPay === null) gaps.push('subcontractor pay dates')
   const items = fin ? [...fin.ar.items, ...fin.arCollections.items] : []
   const collectReads = fin
     ? await soft('the Collect desk', () =>

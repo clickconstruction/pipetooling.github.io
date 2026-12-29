@@ -95,3 +95,7 @@
 @media (pointer:coarse) {
   .forecast-heading button { min-height:44px; }
 }
+.forecast-undated { margin-top:.45rem; font-size:.8rem; }
+.forecast-undated summary { cursor:pointer; color:var(--text-muted); }
+.forecast-undated summary b { color:var(--text-strong); white-space:nowrap; }
+.forecast-undated .owed-line { font-variant-numeric:tabular-nums; }

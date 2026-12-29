@@ -326,7 +326,11 @@ Press **Money owed**. **Owed to you** groups invoices by age. **Owed by you** sh
 - Press **14 days** to see the next seven days beside the seven after them.
 - Press **How it’s calculated** for the longer forecast.
 
-Supply bills count on their due dates. Payroll is an estimate for each future Friday. The Bridge assumes subcontractors get paid 14 days from today. That date falls just beyond the first 14 days. A zero in a week means nothing is forecast then. Check **Owed by you** for the current balance.
+Supply bills count on their due dates. Payroll is an estimate for each future Friday. Every open sheet counts in **Owed by you** as soon as you owe the money.
+
+The forecast follows **Jobs → Subs → Pay**. Ready sheets count on the next pay run. Queued sheets count on the first run on or after their payable date. Without a weekly pay day, the Bridge estimates ready payments for today. It uses the payable date for queued sheets.
+
+Press **Subcontractors without a pay date** to see what still needs work, an agreement, inspection or customer payment. A hold also keeps money out of the forecast. Open a name under **Subcontractors** to check each sheet.
 
 **How it’s calculated** also shows the sources and the chart of your net position. The chart ends with what you would have after billing the finished work.
 
@@ -455,7 +459,7 @@ Tobias's Tuesday reads −53: 7.5 h on J1044 at $31 an hour, against a $38 wage.
 
 ## Cash — next 8 weeks
 
-The dashed line starts at cash today. The line **drops on the day each bill is due**. Supply invoices count on their due date. Sub labor counts on its payable-after date. Payroll counts every Friday, at the 8-week average. The line **rises on the day each receipt is expected**. The expected day is a promised pay date if the customer named one. Without a promise, the app uses that customer's usual pay speed. A GC with no history reads at the GC pace here. Anyone else with no history reads at their segment's pace. Next comes the company's usual pay speed, and last of all 45 days. A late invoice is assumed to arrive within that customer's own pay pace, between 7 and 45 days. With no pay pace on record, the app uses 14 days. An invoice more than 60 days late isn't counted at all and is listed as doubtful. Collections never count. Office parts drain a little every day at the 90-day rate. Office parts are materials bought for the office, not for a job.
+The dashed line starts at cash today. The line **drops on the day each bill is due**. Supply invoices count on their due date. Sub labor follows the payment forecast in **Money owed**. The first point after today includes payments due today. Payroll counts every Friday, at the 8-week average. The line **rises on the day each receipt is expected**. The expected day is a promised pay date if the customer named one. Without a promise, the app uses that customer's usual pay speed. A GC with no history reads at the GC pace here. Anyone else with no history reads at their segment's pace. Next comes the company's usual pay speed, and last of all 45 days. A late invoice is assumed to arrive within that customer's own pay pace, between 7 and 45 days. With no pay pace on record, the app uses 14 days. An invoice more than 60 days late isn't counted at all and is listed as doubtful. Collections never count. Office parts drain a little every day at the 90-day rate. Office parts are materials bought for the office, not for a job.
 
 The readout is a date and a number. The readout shows **the lowest cash point in the window and whether it clears your floor.** The dot on the line marks that point.
 

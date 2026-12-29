@@ -8,6 +8,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../types/database'
 import { withSupabaseRetry } from '../utils/errorHandling'
 import { stubNetPay } from './payStubDeductions'
+import { loadSubPay } from './bridge/loadSubPay'
+import type { SubPay } from './bridge/subPay'
 import { readSubLaborDueJobRows } from './subLaborDueRows'
 import { localYmdFromDate } from './payStubPayments'
 import { loadUpcomingClockSessions } from './upcomingPayrollSessions'
@@ -74,7 +76,7 @@ export type DashboardFinancials = {
   /** Billed rows the kernel kept out of AR — on a paid or missing job (journey J4-2's "$488 Unknown job"). */
   arExcluded: ArExcluded
   /** Includes the estimated upcoming payroll (mergeUpcomingIntoAp) — all team labor owed, not just stubbed weeks. */
-  ap: FinancialBucket & { supplyTotal: number; payrollTotal: number; subLaborTotal: number; upcomingTotal: number }
+  ap: FinancialBucket & { supplyTotal: number; payrollTotal: number; subLaborTotal: number; upcomingTotal: number; subPay?: SubPay | null }
   /** Estimated payroll for worked-but-unreported weeks — same kernel as the Payroll ledger header. */
   apUpcoming: UpcomingPayrollApSection
   /** Keyed by AP item key. */
@@ -98,6 +100,8 @@ export type DashboardFinancialsReadOpts = {
    * they get org-level aggregates from get_dashboard_payroll_totals instead of per-person rows.
    */
   assistantAggregates: boolean
+  /** Only the Bridge needs pay dates. A null result flags an incomplete forecast. */
+  subPayToday?: string
   /** ZZ test jobs to leave out (punch list #61): every role but a dev who shows them reads AR and Unbilled without them; null keeps them. */
   zzTestJobIds: ReadonlySet<string> | null
 }
@@ -111,7 +115,7 @@ export async function loadDashboardFinancials(db: SupabaseClient<Database>, opts
   const assistantAggregates = opts.assistantAggregates
     // Upcoming-payroll inputs are best-effort: a failure there degrades to an empty
     // "upcoming" section (Payroll-ledger precedent) instead of failing the whole load.
-    const [jobsRes, invoicesRes, supplyRes, stubsRes, usersRes, payConfigRes, payrollTotalsRes, subLaborRows] = await Promise.all([
+    const [jobsRes, invoicesRes, supplyRes, stubsRes, usersRes, payConfigRes, payrollTotalsRes, subRead] = await Promise.all([
       withSupabaseRetry(
         async () =>
           await db
@@ -178,7 +182,12 @@ export async function loadDashboardFinancials(db: SupabaseClient<Database>, opts
             .catch(() => null)
         : Promise.resolve(null),
       // Sub-labor balances are best-effort too — RLS or errors degrade to $0, not a failed load.
-      readSubLaborDueJobRows(db).catch(() => []),
+      readSubLaborDueJobRows(db, !!opts.subPayToday)
+        .then(async (rows) => ({
+          rows,
+          subPay: opts.subPayToday ? await loadSubPay(db, rows, opts.subPayToday).catch(() => null) : undefined,
+        }))
+        .catch(() => ({ rows: [], subPay: opts.subPayToday ? null : undefined })),
     ])
 
     // v2.4784: `uncollectible_at` is in the select ahead of the generated types — hence the unknown.
@@ -371,6 +380,7 @@ export async function loadDashboardFinancials(db: SupabaseClient<Database>, opts
       [...invoices, ...unlinked.paidBills],
       [...invoicePayments, ...unlinked.unlinkedPayments, ...unlinked.paidBillPayments],
     )
+    const subLaborRows = subRead.rows
     const apBase = assistantAggregates
       ? buildApBucketFromAggregates(
           supplyInvoices,
@@ -395,7 +405,7 @@ export async function loadDashboardFinancials(db: SupabaseClient<Database>, opts
       arExcluded: arBuckets.excluded,
       // All team labor owed counts toward AP — stubbed weeks at net-pay remainder plus the
       // estimated upcoming weeks (the drill-down still breaks the estimate out on its own line).
-      ap: mergeUpcomingIntoAp(apBase, apUpcoming),
+      ap: { ...mergeUpcomingIntoAp(apBase, apUpcoming), subPay: subRead.subPay },
       apUpcoming,
       apBills,
       unbilled: buildUnbilledBucket(jobs, invoices),

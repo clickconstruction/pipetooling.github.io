@@ -77,10 +77,25 @@ export function BridgePaymentForecast({ panel }: { panel: OwedPanel }) {
         {forecast.subDate && (
           <>
             {' '}
-            Subcontractors projected for <b>{forecast.subDate}</b>.
+            {sectors.estimatedDates ? 'No weekly subcontractor pay day set. Next estimated payment' : 'Next subcontractor payment'} <b>{forecast.subDate}</b>.
           </>
         )}
+        {sectors.subPayUnavailable && <div role="status">Subcontractor forecast unavailable. Refresh to try again.</div>}
       </div>
+      {sectors.undatedTotal > 0 && (
+        <details className="forecast-undated">
+          <summary>
+            Subcontractors without a pay date <b><Money amount={sectors.undatedTotal} /></b>
+          </summary>
+          {sectors.undated.map(([reason, amount]) => (
+            <div key={reason} className="owed-line">
+              <span>{reason}</span>
+              <Money amount={amount} />
+            </div>
+          ))}
+          <a href="/jobs?tab=subs&view=pay">Review in Jobs ›</a>
+        </details>
+      )}
     </article>
   )
 }

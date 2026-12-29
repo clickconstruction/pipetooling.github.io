@@ -1,3 +1,4 @@
+import type { SubPay } from './subPay'
 import type { FinancialItem } from '../dashboardFinancials'
 import type { DashboardApBill } from '../dashboardFinancialsLoad'
 
@@ -7,10 +8,11 @@ export type OwedBalances = {
   payrollTotal: number
   upcomingTotal: number
   subLaborTotal: number
+  subPay?: SubPay | null
   items?: readonly Pick<FinancialItem, 'key' | 'label' | 'amount' | 'dateYmd' | 'sublabel' | 'address'>[]
 }
 export type BillDates = Readonly<Record<string, Pick<DashboardApBill, 'houseId' | 'invoiceNumber' | 'dueDateYmd'>>>
-type Entry = { key: string; name: string; amount: number; date: string | null; due: string | null }
+type Entry = { key: string; name: string; amount: number; date: string | null; due: string | null; reason?: string; estimated?: boolean }
 export type Payee = {
   key: string
   name: string
@@ -30,6 +32,7 @@ const earlier = (a: string | null, b: string | null) => (a && b ? (a < b ? a : b
 export function owedSectors(ap: OwedBalances, bills: BillDates, today: string, pendingHours: number) {
   const houses = new Map<string, Payee>()
   const subs = new Map<string, Payee>()
+  const undated = new Map<string, number>()
   for (const item of ap.items ?? []) {
     const supply = item.key.startsWith('supply:')
     if (!supply && !item.key.startsWith('sublabor:')) continue
@@ -46,13 +49,15 @@ export function owedSectors(ap: OwedBalances, bills: BillDates, today: string, p
       overdue: 0,
       missingDue: 0,
     }
-    const due = bill?.dueDateYmd ?? null
+    const pay = ap.subPay?.[item.key]
+    const due = bill?.dueDateYmd ?? pay?.ymd ?? null
+    if (!supply && pay && !due) undated.set(pay.reason, (undated.get(pay.reason) ?? 0) + item.amount)
     const kind = item.amount < 0 ? 'Credit' : 'Invoice'
     const name = supply
       ? [kind, bill?.invoiceNumber].filter(Boolean).join(' ')
       : [item.sublabel, item.address].filter(Boolean).join(' · ') || 'Labor sheet'
     group.balance += item.amount
-    group.entries.push({ key: item.key, amount: item.amount, name, date: item.dateYmd, due })
+    group.entries.push({ key: item.key, amount: item.amount, name, date: item.dateYmd, due, reason: pay?.reason, estimated: pay?.estimated })
     if (supply && item.amount > 0) {
       group.oldest = earlier(group.oldest, item.dateYmd)
       if (!due) group.missingDue++
@@ -71,6 +76,10 @@ export function owedSectors(ap: OwedBalances, bills: BillDates, today: string, p
   const showShares = ap.total > 0 && sectors.every((s) => s.amount >= 0)
   return {
     total: ap.total,
+    estimatedDates: Object.values(ap.subPay ?? {}).some((pay) => pay.estimated),
+    subPayUnavailable: ap.subPay === null,
+    undated: [...undated].sort((a, b) => b[1] - a[1]),
+    undatedTotal: [...undated.values()].reduce((sum, amount) => sum + amount, 0),
     confirmed: ap.payrollTotal,
     estimated: ap.upcomingTotal,
     pendingHours,

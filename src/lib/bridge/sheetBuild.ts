@@ -73,8 +73,6 @@ export type WeekMailOptions = {
 export const md = (ymd: string): string => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 /** A bill with no pay history at all is expected this many days out. */
 export const DEFAULT_PAY_DAYS = 45
-/** Sub labor owed is expected to go out this many days from today. */
-export const SUB_LABOR_DEFAULT_DAYS = 14
 
 const addDays = (ymd: string, days: number): string => new Date(Date.parse(`${ymd}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 
@@ -157,11 +155,15 @@ export function buildReceipts(input: { data: BridgeData; fin: DashboardFinancial
   return { receipts: out.sort((a, b) => (a.ymd < b.ymd ? -1 : a.ymd > b.ymd ? 1 : 0)), doubtful }
 }
 
-/** Bills: supply due dates and payroll Fridays from the loader, plus sub labor owed (the finance hook's AP figure) on the default horizon. */
+/** Bills: supply due dates and payroll Fridays from the loader, plus the open balance of each dated sheet on its pay run. */
 export function buildBills(data: BridgeData, fin: DashboardFinancials | null): Array<{ ymd: string; usd: number; label: string }> {
   const out = [...data.bills]
-  const sub = fin?.ap.subLaborTotal ?? 0
-  if (sub > 0) out.push({ ymd: addDays(data.todayYmd, SUB_LABOR_DEFAULT_DAYS), usd: sub, label: 'Sub labor owed' })
+  const byRun = new Map<string, number>()
+  for (const item of fin?.ap.items ?? []) {
+    const ymd = fin?.ap.subPay?.[item.key]?.ymd
+    if (ymd && ymd >= data.todayYmd) byRun.set(ymd, (byRun.get(ymd) ?? 0) + item.amount)
+  }
+  for (const [ymd, usd] of byRun) out.push({ ymd, usd, label: 'Sub labor owed' })
   return out.sort((a, b) => (a.ymd < b.ymd ? -1 : a.ymd > b.ymd ? 1 : 0))
 }
 
