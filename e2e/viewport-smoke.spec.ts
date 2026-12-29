@@ -119,7 +119,7 @@ const PAGES: SmokePage[] = [
   // phone, and four panels sat on `minmax(380px, 1fr)` grids, until v2.6421. The marker is the line that names the
   // window it read, drawn only once the books have landed, and the desks' own reads follow, so it settles. Never its
   // tab's words: a phone's tab drops *The* (v2.9256). `src/pages/Bridge.render.test.tsx` holds this line to the page.
-  { path: '/bridge', within: '[data-testid="bridge-window"]', marker: /reads the last \d+ weeks/, settle: true },
+  { path: '/bridge', within: '[data-testid="bridge-window"]', marker: /\d+ weeks since/, settle: true },
 ]
 
 for (const { path, marker, within, settle } of PAGES) {

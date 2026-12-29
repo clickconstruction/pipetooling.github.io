@@ -107,11 +107,22 @@ describe('The Bridge, the page', () => {
     open()
     await quiet()
     expect(screen.getByTestId('bridge-sister-tab-bridge').textContent).toContain('The Bridge')
-    expect(screen.getByTestId('bridge-date').textContent).toContain('reads the last 8 weeks')
+    expect(screen.getByTestId('bridge-date').textContent).toContain('8 weeks since')
     expect(screen.getByTestId('bridge-week')).toBeTruthy()
     for (const step of ['market', 'sales', 'build', 'bill', 'collect']) expect(screen.getByTestId(`bridge-strip-${step}`)).toBeTruthy()
     for (const door of ['flow', 'money', 'people']) expect(screen.getByTestId(`bridge-door-${door}`)).toBeTruthy()
     expect(screen.getByTestId('bridge-left-out-words').textContent).toContain('Nothing is left out.')
+  })
+
+  it('opens the sector controls from the accrual tile for the owner', async () => {
+    auth.role = 'master_technician'
+    open()
+    await quiet()
+    fireEvent.click(screen.getByTestId('bridge-week-tile-accrual'))
+    fireEvent.click(await screen.findByTestId('bridge-sector-supply'))
+    expect(screen.getByText('All balances are clear.')).toBeTruthy()
+    expect(screen.getByTestId('bridge-sector-payroll').textContent).not.toContain('NaN')
+    expect(screen.getByTestId('bridge-sector-subs')).toBeTruthy()
   })
 
   it('reads the same tables and functions on opening, and no desk’s own read', async () => {
@@ -162,8 +173,8 @@ describe('The Bridge, the page', () => {
     }
   })
 
-  it('sends another role to the Dashboard and reads nothing', async () => {
-    auth.role = 'assistant'
+  it.each(['assistant', 'controller', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent'])('sends %s to the Dashboard and reads nothing', async (role) => {
+    auth.role = role
     open()
     await new Promise((r) => setTimeout(r, 400))
     expect(screen.queryByTestId('bridge-sister-tabs')).toBeNull()

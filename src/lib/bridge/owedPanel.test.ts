@@ -40,10 +40,10 @@ describe('buildOwedPanel', () => {
       ['no date', 33_000, 1],
     ])
     expect(p.due.map((b) => [b.label, b.usd])).toEqual([
-      ['this week', 24_538],
-      ['next week', 54_100],
-      ['weeks 3–4', 0],
-      ['later', 11_266],
+      ['Next 7 days', 24_538],
+      ['Days 8–14', 54_100],
+      ['Weeks 3–4', 0],
+      ['Later', 11_266],
     ])
     expect(p.lateLine).toBe('Late: $213k on 3 invoices; the oldest $38.0k is past 90 days. Due from you in two weeks: $78.6k, against $390 in the bank.')
     expect(p.waterfall.map((b) => [b.label, b.usd])).toEqual([

@@ -4,7 +4,7 @@ import { LEFT_OUT_ADDRESS_MIN, LEFT_OUT_KIND_WORDS, addressRule, leftOutWords, s
 import type { LeftOutName } from '../../lib/bridge/leftOutIo'
 
 /**
- * What the Bridge leaves out (punch list #334, PR 2): one line under the page's title that says what
+ * What the Bridge leaves out (punch list #334, PR 2): a control in the title bar that says what
  * is left out, and behind its press the list itself, where a person puts a thing back or leaves out a development,
  * a customer or an address. The page follows at once and the list is saved behind it.
  */
@@ -54,15 +54,20 @@ export function BridgeLeftOut({
     setTyped('')
   }
   return (
-    <section aria-label="What the Bridge leaves out" data-testid="bridge-left-out" style={{ marginBottom: '0.6rem', minWidth: 0 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.2rem 0.6rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-        <span data-testid="bridge-left-out-words">{leftOutWords(rules)}</span>
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="bridge-left-out-toggle" style={linkPress}>
-          {open ? 'Done ▴' : 'Change ›'}
-        </button>
-      </div>
+    <section aria-label="What the Bridge leaves out" data-testid="bridge-left-out" style={{ display: 'contents' }}>
+      <button type="button" className="bridge-tool bridge-exclude" onClick={() => setOpen(!open)}
+        aria-expanded={open} aria-label={(open ? 'Done. ' : 'Change exclusions. ') + leftOutWords(rules)}
+        title={leftOutWords(rules)} data-testid="bridge-left-out-toggle">
+        <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/>
+        </svg>
+        {open ? 'Done ▴' : <>
+          <span className="names" data-testid="bridge-left-out-words">{rules.length > 2 ? rules.length + ' excluded' : leftOutWords(rules)}</span>
+          <span className="count">{rules.length} excluded</span> ▾
+        </>}
+      </button>
       {open && (
-        <div style={{ marginTop: 6, padding: '0.6rem 0.8rem', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--surface)', display: 'grid', gap: 8 }} data-testid="bridge-left-out-panel">
+        <div className="bridge-exclusion-panel" style={{ marginTop: 6, padding: '0.6rem 0.8rem', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--surface)', display: 'grid', gap: 8 }} data-testid="bridge-left-out-panel">
           <div style={{ fontSize: '0.8rem', color: 'var(--text-700)' }}>
             The Bridge does not count the jobs, bids and estimates of anything on this list.{jobCount != null ? ` Today that is ${jobCount.toLocaleString('en-US')} ${jobCount === 1 ? 'job' : 'jobs'}.` : ''}
             {isDefault ? ' This list has not been saved yet.' : ''}

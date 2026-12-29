@@ -1,4 +1,7 @@
-import type { CSSProperties } from 'react'
+import { BridgeOwedSectors } from './BridgeOwedSectors'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import './BridgeOwedPanel.css'
+import { useState, type CSSProperties } from 'react'
 import { chartPanelFrame } from '../../lib/bridge/chartPanelFrame'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { BridgePanelSources } from './BridgePanelSources'
@@ -6,26 +9,40 @@ import type { OwedPanel } from '../../lib/bridge/owedPanel'
 
 /**
  * The Money owed panel (link PR 10): owed to you by how late beside owed by
- * you by when due, the balance as a waterfall, the sources table, the net
+ * you by sector, the separate payment forecast, the balance as a waterfall, the sources table, the net
  * position line.
  */
 
-const label: CSSProperties = { fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-muted)' }
+const label: CSSProperties = {
+  fontSize: '0.68rem',
+  fontWeight: 700,
+  letterSpacing: '0.12em',
+  textTransform: 'uppercase',
+  color: 'var(--text-muted)',
+}
 const det: CSSProperties = { fontSize: '0.78rem', color: 'var(--text-muted)' }
-const cap: CSSProperties = { fontSize: '0.62rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)' }
-const shortK = (n: number): string => `${n < 0 ? '−' : ''}$${Math.abs(n) >= 1000 ? `${(Math.abs(n) / 1000).toFixed(Math.abs(n) >= 100_000 ? 0 : 1)}k` : Math.round(Math.abs(n)).toLocaleString('en-US')}`
+const shortK = (n: number): string =>
+  `${n < 0 ? '−' : ''}$${Math.abs(n) >= 1000 ? `${(Math.abs(n) / 1000).toFixed(Math.abs(n) >= 100_000 ? 0 : 1)}k` : Math.round(Math.abs(n)).toLocaleString('en-US')}`
 const FILL: Record<OwedPanel['aging'][number]['fill'], string> = { blue: '#93c5fd', amber: '#fcd34d', red: '#f87171', grey: 'var(--border)' }
 
 function Bars({ rows, testId }: { rows: OwedPanel['aging']; testId: string }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr) auto', gap: '0.35rem 0.5rem', alignItems: 'center' }} data-testid={testId}>
+    <div
+      style={{ display: 'grid', gridTemplateColumns: '5rem minmax(0, 1fr) auto', gap: '0.35rem 0.5rem', alignItems: 'center' }}
+      data-testid={testId}
+    >
       {rows.map((r) => (
         <span key={r.label} style={{ display: 'contents' }}>
           <span style={det}>{r.label}</span>
-          <span aria-hidden style={{ height: 16, borderRadius: 3, background: FILL[r.fill], width: `${Math.max(1, r.w)}%` }} />
+          <span aria-hidden style={{ height: 11, borderRadius: 3, background: FILL[r.fill], width: `${r.usd > 0 ? Math.max(1, r.w) : 0}%` }} />
           <span style={{ fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-            <b>{shortK(r.usd)}</b>
-            {r.count != null && <span style={det}> · {r.count} {r.count === 1 ? 'invoice' : 'invoices'}</span>}
+            <WorkedOutValue>{shortK(r.usd)}</WorkedOutValue>
+            {r.count != null && (
+              <span style={det}>
+                {' '}
+                · {r.count} {r.count === 1 ? 'invoice' : 'invoices'}
+              </span>
+            )}
           </span>
         </span>
       ))}
@@ -47,7 +64,13 @@ function Waterfall({ bars }: { bars: OwedPanel['waterfall'] }) {
   const py = (v: number) => 16 + ((yMax - v) / (yMax - yMin)) * 160
   const n = points.length
   return (
-    <svg viewBox="0 0 520 200" role="img" aria-label="Waterfall from cash through owed to you and owed by you to net position, then the unbilled work" style={{ width: '100%', height: 'auto', display: 'block' }} data-testid="bridge-owed-waterfall">
+    <svg
+      viewBox="0 0 520 200"
+      role="img"
+      aria-label="Waterfall from cash through owed to you and owed by you to net position, then the unbilled work"
+      style={{ width: '100%', height: 'auto', display: 'block' }}
+      data-testid="bridge-owed-waterfall"
+    >
       <line x1="10" x2="510" y1={py(0)} y2={py(0)} stroke="var(--text-muted)" strokeWidth="1" />
       {points.map((p, i) => {
         const cxp = 10 + (500 / n) * i + 500 / (2 * n)
@@ -73,43 +96,80 @@ function Waterfall({ bars }: { bars: OwedPanel['waterfall'] }) {
 }
 
 export function BridgeOwedPanel({ panel, onClose }: { panel: OwedPanel; onClose: () => void }) {
-  // On a phone every grid of the panel is one column (v2.8279): the desk frame is wider than a phone.
   const frame = chartPanelFrame(useIsMobile())
+  const [explain, setExplain] = useState(false)
+  const t = panel.totals
   return (
-    <section style={{ background: 'var(--surface)', border: '2px solid #2563eb', borderRadius: 10, padding: '0.8rem 1rem', marginTop: '0.6rem', display: 'grid', gridTemplateColumns: frame.section, gap: '0.6rem 1.4rem', alignItems: 'start' }} data-testid="bridge-owed-panel">
-      <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'baseline', gap: '0.8rem' }}>
-        <span style={label}>Money owed, both ways</span>
-        <span style={det}>owed to you by how late it is; owed by you by when it falls due</span>
-        <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', width: 24, height: 24, borderRadius: '50%', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-muted)', cursor: 'pointer', font: 'inherit', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, flex: '0 0 auto' }}>
+    <section className="bridge-owed" data-testid="bridge-owed-panel">
+      <div className="owed-top">
+        <span style={label}>Money owed</span>
+        <button type="button" aria-expanded={explain} onClick={() => setExplain(!explain)}>
+          How it’s calculated {explain ? '▴' : '▾'}
+        </button>
+        <button type="button" onClick={onClose} aria-label="Close">
           ×
         </button>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '0.5rem 1.4rem' }}>
-        <div>
-          <div style={{ ...cap, marginBottom: 4 }}>Owed to you · by how late</div>
+      <div className="owed-columns">
+        <article>
+          <h3>Owed to you</h3>
+          <div className="owed-headline">
+            <WorkedOutValue>{shortK(t.receivable)}</WorkedOutValue> by invoice age
+          </div>
           <Bars rows={panel.aging} testId="bridge-owed-aging" />
-        </div>
-        <div>
-          <div style={{ ...cap, marginBottom: 4 }}>Owed by you · by when due</div>
+        </article>
+        <BridgeOwedSectors sectors={panel.sectors} shortK={shortK} />
+        <article>
+          <h3>Payment forecast</h3>
+          <div className="owed-headline">
+            <WorkedOutValue>{shortK(t.twoWeeks)}</WorkedOutValue> in the next 14 days
+          </div>
           <Bars rows={panel.due} testId="bridge-owed-due" />
-        </div>
+          <div style={{ ...det, marginTop: 6 }}>Includes estimated future payroll.</div>
+        </article>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.85rem' }}>
-        <div data-testid="bridge-owed-late">{panel.lateLine}</div>
-        <div>{panel.netLine}</div>
-        <div style={{ padding: '0.45rem 0.6rem', borderRadius: 6, border: '1px solid var(--text-amber-800)', color: 'var(--text-amber-800)' }}>{panel.closing}</div>
+      <div className="owed-summary">
+        <span>
+          In the bank <WorkedOutValue>{t.cash == null ? '—' : shortK(t.cash)}</WorkedOutValue>
+        </span>
+        <span>
+          Late invoices <WorkedOutValue>{shortK(t.late)}</WorkedOutValue>
+        </span>
+        <span>
+          Unbilled work <WorkedOutValue>{shortK(t.unbilled)}</WorkedOutValue>
+        </span>
+        <span>
+          Net position <WorkedOutValue tone={t.net < 0 ? 'red' : undefined}>{t.cash == null ? '—' : shortK(t.net)}</WorkedOutValue>
+        </span>
+        <span>
+          Once billed <WorkedOutValue>{t.cash == null ? '—' : shortK(t.onceBilled)}</WorkedOutValue>
+        </span>
       </div>
-      <div style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: frame.foot, gap: '0.6rem 1.4rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)' }}>
-        <div>
-          <div style={label}>Where the money sits</div>
-          <div style={{ ...det, marginBottom: 4 }}>cash, plus what is owed to you, less what you owe, is the net position; the finished work not yet billed is the money behind it</div>
-          <Waterfall bars={panel.waterfall} />
+      {explain && (
+        <div className="owed-explanation" style={{ gridTemplateColumns: frame.foot }}>
+          <div>
+            <div style={label}>Where the money sits</div>
+            <div data-testid="bridge-owed-late">{panel.lateLine}</div>
+            <p>
+              The forecast uses supply bill dates, estimated weekly payroll and an assumed payment in 14 days for subcontractors. The sector
+              balances cover work and bills already owed.
+            </p>
+            {t.cash == null ? (
+              <div>Cash is unavailable. Refresh to check the net position.</div>
+            ) : (
+              <>
+                <div>{panel.netLine}</div>
+                <Waterfall bars={panel.waterfall} />
+                <div style={{ color: 'var(--text-amber-800)' }}>{panel.closing}</div>
+              </>
+            )}
+          </div>
+          <div>
+            <div style={label}>Where each number comes from, and what can make it wrong</div>
+            <BridgePanelSources rows={panel.sources} frame={frame} testId="bridge-owed-sources" />
+          </div>
         </div>
-        <div>
-          <div style={label}>Where each number comes from, and what can make it wrong</div>
-          <BridgePanelSources rows={panel.sources} frame={frame} testId="bridge-owed-sources" />
-        </div>
-      </div>
+      )}
     </section>
   )
 }

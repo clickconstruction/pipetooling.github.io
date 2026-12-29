@@ -11,7 +11,7 @@ order: 62
 
 **The Bridge** answers three questions on one page: where we stand, where cash is going, and what would change it. The Bridge runs on one clock: days.
 
-The first line under the tabs says today's date and the pay week. That line also says the window the page reads: the last 8 weeks, since the day it names.
+The title bar shows today's date, the pay week and the start of the last eight weeks. On smaller screens press the pay week for the dates.
 
 The line under it says [what the Bridge leaves out](#what-the-bridge-leaves-out).
 
@@ -138,11 +138,11 @@ Press a card to read it. The pressed card has the red border.
 
 ## What the Bridge leaves out
 
-A line under the date says what the Bridge leaves out. It reads *Leaves out Oak Hollow.* or *Nothing is left out.*
+The button beside **Refresh** shows what the Bridge leaves out. On a small screen the button shows the count.
 
 The Bridge does not count the jobs, bids and estimates of anything on that list. The bank's cash and the overhead stay whole. [The weekly email](#the-weekly-email) leaves the same things out.
 
-To change the list, press **Change ›** beside the line.
+Press the button beside **Refresh** to see or change the list.
 
 1. Press {{button:outline|Development}}, {{button:outline|Customer}} or {{button:outline|Address}} to pick the kind.
 2. Type a few letters of the name.
@@ -314,7 +314,17 @@ A step's **Break it down** window has an address of its own. Open the window and
 
 **Crew hours** sits behind People. The card reads approved field time in the last 7 days. It also reads office and bid time, and how much still awaits approval.
 
-Press **Money owed**. Owed to you reads by how late it is. Owed by you reads by when it falls due. A waterfall walks from cash through what is owed each way to net position. It then adds the finished work not yet billed. Press **Crew hours**. The chart stacks each week by what the app has read. Approved field hours are blue. Hours waiting for approval are hatched. Office hours are grey. A waterfall walks this week's hours from clocked to what the page reads. Both panels end in the table of sources. One line ties each to the link.
+Press **Money owed**. **Owed to you** groups invoices by age. **Owed by you** shows each sector and its share of the balance.
+
+- Press **Supply houses** for balances after payments and credits. Open a house to see each bill and its due date.
+- Press **Payroll** for unpaid pay reports, estimates for work already done and hours awaiting approval.
+- Press **Subcontractors** for open balances. Open a name to see the unpaid labor sheets.
+
+**Payment forecast** shows when money may go out. It includes future payroll estimates, so it can differ from what you owe today.
+
+Press **How it’s calculated** for the sources and the chart of your net position. The chart ends with what you would have after billing the finished work.
+
+Press **Crew hours**. The chart stacks each week by what the app has read. Approved field hours are blue. Hours waiting for approval are hatched. Office hours are grey. A waterfall walks this week's hours from clocked to what the page reads. Both panels end in the table of sources. One line ties each to the link.
 
 ## The two charts, broken down
 

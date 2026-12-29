@@ -124,14 +124,14 @@ function useScoreboardPill(role: UserRole | null | undefined): ScoreboardPill | 
  * one heading a screen reader finds is the open tab's own words. On a phone the tabs drop *The* and each stands a
  * fingertip tall. `sisterTabsFor` decides which tabs a login is shown, by each page's own door.
  */
-export function BridgeSisterTabs({ role }: { role: UserRole | null | undefined }) {
+export function BridgeSisterTabs({ role, compact = false }: { role: UserRole | null | undefined; compact?: boolean }) {
   const { pathname } = useLocation()
   const phone = useIsMobile()
   const scoreboardPill = useScoreboardPill(role)
   const tabs = sisterTabsFor({ role, pathname, phone, scoreboardPill })
   if (tabs.length === 0) return null
   return (
-    <nav aria-label={SISTER_TABS_NAME} data-testid="bridge-sister-tabs" style={row}>
+    <nav aria-label={SISTER_TABS_NAME} data-testid="bridge-sister-tabs" style={compact ? { ...row, margin: 0 } : row}>
       <style>{HOLD_WIDTH_CSS}</style>
       {tabs.map((t) => {
         const link = (
