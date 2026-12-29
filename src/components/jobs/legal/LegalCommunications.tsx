@@ -19,6 +19,7 @@ import {
 import { archiveDetail, archivePlan, archiveScope, archiveSearch, archiveThread } from '../../../lib/legal/matterArchiveIo'
 import { WorkedOutValue } from '../../valuesInPlace/ValuesInPlace'
 import { btn, btnPrimary, sheetInput, MUTED } from './legalDeskShared'
+import { PrivateArchiveSetup, type Setup } from './PrivateArchiveSetup'
 import { ArchivePreview, ArchiveSummary } from './LegalCommunicationsPreview'
 
 type Props = {
@@ -28,6 +29,7 @@ type Props = {
   entries: LegalEntryRow[]
   canWrite: boolean
   initialView?: ArchiveView
+  setup?: Setup
 }
 const bar: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }
 const panel: CSSProperties = {
@@ -102,11 +104,15 @@ function ArchiveGate(props: Props) {
   }, [])
   if (failed)
     return (
-      <div style={panel} role="alert">
-        {unavailable}{' '}
+      <div style={panel}>
+        <span role="alert">{unavailable}</span>{' '}
         <button type="button" style={btn} onClick={reopen}>
           Reopen
         </button>
+        {props.canWrite && props.setup && <PrivateArchiveSetup {...props.setup} reload={async () => {
+          await props.setup?.reload()
+          reopen()
+        }} />}
       </div>
     )
   if (!scope) return <p role="status">Checking private access…</p>
@@ -272,7 +278,7 @@ function Reader({ matterId, jobId, jobs, entries, canWrite, initialView = 'commu
     <section style={panel} aria-label="Private matter archive">
       <div style={bar}>
         <strong>Restricted archive</strong>
-        <span style={MUTED}>Separate from the firm packet and job messages</span>
+        <span style={MUTED}>Private copies stay outside the firm packet and job messages. Changing who handles the case does not share them.</span>
       </div>
       <fieldset disabled={busy} style={{ margin: '10px 0 0', padding: 0, border: 0, minWidth: 0 }}>
         {busy && <div role="status">Checking the archive…</div>}

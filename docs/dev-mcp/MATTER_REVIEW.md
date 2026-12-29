@@ -1,14 +1,18 @@
 # Review correspondence for a single job
 
-Server 0.146.0 · Punch list #515 · [Access](../ACCESS_CONTROL.md)
+Private preservation v2.9923 · Punch list #515 · [Access](../ACCESS_CONTROL.md)
 
-Use your own active developer account. A matter owner and a current grant for each source are both required. The archive is private. The existence and stage of an internal account can be visible to Legal Desk staff. The actor must review the intake preview before accepting that change. Do not use an internal review as a way to change a referred matter.
+Use your own active developer account.
+The owner can start preservation Under review, In house or With the firm.
+Changing handling, referral or pullback does not share or erase correspondence.
+Ongoing access requires archive ownership, readable selected jobs and current grants for each source.
+Closing the account blocks access while retaining copies.
 
 ## Start from a job
 
 1. Use find_job for the Pipeline job UUID. Run resolve_project_scope with job_id and, if applicable, related_job_ids. Check names, addresses, job aliases, bid, agreements and changes. A payer match is only a reason to review. Never include every job a GC pays for. No development is needed.
-2. Run plan_matter_intake. Supply matter_id to explicitly reuse an eligible matter. The base job stays fixed. The optional net_requested and disputed amounts are review notes separate from the ledger. For later additions use plan_matter_jobs with the original base job and additional related_job_ids.
-3. For every plan inspect the audience, selected records, omissions and effects. Only after approval call the corresponding apply_ verb with identical arguments plus plan_hash. Replan if access, records or selection changed. Never retry an uncertain write without reading the result first.
+2. Run plan_matter_intake. Inspect matter_effect, result_stage and private_archive_only. A new account starts Under review and is visible to Legal Desk staff. Supply matter_id to explicitly reuse an open account with the same payer. Its handling and firm access stay unchanged. No sources are added. The base job stays fixed. The optional net_requested and disputed amounts are review notes separate from the ledger. For later additions use plan_matter_jobs with the original base job and additional related_job_ids.
+3. For every plan inspect the audience, selected records, omissions and effects. Only after approval call the corresponding apply_ verb with identical arguments plus plan_hash. Replan if access, stage, records or selection changed, or if the preview predates v2.9923. Never retry an uncertain write without reading the result first.
 4. Open /legal-desk?tab=communications&matter= followed by the returned matter UUID. The evidence filter shows private exhibits. Existing shared documents have their own access rules.
 
 ## Grant sources and find candidates

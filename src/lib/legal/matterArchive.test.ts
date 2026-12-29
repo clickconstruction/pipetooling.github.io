@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archiveGroups, archiveSelections, archiveQuery, initialFilters, messageParts, sourceKeys, type ArchiveItem } from './matterArchive'
+import { canOfferPreservation, archiveGroups, archiveSelections, archiveQuery, initialFilters, messageParts, sourceKeys, type ArchiveItem } from './matterArchive'
 import { communicationsHref, legalDeskFromSearch, legalDeskHref } from './legalDeskRoute'
 
 const row: ArchiveItem = {
@@ -52,5 +52,17 @@ describe('restricted communications', () => {
     expect(archiveSelections([row], draft)).toEqual([{ id: 'one', ...draft }])
     expect(() => archiveSelections([row, row], draft)).toThrow()
     expect(sourceKeys('gmail:TEST@EXAMPLE.TEST,quo:Case\nlocal\nlocal')).toEqual(['gmail:test@example.test', 'quo:Case', 'local'])
+  })
+})
+
+describe('eligible private archive navigation', () => {
+  const account = { id: 'm', payer_key: 'c:payer', closed_at: null, stage: 'review' }
+  it.each(['review', 'in_house', 'referred', 'demand', 'suit', 'judgment', 'post_judgment', 'payment_plan', 'settled', 'dismissed', 'uncollectible', 'pulled'])('keeps an open %s account eligible', stage => {
+    expect(canOfferPreservation({ ...account, stage })).toBe(true)
+    expect(canOfferPreservation({ ...account, stage, closed_at: '2026-12-20' })).toBe(false)
+  })
+  it('excludes non-account and unknown cases', () => {
+    for (const change of [{ stage: 'written_down' }, { stage: 'unknown' }, { kind: 'person' }, { payer_key: 'p:someone' }])
+      expect(canOfferPreservation({ ...account, ...change })).toBe(false)
   })
 })

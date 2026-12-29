@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { supabase } from '../supabase'
-import { pageSize, threadKey, type ArchiveItem, type ArchivePage, type ArchiveScope } from './matterArchive'
+import { preservationStage, pageSize, threadKey, type ArchiveItem, type ArchivePage, type ArchiveScope } from './matterArchive'
 
 type ArchiveWrite = 'matter_sources' | 'evidence_import'
 type ArchiveAction = 'archive_sources' | 'get_matter_communications' | 'read_evidence_page' | `plan_${ArchiveWrite}` | `apply_${ArchiveWrite}`
@@ -123,4 +123,41 @@ export async function archivePlan(matter: string, kind: ArchiveWrite, input: Fie
     return saved
   }
   return { kind, preview, apply }
+}
+
+// UI intake can initialize one empty private archive. It cannot extend an
+// existing scope or accept an old deployment's move-to-in-house preview.
+export async function planPreservation(owner: string, payer: string, job: string, matter?: { id: string; stage: string }) {
+  const input = { job_id: job, ...(matter ? { matter_id: matter.id } : {}) }
+  const stage = matter?.stage ?? 'review'
+  if (!preservationStage(stage)) throw unavailable()
+  async function run(hash?: string) {
+    const applying = hash !== undefined
+    const result = await withSupabaseRetry<unknown>(
+      () => (supabase as unknown as SupabaseClient).rpc('matter_scope', {
+        p_action: applying ? 'apply_matter_intake' : 'plan_matter_intake',
+        p_input: applying ? { ...input, plan_hash: hash } : input,
+      }),
+      'set up restricted preservation',
+      { maxRetries: applying ? 0 : 2 },
+    )
+    if (!result || typeof result !== 'object' || Array.isArray(result)) throw unavailable()
+    const r = result as Fields
+    if (r.error || r.action !== 'matter_intake' || r.applied !== applying ||
+        r.matter_effect !== (matter ? 'reuse_unchanged' : 'create_review') ||
+        r.private_archive_only !== true || r.owner_id !== owner || r.owner_grant !== true ||
+        r.notifications !== false || r.job_visible !== false || r.released_to_firm !== false ||
+        r.payer_key !== payer || r.job_id !== job || r.result_stage !== stage ||
+        r.stage !== (applying ? stage : matter?.stage ?? null) ||
+        (!applying && r.matter_id !== (matter?.id ?? null)) ||
+        (applying && (r.ok !== true || typeof r.matter_id !== 'string' || !r.matter_id ||
+          (matter && r.matter_id !== matter.id) || r.plan_hash !== hash)) ||
+        !Array.isArray(r.sources_added) || r.sources_added.length ||
+        !Array.isArray(r.job_ids) || r.job_ids.length !== 1 || r.job_ids[0] !== job ||
+        typeof r.plan_hash !== 'string' || !/^[a-f0-9]{64}$/.test(r.plan_hash) ||
+        typeof r.payer_name !== 'string' || !r.payer_name.trim()) throw unavailable()
+    return { hash: r.plan_hash, payerName: r.payer_name }
+  }
+  const preview = await run()
+  return { payerName: preview.payerName, stage, apply: async () => { await run(preview.hash) } }
 }
