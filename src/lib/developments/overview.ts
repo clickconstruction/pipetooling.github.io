@@ -9,6 +9,7 @@ import { normalizeAddressKey } from './notInIt'
 
 /** The bid columns the page reads. */
 export type MemberBid = {
+  bid_review?: unknown
   id: string
   /** The bid's own notes field, undated: drawn *on record* in the History look. */
   notes?: string | null
@@ -216,19 +217,20 @@ export function splitMembers(args: {
   return { inIt, atAddress }
 }
 
-export type BidStatus = 'won' | 'lost' | 'sent' | 'working' | 'archived'
+export type BidStatus = 'won' | 'lost' | 'sent' | 'working' | 'parked' | 'archived'
 
 /**
  * One word for where a bid stands, read the way the Bid Board reads it: an outcome first, then
  * sent and waiting on the answer, then still being worked, and *archived* (the Bid Board's own word) when it was
  * archived off the working board with no outcome and no send (the real site's thirteen).
  */
-export function bidStatusWord(bid: Pick<MemberBid, 'outcome' | 'bid_date_sent' | 'working_board_archived_at'>): BidStatus {
+export function bidStatusWord(bid: Pick<MemberBid, 'outcome' | 'bid_date_sent' | 'working_board_archived_at' | 'bid_review'>): BidStatus {
   const o = (bid.outcome ?? '').toLowerCase()
   if (o === 'won' || o === 'started_or_complete') return 'won'
   if (o === 'lost') return 'lost'
   if (bid.bid_date_sent) return 'sent'
   if (bid.working_board_archived_at) return 'archived'
+  if ((bid.bid_review as { revisit?: string } | null)?.revisit) return 'parked'
   return 'working'
 }
 
@@ -238,6 +240,7 @@ export const BID_STATUS_COLOR: Record<BidStatus, string> = {
   lost: '#dc2626',
   sent: '#d97706',
   working: '#3b82f6',
+  parked: 'var(--text-amber-800)',
   archived: '#9ca3af',
 }
 
@@ -247,7 +250,7 @@ export const BID_STATUS_COLOR: Record<BidStatus, string> = {
  * Board's *Not yet won or lost* leaves it out, so the page's figure and the board's agree
  * (the real site's thirteen read as undecided before v2.6179).
  */
-export function bidUndecided(bid: Pick<MemberBid, 'outcome' | 'bid_date_sent' | 'working_board_archived_at'>): boolean {
+export function bidUndecided(bid: Pick<MemberBid, 'outcome' | 'bid_date_sent' | 'working_board_archived_at' | 'bid_review'>): boolean {
   const s = bidStatusWord(bid)
   return s === 'sent' || s === 'working'
 }

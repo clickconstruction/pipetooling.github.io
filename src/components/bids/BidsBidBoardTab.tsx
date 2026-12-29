@@ -1,3 +1,6 @@
+import { BidDecisions, DueReviews, ReviewActions } from './BidReview'
+import { BidVisibilityBar, useSiteGroups } from './BidVisibilityBar'
+import { compareActivity, defaults, readFilters, statusOf, visible, type Filters } from '../../lib/bids/bidVisibility'
 import { BidPermitComparison } from './BidPermitComparison'
 import type { PermitComparisons } from '../../lib/research/bidPermitComparison'
 import {BidRobotPipeline,RunLink} from './BidRobotPipeline'
@@ -384,7 +387,7 @@ export function BidsBidBoardTab({
     (filter: string, how?: { replace: boolean }) => setSearchParams((prev) => writeDevelopmentFilterParam(prev, filter), how),
     [setSearchParams],
   )
-  const developmentMenuBids = useMemo(() => bidsDrawnOnTheBoard(bids), [bids])
+  const developmentMenuBids = bids
   const developmentOptions = useMemo(() => developmentFilterOptions(developmentMenuBids), [developmentMenuBids])
   // A pick the board does not hold (another trade's development, an old link) comes off, once the bids are in: an
   // empty board holds no development at all, and a link must not lose its pick to the first paint.
@@ -532,6 +535,48 @@ export function BidsBidBoardTab({
   const bidsForBoardUnreadRef = useRef(bids)
   bidsForBoardUnreadRef.current = bids
 
+  const prefKey = 'bid-visibility:' + authUser?.id
+  const [preferences, setPreferences] = useState(defaults)
+  useEffect(() => {
+    try { setPreferences(readFilters(localStorage.getItem(prefKey))) } catch { setPreferences(defaults) }
+  }, [prefKey])
+  const [today, setToday] = useState(() => todayYmdInAppTz())
+  useEffect(() => {
+    const tick = window.setInterval(() => setToday(todayYmdInAppTz()), 60000)
+    return () => window.clearInterval(tick)
+  }, [])
+  const parkedLink = searchParams.get('review') === 'parked'
+  const filters = useMemo<Filters>(() => {
+    if (parkedLink) return { ...defaults, view:'parked' }
+    if (developmentFilter) return { ...preferences, sites:[developmentFilter], exclude:false }
+    return preferences
+  }, [preferences,developmentFilter,parkedLink])
+  const drawGroups = useSiteGroups()
+  function changeFilters(patch: Partial<Filters>) {
+    const next = { ...filters, ...patch }
+    setPreferences(next)
+    try { localStorage.setItem(prefKey, JSON.stringify(next)) } catch { /* session only */ }
+    if (developmentFilter || parkedLink || patch.sites || patch.exclude != null) {
+      setSearchParams(prev => {
+        const params = writeDevelopmentFilterParam(prev, !next.exclude && next.sites.length===1 ? next.sites[0]! : '')
+        params.delete('review')
+        return params
+      })
+    }
+    onSectionOpenChange(prev=>prev.unsent ? prev : {...prev,unsent:true})
+  }
+  function resetBoard(parked=false){
+    setBidBoardSearchQuery('')
+    setOnlyMarkedBids(false)
+    setRobotGroup(null)
+    changeFilters(parked?{...defaults,view:'parked'}:defaults)
+  }
+  useEffect(()=>{
+    if(parkedLink) {
+      setViewChoice({key:viewKey,team:false})
+      onSectionOpenChange(prev=>prev.unsent ? prev : {...prev,unsent:true})
+    }
+  },[parkedLink,viewKey,onSectionOpenChange])
   const searchedBidsForBidBoard = bidBoardSearchQuery.trim()
     ? bids.filter(
         (b) =>
@@ -543,7 +588,7 @@ export function BidsBidBoardTab({
           bidMatchesDevelopmentQuery(b, bidBoardSearchQuery)
       )
     : bids
-  const developmentFilteredBidsForBidBoard = filterBidsByDevelopment(searchedBidsForBidBoard, developmentFilter)
+  const developmentFilteredBidsForBidBoard = team ? filterBidsByDevelopment(searchedBidsForBidBoard, developmentFilter) : searchedBidsForBidBoard
   const markedBidsForBidBoard = onlyMarkedBidsOn ? developmentFilteredBidsForBidBoard.filter((b) => isBidMarkedOrForMe(b.id)) : developmentFilteredBidsForBidBoard
   // The robot chips (punch list #468, step 3): how many of these bids stand in each of the line's states, and
   // the one the board is narrowed to. A decided bid has no line, so a lit chip leaves it out.
@@ -560,13 +605,16 @@ export function BidsBidBoardTab({
         markedBidsForBidBoard
           .filter((b) => {
             const k = getSubmissionSectionKey(b)
-            return !!k && !(k === 'unsent' && b.working_board_archived_at)
+            return !!k && (team ? k !== 'unsent' || statusOf(b)==='active' : visible(b,filters,today))
           })
           .map((b) => robotLineOf(b)),
       )
     : null
   const robotChipsShown = robotGroupCounts != null && (robotGroup != null || Object.values(robotGroupCounts).some((n) => n > 0))
-  const filteredBidsForBidBoard = robotGroup && robotLineOf ? markedBidsForBidBoard.filter((b) => robotLineOf(b)?.group === robotGroup) : markedBidsForBidBoard
+  const candidates = robotGroup && robotLineOf ? markedBidsForBidBoard.filter((b) => robotLineOf(b)?.group === robotGroup) : markedBidsForBidBoard
+  const filteredBidsForBidBoard = useMemo(()=>candidates.filter(b =>
+    b.id===deepLinkHighlightId || (team ? statusOf(b)!=='parked' : visible(b,filters,today))
+  ),[candidates,deepLinkHighlightId,team,filters,today])
   // What the board draws under its head: a read still out, a read that failed, an empty list, or rows (finding 607).
   const boardBody = bidBoardBody({ loading, readFailed: readFailure != null, total: bids.length, shown: filteredBidsForBidBoard.length })
   const [retryingRead, setRetryingRead] = useState(false)
@@ -599,14 +647,15 @@ export function BidsBidBoardTab({
     for (const bid of sortedForBoard) {
       const k = getSubmissionSectionKey(bid)
       if (!k) continue
-      if (k === 'unsent' && bid.working_board_archived_at) continue
+      if (team && k === 'unsent' && bid.working_board_archived_at) continue
       buckets[k].push(bid)
     }
     // Pending reads newest-first (most recently sent on top, bid_due_date
     // fallback) — the awaiting-an-answer list, not a due-date worklist (v2.1760).
+    if (!team && filters.order !== 'board') buckets.unsent.sort((a,b)=>compareActivity(a,b,filters.order))
     buckets.pending.sort(compareBidsForBidBoardPendingRecency)
     return buckets
-  }, [filteredBidsForBidBoard])
+  }, [filteredBidsForBidBoard,team,filters.order])
   // Job accounts on the won row (v2.3520): ONE strip read for the Won and Started or Complete sections —
   // the job-created trigger (v2.3069) moves a bid to Started the moment its job opens, so the rows that
   // have a job live there, and a still-Won bid reads "after the job is opened".
@@ -667,7 +716,7 @@ export function BidsBidBoardTab({
     if (step) landOnBidFlowTarget(step.target)
   }
   const pillCounts: Record<SubmissionSectionKey, number> = {
-    unsent: boardCounts.unsent,
+    unsent: bidBoardBuckets.unsent.length,
     pending: boardCounts.waiting,
     won: boardCounts.won,
     startedOrComplete: boardCounts.started,
@@ -1765,6 +1814,7 @@ export function BidsBidBoardTab({
               >
                 {bid.project_name ?? '-'}
               </span>
+              {hideBidColumn && <ReviewActions bid={bid}/>}
               {renderProjectContext(bid)}
             </div>
           </td>
@@ -1945,6 +1995,7 @@ export function BidsBidBoardTab({
           {renderBidBoardBidNumberCluster(bid)}
           <span style={{ marginLeft: 'auto' }}>{renderBidBoardDueChip(bid, true)}</span>
         </div>
+        <ReviewActions bid={bid}/>
         <div
           style={{
             fontSize: '1.0625rem',
@@ -2030,7 +2081,52 @@ export function BidsBidBoardTab({
     )
   }
 
+  const compactMark = !team || toolsRow.markedCompact
+  const showToolWords = toolsRow.words && (team || (toolsRowWidth ?? 0) > 1210)
+  const boardTools = (
+    <>
+        <GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />
+        <div data-bid-board-tools-group style={bidBoardToolsGroupStyle()}>
+          <MarkedBidsToggle compact={compactMark} style={bidBoardToolsMarkedStyle(compactMark)} />
+          {team && <button
+            type="button"
+            onClick={() => setWorkingBoardArchivedModalOpen(true)}
+            title="Archived bids"
+            aria-label={`Archived bids${workingBoardArchivedBids.length > 0 ? ` (${workingBoardArchivedBids.length})` : ''}`}
+            style={bidBoardToolsPressStyle(false)}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="16" height="16" fill="currentColor" aria-hidden="true" style={{ display: 'block' }}>
+              <path d="M64 128C64 110.3 78.3 96 96 96L544 96C561.7 96 576 110.3 576 128L576 160C576 177.7 561.7 192 544 192L96 192C78.3 192 64 177.7 64 160L64 128zM96 240L544 240L544 480C544 515.3 515.3 544 480 544L160 544C124.7 544 96 515.3 96 480L96 240zM248 304C234.7 304 224 314.7 224 328C224 341.3 234.7 352 248 352L392 352C405.3 352 416 341.3 416 328C416 314.7 405.3 304 392 304L248 304z" />
+            </svg>
+            {workingBoardArchivedBids.length > 0 ? `(${workingBoardArchivedBids.length})` : ''}
+          </button>}
+          <button
+            type="button"
+            onClick={() => setReplyBookOpen(true)}
+            title="Reply book: wording the team reuses"
+            aria-label={`Reply book${replyBook.entries.length > 0 ? ` (${replyBook.entries.length})` : ''}`}
+            style={bidBoardToolsPressStyle(!showToolWords)}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
+              <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              <path d="M8 8h8M8 12h5" />
+            </svg>
+            {showToolWords ? 'Reply book' : null}
+            {showToolWords && replyBook.entries.length > 0 ? <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>({replyBook.entries.length})</span> : null}
+          </button>
+          <button type="button" onClick={() => setCustomerReviewOpen(true)} title="Customer review" aria-label="Customer review" style={bidBoardToolsPressStyle(!showToolWords)}>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.900 1.900 6.500 5.500" />
+              <path d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100" />
+            </svg>
+            {showToolWords ? 'Customer review' : null}
+          </button>
+        </div>
+    </>
+  )
   return (
+    <BidDecisions reload={onReloadBids} showParked={()=>resetBoard(true)} hasReviews={bids.some(b=>statusOf(b)==='parked')}>
     <div>
       {pipelineId && robotReadiness && pipelineBids.has(pipelineId) &&
         <BidRobotPipeline key={authUser?.id} id={pipelineId} entries={[...pipelineBids.values()].flatMap(b=>entryFor(b)??[])}
@@ -2042,10 +2138,7 @@ export function BidsBidBoardTab({
         {team && <small>Go, Pass and waits are personal to this browser.</small>}
         <span className="bt-my-pref"><BidBoardSelfHighlightWheel labelled pref={selfHighlightPref} onSave={saveSelfHighlightPref} previewName={selfHighlightPreviewName}/></span>
       </div>}
-      {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter's house, the ask to rate a GC
-          when one is open, then Marked, Archived, Reply book and Customer review. Every control is 36 px.
-          The two book presses fold to their icons before the search is squeezed, and the row wraps before it
-          spills. On a phone the search takes the first line whole and the ask shares the filter's line. */}
+      {team ? (
       <div ref={toolsRowRef} data-bid-board-tools-row style={bidBoardToolsRowStyle()}>
         <input
           type="text"
@@ -2072,45 +2165,18 @@ export function BidsBidBoardTab({
           />
         ) : null}
         {/* #357 PR 5: the asks at the end of a job, for the job's master; nothing with none open. It leads the presses. */}
-        <GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />
-        <div data-bid-board-tools-group style={bidBoardToolsGroupStyle()}>
-          <MarkedBidsToggle compact={toolsRow.markedCompact} style={bidBoardToolsMarkedStyle(toolsRow.markedCompact)} />
-          <button
-            type="button"
-            onClick={() => setWorkingBoardArchivedModalOpen(true)}
-            title="Archived bids"
-            aria-label={`Archived bids${workingBoardArchivedBids.length > 0 ? ` (${workingBoardArchivedBids.length})` : ''}`}
-            style={bidBoardToolsPressStyle(false)}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="16" height="16" fill="currentColor" aria-hidden="true" style={{ display: 'block' }}>
-              <path d="M64 128C64 110.3 78.3 96 96 96L544 96C561.7 96 576 110.3 576 128L576 160C576 177.7 561.7 192 544 192L96 192C78.3 192 64 177.7 64 160L64 128zM96 240L544 240L544 480C544 515.3 515.3 544 480 544L160 544C124.7 544 96 515.3 96 480L96 240zM248 304C234.7 304 224 314.7 224 328C224 341.3 234.7 352 248 352L392 352C405.3 352 416 341.3 416 328C416 314.7 405.3 304 392 304L248 304z" />
-            </svg>
-            {workingBoardArchivedBids.length > 0 ? `(${workingBoardArchivedBids.length})` : ''}
-          </button>
-          <button
-            type="button"
-            onClick={() => setReplyBookOpen(true)}
-            title="Reply book: wording the team reuses"
-            aria-label={`Reply book${replyBook.entries.length > 0 ? ` (${replyBook.entries.length})` : ''}`}
-            style={bidBoardToolsPressStyle(!toolsRow.words)}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
-              <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              <path d="M8 8h8M8 12h5" />
-            </svg>
-            {toolsRow.words ? 'Reply book' : null}
-            {toolsRow.words && replyBook.entries.length > 0 ? <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>({replyBook.entries.length})</span> : null}
-          </button>
-          <button type="button" onClick={() => setCustomerReviewOpen(true)} title="Customer review" aria-label="Customer review" style={bidBoardToolsPressStyle(!toolsRow.words)}>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block' }}>
-              <circle cx="9" cy="8" r="3.5" />
-              <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.900 1.900 6.500 5.500" />
-              <path d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100" />
-            </svg>
-            {toolsRow.words ? 'Customer review' : null}
-          </button>
-        </div>
+        {boardTools}
       </div>
+      ) : (
+        <div ref={toolsRowRef} data-bid-board-tools-row>
+          <BidVisibilityBar filters={filters} change={changeFilters} clear={()=>resetBoard()} sites={developmentOptions}
+            today={today} bids={bids} base={candidates} shown={bidBoardBuckets.unsent.length} search={bidBoardSearchQuery}
+            setSearch={setBidBoardSearchQuery} extra={!!(onlyMarkedBidsOn || robotGroup)}
+            manage={canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined}
+            tools={boardTools}/>
+        </div>
+      )}
+      <DueReviews bids={bids} today={today}/>
       {/* #360 PR 5: the estimator's own row, for whoever has a bid in the window; the gate's people have the Scores tab. */}
       {scoresView === 'mine' ? (
         <MyScoreStrip
@@ -2423,7 +2489,7 @@ export function BidsBidBoardTab({
                     }}
                   >
                     <span aria-hidden>{isOpen ? '\u25BC' : '\u25B6'}</span>
-                    {label} ({sectionBids.length})
+                    {key==='unsent' && filters.view!=='active' ? 'Unsent / '+filters.view : label} ({sectionBids.length})
                     {(key === 'won' || key === 'startedOrComplete') && missingAccountsNoteFor(sectionBids) ? (
                       onOpenJobAccountsLens ? (
                         <span
@@ -2461,7 +2527,7 @@ export function BidsBidBoardTab({
                         <EmptyState {...bidGroupEmptyWords({ ...boardHiddenBy, group: key, newBid: onNewBid })} />
                       </div>
                     ) : (
-                      visibleSectionBids.map((bid) => renderBidBoardCard(bid))
+                      key==='unsent' ? drawGroups(visibleSectionBids,filters,false,renderBidBoardCard) : visibleSectionBids.map(renderBidBoardCard)
                     )}
                     {capApplies ? (
                       <button
@@ -2502,7 +2568,7 @@ export function BidsBidBoardTab({
                             </td>
                           </tr>
                         ) : (
-                          visibleSectionBids.map((bid) => renderBidBoardTableRow(bid, key === 'unsent'))
+                          key==='unsent' ? drawGroups(visibleSectionBids,filters,true,bid=>renderBidBoardTableRow(bid,true)) : visibleSectionBids.map(bid=>renderBidBoardTableRow(bid,false))
                         )}
                         {capApplies ? (
                           <tr>
@@ -2712,5 +2778,6 @@ export function BidsBidBoardTab({
         </div>
       ) : null}
     </div>
+    </BidDecisions>
   )
 }

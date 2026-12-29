@@ -123,6 +123,11 @@ describe('bid history: what the trigger is attached to', () => {
 describe('bid history: the bids columns it records', () => {
   it('names only columns of bids, once each', () => {
     const bids = new Set(tableColumns.get('bids'))
+    // New columns arrive on main just before the linked type refresh. Check the actual DDL in that gap.
+    if (!bids.has('bid_review')) {
+      expect(migrationSql.get('20261229051942_bid_review_parking.sql')).toContain('ALTER TABLE public.bids ADD COLUMN IF NOT EXISTS bid_review jsonb;')
+      bids.add('bid_review')
+    }
     for (const c of bidColumns) expect(bids.has(c), `bids.${c} exists`).toBe(true)
     expect(new Set(bidColumns).size).toBe(bidColumns.length)
   })

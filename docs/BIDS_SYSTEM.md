@@ -154,6 +154,10 @@ Multi-GC sends are recorded in **`bid_gc_recipients`** (v2.1994, Edit Bid "Also 
 
 ## Bid Board Tab
 
+Classic keeps the unsent worklist separate from site history. Personal filters under `bid-visibility:<user>` apply to unsent rows. The house supports inclusion and exclusion. A single included site uses `?development=`. The clock compares the last bid edit or followup entry to a strict company-day cutoff. Calendar months clamp to the last valid day. A review decision alone preserves the earlier activity date.
+
+`BidDecisions` writes to the shared bid with an updated_at precondition. The existing bid policies and a trigger guard review changes. Dev, assigned estimator or account manager can act. A pause keeps Clock In available. Only the existing archive stamp removes the pick. Due reviews stay parked, appear above filters in both Human board views and count toward Mine for the selected person. At seven days overdue the existing manager roles (owner and dev) see them in Mine too. Reminders are in-app only. Development Jobs & bids folds unpaired parked rows separately.
+
 ### AI mode
 
 The **Human / AI mode** switch on the second header row starts in Human, and each device remembers it for each person (`src/lib/bids/aiModePlace.ts`).
@@ -1888,6 +1892,7 @@ bids:
   distance_from_office (text, nullable) -- Miles, free text
   materials_model (text, required, default 'rough') -- always 'rough' since v2.4405 (By Stage retired v2.4389; the 151 old 'exact' flags were flipped); the CHECK still allows 'exact'
   include_payment_schedule (boolean, default false) -- 20260702120000
+  bid_review (jsonb, nullable) -- 20261229051942
   working_board_archived_at (timestamptz, nullable) -- 20260511015410
   working_board_archived_by (uuid, nullable)
   last_contact (timestamptz, nullable)

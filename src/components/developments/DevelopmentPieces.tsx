@@ -1,3 +1,5 @@
+import { EmptyState } from '../EmptyState'
+import { ReviewActions } from '../bids/BidReview'
 /**
  * The Pieces card (punch list #208, design spike): one table at desk width — Piece · Bid · Job ·
  * Plans · Waiting on — each bid on the row with the job it became, the unpaired on rows of their
@@ -19,6 +21,7 @@ import { BecameCell, CameFromCell, PairStrip, type PairingProps } from './Develo
 import { DEVELOPMENT_PHONE_QUERY } from './DevelopmentJumpStrip'
 
 export type PiecesProps = {
+  showParked?: boolean
   rows: PieceRow[]
   bidLabel: (bid: MemberBid) => string
   jobLabel: (job: MemberJob) => string
@@ -189,6 +192,8 @@ export function DevelopmentPieces(props: PiecesProps) {
   const anyWaiting = props.rows.some((r) => r.waiting)
   const [showAll, setShowAll] = useState(false)
   const open = liveRows(props.rows)
+  const parked = props.rows.filter(r=>r.parked)
+  const [showParked,setShowParked] = useState(!!props.showParked)
   const archived = props.rows.filter((r) => r.archived)
   const done = props.rows.filter((r) => r.done)
   const [showArchived, setShowArchived] = useState(false)
@@ -232,6 +237,7 @@ export function DevelopmentPieces(props: PiecesProps) {
                 </span>
               ) : null}
             </div>
+            {row.bid && <ReviewActions bid={row.bid} site/>}
             {isNotInIt(row) ? (
               <div style={{ marginTop: 4 }}>
                 <NotInItMark name={props.developmentName} onPress={putInFor(row)} busy={props.busy} />
@@ -274,6 +280,7 @@ export function DevelopmentPieces(props: PiecesProps) {
                 {/* Two rows, as the gap cells beside it (the owner, 2026-10-28): the name, then the chip. */}
                 <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
                   <span style={{ overflowWrap: 'anywhere', minHeight: 20, display: 'flex', alignItems: 'center' }}>{row.name}</span>
+                  {row.bid && <ReviewActions bid={row.bid} site/>}
                   {props.onHistory && (row.job || row.bid) ? (
                     <span style={{ fontSize: '0.72rem', fontWeight: 500 }}>
                       <LinkButton onClick={() => props.onHistory!({ jobId: row.job?.id ?? null, bidId: row.bid?.id ?? null, label: row.job ? props.jobLabel(row.job) : props.bidLabel(row.bid!) })} title="This piece's history: its notes, plans, moves and what happened">
@@ -319,7 +326,7 @@ export function DevelopmentPieces(props: PiecesProps) {
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       {pairing ? <PairStrip pairing={pairing} bidLabel={props.bidLabel} jobLabel={props.jobLabel} names={props.names} /> : null}
-      {open.length === 0 ? <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>Nothing is working or waiting on this site. Every piece is done.</p> : null}
+      {open.length === 0 ? <EmptyState compact main="Nothing is working or waiting on this site." /> : null}
       {open.length > 0 ? (
         <div>
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-strong)', margin: '0 0 6px' }}>
@@ -333,6 +340,12 @@ export function DevelopmentPieces(props: PiecesProps) {
           ) : null}
         </div>
       ) : null}
+      {parked.length > 0 && (
+        <div style={{borderTop:'1px dashed var(--border)',paddingTop:8,fontSize:'0.8rem'}} data-testid="pieces-parked-fold">
+          <strong>Parked · {parked.length}</strong> · Waiting for review · <LinkButton onClick={()=>setShowParked(!showParked)}>{showParked?'Fold them':'Show them'}</LinkButton>
+          {showParked && <div style={{marginTop:8}}>{rowsOf(parked,false)}</div>}
+        </div>
+      )}
       {archived.length > 0 ? (
         // The archived bids (the Gray Fox spike, 2026-11-02): off the working board, never sent, not decided; they fold like the done rows so the live table reads what is in play.
         <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 8 }} data-testid="pieces-archived-fold">

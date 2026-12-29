@@ -74,6 +74,7 @@ import { useBidEditController } from '../hooks/useBidEditController'
 import { BidWindowModal } from '../components/bids/BidWindowModal'
 import { BidsEstimatorsTab } from '../components/bids/BidsEstimatorsTab'
 import { Database } from '../types/database'
+import { statusOf } from '../lib/bids/bidVisibility'
 import type { BidWithBuilder } from '../types/bidWithBuilder'
 import { bidAttestationDisplayName } from '../lib/bidDateSentDisplay'
 import { useBidDateSentAttestation } from '../hooks/useBidDateSentAttestation'
@@ -1472,6 +1473,7 @@ export default function Bids() {
 
   const bidsTyped = bids as BidWithBuilder[]
 
+  const boardBids = useMemo(() => peopleBids.map(b => ({...b, lastEntry:lastContactFromEntries[b.id]})), [peopleBids,lastContactFromEntries])
   const workingBoardEligibleBids = useMemo(() => {
     if (!authUser?.id) return []
     return bids.filter(
@@ -1482,7 +1484,7 @@ export default function Bids() {
   }, [bids, authUser?.id])
 
   const workingBoardVisibleBids = useMemo(() => {
-    return workingBoardEligibleBids.filter((b) => !b.working_board_archived_at)
+    return workingBoardEligibleBids.filter((b) => statusOf(b) === 'active')
   }, [workingBoardEligibleBids])
 
   const workingBoardArchivedBids = useMemo(() => {
@@ -2282,7 +2284,7 @@ export default function Bids() {
           contactPersonNameById={contactPersonNameById}
           jobAccountStrips={jobAccountStrips}
           onOpenJobAccountsLens={() => selectBidsTab('job-accounts')}
-          bids={peopleBids}
+          bids={boardBids}
           sentScope={sentScope}
           loading={!bidsLoaded}
           readFailure={bidsReadFailure}

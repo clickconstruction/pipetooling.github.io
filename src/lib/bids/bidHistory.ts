@@ -144,6 +144,7 @@ export function bidHistoryTabOf(row: Pick<BidHistoryRow, 'table' | 'changed'>): 
  * picks stay out; the window counts them as "other fields".
  */
 export const BID_HISTORY_DEFAULT_BID_COLUMNS: ReadonlyArray<string> = [
+  'bid_review',
   'project_name',
   'address',
   'customer_id',
@@ -216,6 +217,11 @@ const money = (n: number) =>
 /** A value in words: money with a dollar sign, hours with h, a date as "Oct 3", an id as "a pick", text in quotes. */
 export function bidHistoryValueWords(column: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
+  if (column === 'bid_review') {
+    const data = asRecord(value)
+    if (data?.revisit) return [`Parked until ${data.revisit}`, data.reason].filter(Boolean).join(' · ')
+    return data?.reason ? `Archived · ${data.reason}` : 'Active'
+  }
   const kind = kindOf(column)
   if (typeof value === 'boolean') return value ? 'yes' : 'no'
   if (Array.isArray(value)) return value.length ? value.map(String).join(', ') : '—'

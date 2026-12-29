@@ -1,3 +1,5 @@
+import { buildBidEntryRecencyMaps } from '../lib/bids/bidContacts'
+import { BidDecisions } from '../components/bids/BidReview'
 /**
  * The Development page (punch list #208 PR 2, design spike 2026-10-28): `/developments/:id`, the
  * Customer Hub's sibling. The head (the house, the name, the customer, the address the members
@@ -329,7 +331,9 @@ export default function DevelopmentPage() {
 
   const shown: Members | null = useMemo(() => {
     if (!data) return null
-    return includeAddress ? { bids: [...data.inIt.bids, ...data.atAddress.bids], jobs: [...data.inIt.jobs, ...data.atAddress.jobs] } : data.inIt
+    const members = includeAddress ? { bids: [...data.inIt.bids, ...data.atAddress.bids], jobs: [...data.inIt.jobs, ...data.atAddress.jobs] } : data.inIt
+    const { lastActivityByBid } = buildBidEntryRecencyMaps(data.submissionEntries ?? [])
+    return {...members, bids:members.bids.map(b=>({...b,lastEntry:lastActivityByBid[b.id]}))}
   }, [data, includeAddress])
 
   // The robot estimators' shadow bids (the Gray Fox spike, 2026-11-02): drawn in the table with a chip, left out of the head's people and the counts.
@@ -583,6 +587,12 @@ export default function DevelopmentPage() {
   // The site's photos (punch list #247): the census and the row, read once for the strip's sixth look and the Photos card.
   const shownBidIds = useMemo(() => (shown ? shown.bids.map((b) => b.id) : []), [shown])
   const sitePhotos = useSitePhotos({ jobIds: shownJobIds, bidIds: shownBidIds, enabled: !!data })
+  useEffect(()=>{
+    if (!data || searchParams.get('review')!=='parked') return
+    setLookFolds(prev=>{const next=new Set(prev);next.delete('pieces');return next})
+    const frame=requestAnimationFrame(()=>document.getElementById(DEVELOPMENT_JUMP_ANCHOR.pieces)?.scrollIntoView({block:'start'}))
+    return ()=>cancelAnimationFrame(frame)
+  },[searchParams,data])
   const pieces = useMemo(() => (shown && data && plans ? buildPieceRows({ members: shown, requests: data.requests, plans, customerName: data.customer?.name ?? null, nowMs }) : []), [shown, data, plans, nowMs])
   // The crews' photos as History lines (punch list #247, PR 2): the Photos look's rows, folded by job, person and hour.
   const photoLines = useMemo<ChangeLine[]>(
@@ -1283,7 +1293,8 @@ export default function DevelopmentPage() {
   const unbilled = moneyShown ? unbilledTileWords(siteMoney, counts.openOnBillsUsd, money) : null
 
   // The strip's six looks: the plain count with its noun, and in amber what in it needs the leader.
-  const activePieces = pieces.filter((r) => !r.done && !r.archived).length
+  const parkedPieces = pieces.filter(r=>r.parked).length
+  const activePieces = pieces.filter((r) => !r.done && !r.archived && !r.parked).length
   const archivedPieces = pieces.filter((r) => r.archived).length
   const looks: Record<DevelopmentJumpKey, DevelopmentLook> & { changeOrders?: DevelopmentLook; trips?: DevelopmentLook; schedule?: DevelopmentLook } = {
     changed: { n: since.newCount, count: `${since.newCount} new`, need: since.newCount > 0 ? `${since.newCount} new` : null },
@@ -1760,7 +1771,7 @@ export default function DevelopmentPage() {
 
         <Card
           id={DEVELOPMENT_JUMP_ANCHOR.pieces}
-          title="Jobs & bids" fold={foldFor('pieces', `${activePieces} working or waiting${archivedPieces ? ` · ${archivedPieces} archived` : ''} · ${pieces.length - activePieces - archivedPieces} paid${suggestions.length ? ` · ${suggestions.length} likely ${suggestions.length === 1 ? 'pair' : 'pairs'}` : ''}`)}
+          title="Jobs & bids" fold={foldFor('pieces', `${activePieces} working or waiting${parkedPieces ? ` · ${parkedPieces} parked` : ''}${archivedPieces ? ` · ${archivedPieces} archived` : ''} · ${pieces.length - activePieces - archivedPieces - parkedPieces} done${suggestions.length ? ` · ${suggestions.length} likely ${suggestions.length === 1 ? 'pair' : 'pairs'}` : ''}`)}
           meta={`each bid with the job it became${plans.newest ? ` · newest set ${plans.newest.dated ? shortDay(plans.newest.dated) : shortDay(plans.newest.filedAt)}` : ''}`}
           right={
             <>
@@ -1801,7 +1812,9 @@ export default function DevelopmentPage() {
           {shown.bids.length + shown.jobs.length === 0 ? (
             <EmptyState main={`Nothing in ${dev.name} yet.`} next={{ label: 'Bid Board', to: '/bids' }} tail={`and the Pipeline have a Development picker on Edit Bid and Edit Job, and a saved record at a shared address offers Put it in ${dev.name}.`} compact />
           ) : (
-            <DevelopmentPieces rows={pieces} shadowBidIds={shadows} costsByJobId={costsByJobId} bidLabel={bidLabel} jobLabel={jobLabel} names={data.names} teamMembers={data.teamMembers} openBid={openBid} openJob={openJob} notInIt={includeAddress ? notInIt : new Set()} developmentName={dev.name} pairing={moneyShown ? pairing : undefined} onPutIn={doPutIn} onPutBackOnBoard={doPutBackOnBoard} onHistory={showPieceHistory} busy={busy} moneyShown={moneyShown} changeOrderTags={changeOrderTags} onChangeOrders={goToChangeOrders} />
+            <BidDecisions reload={load} hasReviews={parkedPieces>0}>
+            <DevelopmentPieces key={searchParams.get('review')} showParked={searchParams.get('review')==='parked'} rows={pieces} shadowBidIds={shadows} costsByJobId={costsByJobId} bidLabel={bidLabel} jobLabel={jobLabel} names={data.names} teamMembers={data.teamMembers} openBid={openBid} openJob={openJob} notInIt={includeAddress ? notInIt : new Set()} developmentName={dev.name} pairing={moneyShown ? pairing : undefined} onPutIn={doPutIn} onPutBackOnBoard={doPutBackOnBoard} onHistory={showPieceHistory} busy={busy} moneyShown={moneyShown} changeOrderTags={changeOrderTags} onChangeOrders={goToChangeOrders} />
+            </BidDecisions>
           )}
         </Card>
 

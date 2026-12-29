@@ -163,8 +163,8 @@ function jobRow(j: MemberJob, inp: CountCardInputs): CountRow {
   return { key: `job:${j.id}`, door: { kind: 'job', id: j.id }, number: inp.jobLabel(j), name: (j.job_name ?? '').trim(), value: noMoney(inp) ? null : open > 0 ? `${inp.money(open)} open` : inp.money(revenue), meta: parts.length ? parts.join(' · ') : null, press: null }
 }
 
-const BID_STATUS_ORDER: Array<ReturnType<typeof bidStatusWord>> = ['sent', 'working', 'archived', 'won', 'lost']
-const BID_STATUS_LABEL: Record<ReturnType<typeof bidStatusWord>, string> = { sent: 'Sent', working: 'Working', archived: 'Archived', won: 'Won', lost: 'Lost' }
+const BID_STATUS_ORDER: Array<ReturnType<typeof bidStatusWord>> = ['sent', 'working', 'parked', 'archived', 'won', 'lost']
+const BID_STATUS_LABEL: Record<ReturnType<typeof bidStatusWord>, string> = { sent: 'Sent', working: 'Working', parked: 'Parked', archived: 'Archived', won: 'Won', lost: 'Lost' }
 
 function bidMeta(b: MemberBid, inp: CountCardInputs): string | null {
   const est = b.estimator_id ? inp.names.get(b.estimator_id) ?? null : null
@@ -293,14 +293,16 @@ export function buildCountCard(key: Exclude<CountKey, 'changeOrders'>, inp: Coun
         const won = members.bids.filter((b) => bidStatusWord(b) === 'won')
         const lost = members.bids.filter((b) => bidStatusWord(b) === 'lost')
         // Archived bids sit apart: put away with no send, they are neither in play nor decided.
+        const parked = members.bids.filter(b => bidStatusWord(b) === 'parked')
         const archived = members.bids.filter((b) => bidStatusWord(b) === 'archived')
         const c = cap([
           { label: 'Undecided', state: 'none', rows: [] },
           { label: 'Won', state: won.length ? plural(won.length, 'bid') : 'none', rows: won.map((b) => bidRow(b, inp, bidMeta(b, inp))) },
           { label: 'Lost', state: lost.length ? plural(lost.length, 'bid') : 'none', rows: lost.map((b) => bidRow(b, inp, bidMeta(b, inp))) },
+          ...(parked.length ? [{label:'Parked', state:plural(parked.length,'bid'), rows:parked.map(b=>bidRow(b, inp, bidMeta(b,inp)))}] : []),
           ...(archived.length ? [{ label: 'Archived', state: plural(archived.length, 'bid'), rows: archived.map((b) => bidRow(b, inp, bidMeta(b, inp))) }] : []),
         ])
-        const head = members.bids.length === 0 ? `No bid in ${siteName}` : archived.length ? 'No bid in play' : 'Every bid is decided'
+        const head = members.bids.length === 0 ? `No bid in ${siteName}` : archived.length || parked.length ? 'No bid in play' : 'Every bid is decided'
         const note = archived.length ? `${plural(archived.length, 'archived bid')} ${archived.length === 1 ? 'sits' : 'sit'} apart, not counted` : null
         return { head, headMeta: members.bids.length ? plural(members.bids.length, 'bid') : null, groups: c.groups, more: c.more, folded: null, foot: { door: 'bids', label: 'Bid Board ›', note }, empty: null }
       }

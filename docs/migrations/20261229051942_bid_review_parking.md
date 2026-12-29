@@ -1,0 +1,3 @@
+# 20261229051942_bid_review_parking.sql (2026-12-28, v2.9922)
+
+Adds nullable bids.bid_review under existing bid RLS without a backfill. A security invoker trigger checks assignments, recipient and future company date. It records the actor and activity anchor and retires the review on send, outcome, adoption, archive or restore. Bid history includes review changes. Existing clients can keep reading bids. Push after merge before the new Development read deploys. Verify on an unsent test bid by parking and reactivating. The archive timestamp must stay null. Roll back the client first and retain the review data.

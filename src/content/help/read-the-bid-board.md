@@ -2,7 +2,7 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
@@ -97,7 +97,30 @@ The sections are **Unsent / Working**, **Not yet won or lost**, **Won**, **Start
 
 ## Jump between sections
 
-Above the sections sits one tools row. It holds the search box and {{button:outline|Archived}}, the box icon with a count of archived bids. It holds {{button:outline|Reply book}}, wording the team reuses. See [reuse a reply the team has already written](?g=use-the-reply-book). It holds {{button:outline|Customer review}}. On a phone the search box takes its own line. On a phone or a narrow window, Reply book and Customer review are their icons.
+## Find quiet bids in Classic
+
+Choose **Human** and **Classic**. **Active** shows unsent work in play. **All** includes parked and archived bids too.
+Open **Developments** to include or exclude sites. **Group by development** folds the bids under each site.
+Open **Inactivity** and choose **More than** to find older bids. **Less than** shows recent work.
+Choose days or months. Press **Last activity** to sort by the last edit or followup entry.
+These choices stay in your browser. **Clear filters** returns to Active. Age alone never parks a bid.
+
+## Park a bid or end pursuit
+
+Press {{button:outline|Park}} to pause work for the team. Choose a future **Revisit date**. Pick who to **Remind**.
+The estimator keeps the assignment. Parking keeps Clock In available. Press **Undo parking** if you made a mistake.
+
+Find the bid in **Parked** or under **Jobs & bids** on its development.
+On the review date everyone sees **Parked bids ready for review** on the board.
+The chosen teammate sees the reminder under **Mine**. After seven overdue days the managers see it there too.
+Choose **Reactivate** to resume or **Extend** for a later date. The date alone never moves the bid.
+
+Choose **Archive** and give a reason when pursuit ends. This removes the bid from Clock In.
+Choose **Archived** and **Restore** to bring it back. Both choices preserve plans and history.
+
+## Other tools
+
+The tools row holds the search box and {{button:outline|Archived}} with a count of archived bids. It holds {{button:outline|Reply book}}, wording the team reuses. See [reuse a reply the team has already written](?g=use-the-reply-book). It holds {{button:outline|Customer review}}. On a phone the search box takes its own line. On a phone or a narrow window, Reply book and Customer review are their icons.
 
 A pill row stays pinned at the top of the board:
 
