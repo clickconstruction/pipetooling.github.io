@@ -126,6 +126,7 @@ export function BridgeWeek({
   onCashNote,
   strip,
   stripSide = false,
+  priorities,
   money,
   onAccrual,
   dives = null,
@@ -141,6 +142,7 @@ export function BridgeWeek({
   strip?: ReactNode
   /** At a desk, the standing pipe (punch list #318) sits beside the card instead of over or under it. */
   stripSide?: boolean
+  priorities?: ReactNode
   /** The two balances and the line that says what runway counts (`moneyCard.ts`; punch list #334, PR 6). */
   money: { cash: MoneyLine; accrual: MoneyLine; foot: string }
   /** A press on the accrual balance: the page opens Money owed. */
@@ -223,6 +225,7 @@ export function BridgeWeek({
           ))}
         <BalancesTile cash={money.cash} accrual={money.accrual} foot={money.foot} narrow={narrow} onNote={onCashNote} onAccrual={onAccrual} />
       </div>
+      {priorities}
       {!side && !model.cashLeads && strip}
 
       <div style={side ? { display: 'grid', gridTemplateColumns: 'minmax(260px, 340px) minmax(0, 1fr)', gap: 12, alignItems: 'start' } : undefined}>

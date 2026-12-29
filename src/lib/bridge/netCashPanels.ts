@@ -132,7 +132,7 @@ export function buildCashPanel(input: {
     { input: 'the floor', from: `a setting: ${shortK(input.floorUsd)}`, risk: input.floorUsd < input.payrollWeeklyEstUsd ? `one Friday payroll alone is ${shortK(input.payrollWeeklyEstUsd)}; the line can clear the floor on a Thursday and miss Friday` : 'a floor nobody has moved since it was set', tone: input.floorUsd < input.payrollWeeklyEstUsd ? 'amber' : 'green', door: CASH_DOORS.floor },
   ]
   const lowest = input.clearsFloor
-    ? `The lowest point is ${shortK(input.lowestUsd)} on ${input.lowestLabel}, above the ${shortK(input.floorUsd)} floor.${input.carryLabel && input.carryUsd != null ? ` ${shortK(input.carryUsd)} lands ${input.carryLabel} if the late invoices hold their pace.` : ''} The window’s cash is Bill’s; the week’s is Collect’s.`
+    ? `The lowest point is ${shortK(input.lowestUsd)} on ${input.lowestLabel}, ${input.lowestUsd === input.floorUsd ? 'at' : 'above'} the ${shortK(input.floorUsd)} floor.${input.carryLabel && input.carryUsd != null ? ` ${shortK(input.carryUsd)} lands ${input.carryLabel} if the late invoices hold their pace.` : ''} The window’s cash is Bill’s; the week’s is Collect’s.`
     : `The lowest point is ${shortK(input.lowestUsd)} on ${input.lowestLabel}, ${input.daysUnderFloor} ${input.daysUnderFloor === 1 ? 'day' : 'days'} under the floor.${input.carryLabel && input.carryUsd != null ? ` It is a timing gap: ${shortK(input.carryUsd)} lands ${input.carryLabel} if the late invoices hold their pace.` : ''} The week’s cash is Collect’s work; the window’s cash is Bill’s. Capital is the symptom, not the link.`
   return { waterfall, sources, lowest }
 }

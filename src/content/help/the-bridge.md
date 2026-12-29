@@ -102,7 +102,11 @@ The first screen is the whole page until you open a door. Under the card sit {{b
 
 The rule has a **?** at its right end. Press it once to read the rule in full. Press it again to close it.
 
-An amber door counts the [soft numbers](#soft-numbers). It shows only when something makes the reading unsure.
+Under the balances, **Receipt risk** shows how much customers promised and the busiest day for payments. Press **Review receipts** to see the eight week list. Press **Review customers in Collect** to check dates.
+
+**Soft numbers** shows the largest amount to check. Use its link or press the count to [see the full list](#soft-numbers).
+
+Read the dates beside each chart. The last seven days move each morning. Pay weeks run Sunday through Saturday. The People grid can show 13 pay weeks while the contribution chart shows eight. Changing the People week leaves the date at the top alone.
 
 The open door rides in the page's address. A link to `/bridge?door=money` opens Money.
 
@@ -386,7 +390,7 @@ Behind **Money**, the eight week chart reads **field contribution this week**. T
 
 The bars are the last eight pay weeks. A hatched bar is a week still waiting on approvals. The **Verdict** line reads the bars for you. It names the range the settled weeks ran. It also says when a low week is the approval pile and not the field.
 
-Two lights sit under the bars. **Net position rises over 8 weeks** is green when the line is up since the window started. **Cash stays above the floor** is green when the forecast never dips under your floor. The cash light turns amber when the cash figure you typed is a week or more old.
+Two lights sit under the bars. **Net position** says whether it rose, fell or stayed level over eight weeks. **Cash** says whether the forecast stays above, reaches or falls below the floor. A low point at the floor turns amber. A typed balance at least a week old can also turn the light amber.
 
 :::example Reading the top line
 +$38.3k ≈ this week so far on 317h recorded, approved only +$9.7k on 80h. The verdict says contribution ran $13.8k to $46.8k a week over the six settled weeks, and the last two read low only because 564h still wait on approval.
@@ -468,7 +472,7 @@ The dashed line starts at cash today. The line **drops on the day each bill is d
 
 The readout is a date and a number. The readout shows **the lowest cash point in the window and whether it clears your floor.** The dot on the line marks that point.
 
-Under the chart, a band shows **how sure the receipts are**. Green is money a customer promised on a date. Blue is money expected by that customer's pay pace or the company's. Hatched yellow is late invoices assumed to land. When one day carries most of the window's receipts, an amber line names it. The line also says what else falls due that day. That is the day to watch.
+Under the chart, a band shows **how sure the receipts are**. Green is money a customer promised on a date. Blue is money expected by that customer's pay pace or the company's. Hatched yellow is late invoices assumed to land. The Bridge flags a day with at least 30% of expected receipts. It also warns when customers promise less than 10% of the total. The warning and chart use the same eight weeks. The line also says what else falls due that day. That is the day to watch.
 
 :::example The day that carries the window
 87% of the window's receipts land on Oct 24, most of it late invoices assumed to land. That day also owes $54.1k of sub labor. If the invoices slip, that is the day cash is tested.
@@ -482,7 +486,11 @@ The two lists show the next 14 days. Press the button under a list to show the l
 
 ## Soft numbers
 
-The amber door on the first screen counts the soft numbers. Press it and one list opens. Each row is something that makes the page read low or thin. The bold line names it. The line under it says what it moves. The link at the end opens the place that fixes it. The biggest mover is first. The rows are these:
+Press the count to see the largest dollar amounts first. Each row explains the amount and opens the place to check it. For jobs and bids you can also open the full list of names.
+
+An ≈ marks an estimate. Jobs without prices use their hours at the average earned per hour on priced jobs. Missing bid values use the middle bid price over eight weeks. This needs at least three priced bids. Won bids count in full. Open bids use the win rate for that size. Lost bids count as zero. These amounts can overlap. Keep them separate from cash.
+
+**Impact unknown** means the Bridge lacks enough information to put a dollar amount on the row. These rows come last. The list covers
 
 - hours that wait on approval, which move the week's number and payroll
 - a typed cash figure that drifted from the bank, or one typed when the bank could not be read

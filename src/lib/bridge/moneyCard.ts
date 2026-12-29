@@ -103,6 +103,7 @@ export function cashLine(input: MoneyCashInput): MoneyLine {
   }
   const value = shortK(today)
   const run = (line: MoneyLine): MoneyLine => withRunway(line, today, input.burnPerDayUsd)
+  if (f.lowest.cashUsd === f.floorUsd) return run({ id: 'cash', label: MONEY_CASH_LABEL, value, sub: `Reaches the ${floor} floor on ${lowDay}.`, tone: 'amber', ...note })
   if (f.clearsFloor) return run({ id: 'cash', label: MONEY_CASH_LABEL, value, sub: `Stays over the ${floor} floor. Low point ${shortK(f.lowest.cashUsd)} on ${lowDay}.`, tone: 'green', ...note })
   const first = firstDayUnderFloor(f, today, input.todayYmd)
   if (first && first.offset > 0) return run({ id: 'cash', label: MONEY_CASH_LABEL, value, sub: `Goes under the ${floor} floor ${whenWords(first.offset)}, on ${input.dayLabel(first.ymd)}.`, tone: 'amber', ...note })

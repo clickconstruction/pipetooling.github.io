@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { buildReadingGaps, type ReadingGapsInput } from './readingGaps'
-import { buildSoftNumbers } from './softNumbers'
+import { buildBidWins } from './bidWins'
+import { buildSoftNumbers, reviewBids } from './softNumbers'
 
 // Made-up numbers and job names.
 const input: ReadingGapsInput = {
@@ -42,18 +43,18 @@ describe('buildSoftNumbers', () => {
 
   it('says what is soft and what it moves', () => {
     const by = Object.fromEntries(buildSoftNumbers(input).map((s) => [s.key, s]))
-    expect(by.unapproved).toMatchObject({ name: '93 hours wait on approval', moves: 'This week reads $2.1k until they are approved. With them it is about $9.8k.' })
-    expect(by.cash_drift).toMatchObject({ name: '$12.6k of bank flows are not in the app', moves: 'The figure typed Sep 3 would read $31.0k today. The bank says $18.4k. Net position’s past is off by the same.' })
+    expect(by.unapproved).toMatchObject({ name: '93 hours wait on approval', moves: 'This week’s field contribution is $9.8k on recorded hours and $2.1k on approved hours.' })
+    expect(by.cash_drift).toMatchObject({ name: '$12.6k difference between cash balances', moves: 'The figure typed Sep 3 would read $31.0k today. The bank says $18.4k. Check the bank entries before using the history.' })
     expect(by.assumed_half).toMatchObject({ name: '5 jobs worked with no percent complete', moves: '$22.6k of earned rests on a guess of half done. Set the percent and the number firms up.' })
     expect(by.no_contract).toMatchObject({ name: '5 worked jobs with no price', moves: 'Their hours earn $0 until a price is on the job. They are Oak Hollow HOA, Cedar Bend Dental, Ridgeway lot 4, Ridgeway lot 5 and 1 more.' })
-    expect(by.transfers).toMatchObject({ name: '1,204 bank transfers not sorted', moves: 'Rent, insurance, trucks and loans in there never reach the paper. Overhead reads $1.1k a day and is more.' })
+    expect(by.transfers).toMatchObject({ name: '1,204 bank transfers not sorted', moves: 'Check which transfers belong to jobs or overhead. The daily overhead estimate is $1.1k.' })
     expect(by.card).toMatchObject({ name: '37 card purchases not sorted' })
     expect(by.bids_no_value).toMatchObject({ name: '1 bid sent with no value', moves: 'They count as $0 sent. Put the bid value on each.' })
   })
 
   it('reads one of each without an s, and the typed figure when the bank is not read', () => {
     const one = Object.fromEntries(buildSoftNumbers({ ...input, pendingClosedHours: 1, headlineRecordedUsd: null, assumedHalfJobs: 1, noContractJobs: [{ id: '1', label: 'Oak Hollow HOA' }], unattributedNoncard: 1, unlinkedCard: 1 }).map((s) => [s.key, s]))
-    expect(one.unapproved).toMatchObject({ name: '1 hour waits on approval', moves: 'The week’s number and payroll read low until they are approved.' })
+    expect(one.unapproved).toMatchObject({ name: '1 hour waits on approval', moves: 'Review the hours before relying on payroll or field contribution.' })
     expect(one.assumed_half?.name).toBe('1 job worked with no percent complete')
     // Nothing earned on them in the window: the sentence drops the dollars.
     expect(buildSoftNumbers({ ...none, assumedHalfJobs: 7, assumedHalfEarnedUsd: 0 })[0]?.moves).toBe('What they earned rests on a guess of half done. Set the percent and the number firms up.')
@@ -71,4 +72,27 @@ describe('buildSoftNumbers', () => {
       expect(plainWordsFailures(s.moves), s.moves).toEqual([])
     }
   })
+})
+
+it('ranks estimated amounts, links the highest-hour job and excludes future bids and rejected work', () => {
+  const day = '2026-10-06'
+  const session = { workDate: day, userId: 'u', hours: 4, approved: true, pending: false, officeJob: false, onBid: false }
+  const context = {
+    start: day, end: '2026-10-10',
+    rates: new Map([['priced', 100]]),
+    sessions: [
+      { ...session, jobId: 'priced' }, { ...session, jobId: '1' }, { ...session, jobId: '2', hours: 8, approved: false, pending: true },
+      { ...session, jobId: '1', hours: 20, approved: false }, { ...session, jobId: '1', officeJob: true },
+    ],
+    bids: reviewBids([0, 4000, 5000, 6000, 50000].map((usd, i) => ({ id: String(i), hasJob: false, jobUsd: null, outcome: null, name: 'Bid', sentYmd: i === 4 ? '2026-10-20' : day, usd })), day, '2026-10-10'),
+    wins: buildBidWins({ windowStart: day, todayYmd: day, bids: Array.from({ length: 20 }, (_, i) => ({ sentYmd: day, hasJob: false, jobUsd: null, outcome: i < 10 ? 'won' : 'lost', usd: 5000 })) }),
+  }
+  const rows = buildSoftNumbers(input, context)
+  expect(rows.map((r) => r.impact?.usd)).toEqual([22600, 12600, 7700, 2500, 1200, undefined, undefined])
+  expect(rows[3]?.records?.[0]?.to).toBe('/bids?tab=bid-board&bidId=0')
+  expect(rows[4]?.records?.[0]?.to).toBe('/jobs?tab=stages&edit=2')
+  expect(rows[4]?.impact?.estimated).toBe(true)
+  const empty = buildSoftNumbers(input, { ...context, bids: [], rates: new Map() })
+  expect(empty.find((r) => r.key === 'no_contract')?.impact).toBeNull()
+  expect(empty.find((r) => r.key === 'bids_no_value')?.impact).toBeNull()
 })

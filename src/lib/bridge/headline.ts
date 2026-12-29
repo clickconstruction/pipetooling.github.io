@@ -166,24 +166,26 @@ export type Light = { tone: 'green' | 'red' | 'amber' | 'none'; title: string; l
 
 /** Constraint 1: net position (cash + owed to you − owed by you) rises over the window. */
 export function netPositionLight(input: { deltaUsd: number | null; todayUsd: number | null; startLabel: string; paperProfitUsd: number | null; billingLagUsd: number | null } | null): Light {
-  const title = 'Net position rises over 8 weeks'
-  if (!input || input.deltaUsd == null) return { tone: 'none', title, lead: 'not read yet', sentence: 'Type cash on hand to anchor the line.' }
-  const up = input.deltaUsd >= 0
-  const lead = `${up ? 'up' : 'down'} ${shortK(Math.abs(input.deltaUsd))} since ${input.startLabel}`
+  if (!input || input.deltaUsd == null) return { tone: 'none', title: 'Net position · last 8 weeks', lead: 'not read yet', sentence: 'Type cash on hand to anchor the line.' }
+  const delta = Math.round(input.deltaUsd * 100) / 100
+  const up = delta > 0
+  const title = delta === 0 ? 'Net position unchanged over 8 weeks' : up ? 'Net position rose over 8 weeks' : 'Net position fell over 8 weeks'
+  const lead = delta === 0 ? `no change since ${input.startLabel}` : `${up ? 'up' : 'down'} ${shortK(Math.abs(delta))} since ${input.startLabel}`
   const parts: string[] = []
   if (input.paperProfitUsd != null) parts.push(`Paper profit over the same weeks is ${input.paperProfitUsd >= 0 ? '+' : '−'}${shortK(Math.abs(input.paperProfitUsd))}.`)
   if (input.billingLagUsd != null && input.billingLagUsd > 0) parts.push(`${shortK(input.billingLagUsd)} is earned but not invoiced. Bill it to see it.`)
-  if (up) parts.unshift(`The line is ${shortK(num(input.todayUsd))} today.`)
-  return { tone: up ? 'green' : 'red', title, lead, sentence: parts.join(' ') }
+  if (input.todayUsd != null && delta >= 0) parts.unshift(`The line is ${shortK(num(input.todayUsd))} today.`)
+  return { tone: delta === 0 ? 'none' : up ? 'green' : 'red', title, lead, sentence: parts.join(' ') }
 }
 
 /** Constraint 2: cash never goes under the floor, read from the forecast's lowest point. */
 export function cashLight(input: { lowestUsd: number; lowestLabel: string; floorUsd: number; clearsFloor: boolean; daysUnderFloor: number; typedLabel: string | null; typedDaysAgo: number | null; /** Cash on hand came from the bank today (v2.5218), so no typed caveat. */ synced?: boolean } | null): Light {
-  const title = 'Cash stays above the floor'
-  if (!input) return { tone: 'none', title, lead: 'not read yet', sentence: 'Type cash on hand to start the forecast.' }
+  if (!input) return { tone: 'none', title: 'Cash forecast · next 8 weeks', lead: 'not read yet', sentence: 'Type cash on hand to start the forecast.' }
+  const title = input.lowestUsd < input.floorUsd ? 'Cash falls below the floor' : input.lowestUsd === input.floorUsd ? 'Cash reaches the floor' : 'Cash stays above the floor'
   const lead = `lowest point ${shortK(input.lowestUsd)} on ${input.lowestLabel}`
   const stale = !input.synced && input.typedDaysAgo != null && input.typedDaysAgo >= 7
   const typed = input.synced ? " Cash on hand is today's bank balance." : input.typedLabel ? ` Cash on hand was typed ${input.typedLabel}${input.typedDaysAgo != null && input.typedDaysAgo > 0 ? `, ${input.typedDaysAgo} day${input.typedDaysAgo === 1 ? '' : 's'} ago` : ''}.` : ''
-  if (input.clearsFloor) return { tone: stale ? 'amber' : 'green', title, lead, sentence: `Above the ${shortK(input.floorUsd)} floor every day of the window.${typed}` }
+  if (input.lowestUsd === input.floorUsd) return { tone: 'amber', title, lead, sentence: `No room above the ${shortK(input.floorUsd)} floor at the low point.${typed}` }
+  if (input.lowestUsd > input.floorUsd) return { tone: stale ? 'amber' : 'green', title, lead, sentence: `Above the ${shortK(input.floorUsd)} floor every day of the window.${typed}` }
   return { tone: 'red', title, lead, sentence: `${shortK(input.floorUsd - input.lowestUsd)} under the ${shortK(input.floorUsd)} floor, ${input.daysUnderFloor} day${input.daysUnderFloor === 1 ? '' : 's'} below it.${typed}` }
 }
