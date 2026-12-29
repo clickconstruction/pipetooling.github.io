@@ -4729,6 +4729,7 @@ export type Database = {
           bid_due_date: string | null
           bid_due_time: string | null
           bid_number: string | null
+          bid_review: Json | null
           bid_submission_link: string | null
           bid_tab_bidder_count: number | null
           bid_tab_high: number | null
@@ -4844,6 +4845,7 @@ export type Database = {
           bid_due_date?: string | null
           bid_due_time?: string | null
           bid_number?: string | null
+          bid_review?: Json | null
           bid_submission_link?: string | null
           bid_tab_bidder_count?: number | null
           bid_tab_high?: number | null
@@ -4957,6 +4959,7 @@ export type Database = {
           bid_due_date?: string | null
           bid_due_time?: string | null
           bid_number?: string | null
+          bid_review?: Json | null
           bid_submission_link?: string | null
           bid_tab_bidder_count?: number | null
           bid_tab_high?: number | null
