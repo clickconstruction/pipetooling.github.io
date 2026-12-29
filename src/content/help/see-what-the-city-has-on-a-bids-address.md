@@ -2,7 +2,7 @@
 title: see what the city has on a bid's address
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: plumbing share, 4%, percentage, pricing, cover letter, customer page, permits tab, followup, answer, not our job, still waiting, we lost it, red number, ours, our permit, our names, names that are us, mark lost, link a customer, same company, look alike, compare, find names, who pulled, name on a permit, works for, tied names, suite, another suite, permit news, bid board, permit, permits, bid address, this site, building permit, plumbing permit, declared value, general contractor, gc, jobs you priced, san antonio, city records
+keywords: similar plumbing bids, won and lost, median, plumbing share, 4%, percentage, pricing, cover letter, customer page, permits tab, followup, answer, not our job, still waiting, we lost it, red number, ours, our permit, our names, names that are us, mark lost, link a customer, same company, look alike, compare, find names, who pulled, name on a permit, works for, tied names, suite, another suite, permit news, bid board, permit, permits, bid address, this site, building permit, plumbing permit, declared value, general contractor, gc, jobs you priced, san antonio, city records
 where: /bids?tab=bid-board
 order: 122
 ---
@@ -16,6 +16,18 @@ On the **Bid Board**, press the percentage. See 3%, 4% and 5% of the declared bu
 Check the permit number, date and scope before using the comparison. **Verify match** means the address, project name and timing suggest a match. The applicant can declare only part of a job. The percentages are examples for comparison. They do not set a price, measure profit or appear on the letter.
 
 Missing a match? Open **Compare to a building permit** in Pricing or Cover Letter. Type the declared value. It stays in that view only.
+
+## Compare similar plumbing bids
+
+Press the percentage on the **Bid Board**. Without a match, press **Compare similar bids** and enter a building value. You can also compare in **Pricing** and the **Cover Letter** editor.
+
+Under **Similar plumbing bids**, check **Project type** and **Work**. Change either to narrow the list. **Show all** widens the search. **Reset** restores the suggestions.
+
+**Won** includes jobs we started or completed. **Lost** includes bids where the general contractor lost. Press **Skip GC losses** to leave those out. This bid and bids without a result stay out.
+
+Each box shows the middle share and what it means in dollars on this job. The gap uses percentage points. A bid at 6% is two points above a median of 4%.
+
+State estimates and applications can cover less work than the permit. Press **Issued permits only** for a stricter check. Check the counts before you use the figures. A high share can mean more plumbing work. It does not tell you why a bid lost.
 
 ## See this site
 

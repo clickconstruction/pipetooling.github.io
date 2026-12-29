@@ -140,6 +140,7 @@ import { BidsCallQueueTab } from '../components/bids/BidsCallQueueTab'
 import { BidsWaitingToHearLens } from '../components/bids/BidsWaitingToHearLens'
 import { BidsPermitNewsLens } from '../components/bids/BidsPermitNewsLens'
 import { BidBoardNewsMarkLost } from '../components/bids/BidBoardNewsMarkLost'
+import { PlumbingHistoryContext, usePlumbingHistory } from '../hooks/usePlumbingHistory'
 import { useBidPermitNews } from '../hooks/useBidPermitNews'
 import { useOurPermitNames } from '../hooks/useOurPermitNames'
 import { permitInbox, type PermitNewsDoors } from '../lib/research/bidPermitNews'
@@ -435,6 +436,7 @@ export default function Bids() {
   const canPermits = canResearchPermits(myRole)
   const ourPermitNames = useOurPermitNames(canPermits)
   const permitNews = useBidPermitNews(peopleBids, canPermits, ourPermitNames, plumbingServiceTypeIdOf(serviceTypes))
+  const plumbingHistory = usePlumbingHistory(canPermits && authUser ? authUser.id + '|' + myRole : null, peopleBids, permitNews.comparisons, permitNews.standing)
   const peopleBidById = useMemo(() => new Map(peopleBids.map((b) => [b.id, b])), [peopleBids])
   const permitNewsInbox = useMemo(
     () =>
@@ -1985,6 +1987,7 @@ export default function Bids() {
   }
   return (
     <AstraSurfaceContext.Provider value={astra}>
+    <PlumbingHistoryContext.Provider value={plumbingHistory}>
     <BidRobotLineProvider slot={robotLineSlot}>
       <style>{`
         @media (max-width: 768px) {
@@ -3191,6 +3194,7 @@ We saw some structural issues with your plans and I wanted to get clarity...
 
             </div>
     </BidRobotLineProvider>
+    </PlumbingHistoryContext.Provider>
     </AstraSurfaceContext.Provider>
   )
 }

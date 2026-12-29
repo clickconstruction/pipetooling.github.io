@@ -2832,7 +2832,7 @@ export function BidsPricingTab({
                 const solverEndDoor = cardsMode === 'soloUnpriced' ? <AddPriceDoorButton cloning={wbCloning} onOpenDoor={() => setWbVariantDoorOpen(true)} /> : null
                 return (
                   <>
-                    {selectedBidForPricing && <BidPermitComparison key={selectedBidForPricing.id} basis={permitComparisons?.get(selectedBidForPricing.id)} amount={pricingPricesReady ? effRevenue : null} label="Live pricing" />}
+                    {selectedBidForPricing && <BidPermitComparison key={selectedBidForPricing.id} bidId={selectedBidForPricing.id} basis={permitComparisons?.get(selectedBidForPricing.id)} amount={pricingPricesReady ? effRevenue : null} label="Live pricing" />}
                     {cardsMode !== 'none' ? (
                       // #508: on a phone the price cards and the strip under them reach out over the card's side padding (PHONE_BLEED).
                       <div data-testid="workbench-cards-bleed" style={narrowViewport640 ? { marginLeft: PHONE_BLEED, marginRight: PHONE_BLEED } : undefined}>

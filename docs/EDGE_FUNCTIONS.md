@@ -197,6 +197,7 @@ when_to_read:
    - [owner-confirm-nightly](#owner-confirm-nightly)
    - [court-precinct-nightly](#court-precinct-nightly)
    - [permit-pull](#permit-pull)
+   - [bid-permit-history](#bid-permit-history)
    - [permit-research](#permit-research)
    - [license-roll-pull](#license-roll-pull)
    - [permit-lookup](#permit-lookup)
@@ -4233,6 +4234,12 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 **The Scoreboard's row of the month** (v2.9434, punch list #466 step 4): after the feeds are read and the keys are set, a run that is no dry run and no read back counts our place among the plumbers of every city and writes it on `scoreboard_months` (migration `20261207061500`) under the month the day is in, over the row held, so a finished month keeps its last morning's count. The count is the one the Scoreboard opens on and its tab carries: every plumbing permit, twelve months back, all five cities, whatever city the run pulled. It reads `scoreboard_permits`, the page's own read, as the service role, and the two `app_settings` rows that hold the names that are us (`permit_our_names_v1`, `physical_invoice_issuer_v1`), and counts in `_shared/scoreboardMonth.ts` (`scoreboardMonthRow`, `ourKeysFromSettings`), which `src/lib/scoreboard/scoreboardMonth.test.ts` holds to the page's own count. The rule for a building's own plumbing permit, `plumbingTypeOf`, has its home in `_shared/plumbingType.ts` since this version, and the browser reads it from there. A count that fails, or that counts no permit at all, writes nothing and never fails the pull. The answer carries `scoreboard: { kept, month, place, plumbers, total, error }`. Deployed ahead of the migration it says the table is missing there and carries on.
 
 **Auth**: `X-Cron-Secret` = `CRON_SECRET` (pg_cron `permit-pull`, 11:30 UTC, migration `20261109070000`), or a signed-in researcher — the function checks `user_can_research_permits()` under the caller's JWT, which is how the ledger's **Pull now** calls it. `verify_jwt = false` in `config.toml`. **Body**: `{ city?: string, since?: 'YYYY-MM-DD', until?: 'YYYY-MM-DD', dry_run?: boolean }`. **Answer**: `{ ok, dryRun, history, city, feeds: [{ source, since, issuedSince?, seen, kept, pages, error, points? }], builderKeys, scoreboard, ms }`. **Deploy**: `supabase functions deploy permit-pull` after the migration is pushed.
+
+### bid-permit-history
+
+Read-only POST with an empty body. The bearer token must pass `user_can_research_permits()` and each returned id must pass the caller's bids SELECT policies. No service key. A failed read returns no partial list. Replies are private and never cached.
+
+The private `PLUMBING_BENCHMARK_V1` secret holds a JSON array of reviewed links. Each has a bid UUID in `id`, a `category`, `work` and `source` from `plumbingHistory.ts`, a positive `declared` dollar value and a filing reference in `number`. Never include prices, names, addresses or outcomes. Validate with `readReferences`, keep one per bid, and update only this key through a local private env file after a new review. The current small set is capped at 300 links. Move to a policy-protected table before growing beyond that. Independent confirmed city matches need no secret update.
 
 ### permit-research
 
