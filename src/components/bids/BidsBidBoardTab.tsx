@@ -972,13 +972,13 @@ export function BidsBidBoardTab({
       <RunLink item={message} summary={row ? robotLineOf?.(bid) : null} separateBar={separateBar} open={()=>setPipelineId(bid.id)}/>
       {message.row && ['review','waiting','stale','held','reassigned'].includes(message.row.state) && message.row.mine &&
         <button type="button" className="pipe-open" onClick={()=>astra?.open(bid.id)}>{message.row.state==='waiting'?'Answer question':message.row.state==='review'?'Review draft':'Check request'}</button>}
-      {!message.row && robotLineOf?.(bid)?.press && <BidRobotLine separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b)=>onOpenBidTab(b,'counts')} thumb={narrowViewport}/>}
+      {!message.row && robotLineOf?.(bid)?.press && <BidRobotLine inlineBackIn={!separateBar && !narrowViewport} separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b)=>onOpenBidTab(b,'counts')} thumb={narrowViewport}/>}
     </>
     if(!row && bid.estimator_id===authUser?.id && robotLineOf?.(bid)?.group==='none' &&
       robotRowState(robotReadiness.inputFor(bid)).kind==='queued' && bid.robot_way==='blind' && robotReadiness.offersManual?.(bid) &&
       robotReadiness.inputFor(bid).serviceTypeName?.toLowerCase()==='plumbing')
       return <button type="button" className="pipe-open" onClick={()=>robotReadiness.onOpenStatus(bid)}>Blind · Choose Beside me to request a count</button>
-    return <BidRobotLine separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b) => onOpenBidTab(b, 'counts')} thumb={narrowViewport} />
+    return <BidRobotLine inlineBackIn={!separateBar && !narrowViewport} separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b) => onOpenBidTab(b, 'counts')} thumb={narrowViewport} />
   }
 
   /** Counts button · bid number (+ unread-notes badge) · Edit gear. */

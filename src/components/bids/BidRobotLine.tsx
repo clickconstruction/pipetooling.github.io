@@ -30,6 +30,7 @@ export function BidRobotLine({
   onOpenCounts,
   thumb = false,
   separateBar = false,
+  inlineBackIn = false,
 }: {
   bid: BidWithBuilder
   doors: BidRobotLineDoors
@@ -37,6 +38,7 @@ export function BidRobotLine({
   onOpenCounts?: (bid: BidWithBuilder) => void
   thumb?: boolean
   separateBar?: boolean
+  inlineBackIn?: boolean
 }) {
   const astra = useContext(AstraSurfaceContext)
   const assist = astra?.line(bid.id)
@@ -68,7 +70,14 @@ export function BidRobotLine({
   const pressDoes = key === 'compare' ? !!twin : key === 'back-in' ? !!doors.onOpenLeft : key === 'check' ? !!onOpenCounts : !!key
   return (
     <div title={robotLinePlain(line)} style={{ alignSelf: 'stretch', minWidth: 0 }}>
-      <RobotLineView separateBar={separateBar} line={line} onOpen={onOpen} onPress={pressDoes ? onPress : undefined} thumb={thumb} />
+      <RobotLineView
+        separateBar={separateBar}
+        line={line}
+        onOpen={onOpen}
+        onPress={pressDoes ? onPress : undefined}
+        thumb={thumb}
+        inlineBackIn={inlineBackIn && opens === 'left'}
+      />
     </div>
   )
 }
