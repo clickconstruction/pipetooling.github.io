@@ -320,9 +320,15 @@ Press **Money owed**. **Owed to you** groups invoices by age. **Owed by you** sh
 - Press **Payroll** for unpaid pay reports, estimates for work already done and hours awaiting approval.
 - Press **Subcontractors** for open balances. Open a name to see the unpaid labor sheets.
 
-**Payment forecast** shows when money may go out. It includes future payroll estimates, so it can differ from what you owe today.
+**Payment forecast** compares supply houses, payroll and subcontractors side by side.
 
-Press **How it’s calculated** for the sources and the chart of your net position. The chart ends with what you would have after billing the finished work.
+- **Pay weeks** shows today through Saturday beside the following Sunday through Saturday.
+- Press **14 days** to see the next seven days beside the seven after them.
+- Press **How it’s calculated** for the longer forecast.
+
+Supply bills count on their due dates. Payroll is an estimate for each future Friday. The Bridge assumes subcontractors get paid 14 days from today. That date falls just beyond the first 14 days. A zero in a week means nothing is forecast then. Check **Owed by you** for the current balance.
+
+**How it’s calculated** also shows the sources and the chart of your net position. The chart ends with what you would have after billing the finished work.
 
 Press **Crew hours**. The chart stacks each week by what the app has read. Approved field hours are blue. Hours waiting for approval are hatched. Office hours are grey. A waterfall walks this week's hours from clocked to what the page reads. Both panels end in the table of sources. One line ties each to the link.
 

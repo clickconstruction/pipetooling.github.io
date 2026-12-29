@@ -1,3 +1,4 @@
+import { paymentForecast } from './paymentForecast'
 import { owedSectors, type BillDates, type OwedBalances } from './owedSectors'
 
 /**
@@ -18,6 +19,7 @@ export type OwedPanel = {
   totals: { receivable: number; twoWeeks: number; cash: number | null; late: number; unbilled: number; net: number; onceBilled: number }
   aging: OwedBar[]
   due: OwedBar[]
+  forecast: Omit<ReturnType<typeof paymentForecast>, 'due'>
   lateLine: string
   netLine: string
   waterfall: OwedWaterfallBar[]
@@ -57,7 +59,6 @@ export const OWED_DOORS = {
 const shortK = (n: number): string => `${n < 0 ? '−' : ''}$${Math.abs(n) >= 1000 ? `${(Math.abs(n) / 1000).toFixed(Math.abs(n) >= 100_000 ? 0 : 1)}k` : Math.round(Math.abs(n)).toLocaleString('en-US')}`
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many)
 const daysBetween = (a: string, b: string): number => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
-const ymdAdd = (ymd: string, n: number): string => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 
 export function buildOwedPanel(input: OwedPanelInput): OwedPanel {
   // Owed to you by how late: days since the invoice was sent.
@@ -85,24 +86,12 @@ export function buildOwedPanel(input: OwedPanelInput): OwedPanel {
   const aging: OwedBar[] = buckets.map((b) => ({ label: b.label, usd: b.usd, count: b.count, w: Math.round((b.usd / maxAging) * 100), fill: b.fill }))
   if (undated > 0) aging.push({ label: 'no date', usd: undatedUsd, count: undated, w: Math.round((undatedUsd / maxAging) * 100), fill: 'grey' })
 
-  // Owed by you by when due: the forecast's bills in the window.
-  const dueBuckets: Array<{ label: string; from: string; to: string; usd: number }> = [
-    { label: 'Next 7 days', from: input.todayYmd, to: ymdAdd(input.todayYmd, 6), usd: 0 },
-    { label: 'Days 8–14', from: ymdAdd(input.todayYmd, 7), to: ymdAdd(input.todayYmd, 13), usd: 0 },
-    { label: 'Weeks 3–4', from: ymdAdd(input.todayYmd, 14), to: ymdAdd(input.todayYmd, 27), usd: 0 },
-    { label: 'Later', from: ymdAdd(input.todayYmd, 28), to: '9999-12-31', usd: 0 },
-  ]
-  for (const b of input.bills) {
-    const d = dueBuckets.find((x) => b.ymd >= x.from && b.ymd <= x.to) ?? (b.ymd < input.todayYmd ? dueBuckets[0]! : null)
-    if (d) d.usd += b.usd
-  }
-  const maxDue = Math.max(1, ...dueBuckets.map((b) => b.usd))
-  const due: OwedBar[] = dueBuckets.map((b) => ({ label: b.label, usd: b.usd, w: Math.round((b.usd / maxDue) * 100), fill: 'grey' }))
+  const { due, ...forecast } = paymentForecast(input.todayYmd, input.bills, input.dayLabel)
 
   const lateUsd = buckets.slice(1).reduce((s, b) => s + b.usd, 0)
   const lateCount = buckets.slice(1).reduce((s, b) => s + b.count, 0)
   const oldest = [...buckets].reverse().find((b) => b.usd > 0)
-  const twoWeeks = (dueBuckets[0]!.usd ?? 0) + (dueBuckets[1]!.usd ?? 0)
+  const twoWeeks = forecast.rolling.reduce((sum, period) => sum + period.total, 0)
   const lateLine = `Late: ${shortK(lateUsd)} on ${lateCount} ${plural(lateCount, 'invoice', 'invoices')}${oldest && oldest.label !== 'current' ? `; the oldest ${shortK(oldest.usd)} is ${oldest.label === '90+ days' ? 'past 90 days' : oldest.label}` : ''}. Due from you in two weeks: ${shortK(twoWeeks)}${input.cashUsd != null ? `, against ${shortK(input.cashUsd)} in the bank` : ''}.`
 
   const cash = input.cashUsd ?? 0
@@ -134,5 +123,5 @@ export function buildOwedPanel(input: OwedPanelInput): OwedPanel {
   ]
   const closing = `The gap between ${net >= 0 ? '+' : ''}${shortK(net)} and ${net + input.unbilled.total >= 0 ? '+' : ''}${shortK(net + input.unbilled.total)} is Bill’s pile. The gap between ${net >= 0 ? '+' : ''}${shortK(net)} and ${shortK(cash)} in the bank is Collect’s.`
   const totals = { receivable: input.ar.total, twoWeeks, cash: input.cashUsd, late: lateUsd, unbilled: input.unbilled.total, net, onceBilled: net + input.unbilled.total }
-  return { sectors, totals, aging, due, lateLine, netLine, waterfall, sources, closing }
+  return { sectors, totals, aging, due, forecast, lateLine, netLine, waterfall, sources, closing }
 }

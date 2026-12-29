@@ -8,6 +8,7 @@
  * how sure they are, the bills by kind, the end of the window), eight source
  * rows, and the lowest-point line. Pure.
  */
+import { forecastAmounts } from './paymentForecast'
 import type { NetPositionDay } from './netPosition'
 
 export type PanelBar = { label: string; usd: number; kind: 'step' | 'total'; fill?: 'green' | 'grey' | 'amber' | 'blue' | 'red' }
@@ -105,10 +106,7 @@ export function buildCashPanel(input: {
   carryLabel: string | null
   carryUsd: number | null
 }): CashPanel {
-  const supply = input.bills.filter((b) => /supply/i.test(b.label)).reduce((s, b) => s + b.usd, 0)
-  const payroll = input.bills.filter((b) => /payroll/i.test(b.label)).reduce((s, b) => s + b.usd, 0)
-  const sub = input.bills.filter((b) => /sub labor/i.test(b.label)).reduce((s, b) => s + b.usd, 0)
-  const other = input.bills.reduce((s, b) => s + b.usd, 0) - supply - payroll - sub
+  const { supply, payroll, subs: sub, other } = forecastAmounts(input.bills)
   const drain = input.dailyDrainUsd * input.daysAhead
   const c = input.confidence
   const waterfall: PanelBar[] = [

@@ -1,3 +1,4 @@
+import { BridgePaymentForecast } from './BridgePaymentForecast'
 import { BridgeOwedSectors } from './BridgeOwedSectors'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import './BridgeOwedPanel.css'
@@ -119,14 +120,7 @@ export function BridgeOwedPanel({ panel, onClose }: { panel: OwedPanel; onClose:
           <Bars rows={panel.aging} testId="bridge-owed-aging" />
         </article>
         <BridgeOwedSectors sectors={panel.sectors} shortK={shortK} />
-        <article>
-          <h3>Payment forecast</h3>
-          <div className="owed-headline">
-            <WorkedOutValue>{shortK(t.twoWeeks)}</WorkedOutValue> in the next 14 days
-          </div>
-          <Bars rows={panel.due} testId="bridge-owed-due" />
-          <div style={{ ...det, marginTop: 6 }}>Includes estimated future payroll.</div>
-        </article>
+        <BridgePaymentForecast panel={panel} />
       </div>
       <div className="owed-summary">
         <span>
@@ -149,10 +143,15 @@ export function BridgeOwedPanel({ panel, onClose }: { panel: OwedPanel; onClose:
         <div className="owed-explanation" style={{ gridTemplateColumns: frame.foot }}>
           <div>
             <div style={label}>Where the money sits</div>
+            <div className="owed-headline">
+              <WorkedOutValue>{shortK(t.twoWeeks)}</WorkedOutValue> in the next 14 days
+            </div>
+            <Bars rows={panel.due} testId="bridge-owed-due" />
             <div data-testid="bridge-owed-late">{panel.lateLine}</div>
             <p>
-              The forecast uses supply bill dates, estimated weekly payroll and an assumed payment in 14 days for subcontractors. The sector
-              balances cover work and bills already owed.
+              This week runs from today through Saturday. Next week starts on Sunday. The 14 day view begins today.
+              Supply houses include open balances on dated bills in the forecast. Payroll uses future Fridays.
+              Subcontractors have an assumed payment date 14 days from today, just outside the first 14 days.
             </p>
             {t.cash == null ? (
               <div>Cash is unavailable. Refresh to check the net position.</div>
