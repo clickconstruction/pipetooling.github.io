@@ -1,0 +1,53 @@
+.skim-tools, .skim-choices, .skim-options header, .skim-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.skim-tools { font-size: 0.85rem; width: 100%; max-width: 560px; margin: 0 auto; }
+.skim-tools button, .skim-options select, .skim-options input:not([type="checkbox"]) {
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-family: inherit;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.skim-tools button { flex: 1 1 auto; font-size: inherit; font-weight: 600; cursor: pointer; }
+.skim-tools button[aria-pressed="true"], .skim-tools .skim-apply { background: var(--text-strong); color: var(--surface); }
+.skim-options {
+  padding: 0;
+  width: min(100%, 460px);
+  max-width: 100%;
+  max-height: min(90dvh, 850px);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  font-size: 0.95rem;
+}
+.skim-options[open] { display: flex; flex-direction: column; }
+.skim-options::backdrop { background: rgb(0 0 0 / 48%); }
+.skim-options header, .skim-options footer { padding: 10px 16px; }
+.skim-options header { justify-content: space-between; font-size: 1.05rem; }
+.skim-options header button { flex: none; }
+.skim-scroll { overflow-y: auto; overflow-x: clip; overscroll-behavior: contain; padding: 0 16px; }
+.skim-options section, .skim-options footer { border-top: 1px solid var(--border); }
+.skim-options section { padding: 12px 0; }
+.skim-options label, .skim-options summary { min-height: 44px; cursor: pointer; }
+.skim-options summary { line-height: 44px; }
+.skim-options select, .skim-options input[type="number"] { font-size: 1rem; width: 49%; margin-left: auto; text-overflow: ellipsis; }
+.skim-options input[type="checkbox"] { width: 19px; height: 19px; }
+.skim-options input[type="range"] { width: 100%; padding: 0; }
+.skim-options small { display: block; color: var(--text-muted); line-height: 1.4; margin-bottom: 6px; }
+.skim-quote { background: var(--bg-muted); border-radius: 12px; padding: 12px; margin-bottom: 8px; }
+.skim-quote strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.skim-choices { margin-top: 6px; }
+.skim-options details { padding-bottom: 10px; }
+@media (max-width: 560px) {
+  .skim-options { margin: auto auto 0; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}

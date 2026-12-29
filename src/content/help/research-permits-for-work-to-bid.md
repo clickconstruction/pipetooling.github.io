@@ -2,7 +2,7 @@
 title: research the permits a city issues and find work to bid
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: market, call list, call this week, who to call, ask for, who to ask for, looked up, not checked, checked, office phone, picking up, new and busy, never bid, not for us, who holds the work, how much is being built, who builds, companies we bid, tie a name, clock, application to permit, quiet, quiet since, newest permit day, stopped publishing, skim, bands, we want it, acceptable, likely not a fit, fits, missing, watch for, find, search, look up, map of passed, city, austin, new braunfels, san marcos, seguin, second look, history, who moved, investigate, investigating, keep, pass, pursue, builders, good, avoid, put back, hand off, research, permits, permit ledger, san antonio, building permit, plumbing permit, gc lead, approach, prospects, owner of record, google, deeds, the building
+keywords: plumbing percentage, size plumbing, filters, radius, complex plans, market, call list, call this week, who to call, ask for, who to ask for, looked up, not checked, checked, office phone, picking up, new and busy, never bid, not for us, who holds the work, how much is being built, who builds, companies we bid, tie a name, clock, application to permit, quiet, quiet since, newest permit day, stopped publishing, skim, bands, we want it, acceptable, likely not a fit, fits, missing, watch for, find, search, look up, map of passed, city, austin, new braunfels, san marcos, seguin, second look, history, who moved, investigate, investigating, keep, pass, pursue, builders, good, avoid, put back, hand off, research, permits, permit ledger, san antonio, building permit, plumbing permit, gc lead, approach, prospects, owner of record, google, deeds, the building
 where: /prospects?tab=permits
 order: 73
 ---
@@ -14,6 +14,18 @@ Every city publishes the permits it issues. A building permit says who is about 
 The city box sits at the top, beside the value pick. The box lists the cities the app reads. They are San Antonio, Austin, New Braunfels, San Marcos and Seguin. The app remembers the city you pick.
 
 On a phone, Skim keeps the city on the strip, beside the magnifier. Tap the city to pick another.
+
+## Narrow the skim on a phone
+
+Press **Filters** to pick several kinds of work or hide site work. You can also show only titles starting with **Complex Plans**. That is a city label. An unlabelled plan may still be complex. **Declared value** sets the minimum across lists. Pick **Any value** to include smaller jobs and zero values. **Skim values** can narrow the deck to positive or missing values.
+
+**Area** and **Within** measure the project from central San Antonio as the crow flies. Central means within two miles. The other four directions are approximate. **Unlocated** means the project lacks a usable map point. A distance limit leaves those projects out.
+
+Press **Size plumbing** for a rough dollar amount. Slide from 2% to 6% of the declared value. The starting 4% is an example. Check what the permit covers before using it. The example calculator leaves the cards unchanged. Enter a minimum plumbing amount to narrow the deck. Site work is never sized. **Keep unpriced projects** lets missing values through that minimum if the other filters allow them.
+
+The count previews the waiting cards across all three bands. Press **Show** to apply or **Cancel** to leave the deck as it was. **Clear all** resets the choices including the value minimum. Narrowing the deck hides the one-press pass for the last band. Hidden cards keep their place. **Review** opens Investigating. Return to Skim for your filters while this tab stays open.
+
+The project location or first permit cannot establish a contractor’s home state or years in business. Nationwide lien records have not been checked.
 
 ## See how fresh a city is
 
@@ -75,7 +87,7 @@ Skim shows one permit at a time. The best ones come first.
 
 Every permit sits in one of three bands. {{chip:green|We want it}} is the work we go after. {{chip:yellow|Acceptable}} is work we would take. {{chip:gray|Likely not a fit}} is work we would mostly pass. A permit lands in the lowest band any one rule puts it in.
 
-Three presses stand over the deck, one for each band. A press says how many permits its band holds. Press a band to see only its permits, best first. Press it again to see every permit.
+Three presses stand over the deck, one for each band. A press says how many permits its band holds. Press a band to see only its permits, best first. Press it again to see every permit that matches your filters.
 
 The card says its band beside the title. Three lines under it say why. **Fits** names what we want about it. **Missing** names where it falls short, and what the permit does not say. **Watch for** names a warning about the builder. A line reads *None* when it has nothing to say.
 

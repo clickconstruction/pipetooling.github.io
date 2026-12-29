@@ -388,6 +388,54 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
   })
 
   describe('the skim (punch list #302)', () => {
+    it('keeps the plumbing choice when Review changes steps and Back to Skim returns', async () => {
+      const show = HTMLDialogElement.prototype.showModal
+      const close = HTMLDialogElement.prototype.close
+      HTMLDialogElement.prototype.showModal = function () { this.open = true }
+      HTMLDialogElement.prototype.close = function () { this.open = false }
+      function Steps() {
+        const step = useLocation().search.includes('investigating') ? 'decide' : 'identify'
+        return <ProspectsResearchTab authUserId="u1" step={step} />
+      }
+      try {
+        renderWithProviders(<Steps />)
+        fireEvent.click(await screen.findByRole('button', { name: 'Size plumbing' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Show 1 permit' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Review' }))
+        fireEvent.click(await screen.findByRole('button', { name: 'Back to Skim' }))
+        expect(await screen.findByRole('button', { name: /4%/ })).toBeTruthy()
+        expect(io.recordVerdict).not.toHaveBeenCalled()
+      } finally {
+        HTMLDialogElement.prototype.showModal = show
+        HTMLDialogElement.prototype.close = close
+      }
+    })
+
+    it('previews and clears a filter without answering hidden cards, and sizes the current card', async () => {
+      const show = HTMLDialogElement.prototype.showModal
+      const close = HTMLDialogElement.prototype.close
+      HTMLDialogElement.prototype.showModal = function () { this.open = true }
+      HTMLDialogElement.prototype.close = function () { this.open = false }
+      try {
+        renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+        fireEvent.click(await screen.findByRole('button', { name: 'Size plumbing' }))
+        const panel = within(screen.getByRole('dialog', { name: 'Skim options' }))
+        expect(panel.getByText(/4% ·/).textContent).toContain('$56,000')
+        fireEvent.change(panel.getByRole('slider'), { target: { value: '3.5' } })
+        fireEvent.click(panel.getByRole('button', { name: 'Show 1 permit' }))
+        expect(screen.getByRole('button', { name: /3.5%/ }).textContent).toContain('$49,000')
+        fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Remodel' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Show 0 permits' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+        expect(await screen.findByRole('button', { name: 'Size plumbing' })).toBeTruthy()
+        expect(io.recordVerdict).not.toHaveBeenCalled()
+      } finally {
+        HTMLDialogElement.prototype.showModal = show
+        HTMLDialogElement.prototype.close = close
+      }
+    })
+
     it('opens on one heavy read, not two: the ledger reads its rows only when it is opened', async () => {
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
       await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
