@@ -547,7 +547,7 @@ export function BidsBidBoardTab({
   }, [])
   const parkedLink = searchParams.get('review') === 'parked'
   const filters = useMemo<Filters>(() => {
-    if (parkedLink) return { ...defaults, view:'parked' }
+    if (parkedLink) return { ...defaults, views:['parked'] }
     if (developmentFilter) return { ...preferences, sites:[developmentFilter], exclude:false }
     return preferences
   }, [preferences,developmentFilter,parkedLink])
@@ -569,7 +569,7 @@ export function BidsBidBoardTab({
     setBidBoardSearchQuery('')
     setOnlyMarkedBids(false)
     setRobotGroup(null)
-    changeFilters(parked?{...defaults,view:'parked'}:defaults)
+    changeFilters({ ...defaults, views: parked ? ['parked'] : filters.views, group: filters.group })
   }
   useEffect(()=>{
     if(parkedLink) {
@@ -2170,7 +2170,7 @@ export function BidsBidBoardTab({
       ) : (
         <div ref={toolsRowRef} data-bid-board-tools-row>
           <BidVisibilityBar filters={filters} change={changeFilters} clear={()=>resetBoard()} sites={developmentOptions}
-            today={today} bids={bids} base={candidates} shown={bidBoardBuckets.unsent.length} search={bidBoardSearchQuery}
+            today={today} bids={bids} shown={bidBoardBuckets.unsent.length} search={bidBoardSearchQuery}
             setSearch={setBidBoardSearchQuery} extra={!!(onlyMarkedBidsOn || robotGroup)}
             manage={canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined}
             tools={boardTools}/>
@@ -2489,7 +2489,7 @@ export function BidsBidBoardTab({
                     }}
                   >
                     <span aria-hidden>{isOpen ? '\u25BC' : '\u25B6'}</span>
-                    {key==='unsent' && filters.view!=='active' ? 'Unsent / '+filters.view : label} ({sectionBids.length})
+                    {key==='unsent' && (filters.views.length > 1 || filters.views[0] !== 'active') ? 'Unsent / ' + filters.views.map(v => v.charAt(0).toUpperCase() + v.slice(1)).join(' + ') : label} ({sectionBids.length})
                     {(key === 'won' || key === 'startedOrComplete') && missingAccountsNoteFor(sectionBids) ? (
                       onOpenJobAccountsLens ? (
                         <span

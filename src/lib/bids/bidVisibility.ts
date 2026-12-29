@@ -17,7 +17,13 @@ export type ReviewBid = {
   bid_review?: unknown
   lastEntry?: string
 }
-export type Review = { revisit?: string; recipient?: string; reason?: string; activity?: string; stamp?: string }
+export type Review = {
+  revisit?: string
+  recipient?: string
+  reason?: string
+  activity?: string
+  stamp?: string
+}
 export function reviewOf(b: ReviewBid): Review {
   return b.bid_review && typeof b.bid_review === 'object' ? (b.bid_review as Review) : {}
 }
@@ -57,9 +63,15 @@ export function mine(b: ReviewBid, today: string, id: string, manager: boolean) 
   const late = reviewDue(b, today)
   return late >= 0 && (reviewOf(b).recipient === id || (late >= 7 && manager))
 }
-export type View = 'active' | 'parked' | 'archived' | 'all'
+export const bidViews = ['active', 'parked', 'archived'] as const
+export type View = (typeof bidViews)[number]
+
+export function toggleView(current: readonly View[], view: View): readonly View[] {
+  if (current.length === 1 && current[0] === view) return current
+  return bidViews.filter((v) => current.includes(v) !== (v === view))
+}
 export type Filters = {
-  view: View
+  views: readonly View[]
   sites: string[]
   exclude: boolean
   group: boolean
@@ -69,7 +81,7 @@ export type Filters = {
   order: 'board' | 'oldest' | 'newest'
 }
 export const defaults: Filters = {
-  view: 'active',
+  views: ['active'],
   sites: [],
   exclude: false,
   group: false,
@@ -83,7 +95,8 @@ export function readFilters(raw: string | null): Filters {
     const p = JSON.parse(raw || 'null')
     if (
       p &&
-      ['active', 'parked', 'archived', 'all'].includes(p.view) &&
+      typeof p.group === 'boolean' &&
+      typeof p.exclude === 'boolean' &&
       Array.isArray(p.sites) &&
       p.sites.every((s: unknown) => typeof s === 'string') &&
       ['any', 'more', 'less'].includes(p.direction) &&
@@ -92,8 +105,22 @@ export function readFilters(raw: string | null): Filters {
       p.amount > 0 &&
       p.amount <= 3650 &&
       ['board', 'oldest', 'newest'].includes(p.order)
-    )
-      return p
+    ) {
+      // Preserve the previous single selection, including the old inclusive All view.
+      const saved = Array.isArray(p.views) ? p.views : p.view === 'all' ? bidViews : [p.view]
+      const views = bidViews.filter((view) => saved.includes(view))
+      const { sites, exclude, group, direction, unit, amount, order } = p
+      return {
+        sites,
+        exclude,
+        group,
+        direction,
+        unit,
+        amount,
+        order,
+        views: views.length ? views : defaults.views,
+      }
+    }
   } catch {
     /* ignore invalid browser data */
   }
@@ -112,7 +139,7 @@ export function matchesSite(b: ReviewBid, f: Filters) {
 }
 export function visible(b: ReviewBid, f: Filters, today: string) {
   const state = statusOf(b)
-  return state === 'other' || ((f.view === 'all' || f.view === state) && matchesAge(b, f, today) && matchesSite(b, f))
+  return state === 'other' || (f.views.includes(state) && matchesAge(b, f, today) && matchesSite(b, f))
 }
 export function compareActivity(a: ReviewBid, b: ReviewBid, order: Filters['order']) {
   if (order === 'board') return 0

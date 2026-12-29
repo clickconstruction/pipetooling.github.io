@@ -99,11 +99,14 @@ The sections are **Unsent / Working**, **Not yet won or lost**, **Won**, **Start
 
 ## Find quiet bids in Classic
 
-Choose **Human** and **Classic**. **Active** shows unsent work in play. **All** includes parked and archived bids too.
+Choose **Human** and **Classic**. The three buttons between the dividers control which unsent bids you see. Blue means on.
+Start with **Active**. Press **Parked** to include bids on hold and **Archived** to include bids you stopped pursuing.
+Turn on all three to see every status. To see only parked bids, turn on **Parked** before turning off **Active**.
+Keep at least one view on. Changing views only affects your list.
 Open **Developments** to include or exclude sites. **Group by development** folds the bids under each site.
 Open **Inactivity** and choose **More than** to find older bids. **Less than** shows recent work.
 Choose days or months. Press **Last activity** to sort by the last edit or followup entry.
-These choices stay in your browser. **Clear filters** returns to Active. Age alone never parks a bid.
+These choices stay in your browser. **Clear filters** keeps your selected views and grouping. Age alone never parks a bid.
 
 ## Park a bid or end pursuit
 
