@@ -5,8 +5,6 @@ import { formatWorkDateYmdFriendly as dateLabel } from '../../utils/dateUtils'
 import { Money } from '../Money'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
-const colors = { supply: '#3866cf', payroll: '#08857e', subs: '#8663b3' }
-
 function PayeeDetails({ group, supply }: { group: Payee; supply: boolean }) {
   const [open, setOpen] = useState(false)
   return (
@@ -56,7 +54,7 @@ export function BridgeOwedSectors({ sectors, shortK }: { sectors: OwedPanel['sec
       </div>
       {sectors.showShares && (
         <div className="owed-split" aria-hidden="true">
-          {sectors.rows.map((row) => row.amount > 0 && <span key={row.id} style={{ flexGrow: row.amount, background: colors[row.id] }} />)}
+          {sectors.rows.map((row) => row.amount > 0 && <span key={row.id} data-sector={row.id} style={{ flexGrow: row.amount }} />)}
         </div>
       )}
       {sectors.rows.map((row) => {
@@ -64,7 +62,7 @@ export function BridgeOwedSectors({ sectors, shortK }: { sectors: OwedPanel['sec
         return (
           <div className="owed-sector" key={row.id}>
             <button type="button" aria-expanded={open} data-testid={'bridge-sector-' + row.id} onClick={() => setExpanded(open ? null : row.id)}>
-              <span style={{ background: colors[row.id] }} aria-hidden="true" />
+              <span data-sector={row.id} aria-hidden="true" />
               <span>
                 {row.name} {row.id === 'payroll' && sectors.estimated > 0 && <small>Includes estimates</small>}
               </span>

@@ -1,0 +1,86 @@
+import { useState } from 'react'
+import type { OwedPanel } from '../../lib/bridge/owedPanel'
+import { Money } from '../Money'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+
+export function BridgePaymentForecast({ panel }: { panel: OwedPanel }) {
+  const [rolling, setRolling] = useState(false)
+  const { forecast, sectors } = panel
+  const periods = rolling ? forecast.rolling : forecast.weeks
+  const rows = sectors.rows
+  const other = periods.some((p) => p.amounts.other !== 0)
+  const displayed = other ? [...rows, { id: 'other' as const, name: 'Other' }] : rows
+
+  return (
+    <article className="bridge-forecast">
+      <div className="forecast-heading">
+        <h3>Payment forecast</h3>
+        <div role="group" aria-label="Forecast period">
+          <button type="button" aria-pressed={!rolling} onClick={() => setRolling(false)}>
+            Pay weeks
+          </button>
+          <button type="button" aria-pressed={rolling} onClick={() => setRolling(true)}>
+            14 days
+          </button>
+        </div>
+      </div>
+      <table aria-label="Payment forecast by sector" data-testid="bridge-forecast">
+        <thead>
+          <tr>
+            <th scope="col">Sector</th>
+            {periods.map((p) => (
+              <th key={p.label} scope="col">
+                {p.label}
+                <span>{p.dates}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {displayed.map((row) => (
+            <tr key={row.id} data-sector={row.id}>
+              <th scope="row">
+                <i aria-hidden="true" data-sector={row.id} />
+                {row.name}
+              </th>
+              {periods.map((p) => (
+                <td key={p.label}>
+                  <Money amount={p.amounts[row.id]} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            {periods.map((p) => (
+              <td key={p.label}>
+                <WorkedOutValue>
+                  <Money amount={p.total} />
+                </WorkedOutValue>
+              </td>
+            ))}
+          </tr>
+        </tfoot>
+      </table>
+      {rolling && (
+        <div className="owed-line">
+          Total for 14 days
+          <WorkedOutValue>
+            <Money amount={panel.totals.twoWeeks} />
+          </WorkedOutValue>
+        </div>
+      )}
+      <div className="forecast-note">
+        Payroll is estimated for Fridays.
+        {forecast.subDate && (
+          <>
+            {' '}
+            Subcontractors projected for <b>{forecast.subDate}</b>.
+          </>
+        )}
+      </div>
+    </article>
+  )
+}

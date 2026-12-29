@@ -18,6 +18,10 @@
 .owed-columns h3 { margin:0; font-size:.95rem; font-weight:650; }
 .owed-headline { color:var(--text-muted); margin-bottom:.65rem; }
 .owed-headline b { font-size:1.8rem; letter-spacing:-.03em; line-height:1.3; margin-right:4px; }
+.bridge-owed :is(span, i)[data-sector="supply"] { background:#3866cf; }
+.bridge-owed :is(span, i)[data-sector="payroll"] { background:#08857e; }
+.bridge-owed :is(span, i)[data-sector="subs"] { background:#8663b3; }
+.bridge-owed :is(span, i)[data-sector="other"] { background:var(--text-muted); }
 .owed-split { display:flex; height:13px; border-radius:4px; overflow:hidden; gap:2px; margin-bottom:6px; }
 .owed-sector + .owed-sector, .owed-payee, .owed-entry { border-top:1px solid var(--border); }
 .owed-sector button {
@@ -56,4 +60,38 @@
   .owed-share { min-width:2.7rem; font-size:.75rem; }
   .owed-summary > span { width:100%; display:flex; justify-content:space-between; }
   .owed-explanation { padding:8px; }
+}
+.bridge-forecast { container: forecast / inline-size; }
+.forecast-heading { display:flex; flex-wrap:wrap; gap:4px; align-items:center; justify-content:space-between; }
+.forecast-heading [role=group] { display:flex; gap:2px; }
+.forecast-heading button {
+  font:inherit; font-size:.76rem; min-height:32px; padding:2px 7px; cursor:pointer;
+  border-radius:5px; color:var(--text-muted); background:transparent; border:1px solid transparent;
+}
+.forecast-heading button[aria-pressed=true], .forecast-heading button:hover {
+  background:var(--bg-page); color:var(--text-link); border-color:var(--border);
+}
+.bridge-forecast table {
+  width:100%; margin:4px 0; border-collapse:collapse; font-size:.82rem;
+  font-variant-numeric:tabular-nums; text-align:right;
+}
+.bridge-forecast th, .bridge-forecast td { text-align:right; padding:4px 0 4px 4px; }
+.bridge-forecast th:first-child { text-align:left; padding-left:0; font-weight:550; }
+.bridge-forecast thead th { vertical-align:bottom; line-height:1.3; }
+.bridge-forecast thead span, .forecast-note { display:block; font-size:.75rem; color:var(--text-muted); font-weight:400; }
+.bridge-forecast tbody i { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px; }
+.bridge-forecast tbody { border-block:1px solid var(--border); }
+.bridge-forecast tfoot th:first-child { font-weight:700; }
+@container forecast (max-width: 22rem) {
+  .bridge-forecast table { font-size:.77rem; }
+  .bridge-forecast tbody i { display:none; }
+  .forecast-heading button { padding-inline:5px; }
+}
+@container forecast (max-width: 19rem) {
+  .bridge-forecast table { font-size:.75rem; }
+  .bridge-forecast th:first-child { overflow-wrap:anywhere; }
+  .bridge-forecast thead span { font-size:.7rem; }
+}
+@media (pointer:coarse) {
+  .forecast-heading button { min-height:44px; }
 }
