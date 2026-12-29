@@ -1,3 +1,5 @@
+import { BridgePeriod } from './BridgePeriod'
+import { ymdAddDays } from '../../utils/dateUtils'
 import type { CSSProperties } from 'react'
 import { chartPanelFrame } from '../../lib/bridge/chartPanelFrame'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -117,8 +119,9 @@ export function BridgeHoursPanel({ panel, onClose }: { panel: HoursPanel; onClos
   const frame = chartPanelFrame(useIsMobile())
   return (
     <section style={{ background: 'var(--surface)', border: '2px solid #2563eb', borderRadius: 10, padding: '0.8rem 1rem', marginTop: '0.6rem', display: 'grid', gridTemplateColumns: frame.section, gap: '0.6rem 1.4rem', alignItems: 'start' }} data-testid="bridge-hours-panel">
-      <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'baseline', gap: '0.8rem' }}>
-        <span style={label}>Hours by week, by what the app has read</span>
+      <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.8rem' }}>
+        <span style={label}>Hours by week</span>
+        {panel.weeks[0] && <BridgePeriod label={`${panel.weeks.length} pay weeks`} dates={{ start: panel.weeks[0].start, end: ymdAddDays(panel.weeks[panel.weeks.length - 1]!.start, 6) }} />}
         <span style={det}>approved field hours, hours waiting for approval, office and bids</span>
         <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', width: 24, height: 24, borderRadius: '50%', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-muted)', cursor: 'pointer', font: 'inherit', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0, flex: '0 0 auto' }}>
           ×

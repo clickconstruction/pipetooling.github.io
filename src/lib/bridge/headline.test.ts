@@ -132,3 +132,16 @@ describe('the lights', () => {
     expect(shortK(480)).toBe('$480')
   })
 })
+
+it('names actual directions, equality and unavailable readings in the titles', () => {
+  const net = (deltaUsd: number | null) => netPositionLight({ deltaUsd, todayUsd: 800, startLabel: 'Oct 1', paperProfitUsd: null, billingLagUsd: null })
+  expect(net(-500).title).toContain('fell')
+  expect(net(500).title).toContain('rose')
+  expect(net(0)).toMatchObject({ tone: 'none', title: 'Net position unchanged over 8 weeks' })
+  expect(net(null).title).not.toMatch(/rose|fell/)
+  const cash = (lowestUsd: number) => cashLight({ lowestUsd, lowestLabel: 'Oct 2', floorUsd: 500, clearsFloor: true, daysUnderFloor: 4, typedLabel: null, typedDaysAgo: null })
+  expect(cash(-900)).toMatchObject({ tone: 'red', title: 'Cash falls below the floor' })
+  expect(cash(500)).toMatchObject({ tone: 'amber', title: 'Cash reaches the floor' })
+  expect(cash(800).title).toBe('Cash stays above the floor')
+  expect(cashLight(null).title).not.toMatch(/above|below/)
+})

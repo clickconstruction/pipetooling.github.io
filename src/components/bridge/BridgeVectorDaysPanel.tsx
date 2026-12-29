@@ -1,3 +1,4 @@
+import { BridgePeriod } from './BridgePeriod'
 import { VECTOR_READINGS, vectorReadingValue, type VectorReading } from '../../lib/bridge/vectorReading'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
@@ -286,7 +287,7 @@ export function BridgeVectorDaysPanel(props: { grid: VectorGrid | null; zoom: Ve
             ‹
           </button>
           <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-            {props.periodLabel}
+            <BridgePeriod label={zoom === 'days' ? 'Month' : zoom === 'weeks' ? `${VECTOR_WEEKS_ZOOM_COUNT} pay weeks` : `${VECTOR_MONTHS_ZOOM_COUNT} months`} dates={props.periodLabel} />
             {props.isCurrent ? <span style={{ ...det, fontWeight: 400 }}> so far</span> : null}
           </span>
           <button type="button" onClick={props.onNext} disabled={!props.canNext} style={{ ...navBtn, opacity: props.canNext ? 1 : 0.4 }} aria-label={`Next ${stepWord}`}>

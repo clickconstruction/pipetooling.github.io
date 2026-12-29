@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { carryingDay, carryingSentence, lateWithinDays, receiptsConfidence } from './cashConfidence'
+import { carryingDay, carryingSentence, lateWithinDays, receiptWindow, receiptsConfidence } from './cashConfidence'
 import { buildCashForecast } from './cashForecast'
 
 describe('receiptsConfidence', () => {
@@ -53,5 +53,25 @@ describe('carryingDay', () => {
     expect(carryingDay(spread, [])).toBeNull()
     expect(carryingDay(buildCashForecast({ todayYmd: '2026-10-10', daysAhead: 7, cashTodayUsd: 0, floorUsd: 0, events: [] }), [])).toBeNull()
     expect(carryingSentence(null, () => '')).toBeNull()
+  })
+})
+
+describe('receipt window on the first screen', () => {
+  const start = '2026-10-01'
+  const end = '2026-11-26'
+  const row = (ymd: string, usd: number, basis: 'promised' | 'company' | 'late' = 'company') => ({ ymd, usd, basis })
+  it('excludes promises outside the cash window and combines receipts due on the same day', () => {
+    const w = receiptWindow([row(start, 28), row(end, 42), row(end, 30, 'late'), row('2026-11-27', 800, 'promised')], start, end)
+    expect(w.confidence).toMatchObject({ promisedUsd: 0, totalUsd: 100 })
+    expect(w.peak).toMatchObject({ receiptsUsd: 72, share: 0.72, ymd: end })
+    expect(w.warn).toBe(true)
+  })
+
+  it('warns independently on concentration and thin promise coverage, with no alert for an empty forecast', () => {
+    const rows = [1, 2, 3, 4].map((n) => row('2026-10-0' + n, 25))
+    expect(receiptWindow(rows, start, end).warn).toBe(true)
+    expect(receiptWindow(rows.map((r) => row(r.ymd, r.usd, 'promised')), start, end).warn).toBe(false)
+    expect(receiptWindow([row(end, 50, 'promised')], start, end).warn).toBe(true)
+    expect(receiptWindow([], start, end).warn).toBe(false)
   })
 })

@@ -41,6 +41,29 @@ export function receiptsConfidence(receipts: ReadonlyArray<{ usd: number; basis:
   return { promisedUsd, paceUsd, lateUsd, lateCount, totalUsd, shares: { promised: share(promisedUsd), pace: share(paceUsd), late: share(lateUsd) } }
 }
 
+const CONCENTRATION_SHARE = 0.3
+
+/** Use the chart's horizon for the band, warning and list. Later promises still
+ * belong to Collect, but cannot back the forecast for this window. */
+export function receiptWindow<T extends { ymd: string; usd: number; basis: ReceiptBasis }>(rows: readonly T[], today: string, end: string) {
+  const receipts = rows.filter((r) => r.ymd >= today && r.ymd <= end)
+  const confidence = receiptsConfidence(receipts)
+  const totals = new Map<string, number>()
+  for (const r of receipts) totals.set(r.ymd, (totals.get(r.ymd) ?? 0) + Math.abs(num(r.usd)))
+  // The same concentration rule applies even when a bank balance is unavailable.
+  const days = [...totals].map(([ymd, receiptsUsd]) => ({ ymd, receiptsUsd }))
+  const peak = concentratedDay(days, confidence.totalUsd, CONCENTRATION_SHARE)
+  const warn = confidence.totalUsd > 0 && (confidence.shares.promised < 0.1 || peak != null)
+  return { receipts, confidence, peak, warn }
+}
+
+function concentratedDay<T extends { ymd: string; receiptsUsd: number }>(days: readonly T[], total: number, minShare: number) {
+  if (total <= 0) return null
+  let best: T | null = null
+  for (const d of days) if (d.receiptsUsd > 0 && (!best || d.receiptsUsd > best.receiptsUsd)) best = d
+  return best && best.receiptsUsd / total >= minShare ? { ...best, share: best.receiptsUsd / total } : null
+}
+
 export const LATE_WITHIN_MIN_DAYS = 7
 export const LATE_WITHIN_MAX_DAYS = 45
 export const LATE_WITHIN_DEFAULT_DAYS = 14
@@ -66,13 +89,10 @@ export type CarryingDay = {
 }
 
 /** The day that carries the window: the one with the most receipts, when it holds at least `minShare` of them. */
-export function carryingDay(forecast: Pick<CashForecast, 'days' | 'totalReceiptsUsd'>, receipts: ReadonlyArray<{ ymd: string; usd: number; basis: ReceiptBasis }>, minShare = 0.3): CarryingDay | null {
-  if (forecast.totalReceiptsUsd <= 0) return null
-  let best: CashForecast['days'][number] | null = null
-  for (const d of forecast.days) if (d.receiptsUsd > 0 && (!best || d.receiptsUsd > best.receiptsUsd)) best = d
+export function carryingDay(forecast: Pick<CashForecast, 'days' | 'totalReceiptsUsd'>, receipts: ReadonlyArray<{ ymd: string; usd: number; basis: ReceiptBasis }>, minShare = CONCENTRATION_SHARE): CarryingDay | null {
+  const best = concentratedDay(forecast.days, forecast.totalReceiptsUsd, minShare)
   if (!best) return null
-  const share = best.receiptsUsd / forecast.totalReceiptsUsd
-  if (share < minShare) return null
+  const share = best.share
   const late = receipts.filter((r) => r.ymd === best?.ymd && r.basis === 'late')
   return { ymd: best.ymd, receiptsUsd: best.receiptsUsd, share, billsUsd: best.billsUsd, lateUsd: late.reduce((s, r) => s + Math.abs(num(r.usd)), 0), lateCount: late.length }
 }

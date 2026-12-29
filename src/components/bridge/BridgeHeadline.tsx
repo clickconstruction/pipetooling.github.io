@@ -1,3 +1,4 @@
+import { BridgePeriod } from './BridgePeriod'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { WeekCard } from '../../lib/bridge/weekCard'
 import type { Headline, HeadlineWeek, Light } from '../../lib/bridge/headline'
@@ -101,8 +102,8 @@ function LightRow({ light }: { light: Light }) {
     <div style={{ flex: '1 1 300px', display: 'flex', gap: '0.5rem', alignItems: 'flex-start', minWidth: 0 }} data-testid={`bridge-light-${light.tone}`}>
       <span aria-hidden style={{ display: 'inline-block', width: 11, height: 11, borderRadius: '50%', background: DOT[light.tone], marginTop: 4, flex: '0 0 auto' }} />
       <div style={{ fontSize: '0.85rem', minWidth: 0 }}>
-        <b>{light.title}:</b> <span style={{ fontWeight: 700, color: TONE[light.tone] }}>{light.lead}</span>
-        {light.sentence ? <span style={{ color: 'var(--text-muted)' }}> {light.sentence}</span> : null}
+        <b>{light.title}</b> · <span style={{ fontWeight: 700, color: TONE[light.tone] }}>{light.lead}</span>
+        {light.sentence ? <span style={{ display: 'block', color: 'var(--text-muted)' }}>{light.sentence}</span> : null}
       </div>
     </div>
   )
@@ -115,12 +116,13 @@ export function BridgeHeadline(props: { headline: Headline | null; loading: bool
   return (
     <div style={{ ...panel, marginTop: '0.6rem' }} data-testid="bridge-headline">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-        <span style={label}>What we maximize — field contribution per week</span>
+        <span style={label}>Field contribution per week</span>
+        {h && h.weeks[0] && <BridgePeriod label={`${h.weeks.length} pay weeks`} dates={{ start: h.weeks[0].start, end: h.thisWeek.end }} />}
         <span style={det}>earned at the job's contract ÷ expected hours, less wages · pay weeks Sun–Sat · recorded time, ≈ where hours still wait</span>
       </div>
       {props.error ? <p style={{ color: 'var(--text-red-700)', margin: '0.4rem 0 0' }}>{props.error}</p> : null}
       {!h ? (
-        <div style={{ ...det, padding: '1rem 0' }}>{props.loading ? 'Reading the last 13 pay weeks…' : '—'}</div>
+        <div style={{ ...det, padding: '1rem 0' }}>{props.loading ? 'Reading the pay weeks…' : '—'}</div>
       ) : (
         <div style={{ display: 'flex', gap: '1.2rem', flexWrap: 'wrap', marginTop: '0.4rem' }}>
           <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>

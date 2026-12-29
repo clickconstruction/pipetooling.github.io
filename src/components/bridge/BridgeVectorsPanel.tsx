@@ -1,3 +1,4 @@
+import { BridgePeriod } from './BridgePeriod'
 import { Fragment, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { groupPeopleRows, type PeopleGroup } from '../../lib/bridge/peopleGroups'
@@ -92,7 +93,7 @@ export function BridgeVectorsPanel(props: { vectors: Vectors; weekLabel: string;
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.7rem 0.9rem', marginTop: '0.6rem' }} data-testid="bridge-vectors">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
         <span style={label}>Vectors — who moved the number</span>
-        <span style={det}>one row per person · pay week {weekLabel}{props.isCurrentWeek ? ' (so far)' : ''}</span>
+        <span style={det}><BridgePeriod label="Pay week" dates={weekLabel} />{props.isCurrentWeek ? ' (so far)' : ''}</span>
         <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
           <button type="button" onClick={props.onPrev} disabled={!props.canPrev} style={{ ...navBtn, opacity: props.canPrev ? 1 : 0.4 }} aria-label="Previous pay week">
             ‹

@@ -38,5 +38,7 @@ export function paymentForecast(today: string, bills: readonly ScheduledBill[], 
     .sort((a, b) => a.ymd.localeCompare(b.ymd))[0]
   const reserved = bills.filter((b) => b.reserve && b.ymd === today)
   const reservedTotal = reserved.reduce((sum, b) => sum + b.usd, 0)
-  return { weeks, rolling, due, reserved, reservedTotal, subDate: sub ? dayLabel(sub.ymd) : null }
+  const rollingDates = { start: today, end: ymdAddDays(today, 13) }
+  const weekDates = { start: today, end: ymdAddDays(saturday, 7) }
+  return { weeks, rolling, due, reserved, reservedTotal, rollingDates, weekDates, subDate: sub ? dayLabel(sub.ymd) : null }
 }

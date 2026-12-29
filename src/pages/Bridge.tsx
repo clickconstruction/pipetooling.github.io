@@ -22,9 +22,11 @@ import { BridgeHeadline } from '../components/bridge/BridgeHeadline'
 import { buildHeadline, cashLight, netPositionLight } from '../lib/bridge/headline'
 import { flipAccountOut } from '../lib/bridge/cashAccounts'
 import { saveAccountsOut } from '../lib/bridge/cashAccountsIo'
-import { carryingDay, carryingSentence, receiptsConfidence } from '../lib/bridge/cashConfidence'
+import { carryingDay, carryingSentence, receiptWindow } from '../lib/bridge/cashConfidence'
 import { BridgeCashConfidence } from '../components/bridge/BridgeCashConfidence'
-import { buildSoftNumbers } from '../lib/bridge/softNumbers'
+import { buildSoftNumbers, reviewBids } from '../lib/bridge/softNumbers'
+import { BridgePeriod } from '../components/bridge/BridgePeriod'
+import { BridgePriorities } from '../components/bridge/BridgePriorities'
 import { BridgeSoftNumbers } from '../components/bridge/BridgeSoftNumbers'
 import { DESK_PARAM, deskFromSearch, doorFromSearch, searchAfterDoor, searchWithoutDesk, type DoorId } from '../lib/bridge/doors'
 import { BRIDGE_DOOR_PANEL_ID, BridgeDoors } from '../components/bridge/BridgeDoors'
@@ -283,7 +285,9 @@ export default function Bridge() {
     return buildCashForecast({ todayYmd: data.todayYmd, daysAhead: BRIDGE_DAYS_AHEAD, cashTodayUsd: cashToday, floorUsd: data.floorUsd, events, dailyDrainUsd: data.dailyDrainUsd })
   }, [data, cashToday, receipts, bills])
 
-  const confidence = useMemo(() => receiptsConfidence(receipts), [receipts])
+  const forecastEnd = data ? ymdAddDays(data.todayYmd, BRIDGE_DAYS_AHEAD) : ''
+  const report = useMemo(() => receiptWindow(receipts, data?.todayYmd ?? '', forecastEnd), [receipts, data, forecastEnd])
+  const { confidence } = report
   const carry = useMemo(() => (forecast ? carryingSentence(carryingDay(forecast, receipts), md) : null), [forecast, receipts])
 
 
@@ -831,7 +835,7 @@ export default function Bridge() {
   const netStart = history ? (history[0]?.netUsd ?? 0) : null
   const cashRead = forecast
     ? forecast.clearsFloor
-      ? `Lowest point: ${shortK(forecast.lowest.cashUsd)} on ${md(forecast.lowest.ymd)} — stays above your ${shortK(forecast.floorUsd)} floor`
+      ? `Lowest point: ${shortK(forecast.lowest.cashUsd)} on ${md(forecast.lowest.ymd)} — ${forecast.lowest.cashUsd === forecast.floorUsd ? 'reaches' : 'stays above'} your ${shortK(forecast.floorUsd)} floor`
       : `Lowest point: ${shortK(forecast.lowest.cashUsd)} on ${md(forecast.lowest.ymd)} — ${shortK(forecast.floorUsd - forecast.lowest.cashUsd)} under your ${shortK(forecast.floorUsd)} floor · ${forecast.daysUnderFloor} day${forecast.daysUnderFloor === 1 ? '' : 's'} below it`
     : ''
   const netLight = netPositionLight(netToday != null && netStart != null ? { deltaUsd: netToday - netStart, todayUsd: netToday, startLabel: windowStartLabel, paperProfitUsd: truth?.paper.profitUsd ?? null, billingLagUsd: truth?.billingLagUsd ?? null } : null)
@@ -840,8 +844,9 @@ export default function Bridge() {
   // Soft numbers (PR 2): the one list of what makes the reading unsure, where Fix the reading and This week stood.
   const softNumbers = useMemo(() => {
     if (!data) return []
-    const assumedHalfEarnedUsd = data.earned.assumedHalfJobs.reduce((s, id) => s + (data.earned.earnedByJob.get(id) ?? 0), 0)
     const labelById = new Map(data.jobs.map((j) => [j.id, j.label]))
+    const bids = reviewBids(bidsSent ?? [], data.windowStart, data.todayYmd)
+    const missingPercent = data.earned.assumedHalfJobs.filter((id) => !((pctSetThisVisit.get(id) ?? 0) > 0))
     return buildSoftNumbers({
       pendingClosedHours: data.crew.pendingClosedHours,
       pendingClosedSessions: data.crew.pendingClosedSessions,
@@ -851,15 +856,22 @@ export default function Bridge() {
       typedRolledUsd: typedRolled,
       typedLabel: data.cashSetting ? md(data.cashSetting.asOfYmd) : null,
       typedDaysAgo,
-      assumedHalfJobs: data.earned.assumedHalfJobs.length,
-      assumedHalfEarnedUsd,
+      assumedHalfJobs: missingPercent.length,
+      assumedHalfEarnedUsd: missingPercent.reduce((s, id) => s + (data.earned.earnedByJob.get(id) ?? 0), 0),
       noContractJobs: data.earned.noRevenueJobs.map((id) => ({ id, label: labelById.get(id) ?? id })),
       unattributedNoncard: data.hygiene.unattributedNoncard,
       unlinkedCard: data.hygiene.unlinkedCard,
       overheadPerDayUsd: profit?.speed.overheadPerDay ?? data.overheadPerDayBaseline,
-      bidsNoValue: vectorInputs ? vectorInputs.bidsSent.filter((b) => b.ymd >= data.windowStart && b.usd <= 0).length : 0,
+      bidsNoValue: bids.filter((b) => b.usd <= 0).length,
+    }, {
+      start: data.windowStart,
+      end: data.todayYmd,
+      sessions: weeksInputs?.sessions ?? [],
+      rates: weeksInputs?.ratePerHourByJob ?? new Map(),
+      bids,
+      wins: bidWins,
     })
-  }, [data, headline, bank, typedRolled, typedDaysAgo, profit, vectorInputs])
+  }, [data, headline, bank, typedRolled, typedDaysAgo, profit, bidsSent, bidWins, weeksInputs, pctSetThisVisit])
 
   // What the hours still waiting on approval earn and cost, by day (v2.6965): from the recorded sessions the headline already loads.
   const waitingDays = useMemo(() => {
@@ -1027,9 +1039,18 @@ export default function Bridge() {
   if (gate === 'away') return <Navigate to="/dashboard" replace />
 
   const billsByDay = groupByDay(bills)
-  const receiptsByDay = groupByDay(receipts)
+  const receiptsByDay = groupByDay(report.receipts)
+  const softActions = {
+    onCash: () => pressDoor('money', { keepOpen: true, scrollTo: 'bridge-cash-source' }),
+    onPercent: () => {
+      const job = callDives?.noPctJobs[0]?.pctJob
+      if (job) setPctFor(job)
+      else pressDoor('soft', { keepOpen: true, scrollTo: 'bridge-percent-review' })
+    },
+  }
   // Fourteen days on the page, the rest of the eight weeks behind one press (punch list #303, cut 4).
   const listLast = data ? ymdAddDays(data.todayYmd, MONEY_LIST_DAYS - 1) : ''
+  const listPeriod = data && <BridgePeriod label={listsAll ? 'Next 8 weeks' : 'Next 14 days'} dates={{ start: data.todayYmd, end: listsAll ? forecastEnd : listLast }} />
   const billsList = listWindow(billsByDay, listLast, listsAll)
   const receiptsList = listWindow(receiptsByDay, listLast, listsAll)
   const billsPress = laterPress(billsList.later, listsAll, shortK)
@@ -1040,7 +1061,7 @@ export default function Bridge() {
       <BridgeTitleBar
         role={role}
         today={data?.todayYmd}
-        payWeek={data ? formatPayWeekLabel(vectorWeek ?? payWeekContaining(data.todayYmd)) : ''}
+        payWeek={data ? formatPayWeekLabel(payWeekContaining(data.todayYmd)) : ''}
         weeks={BRIDGE_DAYS_BACK / 7}
         since={windowStartLabel}
         loading={loading}
@@ -1067,6 +1088,20 @@ export default function Bridge() {
           {weekModel && weekMoney ? (
             <BridgeWeek
               model={weekModel}
+              priorities={
+                <BridgePriorities
+                  report={report}
+                  dates={{ start: data.todayYmd, end: forecastEnd }}
+                  dayLabel={md}
+                  rows={softNumbers}
+                  actions={softActions}
+                  onAll={() => pressDoor('soft', { keepOpen: true, scrollTo: 'bridge-soft-review' })}
+                  onReceipts={() => {
+                    setListsAll(true)
+                    pressDoor('money', { keepOpen: true, scrollTo: 'bridge-receipts-review' })
+                  }}
+                />
+              }
               onCashNote={() => pressDoor('money', { keepOpen: true, scrollTo: 'bridge-cash-accounts' })}
               strip={flowStrip ? pipeAcross ? <BridgeFlowStrip strip={flowStrip} onOpen={openStageDesk} /> : <BridgeFlowStripDown strip={flowStrip} onOpen={openStageDesk} market={marketWorth} directions={stripDirections} /> : null}
               stripSide={!pipeAcross}
@@ -1112,6 +1147,7 @@ export default function Bridge() {
               {door === 'flow' && (
                 <>
           {/* The rule (link PR 1): one line, the longer reading behind its ? */}
+          <BridgePeriod label="Last 8 weeks" dates={{ start: data.windowStart, end: data.todayYmd }} />
           <BridgeRule phone={narrow} />
 
           {/* Where the work piles up (link PR 1): the five stages, the link lit */}
@@ -1185,7 +1221,8 @@ export default function Bridge() {
           {/* Cash forecast */}
           <div style={{ ...panel, marginTop: '0.6rem' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <span style={label}>Cash — next 8 weeks</span>
+              <span style={label}>Cash forecast</span>
+              <BridgePeriod label="Next 8 weeks" dates={{ start: data.todayYmd, end: forecastEnd }} />
               <span style={det}>bank balance today, then every bill on the day it's due and every receipt on the day it's expected</span>
               {cashPanel && (
                 <button type="button" onClick={() => setCashOpen((o) => !o)} aria-expanded={cashOpen} data-testid="bridge-cash-breakdown" style={{ ...btnStyle, fontSize: '0.75rem', padding: '0.1rem 0.5rem' }}>
@@ -1203,7 +1240,7 @@ export default function Bridge() {
               <span><i aria-hidden style={{ display: 'inline-block', width: 14, borderTop: '2px dotted var(--text-red-600)', marginRight: 5, verticalAlign: 3 }} />Cash floor</span>
               <span style={{ color: 'var(--text-red-600)' }}>▼ bill due</span>
               <span style={{ color: 'var(--text-green-700)' }}>▲ receipt expected</span>
-              <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }} data-testid="bridge-cash-source">
+              <span style={{ marginLeft: 'auto', display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }} id="bridge-cash-source" data-testid="bridge-cash-source">
                 {bank ? (
                   <>
                     <span style={det}>
@@ -1240,7 +1277,7 @@ export default function Bridge() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '0.6rem', marginTop: '0.6rem' }}>
             <div id="bridge-bills-due" style={{ ...panel, scrollMarginTop: 'calc(var(--app-top-chrome, 0px) + 3rem)' }}>
-              <div style={label}>Cash set aside and bills · next {listsAll ? '8 weeks' : `${MONEY_LIST_DAYS} days`}</div>
+              <div style={label}>Cash set aside and bills {listPeriod}</div>
               <div style={{ ...det, marginTop: '0.2rem' }}>{fin.data ? 'Today includes overdue and undated supply bills and all unpaid payroll, including work in progress. Fridays cover future work only.' : 'Payable balances unavailable. Estimates exclude reserves.'} Payroll ≈ {money(data.payrollWeeklyEstUsd)}/week (8-week labor average{data.crew.pendingClosedHours > 0 ? ' — reads low while hours await approval' : ''}) · {fin.data?.ap.subPay == null ? 'subcontractor dates unavailable' : 'subcontractors when ready or queued, using the pay run if set'} · other spend ≈ {money(data.dailyDrainUsd)}/day (office parts, 90-day rate)</div>
               <ul style={{ listStyle: 'none', margin: '0.3rem 0 0', padding: 0 }}>
                 {billsList.shown.map((b) => (
@@ -1259,15 +1296,17 @@ export default function Bridge() {
               )}
               <div style={{ ...det, marginTop: '0.4rem' }}>Insurance, rent, and card bills aren't scheduled yet — they arrive as bank transfers and only show once sorted.</div>
             </div>
-            <div style={panel}>
-              <div style={label}>Receipts expected · next {listsAll ? '8 weeks' : `${MONEY_LIST_DAYS} days`}</div>
+            <div id="bridge-receipts-review" style={{ ...panel, scrollMarginTop: 'calc(var(--app-top-chrome, 0px) + 3rem)' }}>
+              <div style={label}>Receipts expected {listPeriod}</div>
+              <button type="button" className="bridge-soft-action" onClick={() => { setCollectFocus(null); openStageDesk('collect') }}>Review customers in Collect ›</button>
               <div style={{ ...det, marginTop: '0.2rem' }}>promise date → this customer's pay speed → the GC pace here, or their segment's → company pace → {DEFAULT_PAY_DAYS} days · a late invoice assumed within its own pace from today (7–45d, {LATE_RECEIPT_GRACE_DAYS}d with none) · past {DOUBTFUL_AFTER_DAYS}d late not counted</div>
               <ul style={{ listStyle: 'none', margin: '0.3rem 0 0', padding: 0 }}>
                 {receiptsList.shown.map((r) => (
-                  <li key={r.ymd} style={listRow}>
+                  <li key={r.ymd} style={report.peak?.ymd === r.ymd ? { ...listRow, background: 'var(--bg-amber-tint)' } : listRow}>
                     <span>
+                      {report.peak?.ymd === r.ymd && <b>{Math.round(report.peak.share * 100)}% of 8 weeks · </b>}
                       {md(r.ymd)} · {r.labels.slice(0, 2).join(', ')}
-                      {r.labels.length > 2 ? ` +${r.labels.length - 2}` : ''}
+                      {r.labels.length > 2 && <details><summary style={{ cursor: 'pointer' }}>All {r.labels.length} names</summary>{r.labels.join(', ')}</details>}
                       <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)' }}>{r.sources.join(' · ')}</span>
                     </span>
                     <span style={{ marginLeft: 'auto', fontWeight: 700, fontSize: '0.78rem', color: 'var(--text-green-700)', fontVariantNumeric: 'tabular-nums' }}>+{money(r.usd)}</span>
@@ -1308,7 +1347,8 @@ export default function Bridge() {
           {/* Net position */}
           <div style={{ ...panel, marginTop: '0.6rem' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <span style={label}>Net position — last 8 weeks</span>
+              <span style={label}>Net position</span>
+              <BridgePeriod label="Last 8 weeks" dates={{ start: data.windowStart, end: data.todayYmd }} />
               <span style={det}>cash + owed to you (collections excluded) − owed by you</span>
               {(netPanel || truth) && (
                 <button type="button" onClick={() => setNetOpen((o) => !o)} aria-expanded={netOpen} data-testid="bridge-net-breakdown" style={{ ...btnStyle, fontSize: '0.75rem', padding: '0.1rem 0.5rem' }}>
@@ -1316,8 +1356,8 @@ export default function Bridge() {
                 </button>
               )}
               {netToday != null && netStart != null && (
-                <span style={{ marginLeft: 'auto', fontWeight: 700, fontSize: '0.85rem', fontVariantNumeric: 'tabular-nums', color: netToday - netStart >= 0 ? 'var(--text-green-700)' : 'var(--text-red-700)' }}>
-                  Today: {shortK(netToday)} · {netToday - netStart >= 0 ? 'up' : 'down'} {shortK(Math.abs(netToday - netStart))} since {windowStartLabel}
+                <span style={{ marginLeft: 'auto', fontWeight: 700, fontSize: '0.85rem', fontVariantNumeric: 'tabular-nums', color: netLight.tone === 'none' ? 'var(--text-muted)' : netLight.tone === 'green' ? 'var(--text-green-700)' : 'var(--text-red-700)' }}>
+                  Today: {shortK(netToday)} · {netLight.lead}
                 </span>
               )}
             </div>
@@ -1430,14 +1470,14 @@ export default function Bridge() {
           <div style={{ marginTop: '0.6rem' }}>
             <button type="button" onClick={() => setOpenCard((c) => (c === 'hours' ? null : 'hours'))} aria-expanded={openCard === 'hours'} data-testid="bridge-card-hours" style={{ ...panel, width: '100%', textAlign: 'left', font: 'inherit', color: 'inherit', cursor: 'pointer', border: openCard === 'hours' ? '2px solid #2563eb' : panel.border, padding: openCard === 'hours' ? 'calc(0.7rem - 1px) calc(0.9rem - 1px)' : panel.padding }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <div style={label}>Crew hours · last 7 days</div>
+                <div style={label}>Crew hours <BridgePeriod label="Last 7 days" dates={{ start: ymdAddDays(data.todayYmd, -6), end: data.todayYmd }} /></div>
                 <span style={{ marginLeft: 'auto', ...det }}>{openCard === 'hours' ? '▴ close' : '▾ chart'}</span>
               </div>
               <div style={big}>
                 {hrs(data.crew.fieldHours7d)} <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 400 }}>approved field</span>
               </div>
               <div style={det}>
-                office + bid <b style={{ color: 'var(--text)' }}>{hrs(data.crew.officeBidHours7d)}</b> · awaiting approval <b style={{ color: data.crew.pendingClosedHours > 0 ? 'var(--text-amber-800)' : 'var(--text)' }}>{hrs(data.crew.pendingClosedHours)}</b> ({data.crew.pendingClosedSessions}) · {data.jobsWorked} jobs worked in 8 weeks
+                office + bid <b style={{ color: 'var(--text)' }}>{hrs(data.crew.officeBidHours7d)}</b> · awaiting approval across weeks <b style={{ color: data.crew.pendingClosedHours > 0 ? 'var(--text-amber-800)' : 'var(--text)' }}>{hrs(data.crew.pendingClosedHours)}</b> ({data.crew.pendingClosedSessions}) · {data.jobsWorked} jobs worked in 8 weeks
               </div>
             </button>
           </div>
@@ -1447,9 +1487,13 @@ export default function Bridge() {
 
               {door === 'soft' && (
                 <>
-          <BridgeSoftNumbers rows={softNumbers} />
+          <div id="bridge-soft-review" style={{ scrollMarginTop: 'calc(var(--app-top-chrome, 0px) + 3rem)' }}>
+            <BridgeSoftNumbers rows={softNumbers} actions={softActions} />
+          </div>
           {/* The percents prompt (v2.5245): the jobs with no %, set from the page */}
-          {pctPrompt && <BridgePctPrompt prompt={pctPrompt} onSaved={savePct} />}
+          <div id="bridge-percent-review" style={{ scrollMarginTop: 'calc(var(--app-top-chrome, 0px) + 3rem)' }}>
+            {pctPrompt && <BridgePctPrompt prompt={pctPrompt} onSaved={savePct} />}
+          </div>
                 </>
               )}
             </div>

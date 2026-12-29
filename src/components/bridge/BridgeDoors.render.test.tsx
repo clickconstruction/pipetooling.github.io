@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { receiptWindow } from '../../lib/bridge/cashConfidence'
+import { BridgePriorities } from './BridgePriorities'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
@@ -42,4 +44,28 @@ describe('BridgeSoftNumbers', () => {
     // A row with no door is words alone.
     expect(screen.getByTestId('bridge-soft-cash_typed').querySelector('a')).toBeNull()
   })
+})
+
+it('puts the risk, date, leading impact and both review actions on the first screen', () => {
+  const dates = { start: '2026-10-01', end: '2026-11-26' }
+  const report = receiptWindow([{ ymd: dates.end, usd: 1200, basis: 'company' }], dates.start, dates.end)
+  const onAll = vi.fn()
+  const onReceipts = vi.fn()
+  const actions = { onPercent: vi.fn(), onCash: vi.fn() }
+  const first: SoftNumber = { key: 'assumed_half', name: 'No progress set', moves: '', impact: { usd: 7500, estimated: true, basis: 'Half done' }, door: null }
+  const props = { report, dates, onAll, onReceipts, actions, dayLabel: () => 'Nov 26' }
+  const { rerender } = renderWithProviders(<BridgePriorities {...props} rows={[first]} />)
+  const alert = screen.getByTestId('bridge-receipt-risk')
+  expect(alert.textContent).toContain('$0 promised of $1,200 expected')
+  expect(alert.textContent).toContain('100% ($1,200) expected on Nov 26')
+  expect(screen.getByTestId('bridge-top-soft').textContent).toContain('≈ $7.5k')
+  fireEvent.click(screen.getByRole('button', { name: /Review receipts/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Soft numbers/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Set percent/ }))
+  expect(onReceipts).toHaveBeenCalledOnce()
+  expect(onAll).toHaveBeenCalledOnce()
+  expect(actions.onPercent).toHaveBeenCalledOnce()
+  rerender(<BridgePriorities {...props} report={receiptWindow([], dates.start, dates.end)} rows={[]} />)
+  expect(screen.queryByTestId('bridge-receipt-risk')).toBeNull()
+  expect(screen.queryByTestId('bridge-top-soft')).toBeNull()
 })

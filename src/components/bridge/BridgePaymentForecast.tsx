@@ -1,3 +1,4 @@
+import { BridgePeriod } from './BridgePeriod'
 import { useState } from 'react'
 import type { OwedPanel } from '../../lib/bridge/owedPanel'
 import { Money } from '../Money'
@@ -23,6 +24,9 @@ export function BridgePaymentForecast({ panel }: { panel: OwedPanel }) {
             14 days
           </button>
         </div>
+      </div>
+      <div style={{ margin: '0.3rem 0' }}>
+        <BridgePeriod label={rolling ? 'Next 14 days' : 'Pay weeks'} dates={rolling ? forecast.rollingDates : forecast.weekDates} />
       </div>
       <table aria-label="Payment forecast by sector" data-testid="bridge-forecast">
         <thead>

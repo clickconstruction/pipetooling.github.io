@@ -30,7 +30,7 @@ describe('BridgeHeadline', () => {
 
   it('reads while the weeks load, with the lights already there', () => {
     renderWithProviders(<BridgeHeadline headline={null} loading error={null} net={netPositionLight(null)} cash={cashLight(null)} />)
-    expect(screen.getByText(/Reading the last 13 pay weeks/)).toBeTruthy()
+    expect(screen.getByText(/Reading the pay weeks/)).toBeTruthy()
     expect(screen.getAllByText('not read yet')).toHaveLength(2)
   })
 })
