@@ -1,0 +1,44 @@
+.bridge-title { container: bridge-title / inline-size; margin-bottom: .6rem; }
+.bridge-title-row { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+.bridge-title-row > nav { flex:1 0 33rem; }
+.bridge-tool {
+  background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:6px;
+  font:inherit; font-size:.8rem; padding:4px 10px; min-height:30px; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+}
+.bridge-tool:hover, .bridge-tool[aria-expanded=true] { border-color:var(--text-link); }
+.bridge-tool:disabled { cursor:wait; opacity:.7; }
+.bridge-dates { color:var(--text-muted); font-size:.78rem; }
+.bridge-dates b { color:var(--text-700); }
+.bridge-exclude { color:var(--text-link); max-width:min(21rem, 100%); }
+.bridge-exclude .names { overflow:hidden; text-overflow:ellipsis; }
+.bridge-exclude .count, .bridge-period { display:none; }
+.bridge-exclusion-panel { order:3; flex:1 0 100%; min-width:0; overflow-wrap:anywhere; }
+.bridge-exclusion-panel > div > span { max-width:100%; flex-wrap:wrap; }
+@container bridge-title (max-width: 86rem) {
+  .bridge-exclude .names { display:none; }
+  .bridge-exclude .count { display:inline; }
+}
+@container bridge-title (max-width: 76rem) {
+  .bridge-period { display:inline-flex; }
+  .bridge-dates { order:2; flex-basis:100%; }
+  .bridge-dates[data-open=false] { display:none; }
+}
+@container bridge-title (max-width: 64rem) {
+  .bridge-period span { display:none; }
+}
+@container bridge-title (max-width: 59rem) {
+  .bridge-title-row > nav { flex-basis:100%; }
+  .bridge-title-row { justify-content:space-between; }
+  .bridge-refresh { margin-left:auto; }
+}
+@container bridge-title (max-width: 40rem) {
+  .bridge-tool { min-height:44px; min-width:44px; padding:4px 8px; }
+  .bridge-title-row { column-gap:4px; }
+  .bridge-refresh { margin-left:0; }
+  .bridge-refresh span { display:none; }
+}
+@container bridge-title (max-width: 21rem) {
+  .bridge-tool { padding-inline:5px; font-size:.75rem; }
+  .bridge-exclude svg { display:none; }
+}

@@ -105,7 +105,7 @@ import { BridgeBillDesk } from '../components/bridge/BridgeBillDesk'
 import { BridgeBuildDesk } from '../components/bridge/BridgeBuildDesk'
 import { BridgeMarketDesk } from '../components/bridge/BridgeMarketDesk'
 import { BridgeSalesDesk } from '../components/bridge/BridgeSalesDesk'
-import { BridgeSisterTabs } from '../components/bridge/BridgeSisterTabs'
+import { BridgeTitleBar } from '../components/bridge/BridgeTitleBar'
 
 /**
  * The Bridge (v2.2726 — the plain version). Dev only. Where we stand (net
@@ -766,7 +766,8 @@ export default function Bridge() {
       ar: { total: fin.data.ar.total, count: fin.data.ar.count, items: fin.data.ar.items },
       arCollections: { total: fin.data.arCollections.total, count: fin.data.arCollections.count },
       arInKind: { total: fin.data.arInKind.total, count: fin.data.arInKind.count },
-      ap: { total: fin.data.ap.total, supplyTotal: fin.data.ap.supplyTotal, payrollTotal: fin.data.ap.payrollTotal, subLaborTotal: fin.data.ap.subLaborTotal, upcomingTotal: fin.data.ap.upcomingTotal },
+      ap: fin.data.ap,
+      apBills: fin.data.apBills,
       unbilled: { total: billPile.knownUsd, count: billPile.knownJobs },
       bills,
       noContractJobs: data.earned.noRevenueJobs.length,
@@ -1035,35 +1036,27 @@ export default function Bridge() {
 
   return (
     <div style={{ padding: '0.25rem 0 3rem' }}>
-      {/* The row of tabs is the page's name and its door to its sister pages (punch list #463, step 1): the first line
-          lost its own name and the Punch list press in its corner. */}
-      <BridgeSisterTabs role={role} />
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
-        {data ? (
-          <span style={det} data-testid="bridge-date">
-            {new Date(`${data.todayYmd}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
-            {vectorWeek ? ` · pay week ${formatPayWeekLabel(vectorWeek)}` : ''}
-            {/* The loaded page says the window it read, as its loading line does (punch list #334, PR 1). */}
-            <span data-testid="bridge-window"> · reads the last {BRIDGE_DAYS_BACK / 7} weeks, since {windowStartLabel}</span>
-          </span>
-        ) : (
-          <span style={det}>Where we stand, where cash is going, what would change it.</span>
+      <BridgeTitleBar
+        role={role}
+        today={data?.todayYmd}
+        payWeek={data ? formatPayWeekLabel(vectorWeek ?? payWeekContaining(data.todayYmd)) : ''}
+        weeks={BRIDGE_DAYS_BACK / 7}
+        since={windowStartLabel}
+        loading={loading}
+        onRefresh={() => setRefreshKey((k) => k + 1)}
+      >
+        {leftOutRules && (
+          <BridgeLeftOut
+            rules={leftOutRules}
+            isDefault={!leftOutSaved}
+            developments={leftOutPickerNames(leftOutRead?.developments ?? [], hideZz)}
+            customers={leftOutPickerNames(leftOutRead?.customers ?? [], hideZz)}
+            jobCount={leftOutJobIds ? leftOutJobIds.size : null}
+            narrow={narrow}
+            onChange={(next) => void changeLeftOut(next)}
+          />
         )}
-        <button type="button" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading} style={{ ...btnStyle, marginLeft: 'auto', borderRadius: 6, padding: '0.25rem 0.7rem' }}>
-          {loading ? 'Reading…' : 'Refresh'}
-        </button>
-      </div>
-      {leftOutRules && (
-        <BridgeLeftOut
-          rules={leftOutRules}
-          isDefault={!leftOutSaved}
-          developments={leftOutPickerNames(leftOutRead?.developments ?? [], hideZz)}
-          customers={leftOutPickerNames(leftOutRead?.customers ?? [], hideZz)}
-          jobCount={leftOutJobIds ? leftOutJobIds.size : null}
-          narrow={narrow}
-          onChange={(next) => void changeLeftOut(next)}
-        />
-      )}
+      </BridgeTitleBar>
       {error ? <p style={{ color: 'var(--text-red-700)' }}>{error}</p> : null}
       {!data || !profit || !speed ? (
         <p style={det}>{loading ? `Reading the last ${BRIDGE_DAYS_BACK / 7} weeks…` : '—'}</p>

@@ -1,6 +1,8 @@
+import { owedSectors, type BillDates, type OwedBalances } from './owedSectors'
+
 /**
  * The Money owed panel (link PR 10): owed to you by how late and owed by you
- * by when due, the balance as a waterfall (cash, owed to you, the three
+ * by sector, the separate payment forecast, the balance as a waterfall (cash, owed to you, the three
  * kinds of owed by you, net position, the unbilled work, once billed), where
  * each number comes from and what can make it wrong, and the net position
  * line. Pure: the page passes the finance hook's buckets and the forecast's
@@ -12,6 +14,8 @@ export type OwedWaterfallBar = { label: string; usd: number; kind: 'step' | 'tot
 export type OwedSourceRow = { input: string; from: string; risk: string; tone: 'amber' | 'green'; door: { to: string; label: string } }
 
 export type OwedPanel = {
+  sectors: ReturnType<typeof owedSectors>
+  totals: { receivable: number; twoWeeks: number; cash: number | null; late: number; unbilled: number; net: number; onceBilled: number }
   aging: OwedBar[]
   due: OwedBar[]
   lateLine: string
@@ -28,7 +32,8 @@ export type OwedPanelInput = {
   arCollections: { total: number; count: number }
   /** The bills an in kind deal pays (punch list #301): out of `ar`, shown and not counted. Absent or zero: no row. */
   arInKind?: { total: number; count: number }
-  ap: { total: number; supplyTotal: number; payrollTotal: number; subLaborTotal: number; upcomingTotal: number }
+  ap: OwedBalances
+  apBills?: BillDates
   unbilled: { total: number; count: number }
   /** The forecast's scheduled outflows in the window, by day. */
   bills: ReadonlyArray<{ ymd: string; usd: number; label: string }>
@@ -82,10 +87,10 @@ export function buildOwedPanel(input: OwedPanelInput): OwedPanel {
 
   // Owed by you by when due: the forecast's bills in the window.
   const dueBuckets: Array<{ label: string; from: string; to: string; usd: number }> = [
-    { label: 'this week', from: input.todayYmd, to: ymdAdd(input.todayYmd, 6), usd: 0 },
-    { label: 'next week', from: ymdAdd(input.todayYmd, 7), to: ymdAdd(input.todayYmd, 13), usd: 0 },
-    { label: 'weeks 3–4', from: ymdAdd(input.todayYmd, 14), to: ymdAdd(input.todayYmd, 27), usd: 0 },
-    { label: 'later', from: ymdAdd(input.todayYmd, 28), to: '9999-12-31', usd: 0 },
+    { label: 'Next 7 days', from: input.todayYmd, to: ymdAdd(input.todayYmd, 6), usd: 0 },
+    { label: 'Days 8–14', from: ymdAdd(input.todayYmd, 7), to: ymdAdd(input.todayYmd, 13), usd: 0 },
+    { label: 'Weeks 3–4', from: ymdAdd(input.todayYmd, 14), to: ymdAdd(input.todayYmd, 27), usd: 0 },
+    { label: 'Later', from: ymdAdd(input.todayYmd, 28), to: '9999-12-31', usd: 0 },
   ]
   for (const b of input.bills) {
     const d = dueBuckets.find((x) => b.ymd >= x.from && b.ymd <= x.to) ?? (b.ymd < input.todayYmd ? dueBuckets[0]! : null)
@@ -102,7 +107,8 @@ export function buildOwedPanel(input: OwedPanelInput): OwedPanel {
 
   const cash = input.cashUsd ?? 0
   const net = cash + input.ar.total - input.ap.total
-  const payroll = input.ap.payrollTotal + input.ap.upcomingTotal
+  const sectors = owedSectors(input.ap, input.apBills ?? {}, input.todayYmd, input.pendingClosedHours)
+  const payroll = sectors.confirmed + sectors.estimated
   const waterfall: OwedWaterfallBar[] = [
     { label: 'cash', usd: cash, kind: 'step' },
     { label: 'owed to you', usd: input.ar.total, kind: 'step' },
@@ -127,5 +133,6 @@ export function buildOwedPanel(input: OwedPanelInput): OwedPanel {
     { input: 'sub labor', from: `sub labor sheets not yet paid, ${shortK(input.ap.subLaborTotal)}`, risk: 'a sheet filed late shows up after the week it belongs to', tone: 'amber', door: OWED_DOORS.sheets },
   ]
   const closing = `The gap between ${net >= 0 ? '+' : ''}${shortK(net)} and ${net + input.unbilled.total >= 0 ? '+' : ''}${shortK(net + input.unbilled.total)} is Bill’s pile. The gap between ${net >= 0 ? '+' : ''}${shortK(net)} and ${shortK(cash)} in the bank is Collect’s.`
-  return { aging, due, lateLine, netLine, waterfall, sources, closing }
+  const totals = { receivable: input.ar.total, twoWeeks, cash: input.cashUsd, late: lateUsd, unbilled: input.unbilled.total, net, onceBilled: net + input.unbilled.total }
+  return { sectors, totals, aging, due, lateLine, netLine, waterfall, sources, closing }
 }

@@ -32,7 +32,17 @@ describe('BridgeOwedPanel', () => {
     const onClose = vi.fn()
     renderWithProviders(<BridgeOwedPanel panel={panel} onClose={onClose} />)
     expect(screen.getByTestId('bridge-owed-aging').textContent).toContain('31–60 days')
-    expect(screen.getByTestId('bridge-owed-due').textContent).toContain('this week')
+    expect(screen.getByTestId('bridge-owed-due').textContent).toContain('Next 7 days')
+    expect(screen.queryByTestId('bridge-owed-waterfall')).toBeNull()
+    expect(screen.getByTestId('bridge-sector-payroll').textContent).toContain('$70.0k')
+    fireEvent.click(screen.getByTestId('bridge-sector-payroll'))
+    expect(screen.getByText('Unpaid pay reports').textContent).toContain('$48,000')
+    expect(screen.getByText('Estimated for work already done').textContent).toContain('$22,000')
+    expect(screen.getByText('585 h')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('bridge-sector-subs'))
+    expect(screen.queryByText('585 h')).toBeNull()
+    expect(screen.getByText('Details unavailable.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /How it’s calculated/ }))
     expect(screen.getByTestId('bridge-owed-waterfall')).toBeTruthy()
     expect(screen.getByTestId('bridge-owed-late').textContent).toContain('Late: $104k on 1 invoice')
     expect(screen.getByRole('link', { name: 'Open Collections' }).getAttribute('href')).toBe('/jobs?tab=collections')
@@ -76,10 +86,10 @@ describe('the chart panels on a phone (v2.8279)', () => {
   /** The words of a sources table, cell by cell, in the order they are drawn. */
   const cells = (testId: string) => Array.from(screen.getByTestId(testId).querySelectorAll(':scope > span > *, :scope > span:not([style*="contents"])')).map((el) => el.textContent)
 
-  it('Money owed at a desk keeps its two columns and its four-column sources table, door last', () => {
+  it('Money owed at a desk keeps its four-column sources table behind the explanation', () => {
     phoneViewport = false
     const { unmount } = renderWithProviders(<BridgeOwedPanel panel={owed()} onClose={() => {}} />)
-    expect(screen.getByTestId('bridge-owed-panel').style.gridTemplateColumns).toBe('minmax(0, 2fr) minmax(260px, 1fr)')
+    fireEvent.click(screen.getByRole('button', { name: /How it’s calculated/ }))
     const table = screen.getByTestId('bridge-owed-sources')
     expect(table.style.gridTemplateColumns).toBe('90px minmax(0, 1.1fr) minmax(0, 1fr) auto')
     expect(table.getAttribute('data-stacked')).toBe('false')
@@ -96,7 +106,8 @@ describe('the chart panels on a phone (v2.8279)', () => {
     try {
       const { unmount } = renderWithProviders(<BridgeOwedPanel panel={owed()} onClose={() => {}} />)
       const section = screen.getByTestId('bridge-owed-panel')
-      expect(section.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+      fireEvent.click(screen.getByRole('button', { name: /How it’s calculated/ }))
+      expect(section.querySelector<HTMLElement>('.owed-explanation')?.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
       // No track of the panel keeps a fixed width a phone cannot give.
       expect(section.innerHTML).not.toContain('minmax(260px')
       expect(section.innerHTML).not.toContain('90px')
