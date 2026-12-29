@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { EmptyState } from '../EmptyState'
 import { Pencil } from 'lucide-react'
 import { useOptionalAuth } from '../../hooks/useAuth'
 import { PlumbingHistoryContext } from '../../hooks/usePlumbingHistory'
@@ -115,7 +116,9 @@ export function BidLabelDesk({ bids, comparisons, children }: Props) {
               <button type="button" key={name} aria-pressed={name === scope} onClick={() => filter(String(name))}>{name} · {count}</button>)}</nav>
             <input type="search" aria-label="Find a bid or estimator" placeholder="Bid number, project or estimator" value={query} onChange={e => search(e.target.value)} />
             <small>All visible plumbing bids, including archived bids. Working bids and conflicting clues come first.</small>
-            {!visible.length && <p>No bids need review in this view.</p>}
+            {!visible.length && <EmptyState compact main={query ? 'No bids match this search.' : 'No bids need review in this view.'}
+              next={pending.length ? { label: 'Show all pending bids', onPress: () => { filter('All'); search('') } }
+                : { label: 'Return to board', onPress: close }} />}
             {visible.map(b => {
               const row = rows.get(b.id)
               return <button type="button" key={b.id} className="bl-item" onClick={() => { say(''); pick(b) }}>

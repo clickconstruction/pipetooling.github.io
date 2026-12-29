@@ -9,6 +9,7 @@ const columns = 'bid_id, category, work, revision, reviewed, seed'
 export function useBidLabels(reader: string | null) {
   const [result, setResult] = useState<{ reader: string; rows: LabelMap | null }>()
   const sequence = useRef(0)
+  const invalidate = useCallback(() => { sequence.current++ }, [])
   const refresh = useCallback(async () => {
     if (!reader) return
     const request = ++sequence.current
@@ -30,8 +31,8 @@ export function useBidLabels(reader: string | null) {
     void refresh()
     const onFocus = () => { void refresh() }
     if (reader) window.addEventListener('focus', onFocus)
-    return () => { sequence.current++; window.removeEventListener('focus', onFocus) }
-  }, [refresh, reader])
+    return () => { invalidate(); window.removeEventListener('focus', onFocus) }
+  }, [refresh, reader, invalidate])
 
   async function save(id: string, before: BidLabels | undefined, category: string, work: string) {
     if (!reader || result?.reader !== reader || !result.rows) throw Error('Reload labels')
@@ -42,7 +43,7 @@ export function useBidLabels(reader: string | null) {
         : table.insert({ bid_id: id, ...values })
       return write.select(columns).single<BidLabels>()
     }, 'save plumbing bid labels', { maxRetries: 0 })
-    sequence.current++
+    invalidate()
     setResult(previous => previous?.reader === reader && previous.rows
       ? { reader, rows: new Map(previous.rows).set(id, saved) } : previous)
   }
