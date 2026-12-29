@@ -8,3 +8,31 @@
 @media print {
   .bid-permit-comparison { display: none !important; }
 }
+.similar-bids {
+  margin-top: .6rem;
+  border-top: 1px solid var(--border);
+  padding-top: .45rem;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.4;
+  min-width: 0;
+}
+.similar-bids p { margin: .35rem 0; }
+.similar-bids-head, .similar-bids-checks { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .65rem; }
+.similar-bids-head b { color: var(--text-strong); flex: 1 1 9rem; }
+.similar-bids button, .similar-bids summary, .similar-bids-checks label {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+}
+.similar-bids button { color: var(--text-strong); text-decoration: underline; padding: .2rem; background: none; border: 0; }
+.similar-bids-checks input { width: 1rem; height: 1rem; margin: 0 .35rem 0 0; }
+.similar-bids-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 8rem),1fr)); gap: .45rem; }
+.similar-bids-grid label { min-width: 0; }
+.similar-bids-grid select {
+  display: block; width: 100%; min-width: 0; min-height: 2.75rem; border-radius: .4rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-strong); font-size: 1rem;
+}
+.similar-bids-card { background: var(--surface); padding: .55rem; border-radius: .45rem; border: 1px solid var(--border); }
+.similar-bids-card strong { display: block; font-size: 1.15rem; color: var(--text-strong); }

@@ -2085,7 +2085,7 @@ export function BidsCoverLetterTab({
                           {letterOptions && !useCustomAmount ? letterOptions.slice(1).map((o) => <span key={o.n} data-testid="cover-letter-option-line" style={{ display: 'block' }}>Option {o.n} · <Money amount={o.section.revenueSum} /></span>) : null}
                         </span>
                       </div>
-                      <BidPermitComparison key={bid.id} basis={permitComparisons?.get(bid.id)} amount={totalsResolved ? displayHeadlineAmount : null} label="Letter" />
+                      <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={totalsResolved ? displayHeadlineAmount : null} label="Letter" />
                       {/* Frozen bid prices, PR 2: the letter recomputes from the price copy; the quote is what went out. */}
                       {(() => {
                         const cmp = compareSentVsToday({ bidDateSent: bid.bid_date_sent, bidValue: bid.bid_value, today: liveDisplayAmount })

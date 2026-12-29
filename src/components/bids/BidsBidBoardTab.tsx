@@ -1757,7 +1757,7 @@ export function BidsBidBoardTab({
         ) : null}
         {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
         {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
-        <BidPermitComparison basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />
+        <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />
         {permitNews?.chips.get(bid.id) ? <span title="What the city has on this bid's address" style={{ minWidth: 0, maxWidth: '100%' }}><PermitNewsChip bidId={bid.id} news={permitNews} /></span> : null}
       </>
     )
@@ -2017,7 +2017,7 @@ export function BidsBidBoardTab({
         ) : null}
         {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
         {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
-        <BidPermitComparison basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />
+        <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />
         {permitNews?.chips.get(bid.id) ? <div style={{ margin: '0.15rem 0', minWidth: 0 }}><PermitNewsChip bidId={bid.id} news={permitNews} /></div> : null}
         {/* The card is the phone's layout: the line is padded to a thumb's height, and its margin gives the same back (`bidWindowLinePress`). */}
         <DevelopmentLinePress bid={bid} style={{ margin: '0.1rem 0 0.15rem', ...bidWindowLinePress(narrowViewport, { height: 15, marginTop: 2 }) }} />

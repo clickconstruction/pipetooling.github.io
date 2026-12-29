@@ -68,7 +68,7 @@ export function useBidPermitNews(bids: readonly NewsBid[], enabled: boolean, our
       ...permitComparisons(decided, plumbingServiceTypeId, RESEARCH_CITIES, history, current),
     ])
   }, [ready, answers, undecided, decided, plumbingServiceTypeId, permits, history])
-  return useMemo(() => ({ ...news, comparisons }), [news, comparisons])
+  return useMemo(() => ({ ...news, comparisons, standing: ready ? answers : null }), [news, comparisons, ready, answers])
 }
 
 function useSiteRows(bids: readonly NewsBid[]) {

@@ -6,7 +6,7 @@ import { canonOfStreet, looksLikeThisJob, permitsOnSite, readBidAddress } from '
 import type { SitePermitRow } from './bidSitePanel'
 import { daysBetween } from './permitSkim'
 
-export type PermitBasis = { declared: number; city: string; number: string; day: string | null; stage: string; confirmed: boolean }
+export type PermitBasis = { declared: number; city: string; number: string; day: string | null; stage: string; confirmed: boolean; workType?: string | null }
 export type PermitComparisons = ReadonlyMap<string, PermitBasis | null>
 
 export function plumbingShare(amount: number | null, declared: number) {
@@ -57,7 +57,7 @@ export function permitComparisons(bids: readonly NewsBid[], trade: string | null
     if (candidates.length !== 1 || !p || !p.permit_number || !['applied', 'issued'].includes(p.stage)) continue
     if (/\b(site[ -]?work|demolition|grading|plumbing|parking lot|roofing)\b/i.test([p.permit_type, p.work_type, p.project_name].join(' '))) continue
     if (p.declared_value == null || !Number.isFinite(p.declared_value) || p.declared_value <= 0) continue
-    out.set(bid.id, { declared: p.declared_value, city, number: p.permit_number, day: p.issued_on ?? p.submitted_on, stage: p.stage, confirmed: confirmed.length === 1 })
+    out.set(bid.id, { declared: p.declared_value, city, number: p.permit_number, day: p.issued_on ?? p.submitted_on, stage: p.stage, workType: p.work_type, confirmed: confirmed.length === 1 })
   }
   return out
 }
