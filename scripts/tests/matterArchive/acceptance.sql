@@ -77,6 +77,33 @@ $$;
 create table test.state(k text primary key, v jsonb);
 grant select,insert on test.state to authenticated;
 
+-- First preservation can also start after release. Intake must not touch the
+-- existing account, grant the firm archive access, or create packet rows.
+savepoint first_after_release;
+insert into legal_matters(id,payer_key,customer_id,payer_name,stage,ready_marked_at,released_at,firm_id,note_to_firm)
+values (test.uid(90),'c:'||test.uid(20)::text,test.uid(20),'ZZ Test Comet GC','suit',now(),now(),test.uid(99),'unchanged');
+create temporary table prior_account as select * from legal_matters;
+set local role authenticated;
+do $$
+declare
+  m jsonb := jsonb_build_object('matter_id',test.uid(90));
+  plan jsonb;
+  result jsonb;
+begin
+  perform set_config('request.jwt.claim.sub',test.uid(1)::text,true);
+  plan := test.plan('matter_intake',m||jsonb_build_object('job_id',test.uid(31)));
+  result := test.apply('matter_intake',plan);
+  perform test.require(result->>'stage'='suit' and result->>'matter_effect'='reuse_unchanged'
+    and test.search(m)->>'total'='0','empty archive opened after release');
+  perform set_config('request.jwt.claim.sub',test.uid(2)::text,true);
+  perform test.denied('get_matter_communications',m);
+end $$;
+reset role;
+select test.require(not exists (select * from prior_account except select * from legal_matters)
+  and not exists (select from legal_matter_jobs) and not exists (select from legal_matter_documents),
+  'first archive leaves the released account and its packet intact');
+rollback to first_after_release;
+
 set local role authenticated;
 do $$
 declare
@@ -406,10 +433,49 @@ begin
   end loop;
   raise notice 'ok: direct SQL and portal-role privileges';
 end $$;
+-- No grants follow a referral. Existing private records and new captures
+-- must survive both handoffs without changing the shared packet.
 savepoint release_check;
-update legal_matters set stage='referred', released_at=now();
+update legal_matters set stage='in_house',in_house_by=test.uid(1),in_house_at=now();
+set local role authenticated;
+select test.require(test.search((select v from test.state where k='matter'))->>'total'='1205','unchanged internal access');
+reset role;
+update legal_matters set stage='referred',released_at=now(),ready_marked_at=now(),firm_id=test.uid(99);
+create temp table before_preserving as select * from legal_matters;
+set local role authenticated;
+do $$
+declare
+  m jsonb := (select v from test.state where k='matter');
+  payload jsonb := m||jsonb_build_object('items',jsonb_build_array(test.mail(8811,1)));
+  result jsonb;
+begin
+  perform test.require(test.search(m,'{"view":"evidence"}')->>'total'='1','existing exhibit while referred');
+  result := test.apply('matter_import',test.plan('matter_import',payload));
+  perform test.require(result @> '{"audience":"matter_owner_only","released_to_firm":false,"job_visible":false,"notifications":false}'
+      and test.search(m)->>'total'='1206','new capture stays private');
+  perform set_config('request.jwt.claim.sub',test.uid(2)::text,true);
+  perform test.no_access();
+  perform set_config('request.jwt.claim.sub',test.uid(1)::text,true);
+end $$;
+reset role;
+update users set my_mail_on=false where id=test.uid(1);
+set local role authenticated;
+select test.partial_access();
+reset role;
+update users set my_mail_on=true where id=test.uid(1);
+select test.require(not exists(table legal_matters except table before_preserving)
+  and not exists(table before_preserving except table legal_matters)
+  and not exists(table legal_matter_documents) and not exists(table legal_matter_jobs)
+  and (select count(*)=1 from legal_matter_entries),'no packet or office write on referral');
+update legal_matters set stage='review',pulled_at=now(),released_at=null,ready_marked_at=null;
+set local role authenticated;
+select test.require(test.search((select v from test.state where k='matter'))->>'total'='1206','owner access after pullback');
+reset role;
+update legal_matters set stage='settled',closed_at=now();
 set local role authenticated;
 select test.no_access();
+reset role;
+select test.require((select count(*)=1206 from matter_archive_private.items),'closure retains copies');
 rollback to release_check;
 update users set archived_at=now() where id=test.uid(1);
 set local role authenticated;
@@ -442,7 +508,7 @@ begin
     and not exists(table test.invoices_before except all table jobs_ledger_invoices)
     and not exists(table jobs_ledger_payments except all table test.payments_before)
     and not exists(table test.payments_before except all table jobs_ledger_payments)
-    and (select count(*)=1 from legal_matters where stage='in_house' and firm_id is null
+    and (select count(*)=1 from legal_matters where stage='review' and firm_id is null
       and released_at is null and ready_marked_at is null and note_to_firm='')
     and not exists(table legal_matter_documents) and not exists(table legal_matter_jobs)
     and (select count(*)=1 from legal_matter_entries),'unchanged ledger, no broad filing or firm release');

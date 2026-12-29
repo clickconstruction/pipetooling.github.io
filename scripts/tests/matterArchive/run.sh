@@ -11,7 +11,8 @@ if [[ ${1:-} == --docker ]]; then
   socket=/var/run/docker.sock
   if [[ -S "$HOME/.docker/run/docker.sock" ]]; then socket="$HOME/.docker/run/docker.sock"; fi
   COPYFILE_DISABLE=1 tar --format=ustar -cf - "$tests"/{run.sh,fixtures.sql,acceptance.sql} \
-    supabase/migrations/*_matter_{scope,archive}.sql |
+    supabase/migrations/*_matter_{scope,archive,preservation}.sql supabase/tests/matter_scope/10_scope.sql \
+    supabase/migrations/{20260911195745_legal_matters,20260911204604_legal_firm_recipients,20261006150000_legal_matter_lifecycle,20261025160000_legal_in_house}.sql |
     env -i PATH="$PATH" HOME="$PWD/$tests" docker -H "unix://$socket" run -i --rm --pull=never \
       --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --user postgres \
       --workdir /tmp --entrypoint bash public.ecr.aws/supabase/postgres:17.6.1.071 \
@@ -45,16 +46,15 @@ sql() {
   local_pg psql -X -w -qAt -h "$tmp" -U postgres -d postgres -v ON_ERROR_STOP=1 -f "$1"
 }
 local_pg postgres --version
+if [[ ${1:-} != --fixtures-only ]]; then
+  sql supabase/tests/matter_scope/10_scope.sql
+fi
 sql "$tests/fixtures.sql"
 if [[ ${1:-} == --fixtures-only ]]; then echo 'Fixtures only. No migrations tested.'; exit 0; fi
 
-# Resolve by RPC declaration so a stamp change during integration is harmless.
-for rpc in matter_scope matter_archive; do
-  files=$(grep -Eil "function[[:space:]]+public[.]$rpc[[:space:]]*[(]" supabase/migrations/*_matter*.sql || true)
-  if [[ -z "$files" || "$files" == *$'\n'* ]]; then
-    echo "Expected one migration declaring public.$rpc, found [$files]" >&2; exit 2
-  fi
-  echo "Loading $files"
-  sql "$files" >/dev/null
+# Replay the original RPCs and every preservation amendment in ledger order.
+for migration in supabase/migrations/*_matter_{scope,archive,preservation}.sql; do
+  echo "Loading $migration"
+  sql "$migration" >/dev/null
 done
 sql "$tests/acceptance.sql"

@@ -3105,4 +3105,11 @@ For questions or issues:
 3. Check Supabase logs via MCP: `mcp_supabase_get_logs`
 4. Review RLS policies via Supabase dashboard
 
-**Restricted matter communications** (v2.9767). A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies. Scope and exhibits stay separate from job tags, shared documents and firm access. See [matter review](dev-mcp/MATTER_REVIEW.md).
+**Restricted matter communications** (v2.9767, v2.9923).
+An active developer can preview one job and start a private archive from Communications on an open account.
+A new account starts Under review, visible to Legal Desk staff.
+An existing account keeps its stage, including In house or With the firm.
+Only the active developer who owns the archive with current job and source permissions can collect, search and file private copies.
+A stage change never shares archived messages or private exhibits with the firm, the job or other staff.
+Closure blocks access and preserves the records.
+See [matter review](dev-mcp/MATTER_REVIEW.md).

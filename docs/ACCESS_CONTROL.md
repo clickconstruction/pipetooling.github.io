@@ -4697,9 +4697,13 @@ A dev's exploration of other settings is per device (localStorage) and never cha
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
 
-**Restricted matter communications** (v2.9767).
-A signed-in active developer needs explicit matter ownership and current source permissions to collect, search and promote individual copies.
-Scope and exhibits stay separate from job tags, shared documents and firm access.
+**Restricted matter communications** (v2.9767, v2.9923).
+An active developer can preview one job and start a private archive from Communications on an open account.
+A new account starts Under review, visible to Legal Desk staff.
+An existing account keeps its stage, including In house or With the firm.
+Only the active developer who owns the archive with current job and source permissions can collect, search and file private copies.
+A stage change never shares archived messages or private exhibits with the firm, the job or other staff.
+Closure blocks access and preserves the records.
 See [matter review](dev-mcp/MATTER_REVIEW.md).
 The office can read and append job_issue_entries for a job it can read through can_read_job_activity(job_id, true) (v2.9766).
 The two shared job reviews check the actual active office reader, financial job access and row policies again per request.

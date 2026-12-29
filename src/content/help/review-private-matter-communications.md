@@ -5,7 +5,23 @@ roles: dev
 keywords: legal, communications, evidence, mail, SMS, MMS, private, review
 where: /legal-desk
 ---
-Open the link returned when you set up a private matter. On an eligible account, choose **Communications** in Legal Desk. A matter can start with one job, even without a development.
+Open **Communications** for the job from Lien Desk or for its account in Legal Desk.
+You can start collecting while an account is **Under review**, **In house** or **With the firm**.
+
+## Start a private archive
+
+Choose one job and select **Preview private setup**.
+Check the job and payer before selecting **Create private archive**.
+If there is no account, the office will see a new Under review account.
+An existing account keeps its current stage.
+The archive starts empty.
+Confirm source access separately and use the private import tools to collect selected correspondence.
+Creating an archive does not connect a mailbox or start automatic collection.
+
+Use **Private history** or the setup link to return to an archive.
+Only its owner with current job and source permissions can read private copies.
+They stay private when a case moves to the firm or comes back.
+Closing the account blocks access and retains the copies.
 
 ## Check what was collected
 

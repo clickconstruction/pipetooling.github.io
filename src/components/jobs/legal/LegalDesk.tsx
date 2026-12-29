@@ -83,6 +83,8 @@ import { partiesStrip, venueBlock, type PartyDoor, type VenueBlock } from '../..
 import type { LegalMapOpenOn } from './LegalDeskMapView'
 
 import { TABS, type Tab, TAB_LABELS, MUTED, NUM, TH, TD, btn, btnPrimary, FIRM_GROUP, SEG, FIRM_SEG, FIRM_SEG_NONE, VIEW_SEG, VIEW_SEG_ON, type DeskView, EMPTY_COUNTIES, EMPTY_MATTERS, SEG_RED, SEG_AMBER, sheetInput, pill, FIX_LABEL, type Sheet, daysAgo, LegalMoneySmallCents } from './legalDeskShared'
+import { canOfferPreservation } from '../../../lib/legal/matterArchive'
+import { PrivateArchiveSetup } from './PrivateArchiveSetup'
 import LegalCommunications from './LegalCommunications'
 import { type PlanActs, PacketTab } from './LegalDeskPacketTab'
 import MatterThemesView from './MatterThemesView'
@@ -367,6 +369,10 @@ export default function LegalDesk(props: LegalDeskProps) {
   // v2.5847 (punch list #172): the office runs the case itself — offers and questions for counsel open before any release.
   const inHouse = matterIsInHouse(matter)
   const closed = matterIsClosed(matter)
+  const archiveAccounts = canMarkReady && props.onOpenArchive ? legal?.matters?.filter(canOfferPreservation) ?? [] : []
+  const archiveSetup = canMarkReady && canEditReview && legal?.available && selected && (!initialPayerKey || initialPayerKey === selected.key)
+    ? { payer: selected.key, jobs: selected.jobs, matter: matter ?? undefined, reload: legal.reload }
+    : undefined
   const awaitsClose = matterAwaitsClose(matter)
   // Punch list #218 PR 2: the attorney's read of how the case tries — the latest read entry, the firm's or ours.
   const userNameOf = (id: string | null | undefined) => (id ? (props.users.find((u) => u.id === id)?.name ?? null) : null)
@@ -1073,10 +1079,10 @@ export default function LegalDesk(props: LegalDeskProps) {
             </div>
           </div>
           <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', minWidth: 0, flexWrap: stacked ? 'wrap' : undefined }}>
-            {props.onOpenArchive && legal?.matters?.some(m => m.stage === 'in_house') ? (
-              <select aria-label="Open in-house communications" value="" style={{ ...btn, maxWidth: 175 }} onChange={e => props.onOpenArchive?.(e.target.value)}>
-                <option value="" disabled>In-house history…</option>
-                {legal.matters.filter(m => m.stage === 'in_house').map(m => <option key={m.id} value={m.id}>{m.payer_name}</option>)}
+            {archiveAccounts.length > 0 ? (
+              <select aria-label="Open private communications" value="" style={{ ...btn, maxWidth: 175 }} onChange={e => props.onOpenArchive?.(e.target.value)}>
+                <option value="" disabled>Private history…</option>
+                {archiveAccounts.map(m => <option key={m.id} value={m.id}>{m.payer_name} · {legalStageLabel(m.stage)}</option>)}
               </select>
             ) : null}
             <div role="group" aria-label="View" data-legal-view-group style={FIRM_GROUP}>
@@ -1369,13 +1375,15 @@ export default function LegalDesk(props: LegalDeskProps) {
                 {stacked ? null : tabStrip}
 
                 <div ref={tabContentRef} style={{ scrollMarginTop: TAB_STRIP_PHONE_HEIGHT }}>
-                {tab === 'evidence' && matter && matter.stage === 'in_house' && canMarkReady && (
+                {tab === 'evidence' && matter && canOfferPreservation(matter) && canMarkReady && (
                   <PrivateEvidence matterId={matter.id} jobs={selected.jobs} entries={legal?.entriesByMatter.get(matter.id) ?? []} canWrite={stored && canEditReview && !closed} key={matter.id} />
                 )}
                 {tab === 'communications' ? (
-                  matter && (!initialPayerKey || initialPayerKey === selected.key)
-                    ? <LegalCommunications matterId={matter.id} jobs={selected.jobs} entries={legal?.entriesByMatter.get(matter.id) ?? []} canWrite={stored && canEditReview && !closed} />
-                    : <p>Private history requires an in-house matter and explicit access.</p>
+                  matter && canMarkReady && canOfferPreservation(matter) && (!initialPayerKey || initialPayerKey === selected.key)
+                    ? <LegalCommunications setup={archiveSetup} matterId={matter.id} jobs={selected.jobs} entries={legal?.entriesByMatter.get(matter.id) ?? []} canWrite={stored && canEditReview && !closed} />
+                    : !matter && archiveSetup
+                      ? <PrivateArchiveSetup {...archiveSetup} />
+                      : <p>Private history requires an open account and explicit access.</p>
                 ) : packet && tab === 'themes' && matter ? (
                   themesTabShown ? (
                     <MatterThemesView

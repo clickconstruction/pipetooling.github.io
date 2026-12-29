@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../../test/renderSmokeMocks'
+import { PrivateArchiveSetup } from './PrivateArchiveSetup'
 import LegalCommunications from './LegalCommunications'
 
 const { rpc, auth } = vi.hoisted(() => ({ rpc: vi.fn(), auth: { role: 'dev', user: { id: 'owner' } } }))
@@ -158,5 +159,60 @@ describe('Legal Desk archive', () => {
     fireEvent.click(screen.getByText('Preview source access'))
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
     expect(actions()).not.toContain('apply_matter_sources')
+  })
+})
+
+describe('private preservation setup', () => {
+  const account = { id: 'm', stage: 'referred', payer_key: 'c:p', closed_at: null }
+  const setup = { payer: 'c:p', jobs: [{ id: 'j', job_name: 'Example park' }], reload: vi.fn(async () => {}) }
+  const request = {
+    action: 'matter_intake', owner_grant: true, owner_id: 'owner', job_id: 'j', job_ids: ['j'], sources_added: [],
+    matter_id: 'm', stage: 'referred', result_stage: 'referred', matter_effect: 'reuse_unchanged',
+    payer_key: 'c:p', payer_name: 'Example payer', private_archive_only: true, notifications: false, job_visible: false,
+    released_to_firm: false, applied: false, plan_hash: 'a'.repeat(64),
+  }
+  it('selects one job and previews a new Under review account before any writes', async () => {
+    const fresh = { ...request, matter_id: null, stage: null, result_stage: 'review', matter_effect: 'create_review' }
+    rpc.mockResolvedValueOnce(ok(fresh)).mockResolvedValueOnce(ok({ ...fresh, applied: true, ok: true, matter_id: 'new', stage: 'review' }))
+    renderWithProviders(<PrivateArchiveSetup {...setup} jobs={[...setup.jobs, { id: 'sibling' }]} />)
+    expect(rpc).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'j' } })
+    fireEvent.click(screen.getByText('Preview private setup'))
+    await screen.findByText(/Create an Under review account/)
+    expect(actions()).toEqual(['plan_matter_intake'])
+    fireEvent.click(screen.getByText('Create private archive'))
+    await screen.findByText(/Private archive created/)
+    expect(rpc.mock.calls[1]).toEqual(['matter_scope', { p_action: 'apply_matter_intake', p_input: { job_id: 'j', plan_hash: request.plan_hash } }])
+    expect(setup.reload).toHaveBeenCalled()
+  })
+  it('explicitly names an existing firm account, allows cancel, then rechecks access after setup', async () => {
+    rpc.mockResolvedValueOnce(ok({ error: 'Unavailable' })).mockResolvedValueOnce(ok(request))
+      .mockResolvedValueOnce(ok(request)).mockResolvedValueOnce(ok({ ...request, applied: true, ok: true }))
+    renderWithProviders(<LegalCommunications {...props} setup={{ ...setup, matter: account }} />)
+    fireEvent.click(await screen.findByText('Preview private setup'))
+    await screen.findByText(/Firm access stays unchanged/)
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(actions()).toEqual(['archive_sources', 'plan_matter_intake'])
+    fireEvent.click(screen.getByText('Preview private setup'))
+    fireEvent.click(await screen.findByText('Create private archive'))
+    await screen.findByText('Account copy')
+    expect(rpc.mock.calls[3]).toEqual(['matter_scope', { p_action: 'apply_matter_intake', p_input: { job_id: 'j', matter_id: 'm', plan_hash: request.plan_hash } }])
+    expect(actions().slice(-2)).toEqual(['archive_sources', 'get_matter_communications'])
+  })
+  it.each([{ matter_effect: 'move_review_to_in_house' }, { job_ids: ['j','sibling'] }, { released_to_firm: true },
+    { owner_id: 'other' }, { sources_added: ['local'] }, { notifications: true }, { stage: 'review' }, { owner_grant: false }])(
+    'rejects mismatched, unsafe or legacy setup %j', async change => {
+      rpc.mockResolvedValueOnce(ok({ ...request, ...change }))
+      renderWithProviders(<PrivateArchiveSetup {...setup} matter={account} />)
+      fireEvent.click(screen.getByText('Preview private setup'))
+      await screen.findByText(/Setup unavailable/)
+      expect(screen.queryByText('Create private archive')).toBeNull()
+      expect(actions()).toEqual(['plan_matter_intake'])
+    })
+  it('keeps setup away from non-developers', () => {
+    auth.role = 'controller'
+    renderWithProviders(<PrivateArchiveSetup {...setup} />)
+    expect(screen.queryByText('Preview private setup')).toBeNull()
+    expect(rpc).not.toHaveBeenCalled()
   })
 })

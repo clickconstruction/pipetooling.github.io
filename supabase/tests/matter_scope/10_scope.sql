@@ -50,6 +50,9 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon,authent
 \ir ../../migrations/20261214231515_matter_scope.sql
 \ir ../../migrations/20261214231515_matter_scope.sql
 
+\ir ../../migrations/20261229054500_matter_preservation.sql
+\ir ../../migrations/20261229054500_matter_preservation.sql
+
 -- Catch accidental writes even if a later statement reverses them.
 CREATE FUNCTION public.no_writes() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'Unexpected write to %',TG_TABLE_NAME; END $$;
@@ -130,7 +133,7 @@ BEGIN
   PERFORM public.deny('plan_matter_intake',args || '{"net_requested":0.005}','to the cent');
   args := args || '{"net_requested":280.50,"disputed":70}';
   plan := public.matter_scope('plan_matter_intake',args);
-  ASSERT plan->>'matter_effect' = 'create_in_house' AND length(plan->>'plan_hash') = 64;
+  ASSERT plan->>'matter_effect' = 'create_review' AND length(plan->>'plan_hash') = 64;
   PERFORM public.deny('apply_matter_intake',args,'stale plan');
   args := args || jsonb_build_object('plan_hash',plan->>'plan_hash');
   PERFORM public.deny('apply_matter_intake',args || '{"disputed":71}','stale plan');
@@ -176,7 +179,7 @@ DECLARE
   other uuid;
 BEGIN
   SELECT * INTO STRICT m FROM public.legal_matters;
-  ASSERT m.stage = 'in_house' AND m.in_house_at IS NOT NULL AND m.in_house_by = owner_id AND m.created_by = owner_id;
+  ASSERT m.stage = 'review' AND m.in_house_at IS NULL AND m.in_house_by IS NULL AND m.created_by = owner_id;
   ASSERT m.firm_id IS NULL AND m.released_at IS NULL AND m.ready_marked_at IS NULL;
   ASSERT (SELECT count(*) = 1 FROM public.matter_archive_members WHERE user_id = owner_id AND role='owner');
   ASSERT (SELECT count(*) = 2 FROM matter_scope_private.changes);
@@ -188,7 +191,7 @@ BEGIN
   ASSERT (SELECT count(*) = 2 FROM public.matter_archive_scope);
   args := jsonb_build_object('job_id',b,'matter_id',m.id);
   plan := public.matter_scope('plan_matter_intake',args);
-  ASSERT plan->>'matter_effect' = 'reuse_in_house' AND plan->'owner_grant' = 'false';
+  ASSERT plan->>'matter_effect' = 'reuse_unchanged' AND plan->'owner_grant' = 'false';
   ASSERT (plan->>'ledger_balance')::numeric = 425 AND jsonb_array_length(plan->'jobs') = 2;
   response := public.matter_scope('apply_matter_intake',args || jsonb_build_object('plan_hash',plan->>'plan_hash'));
   ASSERT response->>'matter_id' = m.id::text AND (SELECT count(*) = 2 FROM matter_scope_private.changes);
@@ -211,18 +214,27 @@ BEGIN
     PERFORM public.deny('plan_matter_intake',args,'Access denied');
     EXECUTE format('UPDATE public.users SET %I=false WHERE id=$1',flag) USING owner_id;
   END LOOP;
-  FOREACH r IN ARRAY ARRAY['review','written_down','pulled','referred','demand','suit','judgment','post_judgment','payment_plan','settled','uncollectible','dismissed'] LOOP
-    UPDATE public.legal_matters SET stage=r WHERE id=m.id;
-    ASSERT NOT public.matter_archive_allowed(m.id);
-    PERFORM public.deny('plan_matter_intake',args,CASE WHEN r='review' THEN 'Access denied' ELSE 'unavailable' END);
+  -- Changing handling invalidates old intake previews, never the preserved scope.
+  UPDATE public.legal_matters SET stage='in_house' WHERE id=m.id;
+  PERFORM public.deny('apply_matter_intake',args || jsonb_build_object('plan_hash',plan->>'plan_hash'),'stale plan');
+  FOREACH r IN ARRAY ARRAY['in_house','review','pulled','referred','demand','suit','judgment','post_judgment','payment_plan','settled','uncollectible','dismissed'] LOOP
+    UPDATE public.legal_matters SET stage=r WHERE id=m.id RETURNING * INTO m;
+    ASSERT public.matter_archive_allowed(m.id);
+    plan := public.matter_scope('plan_matter_intake',args);
+    ASSERT plan->>'result_stage' = r AND plan @> '{"private_archive_only":true,"released_to_firm":false,"notifications":false,"owner_grant":false}';
+    response := public.matter_scope('apply_matter_intake',args || jsonb_build_object('plan_hash',plan->>'plan_hash'));
+    ASSERT response->>'stage'=r AND (SELECT to_jsonb(l)=to_jsonb(m) FROM public.legal_matters l WHERE id=m.id);
   END LOOP;
-  UPDATE public.legal_matters SET stage='in_house',closed_at=now() WHERE id=m.id;
+  UPDATE public.legal_matters SET stage='written_down' WHERE id=m.id;
   ASSERT NOT public.matter_archive_allowed(m.id);
   PERFORM public.deny('plan_matter_intake',args,'unavailable');
-  UPDATE public.legal_matters SET closed_at=NULL,released_at=now() WHERE id=m.id;
+  UPDATE public.legal_matters SET stage='settled',closed_at=now() WHERE id=m.id;
   ASSERT NOT public.matter_archive_allowed(m.id);
   PERFORM public.deny('plan_matter_intake',args,'unavailable');
-  UPDATE public.legal_matters SET released_at=NULL WHERE id=m.id;
+  UPDATE public.legal_matters SET closed_at=NULL,kind='person' WHERE id=m.id;
+  ASSERT NOT public.matter_archive_allowed(m.id);
+  PERFORM public.deny('plan_matter_intake',args,'unavailable');
+  UPDATE public.legal_matters SET kind='account',stage='review',pulled_at=now() WHERE id=m.id;
   ASSERT public.matter_archive_allowed(m.id);
   UPDATE public.matter_archive_members SET revoked_at=now() WHERE matter_id=m.id AND user_id=owner_id;
   ASSERT NOT public.matter_archive_allowed(m.id);
@@ -239,10 +251,10 @@ BEGIN
   PERFORM public.deny('apply_matter_intake',args || jsonb_build_object('plan_hash',plan->>'plan_hash'),'Confirm reuse');
   args := args || jsonb_build_object('matter_id',other);
   plan := public.matter_scope('plan_matter_intake',args);
-  ASSERT plan->>'matter_effect'='move_review_to_in_house';
+  ASSERT plan->>'matter_effect'='reuse_unchanged';
   response := public.matter_scope('apply_matter_intake',args || jsonb_build_object('plan_hash',plan->>'plan_hash'));
   ASSERT (response->>'matter_id')::uuid=other AND public.matter_archive_allowed(other);
-  ASSERT (SELECT held_overrides='{"keep":true}' AND stage='in_house' AND released_at IS NULL AND firm_id IS NULL
+  ASSERT (SELECT held_overrides='{"keep":true}' AND stage='review' AND released_at IS NULL AND firm_id IS NULL
           FROM public.legal_matters WHERE id=other);
   ASSERT (SELECT count(*)=2 FROM public.legal_matter_jobs);
   ASSERT NOT EXISTS (SELECT FROM public.legal_notification_queue);

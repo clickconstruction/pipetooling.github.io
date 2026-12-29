@@ -33,7 +33,8 @@ import { legalPaperNextDoorHref } from '../lib/legal/legalPaperNextDoor'
 import { PORTAL_COMPANY } from '../../supabase/functions/_shared/portalCompany'
 import LegalCommunications from '../components/jobs/legal/LegalCommunications'
 import { payerForJob } from '../lib/legal/legalPacket'
-import { matterIsClosed } from '../lib/legal/legalMatters'
+import { canOfferPreservation } from '../lib/legal/matterArchive'
+import { PrivateArchiveSetup } from '../components/jobs/legal/PrivateArchiveSetup'
 import { communicationsHref } from '../lib/legal/legalDeskRoute'
 import LegalDesk from '../components/jobs/legal/LegalDesk'
 import JobContractModal from '../components/jobs/JobContractModal'
@@ -164,7 +165,7 @@ export default function LegalDeskPage() {
     </button>
   )
 
-  // Never synthesize a Collections account for in-house work. A payer identifies
+  // Private preservation never requires enrollment in Collections. A payer identifies
   // a candidate only. The archive RPC must confirm this exact job before search.
   if (address.tab === 'communications' && (searchParams.has('matter') || searchParams.has('job'))) {
     const jobId = searchParams.get('job')
@@ -172,11 +173,15 @@ export default function LegalDeskPage() {
     const matter = jobId !== null
       ? legal.byJobId.get(jobId) ?? (job && legal.byPayerKey.get(payerForJob(job).key))
       : legal.matters.find(m => m.id === searchParams.get('matter'))
+    const setup = role === 'dev' && job && !searchParams.has('matter') && legal.available && !legal.loading && !jobsLoading && cacheWarm
+      ? { payer: payerForJob(job).key, matter: matter ?? undefined, jobs: [job], reload: legal.reload }
+      : undefined
     return <div style={{padding:16,overflow:'auto',maxHeight:'calc(100dvh - 100px)'}}>
       {backDoor}
       <h2>Legal Desk · Communications</h2>
-      {matter && (!searchParams.has('matter') || matter.id === searchParams.get('matter')) && jobId !== '' ?
-        <LegalCommunications matterId={matter.id} jobId={jobId ?? undefined} jobs={jobs} entries={legal.entriesByMatter.get(matter.id) ?? []} canWrite={!matterIsClosed(matter)} />
+      {matter && canOfferPreservation(matter) && (!searchParams.has('matter') || matter.id === searchParams.get('matter')) && jobId !== '' ?
+        <LegalCommunications setup={setup} matterId={matter.id} jobId={jobId ?? undefined} jobs={jobs} entries={legal.entriesByMatter.get(matter.id) ?? []} canWrite={role === 'dev'} />
+        : !matter && setup ? <PrivateArchiveSetup {...setup} />
         : <p role="status">{legal.loading || jobsLoading ? 'Checking matter…' : 'Private history unavailable for this selection.'}</p>}
     </div>
   }

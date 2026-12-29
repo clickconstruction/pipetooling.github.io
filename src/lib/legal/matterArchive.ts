@@ -1,3 +1,4 @@
+import { LEGAL_PORTAL_STAGES } from '../../../supabase/functions/_shared/legalStages'
 import { calendarYmdInAppTzFromIso, endOfYmdInAppTzMs, startOfYmdInAppTzMs } from '../../utils/dateUtils'
 
 export type ArchiveView = 'all' | 'communications' | 'evidence'
@@ -121,4 +122,15 @@ export function sourceKeys(input: string) {
         .map((s) => (/^gmail:/i.test(s) ? s.toLowerCase() : s)),
     ),
   ]
+}
+
+// Navigation only. The database separately enforces archive membership,
+// permission for every selected job, and each source's live grants.
+export type PreservationAccount = { id: string; stage: string; closed_at: string | null; kind?: string; payer_key: string }
+export function preservationStage(stage: string) {
+  return stage === 'review' || stage === 'in_house' || stage === 'pulled' || LEGAL_PORTAL_STAGES.includes(stage)
+}
+
+export function canOfferPreservation(m: PreservationAccount) {
+  return (!m.kind || m.kind === 'account') && /^(c|n):./.test(m.payer_key) && !m.closed_at && preservationStage(m.stage)
 }
