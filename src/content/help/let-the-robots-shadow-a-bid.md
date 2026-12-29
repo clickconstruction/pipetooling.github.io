@@ -80,7 +80,7 @@ A bid you check is left out of the blind score. The first press of **Check the r
 
 ## Watch it on the Bid Board
 
-Each live bid says its robot in one line of words, under the bid's name. Nobody has to ask for a robot. The line answers two things in order. Has a robot picked the bid up? And if so, where is it?
+Find the robot’s status below the bid number in the Classic table, or below the name on a phone card. Nobody has to ask for a robot. The line answers two things in order. Has a robot picked the bid up? And if so, where is it?
 
 - *No robot yet. The next round picks it up.* means the bid waits its turn.
 - *No robot can start.* means something stops the robot, and the line names it. Press **See what it needs**. The sheet lists each gap with the fix. It offers {{button:gray|Copy intake address}} when the plans aren't shared. Every {{button:gray|Edit bid}} on it opens the form on the field that gap is fixed on. That field is Job Plans, the GC, the service type or the due date. The GC is the general contractor.

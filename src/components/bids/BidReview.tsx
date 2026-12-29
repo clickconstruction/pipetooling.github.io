@@ -65,30 +65,43 @@ export function BidDecisions({
   )
 }
 
-export function ReviewActions({ bid, site = false }: { bid: ReviewBid; site?: boolean }) {
+export function ReviewActions({
+  bid,
+  site = false,
+  part = 'both',
+}: {
+  bid: ReviewBid
+  site?: boolean
+  part?: 'both' | 'details' | 'controls'
+}) {
   const ctx = useContext(Decisions)
   const auth = useOptionalAuth()
   const state = statusOf(bid)
   if (state === 'other' || !ctx) return null
   const id = auth?.user?.id
   const edit = !!id && !auth?.readOnly && (auth.role === 'dev' || id === bid.estimator_id || id === bid.account_manager_id)
+  if (part === 'controls' && !edit) return null
   const r = reviewOf(bid)
   const owner = r.recipient === id ? 'Me' : ctx.people.find((p) => p.id === r.recipient)?.name || 'Assigned teammate'
   return (
-    <div className="bv-actions" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
-      {!site && (
-        <small title="Last edit or followup entry, excluding parking decisions">
-          Last activity <b>{date(activityDay(bid)) || 'Unknown'}</b>
-        </small>
+    <div className={part === 'controls' ? 'bv-actions bv-date-actions' : 'bv-actions'} onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      {part !== 'controls' && (
+        <>
+          {!site && (
+            <small title="Last edit or followup entry, excluding parking decisions">
+              Last activity <b>{date(activityDay(bid)) || 'Unknown'}</b>
+            </small>
+          )}
+          {state === 'parked' && r.revisit && (
+            <small className="bv-amber">
+              Parked · {date(r.revisit)} · Remind <b>{owner}</b>
+            </small>
+          )}
+          {state === 'archived' && !site && <small>Archived</small>}
+          {state !== 'active' && r.reason && <small>{r.reason}</small>}
+        </>
       )}
-      {state === 'parked' && r.revisit && (
-        <small className="bv-amber">
-          Parked · {date(r.revisit)} · Remind <b>{owner}</b>
-        </small>
-      )}
-      {state === 'archived' && !site && <small>Archived</small>}
-      {state !== 'active' && r.reason && <small>{r.reason}</small>}
-      {edit && (
+      {edit && part !== 'details' && (
         <span>
           {state !== 'active' && !(state === 'archived' && site) && (
             <button type="button" onClick={() => ctx.open({ bid, action: 'activate' })}>

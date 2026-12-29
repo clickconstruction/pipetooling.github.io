@@ -913,7 +913,7 @@ export function BidsBidBoardTab({
   }
 
   /** The robot mark in the number cluster: a decided bid's reference grade and nothing else (punch list #468,
-      step 3). A live bid says its robot in words, on the line under its name. */
+      step 3). A live bid says its robot in words on the status line. */
   function renderRobotIcon(bid: BidWithBuilder, actionStyle: React.CSSProperties) {
     if (!robotReadiness) return null
     const state = robotRowState(robotReadiness.inputFor(bid))
@@ -925,7 +925,7 @@ export function BidsBidBoardTab({
     )
   }
 
-  /** The robot's line under the bid's name: has a robot picked it up, and where is it (`BidRobotLine`). */
+  /** The robot's status line: has a robot picked it up, and where is it (`BidRobotLine`). */
   // Only required, unresolved prerequisites belong in the action queue.
   function robotBlock(bid: BidWithBuilder) {
     if (!robotReadiness || bid.outcome || bid.bid_date_sent) return null
@@ -1703,10 +1703,9 @@ export function BidsBidBoardTab({
   }
 
   // Keep the same GC, plan readiness, development, scoring and permit controls on both boards.
-  function renderProjectContext(bid: BidWithBuilder, separateBar = false) {
+  function renderProjectContext(bid: BidWithBuilder) {
     return (
       <>
-        {renderRobotLine(bid, separateBar)}
         {renderGcSentBadge(bid.id)}
         {gcRowsWorthShowing(gcPacketsByBid[bid.id]) ? (
           // Bids by GC (in-cell, v2.2183): one line per GC — name · sent · state pill — in place of the GC name.
@@ -1792,7 +1791,10 @@ export function BidsBidBoardTab({
         >
           <td style={{ position: 'relative', padding: '0.0625rem 0.4rem 0.0625rem 0.15rem', textAlign: 'right', whiteSpace: 'nowrap', verticalAlign: 'middle' }}>
             {renderBidMarkInitial(bid)}
-            {renderBidBoardBidNumberCluster(bid)}
+            <div className="bv-number-stack">
+              {renderBidBoardBidNumberCluster(bid)}
+              <div className="bv-row-robot">{renderRobotLine(bid)}</div>
+            </div>
             <span aria-hidden="true" className="bid-mark-hold-fill" />
           </td>
           <td
@@ -1814,7 +1816,7 @@ export function BidsBidBoardTab({
               >
                 {bid.project_name ?? '-'}
               </span>
-              {hideBidColumn && <ReviewActions bid={bid}/>}
+              {hideBidColumn && <ReviewActions bid={bid} part="details" />}
               {renderProjectContext(bid)}
             </div>
           </td>
@@ -1826,6 +1828,7 @@ export function BidsBidBoardTab({
           ) : null}
           <td style={{ padding: '0.0625rem 0.2rem', textAlign: 'center', fontSize: '0.6875rem', lineHeight: 1.35 }}>
             {renderBidBoardDueChip(bid)}
+            {hideBidColumn && <ReviewActions bid={bid} part="controls" />}
           </td>
           <td
             style={{
@@ -2245,7 +2248,7 @@ export function BidsBidBoardTab({
               }:undefined} buckets={bidBoardBuckets} packets={gcPacketsByBid}
               flow={b => deriveBidFlow(b, bidFlowFactsFor(b))} value={boardValueFor}
               shortcuts={b => renderBidBoardBidNumberCluster(b, true)}
-              context={b => renderProjectContext(b, true)}
+              context={b => <>{renderRobotLine(b, true)}{renderProjectContext(b)}</>}
               links={(b, preview) => renderBidBoardLinksCluster(b, narrowViewport, preview)}
               due={b => renderBidBoardDueChip(b)}
               contact={b => <>{renderBidBoardLastContact(b, bidBoardLastContactParts(b.last_contact))}{renderBidFollowupChip(b, 'short')}</>}

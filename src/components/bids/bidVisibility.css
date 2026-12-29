@@ -188,6 +188,39 @@
   padding: 6px;
   background: var(--bg-subtle);
 }
+/* Let the shortcuts set the width. Long robot messages wrap beneath them. */
+.bv-number-stack {
+  display: inline-grid;
+  vertical-align: middle;
+  gap: 4px;
+  margin-block: 3px;
+}
+.bv-row-robot {
+  contain: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.bv-row-robot:empty {
+  display: none;
+}
+.bv-date-actions {
+  justify-content: center;
+  margin: 4px auto 2px;
+  width: 6.5rem;
+}
+.bv-date-actions span {
+  justify-content: center;
+}
+.bv-date-actions button {
+  white-space: nowrap;
+}
 .bv-actions {
   max-width: 100%;
   display: flex;

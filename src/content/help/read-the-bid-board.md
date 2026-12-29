@@ -110,6 +110,9 @@ These choices stay in your browser. **Clear filters** keeps your selected views 
 
 ## Park a bid or end pursuit
 
+In the Classic table, find the robot’s status and next step below the bid number. Last activity stays under the project name.
+The **Park** and **Archive** buttons sit below the due date. On a phone, use the buttons on the bid card.
+
 Press {{button:outline|Park}} to pause work for the team. Choose a future **Revisit date**. Pick who to **Remind**.
 The estimator keeps the assignment. Parking keeps Clock In available. Press **Undo parking** if you made a mistake.
 
@@ -145,7 +148,7 @@ While the board is still fetching after you open it, you see **Loading bids…**
 
 Each row leads with the bid number, flanked by **jump icons**. They are Counts, Takeoffs, Labor, Pricing, and Cover Letter, in the same order as the tabs across the top. You hover one to see its name. You click it to land on that tab for that bid, one click from the board. A thin **flow bar** runs under the icons. Green phases are done, blue is the next move, grey is not yet. You hover it for *7 of 9 done · next: Cover letter*. See [see where a bid is in the estimating flow](?g=see-where-a-bid-is-in-the-flow). The **Edit** gear sits on the number's right. A red badge next to the number means unread notes. Then:
 
-- **The robot's line**: one line of words under the bid's name. It says whether a robot has picked the bid up, and where the robot is. A bar of five parts under it shows the robot's run. Amber words mean something waits on you, and the press that mends it is in the line. A won, lost or started bid has no line. It wears a small robot mark right before its number, with a grade letter, **A** through **X**. The grade says how much a robot can learn from the record. See [let the robots shadow a bid](?g=let-the-robots-shadow-a-bid).
+- **The robot's line**: look below the bid number in the Classic table, or under the name on a phone card. It says whether a robot has picked the bid up, and where the robot is. A bar of five parts under it shows the robot's run. Amber words mean something waits on you, and the press that mends it is in the line. A won, lost or started bid has no line. It wears a small robot mark right before its number, with a grade letter, **A** through **X**. The grade says how much a robot can learn from the record. See [let the robots shadow a bid](?g=let-the-robots-shadow-a-bid).
 - **Due Date**: a chip with the weekday and date on top and a signed day count under it. ***(+4)*** means four days past due. ***(-2)*** means due in two days. The red and amber colors appear **only on unsent bids**. Once a bid is sent, the chip goes quiet, because the wait is on the GC. Once it is decided the day count drops too. That quiet is on purpose. The board's colours are about getting the letter out the door. **Chasing a sent bid lives on the Followup tab**. Its **Call queue** ranks every builder by who has waited longest. It lists the pending bids nobody has talked to in over a week. See [follow up with builders on their bids](?g=follow-up-with-builders). Not sure what a color means? You tap the little red, yellow and grey key beside the **Due Date** header for the legend.
 - **Last Contact**: the same two-line pattern. The date sits on top. ***(+6)*** means six days since you last touched the bid. You tap it to log a contact. A sent bid with a day to call again wears a small chip under it, like {{chip:blue|☎ Jan 5}}. The chip is blue while the day is ahead. It turns amber on the day and red after it. Hover it for who to ask for. See [follow up with builders](/help/follow-up-with-builders).
 - **Links**: icons for only the artifacts the bid actually has. Those are the project folder, job plans, CountTooling plans, and the bid submission.
@@ -213,7 +216,7 @@ when you send*.
 
 ## The robot's line on each bid
 
-Every live bid says its robot in one line of words under its name. The line answers two things in order. Has a robot picked the bid up? And if so, where is it?
+In the Classic table, look below the bid number for the robot’s status. The line answers two things in order. Has a robot picked the bid up? And if so, where is it?
 
 - *No robot yet. The next round picks it up.* means the bid waits its turn. Astra counts are separate. Choose **Ask Astra to count** to queue one.
 - *No robot can start.* means something stops the robot, and the line names it. Press **See what it needs**. Plans link and service type are the usual blockers. Each has a fix hint. You can jump straight into the Edit form.
