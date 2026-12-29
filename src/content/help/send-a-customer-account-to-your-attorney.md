@@ -22,7 +22,7 @@ Every Collections account that has not been reviewed shows on the dev's Dashboar
 
 On **Jobs → Pipeline**, the **Collections** header carries {{button:outline|⚖ Legal}}. On a computer the button sits at the header's right, just before **Lien desk**. Legal sits where Billed has Accounts Receivable. Legal opens the desk on every Collections account, the ones worth the most first.
 
-An account is the **payer**. The payer is the GC when one pays, otherwise the customer. An account spans every Collections job that payer owes on. For each account, the desk says these at the top:
+An account is the **payer**. The payer is the GC when one pays, otherwise the customer. By default the desk groups the payer’s jobs in Collections. A saved job selection replaces that list. For each account, the desk says these at the top:
 
 - **Can we sue?** answers first. It reads *Yes*, *Yes, on 2 of 3 jobs*, *Only on the lien* or *Not yet*, and the line under it says why. A sworn account is a suit on an itemized bill that someone at Click swears is true and unpaid.
 - **How much?** is what they owe, on how many jobs, and how old the oldest bill is.

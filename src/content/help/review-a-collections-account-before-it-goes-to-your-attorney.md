@@ -17,7 +17,19 @@ The desk fills the page between the app's top bar and the bottom of the screen. 
 
 If the header reads *Could not read the legal tables*, the desk tries again on its own. Press {{button:outline|Retry}} to read now.
 
-An **account is the payer**. The payer is the GC, the general contractor, when one pays. Otherwise it is the customer. The account spans every Collections job that payer owes on. Two jobs for the same customer are one account. That is because a petition, the paper that starts a lawsuit, names one defendant.
+An **account is the payer**. The payer is the GC, the general contractor, when one pays. Otherwise it is the customer. By default the desk groups the payer’s jobs in Collections. A saved job selection replaces that list. Two jobs for the same customer are one account. That is because a petition, the paper that starts a lawsuit, names one defendant.
+
+## Choose jobs for the claim
+
+An active developer can use **Find jobs** to start before a job enters Collections. If the case has a private archive, its owner manages the jobs. The case must be open and with the office.
+
+1. Open **Account**. Under **Jobs in this account**, choose **Manage jobs**.
+2. Check the payer and each job number. Choose **Include in claim** for each job whose balance should count.
+3. Choose **Evidence only** for a job you need in private history without adding its balance. Choose **Exclude** to leave a job out. Previous copies stay private.
+4. Choose **Review changes**. Check the balance and the jobs added to private history. Check any unbilled work against the invoices.
+5. Choose **Apply to claim** to save the list. Later jobs need your review before they count. Use **Communications** separately to collect messages.
+
+On **Timeline**, match the job badges to **Invoices and payments**. A **Case** label means the entry has no individual job listed.
 
 ## The parties and the venue
 

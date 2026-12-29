@@ -398,6 +398,7 @@ export type LegalDemandLine = {
 }
 
 export type LegalFilingLine = {
+  jobId?: string | null
   jobLabel: string
   kind: string
   amount: number
@@ -453,6 +454,7 @@ export type LegalLienClockLine = {
 
 export type LegalSaidKind = 'contact' | 'promise' | 'call' | 'note'
 export type LegalSaidEntry = {
+  jobId?: string | null
   /** Stable key for sharing overrides (`contact:<id>`, `promise:<id>`, `call:<id>`, `note:<jobId>`). */
   key: string
   ymd: string
@@ -516,6 +518,7 @@ export type LegalEvidenceJob = {
 }
 
 export type LegalStep = {
+  jobId?: string | null
   ymd: string | null
   sortKey: string
   kind: 'billed' | 'payment' | 'promise' | 'call' | 'demand' | 'filing' | 'collections' | 'contact' | 'contract'
@@ -934,6 +937,7 @@ export function buildLegalPacket(input: LegalPacketInput): LegalPacket {
 
   const lienFilingsLive = liveFilings(input.lienFilings.filter((f) => jobIds.has(f.job_id)))
   const lienFilings: LegalFilingLine[] = lienFilingsLive.map((f) => ({
+    jobId: f.job_id,
     jobLabel: labelByJob.get(f.job_id) ?? '—',
     kind: filingKindLabel(f.kind),
     amount: Number(f.amount ?? 0),
@@ -1021,6 +1025,7 @@ export function buildLegalPacket(input: LegalPacketInput): LegalPacket {
       text: `Promised to pay by ${p.promisedYmd}${p.saidBy ? ` — ${p.saidBy}` : p.source === 'customer' ? ' — the customer, on their statement page' : ''}${p.channel ? ` (${p.channel})` : ''} · ${state}${p.note ? ` — ${p.note}` : ''}`,
       by: p.heardByName,
       fromCustomer: p.source === 'customer',
+      jobId: p.jobId,
       jobLabel: labelByJob.get(p.jobId) ?? null,
     })
   }
@@ -1031,11 +1036,12 @@ export function buildLegalPacket(input: LegalPacketInput): LegalPacket {
       kind: 'call',
       text: `Collection call · ${t.outcome.replace('_', ' ')}${t.note ? ` — ${t.note}` : ''}${t.promisedYmd ? ` · named ${t.promisedYmd}` : ''}`,
       by: t.createdByName,
+      jobId: t.jobId,
       jobLabel: t.jobId ? (labelByJob.get(t.jobId) ?? null) : null,
     })
   }
   for (const l of jobLines) {
-    if (l.collectionsNote) raw.push({ key: `note:${l.jobId}`, ymd: l.collectionsYmd ?? todayYmd, kind: 'note', text: `Sent to collections: ${l.collectionsNote}`, by: l.collectionsBy, jobLabel: l.label })
+    if (l.collectionsNote) raw.push({ key: `note:${l.jobId}`, ymd: l.collectionsYmd ?? todayYmd, kind: 'note', text: `Sent to collections: ${l.collectionsNote}`, by: l.collectionsBy, jobId: l.jobId, jobLabel: l.label })
   }
   const timeline: LegalSaidEntry[] = raw
     .map((e) => {
@@ -1113,26 +1119,26 @@ export function buildLegalPacket(input: LegalPacketInput): LegalPacket {
   // --- Steps (what we did, in order) ---------------------------------------
   const steps: LegalStep[] = []
   for (const e of ledger) {
-    if (e.kind === 'invoice') steps.push({ ymd: e.ymd, sortKey: e.ymd ?? '9999', kind: 'billed', text: e.text, jobLabel: e.jobLabel })
-    if (e.kind === 'payment') steps.push({ ymd: e.ymd, sortKey: e.ymd ?? '9999', kind: 'payment', text: `${e.text} · ${formatLegalMoney(-e.amount)}`, jobLabel: e.jobLabel })
+    if (e.kind === 'invoice') steps.push({ ymd: e.ymd, sortKey: e.ymd ?? '9999', kind: 'billed', text: e.text, jobId: e.jobId, jobLabel: e.jobLabel })
+    if (e.kind === 'payment') steps.push({ ymd: e.ymd, sortKey: e.ymd ?? '9999', kind: 'payment', text: `${e.text} · ${formatLegalMoney(-e.amount)}`, jobId: e.jobId, jobLabel: e.jobLabel })
   }
   for (const a of agreements) {
     if (a.coverage.kind === 'signed') {
       const y = calendarYmdInAppTzFromIso(a.coverage.signedAt ?? '') || null
-      steps.push({ ymd: y, sortKey: y ?? '0000', kind: 'contract', text: `Agreement signed${a.coverage.signerName ? ` by ${a.coverage.signerName}` : ''} (${a.coverage.source})`, jobLabel: a.jobLabel })
+      steps.push({ ymd: y, sortKey: y ?? '0000', kind: 'contract', text: `Agreement signed${a.coverage.signerName ? ` by ${a.coverage.signerName}` : ''} (${a.coverage.source})`, jobId: a.jobId, jobLabel: a.jobLabel })
     }
     // v2.6698: their paper is two steps — the day we signed it, and the day they relied on it.
     if (a.coverage.kind === 'their_paper') {
       const r = a.coverage.record
       const signedOn = r.ourSignedOn
-      steps.push({ ymd: signedOn, sortKey: signedOn ?? '0000', kind: 'contract', text: `${r.title || 'Their paper'} signed for us${r.ourSigner ? ` by ${r.ourSigner}` : ''}${r.theirSignedOn ? `, countersigned ${r.theirSignedOn}` : ', not countersigned'}${r.terms.length ? ` · ${r.terms.map(theirPaperTermLine).join(' · ')}` : ''}`, jobLabel: a.jobLabel })
-      if (r.reliedOn) steps.push({ ymd: r.reliedOn.on || null, sortKey: r.reliedOn.on || '0000', kind: 'contract', text: `They relied on their paper${r.reliedOn.what ? `: ${r.reliedOn.what}` : ''}`, jobLabel: a.jobLabel })
+      steps.push({ ymd: signedOn, sortKey: signedOn ?? '0000', kind: 'contract', text: `${r.title || 'Their paper'} signed for us${r.ourSigner ? ` by ${r.ourSigner}` : ''}${r.theirSignedOn ? `, countersigned ${r.theirSignedOn}` : ', not countersigned'}${r.terms.length ? ` · ${r.terms.map(theirPaperTermLine).join(' · ')}` : ''}`, jobId: a.jobId, jobLabel: a.jobLabel })
+      if (r.reliedOn) steps.push({ ymd: r.reliedOn.on || null, sortKey: r.reliedOn.on || '0000', kind: 'contract', text: `They relied on their paper${r.reliedOn.what ? `: ${r.reliedOn.what}` : ''}`, jobId: a.jobId, jobLabel: a.jobLabel })
     }
   }
   for (const e of timeline) {
     if (!e.shared) continue
     const kind: LegalStep['kind'] = e.kind === 'note' ? 'collections' : e.kind
-    steps.push({ ymd: e.ymd, sortKey: e.ymd, kind, text: `${e.text}${e.by ? ` · ${e.by}` : ''}`, jobLabel: e.jobLabel })
+    steps.push({ ymd: e.ymd, sortKey: e.ymd, kind, text: `${e.text}${e.by ? ` · ${e.by}` : ''}`, jobId: e.jobId, jobLabel: e.jobLabel })
   }
   for (const d of demandLetters) {
     steps.push({
@@ -1140,12 +1146,13 @@ export function buildLegalPacket(input: LegalPacketInput): LegalPacket {
       sortKey: d.sentYmd ?? '9999',
       kind: 'demand',
       text: `Final demand ${d.sentYmd ? 'sent' : 'drafted'} · ${d.method}${d.tracking ? ` · ${d.tracking}` : ''}${d.deadlineYmd ? ` · deadline ${d.deadlineYmd}${d.deadlinePassed ? ' (passed)' : ''}` : ''}${d.feeClockYmd ? ` · fees from ${d.feeClockYmd}` : ''}${d.exhibits > 0 ? ` · ${d.exhibits} exhibit${d.exhibits === 1 ? '' : 's'}` : ''}`,
+      jobId: d.jobId,
       jobLabel: d.jobLabel,
     })
   }
   for (const f of lienFilings) {
     const y = f.filedYmd ?? f.servedYmd ?? f.wentOutYmd
-    steps.push({ ymd: y, sortKey: y ?? '9999', kind: 'filing', text: `${f.kind}${f.filedYmd ? ' filed' : ''}${f.recordingNumber ? ` · ${f.recordingNumber}` : ''}${f.servedYmd ? ` · served ${f.servedYmd}` : ''}`, jobLabel: f.jobLabel })
+    steps.push({ ymd: y, sortKey: y ?? '9999', kind: 'filing', text: `${f.kind}${f.filedYmd ? ' filed' : ''}${f.recordingNumber ? ` · ${f.recordingNumber}` : ''}${f.servedYmd ? ` · served ${f.servedYmd}` : ''}`, jobId: f.jobId, jobLabel: f.jobLabel })
   }
   steps.sort((a, b) => a.sortKey.localeCompare(b.sortKey))
 

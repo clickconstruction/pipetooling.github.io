@@ -57,6 +57,22 @@ const baseProps = {
 }
 
 describe('LegalDesk', () => {
+  it('opens the job picker and carries job colors from the account ledger into the combined timeline', async () => {
+    const manage = vi.fn()
+    renderWithProviders(<LegalDesk {...baseProps} collectionsJobs={[collectionsJob('job-a', '717', 7502), collectionsJob('job-b', '718', 1480)]} onManageJobs={manage} />)
+    await settle()
+    fireEvent.click(screen.getByText('Find jobs…'))
+    expect(manage).toHaveBeenCalledWith('')
+    fireEvent.click(screen.getByRole('tab', { name: 'Account' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Manage jobs/ }))
+    expect(manage).toHaveBeenCalledWith('job-a')
+    const badges = () => new Map([...document.querySelectorAll<HTMLElement>('[data-claim-job]')].map(el => [el.dataset.claimJob, el.style.background]))
+    const ledger = badges()
+    expect(new Set(ledger.values()).size).toBe(2)
+    fireEvent.click(screen.getByRole('tab', { name: 'Timeline' }))
+    await waitFor(() => expect(badges()).toEqual(ledger))
+  })
+
   it('groups the payer, renders the worth panel, five tabs, the contract stop and the timeline', async () => {
     renderWithProviders(<LegalDesk collectionsJobs={[collectionsJob('job-a', '717', 7502), collectionsJob('job-b', '718', 1480)]} {...baseProps} />)
     await settle()

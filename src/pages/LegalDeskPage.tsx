@@ -36,6 +36,8 @@ import { payerForJob } from '../lib/legal/legalPacket'
 import { canOfferPreservation } from '../lib/legal/matterArchive'
 import { PrivateArchiveSetup } from '../components/jobs/legal/PrivateArchiveSetup'
 import { communicationsHref } from '../lib/legal/legalDeskRoute'
+import { ManageClaimJobs } from '../components/jobs/legal/ManageClaimJobs'
+import { useClaimAccounts } from '../hooks/useClaimAccounts'
 import LegalDesk from '../components/jobs/legal/LegalDesk'
 import JobContractModal from '../components/jobs/JobContractModal'
 import SessionNotesModal from '../components/jobs/SessionNotesModal'
@@ -55,7 +57,7 @@ const BACK_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'center',
 const PAGE_BOTTOM_GAP_PX = 8
 
 export default function LegalDeskPage() {
-  const { user, role, loading: authLoading } = useAuth()
+  const { user, role, loading: authLoading, archivedCaller, readOnly } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -78,8 +80,13 @@ export default function LegalDeskPage() {
   const jobsLoading = jobsListLoading || !mergedScopes.has('billed_all')
   const lists = useMemo(() => buildJobsStagesBoardLists(jobs, ''), [jobs])
   const canSeeJobContracts = isStagesOfficeRole(role)
-  const { jobContractCoverageByJobId, loadJobContractCoverage } = useJobContractCoverage(jobs, canSeeJobContracts)
   const legal = useLegalMatters(allowed)
+  const [managing, setManaging] = useState<string | null>(null)
+  const [savingScope, setSavingScope] = useState(false)
+  const canManageJobs = allowed && role === 'dev' && !archivedCaller && !readOnly && legal.available
+  const claims = useClaimAccounts(allowed ? userId : null, legal.matters, lists.collectionsJobs, lists.uncollectibleJobs)
+  const coverageJobs = useMemo(() => [...new Map([...jobs, ...claims.active].map(j => [j.id, j])).values()], [jobs, claims.active])
+  const { jobContractCoverageByJobId, loadJobContractCoverage } = useJobContractCoverage(coverageJobs, canSeeJobContracts)
 
   const [users, setUsers] = useState<DeskUser[]>([])
   useEffect(() => {
@@ -144,7 +151,8 @@ export default function LegalDeskPage() {
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  const refreshRows = useCallback(() => void refreshMergedScopes(null), [refreshMergedScopes])
+  const retryClaimJobs = claims.retry
+  const refreshRows = useCallback(() => { retryClaimJobs(); void refreshMergedScopes(null) }, [refreshMergedScopes, retryClaimJobs])
   const openEditJob = useCallback((jobId: string) => jobFormModal?.openEditJob(jobId, { onSaved: refreshRows }), [jobFormModal, refreshRows])
   /** Reports and the thread both live on the job window's Job tab; it opens over the page as it opens over every page. */
   const openJobWindow = useCallback((jobId: string) => jobDetail?.openJobDetail({ jobId, onClosed: refreshRows }), [jobDetail, refreshRows])
@@ -188,15 +196,32 @@ export default function LegalDeskPage() {
 
   return (
     <div ref={rootRef} data-legal-desk-page-root style={{ height: `calc(100dvh - ${top}px - var(--app-bottom-chrome, 0px) - ${PAGE_BOTTOM_GAP_PX}px)`, minHeight: 360, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)' }}>
-      <LegalDesk
+      {canManageJobs && managing !== null && (
+        <ManageClaimJobs key={userId} start={managing} onClose={() => setManaging(null)} onSaved={payer => {
+          setManaging(null)
+          navigate(legalDeskHref({ account: payer, tab: 'account' }), { replace: true })
+          claims.retry()
+          setSavingScope(true)
+          void legal.reload().finally(() => setSavingScope(false))
+        }} />
+      )}
+      {savingScope || claims.pending || (legal.loading && !legal.matters.length) ?
+        <div role="status" style={{ padding: 16 }}>Checking claim jobs…</div>
+        : legal.readState === 'failed' ?
+          <div role="alert" style={{ padding: 16 }}>{backDoor} Could not verify claim jobs. <button type="button" onClick={() => void legal.reload()}>Retry</button></div>
+        : <LegalDesk
+        onManageJobs={canManageJobs ? setManaging : undefined}
+        claimWarning={!claims.pending && claims.missing.length ? (
+          <div role="alert" style={{ padding: 10 }}>Could not load all selected jobs for {claims.missing.join(', ')}. These accounts are hidden until their jobs and payers can be verified. <button type="button" onClick={() => { claims.retry(); void legal.reload() }}>Retry</button></div>
+        ) : null}
         layout={isPhone ? 'stacked' : 'columns'}
         onOpenArchive={role === 'dev' ? (matter) => navigate(communicationsHref({ matter })) : undefined}
         onOpenAccount={onOpenAccount}
         onShowList={onShowList}
         backDoor={backDoor}
-        collectionsJobs={lists.collectionsJobs}
-        uncollectibleJobs={lists.uncollectibleJobs}
-        jobsLoading={jobsLoading}
+        collectionsJobs={claims.active}
+        uncollectibleJobs={claims.givenUp}
+        jobsLoading={jobsLoading || claims.pending}
         contractCoverage={jobContractCoverageByJobId}
         users={users}
         viewerId={userId ?? undefined}
@@ -205,7 +230,7 @@ export default function LegalDeskPage() {
         initialTab={address.tab}
         initialDoc={address.doc}
         initialView={address.view}
-        onAddressChange={onAddressChange}
+        onAddressChange={jobsLoading || legal.loading || managing !== null || claims.missing.length ? undefined : onAddressChange}
         legal={legal}
         canMarkReady={role === 'dev'}
         canEditReview={isStagesOfficeRole(role)}
@@ -226,7 +251,7 @@ export default function LegalDeskPage() {
         onOpenPromisedPay={setPromisedPay}
         onFocusJob={(jobId) => navigate(pipelineJobHref(jobId))}
         onAfterWriteDown={refreshRows}
-      />
+      />}
       <JobContractModal
         open={contractJob != null}
         onClose={() => setContractJob(null)}
@@ -237,7 +262,7 @@ export default function LegalDeskPage() {
         coverage={contractJob ? jobContractCoverageByJobId.get(contractJob.id) ?? null : null}
       />
       {sessionNotesJob ? (
-        <SessionNotesModal initialJob={sessionNotesJob} users={users} jobs={jobs} onOpenJobOnBoard={(jobId) => navigate(pipelineJobHref(jobId))} onClose={() => setSessionNotesJob(null)} />
+        <SessionNotesModal initialJob={sessionNotesJob} users={users} jobs={coverageJobs} onOpenJobOnBoard={(jobId) => navigate(pipelineJobHref(jobId))} onClose={() => setSessionNotesJob(null)} />
       ) : null}
       {promisedPay ? (
         <SetPromisedPayDateModal

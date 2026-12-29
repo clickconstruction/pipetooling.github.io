@@ -35,6 +35,8 @@ export type LegalFirmRow = {
 }
 
 export type LegalMatterRow = {
+  /** Null retains automatic grouping by payer in Collections. */
+  claim_job_ids?: string[] | null
   id: string
   payer_key: string
   customer_id: string | null

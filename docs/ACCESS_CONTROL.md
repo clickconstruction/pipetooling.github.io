@@ -4697,6 +4697,12 @@ A dev's exploration of other settings is per device (localStorage) and never cha
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
 
+**Claim jobs** (v2.9928).
+Only an active developer may use `legal_claim_jobs` for readable jobs with the same linked payer on an open office account.
+An existing private archive requires its current owner.
+Staff can see selected claim jobs while the archive choices and change log remain restricted.
+A saved selection grants no mailbox or firm access.
+
 **Restricted matter communications** (v2.9767, v2.9923).
 An active developer can preview one job and start a private archive from Communications on an open account.
 A new account starts Under review, visible to Legal Desk staff.

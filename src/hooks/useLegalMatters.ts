@@ -53,7 +53,7 @@ export function useLegalMatters(enabled: boolean): LegalMattersData {
   const [readState, setReadState] = useState<LegalReadState>('ok')
   /** Consecutive failed reads; the retry schedule counts from it and a good read clears it. */
   const [failures, setFailures] = useState(0)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(enabled)
   const [firms, setFirms] = useState<LegalFirmRow[]>([])
   const [matters, setMatters] = useState<LegalMatterRow[]>([])
   const [links, setLinks] = useState<LegalMatterJobRow[]>([])

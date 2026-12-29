@@ -120,10 +120,31 @@ export type DocumentsPanel = { matterId: string; list: ReadonlyArray<LegalMatter
 /** The Timeline tab (v2.5800): the matter's holds (a planned step held back reads held) and the office's acts, null when read only. */
 export type PlanActs = { holds: Record<string, boolean>; holdReasons: Record<string, string>; acts: TimelinePlanActs | null }
 
+const jobColors = [
+  ['var(--text-blue-800)', 'var(--bg-blue-200)'],
+  ['var(--text-violet-800)', 'var(--bg-violet-100)'],
+  ['var(--text-teal-700)', 'var(--bg-teal-tint)'],
+  ['var(--text-amber-800)', 'var(--bg-amber-100)'],
+] as const
+
 export function PacketTab({ tab, onTab, packet, selected, props, openEditCustomer, curation: _curation, entries, officeActs, documents = null, narrative = null, busy = false, planActs = null, onShowOnEvidence, evidenceDoc = null, onEvidenceLanded, onStatementsChanged, claim = null, people = null, proceedings = null }: { tab: Tab; onTab?: (t: Tab) => void; packet: LegalPacket; selected: LegalAccountSummary; props: LegalDeskProps; openEditCustomer: () => void; curation: Curation; entries: EntryLike[]; officeActs: OfficeActs; documents?: DocumentsPanel; /** v2.4812. */ narrative?: NarrativeDesk | null; busy?: boolean; /** v2.5800. */ planActs?: PlanActs | null; /** v2.6166: the Evidence tab opened on a document's row, lit. */ onShowOnEvidence?: (documentId: string) => void; /** v2.6166: the row the Evidence tab lands on, from the address. */ evidenceDoc?: string | null; /** v2.6166: the landed row was pressed. */ onEvidenceLanded?: () => void; /** v2.6413 (punch list #212 PR 4): the packet read again after a statement is asked for or put on the matter. */ onStatementsChanged?: () => void; /** v2.6679 (punch list #171): the claim table's documents, acts and doors; null draws the table read only with the desk's own doors. */ claim?: ClaimPanel | null; /** v2.6705 (punch list #174): the people list's acts; null draws it read only. */ people?: PeoplePanel | null; /** v2.6726 (punch list #174 PR 2): the proceedings list's people, documents and acts; null draws it read only. */ proceedings?: ProceedingsPanel | null }) {
   const a = packet.account
+  // Keep the same color across both tabs even if balances reorder the ledger.
+  const jobBadges = useMemo(() => {
+    const rows = [...a.jobs].sort((x, y) => x.jobId.localeCompare(y.jobId))
+    return new Map(rows.map((j, i) => {
+      const [color, background] = jobColors[i % jobColors.length]!
+      const unique = j.label !== '—' && rows.filter(row => row.label === j.label).length === 1
+      const words = unique ? j.label : [j.label, j.name || j.address, i + 1].filter(Boolean).join(' · ')
+      return [j.jobId, <span key={j.jobId} data-claim-job={j.jobId} title={[j.name, j.address].filter(Boolean).join(' · ')}
+        style={{ color, background, display: 'inline-block', padding: '2px 7px', borderRadius: 6, fontWeight: 650, fontSize: '0.79rem', overflowWrap: 'anywhere' }}>Job {words}</span>]
+    }))
+  }, [a.jobs])
   const jobOf = (id: string) => selected.jobs.find((j) => j.id === id) ?? null
   const first = selected.jobs[0] ?? null
+  const accountMatter = props.legal?.byPayerKey.get(selected.key)
+  const mayChooseJobs = props.onManageJobs && selected.customerId && (!accountMatter ||
+    (!accountMatter.closed_at && ['review', 'in_house', 'pulled'].includes(accountMatter.stage)))
   // A stop as evidence (v2.4800): the timeline stop whose window is open on the Paper tab, per job; the copy button's label while the record is on the clipboard.
   const [stop, setStop] = useState<{ jobId: string; index: number } | null>(null)
   const [copied, setCopied] = useState(false)
@@ -181,7 +202,7 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
       if (!row) throw new Error(EVIDENCE_LANDING_GONE_WORDS)
       await openLegalMatterDocument(supabase, row)
     } : undefined
-    return <LegalTimelinePanel timeline={timeline} todayYmd={packet.todayYmd} reader="office" lanes acts={planActs?.acts ?? null} onOpenEvidence={onTab ? (docId) => { if (docId && onShowOnEvidence) onShowOnEvidence(docId); else onTab('evidence') } : undefined} onOpenDocument={openDocument} onOpenLienWindow={(jobId) => { const job = jobOf(jobId); if (job) props.onOpenLienInstruments(job) }}
+    return <LegalTimelinePanel jobBadge={a.jobs.length > 1 ? id => id ? jobBadges.get(id) : <span style={MUTED}>Case</span> : undefined} timeline={timeline} todayYmd={packet.todayYmd} reader="office" lanes acts={planActs?.acts ?? null} onOpenEvidence={onTab ? (docId) => { if (docId && onShowOnEvidence) onShowOnEvidence(docId); else onTab('evidence') } : undefined} onOpenDocument={openDocument} onOpenLienWindow={(jobId) => { const job = jobOf(jobId); if (job) props.onOpenLienInstruments(job) }}
       doors={<>{customerDoor('Customer notes')}{first ? <Door label="They said…" onClick={() => props.onOpenPromisedPay({ jobId: first.id, jobLabel: first.hcp_number || first.click_number || '', initialYmd: null })} /> : null}<Door label="Call mode" onClick={props.onOpenCallMode} /></>} />
   }
   if (tab === 'account') {
@@ -200,10 +221,14 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
         <LegalMatterPeopleTable people={packet.people} panel={{ acts: people?.acts ?? null }} />
         {/* v2.6726 (punch list #174 PR 2): the proceedings beside the claim — the agency, the reference, a contact from the people, where it stands, the documents and the keep-out hold. */}
         <LegalProceedingsTable proceedings={packet.proceedings} panel={{ people: packet.people, documents: proceedings?.documents ?? claim?.documents ?? [], onOpenDocument: proceedings?.onOpenDocument ?? claim?.onOpenDocument, acts: proceedings?.acts ?? null }} />
-        <SectionTitle doors={first ? <Door label="Pipeline row" onClick={() => props.onFocusJob(first.id)} /> : null}>Jobs in this account</SectionTitle>
+        <SectionTitle doors={first ? <>
+          {mayChooseJobs && <Door label="Manage jobs" onClick={() => props.onManageJobs?.(first.id)} />}
+          <Door label="Pipeline row" onClick={() => props.onFocusJob(first.id)} />
+        </> : null}>Jobs in this account</SectionTitle>
+        {accountMatter?.claim_job_ids && <p style={MUTED}>Selected jobs only. Other jobs for this payer stay outside the claim.</p>}
         <Table head={['Job', 'Name', 'Address', 'Age', 'Basis', 'Balance', '']} numCols={[3, 5]}
           rows={a.jobs.map((j) => [
-            <b key="l">{j.label}</b>, j.name, j.address, j.agingDays == null ? '—' : `${j.agingDays}d`,
+            a.jobs.length > 1 ? jobBadges.get(j.jobId) : <b key="l">{j.label}</b>, j.name, j.address, j.agingDays == null ? '—' : `${j.agingDays}d`,
             j.contract.kind === 'signed' ? pill('signed contract', 'ok') : j.swornMissing.length === 0 ? pill('sworn account holds', 'warn') : pill(`needs ${j.swornMissing.join(', ')}`, 'stop'),
             formatLegalMoney(j.balance),
             <button key="e" type="button" onClick={() => props.onOpenEditJob(j.jobId)} style={btn}>Edit job</button>,
@@ -214,7 +239,7 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
           panel={{ documents: claim?.documents ?? [], acts: claim?.acts ?? null, onOpenDocument: claim?.onOpenDocument, onOpenJob: props.onOpenEditJob, onOpenAccountsReceivable: props.onOpenAccountsReceivable }}
         />
         <SectionTitle doors={<Door label="Accounts Receivable" onClick={props.onOpenAccountsReceivable} />}>Invoices and payments</SectionTitle>
-        <Table head={['Date', 'Job', 'Entry', 'Amount', 'Balance']} numCols={[3, 4]} rows={legalRunningLedger(a.ledger).map((e) => [e.ymd ?? '—', e.jobLabel, e.text, <span key="a" style={{ color: e.amount < 0 ? '#1f7a3a' : undefined }}><MoneyText text={formatLegalMoney(e.amount)} /></span>, formatLegalMoney(e.running)])} empty="No billed lines or payments recorded on these jobs." />
+        <Table head={['Date', 'Job', 'Entry', 'Amount', 'Balance']} numCols={[3, 4]} rows={legalRunningLedger(a.ledger).map((e) => [e.ymd ?? '—', a.jobs.length > 1 ? jobBadges.get(e.jobId) : e.jobLabel, e.text, <span key="a" style={{ color: e.amount < 0 ? '#1f7a3a' : undefined }}><MoneyText text={formatLegalMoney(e.amount)} /></span>, formatLegalMoney(e.running)])} empty="No billed lines or payments recorded on these jobs." />
         <div style={{ display: 'flex', gap: 18, fontSize: '0.84rem', marginTop: 6, flexWrap: 'wrap' }}>
           <span><span style={MUTED}>Billed</span> <b><MoneyText text={formatLegalMoney(a.totals.billed)} /></b></span>
           <span><span style={MUTED}>Paid</span> <b><MoneyText text={formatLegalMoney(a.totals.paid)} /></b></span>

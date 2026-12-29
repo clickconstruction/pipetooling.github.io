@@ -75,6 +75,7 @@ export type TimelinePlanActs = {
 }
 
 export type LegalTimelinePanelProps = {
+  jobBadge?: (id: string | null) => ReactNode
   timeline: LegalTimeline
   todayYmd: string
   reader: 'office' | 'firm'
@@ -161,7 +162,7 @@ function stateColor(item: LegalTimelineItem, look: TimelineLook): string {
   }
 }
 
-export default function LegalTimelinePanel({ timeline: whole, todayYmd, reader, look = DESK_LOOK, acts = null, onOpenEvidence, onOpenDocument, footer, pastShown = EARLIER_SHOWN, onOpenLienWindow, doors, lanes = false }: LegalTimelinePanelProps) {
+export default function LegalTimelinePanel({ timeline: whole, jobBadge, todayYmd, reader, look = DESK_LOOK, acts = null, onOpenEvidence, onOpenDocument, footer, pastShown = EARLIER_SHOWN, onOpenLienWindow, doors, lanes = false }: LegalTimelinePanelProps) {
   const [allPast, setAllPast] = useState(false)
   const [lane, setLane] = useState<LegalTimelineLane | null>(null)
   // v2.5892: the composer sleeps behind one door so the line reads first.
@@ -175,7 +176,7 @@ export default function LegalTimelinePanel({ timeline: whole, todayYmd, reader, 
   const counts = timelineCountsWords(timeline.counts)
   const btn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, height: 26, padding: '0 0.55rem', border: `1px solid ${look.hair}`, borderRadius: 4, background: look.surface, color: look.text, font: 'inherit', fontSize: '0.74rem', fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap' }
   const cap: CSSProperties = { margin: '14px 0 6px', fontSize: '0.74rem', letterSpacing: '0.06em', textTransform: 'uppercase', color: look.muted, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 10 }
-  const rowProps = { look, todayYmd, reader, acts, onOpenEvidence, onOpenDocument, onOpenLienWindow, btn, deadlines: timeline.deadlines }
+  const rowProps = { jobBadge, look, todayYmd, reader, acts, onOpenEvidence, onOpenDocument, onOpenLienWindow, btn, deadlines: timeline.deadlines }
   const [openBursts, setOpenBursts] = useState<Record<string, boolean>>({})
   // v2.6107 (punch list #214, PR 4): the line as a strip of days; a press on a day unfolds the past and scrolls to it.
   const strip = timelineStrip(timeline, todayYmd)
@@ -418,7 +419,7 @@ export function PlanForm({ owners, look, todayYmd, busy, onSave, btn, initial, o
 
 type Mode = null | 'edit' | 'done' | 'hold' | 'undo'
 
-function TimelineRow({ item, look, todayYmd, reader, acts, onOpenEvidence, onOpenDocument, onOpenLienWindow, btn, deadlines }: { item: LegalTimelineItem; look: TimelineLook; todayYmd: string; reader: 'office' | 'firm'; acts: TimelinePlanActs | null; onOpenEvidence?: (documentId: string | null) => void; onOpenDocument?: (documentId: string) => Promise<void>; onOpenLienWindow?: (jobId: string) => void; btn: CSSProperties; deadlines: ReadonlyArray<LegalTimelineDeadline> }) {
+function TimelineRow({ item, jobBadge, look, todayYmd, reader, acts, onOpenEvidence, onOpenDocument, onOpenLienWindow, btn, deadlines }: { item: LegalTimelineItem; jobBadge?: LegalTimelinePanelProps['jobBadge']; look: TimelineLook; todayYmd: string; reader: 'office' | 'firm'; acts: TimelinePlanActs | null; onOpenEvidence?: (documentId: string | null) => void; onOpenDocument?: (documentId: string) => Promise<void>; onOpenLienWindow?: (jobId: string) => void; btn: CSSProperties; deadlines: ReadonlyArray<LegalTimelineDeadline> }) {
   const [mode, setMode] = useState<Mode>(null)
   const [doneOn, setDoneOn] = useState(todayYmd)
   const [doneNote, setDoneNote] = useState('')
@@ -453,7 +454,8 @@ function TimelineRow({ item, look, todayYmd, reader, acts, onOpenEvidence, onOpe
   const canUndo = Boolean(acts?.undo) && (acts?.canUndo ? acts.canUndo(item) : item.isLivePlan)
   const dayWords = timelineDayWords(item.ymd, todayYmd)
   // v2.6209 (punch list #220): a statement's chip reads its form and whether it is sworn — green once signed, amber while stale, blue as a draft.
-  const kindChip = item.kind === 'statement' ? chip(item.kindWords, look, item.state === 'happened' ? look.ok : item.state === 'stale' ? look.warn : look.accent, item.stateWords) : item.kind === 'plan' ? chip(item.state === 'done' ? 'planned step · done' : 'planned step', look, color) : item.kind === 'document' ? chip(item.documentChip ? `document · ${item.documentChip}` : 'document', look, item.documentChip === 'draft' ? look.warn : item.documentChip.startsWith('sent') ? look.ok : item.documentChip === 'received' ? look.accent : undefined, item.documentChip ? item.stateWords : undefined) : item.kind === 'event' ? chip(item.kindWords || 'happened', look) : item.kind === 'deadline' ? chip(item.kindWords || 'deadline', look, color) : item.kind === 'said' || item.kind === 'did' ? chip(item.kindWords, look, item.entryKind === 'note' ? look.stop : item.entryKind === 'promise' ? look.warn : undefined) : item.kindWords ? chip(item.kindWords, look, item.viaPortal ? look.accent : undefined) : null
+  const badge = reader === 'office' ? jobBadge?.(item.jobId ?? item.deadlineJobId) : null
+  const kindChip = item.kind === 'statement' ? chip(item.kindWords, look, item.state === 'happened' ? look.ok : item.state === 'stale' ? look.warn : look.accent, item.stateWords) : item.kind === 'plan' ? chip(item.state === 'done' ? 'planned step · done' : 'planned step', look, color) : item.kind === 'document' ? chip(item.documentChip ? `document · ${item.documentChip}` : 'document', look, item.documentChip === 'draft' ? look.warn : item.documentChip.startsWith('sent') ? look.ok : item.documentChip === 'received' ? look.accent : undefined, item.documentChip ? item.stateWords : undefined) : item.kind === 'event' ? chip(item.kindWords || 'happened', look) : item.kind === 'deadline' ? chip(item.kindWords || 'deadline', look, color) : item.kind === 'said' || item.kind === 'did' ? chip(badge && item.jobId && item.jobKind ? item.jobKind : item.kindWords, look, item.entryKind === 'note' ? look.stop : item.entryKind === 'promise' ? look.warn : undefined) : item.kindWords ? chip(item.kindWords, look, item.viaPortal ? look.accent : undefined) : null
   const canRecord = item.kind === 'deadline' && reader === 'office' && Boolean(onOpenLienWindow) && Boolean(item.deadlineJobId) && item.state !== 'done'
   const close = () => { setMode(null); setReason('') }
   return (
@@ -470,6 +472,7 @@ function TimelineRow({ item, look, todayYmd, reader, acts, onOpenEvidence, onOpe
           <>
             <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.88rem', fontWeight: 600, textDecoration: struck ? 'line-through' : undefined, color: struck ? look.muted : look.text, overflowWrap: 'anywhere' }}>{item.what || (item.kind === 'entry' ? item.kindWords : '')}</span>
+              {badge}
               {kindChip}
               {item.amount != null ? <span style={{ fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums', color: look.muted }}><MoneyText text={formatLegalMoney(item.amount)} /></span> : null}
               <span style={{ fontSize: '0.74rem', color: look.faint }}>{item.byName}</span>

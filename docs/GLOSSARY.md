@@ -1339,6 +1339,11 @@ Drawn by `AddJobContractSheet`, `JobContractSiblingOffer` and `CustomerAgreement
 
 ### Their paper (Contracts and the Legal desk, v2.6698)
 
+**Claim jobs** (v2.9928).
+**Include in claim** counts the job balance and links its records to the case.
+**Evidence only** adds a private job link without changing the balance.
+**Exclude** leaves the job outside the claim and preserves previous archive links and copies.
+
 **Restricted matter communications** (v2.9767, v2.9923).
 An active developer can preview one job and start a private archive from Communications on an open account.
 A new account starts Under review, visible to Legal Desk staff.
