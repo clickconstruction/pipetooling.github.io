@@ -1,25 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { House, CirclePlay, CirclePause, Layers, Archive, Clock3, ChevronRight, ChevronDown } from 'lucide-react'
+import { House, CirclePlay, CirclePause, Archive, Clock3, ChevronRight, ChevronDown } from 'lucide-react'
+import { useToastContext } from '../../contexts/ToastContext'
 import { Link } from 'react-router-dom'
 import { formatWorkDateYmdFriendly as date } from '../../utils/dateUtils'
 import { developmentPageHref } from '../../lib/developments/developmentWindow'
 import { DEVELOPMENT_FILTER_NONE as none, type DevelopmentFilterOption } from '../../lib/developments/developmentFilterMenu'
-import {
-  cutoff,
-  groupSites,
-  matchesAge,
-  matchesSite,
-  statusOf,
-  type Filters,
-  type ReviewBid,
-  type View,
-} from '../../lib/bids/bidVisibility'
+import { cutoff, groupSites, toggleView, statusOf, type Filters, type ReviewBid, type View } from '../../lib/bids/bidVisibility'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 
 const views = [
   ['active', 'Active', CirclePlay],
   ['parked', 'Parked', CirclePause],
-  ['all', 'All', Layers],
   ['archived', 'Archived', Archive],
 ] as const
 const periods = [
@@ -39,7 +30,6 @@ type BarProps = {
   sites: DevelopmentFilterOption[]
   today: string
   bids: ReviewBid[]
-  base: ReviewBid[]
   shown: number
   search: string
   setSearch: (text: string) => void
@@ -54,7 +44,6 @@ export function BidVisibilityBar({
   sites,
   today,
   bids,
-  base,
   shown,
   search,
   setSearch,
@@ -62,38 +51,40 @@ export function BidVisibilityBar({
   extra,
   tools,
 }: BarProps) {
+  const { showToast } = useToastContext()
   const [panel, setPanel] = useState<'sites' | 'age' | null>(null)
   const [find, setFind] = useState('')
   const [expanded, setExpanded] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function outside(e: Event) {
+      if (e.type === 'focusin' && e.target instanceof Element && !e.target.matches(':focus-visible')) return
       if (!root.current?.contains(e.target as Node)) {
         setPanel(null)
         setExpanded(false)
       }
     }
-    document.addEventListener('pointerdown', outside)
+    document.addEventListener('click', outside)
     document.addEventListener('focusin', outside)
     return () => {
-      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('click', outside)
       document.removeEventListener('focusin', outside)
     }
   }, [])
-  const counts: Record<View, number> = { active: 0, parked: 0, archived: 0, all: 0 }
+  const counts: Record<View, number> = { active: 0, parked: 0, archived: 0 }
   const bySite = new Map<string, number>()
   for (const b of bids) {
     const state = statusOf(b)
     if (state === 'other') continue
     counts[state]++
-    counts.all++
+    if (!f.views.includes(state)) continue
     const id = b.development_id || none
     bySite.set(id, (bySite.get(id) || 0) + 1)
   }
   const options = [...sites, { id: none, name: 'No development set' }]
   const changed = f.direction !== 'any' || f.order !== 'board'
-  const matches = base.filter((b) => statusOf(b) !== 'other' && matchesSite(b, f) && matchesAge(b, f, today))
-  const any = changed || f.sites.length || f.view !== 'active' || f.group || search || extra
+  const total = counts.active + counts.parked + counts.archived
+  const any = changed || f.sites.length || search || extra
   function press(name: string, icon: ReactNode, action: () => void, selected: boolean, count?: number) {
     const menu = name === 'Developments' ? 'sites' : name === 'Inactivity' ? 'age' : null
     return (
@@ -156,18 +147,22 @@ export function BidVisibilityBar({
             },
             !!f.sites.length,
           )}
-          {views.map(([view, name, Icon]) =>
-            press(
-              name,
-              <Icon />,
-              () => {
-                change({ view })
-                setPanel(null)
-              },
-              f.view === view,
-              counts[view],
-            ),
-          )}
+          <div className="bv-views" role="group" aria-label="Unsent bids, select one or more views">
+            {views.map(([view, name, Icon]) =>
+              press(
+                name,
+                <Icon />,
+                () => {
+                  const next = toggleView(f.views, view)
+                  if (next === f.views) showToast(`Select another view before turning off ${name}.`)
+                  else change({ views: next })
+                  setPanel(null)
+                },
+                f.views.includes(view),
+                counts[view],
+              ),
+            )}
+          </div>
           {press('Inactivity', <Clock3 />, () => setPanel(panel === 'age' ? null : 'age'), changed)}
         </div>
         {tools}
@@ -193,7 +188,11 @@ export function BidVisibilityBar({
                     <input
                       type="checkbox"
                       checked={f.sites.includes(id)}
-                      onChange={() => change({ sites: f.sites.includes(id) ? f.sites.filter((i) => i !== id) : [...f.sites, id] })}
+                      onChange={() =>
+                        change({
+                          sites: f.sites.includes(id) ? f.sites.filter((i) => i !== id) : [...f.sites, id],
+                        })
+                      }
                     />
                     {name} <b>{bySite.get(id) || 0}</b>
                   </label>
@@ -225,7 +224,13 @@ export function BidVisibilityBar({
               <button
                 key={amount}
                 aria-pressed={f.direction !== 'any' && f.amount === amount && f.unit === unit}
-                onClick={() => change({ amount, unit, direction: f.direction === 'any' ? 'more' : f.direction })}
+                onClick={() =>
+                  change({
+                    amount,
+                    unit,
+                    direction: f.direction === 'any' ? 'more' : f.direction,
+                  })
+                }
               >
                 {amount} {unit}
               </button>
@@ -243,7 +248,10 @@ export function BidVisibilityBar({
               onBlur={(e) => {
                 const n = Math.min(3650, Math.max(1, Math.floor(Number(e.target.value) || 1)))
                 e.target.value = String(n)
-                change({ amount: n, direction: f.direction === 'any' ? 'more' : f.direction })
+                change({
+                  amount: n,
+                  direction: f.direction === 'any' ? 'more' : f.direction,
+                })
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.currentTarget.blur()
@@ -281,9 +289,6 @@ export function BidVisibilityBar({
           </label>
           <div className="bv-line">
             <b>{shown} matching</b>
-            {matches.length > shown && f.view !== 'all' && (
-              <button onClick={() => change({ view: 'all' })}>Show {matches.length} in All</button>
-            )}
             <button onClick={() => change({ direction: 'any', order: 'board' })}>Clear</button>
             <button className="bv-primary" onClick={() => setPanel(null)}>
               Done
@@ -292,12 +297,9 @@ export function BidVisibilityBar({
         </section>
       )}
       <div className="bv-summary bv-line">
-        <span>
-          Unsent · <b>{shown}</b> shown · <b>{counts.all - shown}</b> hidden
+        <span role="status">
+          Unsent · <b>{shown}</b> shown · <b>{total - shown}</b> hidden
         </span>
-        {f.view !== 'active' && (
-          <button onClick={() => change({ view: 'active' })}>{views.find((v) => v[0] === f.view)?.[1]} ×</button>
-        )}
         {f.sites.map((id) => (
           <button key={id} onClick={() => change({ sites: f.sites.filter((i) => i !== id) })}>
             {f.exclude ? 'Exclude' : 'Only'} {options.find((o) => o.id === id)?.name || 'Development'} ×
@@ -308,7 +310,13 @@ export function BidVisibilityBar({
             {f.direction === 'more' ? 'More' : 'Less'} than {f.amount} {f.unit} ×
           </button>
         )}
-        <button onClick={() => change({ order: f.order === 'board' ? 'oldest' : f.order === 'oldest' ? 'newest' : 'board' })}>
+        <button
+          onClick={() =>
+            change({
+              order: f.order === 'board' ? 'oldest' : f.order === 'oldest' ? 'newest' : 'board',
+            })
+          }
+        >
           Last activity {f.order === 'board' ? '↕' : f.order === 'oldest' ? '↑ Oldest' : '↓ Newest'}
         </button>
         <label>
