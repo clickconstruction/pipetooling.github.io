@@ -1,3 +1,4 @@
+import { useBidLabels } from './useBidLabels'
 import { createContext, useEffect, useMemo, useState } from 'react'
 import { withSupabaseRetry } from '../utils/errorHandling'
 import { supabase } from '../lib/supabase'
@@ -6,13 +7,14 @@ import type { PermitComparisons } from '../lib/research/bidPermitComparison'
 import type { PermitAnswers } from '../lib/research/bidPermitAnswers'
 import { buildHistory, readReferences, type BidHistory, type ReviewedValue } from '../lib/research/plumbingHistory'
 
-type State = { history: BidHistory | null; failed: boolean; retry: () => void }
+type State = { labels?: ReturnType<typeof useBidLabels>; history: BidHistory | null; failed: boolean; retry: () => void }
 export const PlumbingHistoryContext = createContext<State | null>(null)
 
 export function usePlumbingHistory(reader: string | null, bids: readonly NewsBid[], comparisons: PermitComparisons, standing: PermitAnswers | null) {
   const [result, setResult] = useState<{ key: string; rows: ReviewedValue[] | null }>()
   const [attempt, setAttempt] = useState(0)
   const key = reader && comparisons.size ? reader + '|' + attempt : null
+  const labels = useBidLabels(key)
   useEffect(() => {
     if (!key) {
       setResult(undefined)
@@ -25,13 +27,14 @@ export function usePlumbingHistory(reader: string | null, bids: readonly NewsBid
       .catch(() => { if (live) setResult({ key, rows: null }) })
     return () => { live = false }
   }, [key])
-  return useMemo<State | null>(() => {
+  const snapshot = useMemo<State | null>(() => {
     if (!key) return null
     const rows = result?.key === key ? result.rows : undefined
     return {
-      history: rows && standing ? buildHistory(bids, comparisons, standing, rows) : null,
+      history: rows && standing ? buildHistory(bids, comparisons, standing, rows, labels.rows ?? new Map()) : null,
       failed: rows === null,
       retry: () => setAttempt(n => n + 1),
     }
-  }, [bids, comparisons, key, result, standing])
+  }, [bids, comparisons, key, result, standing, labels.rows])
+  return snapshot && { ...snapshot, labels }
 }

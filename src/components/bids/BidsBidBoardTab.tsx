@@ -1,3 +1,4 @@
+import { BidLabelDesk, BidLabelLine, ReviewLabels } from './BidLabelDesk'
 import { BidDecisions, DueReviews, ReviewActions } from './BidReview'
 import { BidVisibilityBar, useSiteGroups } from './BidVisibilityBar'
 import { compareActivity, defaults, readFilters, statusOf, visible, type Filters } from '../../lib/bids/bidVisibility'
@@ -1911,6 +1912,7 @@ export function BidsBidBoardTab({
           </td>
           <td style={{ padding: '0.0625rem 0.2rem', textAlign: 'center' }}>
             {renderBidBoardLinksCluster(bid)}
+            <BidLabelLine bid={bid} />
           </td>
         </tr>
         {bid.outcome === 'lost' ? (
@@ -2080,6 +2082,7 @@ export function BidsBidBoardTab({
           {renderBidFollowupChip(bid, 'full')}
         </div>
         {hasLinks || drawPhotosIcon ? <div style={{ marginTop: '0.35rem' }}>{renderBidBoardLinksCluster(bid, true)}</div> : null}
+        <BidLabelLine bid={bid} phone />
         {bid.outcome === 'lost' ? (
           <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--text-700)' }}>
             {renderLostStripReason(bid)}
@@ -2143,6 +2146,7 @@ export function BidsBidBoardTab({
     </>
   )
   return (
+    <BidLabelDesk key={authUser?.id} bids={bids} comparisons={permitComparisons}>
     <BidDecisions reload={onReloadBids} showParked={()=>resetBoard(true)} hasReviews={bids.some(b=>statusOf(b)==='parked')}>
     <div>
       {pipelineId && robotReadiness && pipelineBids.has(pipelineId) &&
@@ -2186,7 +2190,7 @@ export function BidsBidBoardTab({
       </div>
       ) : (
         <div ref={toolsRowRef} data-bid-board-tools-row>
-          <BidVisibilityBar filters={filters} change={changeFilters} clear={()=>resetBoard()} sites={developmentOptions}
+          <BidVisibilityBar reviewLabels={<ReviewLabels />} filters={filters} change={changeFilters} clear={()=>resetBoard()} sites={developmentOptions}
             today={today} bids={bids} shown={bidBoardBuckets.unsent.length} search={bidBoardSearchQuery}
             setSearch={setBidBoardSearchQuery} extra={!!(onlyMarkedBidsOn || robotGroup)}
             manage={canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined}
@@ -2796,5 +2800,6 @@ export function BidsBidBoardTab({
       ) : null}
     </div>
     </BidDecisions>
+    </BidLabelDesk>
   )
 }

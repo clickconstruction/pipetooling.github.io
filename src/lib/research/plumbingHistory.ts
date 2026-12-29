@@ -1,3 +1,4 @@
+import type { LabelMap } from './bidLabels'
 import type { NewsBid } from './bidPermitNews'
 import type { PermitAnswers } from './bidPermitAnswers'
 import type { PermitBasis, PermitComparisons } from './bidPermitComparison'
@@ -25,7 +26,7 @@ export const sources = ['Issued', 'Application', 'State estimate']
 export type ReviewedValue = { id: string; category: string; work: string; source: string; declared: number; number: string }
 type HistoryBid = NewsBid & { bid_value?: number | null; loss_category?: string | null }
 export type Sample = { id: string; category: string; work: string; source: string; share: number; won: boolean; gcLost: boolean; key: string }
-export type Profile = { category: string; work: string; key: string; reviewed?: ReviewedValue }
+export type Profile = { category: string; work: string; key: string; reviewed?: ReviewedValue; suggestion?: { category: string; work: string } }
 export type BidHistory = { samples: Sample[]; profiles: Map<string, Profile> }
 
 export function readReferences(data: unknown): ReviewedValue[] {
@@ -50,7 +51,7 @@ function workOf(basis: PermitBasis | null, title: string) {
   return ''
 }
 
-export function buildHistory(bids: readonly HistoryBid[], comparisons: PermitComparisons, answers: PermitAnswers, records: ReviewedValue[]): BidHistory {
+export function buildHistory(bids: readonly HistoryBid[], comparisons: PermitComparisons, answers: PermitAnswers, records: ReviewedValue[], labels?: LabelMap): BidHistory {
   const lookup = new Map(records.map(row => [row.id, row]))
   const profiles = new Map<string, Profile>()
   const grouped = new Map<string, Sample[]>()
@@ -65,14 +66,18 @@ export function buildHistory(bids: readonly HistoryBid[], comparisons: PermitCom
     const category = reviewed?.category ?? kinds.find(([, re]) => re.test(title))?.[0] ?? ''
     const work = reviewed?.work ?? workOf(permit, title)
     const key = reviewed?.number ?? permit?.number ?? ''
-    profiles.set(id, { category, work, key, reviewed })
+    const saved = labels?.get(id)
+    // A missing or disputed field can be suggested in the editor but must never
+    // narrow the comparison or qualify a row for the inline won median.
+    const picked = labels ? { category: saved?.category ?? '', work: saved?.work ?? '' } : { category, work }
+    profiles.set(id, { ...picked, key, reviewed, suggestion: { category, work } })
     const value = reviewed?.declared ?? (permit?.confirmed ? permit.declared : null)
     const price = bid.bid_value
     const won = bid.outcome === 'won' || bid.outcome === 'started_or_complete'
     if (!key || !bid.bid_date_sent || (!won && bid.outcome !== 'lost') || bid.loss_category === 'no_bid'
       || !price || !value || !Number.isFinite(price) || !Number.isFinite(value) || price <= 0 || price > value
       || /\b(zz[ -]?test|alternate|med(?:ical)? gas only)\b/i.test(title)) continue
-    const sample = { id, category, work, key, share: price / value * 100, won, gcLost: !won && bid.loss_category === 'gc_lost',
+    const sample = { id, ...picked, key, share: price / value * 100, won, gcLost: !won && bid.loss_category === 'gc_lost',
       source: reviewed?.source ?? (permit?.stage === 'issued' ? 'Issued' : 'Application') }
     grouped.set(key, [...(grouped.get(key) ?? []), sample])
   }
