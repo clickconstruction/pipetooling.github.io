@@ -54,6 +54,8 @@ function mount(opts: {
   shown: RobotLine | null
   hasTwin?: boolean
   left?: boolean
+  inlineBackIn?: boolean
+  thumb?: boolean
   counts?: boolean
 }) {
   const b = opts.b ?? bid()
@@ -69,7 +71,15 @@ function mount(opts: {
     onOpenLeft: opts.left === false ? undefined : onOpenLeft,
   }
   const onOpenCounts = vi.fn()
-  const view = render(<BidRobotLine bid={b} doors={doors} onOpenCounts={opts.counts === false ? undefined : onOpenCounts} />)
+  const view = render(
+    <BidRobotLine
+      bid={b}
+      doors={doors}
+      onOpenCounts={opts.counts === false ? undefined : onOpenCounts}
+      inlineBackIn={opts.inlineBackIn}
+      thumb={opts.thumb}
+    />,
+  )
   return { ...view, b, doors, onOpenLeft, onOpenCounts, state: robotRowState(input) }
 }
 
@@ -106,6 +116,24 @@ describe('BidRobotLine', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Let the robot back in' }))
     expect(m.onOpenLeft).toHaveBeenCalledTimes(2)
     expect(m.onOpenLeft).toHaveBeenCalledWith(m.b)
+  })
+
+  it('keeps the inline return action and the status in one sheet opener in a Classic table row', () => {
+    const shown = line({ group: 'left', head: 'Left to you.', line: 'No robot is on this bid.', press: { key: 'back-in', label: 'Let the robot back in' }, bar: null })
+    const m = mount({ b: bid({ robot_opt_out: true } as Partial<BidWithBuilder>), shown, inlineBackIn: true })
+    const action = screen.getByText('Let the robot back in')
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(action.closest('button')).toBe(words())
+    fireEvent.click(action)
+    fireEvent.click(screen.getByText('Left to you.'))
+    expect(m.onOpenLeft).toHaveBeenCalledTimes(2)
+    expect(m.onOpenLeft).toHaveBeenCalledWith(m.b)
+  })
+
+  it('keeps two separate touch targets on a phone', () => {
+    const shown = line({ group: 'left', head: 'Left to you.', press: { key: 'back-in', label: 'Let the robot back in' }, bar: null })
+    mount({ b: bid({ robot_opt_out: true } as Partial<BidWithBuilder>), shown, inlineBackIn: true, thumb: true })
+    expect(screen.getByRole('button', { name: 'Let the robot back in' })).not.toBe(words())
   })
 
   it('where no sheet is wired for a bid left to her, the line is words alone', () => {

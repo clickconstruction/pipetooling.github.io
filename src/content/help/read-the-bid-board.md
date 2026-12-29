@@ -223,7 +223,7 @@ In the Classic table, look below the bid number for the robot’s status. The li
 - *A robot picked this up at 9:02 AM.* means a robot is on the bid. The rest of the line names the step it is on.
 - *Waits on you.* is in amber. It means the robot waits on your check or your answer. The press is in the line.
 - *Scored.* means a robot bid exists and yours has gone out. Press **See it beside yours** for a side by side comparison. It shows the robot's number against ours, counts, and footage. It has jump links to the robot's counts, pricing, and CountTooling takeoff, plus our own counts and pricing.
-- *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in**. A sheet opens with the press that puts the bid back.
+- *Left to you. No robot is on this bid.* means no robot touches it. In the Classic table, **Let the robot back in** follows the message. Press either to open the review window. Confirm there to let the robot resume.
 
 A bar of five parts under the words shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number. Press the purple bar to open the robot’s status. Press the timing sentence to open the pipeline.
 

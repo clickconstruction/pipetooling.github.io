@@ -70,9 +70,12 @@ export function RobotLineView({
   onPress,
   thumb = false,
   separateBar = false,
+  inlineBackIn = false,
 }: {
   line: RobotLine
   separateBar?: boolean
+  /** The Classic table can share one button when both targets open the opt-out sheet. */
+  inlineBackIn?: boolean
   /** A press on the words opens the robot's sheet, as a press on the mark did. */
   onOpen?: () => void
   /** The press in the line. Left out, the line shows no press. */
@@ -87,6 +90,9 @@ export function RobotLineView({
       <ValueSentence text={line.line} />
     </span>
   )
+  const press = line.press
+  const joined = inlineBackIn && !thumb && onOpen && onPress && press?.key === 'back-in'
+  const linkStyle: CSSProperties = { color: 'var(--text-link)', textDecoration: 'underline', fontWeight: 600 }
   const words = (
     <>
       <span aria-hidden="true" style={{ display: 'inline-flex', verticalAlign: 'text-bottom', marginRight: '0.3rem', color: 'var(--text-muted)' }}>
@@ -98,10 +104,15 @@ export function RobotLineView({
         <ValueSentence text={line.head} />
       </span>{' '}
       {!withMeter && caption}
+      {joined && (
+        <>
+          {'\u00a0'}
+          <span style={linkStyle}>{press.label}</span>
+        </>
+      )}
     </>
   )
   const bar = line.bar && !separateBar ? <RobotLineBar parts={line.bar} /> : null
-  const press = line.press
   const wordsThumb: CSSProperties = thumb ? { display: 'block', width: '100%', minHeight: PHONE_PRESS_MIN_HEIGHT } : {}
   const pressThumb: CSSProperties = thumb ? { display: 'flex', alignItems: 'center', flex: '0 0 100%', minHeight: PHONE_PRESS_MIN_HEIGHT } : {}
   return (
@@ -122,11 +133,11 @@ export function RobotLineView({
         ) : (
           <span style={{ minWidth: 0 }}>{words}</span>
         )}
-        {press && onPress ? (
+        {press && onPress && !joined ? (
           <button
             type="button"
             onClick={() => onPress(press.key)}
-            style={{ ...WORDS_BUTTON, color: 'var(--text-link)', textDecoration: 'underline', fontWeight: 600, ...pressThumb }}
+            style={{ ...WORDS_BUTTON, ...linkStyle, ...pressThumb }}
           >
             {press.label}
           </button>
