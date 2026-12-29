@@ -1,3 +1,5 @@
+import { BidPermitComparison } from './BidPermitComparison'
+import type { PermitComparisons } from '../../lib/research/bidPermitComparison'
 import { Fragment, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { BID_ACTIONS, withBidAction, withBidActionIf, type BidAction } from '../../lib/bids/bidActionHeader'
 import { createPortal } from 'react-dom'
@@ -166,6 +168,7 @@ function formatRestoredStamp(at: number): string {
 }
 
 type BidsPricingTabProps = {
+  permitComparisons?: PermitComparisons
   /** v2.3216: open a step's door from the strip — Edit window or another tab — and land on its field. The page owns it. */
   onOpenBidFlowDoor?: (bid: BidWithBuilder, door: BidFlowDoor, step: BidFlowStep) => void
   /** Role gating for those doors (superintendents never reach Pricing / Cover Letter). */
@@ -266,6 +269,7 @@ type BidsPricingTabProps = {
 /** Self-contained payload for the per-line breakdown modal (Revenue → Cost → Margin). */
 
 export function BidsPricingTab({
+  permitComparisons,
   onOpenBidFlowDoor,
   bidFlowDoorAllowed,
   bids,
@@ -2828,6 +2832,7 @@ export function BidsPricingTab({
                 const solverEndDoor = cardsMode === 'soloUnpriced' ? <AddPriceDoorButton cloning={wbCloning} onOpenDoor={() => setWbVariantDoorOpen(true)} /> : null
                 return (
                   <>
+                    {selectedBidForPricing && <BidPermitComparison key={selectedBidForPricing.id} basis={permitComparisons?.get(selectedBidForPricing.id)} amount={pricingPricesReady ? effRevenue : null} label="Live pricing" />}
                     {cardsMode !== 'none' ? (
                       // #508: on a phone the price cards and the strip under them reach out over the card's side padding (PHONE_BLEED).
                       <div data-testid="workbench-cards-bleed" style={narrowViewport640 ? { marginLeft: PHONE_BLEED, marginRight: PHONE_BLEED } : undefined}>

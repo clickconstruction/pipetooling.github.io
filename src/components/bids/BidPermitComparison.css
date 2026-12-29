@@ -1,0 +1,10 @@
+.bid-permit-comparison {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media print {
+  .bid-permit-comparison { display: none !important; }
+}

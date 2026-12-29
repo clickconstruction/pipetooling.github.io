@@ -1,3 +1,5 @@
+import { BidPermitComparison } from './BidPermitComparison'
+import type { PermitComparisons } from '../../lib/research/bidPermitComparison'
 import { Fragment, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -96,6 +98,7 @@ type BidVersionLetter = BidVersion
 type BundleSection = LetterSection
 
 type BidsCoverLetterTabProps = {
+  permitComparisons?: PermitComparisons
   /** v2.3216: open a step's door from the strip — Edit window or another tab — and land on its field. The page owns it. */
   onOpenBidFlowDoor?: (bid: BidWithBuilder, door: BidFlowDoor, step: BidFlowStep) => void
   /** Role gating for those doors (superintendents never reach Pricing / Cover Letter). */
@@ -162,6 +165,7 @@ type BidsCoverLetterTabProps = {
 }
 
 export function BidsCoverLetterTab({
+  permitComparisons,
   onOpenBidFlowDoor,
   bidFlowDoorAllowed,
   bids,
@@ -2081,6 +2085,7 @@ export function BidsCoverLetterTab({
                           {letterOptions && !useCustomAmount ? letterOptions.slice(1).map((o) => <span key={o.n} data-testid="cover-letter-option-line" style={{ display: 'block' }}>Option {o.n} · <Money amount={o.section.revenueSum} /></span>) : null}
                         </span>
                       </div>
+                      <BidPermitComparison key={bid.id} basis={permitComparisons?.get(bid.id)} amount={totalsResolved ? displayHeadlineAmount : null} label="Letter" />
                       {/* Frozen bid prices, PR 2: the letter recomputes from the price copy; the quote is what went out. */}
                       {(() => {
                         const cmp = compareSentVsToday({ bidDateSent: bid.bid_date_sent, bidValue: bid.bid_value, today: liveDisplayAmount })
