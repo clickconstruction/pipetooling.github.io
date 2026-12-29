@@ -1,3 +1,4 @@
+import { clearSkim, type SkimFilters } from '../../lib/research/permitSkimFilters'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../EmptyState'
@@ -119,10 +120,22 @@ export function HintChip({ hint }: { hint: Hint }) {
 
 /**
  * `step` is the Prospects step the tab is drawn as (punch list #450): Identify shows the views that find a permit,
- * Decide the three places an answered one sits. The page remounts the tab when the step changes, so it opens on
+ * Decide the three places an answered one sits. The tab remounts the view when the step changes, so it opens on
  * that step's first view. With no step the strip shows every view, as it did before the steps.
  */
-export function ProspectsResearchTab({ authUserId, step }: { authUserId: string; step?: 'identify' | 'decide' }) {
+type ResearchProps = { authUserId: string; step?: 'identify' | 'decide' }
+export function ProspectsResearchTab(props: ResearchProps) {
+  const [skimFilters, setSkimFilters] = useState<SkimFilters>(clearSkim)
+  const [floor, setFloor] = useState<ValueFloor>(DEFAULT_VALUE_FLOOR)
+  return <ResearchView key={props.step} {...props} skimFilters={skimFilters} setSkimFilters={setSkimFilters} floor={floor} setFloor={setFloor} />
+}
+
+function ResearchView({ authUserId, step, skimFilters, setSkimFilters, floor, setFloor }: ResearchProps & {
+  skimFilters: SkimFilters
+  setSkimFilters: (filters: SkimFilters) => void
+  floor: ValueFloor
+  setFloor: (value: ValueFloor) => void
+}) {
   const { showToast } = useToastContext()
   const isMobile = useIsMobile()
   // Skim is step one and where the tab opens; Kept, Pursuing and Closed are where an answered permit sits;
@@ -201,7 +214,6 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
   const [windowDays, setWindowDays] = useState<ResearchWindow>(30)
   const [residential, setResidential] = useState(false)
   const [showing, setShowing] = useState<ResearchShowing>('waiting')
-  const [floor, setFloor] = useState<ValueFloor>(DEFAULT_VALUE_FLOOR)
   const [rows, setRows] = useState<ResearchPermitRow[]>([])
   const [pull, setPull] = useState<LatestPull>({ ranAt: null, error: null })
   const [loading, setLoading] = useState(true)
@@ -622,8 +634,9 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
         </div>
       )}
 
+      {view === 'kept' && step === 'decide' && <button type="button" style={{ minHeight: 44 }} onClick={() => setView('skim')}>Back to Skim</button>}
       {view === 'skim' && (
-        <PermitSkimDeck authUserId={authUserId} city={city} quietSince={cityIsQuiet ? (quietByCity[city]?.newestDay ?? null) : null} floor={floor} todayYmd={todayYmd} isMobile={isMobile} rows={allRows} loading={allLoading} error={allError} researchers={researchers} onReload={() => void loadAll()} onAnswered={patchRow} onDigIn={() => setView('kept')} onLive={setSkimLive} onSecondLook={() => setView('second')} />
+        <PermitSkimDeck choices={{ filters: skimFilters, apply: (filters, value) => { setSkimFilters(filters); setFloor(value) } }} authUserId={authUserId} city={city} quietSince={cityIsQuiet ? (quietByCity[city]?.newestDay ?? null) : null} floor={floor} todayYmd={todayYmd} isMobile={isMobile} rows={allRows} loading={allLoading} error={allError} researchers={researchers} onReload={() => void loadAll()} onAnswered={patchRow} onDigIn={() => setView('kept')} onLive={setSkimLive} onSecondLook={() => setView('second')} />
       )}
       {view === 'second' && (
         <PermitSkimDeck key="second" mode="second" authUserId={authUserId} city={city} floor={floor} todayYmd={todayYmd} isMobile={isMobile} rows={allRows} loading={allLoading} error={allError} researchers={researchers} onReload={() => void loadAll()} onAnswered={patchRow} onDigIn={() => setView('kept')} onLive={setSkimLive} />

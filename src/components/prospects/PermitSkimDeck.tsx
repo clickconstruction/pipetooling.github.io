@@ -1,3 +1,5 @@
+import { clearSkim, isNarrowed, matchesSkim } from '../../lib/research/permitSkimFilters'
+import { PermitSkimFilters, SkimLocation, type SkimChoices } from './PermitSkimFilters'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { EmptyState } from '../EmptyState'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -104,6 +106,7 @@ type Parcel = { state: 'loading' } | { state: 'done'; facts: ParcelFacts | null 
 
 /** The property line's words from the county's parcel: the owner, and what stands on the lot. */
 export function PermitSkimDeck({
+  choices,
   authUserId,
   city,
   floor,
@@ -121,6 +124,7 @@ export function PermitSkimDeck({
   onSecondLook,
   quietSince = null,
 }: {
+  choices?: SkimChoices
   authUserId: string
   city: string
   /** The city's newest permit day when its own source has stopped publishing (`cityQuiet`), else null: the caught-up words then say what stopped. */
@@ -205,7 +209,10 @@ export function PermitSkimDeck({
     // Each card read against what we want. The order stays the score's.
     return { deck: cards, bands: new Map<string, PermitBand>(cards.map((c) => [c.row.id, permitBand(c, ctx, fitSheet)])), skimCtx: ctx }
   }, [rows, todayYmd, office, history, floor, done, mode, authUserId, city, fitSheet])
-  const counts = useMemo(() => bandCounts(bands.values()), [bands])
+  const filters = choices?.filters ?? clearSkim
+  const narrowed = isNarrowed(filters)
+  const matching = useMemo(() => narrowed ? deck.filter(c => matchesSkim(c.row, filters)) : deck, [deck, filters, narrowed])
+  const counts = useMemo(() => bandCounts(matching.map(c => bands.get(c.row.id)!)), [matching, bands])
   // The robot's notes for the deck's permits, asked once a permit, fail-soft: the deck stands without them.
   // The card waits for the answer as it waits for the history, so the violet line never arrives under a finger.
   const deckIds = useMemo(() => deck.map((c) => c.row.id), [deck])
@@ -229,9 +236,9 @@ export function PermitSkimDeck({
   }, [])
   const notesSettled = run.asked && notesAsked(deckIds, noteIdsAsked)
   /** The cards dealt: the whole deck, or the one band a person pressed. */
-  const dealt = useMemo(() => (bandOn ? deck.filter((c) => bands.get(c.row.id)?.band === bandOn) : deck), [deck, bands, bandOn])
+  const dealt = useMemo(() => (bandOn ? matching.filter((c) => bands.get(c.row.id)?.band === bandOn) : matching), [matching, bands, bandOn])
   // The last band's one press (step 3): what it would pass and what it holds back for a look. The skim's alone.
-  const lastBand = useMemo(() => (mode === 'skim' && bandOn === 'not_fit' ? lastBandPass(dealt, skimCtx, fitSheet) : null), [mode, bandOn, dealt, skimCtx, fitSheet])
+  const lastBand = useMemo(() => (mode === 'skim' && !narrowed && bandOn === 'not_fit' ? lastBandPass(dealt, skimCtx, fitSheet) : null), [mode, narrowed, bandOn, dealt, skimCtx, fitSheet])
   // How far back the builder's count can see (punch list #307): the day the records start, or a year.
   const recordsStart = usePermitRecordsStart(city)
   const reach = reachWords(recordsReach(recordsStart, todayYmd), todayYmd)
@@ -624,14 +631,25 @@ export function PermitSkimDeck({
     )
   }
 
+  const tools = choices && <PermitSkimFilters filters={filters} rows={rows} done={done} floor={floor} current={top?.row} count={matching.length} total={deck.length} busy={bandBusy} review={onDigIn}
+    apply={(next, limit) => { setBandOn(null); choices.apply(next, limit) }} />
+  if (!top && narrowed && !matching.length) {
+    return <div style={{ display: 'grid', gap: 10 }}>
+      {tools}
+      {bandBox}
+      <EmptyState main="Nothing matches these filters." next={{ label: 'Clear filters', onPress: () => { setBandOn(null); choices?.apply(clearSkim, 0) } }} tail="shows every waiting permit." compact />
+      {bar}
+    </div>
+  }
   if (!top && bandOn && deck.length > 0) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {tools}
         {bandPresses}
         {bandBox}
         <div style={{ maxWidth: 560, margin: '0 auto', width: '100%' }}>
           <div style={{ ...cardStyle, padding: '1.5rem 1rem', textAlign: 'center' }}>
-            <EmptyState main={bandEmptyWords(bandOn, mode === 'second')} next={{ label: 'Show every permit', onPress: () => setBandOn(null) }} tail={`deals the ${deck.length} that still ${deck.length === 1 ? 'waits' : 'wait'}.`} compact />
+            <EmptyState main={bandEmptyWords(bandOn, mode === 'second')} next={{ label: narrowed ? 'Show all matches' : 'Show every permit', onPress: () => setBandOn(null) }} tail={`deals the ${matching.length} that still ${matching.length === 1 ? 'waits' : 'wait'}.`} compact />
           </div>
           {bar}
         </div>
@@ -643,7 +661,8 @@ export function PermitSkimDeck({
     const dig = digInWords(keptCount)
     const again = mode === 'skim' && onSecondLook ? secondLookCount(rows, floor, authUserId) : 0
     return (
-      <div style={{ maxWidth: 560, margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: bandBox ? 10 : 0 }}>
+      <div style={{ maxWidth: 560, margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: bandBox || tools ? 10 : 0 }}>
+        {tools}
         {bandBox}
         <div style={{ ...cardStyle, padding: '1.5rem 1rem', textAlign: 'center' }}>
           {mode === 'second' ? <EmptyState main="Nothing waiting on a second look." tail={secondLookCaughtUpWords(tally.kept, tally.passed)} compact /> : <EmptyState main="Nothing waiting on a skim." tail={caughtUpWords(tally.kept, tally.passed, quietSince ? { city, since: quietSince } : null, todayYmd)} compact />}
@@ -731,6 +750,7 @@ export function PermitSkimDeck({
               {noteRow && <NoteChip readAt={noteRow.read_at} todayYmd={todayYmd} />}
             </div>
             <div style={{ fontSize: '0.9375rem', marginTop: 2 }}>{skimMoney(row)}</div>
+            {choices && <SkimLocation row={row} />}
             <div style={{ ...muted, marginTop: 6, overflowWrap: 'anywhere' }}>
               <span style={{ color: 'var(--text)' }}>{where}</span>
               {[filedWords(row, todayYmd), row.contact].filter(Boolean).map((w) => ` · ${w}`).join('')}
@@ -854,6 +874,7 @@ export function PermitSkimDeck({
         </div>
       )}
 
+      {tools}
       {bandPresses}
       {bandBox}
 

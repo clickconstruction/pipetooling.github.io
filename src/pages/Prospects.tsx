@@ -1491,8 +1491,8 @@ export default function Prospects() {
         <TeamProspectsTab authUserId={authUser.id} isDev={authRole === 'dev'} canEditOnboarding={isOwnerOrDev(authRole)} resolveMasterId={getEffectiveMasterId} shared={!teamProspectsAccess} withStepRow />
       )}
 
-      {/* The tab is drawn as the step the address names, and made again when the step changes, so it opens on that step's first view. */}
-      {topTab === 'research' && canResearch && authUser?.id && <ProspectsResearchTab key={place?.step === 'decide' ? 'decide' : 'identify'} authUserId={authUser.id} step={place?.step === 'decide' ? 'decide' : 'identify'} />}
+      {/* The tab keeps the user's filter choices and remounts its view when the step changes. */}
+      {topTab === 'research' && canResearch && authUser?.id && <ProspectsResearchTab key={authUser.id} authUserId={authUser.id} step={place?.step === 'decide' ? 'decide' : 'identify'} />}
       {topTab === 'roll' && canReadRoll && authUser?.id && <StateRollTabForUser authUserId={authUser.id} />}
 
       {topTab === 'customers' && activeTab === 'follow-up' && (
