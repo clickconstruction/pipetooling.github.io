@@ -12,6 +12,8 @@ import { makeInvoice, makeJob, renderWithProviders, settle } from '../test/rende
 import LegalDeskPage from './LegalDeskPage'
 
 const auth = vi.hoisted(() => ({ role: 'dev' as string | null }))
+const selection = vi.hoisted(() => ({ matters: [] as unknown[], fetch: vi.fn() }))
+vi.mock('../lib/fetchJobWithDetailsById', () => ({ fetchJobWithDetailsById: selection.fetch }))
 const screenSize = vi.hoisted(() => ({ phone: false }))
 const cache = vi.hoisted(() => ({ jobs: [] as unknown[], dataKey: null as string | null, fetchScopeIfNeeded: vi.fn(async () => {}), runFetchScopes: vi.fn(async () => {}), refreshMergedScopes: vi.fn(async () => {}) }))
 
@@ -37,14 +39,14 @@ vi.mock('../contexts/JobsListCacheContext', () => ({
 vi.mock('../hooks/useLegalMatters', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../hooks/useLegalMatters')>()),
   useLegalMatters: () => ({
-    available: false,
+    available: selection.matters.length > 0,
     readState: 'ok',
     loading: false,
     firm: null,
     firms: [],
     activeFirms: [],
     countiesByFirm: new Map(),
-    matters: [],
+    matters: selection.matters,
     byPayerKey: new Map(),
     byJobId: new Map(),
     jobIdsByMatter: new Map(),
@@ -91,6 +93,8 @@ function Harness({ start }: { start: string }) {
 
 beforeEach(() => {
   auth.role = 'dev'
+  selection.matters = []
+  selection.fetch.mockReset()
   screenSize.phone = false
   cache.jobs = [collectionsJob('job-a', '1312', 9000), collectionsJob('job-b', '1287', 5260)]
   // A warm cache: the Pipeline loaded this user's unfiltered board already.
@@ -101,6 +105,26 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('LegalDeskPage (/legal-desk)', () => {
+  it.each([true, false])('verifies selected jobs outside the board on a cold timeline link (phone %s)', async phone => {
+    screenSize.phone = phone
+    selection.matters = [{ id: 'fixture', stage: 'review', payer_key: 'c:ridgeway', payer_name: 'Ridgeway Builders', claim_job_ids: ['job-a', 'job-c'] }]
+    selection.fetch.mockResolvedValue({ ...collectionsJob('job-c', '1250', 1400), collections_at: null, status: 'active' })
+    const { container } = renderWithProviders(<Harness start="/legal-desk?account=c%3Aridgeway&tab=timeline" />)
+    await waitFor(() => expect(container.querySelector('[data-claim-job="job-c"]')).toBeTruthy())
+    expect(selection.fetch).toHaveBeenCalledWith('job-c')
+    expect(container.querySelector('[data-claim-job="job-a"]')).toBeTruthy()
+    expect(container.querySelector('[data-claim-job="job-b"]')).toBeNull()
+    expect(screen.getByTestId('where').textContent).toContain('tab=timeline')
+  })
+
+  it('withholds an incomplete claim instead of falling back to the Collections list', async () => {
+    selection.matters = [{ id: 'fixture', stage: 'review', payer_key: 'c:ridgeway', payer_name: 'Ridgeway Builders', claim_job_ids: ['job-a', 'job-c'] }]
+    selection.fetch.mockResolvedValue(null)
+    renderWithProviders(<Harness start="/legal-desk?account=c%3Aridgeway&tab=account" />)
+    expect(await screen.findByText(/Could not load all selected jobs/)).toBeTruthy()
+    expect(screen.queryByText('Jobs in this account')).toBeNull()
+  })
+
   it.each([true, false])('opens the actions list directly with no Collections jobs (phone %s)', async phone => {
     screenSize.phone = phone
     cache.jobs = []

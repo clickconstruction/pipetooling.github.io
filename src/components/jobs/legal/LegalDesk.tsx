@@ -121,8 +121,10 @@ const TAB_STRIP_PHONE_HEIGHT = 40
 const ACCOUNTS_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-700)', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' }
 
 export type LegalDeskProps = {
+  onManageJobs?: (jobId: string) => void
+  claimWarning?: ReactNode
   onOpenArchive?: (matter: string) => void
-  /** Every job the board has in Collections (all payers). */
+  /** Collections grouped by payer, with reviewed claim selections applied. */
   collectionsJobs: JobWithDetails[]
   /** Punch list #94 (v2.4794): the Collections jobs the office gave up on — the rail's *Given up on* group, never released to the firm. */
   uncollectibleJobs?: JobWithDetails[]
@@ -1058,6 +1060,7 @@ export default function LegalDesk(props: LegalDeskProps) {
 
   const panelInner = (
     <>
+        {props.claimWarning}
         {/* The header (v2.5750, the owner's call): the scales and "Legal Desk"; the firm's three doors — the firm itself, its
             emails, its portal link — as one group whose first segment is the firm's name (until then a blue chip inside the
             sentence, beside two emoji boxes); the ✕ borderless, as the Lien desk's. Emails is one quiet word until emails to
@@ -1079,6 +1082,7 @@ export default function LegalDesk(props: LegalDeskProps) {
             </div>
           </div>
           <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', minWidth: 0, flexWrap: stacked ? 'wrap' : undefined }}>
+            {props.onManageJobs && <button type="button" style={btn} onClick={() => props.onManageJobs?.('')}>Find jobs…</button>}
             {archiveAccounts.length > 0 ? (
               <select aria-label="Open private communications" value="" style={{ ...btn, maxWidth: 175 }} onChange={e => props.onOpenArchive?.(e.target.value)}>
                 <option value="" disabled>Private history…</option>

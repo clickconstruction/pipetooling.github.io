@@ -3105,6 +3105,12 @@ For questions or issues:
 3. Check Supabase logs via MCP: `mcp_supabase_get_logs`
 4. Review RLS policies via Supabase dashboard
 
+**Claim jobs** (v2.9928).
+**Find jobs** starts a review from a job number, name or address.
+**Manage jobs** under **Account** previews and confirms jobs for the same payer.
+The saved set replaces automatic grouping on this desk until edited again.
+Job badges connect invoices to Timeline.
+
 **Restricted matter communications** (v2.9767, v2.9923).
 An active developer can preview one job and start a private archive from Communications on an open account.
 A new account starts Under review, visible to Legal Desk staff.

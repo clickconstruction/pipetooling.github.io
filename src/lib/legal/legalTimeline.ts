@@ -323,11 +323,13 @@ export function timelineEmptyWords(input: { laneLabel: string | null; canAdd: bo
 }
 
 /** What was said (v2.5851): the Record of contact's entries (`packet.theirWord.timeline`), keyed as their holds are. */
-export type LegalTimelineSaid = { key: string; ymd: string; kind: string; text: string; by: string | null; jobLabel: string | null; shared: boolean }
+export type LegalTimelineSaid = { jobId?: string | null; key: string; ymd: string; kind: string; text: string; by: string | null; jobLabel: string | null; shared: boolean }
 /** What the office did (v2.5851): the packet's steps (`packet.feesAndSteps.steps`); the kinds the said lane already carries are skipped. */
-export type LegalTimelineDid = { ymd: string | null; kind: string; text: string; jobLabel: string | null }
+export type LegalTimelineDid = { jobId?: string | null; ymd: string | null; kind: string; text: string; jobLabel: string | null }
 
 export type LegalTimelineItem = {
+  jobId?: string | null
+  jobKind?: string
   setup?: import('./legalActions').ActionSetup
   key: string
   /** The lane (v2.5851). */
@@ -593,6 +595,7 @@ export function buildLegalTimeline(input: LegalTimelineInput): LegalTimeline {
     const held = holds[s.key] === true || !s.shared
     items.push({
       key: `said:${s.key}`, lane: 'said', ymd: s.ymd, kind: 'said', entryKind: s.kind, entryId: s.key, documentId: null,
+      jobId: s.jobId, jobKind: SAID_WORDS[s.kind] ?? s.kind,
       what: s.text, kindWords: `${SAID_WORDS[s.kind] ?? s.kind}${s.jobLabel ? ` · job ${s.jobLabel}` : ''}`, notes: '', amount: null,
       byName: s.by ?? 'the customer', source: 'office', viaPortal: false,
       state: 'happened', stateWords: '', plannedYmd: null, doneYmd: null,
@@ -605,6 +608,7 @@ export function buildLegalTimeline(input: LegalTimelineInput): LegalTimeline {
     if (!s.ymd || !(s.kind in DID_WORDS)) return
     items.push({
       key: `did:${s.kind}:${i}`, lane: s.kind === 'billed' || s.kind === 'payment' ? 'did' : 'paper', ymd: s.ymd, kind: 'did', entryKind: s.kind, entryId: null, documentId: null,
+      jobId: s.jobId, jobKind: DID_WORDS[s.kind],
       what: s.text, kindWords: `${DID_WORDS[s.kind]}${s.jobLabel ? ` · job ${s.jobLabel}` : ''}`, notes: '', amount: null,
       byName: 'the office', source: 'office', viaPortal: false,
       state: 'happened', stateWords: '', plannedYmd: null, doneYmd: null,

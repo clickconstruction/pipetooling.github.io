@@ -3,6 +3,15 @@
 Private preservation v2.9923 · Punch list #515 · [Access](../ACCESS_CONTROL.md)
 
 Use your own active developer account.
+
+In Legal Desk, Find jobs or Account → Manage jobs controls the financial selection for an open office case.
+Review choices and private additions, then use Apply to claim.
+Only Include in claim jobs count toward the selected balance.
+Evidence only adds a private job link.
+Exclude preserves old archive links and copies.
+The existing plan_matter_jobs operation remains additive for private preservation and cannot change the financial selection.
+Review mailbox permissions and import separately.
+
 The owner can start preservation Under review, In house or With the firm.
 Changing handling, referral or pullback does not share or erase correspondence.
 Ongoing access requires archive ownership, readable selected jobs and current grants for each source.

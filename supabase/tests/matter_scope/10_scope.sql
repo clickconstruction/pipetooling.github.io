@@ -96,6 +96,103 @@ CREATE TRIGGER untouched BEFORE INSERT OR UPDATE OR DELETE ON public.jobs_ledger
 CREATE TRIGGER untouched BEFORE INSERT OR UPDATE OR DELETE ON public.legal_notification_queue FOR EACH STATEMENT EXECUTE FUNCTION public.no_writes();
 CREATE TRIGGER untouched BEFORE INSERT OR UPDATE OR DELETE ON public.legal_matter_entries FOR EACH STATEMENT EXECUTE FUNCTION public.no_writes();
 
+-- Explicit claim membership never relies on the flag or a name match.
+SAVEPOINT claim_fixture;
+ALTER TABLE public.jobs_ledger ADD COLUMN uncollectible_at timestamptz;
+ALTER TABLE public.jobs_ledger DISABLE TRIGGER untouched;
+UPDATE public.jobs_ledger SET uncollectible_at=now() WHERE click_number='23';
+ALTER TABLE public.jobs_ledger ENABLE TRIGGER untouched;
+\ir ../../migrations/20261229060000_legal_claim_jobs.sql
+\ir ../../migrations/20261229060000_legal_claim_jobs.sql
+GRANT SELECT ON public.legal_matters,public.legal_matter_jobs TO authenticated;
+DO $$
+DECLARE r text;
+BEGIN
+  FOREACH r IN ARRAY ARRAY['master_technician','assistant','controller','subcontractor','helpers','estimator','primary','superintendent'] LOOP
+    UPDATE public.users SET role=r WHERE id=auth.uid();
+    BEGIN
+      PERFORM public.legal_claim_jobs('list','{"job_id":"00000000-0000-0000-0000-000000000021"}');
+      ASSERT false;
+    EXCEPTION WHEN insufficient_privilege THEN ASSERT SQLERRM='Access denied'; END;
+  END LOOP;
+  UPDATE public.users SET role='dev',read_only=true WHERE id=auth.uid();
+  BEGIN
+    PERFORM public.legal_claim_jobs('list','{"job_id":"00000000-0000-0000-0000-000000000021"}');
+    ASSERT false;
+  EXCEPTION WHEN insufficient_privilege THEN ASSERT SQLERRM='Access denied'; END;
+  UPDATE public.users SET read_only=false WHERE id=auth.uid();
+END $$;
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+  b uuid := '00000000-0000-0000-0000-000000000021';
+  c uuid := '00000000-0000-0000-0000-000000000022';
+  e uuid := '00000000-0000-0000-0000-000000000023';
+  x uuid := '00000000-0000-0000-0000-000000000024';
+  base jsonb := jsonb_build_object('job_id',b);
+  v jsonb; q jsonb; p jsonb; r jsonb; mid uuid;
+BEGIN
+  ASSERT NOT has_function_privilege('anon','public.legal_claim_jobs(text,jsonb)','EXECUTE');
+  v := public.legal_claim_jobs('list',base);
+  ASSERT jsonb_array_length(v->'jobs')=3;
+  q := base||jsonb_build_object('claim_ids',ARRAY[b,c],'evidence_ids',ARRAY[e],'revision',v->>'revision');
+  BEGIN
+    PERFORM public.legal_claim_jobs('plan',q||jsonb_build_object('evidence_ids',ARRAY[x]));
+    ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Choose at least%'; END;
+  BEGIN
+    PERFORM public.legal_claim_jobs('plan',q||jsonb_build_object('evidence_ids',ARRAY[b]));
+    ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Choose at least%'; END;
+  BEGIN
+    PERFORM public.legal_claim_jobs('plan',q||jsonb_build_object('claim_ids',ARRAY[e],'evidence_ids','[]'::jsonb));
+    ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Restore jobs%'; END;
+  p := public.legal_claim_jobs('plan',q);
+  ASSERT (p->>'balance')::numeric=425;
+  ASSERT NOT EXISTS (SELECT FROM public.legal_matters);
+  BEGIN
+    PERFORM public.legal_claim_jobs('apply',q||jsonb_build_object('plan_hash','bad'));
+    ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Review expired%'; END;
+  r := public.legal_claim_jobs('apply',q||jsonb_build_object('plan_hash',p->>'plan_hash'));
+  mid := (r->>'matter_id')::uuid;
+  ASSERT (SELECT claim_job_ids=ARRAY[b,c] AND stage='review' AND firm_id IS NULL FROM public.legal_matters WHERE id=mid);
+  ASSERT (SELECT array_agg(job_id ORDER BY job_id)=ARRAY[b,c] FROM public.legal_matter_jobs WHERE matter_id=mid);
+  BEGIN
+    PERFORM public.legal_claim_jobs('apply',q||jsonb_build_object('plan_hash',p->>'plan_hash'));
+    ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Jobs changed%'; END;
+  v := public.legal_claim_jobs('list',base);
+  ASSERT v->'jobs' @> jsonb_build_array(jsonb_build_object('id',e,'role','evidence','preserved',true));
+  q := base||jsonb_build_object('claim_ids',ARRAY[c],'evidence_ids',ARRAY[b],'revision',v->>'revision');
+  p := public.legal_claim_jobs('plan',q);
+  r := public.legal_claim_jobs('apply',q||jsonb_build_object('plan_hash',p->>'plan_hash'));
+  ASSERT (r->>'balance')::numeric=125;
+  v := public.legal_claim_jobs('list',base);
+  ASSERT v->'jobs' @> jsonb_build_array(jsonb_build_object('id',e,'role','exclude','preserved',true));
+  ASSERT (SELECT array_agg(job_id)=ARRAY[c] FROM public.legal_matter_jobs WHERE matter_id=mid);
+  BEGIN
+    PERFORM public.legal_set_in_house(v->>'payer_key',substring(v->>'payer_key' FROM 3)::uuid,'ZZ Test',ARRAY[b,c]);
+    ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Claim selection changed%'; END;
+  PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+  BEGIN
+    PERFORM public.legal_claim_jobs('list',base);
+    ASSERT false;
+  EXCEPTION WHEN insufficient_privilege THEN ASSERT SQLERRM LIKE 'The private archive owner%'; END;
+END $$;
+RESET ROLE;
+UPDATE public.legal_matters SET stage='referred';
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+DO $$ BEGIN
+  PERFORM public.legal_claim_jobs('list','{"job_id":"00000000-0000-0000-0000-000000000021"}');
+  ASSERT false;
+EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Only open office%'; END $$;
+ROLLBACK TO SAVEPOINT claim_fixture;
+SELECT 'legal_claim_jobs PASSED' AS result;
+
 SET LOCAL ROLE authenticated;
 DO $$
 DECLARE
