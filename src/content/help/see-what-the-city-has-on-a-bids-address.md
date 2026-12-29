@@ -11,11 +11,11 @@ A city keeps a record of every permit on an address. When a bid's address is in 
 
 ## Compare a plumbing bid to a permit
 
-On the **Bid Board**, press the percentage to see what 3%, 4% and 5% of the declared building value would be. **Pricing** uses the current revenue including drafts. **Cover Letter** uses the leading amount shown in the editor. The board uses its own amount, which can include accepted alternates. These amounts can differ.
+On the **Bid Board**, press the percentage. See 3%, 4% and 5% of the declared building value in dollars. **Pricing** uses the current revenue including drafts. **Cover Letter** uses the leading amount shown in the editor. The board uses its own amount, which can include accepted alternates. These amounts can differ.
 
 Check the permit number, date and scope before using the comparison. **Verify match** means the address, project name and timing suggest a match. The applicant can declare only part of a job. The percentages are examples for comparison. They do not set a price, measure profit or appear on the letter.
 
-If the app cannot identify a single priced building permit, open **Compare to a building permit** in Pricing or Cover Letter and type the declared value. It stays in that view only.
+Missing a match? Open **Compare to a building permit** in Pricing or Cover Letter. Type the declared value. It stays in that view only.
 
 ## See this site
 
