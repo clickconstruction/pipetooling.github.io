@@ -1,3 +1,4 @@
+import { EmptyState } from '../EmptyState'
 import { ReviewActions } from '../bids/BidReview'
 /**
  * The Pieces card (punch list #208, design spike): one table at desk width — Piece · Bid · Job ·
@@ -325,7 +326,7 @@ export function DevelopmentPieces(props: PiecesProps) {
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       {pairing ? <PairStrip pairing={pairing} bidLabel={props.bidLabel} jobLabel={props.jobLabel} names={props.names} /> : null}
-      {open.length === 0 ? <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>Nothing is working or waiting on this site.</p> : null}
+      {open.length === 0 ? <EmptyState compact main="Nothing is working or waiting on this site." /> : null}
       {open.length > 0 ? (
         <div>
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-strong)', margin: '0 0 6px' }}>

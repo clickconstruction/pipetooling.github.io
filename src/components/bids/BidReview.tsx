@@ -1,3 +1,4 @@
+import { EmptyState } from '../EmptyState'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Archive, CirclePause, CirclePlay, CalendarClock, Bell } from 'lucide-react'
@@ -361,7 +362,7 @@ export function DueReviews({ bids, today }: { bids: ReviewBid[]; today: string }
           Mine {own.length}
         </button>
       </div>
-      {personal && !own.length && <p>Nothing waiting on you today.</p>}
+      {personal && !own.length && <EmptyState compact main="Nothing waiting on you today." />}
       {(personal ? own : due).map((b) => {
         const days = reviewDue(b, today)
         return (
