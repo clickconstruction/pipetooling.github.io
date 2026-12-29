@@ -2375,6 +2375,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "auto-send-test-reports",
   "away-note",
   "bid-basis-grant",
+  "bid-permit-history",
   "bid-photos",
   "bid-plan-set-files",
   "bill-lines-sweep",
