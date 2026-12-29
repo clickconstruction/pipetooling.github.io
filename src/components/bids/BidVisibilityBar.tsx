@@ -35,6 +35,7 @@ type BarProps = {
   setSearch: (text: string) => void
   manage?: () => void
   extra: boolean
+  reviewLabels?: ReactNode
   tools: ReactNode
 }
 export function BidVisibilityBar({
@@ -49,6 +50,7 @@ export function BidVisibilityBar({
   setSearch,
   manage,
   extra,
+  reviewLabels,
   tools,
 }: BarProps) {
   const { showToast } = useToastContext()
@@ -323,6 +325,7 @@ export function BidVisibilityBar({
           <input type="checkbox" checked={f.group} onChange={() => change({ group: !f.group })} />
           Group by development
         </label>
+        {reviewLabels}
         {!!any && (
           <button
             onClick={() => {

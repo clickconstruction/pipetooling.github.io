@@ -2,10 +2,20 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
+
+## Label a plumbing bid
+
+In **Human**, choose **Classic**. Under **Links** look for **Project type** and **Work**. A red **+ Type** or **+ Work** means that field still needs review. You can label a bid even when there is no known project value.
+
+Press either label to check the clues. A project name, plan or filing may suggest a choice. If the clues disagree, check the plans before choosing. A suggestion stays separate until you save it.
+
+Choose **Needs labels** to see **Mine**, **Unassigned** or **All**. Search by project, bid number or estimator. Working bids come first, then sent bids, then archived bids. **Save & next** moves to another bid you can edit. **Save partial** leaves the remaining field open. Choose **Unlabeled** to clear a wrong choice.
+
+The assigned estimator, account manager or a developer can edit. Anyone with permit review access can label an unassigned bid. Changes apply to similar bid comparisons and leave prices, dates and outcomes alone.
 
 ## See which bids need you
 
