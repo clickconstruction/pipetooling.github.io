@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { permitComparisons } from '../lib/research/bidPermitComparison'
 import { todayYmdInAppTz } from '../utils/dateUtils'
 import { RESEARCH_CITIES } from '../lib/research/permitResearch'
 import { numbersToAsk, type Chip, type SitePermitRow } from '../lib/research/bidSitePanel'
@@ -23,12 +24,58 @@ const NOTHING: { chips: Map<string, Chip>; news: NewsItem[]; takenOff: TakenOffP
  * again after each answer saved in this window. A read of them that fails keeps the answers
  * already held: the lines then show as they last stood.
  */
-export function useBidPermitNews(bids: readonly NewsBid[], enabled: boolean, ourKeys: OurNameKeys = NO_OUR_KEYS, plumbingServiceTypeId: string | null = null): { chips: Map<string, Chip>; news: NewsItem[]; takenOff: TakenOffPermit[] } {
+export function useBidPermitNews(bids: readonly NewsBid[], enabled: boolean, ourKeys: OurNameKeys = NO_OUR_KEYS, plumbingServiceTypeId: string | null = null) {
   const undecided = useMemo(() => (enabled ? bids.filter((b) => b.outcome == null) : []), [bids, enabled])
-  const asks = useMemo(() => numbersToAsk(undecided, RESEARCH_CITIES), [undecided])
+  const decided = useMemo(() => enabled && plumbingServiceTypeId ? bids.filter(b => b.outcome != null && b.service_type_id === plumbingServiceTypeId) : [], [enabled, bids, plumbingServiceTypeId])
+  // Keep the board's news read separate so historical bids never displace live news at the RPC cap.
+  const permits = useSiteRows(undecided)
+  const history = useSiteRows(decided)
+  const [ready, setReady] = useState(false)
+  const [answers, setAnswers] = useState<PermitAnswers>(NO_PERMIT_ANSWERS)
+  useEffect(() => {
+    if (!enabled) {
+      setReady(false)
+      setAnswers(NO_PERMIT_ANSWERS)
+      return
+    }
+    let live = true
+    let generation = 0
+    const read = () => {
+      const request = ++generation
+      setReady(false)
+      loadPermitAnswers()
+        .then((rows) => {
+          // No answer is the one shared empty map, so a read that finds none draws nothing again.
+          if (!live || request !== generation) return
+          setAnswers(rows.length === 0 ? NO_PERMIT_ANSWERS : foldPermitAnswers(rows))
+          setReady(true)
+        })
+        .catch(() => {})
+    }
+    read()
+    const stop = onPermitAnswered(read)
+    return () => {
+      live = false
+      stop()
+    }
+  }, [enabled])
+
+  const news = useMemo(() => (permits ? bidPermitNews(undecided, permits, RESEARCH_CITIES, todayYmdInAppTz(), ourKeys, plumbingServiceTypeId, answers) : NOTHING), [permits, undecided, ourKeys, plumbingServiceTypeId, answers])
+  const comparisons = useMemo(() => {
+    const current = ready ? answers : null
+    return new Map([
+      ...permitComparisons(undecided, plumbingServiceTypeId, RESEARCH_CITIES, permits, current),
+      ...permitComparisons(decided, plumbingServiceTypeId, RESEARCH_CITIES, history, current),
+    ])
+  }, [ready, answers, undecided, decided, plumbingServiceTypeId, permits, history])
+  return useMemo(() => ({ ...news, comparisons }), [news, comparisons])
+}
+
+function useSiteRows(bids: readonly NewsBid[]) {
+  const asks = useMemo(() => numbersToAsk(bids, RESEARCH_CITIES), [bids])
   // The read runs again only when the set of house numbers changes, not on every reload of the board.
   const asksKey = useMemo(() => [...asks].map(([city, numbers]) => `${city}:${[...numbers].sort().join(',')}`).join('|'), [asks])
-  const [permits, setPermits] = useState<Map<string, SitePermitRow[]> | null>(null)
+  const [permits, setPermits] = useState<{ key: string; rows: Map<string, SitePermitRow[]> } | null>(null)
 
   useEffect(() => {
     if (asksKey === '') {
@@ -48,7 +95,7 @@ export function useBidPermitNews(bids: readonly NewsBid[], enabled: boolean, our
       return out
     })()
       .then((map) => {
-        if (live) setPermits(map)
+        if (live) setPermits(map ? { key: asksKey, rows: map } : null)
       })
       .catch(() => {
         if (live) setPermits(null)
@@ -58,28 +105,5 @@ export function useBidPermitNews(bids: readonly NewsBid[], enabled: boolean, our
     }
   }, [asksKey])
 
-  const [answers, setAnswers] = useState<PermitAnswers>(NO_PERMIT_ANSWERS)
-  useEffect(() => {
-    if (!enabled) {
-      setAnswers(NO_PERMIT_ANSWERS)
-      return
-    }
-    let live = true
-    const read = () => {
-      loadPermitAnswers()
-        .then((rows) => {
-          // No answer is the one shared empty map, so a read that finds none draws nothing again.
-          if (live) setAnswers(rows.length === 0 ? NO_PERMIT_ANSWERS : foldPermitAnswers(rows))
-        })
-        .catch(() => {})
-    }
-    read()
-    const stop = onPermitAnswered(read)
-    return () => {
-      live = false
-      stop()
-    }
-  }, [enabled])
-
-  return useMemo(() => (permits ? bidPermitNews(undecided, permits, RESEARCH_CITIES, todayYmdInAppTz(), ourKeys, plumbingServiceTypeId, answers) : NOTHING), [permits, undecided, ourKeys, plumbingServiceTypeId, answers])
+  return permits?.key === asksKey ? permits.rows : null
 }

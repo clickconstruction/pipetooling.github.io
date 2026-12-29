@@ -154,6 +154,9 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 
 ### `bid-board` — Bid Board
 
+The staff-only `BidPermitComparison` (v2.9920) consumes `useBidPermitNews` batches for open bids and a separate batch for decided plumbing bids. The board value, Pricing's effective revenue and Cover Letter's displayed headline are separate numerators. `bidPermitComparison.ts` prefers one confirmed building permit, otherwise one name and site match within 183 days of send or creation. A temporary declared value lives only in a bid-keyed editor when automatic comparison is unavailable. Nothing flows into letter generation or send records.
+
+
 - **Render location:** 1806–1857 (`activeTab === 'bid-board'`), under the plans-waiting line (1799–1805, v2.4165).
 - **Parent-owned state:** `bidBoardSectionOpen` (320; also written by the `?lostSummary` effect, 869–886, and by `applyBidBoardDeepLinkToBid` in `useBidsDeepLinks`), `lostSummaryModalOpen` / `lostSummaryInitialStaffTab` (424–425), `workingBoardArchivedBids` memo (1171–1176), `contactPersonNameById` memo (334–338, v2.4421 — the name beside a bid's call-again day). The highlight pair `bidBoardDeepLinkHighlightId` / `Gen` comes from `useBidsDeepLinks` (931–960); the Id is also the Robot Board's `highlightBidId` (1782), where the applier lands a twin's bid.
 - **Props from R5/R6:** `bids={peopleBids}`, `sentScope`, `jobsByBidId`, `budgetChips`, `jobAccountStrips` + `onOpenJobAccountsLens`, `onLinkJobToBid` (gated by `canSeeBidBoardJobLinks`), `gcNoteCounts`/`gcPacketsByBid`/`roomStatesByBid`/`recipientsByBidId`, and a `robotReadiness` bundle (`twinBidBySourceId`, `inputFor: robotRowInputFor`, status/needs/compare/grade openers).

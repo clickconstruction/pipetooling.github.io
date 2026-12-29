@@ -2,12 +2,20 @@
 title: see what the city has on a bid's address
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: customer page, permits tab, followup, answer, not our job, still waiting, we lost it, red number, ours, our permit, our names, names that are us, mark lost, link a customer, same company, look alike, compare, find names, who pulled, name on a permit, works for, tied names, suite, another suite, permit news, bid board, permit, permits, bid address, this site, building permit, plumbing permit, declared value, general contractor, gc, jobs you priced, san antonio, city records
+keywords: plumbing share, 4%, percentage, pricing, cover letter, customer page, permits tab, followup, answer, not our job, still waiting, we lost it, red number, ours, our permit, our names, names that are us, mark lost, link a customer, same company, look alike, compare, find names, who pulled, name on a permit, works for, tied names, suite, another suite, permit news, bid board, permit, permits, bid address, this site, building permit, plumbing permit, declared value, general contractor, gc, jobs you priced, san antonio, city records
 where: /bids?tab=bid-board
 order: 122
 ---
 
 A city keeps a record of every permit on an address. When a bid's address is in a city we read, the bid's window shows what the city has on it. It also shows the other jobs you priced for the same GC.
+
+## Compare a plumbing bid to a permit
+
+On the **Bid Board**, press the percentage. See 3%, 4% and 5% of the declared building value in dollars. **Pricing** uses the current revenue including drafts. **Cover Letter** uses the leading amount shown in the editor. The board uses its own amount, which can include accepted alternates. These amounts can differ.
+
+Check the permit number, date and scope before using the comparison. **Verify match** means the address, project name and timing suggest a match. The applicant can declare only part of a job. The percentages are examples for comparison. They do not set a price, measure profit or appear on the letter.
+
+Missing a match? Open **Compare to a building permit** in Pricing or Cover Letter. Type the declared value. It stays in that view only.
 
 ## See this site
 

@@ -2277,6 +2277,7 @@ export default function Bids() {
       ) : null}
       {boardOpen && !aiBoard && (
         <BidsBidBoardTab
+          permitComparisons={canPermits ? permitNews.comparisons : undefined}
           permitNews={permitNewsDoors}
           contactPersonNameById={contactPersonNameById}
           jobAccountStrips={jobAccountStrips}
@@ -2733,6 +2734,7 @@ export default function Bids() {
           </div>
         )}
         <BidsPricingTab
+          permitComparisons={canPermits ? permitNews.comparisons : undefined}
           onOpenBidFlowDoor={openBidFlowDoor}
           bidFlowDoorAllowed={bidFlowDoorAllowed}
           bids={bidsTyped}
@@ -2823,6 +2825,7 @@ export default function Bids() {
         <>
         {selectedBidForPricing && renderBidVersionPicker(selectedBidForPricing, { withResolvePanel: true })}
         <BidsCoverLetterTab
+          permitComparisons={canPermits ? permitNews.comparisons : undefined}
           onSavingChange={focusedBid ? setTabSaving : undefined}
           onOpenBidFlowDoor={openBidFlowDoor}
           bidFlowDoorAllowed={bidFlowDoorAllowed}
