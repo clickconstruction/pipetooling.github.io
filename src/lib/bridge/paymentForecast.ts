@@ -2,7 +2,7 @@ import { ymdAddDays } from '../../utils/dateUtils'
 import { formatPayWeekLabel, payWeekContaining } from '../payWeekAnchor'
 
 type Bill = { label: string; usd: number }
-type ScheduledBill = Bill & { ymd: string }
+type ScheduledBill = Bill & { ymd: string; reserve?: boolean }
 
 /** The cash waterfall and Money owed consume the same scheduled events. Classify once per
  * bill and retain unfamiliar payments so a new source cannot vanish from a weekly total. */
@@ -32,9 +32,11 @@ export function paymentForecast(today: string, bills: readonly ScheduledBill[], 
   const rolling = [period('Next 7 days', today, ymdAddDays(today, 6)), period('Days 8–14', ymdAddDays(today, 7), ymdAddDays(today, 13))]
   const horizon = [...rolling, period('Weeks 3–4', ymdAddDays(today, 14), ymdAddDays(today, 27)), period('Later', ymdAddDays(today, 28))]
   const max = Math.max(1, ...horizon.map((p) => p.total))
-  const due = horizon.map((p) => ({ label: p.label, usd: p.total, w: Math.round((p.total / max) * 100), fill: 'grey' as const }))
+  const due = horizon.map((p) => ({ label: p.label, usd: p.total, w: Math.max(0, Math.round((p.total / max) * 100)), fill: 'grey' as const }))
   const sub = bills
     .filter((bill) => billSector(bill.label) === 'subs' && bill.usd > 0 && bill.ymd >= today)
     .sort((a, b) => a.ymd.localeCompare(b.ymd))[0]
-  return { weeks, rolling, due, subDate: sub ? dayLabel(sub.ymd) : null }
+  const reserved = bills.filter((b) => b.reserve && b.ymd === today)
+  const reservedTotal = reserved.reduce((sum, b) => sum + b.usd, 0)
+  return { weeks, rolling, due, reserved, reservedTotal, subDate: sub ? dayLabel(sub.ymd) : null }
 }

@@ -72,8 +72,22 @@ export function BridgePaymentForecast({ panel }: { panel: OwedPanel }) {
           </WorkedOutValue>
         </div>
       )}
+      {forecast.reserved.length > 0 && (
+        <details className="forecast-undated">
+          <summary>
+            Reserved today · included above <b><Money amount={forecast.reservedTotal} /></b>
+          </summary>
+          {forecast.reserved.map((bill) => (
+            <div key={bill.label} className="owed-line">
+              <span>{bill.label}</span>
+              <Money amount={bill.usd} />
+            </div>
+          ))}
+          <div className="forecast-note">These amounts reduce the forecast. Your bank balance stays the same.</div>
+        </details>
+      )}
       <div className="forecast-note">
-        Payroll is estimated for Fridays.
+        Fridays estimate future work only. The first covers tomorrow through Friday.
         {forecast.subDate && (
           <>
             {' '}

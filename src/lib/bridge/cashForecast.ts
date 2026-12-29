@@ -43,11 +43,11 @@ export function buildCashForecast(input: {
   const byDay = new Map<string, { bills: number; receipts: number }>()
   const endYmd = ymdAddDays(input.todayYmd, input.daysAhead)
   for (const e of input.events) {
-    // Events dated in the past (a bill already overdue, a promise already missed) land on the first forecast day.
-    const ymd = e.ymd <= input.todayYmd ? ymdAddDays(input.todayYmd, 1) : e.ymd
+    // Today's reserves must affect the low point even if a receipt arrives tomorrow.
+    const ymd = e.ymd <= input.todayYmd ? (e.kind === 'bill' ? input.todayYmd : ymdAddDays(input.todayYmd, 1)) : e.ymd
     if (ymd > endYmd) continue
     const cur = byDay.get(ymd) ?? { bills: 0, receipts: 0 }
-    if (e.kind === 'bill') cur.bills += Math.abs(num(e.usd))
+    if (e.kind === 'bill') cur.bills += num(e.usd)
     else cur.receipts += Math.abs(num(e.usd))
     byDay.set(ymd, cur)
   }
@@ -57,10 +57,10 @@ export function buildCashForecast(input: {
   let daysUnderFloor = 0
   let totalBillsUsd = 0
   let totalReceiptsUsd = 0
-  for (let o = 1; o <= input.daysAhead; o++) {
+  for (let o = byDay.has(input.todayYmd) ? 0 : 1; o <= input.daysAhead; o++) {
     const ymd = ymdAddDays(input.todayYmd, o)
     const ev = byDay.get(ymd) ?? { bills: 0, receipts: 0 }
-    cash += ev.receipts - ev.bills - drain
+    cash += ev.receipts - ev.bills - (o === 0 ? 0 : drain)
     totalBillsUsd += ev.bills
     totalReceiptsUsd += ev.receipts
     if (cash < lowest.cashUsd) lowest = { ymd, offset: o, cashUsd: cash }

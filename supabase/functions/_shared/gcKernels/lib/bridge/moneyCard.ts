@@ -108,7 +108,7 @@ export function cashLine(input: MoneyCashInput): MoneyLine {
   if (f.clearsFloor) return run({ id: 'cash', label: MONEY_CASH_LABEL, value, sub: `Stays over the ${floor} floor. Low point ${shortK(f.lowest.cashUsd)} on ${lowDay}.`, tone: 'green', ...note })
   const first = firstDayUnderFloor(f, today, input.todayYmd)
   if (first && first.offset > 0) return run({ id: 'cash', label: MONEY_CASH_LABEL, value, sub: `Goes under the ${floor} floor ${whenWords(first.offset)}, on ${input.dayLabel(first.ymd)}.`, tone: 'amber', ...note })
-  return run({ id: 'cash', label: MONEY_CASH_LABEL, value, sub: `Under the ${floor} floor.`, tone: 'red', ...note })
+  return run({ id: 'cash', label: MONEY_CASH_LABEL, value, sub: today >= f.floorUsd ? `Below the ${floor} floor after today’s reserves.` : `Under the ${floor} floor.`, tone: 'red', ...note })
 }
 
 export type MoneyAccrualInput = {

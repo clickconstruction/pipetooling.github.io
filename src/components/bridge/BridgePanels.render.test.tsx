@@ -20,17 +20,22 @@ describe('BridgeOwedPanel', () => {
     const panel = buildOwedPanel({
       todayYmd: today, cashUsd: null, ar: { ...empty, items: [] }, arCollections: empty, unbilled: empty,
       ap: {
-        total: 350, supplyTotal: 0, payrollTotal: 0, upcomingTotal: 0, subLaborTotal: 350,
+        total: 375.5, supplyTotal: 25.5, payrollTotal: 0, upcomingTotal: 0, subLaborTotal: 350,
         items: [100, 250].map((amount, i) => ({ key: 'sublabor:' + i, amount, label: 'Cedar Tile', dateYmd: today, sublabel: null, address: null })),
         subPay: { 'sublabor:0': { ymd: today, estimated: true, reason: 'Ready' }, 'sublabor:1': { ymd: null, reason: 'On hold' } },
       },
-      bills: [{ ymd: today, usd: 100, label: 'Sub labor owed' }],
+      bills: [{ ymd: today, usd: 100, label: 'Sub labor owed' }, { ymd: today, usd: 25.5, label: 'Overdue supply bills', reserve: true }],
       noContractJobs: 0, noPctJobs: 0, pendingClosedHours: 0, unattributedNoncard: 0, dayLabel: (y) => y,
     })
     renderWithProviders(<BridgeOwedPanel panel={panel} onClose={() => {}} />)
     expect(screen.getByTestId('bridge-sector-subs').textContent).toContain('$350')
     expect(screen.getByTestId('bridge-forecast').querySelector('tr[data-sector=subs]')?.textContent).toContain('$100.00')
     expect(screen.getByText(/Next estimated payment/)).toBeTruthy()
+    const reserved = screen.getByText(/Reserved today/)
+    expect(reserved.textContent).toContain('$25.50')
+    fireEvent.click(reserved)
+    expect(screen.getByText('Overdue supply bills')).toBeTruthy()
+    expect(screen.getByTestId('bridge-forecast').querySelector('tfoot')?.textContent).toContain('$125.50')
     const summary = screen.getByText(/Subcontractors without a pay date/)
     expect(summary.textContent).toContain('$250.00')
     fireEvent.click(summary)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DashboardFinancials } from '../dashboardFinancialsLoad'
 import type { FinancialItem } from '../dashboardFinancials'
 import type { BridgeData } from './loadBridgeData'
-import { buildBills, buildReceipts, buildWeekMailFromReads, type MondaySheetReads } from './sheetBuild'
+import { supplyToReview, buildBills, buildReceipts, buildWeekMailFromReads, type MondaySheetReads } from './sheetBuild'
 import type { BidSent } from './bidWins'
 import type { EstimateSent } from './estimateWins'
 import type { DemandInput } from './demandPace'
@@ -248,5 +248,33 @@ describe('Bridge sub pay runs on the screen and weekly sheet', () => {
     f.ap.subPay = null
     expect(buildBills(data({ bills: [] }), f)).toEqual([])
     expect(f.ap.total).toBe(383.75)
+  })
+})
+
+describe('Bridge reserves and future payments', () => {
+  it('counts open balances once, keeps credits signed and estimates only future days', () => {
+    const f = fin()
+    const items = [100, -30, 12, 5, 20, 7].map((amount, i) => item('supply:' + i, amount, TODAY))
+    const dates = ['2026-10-25', '2026-10-23', null, TODAY, '2026-10-30', '2026-12-22']
+    for (const [i, bill] of items.entries()) {
+      f.apBills[bill.key] = { itemKey: bill.key, houseName: 'Supply', invoiceNumber: '', purchaseOrderNumber: null, invoiceDateYmd: TODAY, dueDateYmd: dates[i] ?? null, amount: bill.amount + 10, amountPaid: 10, open: bill.amount, link: null, jobs: [] }
+    }
+    Object.assign(f.ap, bucket([...items, item('stub:1', 80, TODAY), item('upcoming:1', 40, TODAY)]), { payrollTotal: 80, upcomingTotal: 40, supplyTotal: 114 })
+    const d = data({ payrollWeeklyEstUsd: 700, bills: [{ label: 'Supply invoices due', ymd: '2026-10-30', usd: 20 }, { label: 'Payroll (estimated)', ymd: '2026-10-30', usd: 700 }] })
+    const bills = buildBills(d, f)
+    expect(bills.filter((b) => b.reserve).map((b) => b.usd)).toEqual([70, 12, 80, 40])
+    expect(bills.filter((b) => b.ymd === TODAY).reduce((s, b) => s + b.usd, 0)).toBe(207)
+    expect(bills.filter((b) => b.ymd === '2026-10-30').map((b) => b.usd)).toEqual([20, 400])
+    expect(bills.filter((b) => b.usd === 700)).toHaveLength(7)
+    expect(bills.some((b) => b.ymd === '2026-12-22')).toBe(false)
+    expect(supplyToReview(bills, TODAY)).toMatchObject({ overdue: true, usd: 70 })
+    expect(buildBills(d, null)).toEqual(d.bills)
+  })
+
+  it('starts the next full week on a Friday without another estimate today', () => {
+    const d = data({ todayYmd: '2026-10-30', payrollWeeklyEstUsd: 700 })
+    const f = fin()
+    f.ap.upcomingTotal = 500
+    expect(buildBills(d, f).slice(0, 2)).toMatchObject([{ ymd: d.todayYmd, usd: 500 }, { ymd: '2026-11-06', usd: 700 }])
   })
 })

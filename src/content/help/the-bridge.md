@@ -326,7 +326,11 @@ Press **Money owed**. **Owed to you** groups invoices by age. **Owed by you** sh
 - Press **14 days** to see the next seven days beside the seven after them.
 - Press **How it’s calculated** for the longer forecast.
 
-Supply bills count on their due dates. Payroll is an estimate for each future Friday. Every open sheet counts in **Owed by you** as soon as you owe the money.
+Open **Reserved today** to see overdue supply bills, bills without dates, unpaid payroll reports and work in progress. These amounts already count in the first column. The forecast keeps future supply bills on their due dates.
+
+The first Friday covers only the days from tomorrow through Friday. The estimate uses the daily share of the eight week payroll average. Later Fridays cover a full week of future work.
+
+Every open sheet counts in **Owed by you** as soon as you owe the money.
 
 The forecast follows **Jobs → Subs → Pay**. Ready sheets count on the next pay run. Queued sheets count on the first run on or after their payable date. Without a weekly pay day, the Bridge estimates ready payments for today. It uses the payable date for queued sheets.
 
@@ -394,6 +398,7 @@ The eight week chart ends at wages. Under its two lights, press {{button:outline
 
 - The big number is what a day keeps after every cost, on the last 14 days.
 - It reads recorded time, the way the eight week chart does. Hours still waiting on approval are counted, with their wages.
+- Each job spreads its earned amount across all closed field hours, including hours waiting for approval. Rejected and revoked hours stay out. The approved view spreads that amount across approved hours alone. Approving the same hours leaves recorded earnings unchanged.
 - A ≈ after the number means waiting hours are in it. The amber line under it says how many. It also says what approved hours alone read.
 - A chart shows where a day's money goes, from earned through job costs and overhead.
 - One line gives break-even. It says what the field must earn a day to cover the office.
@@ -459,7 +464,7 @@ Tobias's Tuesday reads −53: 7.5 h on J1044 at $31 an hour, against a $38 wage.
 
 ## Cash — next 8 weeks
 
-The dashed line starts at cash today. The line **drops on the day each bill is due**. Supply invoices count on their due date. Sub labor follows the payment forecast in **Money owed**. The first point after today includes payments due today. Payroll counts every Friday, at the 8-week average. The line **rises on the day each receipt is expected**. The expected day is a promised pay date if the customer named one. Without a promise, the app uses that customer's usual pay speed. A GC with no history reads at the GC pace here. Anyone else with no history reads at their segment's pace. Next comes the company's usual pay speed, and last of all 45 days. A late invoice is assumed to arrive within that customer's own pay pace, between 7 and 45 days. With no pay pace on record, the app uses 14 days. An invoice more than 60 days late isn't counted at all and is listed as doubtful. Collections never count. Office parts drain a little every day at the 90-day rate. Office parts are materials bought for the office, not for a job.
+The dashed line starts at cash today. The line **drops on the day each bill is due**. Future supply invoices count on their due dates. Sub labor follows the payment forecast in **Money owed**. The first drop today includes reserves and payments due today. Friday estimates cover future work only. The line **rises on the day each receipt is expected**. The expected day is a promised pay date if the customer named one. Without a promise, the app uses that customer's usual pay speed. A GC with no history reads at the GC pace here. Anyone else with no history reads at their segment's pace. Next comes the company's usual pay speed, and last of all 45 days. A late invoice is assumed to arrive within that customer's own pay pace, between 7 and 45 days. With no pay pace on record, the app uses 14 days. An invoice more than 60 days late isn't counted at all and is listed as doubtful. Collections never count. Office parts drain a little every day at the 90-day rate. Office parts are materials bought for the office, not for a job.
 
 The readout is a date and a number. The readout shows **the lowest cash point in the window and whether it clears your floor.** The dot on the line marks that point.
 

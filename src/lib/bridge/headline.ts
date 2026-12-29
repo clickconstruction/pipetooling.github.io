@@ -110,8 +110,8 @@ export function buildHeadline(input: { recorded: VectorGrid; approved: VectorGri
     const r = input.recorded.company.cells[i] ?? null
     const a = input.approved.company.cells[i] ?? null
     const recordedHours = num(r?.fieldHours)
-    const pendingHours = num(r?.pendingHours)
-    const allRecorded = recordedHours + num(r?.officeBidHours)
+    // The grid's pendingHours also includes office and bid work. This tile is field only.
+    const pendingHours = Math.max(0, recordedHours - num(a?.fieldHours))
     weeks.push({
       start: col.start,
       end: col.end,
@@ -122,7 +122,7 @@ export function buildHeadline(input: { recorded: VectorGrid; approved: VectorGri
       recordedHours,
       approvedHours: num(a?.fieldHours),
       pendingHours,
-      waiting: allRecorded > 0 && pendingHours / allRecorded >= HEADLINE_WAITING_SHARE,
+      waiting: recordedHours > 0 && pendingHours / recordedHours >= HEADLINE_WAITING_SHARE,
     })
   }
   const last = weeks[weeks.length - 1]

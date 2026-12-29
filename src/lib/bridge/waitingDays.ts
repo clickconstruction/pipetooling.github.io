@@ -48,10 +48,11 @@ export function buildWaitingDays(input: {
   wages: ReadonlyArray<VectorWage>
   sessions: ReadonlyArray<VectorSession>
   ratePerHourByJob: ReadonlyMap<string, number>
+  approvedRatePerHourByJob?: ReadonlyMap<string, number>
 }): WaitingDays {
   const common = { start: input.start, end: input.end, wages: input.wages, sessions: input.sessions, ratePerHourByJob: input.ratePerHourByJob }
   const recorded = buildVectorDayCells({ ...common, mode: 'recorded' })
-  const approved = buildVectorDayCells({ ...common, mode: 'approved' })
+  const approved = buildVectorDayCells({ ...common, ratePerHourByJob: input.approvedRatePerHourByJob ?? input.ratePerHourByJob, mode: 'approved' })
   const earnedByDay = new Map<string, number>()
   const laborByDay = new Map<string, number>()
   let hours = 0
@@ -60,9 +61,11 @@ export function buildWaitingDays(input: {
     for (const [ymd, cell] of days) {
       const a = was?.get(ymd)
       const h = cell.fieldHours - (a?.fieldHours ?? 0)
+      // Pending hours reprice earlier approved days on the same job, including days with
+      // no pending hours. Keep both sides of the adjustment in the profit calculation.
+      add(earnedByDay, ymd, cell.earnedUsd - (a?.earnedUsd ?? 0))
       if (h <= 0) continue
       hours += h
-      add(earnedByDay, ymd, cell.earnedUsd - (a?.earnedUsd ?? 0))
       add(laborByDay, ymd, cell.laborUsd - (a?.laborUsd ?? 0))
     }
   }

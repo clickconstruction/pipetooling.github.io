@@ -2177,6 +2177,9 @@ The email (`_shared/peopleWeekEmail.ts`, which What the team sees renders on sam
 
 **What it leaves out** (v2.7141): what the page leaves out. `loadMondaySheetReads` reads the owner's list first (`app_settings` `bridge_left_out_v1`, `loadLeftOutScope` in `src/lib/bridge/leftOutIo.ts`, through the page's parser `parseLeftOut`) and then the jobs its rules name (`jobs_ledger`, `loadLeftOutJobIds`). Those ids join the ZZ test jobs in every job-keyed read (`withLeftOutJobIds`), and the bids and the estimates sent take the rules themselves with the ZZ jobs alone, each as `Bridge.tsx` calls them. The mail says the list under its name in the page's sentence (`leftOutWords`, `weekMailLeftOutLine`) and says nothing when the list is empty. No row, an empty row and broken text are an empty list. A list that cannot be read leaves nothing out and is named in `gaps` as *the list of what the Bridge leaves out* (`LEFT_OUT_GAP`). Until v2.7141 the mail read no list and counted everything.
 
+**Cash and earnings** (v2.9933) use the Bridge reserves for overdue and undated supply bills, unpaid payroll reports and work in progress.
+Friday estimates cover future days only. Recorded and approved earnings each use the matching lifetime hours for the job.
+
 **Subcontractor payments** (v2.9929) use the same open balances and sheet rules as the Bridge.
 The weekly read includes the roster, assignees, job bills, agreements and the company pay day.
 Ready and queued amounts count on the first eligible pay run, or on their first eligible day when no weekly run is set.

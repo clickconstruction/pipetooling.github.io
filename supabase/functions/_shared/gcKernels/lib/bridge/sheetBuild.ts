@@ -9,6 +9,7 @@
  * the reads with a client passed in. The page builds the same chain in its own memos, where a pressed step or a moved
  * dial changes it, and shares the receipts, the bills and the Collect desk below. Pure: no React, no Supabase.
  */
+import { ymdAddDays } from '../../utils/dateUtils.ts'
 import type { DashboardFinancials } from '../dashboardFinancialsLoad.ts'
 import { billedExpectedPayModel } from '../jobs/billedExpectedPay.ts'
 import { formatPayWeekLabel, payWeekContaining } from '../payWeekAnchor.ts'
@@ -26,7 +27,7 @@ import { buildCollectPile, type CollectPile } from './collect/collectPile.ts'
 import { buildCollectPayers, type CollectPayerCut } from './collect/collectPayers.ts'
 import { collectReceiptFor } from './collect/collectReceipt.ts'
 import { cashTodayFromAsOf } from './netPosition.ts'
-import { buildCashForecast, scheduleReceipt, type CashEvent } from './cashForecast.ts'
+import { buildCashForecast, scheduleReceipt, upcomingFridays, type CashEvent } from './cashForecast.ts'
 import { lateWithinDays, type ReceiptBasis } from './cashConfidence.ts'
 import { buildHeadline, type Headline } from './headline.ts'
 import { buildVectorGrid, vectorRangeFor } from './vectorDays.ts'
@@ -157,16 +158,54 @@ export function buildReceipts(input: { data: BridgeData; fin: DashboardFinancial
   return { receipts: out.sort((a, b) => (a.ymd < b.ymd ? -1 : a.ymd > b.ymd ? 1 : 0)), doubtful }
 }
 
-/** Bills: supply due dates and payroll Fridays from the loader, plus the open balance of each dated sheet on its pay run. */
-export function buildBills(data: BridgeData, fin: DashboardFinancials | null): Array<{ ymd: string; usd: number; label: string }> {
-  const out = [...data.bills]
-  const byRun = new Map<string, number>()
-  for (const item of fin?.ap.items ?? []) {
-    const ymd = fin?.ap.subPay?.[item.key]?.ymd
-    if (ymd && ymd >= data.todayYmd) byRun.set(ymd, (byRun.get(ymd) ?? 0) + item.amount)
+type ForecastBill = BridgeData['bills'][number] & { reserve?: boolean }
+
+/** Cash and Money owed use the same open balances, net of partial payments and credits.
+ * The bank stays as read. A reserve is a forecast entry, never a payment. */
+export function buildBills(data: BridgeData, fin: DashboardFinancials | null): ForecastBill[] {
+  if (!fin) return [...data.bills]
+  const today = data.todayYmd
+  const end = ymdAddDays(today, BRIDGE_DAYS_AHEAD)
+  const out: ForecastBill[] = []
+  const reserve = (label: string, usd: number) => {
+    if (usd) out.push({ label, ymd: today, usd, reserve: true })
   }
+  const byRun = new Map<string, number>()
+  const byDue = new Map<string, number>()
+  let overdue = 0
+  let undated = 0
+  for (const item of fin.ap.items) {
+    if (item.key.startsWith('supply:')) {
+      const due = fin.apBills[item.key]?.dueDateYmd
+      if (!due) undated += item.amount
+      else if (due < today) overdue += item.amount
+      else if (due <= end) byDue.set(due, (byDue.get(due) ?? 0) + item.amount)
+    }
+    const run = fin.ap.subPay?.[item.key]?.ymd
+    if (run && run >= today && run <= end) byRun.set(run, (byRun.get(run) ?? 0) + item.amount)
+  }
+  reserve('Overdue supply bills', overdue)
+  reserve('Supply bills without a date', undated)
+  reserve('Payroll reports unpaid', fin.ap.payrollTotal)
+  reserve('Payroll in progress (estimated)', fin.ap.upcomingTotal)
+  for (const [ymd, usd] of byDue) out.push({ ymd, usd, label: 'Supply invoices due' })
   for (const [ymd, usd] of byRun) out.push({ ymd, usd, label: 'Sub labor owed' })
-  return out.sort((a, b) => (a.ymd < b.ymd ? -1 : a.ymd > b.ymd ? 1 : 0))
+
+  // Work through today is already reserved. Each Friday covers only days since the
+  // previous forecast cutoff. A Friday start therefore has a full week ahead.
+  let previous = today
+  for (const ymd of upcomingFridays(today, BRIDGE_DAYS_AHEAD)) {
+    const days = (Date.parse(ymd) - Date.parse(previous)) / 86_400_000
+    const usd = Math.round(data.payrollWeeklyEstUsd * days / 7 * 100) / 100
+    if (usd > 0) out.push({ label: 'Payroll (estimated)', ymd, usd })
+    previous = ymd
+  }
+  return out.sort((a, b) => a.ymd.localeCompare(b.ymd))
+}
+
+export function supplyToReview(bills: ForecastBill[], through: string) {
+  const bill = bills.find((b) => b.ymd <= through && b.usd > 0 && (b.label === 'Overdue supply bills' || b.label === 'Supply invoices due'))
+  return bill ? { ymd: bill.ymd, usd: bill.usd, overdue: !!bill.reserve } : null
 }
 
 /**
@@ -205,9 +244,9 @@ export function buildWeekMailFromReads(reads: MondaySheetReads, opts: WeekMailOp
   let headline: Headline | null = null
   if (weeksInputs && vectorInputs) {
     const common = { zoom: 'weeks' as const, anchorYmd: weeksRange.end, todayYmd, people: vectorInputs.people, wages: vectorInputs.wages, sessions: weeksInputs.sessions, ratePerHourByJob: weeksInputs.ratePerHourByJob, assumedHalfJobs: weeksInputs.assumedHalfJobs, jobLabels: weeksInputs.jobLabels }
-    headline = buildHeadline({ recorded: buildVectorGrid({ ...common, mode: 'recorded' }), approved: buildVectorGrid({ ...common, mode: 'approved' }) })
+    headline = buildHeadline({ recorded: buildVectorGrid({ ...common, mode: 'recorded' }), approved: buildVectorGrid({ ...common, ratePerHourByJob: weeksInputs.approvedRatePerHourByJob ?? common.ratePerHourByJob, mode: 'approved' }) })
   }
-  const fieldPace = weeksInputs ? fieldPaceByHours({ sessions: weeksInputs.sessions, ratePerHourByJob: weeksInputs.ratePerHourByJob, windowStart: data.windowStart, todayYmd, weeks }) : null
+  const fieldPace = weeksInputs ? fieldPaceByHours({ sessions: weeksInputs.sessions, ratePerHourByJob: weeksInputs.ratePerHourByJob, approvedRatePerHourByJob: weeksInputs.approvedRatePerHourByJob, windowStart: data.windowStart, todayYmd, weeks }) : null
 
   // The five steps: Bill and Collect from the piles and the window's flows by day, as the page reads them.
   const sumWindow = (m: Map<string, number>): number => {
@@ -258,7 +297,7 @@ export function buildWeekMailFromReads(reads: MondaySheetReads, opts: WeekMailOp
     flow: stageFlow,
     moveNumbers,
     counts: { billJobs: billPile?.knownJobs ?? null, lateInvoices: lateCount },
-    supplyDue: forecast ? (data.hazards.find((h) => h.ymd > todayYmd && h.ymd <= forecast.lowest.ymd) ?? null) : null,
+    supplyDue: forecast ? supplyToReview(bills, forecast.lowest.ymd) : null,
     dayLabel: md,
   })
   // The two balances, from the page's own figures (`Bridge.tsx`): cash on hand, what customers owe less what the

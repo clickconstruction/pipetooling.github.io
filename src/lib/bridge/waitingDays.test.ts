@@ -17,6 +17,16 @@ const range = { start: '2026-10-01', end: '2026-10-14', wages, ratePerHourByJob:
 const rows = (m: ReadonlyMap<string, number>): Array<[string, number]> => [...m].sort(([a], [b]) => (a < b ? -1 : 1))
 
 describe('buildWaitingDays', () => {
+  it('redistributes earnings even on earlier approved days without adding to the contract', () => {
+    const w = buildWaitingDays({
+      ...range,
+      sessions: [session({ userId: 'sam', workDate: '2026-10-05', hours: 4 }), session({ userId: 'sam', workDate: '2026-10-06', hours: 4, ...waits })],
+      approvedRatePerHourByJob: new Map([['job-a', 200]]),
+    })
+    expect(rows(w.earnedByDay)).toEqual([['2026-10-05', -400], ['2026-10-06', 400]])
+    expect(rows(w.laborByDay)).toEqual([['2026-10-06', 120]])
+  })
+
   it('adds nothing when every hour is approved', () => {
     const w = buildWaitingDays({ ...range, sessions: [session({ userId: 'sam', workDate: '2026-10-05', hours: 8 }), session({ userId: 'sam', workDate: '2026-10-06', hours: 6, jobId: 'job-b' })] })
     expect(w.hours).toBe(0)

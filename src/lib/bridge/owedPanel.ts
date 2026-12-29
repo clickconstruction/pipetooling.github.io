@@ -38,7 +38,7 @@ export type OwedPanelInput = {
   apBills?: BillDates
   unbilled: { total: number; count: number }
   /** The forecast's scheduled outflows in the window, by day. */
-  bills: ReadonlyArray<{ ymd: string; usd: number; label: string }>
+  bills: ReadonlyArray<{ ymd: string; usd: number; label: string; reserve?: boolean }>
   noContractJobs: number
   noPctJobs: number
   pendingClosedHours: number
