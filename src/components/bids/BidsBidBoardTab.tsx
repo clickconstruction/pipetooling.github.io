@@ -1,6 +1,9 @@
 import { BidDecisions, DueReviews, ReviewActions } from './BidReview'
 import { BidVisibilityBar, useSiteGroups } from './BidVisibilityBar'
 import { compareActivity, defaults, readFilters, statusOf, visible, type Filters } from '../../lib/bids/bidVisibility'
+import { PlumbingHistoryContext } from '../../hooks/usePlumbingHistory'
+import { boardPermit } from '../../lib/research/boardPermitShare'
+import { BoardPermitShare } from './BoardPermitShare'
 import { BidPermitComparison } from './BidPermitComparison'
 import type { PermitComparisons } from '../../lib/research/bidPermitComparison'
 import {BidRobotPipeline,RunLink} from './BidRobotPipeline'
@@ -843,6 +846,18 @@ export function BidsBidBoardTab({
       cancelled = true
     }
   }, [expandedBidBoardBidId, authUser?.id])
+
+  const plumbing = useContext(PlumbingHistoryContext)
+  function comparisonFor(bid: BidWithBuilder) {
+    return boardPermit(permitComparisons?.get(bid.id), plumbing?.history?.profiles.get(bid.id), boardValueFor(bid))
+  }
+  function renderPermitShare(bid: BidWithBuilder) {
+    const comparison = comparisonFor(bid)
+    return comparison && <BoardPermitShare key={bid.id} id={bid.id}
+      name={bid.project_name || 'Plumbing bid'} comparison={comparison} />
+  }
+  // Working bids still need their review controls when the value column appears.
+  const showWorkingAmount = !team && !narrowViewport && bidBoardBuckets.unsent.some(bid => comparisonFor(bid) != null)
 
   function bidBoardTableHead(hideBidColumn: boolean) {
     const th: React.CSSProperties = {
@@ -1756,7 +1771,7 @@ export function BidsBidBoardTab({
         ) : null}
         {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
         {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
-        <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />
+        {team && <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />}
         {permitNews?.chips.get(bid.id) ? <span title="What the city has on this bid's address" style={{ minWidth: 0, maxWidth: '100%' }}><PermitNewsChip bidId={bid.id} news={permitNews} /></span> : null}
       </>
     )
@@ -1764,7 +1779,7 @@ export function BidsBidBoardTab({
 
   function renderBidBoardTableRow(bid: BidWithBuilder, hideBidColumn: boolean) {
     const expanded = expandedBidBoardBidId === bid.id
-    const colCount = hideBidColumn ? 6 : 7
+    const colCount = hideBidColumn && !showWorkingAmount ? 6 : 7
     const lcParts = bidBoardLastContactParts(bid.last_contact)
     return (
       <Fragment key={bid.id}>
@@ -1821,9 +1836,9 @@ export function BidsBidBoardTab({
             </div>
           </td>
           {/* v2.4264: the value reads at the estimator name's size, in tabular figures — the owner could not read it at the cell's 11px. */}
-          {!hideBidColumn ? (
+          {colCount === 7 ? (
             <td style={{ padding: '0.0625rem', textAlign: 'center', fontSize: '0.9375rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums', lineHeight: 1.35, whiteSpace: 'nowrap' }}>
-              {renderBidBoardBidValue(bid)}
+              {renderBidBoardBidValue(bid)}{renderPermitShare(bid)}
             </td>
           ) : null}
           <td style={{ padding: '0.0625rem 0.2rem', textAlign: 'center', fontSize: '0.6875rem', lineHeight: 1.35 }}>
@@ -2020,7 +2035,6 @@ export function BidsBidBoardTab({
         ) : null}
         {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
         {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
-        <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />
         {permitNews?.chips.get(bid.id) ? <div style={{ margin: '0.15rem 0', minWidth: 0 }}><PermitNewsChip bidId={bid.id} news={permitNews} /></div> : null}
         {/* The card is the phone's layout: the line is padded to a thumb's height, and its margin gives the same back (`bidWindowLinePress`). */}
         <DevelopmentLinePress bid={bid} style={{ margin: '0.1rem 0 0.15rem', ...bidWindowLinePress(narrowViewport, { height: 15, marginTop: 2 }) }} />
@@ -2047,7 +2061,7 @@ export function BidsBidBoardTab({
           {renderScoreHoldChip(bid)}
           {estNorm ? <span>{gcRowsWorthShowing(gcPacketsByBid[bid.id]) ? '' : '· '}{estNorm.name || estNorm.email}</span> : null}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-            · {renderBidBoardBidValue(bid)}
+            · {renderBidBoardBidValue(bid)}{renderPermitShare(bid)}
           </span>
           {onLastContactClick ? (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
@@ -2562,16 +2576,16 @@ export function BidsBidBoardTab({
                 {isOpen && !narrowViewport && (
                   <div style={{ border: '1px solid var(--border)', borderRadius: 4, overflow: 'auto', marginTop: '0.25rem' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 900 }}>
-                      {bidBoardTableHead(key === 'unsent')}
+                      {bidBoardTableHead(key === 'unsent' && !showWorkingAmount)}
                       <tbody>
                         {sectionBids.length === 0 ? (
                           <tr>
-                            <td colSpan={key === 'unsent' ? 6 : 7} style={{ padding: 0 }}>
+                            <td colSpan={key === 'unsent' && !showWorkingAmount ? 6 : 7} style={{ padding: 0 }}>
                               <EmptyState {...bidGroupEmptyWords({ ...boardHiddenBy, group: key, newBid: onNewBid })} />
                             </td>
                           </tr>
                         ) : (
-                          key==='unsent' ? drawGroups(visibleSectionBids,filters,true,bid=>renderBidBoardTableRow(bid,true)) : visibleSectionBids.map(bid=>renderBidBoardTableRow(bid,false))
+                          key==='unsent' ? drawGroups(visibleSectionBids,filters,true,bid=>renderBidBoardTableRow(bid,true),showWorkingAmount ? 7 : 6) : visibleSectionBids.map(bid=>renderBidBoardTableRow(bid,false))
                         )}
                         {capApplies ? (
                           <tr>

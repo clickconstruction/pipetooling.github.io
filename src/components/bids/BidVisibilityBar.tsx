@@ -340,7 +340,7 @@ export function BidVisibilityBar({
 
 export function useSiteGroups() {
   const [folded, setFolded] = useState<string[]>([])
-  return (rows: BidWithBuilder[], f: Filters, table: boolean, draw: (b: BidWithBuilder) => ReactNode) => {
+  return (rows: BidWithBuilder[], f: Filters, table: boolean, draw: (b: BidWithBuilder) => ReactNode, columns = 6) => {
     if (!f.group) return rows.map(draw)
     return groupSites(rows).flatMap(([key, items]) => {
       const closed = folded.includes(key)
@@ -356,7 +356,7 @@ export function useSiteGroups() {
       return [
         table ? (
           <tr key={key}>
-            <td colSpan={6}>{title}</td>
+            <td colSpan={columns}>{title}</td>
           </tr>
         ) : (
           <div key={key}>{title}</div>

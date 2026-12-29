@@ -11,7 +11,11 @@ A city keeps a record of every permit on an address. When a bid's address is in 
 
 ## Compare a plumbing bid to a permit
 
-On the **Bid Board**, press the percentage. See 3%, 4% and 5% of the declared building value in dollars. **Pricing** uses the current revenue including drafts. **Cover Letter** uses the leading amount shown in the editor. The board uses its own amount, which can include accepted alternates. These amounts can differ.
+On the **Classic Bid Board**, look under the bid amount or beside it on a phone. A positive plumbing bid with a confirmed or reviewed issued building permit shows its share of the declared value. The Working table shows the Bid column when at least one row qualifies.
+
+**Won** shows the middle percentage among wins with the same project type and work. It stays hidden when either label is missing or there are no matching wins. Press the percentage to see how many bids went into the comparison. Try 3%, 4% or 5%, or move the slider from 2% to 6%. This leaves the bid unchanged.
+
+**Pricing** uses the current revenue including drafts. **Cover Letter** uses the leading amount shown in the editor. The board uses its own amount, which can include accepted alternates. These amounts can differ.
 
 Check the permit number, date and scope before using the comparison. **Verify match** means the address, project name and timing suggest a match. The applicant can declare only part of a job. The percentages are examples for comparison. They do not set a price, measure profit or appear on the letter.
 
@@ -19,7 +23,7 @@ Missing a match? Open **Compare to a building permit** in Pricing or Cover Lette
 
 ## Compare similar plumbing bids
 
-Press the percentage on the **Bid Board**. Without a match, press **Compare similar bids** and enter a building value. You can also compare in **Pricing** and the **Cover Letter** editor.
+Press the percentage on the **Bid Board** or compare in **Pricing** and the **Cover Letter** editor.
 
 Under **Similar plumbing bids**, check **Project type** and **Work**. Change either to narrow the list. **Show all** widens the search. **Reset** restores the suggestions.
 
