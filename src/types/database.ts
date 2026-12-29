@@ -29398,6 +29398,7 @@ export type Database = {
       }
       legal_matters: {
         Row: {
+          claim_job_ids: string[] | null
           closed_at: string | null
           closed_reason: string
           created_at: string
@@ -29434,6 +29435,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          claim_job_ids?: string[] | null
           closed_at?: string | null
           closed_reason?: string
           created_at?: string
@@ -29469,6 +29471,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          claim_job_ids?: string[] | null
           closed_at?: string | null
           closed_reason?: string
           created_at?: string
@@ -54885,6 +54888,10 @@ export type Database = {
       }
       legal_answer_settlement: {
         Args: { p_entry_id: string; p_note?: string; p_signed_off: boolean }
+        Returns: Json
+      }
+      legal_claim_jobs: {
+        Args: { p_action: string; p_input: Json }
         Returns: Json
       }
       legal_claim_line_remove: { Args: { p_line_id: string }; Returns: Json }
