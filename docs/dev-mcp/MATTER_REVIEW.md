@@ -59,7 +59,7 @@ Call `get_legal_desk_workflows` with `{}` to see all six workflows. With `job_id
 | --- | --- | --- |
 | paper | read_lien_filings, get_public_bond_review | Verify the job and filing proof. Recording an event does not mail or file it. |
 | packet | get_matter_document, plan_gap_answer | Review holds and print contents, then file. Release is separate. |
-| requests | read_rows on legal_matter_entries, plan_matter_plan_item, plan_matter_event | Open the question in Firm & costs to respond. |
+| requests | read_rows on legal_matter_entries, plan_matter_questions, plan_matter_plan_item, plan_matter_event | Open firm questions in Firm & costs. Use [internal questions](README.md) for undated discovery work in Next actions. |
 | records | get_matter_communications, search_project_mail, search_project_texts | Check coverage, review originals and use plan_matter_import or plan_evidence_import. |
 | resolution | reconcile_pay_apps | Check the agreement, bill amounts and current balance before posting. |
 | directory | find_job, resolve_project_scope, read_rows on legal_firm_counties | Manage jobs controls financial membership. Private source plans do not change it. |

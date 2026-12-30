@@ -7,7 +7,7 @@ import { buildLegalTimeline } from '../../../lib/legal/legalTimeline'
 import { legalRpc } from '../../../lib/legal/legalRpc'
 import { useLegalActions } from '../../../hooks/useLegalActions'
 
-vi.mock('../../../lib/legal/legalRpc', () => ({ legalRpc: vi.fn().mockResolvedValue(null) }))
+vi.mock('../../../lib/legal/legalRpc', () => ({ legalRpc: vi.fn().mockResolvedValue(null), legalRpcData: vi.fn().mockResolvedValue({ data: { items: [] } }) }))
 vi.mock('../../../hooks/useLegalActions', () => ({ useLegalActions: vi.fn(), notifyLegalActions: vi.fn() }))
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 

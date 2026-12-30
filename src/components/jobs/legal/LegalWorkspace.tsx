@@ -62,7 +62,8 @@ export function CaseSummary({ questions, go }: { questions: DeskQuestion[]; go: 
 }
 
 // Read the existing questions and planned events. Never make a second to-do to mirror a question.
-export function CaseActions({ entries, openRequest, timeline, owner }: {
+export function CaseActions({ entries, openRequest, timeline, owner, children }: {
+  children?: React.ReactNode
   entries: LegalEntryRow[]; openRequest: (id: string) => void; timeline: () => void; owner: (id?: string | null) => string | null
 }) {
   const requests = pendingFirmRequests(entries)
@@ -70,6 +71,7 @@ export function CaseActions({ entries, openRequest, timeline, owner }: {
     .sort((a,b) => a.occurred_on.localeCompare(b.occurred_on))
   return <section className="ld-actions" aria-label="Next actions">
     <div><h3>Next actions</h3><button type="button" style={btn} onClick={timeline}>Open timeline</button></div>
+    {children}
     {requests.map(({entry}) => <button className="ld-action" type="button" key={entry.id} onClick={() => openRequest(entry.id)}>
       <span>Firm request · {entry.occurred_on}</span><b>{entry.body}</b><ChevronRight size={16} aria-hidden /></button>)}
     {actions.slice(0,3).map(e => <button className="ld-action" type="button" key={e.id} onClick={timeline}>

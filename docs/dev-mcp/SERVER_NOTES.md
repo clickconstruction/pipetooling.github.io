@@ -202,3 +202,5 @@ Review checkpoints are private to the reader and job.
 0.151.0 (v2.9940) adds `get_legal_desk_workflows`. It lists six workflows with their available reads, plan and apply pairs and human decisions. An optional job lookup uses the signed-in scope check. It cannot apply a change, answer a firm or release records.
 
 0.152.0 (v2.9945) adds the owner-only watchlist, mailbox checks, private storage, reviewed links, matches, visibility, watches and external file merges. Read the [operator guide](MATTER_REVIEW.md) before enabling a job and mailbox pair.
+
+0.153.0 (v2.9951) adds plan_matter_questions and apply_matter_questions for undated, office-only AI questions in Legal Desk Next actions. Check open and answered questions before adding a batch.

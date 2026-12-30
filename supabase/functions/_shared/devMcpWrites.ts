@@ -112,6 +112,8 @@ export const WRITE_VERBS = {
   plan_matter_narrative: { rpc: 'dev_legal_narrative_write', step: 'plan' },
   apply_matter_narrative: { rpc: 'dev_legal_narrative_write', step: 'apply' },
   // v2.5800: a planned step on a legal matter's timeline (dev_legal_plan_write over legal_plan_add / _update / _mark_done).
+  plan_matter_questions: { rpc: 'dev_legal_question_write', step: 'plan' },
+  apply_matter_questions: { rpc: 'dev_legal_question_write', step: 'apply' },
   plan_matter_plan_item: { rpc: 'dev_legal_plan_write', step: 'plan' },
   apply_matter_plan_item: { rpc: 'dev_legal_plan_write', step: 'apply' },
   // v2.6682 (punch list #169): something that already happened on a matter — #167's event (dev_legal_event_write over
@@ -984,6 +986,27 @@ export function writeRpcBody(verb: WriteVerb, input: Json): WriteBody {
     if (typeof narrative.expect_updated_at === 'string' && narrative.expect_updated_at.trim()) p.expect_updated_at = narrative.expect_updated_at.trim()
     return { ok: true, rpc, step, body: { p, p_dry_run: step === 'plan' }, dryRunBody: { p, p_dry_run: true }, target: matterId, planHash }
   }
+  if (verb === 'plan_matter_questions' || verb === 'apply_matter_questions') {
+    const matter = typeof input.matter_id === 'string' ? input.matter_id.trim() : ''
+    const questions = input.questions
+    const error = 'Choose an account matter_id and 1–10 questions, each with body (1–500 characters) and optional notes (up to 2,000).'
+    if (!UUID_RE.test(matter) || !Array.isArray(questions) || !questions.length || questions.length > 10 ||
+        Object.keys(input).some(k => !['matter_id', 'questions', ...(step === 'apply' ? ['plan_hash'] : [])].includes(k))) return { ok: false, error }
+    const items: Json[] = []
+    const seen = new Set<string>()
+    for (const value of questions) {
+      const item = obj(value)
+      if (!item || Object.keys(item).some(k => k !== 'body' && k !== 'notes') ||
+          typeof item.body !== 'string' || !item.body.trim() || item.body.trim().length > 500 ||
+          ('notes' in item && (typeof item.notes !== 'string' || item.notes.length > 2000))) return { ok: false, error }
+      const key = item.body.trim().toLowerCase()
+      if (seen.has(key)) return { ok: false, error: 'Remove the duplicate question.' }
+      seen.add(key)
+      items.push({ body: item.body.trim(), notes: typeof item.notes === 'string' ? item.notes.trim() : '' })
+    }
+    const p = { matter_id: matter, questions: items }
+    return { ok: true, rpc, step, body: { p, p_dry_run: step === 'plan' }, dryRunBody: { p, p_dry_run: true }, target: matter, planHash }
+  }
   if (verb === 'plan_matter_plan_item' || verb === 'apply_matter_plan_item') {
     const item = obj(input.item)
     const action = item && typeof item.action === 'string' ? item.action.trim() : 'add'
@@ -1826,6 +1849,7 @@ export function stateGuarded(verb: string): boolean {
  */
 export function alreadyApplied(verb: WriteVerb, prior: { target: string | null; at: string | null }): string {
   const when = prior.at ? ` at ${prior.at}` : ''
+  if (verb === 'apply_matter_questions') return `Questions already recorded${when}. Check Next actions before adding more.`
   const cost = verb === 'apply_cost_batch'
   const narrative = verb === 'apply_matter_narrative'
   const planItem = verb === 'apply_matter_plan_item'

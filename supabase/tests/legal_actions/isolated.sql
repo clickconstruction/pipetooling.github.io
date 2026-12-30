@@ -70,4 +70,5 @@ BEGIN
   ASSERT legal_action_feed()->>'count' = '0';
   ASSERT legal_action_save(m,NULL,t,'Test','',a,'internal',3) ? 'error';
 END $$;
+\i supabase/tests/legal_actions/questions.sql
 ROLLBACK;

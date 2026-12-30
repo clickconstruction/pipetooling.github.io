@@ -167,6 +167,10 @@ To add to the line, press {{button:outline|Add to the timeline}} above it. One f
 
 In the office, choose a responsible person, date type and reminder when planning a step. Select **Statutory deadline**, **Contractual deadline** or **Internal strategy** based on the date you are recording. For example, an early preparation date can be internal even when it serves a statutory deadline. Confirm the actual deadline independently. The lien clock remains separate.
 
+For open questions, go to **Overview → Next actions → Discovery questions**. Select **Ask a question** to add your own. **AI** identifies questions an agent added, even after someone takes ownership. Filter by AI, Office or Unassigned. Expand a question to read its context, choose an owner or record an answer with its source. **Save answer and close** keeps the original question and the named response under **Answered**. Check your wording before saving. An answer cannot be overwritten.
+
+These questions are visible to the legal office. They stay out of firm requests, shared packets and deadline reminders. Use **Refresh questions** to check for new items. The all-cases actions view shows questions across active accounts. If a date matters, plan a step separately.
+
 Open **Actions** at the top of Legal Desk. In Lien Desk, choose **Legal actions**. On a phone, find it under **More**. Press **Plan a step** and choose an active matter, including one outside Collections. Filter open steps by owner, date type or overdue status. Use **Needs owner or date type** to review older and firm-created plans. **Edit step** assigns or reschedules one. Use the timeline to link it to a lien deadline or record the date and notes when completing it.
 
 The owner sees a reminder in **Needs you**. Choose 1, 3, 7, 14 or 30 calendar days before the step. The app uses Central time. The default is seven. Unassigned reminders go to the eligible office team. The reminder stays through the due date and while overdue. Completion, undoing the step or closing the matter removes it. Reminders appear in the app only. Assignment settings are private to the office. The step and notes still follow normal firm sharing.

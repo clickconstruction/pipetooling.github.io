@@ -1,3 +1,4 @@
+import { DiscoveryQuestions } from './DiscoveryQuestions'
 import { useState } from 'react'
 import { notifyLegalActions, useLegalActions } from '../../../hooks/useLegalActions'
 import { ACTION_KINDS, actionArgs, dueWords, filterActions, type ActionOwner, type LegalAction } from '../../../lib/legal/legalActions'
@@ -64,10 +65,12 @@ export function LegalUpcomingActions({ viewerId, owners, open, onSaved, accountK
   return <section aria-label="Upcoming legal actions" style={{ overflowY: 'auto', minHeight: 0, flex: 1, padding: 16, color: 'var(--text-base)' }}>
     <div style={{ maxWidth: 1080, margin: '0 auto' }}>
       <div style={{ ...row, justifyContent: 'space-between' }}>
-        <h3 style={{ margin: 0 }}>Upcoming actions</h3>
+        <h3 style={{ margin: 0 }}>Next actions</h3>
         <button type="button" style={button} onClick={reload}>Refresh</button>
       </div>
+      <DiscoveryQuestions key={viewerId} owners={owners} />
       {requests.length > 0 && <div className="ld-actions"><h3>Firm requests · {requests.length}</h3>{requests}</div>}
+      <h4 style={{ marginBottom: 0 }}>Planned steps</h4>
       <p style={{ ...MUTED, fontSize: '0.86rem', margin: '6px 0 12px' }}>Open steps across matters, earliest first. Check the lien clock separately for calculated deadlines.</p>
       {error ? <p role="alert">Could not check legal actions. Refresh to retry.</p> : !data ? <p role="status">Checking open steps…</p> : <>
         <div style={{ ...row, marginBottom: 14 }}>
