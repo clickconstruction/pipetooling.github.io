@@ -383,8 +383,10 @@ export function BidTeamBoard(p: Props) {
                   : <small title={robot}>{t.outgoing ? hint || robot : stages[stage]}</small>}
               </>}
             </div>
-            <div className="bc-jumps">{c.jumps(b)}</div>
-            <div className="bc-links">{p.links(b, null)}</div>
+            <div className="bc-tools">
+              <div className="bc-jumps" role="group" aria-label="Estimate">{c.jumps(b)}</div>
+              <div className="bc-links" role="group" aria-label="Links">{p.links(b, null)}</div>
+            </div>
             <div className="bc-actions">
               <ReviewActions bid={b} part="controls" icons />
               <button type="button" aria-label={open ? 'Collapse bid' : 'Expand bid'} aria-expanded={open}
@@ -589,7 +591,7 @@ export function BidTeamBoard(p: Props) {
               {c ? <div className="bc-row bt-head">
                 <span>Bid #</span><span>Project / GC</span><span className="bc-value">Value / {sentView ? 'Sent' : 'Due'}</span>
                 <span>Team</span><span>Last contact</span><span>Next step</span>
-                <span className="bc-jumps">Estimate</span><span className="bc-links">Links</span><span>Actions</span>
+                <span className="bc-tools">Tools</span><span>Actions</span>
               </div> : <div className="bt-grid bt-head">
                 {['Estimate / Bid #', 'Project / GC', sentView ? 'Amount / Sent' : 'Amount / Due', 'Team / Contact', 'Next step', 'Links'].map(
                   (label) => (
