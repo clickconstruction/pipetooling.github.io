@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Activity, ChevronRight, Radio, RefreshCw } from 'lucide-react'
 import {
   astraAge,
+  astraAvailability,
   astraLine,
   checkerWords,
   needsAstra,
@@ -24,6 +25,7 @@ type Props = {
 }
 export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Props) {
   const [filter, select] = useState('All')
+  const status = astraAvailability(f)
   const counts = [
     ['Working', Number(f.busy)],
     ['Queued', f.queued],
@@ -68,8 +70,8 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
           </button>
         </div>
         <div style={{ ...flex, marginTop: '.6rem', fontSize: '.86rem' }}>
-          <strong>
-            {f.checker !== 'enabled' ? 'Worker unavailable' : f.busy ? '1 of 1 worker busy' : '0 of 1 worker busy'}
+          <strong style={{ color: status === 'Overdue' ? 'var(--text-red-700)' : undefined }}>
+            Worker · {status}
           </strong>
           <span style={{ ...flex, ...MUTED }}>
             <Radio size={15} /> {checkerWords(f)}
@@ -77,8 +79,8 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
         </div>
         {ops && (
           <p style={MUTED}>
-            {f.checker === 'missing'
-              ? 'Set up the dedicated seat in Settings → Digital twins.'
+            {status === 'Overdue'
+              ? 'No recent worker check. Confirm coverage with the operator before relying on pickup.'
               : f.busy
                 ? 'The checker looks for another bid after this turn. Each bid reports its own progress.'
                 : 'With scheduling on, the Mac checks once a minute while awake and idle. With scheduling off, run a check for each turn.'}

@@ -95,7 +95,7 @@ it('falls back to the Robot Board when a request is no longer in the visible bid
 it('keeps plans available during errors and offers retry without reporting a false zero', () => {
   const props = makeProps()
   const { rerender } = render(<BidBoardRobots {...props} astra={null} failed />)
-  fireEvent.click(button('Astra unavailable · Retry'))
+  fireEvent.click(button('Status unknown · Retry'))
   expect(props.retry).toHaveBeenCalledOnce()
   fireEvent.click(button('2 need plans'))
   expect(screen.queryByText(/0 working/)).toBeNull()
@@ -121,4 +121,20 @@ it.each([
   }
   fireEvent.click(button('Robots'))
   expect(!!screen.queryByRole('switch')).toBe(role === 'dev')
+})
+it('shows stale idle checks while collapsed and recovers in place without opening the switch', () => {
+  const props = makeProps()
+  const old = { ...fleet, queued: 0, asOf: '2026-12-30T04:00:00Z', checkedAt: '2026-12-17T04:00:00Z' }
+  props.astra.fleet = old
+  const { rerender } = render(<BidBoardRobots {...props} />)
+  expect(within(button('Robots')).getByText(/Overdue/)).toBeTruthy()
+  expect(button('Robots').getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('switch')).toBeNull()
+  props.astra.fleet = { ...old, checkedAt: old.asOf }
+  rerender(<BidBoardRobots {...props} />)
+  expect(within(button('Robots')).getByText(/Available/)).toBeTruthy()
+  expect(button('Robots').getAttribute('aria-expanded')).toBe('false')
+  rerender(<BidBoardRobots {...props} failed />)
+  expect(screen.queryByText(/Available/)).toBeNull()
+  expect(button('Status unknown · Retry')).toBeTruthy()
 })
