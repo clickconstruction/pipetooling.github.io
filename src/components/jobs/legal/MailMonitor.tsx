@@ -11,6 +11,7 @@ import {
   type Watchlist,
 } from '../../../lib/legal/mailMonitor'
 import { communicationsHref } from '../../../lib/legal/legalDeskRoute'
+import { EmptyState } from '../../EmptyState'
 import './MailMonitor.css'
 
 const sections = ['Mailboxes', 'Review', 'Storage', 'Related cases'] as const
@@ -88,7 +89,7 @@ export function MailAlerts() {
           <div key={c.matter_id} className="ld-split">
             <a href={communicationsHref({ matter: c.matter_id })}>{c.payer_name}</a>
             <span>
-              {c.enabled ? c.enabled + ' active watches' : 'No active watches'} · {c.saved} saved in 24h · {c.waiting} to
+              {c.enabled} active {c.enabled === 1 ? 'watch' : 'watches'} · {c.saved} saved in 24h · {c.waiting} to
               review · {c.alerts} alerts
             </span>
           </div>
@@ -297,7 +298,7 @@ export function MailMonitor({ matter, job, jobs, label, refresh, grant }: Props)
                   {box.unavailable} source permissions unavailable. Check Sources and coverage below.
                 </p>
               )}
-              {!gmail.length && <p>No Gmail mailbox approved for this case yet.</p>}
+              {!gmail.length && <EmptyState compact main="No mailbox approved for this case." />}
               {box.available
                 .filter((s) => !gmail.includes(s))
                 .map((s) => (
@@ -515,7 +516,7 @@ export function MailMonitor({ matter, job, jobs, label, refresh, grant }: Props)
                 Links are one-way shortcuts. Each case keeps its own deadlines, records, access and balance. Only archives
                 you already own are listed.
               </p>
-              {!box.related.length && <small>No other eligible private cases.</small>}
+              {!box.related.length && <EmptyState compact main="No other eligible private cases." />}
               {box.related.map((x) => (
                 <div className="ld-split" key={x.id}>
                   {x.linked ? <a href={communicationsHref({ matter: x.id })}>{x.name} ↗</a> : <b>{x.name}</b>}
