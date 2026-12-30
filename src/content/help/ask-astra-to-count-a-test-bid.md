@@ -25,6 +25,12 @@ Use **Add to RFI** and finish the question in the draft. Search **Takeoff eviden
 
 Both drafts and your checks last only in this view. Copy your work before refreshing or leaving. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
 
+## Read the team’s open questions
+
+Open [Robot Review](/bids?tab=robot) and choose **Change bid** if you already have a bid open. Expand **Team questions** to read open assisted questions, soonest due first. The list appears when there are shared questions for the bids loaded. You can also find it on the [Robots board](/bids?tab=robot-board).
+
+On the Bid Board, choose **View question** on a teammate’s bid. You can check the plans and discuss the question with them. Only the assigned estimator can see the private draft or choose **Answer and resume**. Blind work stays private.
+
 ## Check a plan copy
 
 Choose **Check a plan copy on this device**. Pick one PDF or look in a local folder. A folder can hold different areas with the same file name. Choose by path and compare the revision. If the drawings folder is empty, check one level up.

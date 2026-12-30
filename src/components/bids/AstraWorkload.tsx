@@ -1,3 +1,4 @@
+import { TeamQuestions } from './TeamQuestions'
 import { useState } from 'react'
 import { Activity, ChevronRight, Radio, RefreshCw } from 'lucide-react'
 import {
@@ -129,6 +130,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
           <span style={MUTED}>{ops ? 'Requests across the team' : 'Fleet totals above · Your bids below'}</span>
         </div>
       </div>
+      <TeamQuestions fleet={f} bids={bids} />
       {rows.map((row) => {
         const bid = bids.get(row.id)
         const line = astraLine(f, row)
