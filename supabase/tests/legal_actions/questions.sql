@@ -45,6 +45,7 @@ BEGIN
       ASSERT jsonb_array_length(legal_discovery_questions(m)->'items')=2;
     ELSE
       BEGIN PERFORM legal_discovery_questions(); ASSERT false; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+      BEGIN PERFORM legal_discovery_answer(m,i,1,'Denied','[]'); ASSERT false; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
       BEGIN PERFORM legal_discovery_update(m,'ask',NULL,NULL,'Who?'); ASSERT false; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
     END IF;
   END LOOP;
@@ -58,12 +59,15 @@ BEGIN
   EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'This question%'; END;
   PERFORM legal_discovery_update(m,'answer',i,2,'See receipt 12.');
   saved := legal_discovery_questions(m,true)->'items'->0;
+  ASSERT saved->'answer_sources'='[]'::jsonb AND NOT (saved?'answer_refs');
   ASSERT saved->>'origin'='ai' AND saved->>'owner_id'=worker::text AND saved->>'responded_by'=worker::text AND saved->>'response'='See receipt 12.';
   ASSERT jsonb_array_length(legal_discovery_questions(m)->'items')=2;
   UPDATE users SET read_only=true WHERE id=worker;
+  BEGIN PERFORM legal_discovery_answer(m,rid,1,'Blocked','[]'); ASSERT false; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN PERFORM legal_discovery_update(m,'ask',NULL,NULL,'Who?'); ASSERT false; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   PERFORM set_config('test.actor',d::text,true);
   UPDATE legal_matters SET closed_at=now() WHERE id=m;
+  BEGIN PERFORM legal_discovery_answer(m,rid,1,'Closed','[]'); ASSERT false; EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Select%'; END;
   ASSERT legal_discovery_questions()->'items'='[]'::jsonb;
   BEGIN PERFORM dev_legal_question_write(data,false); ASSERT false; EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Select%'; END;
 END $$;
@@ -113,11 +117,28 @@ BEGIN
   x:=legal_discovery_questions(m)#>'{items,0}';
   ASSERT x->>'origin'='ai' AND x->>'revision'='2' AND x#>>'{sources,0,digest}'='abc'
     AND x#>>'{sources,1,title}'='Evidence' AND NOT (x?'source_refs');
+  ASSERT NOT has_function_privilege('anon','legal_discovery_answer(uuid,uuid,integer,text,jsonb)','execute');
+  ASSERT NOT has_function_privilege('authenticated','matter_archive_private.discovery_source_labels(uuid,jsonb)','execute');
+  ASSERT x->'answer_sources'='[]'::jsonb;
+  BEGIN PERFORM legal_discovery_answer(m,i,1,'Stale',jsonb_build_array(doc)); ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'This question%'; END;
+  -- Rejection of any selected source must roll back the answer and revision.
+  FOR bad IN SELECT value FROM jsonb_array_elements(jsonb_build_array('[]'::jsonb,
+    jsonb_build_array(doc,doc),jsonb_build_array(doc,mail||'{"part_id":"missing"}'),
+    jsonb_build_array(doc,doc||jsonb_build_object('id',gen_random_uuid())))) LOOP
+    BEGIN PERFORM legal_discovery_answer(m,i,2,'Rejected',bad); ASSERT false;
+    EXCEPTION WHEN raise_exception THEN NULL; END;
+  END LOOP;
+  ASSERT legal_discovery_questions(m)#>'{items,0}'=x;
   DELETE FROM matter_archive_private.grants WHERE user_id=d;
+  BEGIN PERFORM legal_discovery_answer(m,i,2,'No grant',jsonb_build_array(mail)); ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'A source%'; END;
   ASSERT legal_discovery_questions(m)#>'{items,0,sources,0}'='{"kind":"restricted"}'::jsonb;
   PERFORM set_config('test.actor',worker::text,true);
   x:=legal_discovery_questions(m);
   ASSERT x::text NOT LIKE '%memo.pdf%' AND x::text NOT LIKE '%'||a::text||'%';
+  BEGIN PERFORM legal_discovery_answer(m,i,2,'Not owner',jsonb_build_array(mail)); ASSERT false;
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN PERFORM legal_discovery_cite(m,jsonb_build_array(mail),NULL,NULL,'What else?'); ASSERT false;
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   other:=(legal_discovery_cite(m,jsonb_build_array(doc),NULL,NULL,'Which page?')->>'id')::uuid;
@@ -125,9 +146,22 @@ BEGIN
   PERFORM set_config('test.actor',d::text,true);
   INSERT INTO matter_archive_private.grants VALUES(m,d,'local');
   PERFORM legal_discovery_cite(m,jsonb_build_array(mail-'part_id'),other,1);
-  PERFORM legal_discovery_update(m,'answer',other,2,'Page one.');
-  UPDATE legal_matter_documents SET voided_at=now() WHERE id=f;
+  PERFORM legal_discovery_answer(m,i,2,'Confirmed',jsonb_build_array(mail-'part_id',mail));
   x:=legal_discovery_questions(m,true)#>'{items,0}';
+  ASSERT x->>'origin'='ai' AND x->>'response'='Confirmed' AND x->>'responded_by'=d::text AND x->>'revision'='3';
+  ASSERT x#>>'{sources,0,part_id}'='file-2' AND x#>>'{sources,1,title}'='Evidence';
+  ASSERT x#>>'{answer_sources,0,kind}'='archive' AND x#>>'{answer_sources,0,part_id}' IS NULL
+    AND x#>>'{answer_sources,1,part_id}'='file-2' AND NOT (x?'answer_refs' OR x?'source_refs');
+  BEGIN PERFORM legal_discovery_answer(m,i,3,'Overwrite',jsonb_build_array(doc)); ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'This question%'; END;
+  PERFORM set_config('test.actor',worker::text,true);
+  x:=legal_discovery_questions(m,true)#>'{items,0}';
+  ASSERT x->'answer_sources'='[{"kind":"restricted"},{"kind":"restricted"}]'::jsonb AND x::text NOT LIKE '%'||a::text||'%';
+  PERFORM legal_discovery_answer(m,other,2,'Page one.',jsonb_build_array(doc));
+  PERFORM set_config('test.actor',d::text,true);
+  UPDATE legal_matter_documents SET voided_at=now() WHERE id=f;
+  SELECT value INTO x FROM jsonb_array_elements(legal_discovery_questions(m,true)->'items') WHERE value->>'id'=other::text;
+  ASSERT x->'answer_sources'='[{"kind":"restricted"}]'::jsonb AND x->>'responded_by'=worker::text;
   ASSERT x->>'origin'='office' AND x#>>'{sources,0,kind}'='restricted' AND x#>>'{sources,1,title}'='Restricted mail';
   BEGIN PERFORM legal_discovery_cite(m,jsonb_build_array(mail),other,3); ASSERT false;
   EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'This question%'; END;

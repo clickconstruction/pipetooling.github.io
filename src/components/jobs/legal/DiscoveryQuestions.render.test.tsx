@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { DiscoveryQuestions, type DiscoveryQuestion } from './DiscoveryQuestions'
 import { legalRpc, legalRpcData } from '../../../lib/legal/legalRpc'
@@ -47,7 +47,7 @@ it('reuses the same question across accounts, assignment and answered history', 
   fireEvent.change(screen.getByLabelText(/Owner/), { target: { value:'lead' } })
   expect(await screen.findByText('Example · Team lead')).toBeTruthy()
   fireEvent.click(screen.getByText(/Where is the ticket/))
-  fireEvent.change(screen.getByLabelText(/Answer and supporting/), { target: { value:'See ticket 11.' } })
+  fireEvent.change(screen.getByLabelText(/Your answer/), { target: { value:'See ticket 11.' } })
   click('Save answer and close')
   await screen.findByText('No open questions.')
   expect(legalRpc).toHaveBeenLastCalledWith('legal_discovery_update', expect.objectContaining({ p_id:'a', p_revision:2, p_action:'answer', p_text:'See ticket 11.' }))
@@ -55,7 +55,7 @@ it('reuses the same question across accounts, assignment and answered history', 
   fireEvent.click(await screen.findByText(/Where is the ticket/))
   expect(screen.getByText('See ticket 11.')).toBeTruthy()
   expect(screen.getByLabelText('AI-generated question')).toBeTruthy()
-  expect(screen.queryByLabelText(/Answer and supporting/)).toBeNull()
+  expect(screen.queryByLabelText(/Your answer/)).toBeNull()
 })
 
 it('fails visibly without presenting an access error as an empty list', async () => {
@@ -116,7 +116,7 @@ it('appends only new sources on the right revision and retains them with the ans
   vi.mocked(openQuestionSource).mockRejectedValue(new Error('Denied'))
   render(<DiscoveryQuestions owners={owners} />)
   fireEvent.click(await screen.findByText(/Where is the ticket/))
-  click('Cite sources')
+  click('Cite question sources')
   await screen.findByText('Cited')
   expect(screen.getByRole<HTMLInputElement>('checkbox',{name:/Ticket/}).disabled).toBe(true)
   fireEvent.click(screen.getByRole('checkbox',{name:/Minutes/}))
@@ -125,11 +125,87 @@ it('appends only new sources on the right revision and retains them with the ans
   expect(legalRpc).toHaveBeenCalledWith('legal_discovery_cite',{
     p_id:q.id,p_revision:1,p_matter_id:'one',p_text:null,p_sources:[{kind:'document',id:'doc'}],
   })
-  await screen.findByText(/3 sources/)
+  await screen.findByText(/3 question sources/)
   click('Answered')
   fireEvent.click(await screen.findByText(/Where is the ticket/))
-  expect(screen.queryByText('Cite sources')).toBeNull()
+  expect(screen.queryByText('Cite question sources')).toBeNull()
   expect(screen.getByText('Restricted or unavailable source')).toBeTruthy()
   fireEvent.click(screen.getByText('Ticket.pdf'))
   expect((await screen.findByRole('alert')).textContent).toMatch(/Source unavailable/)
+})
+
+it('lets the respondent reuse a question attachment and cite new evidence with the answer', async () => {
+  const original = { ...q, sources:[file,{kind:'restricted' as const}] }
+  vi.mocked(legalRpcData).mockResolvedValueOnce(list(original)).mockResolvedValueOnce(list())
+    .mockResolvedValueOnce(list({ ...original, response:'Signed on delivery.', responder_name:'Team lead',
+      responded_at:q.created_at, answer_sources:[file,doc] }))
+  vi.mocked(legalRpc).mockResolvedValue(null)
+  vi.mocked(findQuestionSources).mockResolvedValue({choices:[doc],more:false})
+  render(<DiscoveryQuestions owners={owners} />)
+  fireEvent.click(await screen.findByText(/Where is the ticket/))
+  click('Cite answer sources')
+  expect(screen.getByRole('button',{name:'From question'}).getAttribute('aria-pressed')).toBe('true')
+  expect(findQuestionSources).not.toHaveBeenCalled()
+  const box = screen.getByRole<HTMLInputElement>('checkbox',{name:/Ticket/})
+  expect(box.checked).toBe(false)
+  fireEvent.click(box)
+  click('Evidence')
+  fireEvent.click(await screen.findByRole('checkbox',{name:/Minutes/}))
+  fireEvent.change(screen.getByLabelText('Your answer'),{target:{value:'Signed on delivery.'}})
+  click('Save answer and close')
+  await screen.findByText('Answer saved. Find it in Answered.')
+  expect(legalRpc).toHaveBeenCalledTimes(1)
+  expect(legalRpc).toHaveBeenCalledWith('legal_discovery_answer',{
+    p_id:q.id,p_matter_id:'one',p_revision:1,p_text:'Signed on delivery.',
+    p_sources:[{kind:'archive',id:'mail',part_id:'file-2'},{kind:'document',id:'doc'}],
+  })
+  click('Answered')
+  await screen.findByText(/2 question sources · 2 answer sources/)
+  fireEvent.click(screen.getByText(/Where is the ticket/))
+  const question = within(screen.getByRole('region',{name:'Question sources'}))
+  const answer = within(screen.getByRole('region',{name:'Answer sources'}))
+  expect(question.getByText('Ticket.pdf')).toBeTruthy()
+  expect(question.queryByText('Minutes')).toBeNull()
+  expect(question.getByText('Restricted or unavailable source')).toBeTruthy()
+  expect(answer.getByText('Ticket.pdf')).toBeTruthy()
+  expect(answer.getByText('Minutes')).toBeTruthy()
+  expect(screen.queryByText('Cite answer sources')).toBeNull()
+})
+
+it('keeps the draft after a rejected citation and never silently saves a text-only answer', async () => {
+  vi.mocked(legalRpcData).mockResolvedValue(list(q))
+  vi.mocked(legalRpc).mockResolvedValue('Source unavailable')
+  vi.mocked(findQuestionSources).mockResolvedValue({choices:[file],more:false})
+  render(<DiscoveryQuestions owners={owners} matterId="one" />)
+  fireEvent.click(await screen.findByText(/Where is the ticket/))
+  click('Cite answer sources')
+  expect(screen.queryByText('From question')).toBeNull()
+  fireEvent.click(await screen.findByRole('checkbox',{name:/Ticket/}))
+  fireEvent.change(screen.getByLabelText('Your answer'),{target:{value:'Read it.'}})
+  click('Save answer and close')
+  await screen.findByText('Source unavailable')
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Your answer').value).toBe('Read it.')
+  expect(screen.getByText('Answer sources · 1')).toBeTruthy()
+  expect(legalRpc).toHaveBeenCalledTimes(1)
+  expect(legalRpc).toHaveBeenCalledWith('legal_discovery_answer',expect.objectContaining({p_id:q.id}))
+  click('Remove Ticket.pdf')
+  expect(screen.queryByText('Answer sources · 1')).toBeNull()
+})
+
+it('keeps pending question additions separate from the answer until saved or removed', async () => {
+  vi.mocked(legalRpcData).mockResolvedValue(list({...q,sources:[doc]}))
+  vi.mocked(findQuestionSources).mockResolvedValue({choices:[file],more:false})
+  render(<DiscoveryQuestions owners={owners} matterId="one" />)
+  fireEvent.click(await screen.findByText(/Where is the ticket/))
+  fireEvent.change(screen.getByLabelText('Your answer'),{target:{value:'Review.'}})
+  click('Cite question sources')
+  fireEvent.click(await screen.findByRole('checkbox',{name:/Ticket/}))
+  click('Cite answer sources')
+  fireEvent.click(screen.getByRole('checkbox',{name:/Minutes/}))
+  const save = screen.getByRole<HTMLButtonElement>('button',{name:'Save answer and close'})
+  expect(save.disabled).toBe(true)
+  click('Remove Ticket.pdf')
+  expect(save.disabled).toBe(false)
+  expect(screen.getByText('Answer sources · 1')).toBeTruthy()
+  expect(legalRpc).not.toHaveBeenCalled()
 })

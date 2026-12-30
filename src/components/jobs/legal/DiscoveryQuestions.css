@@ -33,3 +33,7 @@ button.ld-src-line>span:last-child,.ld-src-line svg {color:var(--text-blue-700);
 .ld-src-content {padding:10px; background:var(--bg-muted); white-space:pre-wrap; font-size:.9rem}
 .ld-src-content img {display:block; max-width:100%}
 .ld-src-content a {display:block; margin-bottom:8px}
+
+.ld-answer {margin-top:12px; padding:12px; background:var(--bg-muted); border-radius:8px; border-left:3px solid var(--text-blue-700)}
+.ld-answer .ld-src-saved {margin-bottom:0}
+.ld-questions form .ld-src-picker {margin:0}
