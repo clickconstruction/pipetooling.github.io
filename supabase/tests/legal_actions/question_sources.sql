@@ -11,3 +11,5 @@ CREATE FUNCTION public.matter_archive_allowed(uuid) RETURNS boolean LANGUAGE sql
 CREATE FUNCTION matter_archive_private.permitted(text) RETURNS boolean LANGUAGE sql AS $$ SELECT $1='local' $$;
 \i supabase/migrations/20261230210339_discovery_question_sources.sql
 \i supabase/migrations/20261230210339_discovery_question_sources.sql
+\i supabase/migrations/20261230224700_discovery_answer_sources.sql
+\i supabase/migrations/20261230224700_discovery_answer_sources.sql

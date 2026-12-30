@@ -169,7 +169,11 @@ In the office, choose a responsible person, date type and reminder when planning
 
 For open questions, go to **Overview → Next actions → Discovery questions**. Select **Ask a question** to add your own. **AI** identifies questions an agent added, even after someone takes ownership. Filter by AI, Office or Unassigned. Expand a question to read its context, choose an owner or record an answer with its source. **Save answer and close** keeps the original question and the named response under **Answered**. Check your wording before saving. An answer cannot be overwritten.
 
-Choose **Cite sources** on a new or open question. Search **Mail & attachments** or **Evidence** and preview the record. Select the email itself or the exact file that prompted the question. Save with **Add question**, or choose **Add citations** on an existing question. You can add up to 12 sources at a time. Open the question to view its sources even after it is answered. A restricted label means the record is unavailable or you lack access. Citing a record keeps its existing permissions. Leave private details out of the question text.
+Choose **Cite sources** on a new question or **Cite question sources** on an open one. Search **Mail & attachments** or **Evidence** and preview the record. Select the email itself or the exact file that prompted the question. Save with **Add question**, or choose **Add citations** on an existing question.
+
+Under **Your answer**, choose **Cite answer sources**. Use **From question** to select a record again if it also supports your answer, or search for other records. Nothing is selected automatically. Check your choices and press **Save answer and close**. This saves the answer and its sources together. If a source is rejected, the question stays open. In **Answered**, expand the question to see **Question sources** and **Answer sources** separately. Older answers can have no linked sources.
+
+You can select up to 12 records at a time. A restricted label means the record is unavailable or you lack access. Citing a record keeps its existing permissions. Leave private details out of the question and answer text.
 
 These questions are visible to the legal office. They stay out of firm requests, shared packets and deadline reminders. Use **Refresh questions** to check for new items. The all-cases actions view shows questions across active accounts. If a date matters, plan a step separately.
 
