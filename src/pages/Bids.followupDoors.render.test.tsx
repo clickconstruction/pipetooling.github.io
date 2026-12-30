@@ -244,7 +244,14 @@ describe('Bid Board view switch', () => {
     expect(screen.getByRole('button', { name: 'Expand bid' }).getAttribute('aria-expanded')).toBe('false')
     expect(document.querySelectorAll('[data-bid-board-link-slots] [data-link-kind]')).toHaveLength(4)
     expect(screen.getByRole('button', { name: /^Photos:/ })).toBeTruthy()
-    expect(document.querySelectorAll('.bc-jumps button')).toHaveLength(5)
+    expect(document.querySelector('.bc-row.bt-head .bc-tools')?.textContent).toBe('Tools')
+    const tools = document.querySelector('.bc-row > div.bc-tools')!
+    const [estimate, links] = tools.children
+    expect(estimate?.getAttribute('aria-label')).toBe('Estimate')
+    expect(estimate?.querySelectorAll('button')).toHaveLength(5)
+    expect(links?.getAttribute('aria-label')).toBe('Links')
+    expect(links?.querySelector('[data-bid-board-link-slots]')).toBeTruthy()
+    expect(tools.nextElementSibling?.querySelector('[aria-label="Expand bid"]')).toBeTruthy()
     fireEvent.click(bar)
     expect(await screen.findByRole('dialog', { name: /Robot on b482/ })).toBeTruthy()
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })

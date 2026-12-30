@@ -7,14 +7,15 @@
 .bc-board .bc-highlight { outline: 2px solid var(--text-link); }
 .bc-row {
   display: grid;
-  grid-template-columns: 64px minmax(150px, 2fr) 109px minmax(87px, 1fr) 90px minmax(108px, 1fr) 150px 140px 90px;
+  /* Project takes the remaining space. Keep both people and next steps readable. */
+  grid-template-columns: 64px minmax(0, 1fr) 109px clamp(90px, 10cqi, 160px) 90px clamp(108px, 10cqi, 160px) 150px 90px;
   gap: 10px;
   align-items: center;
   padding: 5px 10px;
   line-height: 1.35;
 }
 .bc-row > * { min-width: 0; }
-.bc-row > div:not(.bc-links,.bc-actions,.bc-jumps) { display: grid; }
+.bc-row > div:not(.bc-actions) { display: grid; }
 .bc-row :is(small,.bc-project button,.bc-people button,.bc-next button) {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -52,8 +53,17 @@
 .bc-idle { display: flex; gap: 2px; width: 100%; }
 .bc-idle i { flex: 1; border-radius: 2px; height: 4px; background: var(--border-strong); }
 .bc-value { text-align: right; font-variant-numeric: tabular-nums; }
-.bc-jumps,.bc-links,.bc-actions { text-align: center; }
-.bc-jumps > span { justify-content: space-between; width: 100%; }
+/* Only the two icon rows use the vertical padding. Keep a 24px click area per row. */
+.bc-tools { text-align: center; }
+.bc-row > div.bc-tools { margin-block: -5px; grid-template-columns: minmax(0, 1fr); }
+.bc-jumps, .bc-links { display: flex; }
+.bc-jumps > span, .bc-links > span { width: 100%; min-width: 0; }
+.bc-jumps > span { gap: 0 !important; }
+.bc-row .bc-tools .bc-jumps button { flex: 1; height: 24px; }
+.bc-links .bt-file-grid > span > :is(a,button) { min-height: 24px; width: 100%; }
+@container (min-width: 661px) {
+  .bc-links .bt-file-grid svg { width: 16px; height: 16px; }
+}
 .bc-row .bc-jumps button, .bc-actions > button, .bc-actions .bv-actions button {
   display: inline-grid;
   place-items: center;
@@ -63,8 +73,9 @@
   color: var(--text-muted);
   padding: 0;
 }
-.bc-links > span { max-width: 100%; }
 .bc-links .bt-file-grid {
+  /* Linked-job chips follow the file icons. */
+  order: -1;
   width: 100%;
   grid-template-columns: repeat(5, minmax(0,1fr));
   row-gap: 2px;
@@ -78,11 +89,20 @@
 .bc-row button:hover, .bc-edit button:hover { color: var(--text-link) !important; background: var(--bg-blue-tint); }
 .bc-edit, .bc-context { padding: .4rem 0; gap: .85rem; }
 .bc-context > * { min-width: 0; max-width: 100%; }
+@container (min-width: 881px) {
+  .bc-row.bt-head { display: grid; }
+}
 @container (max-width: 1110px) {
   .bc-row {
     grid-template-columns: 64px minmax(130px, 2fr) 106px minmax(78px, 1fr) 84px minmax(98px,1fr) 150px 90px;
     gap: 6px;
-    grid-template-areas: "num project amount team contact next jumps actions" "num project amount team contact next links actions";
+  }
+}
+@container (max-width: 880px) {
+  .bc-row {
+    grid-template-columns: 90px minmax(110px,2fr) minmax(95px,1fr) minmax(105px,1fr) 152px;
+    grid-template-areas: "num project amount next tools" "actions team contact next tools";
+    gap: 6px 12px;
   }
   .bc-row.bt-head { display: none; }
   .bc-number { grid-area: num; }
@@ -91,16 +111,11 @@
   .bc-people { grid-area: team; }
   .bc-contact { grid-area: contact; }
   .bc-next { grid-area: next; }
-  .bc-jumps { grid-area: jumps; }
-  .bc-links { grid-area: links; }
+  .bc-tools { grid-area: tools; }
   .bc-actions { grid-area: actions; }
-}
-@container (max-width: 880px) {
-  .bc-row {
-    grid-template-columns: 90px minmax(110px,2fr) minmax(95px,1fr) minmax(105px,1fr) 152px;
-    grid-template-areas: "num project amount next jumps" "actions team contact next links";
-    gap: 6px 12px;
-  }
+  .bc-row > div.bc-tools { margin-block: 0; row-gap: 4px; }
+  .bc-row .bc-tools .bc-jumps button { height: 32px; }
+  .bc-links .bt-file-grid > span > :is(a,button) { min-height: 32px; }
   .bc-actions { justify-content: flex-start; }
   .bc-row .bc-actions > button, .bc-row .bc-actions .bv-actions button { flex-shrink: 0; }
   .bc-actions .bv-actions span { flex-wrap: nowrap; }
@@ -111,24 +126,28 @@
     padding: 10px;
     gap: 6px;
     grid-template-columns: 68px minmax(0,1fr) 103px;
-    grid-template-areas: "num project project" "team next amount" "contact contact actions" "jumps jumps jumps" "links links links";
+    grid-template-areas: "num project project" "team next amount" "contact contact actions" "tools tools tools";
   }
-  .bc-row .bc-name { white-space: normal; overflow-wrap: anywhere; }
+  /* Use the space beside the two progress strips for a second line of the name. */
+  .bc-row .bc-project button.bc-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .bc-row .bc-contact { display: flex; text-align: left; gap: 8px; flex-wrap: wrap; }
   .bc-row .bc-actions { justify-self: end; justify-content: flex-end; min-width: 114px; }
-  .bc-row .bc-actions > button, .bc-row .bc-actions .bv-actions button { width: 38px; }
-  .bc-row .bc-jumps button, .bc-actions > button, .bc-actions .bv-actions button { width: 44px; height: 42px; }
-  .bc-jumps > span, .bc-links .bt-file-grid { max-width: 340px; justify-content: space-around; }
+  .bc-row .bc-actions > button, .bc-row .bc-actions .bv-actions button { width: 38px; height: 42px; }
+  .bc-row .bc-tools .bc-jumps button { height: 42px; }
+  .bc-row > div.bc-tools { justify-self: center; width: min(100%, 340px); }
   .bc-jumps { border-top: 1px solid var(--border); }
-  .bc-links > span { width: 100%; align-items: center !important; }
+  .bc-links .bt-file-grid > span > :is(a,button) { min-height: 42px !important; }
   .bc-links .bt-file-grid > span { width: 100% !important; min-height: 42px !important; }
   .bc-number .bt-robot-status { min-height: 28px; }
   .bc-number > div button { min-height: 30px; }
   .bc-row :is(.bc-next,.bc-value,.bc-project,.bc-contact,.bc-people) button { min-height: 26px; }
   .bc-people small,.bc-row .bc-people button,.bc-row .bc-next button { white-space: normal; overflow-wrap: anywhere; }
-}
-
-@container (max-width: 660px) {
   .bc-actions:has(.bv-actions button:nth-child(3)) { min-width: 152px; }
   .bc-contact { max-width: calc(100% - 45px); }
 }
