@@ -1303,6 +1303,7 @@ uuid3           | Supply House C    | 0
 ### Robot Review before Counts
 
 [Robot Review](BIDS_SYSTEM.md#robot-review) adds the same per-bid review to the detail strip and AI workspace.
+[Assisted plumbing review](migrations/20261230170628_assisted_plumbing_review.md) sets the new-bid default and exposes current checkpoints and answers through the assigned estimator’s existing access check.
 
 ### Astra fixture review
 

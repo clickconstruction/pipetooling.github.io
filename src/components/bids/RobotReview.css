@@ -169,3 +169,41 @@
 .rr-fees textarea {
   margin-top: 0.25rem;
 }
+.rr-decision > small {
+  display: block;
+  margin-top: 0.6rem;
+}
+.rr-decision h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.rr-decision textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+  padding: 0.65rem;
+  margin: 0.4rem 0 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-base);
+  background: var(--surface);
+}
+.rr-decision .rr-row > button:first-child {
+  color: var(--text-violet-800);
+  background: var(--bg-violet-100);
+  min-height: 44px;
+}
+.rr-decision button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.rr-saved summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+  font-weight: 600;
+}
+.rr-saved details + div {
+  margin-top: 0.8rem;
+}

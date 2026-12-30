@@ -269,7 +269,7 @@ function isCappedSectionKey(key: SubmissionSectionKey): key is CappedSectionKey 
 }
 
 /** The workflow tabs a board row can jump straight into (v2.2360). */
-export type BidBoardJumpTabKey = 'counts' | 'takeoffs' | 'labor' | 'pricing' | 'cover-letter'
+export type BidBoardJumpTabKey = 'robot' | 'counts' | 'takeoffs' | 'labor' | 'pricing' | 'cover-letter'
 
 /** Font Awesome 640-viewbox paths reused across the table and phone cards. */
 const BID_BOARD_ICON_PATHS = {
@@ -999,7 +999,10 @@ export function BidsBidBoardTab({
     if (message) return <>
       <RunLink item={message} summary={row ? robotLineOf?.(bid) : null} separateBar={separateBar} open={()=>setPipelineId(bid.id)}/>
       {message.row && ['review','waiting','stale','held','reassigned'].includes(message.row.state) && message.row.mine &&
-        <button type="button" className="pipe-open" onClick={()=>astra?.open(bid.id)}>{message.row.state==='waiting'?'Answer question':message.row.state==='review'?'Review draft':'Check request'}</button>}
+        <button type="button" className="pipe-open" onClick={() => {
+          if (row && !row.hidden && (row.state === 'waiting' || row.state === 'review')) onOpenBidTab(bid, 'robot')
+          else astra?.open(bid.id)
+        }}>{message.row.hidden ? 'Check visibility' : message.row.state==='waiting'?'Answer question':message.row.state==='review'?'Review draft':'Check request'}</button>}
       {!message.row && robotLineOf?.(bid)?.press && <BidRobotLine inlineBackIn={!separateBar && !narrowViewport} separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b)=>onOpenBidTab(b,'counts')} thumb={narrowViewport}/>}
     </>
     if(!row && bid.estimator_id===authUser?.id && robotLineOf?.(bid)?.group==='none' &&

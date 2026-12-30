@@ -10,6 +10,7 @@ import type { ReadState } from '../../lib/bids/aiBoardReads'
 import { BidPickerStandardList } from './BidPickerStandardList'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
 import { AstraSurfaceContext } from './AstraSurface'
+import { AssistedReview } from './AssistedReview'
 import { RobotReview } from './RobotReview'
 
 export function RobotBidPicker({
@@ -98,6 +99,13 @@ export function BidsRobotTab(props: Props) {
     bid.robot_way,
     bid.bid_date_sent,
     bid.plans_link,
+    bid.robot_opt_out,
+    bid.plan_pages,
+    bid.service_type_id,
+    bid.distance_from_office,
+    bid.priced_on_set_id,
+    bid.design_drawing_plan_date,
+    bid.outcome,
     bid.selected_bid_version_id,
     props.statusOpen,
     row?.mine,
@@ -166,8 +174,16 @@ function ScopedReview({
     }
   }, [id, mine, statusOpen])
   const loading = mine && view === undefined && !error
-  const blind = hidden || (view && privateReview(view))
+  const blind = hidden || (view && privateReview(view)) ||
+    (bid.robot_way === 'blind' && !bid.bid_date_sent && !!view && !view.closed)
   const result = blind || statusOpen ? null : releasedResult(view ?? null)
+  const assisted = mine && !blind && !statusOpen && !bid.robot_opt_out && !bid.bid_date_sent &&
+    !bid.outcome && bid.robot_way === 'beside' && view && !view.closed &&
+    ['waiting', 'queued', 'running', 'held', 'review', 'approved'].includes(view.state)
+  const saved = assisted && view?.checkpoint?.kind === 'draft' && !view.checkpoint.estimate &&
+    ['waiting', 'queued', 'running', 'held'].includes(view.state) && view.step !== 'changed'
+    ? view.checkpoint : null
+  const draft = result?.kind === 'draft' ? result : saved
   const open =
     questionRead === 'read' &&
     mine &&
@@ -202,6 +218,8 @@ function ScopedReview({
           : view.state === 'queued'
             ? 'In the queue.'
             : astraMessage(view))
+    else if (view.state === 'held' && saved)
+      message = 'Fixture counts saved. Takeoff paused. ' + astraMessage(view)
     else if (view.state === 'review' && !view.closed && result)
       message = 'A second set of eyes on the plans. You decide what belongs in the bid.'
     else if (!result && ['review', 'approved', 'waiting'].includes(view.state))
@@ -225,7 +243,7 @@ function ScopedReview({
           )}
         </div>
         {error ? <p role="alert">Status unknown. {error}</p> : <p role="status">{message}</p>}
-        {(result || open.length > 0) && (
+        {(result || saved || open.length > 0) && (
           <details className="rr-guidance">
             <summary>What if I see it differently?</summary>
             <p>
@@ -278,10 +296,20 @@ function ScopedReview({
           </button>
         </div>
       </header>
-      {(result || open.length > 0) && (
+      {view && (assisted || (view.closed && draft)) && (
+        <AssistedReview
+          key={'work-' + view.event}
+          bid={bid}
+          view={view}
+          draft={draft}
+          question={result?.kind === 'question' ? result.question : undefined}
+          refresh={refresh}
+        />
+      )}
+      {(result || saved || open.length > 0) && (
         <RobotReview
           key={view?.event}
-          review={robotReview(result, open)}
+          review={robotReview(draft ?? result, saved && result?.kind === 'question' ? [result.question, ...open] : open)}
           bidId={id}
           project={bid.project_name ?? ''}
         />

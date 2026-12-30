@@ -2017,7 +2017,11 @@ Read-only, archived and digital twin accounts cannot file prices.
 
 Dev, master technician, assistant, controller and estimator can open Robot Review before Counts.
 Only the assigned eligible human reads an Astra result through the existing `astra_bid` status gate.
-The tab respects blind work, filters out robot copies and has no send or bid write action.
+A current assisted run can return saved counts and answer history to that estimator.
+Training, blind, stale and reassigned runs withhold these fields.
+A matching question event can save one answer and resume the run.
+The linked RFI editor uses its own existing permission check.
+The tab filters out robot copies and has no send or worksheet edit action.
 
 ### Astra review in Counts (v2.9746)
 

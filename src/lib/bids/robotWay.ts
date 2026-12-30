@@ -37,13 +37,13 @@ export type RobotWayWords = {
 export const ROBOT_WAY_WORDS: Record<RobotWay, RobotWayWords> = {
   beside: {
     name: 'Beside me',
-    sentence: 'I see each step of the robot’s work by checking it.',
-    means: 'Side by side. You see the robot’s work a step at a time, by checking it. A bid you check is left out of the blind score.',
+    sentence: 'Assisted estimate. Check saved counts, prices and questions.',
+    means: 'You decide what goes in the bid. A bid you check is left out of the blind score.',
   },
   blind: {
     name: 'Blind',
-    sentence: 'The robot bids alone to the end.',
-    means: 'Blind. You see its fixtures at the seal and its number once yours has gone out. This bid counts in the blind score.',
+    sentence: 'Work on my own for a blind comparison.',
+    means: 'Keep the draft out of sight until you send. A bid that had help stays out of the blind score.',
   },
   left: {
     name: 'Leave this one to me',
@@ -163,7 +163,7 @@ export const ROBOTS_BESIDE_LIVE_LABEL = 'Live bids too'
 export function robotsBesideLiveWords(liveBids: boolean): string {
   return liveBids
     ? 'A new bid starts Beside me for every person switched on.'
-    : 'Only a ZZ bid can be Beside me. Every other bid reads as it did.'
+    : 'New plumbing bids and ZZ bids can start Beside me.'
 }
 export function robotsBesidePeopleWords(total: number, off: number): string {
   if (total === 0) return 'Nobody bids yet.'

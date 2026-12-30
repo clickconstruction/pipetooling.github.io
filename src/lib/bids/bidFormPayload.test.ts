@@ -164,12 +164,14 @@ describe('the promised schedule (punch list #367)', () => {
   // Punch list #468, step 2: the way a robot bids on the bid.
   describe('robot_way', () => {
     const args = { bidDateSent: '', canEditBidNumber: false }
-    it('a new Blind bid sends no way at all, so its insert does not depend on the column', () => {
+    it('leaves an unspecified way to the server and always writes an explicit blind choice', () => {
       for (const besideOffered of [false, undefined]) {
         const p = buildBidSavePayload({ ...args, values: formValues({ robotWay: '' }), editing: false, besideOffered })
         expect('robot_way' in p).toBe(false)
       }
-      expect('robot_way' in buildBidSavePayload({ ...args, values: formValues({ robotWay: 'blind' }), editing: false, besideOffered: true })).toBe(false)
+      for (const besideOffered of [true, false]) {
+        expect(buildBidSavePayload({ ...args, values: formValues({ robotWay: 'blind' }), editing: false, besideOffered }).robot_way).toBe('blind')
+      }
     })
     it('a new bid nobody pressed starts Beside me where it is offered', () => {
       const p = buildBidSavePayload({ ...args, values: formValues({ robotWay: '' }), editing: false, besideOffered: true })

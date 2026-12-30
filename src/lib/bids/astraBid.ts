@@ -21,7 +21,21 @@ export type AstraEstimate = {
   }>
 }
 
+export type AstraDraft = {
+  kind: 'draft'; planDigest?: string | null; estimate?: AstraEstimate; lines: AstraLine[]; assumptions: string; exclusions: string; uncertainty: string
+}
+
+export type AstraDecision = {
+  event: string
+  question: { kind: 'question'; question: string }
+  answer: string
+  by: string
+  at: string
+}
+
 export type AstraBid = {
+  checkpoint?: AstraDraft | null
+  decisions?: AstraDecision[] | null
   event: string | null
   visibility?: 'beside' | 'later' | 'end' | null
   training?: boolean
@@ -29,9 +43,7 @@ export type AstraBid = {
   enabled: boolean
   state: 'ready' | 'queued' | 'running' | 'waiting' | 'review' | 'held' | 'stale' | 'reassigned' | 'approved' | 'cancelled'
   step?: string
-  result?: { kind: 'question'; question: string } | {
-    kind: 'draft'; planDigest?: string | null; estimate?: AstraEstimate; lines: AstraLine[]; assumptions: string; exclusions: string; uncertainty: string
-  } | null
+  result?: { kind: 'question'; question: string } | AstraDraft | null
 }
 
 const problems: Record<string, string> = {
@@ -41,7 +53,8 @@ const problems: Record<string, string> = {
   changed: 'The plan file changed. Check the new sheets first.',
   model: 'The session did not finish. Ask the operator to check access and usage.',
   timeout: 'The session took more than 20 minutes.',
-  invalid: 'The draft could not be verified. Check the plan set.',
+  invalid: 'Astra could not verify the last draft. Ask the operator to check the rejected work.',
+  interrupted: 'The worker stopped checking in. Ask the operator to check its connection before restarting.',
 }
 
 export function astraMessage(view: AstraBid): string {

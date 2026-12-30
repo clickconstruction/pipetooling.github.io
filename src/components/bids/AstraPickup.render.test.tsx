@@ -70,6 +70,11 @@ it('the slider can be left alone, dragged or tapped without requesting a turn', 
   expect(props.read).toHaveBeenCalledTimes(1)
   expect(props.read).toHaveBeenCalledWith('visibility', null, 'end')
   fireEvent.click(screen.getByText('Bid beside me'))
+  expect(props.read).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByText('Keep hidden'))
+  expect(props.read).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByText('Bid beside me'))
+  fireEvent.click(screen.getByText('Switch to assisted'))
   expect(props.read).toHaveBeenLastCalledWith('visibility', null, 'beside')
 })
 it('does not offer early review or an approval for a training bid', () => {

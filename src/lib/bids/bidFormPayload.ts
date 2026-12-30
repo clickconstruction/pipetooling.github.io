@@ -70,7 +70,7 @@ export type BidSavePayload = {
   distance_from_office: string | null
   /** "Don't let robots shadow this bid" (v2.3142). */
   robot_opt_out: boolean
-  /** The way a robot bids on it (punch list #468). On every save of a saved bid; on a new one only when it is *Beside me*. */
+  /** The way a robot bids on it (punch list #468). On edits or a deliberate choice. An omitted way uses the insert rule. */
   robot_way?: RobotWayColumn
   /** Present only when creating: saved bids derive it from contact entries. */
   last_contact?: string | null
@@ -124,8 +124,8 @@ export function buildBidSavePayload({ values: v, bidDateSent, editing, canEditBi
     distance_from_office: v.distanceFromOffice.trim() || null,
     // v2.3142: "Don't let robots shadow this bid" — the one opt-out; default is on.
     robot_opt_out: v.robotOptOut,
-    // Punch list #468: a new *Blind* bid sends no way at all, since *Blind* is the column's own default.
-    ...(editing || robotWay === 'beside' ? { robot_way: robotWay } : {}),
+    // An explicit blind choice must survive the new plumbing insert default.
+    ...(editing || robotWay === 'beside' || v.robotWay === 'blind' ? { robot_way: robotWay } : {}),
     // Per-GC Phase 1 cleanup: last_contact is trigger-derived from method entries on saved
     // bids (Edit Bid's field is a read-only display + Log contact) — only a NEW bid seeds it.
     ...(editing ? {} : { last_contact: fromDatetimeLocal(v.lastContact) }),
