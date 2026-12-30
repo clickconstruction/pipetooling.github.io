@@ -2424,6 +2424,48 @@ export type Database = {
           },
         ]
       }
+      bid_plumbing_labels: {
+        Row: {
+          bid_id: string
+          category: string | null
+          reviewed: boolean
+          revision: string
+          saved_at: string
+          saved_by: string
+          seed: Json | null
+          work: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bid_id: string
+          category?: string | null
+          reviewed?: boolean
+          revision?: string
+          saved_at?: string
+          saved_by?: string
+          seed?: Json | null
+          work?: string | null
+        }
+        Update: {
+          bid_id?: string
+          category?: string | null
+          reviewed?: boolean
+          revision?: string
+          saved_at?: string
+          saved_by?: string
+          seed?: Json | null
+          work?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_plumbing_labels_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: true
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bid_price_matrix_requests: {
         Row: {
           bid_id: string
@@ -58828,6 +58870,15 @@ export type Database = {
           purchase_order_number: string
           supply_house_id: string
           supply_house_name: string
+        }[]
+      }
+      seed_bid_plumbing_labels: {
+        Args: { p_apply?: boolean; p_rows: Json }
+        Returns: {
+          added: number
+          eligible: number
+          scopes: number
+          types: number
         }[]
       }
       seed_default_mercury_category_tags: {
