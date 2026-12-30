@@ -6,6 +6,7 @@ import { WorksheetChoices, WorksheetLinks, type WorksheetLink } from './ReviewWo
 import { SaveEntry } from './ReviewJournal'
 import { Money } from '../Money'
 import { AstraNote, AstraSource } from './AstraSource'
+import { AstraCountSources } from './AstraCountSources'
 import { WorkedOutValue as Value } from '../valuesInPlace/ValuesInPlace'
 import './RobotReview.css'
 
@@ -173,7 +174,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
   const results = lines.filter(
     (l) =>
       (!room || roomLabels(l.source).includes(room)) &&
-      (!filter || l.flag) && (l.name + ' ' + l.source).toLowerCase().includes(query.trim().toLowerCase()),
+      (!filter || l.flag) && [l.name, l.source, l.census?.source, ...(l.census?.links ?? []).map(link => link.source)].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
   )
   return (
     <div className="rr-grid">
@@ -241,7 +242,8 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
                 <p key={i}>
                   <b>{line.name}</b> ·{' '}
                   {digest ? (
-                    <AstraSource bid={bidId} digest={digest} line={line} />
+                    line.census ? <AstraCountSources bid={bidId} digest={digest} line={line.census} />
+                      : <AstraSource bid={bidId} digest={digest} line={line} />
                   ) : (
                     <>
                       PDF page {line.page} · {line.source}
@@ -369,7 +371,8 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
                   <p><b>Responsibility</b> · Verify the trade split against the latest instructions. A count alone cannot settle it.</p>
                 </details>
                 <div className="rr-row">
-                  {digest ? <AstraSource bid={bidId} line={l} digest={digest} /> : <b>PDF page {l.page}</b>}
+                  {digest ? l.census ? <AstraCountSources bid={bidId} digest={digest} line={l.census} />
+                      : <AstraSource bid={bidId} digest={digest} line={l} /> : <b>PDF page {l.page}</b>}
                   <button type="button" onClick={() => add('Supplier', quoteLine(l))}>
                     <Plus size={15} /> Add to supplier draft
                   </button>

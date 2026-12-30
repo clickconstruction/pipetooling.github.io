@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { AstraEstimate } from '../../lib/bids/astraBid'
+import { countForItem, type AstraLine, type AstraEstimate } from '../../lib/bids/astraBid'
 import { AstraNote, AstraSource } from './AstraSource'
+import { AstraCountSources } from './AstraCountSources'
 import './AstraEstimatePanel.css'
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -10,12 +11,22 @@ const sections = {
   demolition: 'Demolition', other: 'Other scope',
 } as const
 
-export function AstraEstimatePanel({ estimate: e, value, bid, digest }: {
+export function AstraEstimatePanel({ estimate: e, value, bid, digest, counts }: {
+  counts?: AstraLine[]
   estimate: AstraEstimate; value?: number | null; bid?: string | null; digest?: string | null
 }) {
   const evidence = (x: AstraEstimate['items'][number]) => ({
     page: x.page, name: x.item, count: x.qty, unit: x.unit, source: x.source,
   })
+  const sources = (item: AstraEstimate['items'][number]) => {
+    if (!bid || !digest) return <div>PDF {item.page} · <span>{item.source}</span></div>
+    const line = countForItem(item, counts)
+    if (!line) return <AstraSource bid={bid} line={evidence(item)} digest={digest} />
+    return <>
+      {item.source !== line.source && <small>{item.source}</small>}
+      <AstraCountSources bid={bid} digest={digest} line={line} />
+    </>
+  }
   const note = (text: string) => <AstraNote bid={bid} digest={digest} text={text} lines={e.items.map(evidence)} />
   const [entry, setEntry] = useState('')
   const amount = entry.trim() ? Number(entry.replace(/[$,]/g, '')) : value
@@ -46,9 +57,7 @@ export function AstraEstimatePanel({ estimate: e, value, bid, digest }: {
           <div>{x.qty} {x.unit} × {money(x.rate)} = <b>{money(x.amount)}</b></div>
           <div>{x.match === 'proxy' ? 'Substitute rate · ' : 'Robot Default · '}{x.entry}</div>
           <small>{x.method} · {x.hours} labor hr</small>
-          {bid && digest
-            ? <AstraSource bid={bid} line={evidence(x)} digest={digest} />
-            : <div>PDF {x.page} · <span>{x.source}</span></div>}
+          {sources(x)}
         </div>)}
       </details>
     })}

@@ -1,6 +1,7 @@
 import type { AstraBid } from '../../lib/bids/astraBid'
 import { Money } from '../Money'
-import { AstraNote, AstraSource } from './AstraSource'
+import { AstraNote } from './AstraSource'
+import { AstraCountSources } from './AstraCountSources'
 
 type Draft = Extract<AstraBid['result'], { kind: 'draft' }>
 
@@ -13,7 +14,7 @@ export function AstraFixtureDraft({ bid, result }: { bid?: string | null; result
         <b>{line.count} × {line.name}</b>
         <div className="ad-references">
           {bid && result.planDigest
-            ? <AstraSource bid={bid} line={line} digest={result.planDigest} />
+            ? <AstraCountSources bid={bid} line={line} digest={result.planDigest} />
             : <div>PDF page {line.page} · {line.source}</div>}
         </div>
         <div className="ad-price" title={line.book ? 'Price book ' + line.book : undefined}>

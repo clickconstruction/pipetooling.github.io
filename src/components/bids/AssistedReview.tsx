@@ -79,7 +79,7 @@ function Basis({ draft, bid }: { draft: AstraDraft; bid: BidWithBuilder }) {
     return (
       <>
         {allowances.length > 0 && <p>Allowances already included · <Money amount={allowances.reduce((sum, x) => sum + x.amount, 0)} /></p>}
-        <AstraEstimatePanel bid={bid.id} estimate={estimate} digest={draft.planDigest}
+        <AstraEstimatePanel bid={bid.id} estimate={estimate} counts={draft.lines} digest={draft.planDigest}
           value={bid.bid_value == null ? null : Number(bid.bid_value)} />
       </>
     )

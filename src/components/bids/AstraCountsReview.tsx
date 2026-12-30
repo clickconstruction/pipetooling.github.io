@@ -7,7 +7,8 @@ import type { AstraBid, AstraLine } from '../../lib/bids/astraBid'
 import { compareCounts } from '../../lib/bids/astraCounts'
 import { AstraSurfaceContext, type AstraSurface } from './AstraSurface'
 import { AstraVisibility } from './AstraVisibility'
-import { AstraSource } from './AstraSource'
+import { AstraFixtureDraft } from './AstraFixtureDraft'
+import { AstraCountSources } from './AstraCountSources'
 import { AstraBidPanel } from './AstraBidPanel'
 import './AstraCountsReview.css'
 
@@ -55,6 +56,12 @@ function AssignedCounts({ surface, state, ...props }: Props & { surface: AstraSu
   const line = surface.line(props.bid)
   return <div className="astra-counts"><div className="ac-pad">
     <AstraBidPanel {...status} key={view.event} queueStatus={state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
+    {view.visibility === 'beside' && !view.training && !view.closed && view.step !== 'changed' &&
+      ['held', 'waiting', 'queued', 'running'].includes(view.state) && view.checkpoint?.kind === 'draft' &&
+      !view.checkpoint.estimate && <details>
+        <summary>Saved counts and plan sources</summary>
+        <AstraFixtureDraft bid={props.bid} result={view.checkpoint} />
+      </details>}
     {view.state === 'stale' && <p>Earlier choices stay in Counts. Check them against the new set.</p>}
   </div></div>
 }
@@ -92,7 +99,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
         ? 'Open the selected, unlocked base version for this draft.' : snapshot
           ? 'The draft changed. Open the full draft to check its fixtures.' : 'Checking the worksheet…'}</div>}
       {items.map(({ line, slot, index, warning, group, reload: outOfSync }) => {
-        const page = digest ? <AstraSource bid={bid} line={line} digest={digest} /> : openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
+        const page = digest ? <AstraCountSources bid={bid} line={line} digest={digest} /> : openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
           PDF page {line.page} <ArrowUpRight size={14} /></button> : 'PDF page ' + line.page
         const keep = () => void run('keep', index, slot.stamp)
         if (group === 'done') return <div className="ac-band" key={index}>

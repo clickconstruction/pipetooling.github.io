@@ -129,12 +129,16 @@ DECLARE
 BEGIN
   t:=astra_round(key(5),claim);
   ASSERT astra_bid(key(70)) IS NULL;
-  ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"draft","lines":[{"count":2,"page":1,"name":"Lav","source":"P1"}]}}')->>'state'='saved';
+  ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"draft","pages":1,"lines":[{"count":2,"page":1,"name":"Lav",
+    "source":"P1","links":[{"role":"description","page":2,"source":"P6 Lav"}]}]}}')->>'state'='invalid';
+  ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"draft","pages":3,"lines":[{"count":2,"page":1,"name":"Lav",
+    "source":"P1","links":[{"role":"description","page":2,"source":"P6 Lav","url":"discard"}]}]}}')->>'state'='saved';
   t:=astra_round(key(5),claim);
   ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"question","question":"Use one crew day?"}}')->>'state'='saved';
   ASSERT astra_bid(key(70)) IS NULL;
   UPDATE bids SET estimator_id=key(1) WHERE id=key(70);
   v:=astra_bid(key(70));
+  ASSERT v#>'{checkpoint,lines,0,links}'='[{"role":"description","page":2,"source":"P6 Lav"}]'::jsonb;
   ASSERT v#>>'{checkpoint,lines,0,amount}'='85.00';
   e:=(v->>'event')::uuid;
   ASSERT NOT has_schema_privilege('authenticated','robot_review_private','usage');
@@ -179,9 +183,10 @@ BEGIN
     RAISE EXCEPTION SQLSTATE 'ZX001';
   EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL;
   END;
-  finish:=finish||'{"result":{"kind":"estimate","pages":1,"sheets":["P1"],"miles":10,
+  finish:=finish||'{"result":{"kind":"estimate","pages":3,"sheets":["P1","P6","P7"],"miles":10,
     "crew":1,"scheduledDays":1,"basis":"One day","noExtras":"Fixtures only",
     "items":[{"section":"fixture","item":"Lav","entry":"Lav","ref":1,"page":1,"qty":2,
+      "links":[{"role":"installation","page":3,"source":"P7 detail 1"},{"role":"description","page":1,"source":"ignore"}],
       "hours":2,"source":"P1","match":"direct","method":"counted"}]}}';
   ASSERT astra_round(key(5),t||finish)->>'state'='saved';
   ASSERT astra_round(key(5),t||finish)->>'state'='saved';
@@ -190,6 +195,9 @@ BEGIN
     jsonb_build_object('by',key(2),'line',0,'receipt',key(92),'action','keep','at',now(),'quantity',4))
     WHERE bid_id=key(70);
   v:=astra_bid(key(70));
+  ASSERT v#>>'{result,estimate,items,0,ref}'='1' AND v#>>'{result,lines,0,page}'='1';
+  ASSERT v#>'{result,lines,0,links}'='[{"role":"description","page":2,"source":"P6 Lav"},
+    {"role":"installation","page":3,"source":"P7 detail 1"}]'::jsonb;
   ASSERT v->>'state'='review' AND (v#>>'{result,estimate,total}')::numeric=105;
   ASSERT v#>>'{decisions,0,answer}'='Yes' AND v->>'checkpoint' IS NULL;
   e:=(v->>'event')::uuid;

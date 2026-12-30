@@ -1,5 +1,7 @@
 export type AstraAction = 'visibility' | 'request' | 'answer' | 'approve' | 'cancel'
+export type AstraCountLink = { role: 'description' | 'installation'; page: number; source: string }
 export type AstraLine = {
+  links?: AstraCountLink[]
   name: string
   count: number
   page: number
@@ -14,11 +16,19 @@ export type AstraEstimate = {
   scheduled: boolean; miles: number; travelRate: number; basis: string; noExtras: string
   assumptions: string; exclusions: string; uncertainty: string; sealedAt: string; sheets: string[]
   items: Array<{
+    ref?: number
     section: 'fixture' | 'pipe' | 'fitting' | 'equipment' | 'demolition' | 'other'
     item: string; entry: string; unit: 'ea' | 'ft'; qty: number; hours: number; page: number
     method: 'counted' | 'measured' | 'modeled' | 'allowance'; match: 'direct' | 'proxy'
     rate: number; amount: number; source: string
   }>
+}
+
+// Pricing can rename and reorder rows. Only a verified one-based count reference owns its evidence.
+export function countForItem(item: AstraEstimate['items'][number], lines?: AstraLine[]) {
+  if (item.section !== 'fixture' || !item.ref || !Number.isInteger(item.ref) || item.ref < 1) return
+  const line = lines?.[item.ref - 1]
+  if (line && line.page === item.page && line.count === item.qty) return line
 }
 
 export type AstraDraft = {

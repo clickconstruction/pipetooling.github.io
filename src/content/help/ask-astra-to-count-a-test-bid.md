@@ -136,7 +136,16 @@ Keep working while you wait.
 Choose **Review in Counts** on the robot sheet to return to your worksheet.
 
 Check differences first.
-Press a PDF reference in the draft or in Counts to preview the sheet.
+In **Counts**, check the Astra comparison or expand **Saved counts and plan sources** while a takeoff is pending.
+In **Robot Review**, find the fixture under **Takeoff evidence**.
+
+- **Quantity** shows where Astra counted the symbols.
+- **Description** opens the fixture schedule or specification.
+- **Installation detail** opens a connection diagram or installation note.
+
+Each button opens the cited PDF page. Check that the printed tag and detail apply to this fixture.
+The same sheet can support two checks. **Not cited** means there is no saved reference for that check, including on older counts.
+Verify missing references manually. A missing citation does not exclude the work.
 Choose a room or detail to find its label.
 If the label is unclear, check the whole page.
 Choose **Fit** to zoom back out.

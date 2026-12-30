@@ -127,3 +127,15 @@
   .astra-draft .ad-price { grid-row: 1; }
   .astra-draft .ad-references { grid-column: 1 / -1; }
 }
+
+.astra-count-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .15rem;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.astra-count-sources > small { color: var(--text-muted); font-size: .78rem; }
+.astra-count-sources .astra-links { margin: 0; }

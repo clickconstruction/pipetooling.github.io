@@ -48,6 +48,28 @@ class EstimatorNotes(unittest.TestCase):
             self.assertIn("only when explicitly stated", prompt)
 
 
+class CountSources(unittest.TestCase):
+    def test_pages_and_roles_stay_with_quantity(self):
+        desc = dict(role="description", page=2, source="P6 L1")
+        detail = dict(role="installation", page=2, source="P6 detail 1")
+        links = [dict(desc, url="discard"), desc, detail, dict(desc, page=True),
+                 dict(desc, page=3), dict(desc, role="quantity"), None, dict(desc, source=" ")]
+        draft = rounds.validate(dict(DRAFT, lines=[dict(DRAFT["lines"][0], links=links)]), 2)
+        self.assertEqual(draft["pages"], 2)
+        self.assertEqual(draft["lines"][0]["links"], [desc, detail])
+        self.assertEqual(draft["lines"][0]["page"], 1)
+
+    def test_pricing_adds_missing_roles_only(self):
+        desc = dict(role="description", page=2, source="P6 L1")
+        detail = dict(role="installation", page=3, source="P7 detail 1")
+        draft = dict(DRAFT, lines=[dict(DRAFT["lines"][0], links=[desc])])
+        evidence = rounds.bid_evidence(draft, {"entries": ["Lav", rounds.TRAVEL], "miles": 10}, 3)
+        row = dict(ref=1, section="fixture", page=1, qty=2, hours=2, book=1,
+                   links=[dict(desc, page=1), detail])
+        result = rounds.prepare_bid(dict(kind="estimate", sheets=["P1","P6","P7"], items=[row]), evidence, 10)
+        self.assertEqual(result["items"][0]["links"], [detail])
+
+
 class Runner(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

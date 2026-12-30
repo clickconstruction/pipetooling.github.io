@@ -36,7 +36,7 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId, c
         <RobotRfi kind="astra" bidId={bidId} source={view.event} question={result.question} onUse={setAnswer} />
       )}
       {result?.kind === 'draft' && (result.estimate
-        ? <AstraEstimatePanel bid={bidId} digest={result.planDigest} estimate={result.estimate} value={comparisonValue} />
+        ? <AstraEstimatePanel bid={bidId} digest={result.planDigest} estimate={result.estimate} counts={result.lines} value={comparisonValue} />
         : <AstraFixtureDraft bid={bidId} result={result} />)}
       {view.state === 'review' && !view.closed && result?.kind === 'draft' &&
         <small role="status">{astraMessage(view)}</small>}
