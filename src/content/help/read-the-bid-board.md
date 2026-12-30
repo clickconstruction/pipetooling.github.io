@@ -117,7 +117,7 @@ In **Human**, choose **Consolidated** beside **Classic** and **Team board**. The
 - Read the top strip under the bid number for estimate progress. The lower five marks show robot progress. Gray marks alone mean no completed stages are visible. Press the lower strip for status.
 - Under **Tools**, the top row opens estimating tabs. The row below opens photos, the project folder, plans, CountTooling and the submission. On phones, look for both rows of icons below the project. Press a gray file icon to see what is missing.
 - Press the project name or chevron for notes, labels, the full robot message, plan preview and **Set next step**. Press the value or **Unpriced** to edit the bid value.
-- **Active**, **Parked** and **Archived** share the Classic filters. Adding Parked or Archived opens Pipeline so you can see working and pending bids together. The pause and archive icons use the same team rules as Classic.
+- **Active**, **Parked** and **Archived** share the Classic filters. Adding Parked or Archived opens Pipeline so you can see working and pending bids together. On larger screens, look below the expand chevron for **Park** and **Archive**. On phones, they stay beside the chevron. The same team rules apply as in Classic.
 
 ## Read Classic
 
