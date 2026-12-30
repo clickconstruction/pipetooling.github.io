@@ -89,7 +89,7 @@ function BidCell({ bid, label, estimator, open, unpair, putBackOnBoard, busy, mo
         <LinkButton onClick={open} strong>
           {label}
         </LinkButton>
-        {status === 'archived' && putBackOnBoard ? (
+        {status === 'archived' && !bid.bid_date_sent && putBackOnBoard ? (
           <PressChip label={status} color={BID_STATUS_COLOR[status]} title="Archived off the Unsent/Working board, never sent, no outcome. Press to put it back on the board." onClick={putBackOnBoard} disabled={busy} testId="chip-off-the-board" />
         ) : (
           <Chip label={status} color={BID_STATUS_COLOR[status]} soft={status === 'archived' || status === 'working'} />
@@ -347,7 +347,7 @@ export function DevelopmentPieces(props: PiecesProps) {
         </div>
       )}
       {archived.length > 0 ? (
-        // The archived bids (the Gray Fox spike, 2026-11-02): off the working board, never sent, not decided; they fold like the done rows so the live table reads what is in play.
+        // The archived bids (the Gray Fox spike, 2026-11-02): off the active board, still undecided; they fold like the done rows so the live table reads what is in play.
         <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 8 }} data-testid="pieces-archived-fold">
           <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             <strong style={{ color: 'var(--text-strong)' }}>Archived</strong>

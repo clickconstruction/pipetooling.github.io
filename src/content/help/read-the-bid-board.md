@@ -109,9 +109,10 @@ The sections are **Unsent / Working**, **Not yet won or lost**, **Won**, **Start
 
 ## Find quiet bids in Classic
 
-Choose **Human** and **Classic**. The three buttons between the dividers control which unsent bids you see. Blue means on.
+Choose **Human** and **Classic**. The three buttons between the dividers filter **Unsent / Working** and **Not yet won or lost**. Blue means on.
 Start with **Active**. Press **Parked** to include bids on hold and **Archived** to include bids you stopped pursuing.
 Turn on all three to see every status. To see only parked bids, turn on **Parked** before turning off **Active**.
+Turning off **Active** hides Won, Started or Complete, Lost, Map and Health. Turn it back on to bring them back.
 Keep at least one view on. Changing views only affects your list.
 Open **Developments** to include or exclude sites. **Group by development** folds the bids under each site.
 Open **Inactivity** and choose **More than** to find older bids. **Less than** shows recent work.
@@ -123,6 +124,7 @@ These choices stay in your browser. **Clear filters** keeps your selected views 
 In the Classic table, find the robot’s status and next step below the bid number. Last activity stays under the project name.
 The **Park** and **Archive** buttons sit below the due date. On a phone, use the buttons on the bid card.
 
+You can pause a sent bid while you wait for a decision. Parking or archiving takes it out of **Call queue** and **Waiting to hear**. Call reminders pause too. The sent date, price, notes and history stay in place. Archiving a bid leaves its outcome open.
 Press {{button:outline|Park}} to pause work for the team. Choose a future **Revisit date**. Pick who to **Remind**.
 The estimator keeps the assignment. Parking keeps Clock In available. Press **Undo parking** if you made a mistake.
 
@@ -132,7 +134,7 @@ The chosen teammate sees the reminder under **Mine**. After seven overdue days t
 Choose **Reactivate** to resume or **Extend** for a later date. The date alone never moves the bid.
 
 Choose **Archive** and give a reason when pursuit ends. This removes the bid from Clock In.
-Choose **Archived** and **Restore** to bring it back. Both choices preserve plans and history.
+Choose **Archived** and **Restore** to bring it back. A sent bid returns to **Not yet won or lost**. Both choices preserve plans and history.
 
 ## Other tools
 

@@ -103,7 +103,7 @@ export function ReviewActions({
       )}
       {edit && part !== 'details' && (
         <span>
-          {state !== 'active' && !(state === 'archived' && site) && (
+          {state !== 'active' && !(state === 'archived' && site && !bid.bid_date_sent) && (
             <button type="button" onClick={() => ctx.open({ bid, action: 'activate' })}>
               <CirclePlay />
               {state === 'archived' ? 'Restore' : 'Reactivate'}
@@ -199,7 +199,9 @@ function DecisionDialog({
       }
       // Compare the row version so a stale tab cannot overwrite another person's review.
       const rows = await withSupabaseRetry(() => {
-        let query = supabase.from('bids').update(patch).eq('id', bid.id).is('bid_date_sent', null)
+        let query = supabase.from('bids').update(patch).eq('id', bid.id)
+        query = current.bid_date_sent ? query.eq('bid_date_sent', current.bid_date_sent) : query.is('bid_date_sent', null)
+        query = current.outcome ? query.eq('outcome', current.outcome) : query.is('outcome', null)
         query = current.updated_at ? query.eq('updated_at', current.updated_at) : query.is('updated_at', null)
         return query.select('id,updated_at')
       }, 'change bid review')
@@ -250,6 +252,7 @@ function DecisionDialog({
               <Link to="/bids?tab=bid-board&review=parked">Bid Board → Parked</Link>
             )}
           </p>
+          <small>{bid.bid_date_sent ? 'Not yet won or lost' : 'Unsent / Working Bids'}</small>
           {bid.development_id && (
             <p>
               <Link onClick={close} to={developmentPageHref(bid.development_id) + '?review=parked'}>
@@ -269,19 +272,20 @@ function DecisionDialog({
       ) : (
         <>
           {action === 'activate' ? (
-            <p>Return this bid to Active for the team and clear its review reminder?</p>
+            <p>{bid.bid_date_sent ? 'Resume team follow-up under Not yet won or lost and clear the review reminder?' : 'Return this bid to Active for the team and clear its review reminder?'}</p>
           ) : (
             <>
               <div className="bv-choices">
                 <button aria-pressed={action === 'park'} onClick={() => setAction('park')}>
                   <CirclePause /> <b>Park</b>
-                  <small>Pause and revisit. Keep Clock In available.</small>
+                  <small>{bid.bid_date_sent ? 'Pause follow-up until review.' : 'Pause and revisit. Keep Clock In available.'}</small>
                 </button>
                 <button aria-pressed={action === 'archive'} onClick={() => setAction('archive')}>
                   <Archive /> <b>Archive</b>
-                  <small>End pursuit. Remove from Clock In. Keep history.</small>
+                  <small>{bid.bid_date_sent ? 'End follow-up. Keep the sent bid and its history.' : 'End pursuit. Remove from Clock In. Keep history.'}</small>
                 </button>
               </div>
+              {bid.bid_date_sent && <small>Sent {date(bid.bid_date_sent)} · The sent date, value and outcome stay unchanged.</small>}
               {action === 'park' && (
                 <>
                   <label>

@@ -19,6 +19,13 @@ function row(over: Partial<BidFollowupRow>): BidFollowupRow {
 }
 
 describe('a standing day', () => {
+  it('pauses calls and calendar reminders while retaining the promised date', () => {
+    const b = row({})
+    const held = [{ ...b, bid_review: { revisit: '2027-02-01' } }, { ...b, working_board_archived_at: TODAY }]
+    expect(bidFollowupsDue(held, TODAY)).toBeNull()
+    expect(bidFollowupCalendarItems(held)).toEqual([])
+    expect(bidFollowupsDue([b], TODAY)?.count).toBe(1)
+  })
   it('is a picked day on a sent bid with no answer, not yet spent by a later contact', () => {
     expect(bidHasStandingDay(row({}))).toBe(true)
     expect(bidHasStandingDay(row({ next_followup_on: null }))).toBe(false)

@@ -149,7 +149,7 @@ export function BidVisibilityBar({
             },
             !!f.sites.length,
           )}
-          <div className="bv-views" role="group" aria-label="Unsent bids, select one or more views">
+          <div className="bv-views" role="group" aria-label="Unsent and pending bids, select one or more views">
             {views.map(([view, name, Icon]) =>
               press(
                 name,
@@ -300,7 +300,7 @@ export function BidVisibilityBar({
       )}
       <div className="bv-summary bv-line">
         <span role="status">
-          Unsent · <b>{shown}</b> shown · <b>{total - shown}</b> hidden
+          Unsent + pending · <b>{shown}</b> shown · <b>{total - shown}</b> hidden
         </span>
         {f.sites.map((id) => (
           <button key={id} onClick={() => change({ sites: f.sites.filter((i) => i !== id) })}>
@@ -343,13 +343,14 @@ export function BidVisibilityBar({
 
 export function useSiteGroups() {
   const [folded, setFolded] = useState<string[]>([])
-  return (rows: BidWithBuilder[], f: Filters, table: boolean, draw: (b: BidWithBuilder) => ReactNode, columns = 6) => {
+  return (rows: BidWithBuilder[], f: Filters, table: boolean, draw: (b: BidWithBuilder) => ReactNode, columns = 6, section = 'unsent') => {
     if (!f.group) return rows.map(draw)
     return groupSites(rows).flatMap(([key, items]) => {
-      const closed = folded.includes(key)
+      const fold = section + ':' + key
+      const closed = folded.includes(fold)
       const title = (
         <div className="bv-group">
-          <button aria-expanded={!closed} onClick={() => setFolded(closed ? folded.filter((i) => i !== key) : [...folded, key])}>
+          <button aria-expanded={!closed} onClick={() => setFolded(closed ? folded.filter((i) => i !== fold) : [...folded, fold])}>
             {closed ? <ChevronRight /> : <ChevronDown />}
             {items[0]!.development?.name || 'No development set'} · {items.length}
           </button>

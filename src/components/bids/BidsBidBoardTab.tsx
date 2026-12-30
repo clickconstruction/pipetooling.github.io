@@ -1,7 +1,7 @@
 import { BidLabelDesk, BidLabelLine, ReviewLabels } from './BidLabelDesk'
 import { BidDecisions, DueReviews, ReviewActions } from './BidReview'
 import { BidVisibilityBar, useSiteGroups } from './BidVisibilityBar'
-import { compareActivity, defaults, readFilters, statusOf, visible, type Filters } from '../../lib/bids/bidVisibility'
+import { compareActivity, defaults, inActiveWork, readFilters, statusOf, visible, type Filters } from '../../lib/bids/bidVisibility'
 import { PlumbingHistoryContext } from '../../hooks/usePlumbingHistory'
 import { boardPermit } from '../../lib/research/boardPermitShare'
 import { BoardPermitShare } from './BoardPermitShare'
@@ -567,7 +567,7 @@ export function BidsBidBoardTab({
         return params
       })
     }
-    onSectionOpenChange(prev=>prev.unsent ? prev : {...prev,unsent:true})
+    onSectionOpenChange(prev=>prev.unsent && prev.pending ? prev : {...prev,unsent:true,pending:true})
   }
   function resetBoard(parked=false){
     setBidBoardSearchQuery('')
@@ -578,7 +578,7 @@ export function BidsBidBoardTab({
   useEffect(()=>{
     if(parkedLink) {
       setViewChoice({key:viewKey,team:false})
-      onSectionOpenChange(prev=>prev.unsent ? prev : {...prev,unsent:true})
+      onSectionOpenChange(prev=>prev.unsent && prev.pending ? prev : {...prev,unsent:true,pending:true})
     }
   },[parkedLink,viewKey,onSectionOpenChange])
   const searchedBidsForBidBoard = bidBoardSearchQuery.trim()
@@ -609,7 +609,7 @@ export function BidsBidBoardTab({
         markedBidsForBidBoard
           .filter((b) => {
             const k = getSubmissionSectionKey(b)
-            return !!k && (team ? k !== 'unsent' || statusOf(b)==='active' : visible(b,filters,today))
+            return !!k && (team ? inActiveWork(b) : visible(b,filters,today))
           })
           .map((b) => robotLineOf(b)),
       )
@@ -617,7 +617,7 @@ export function BidsBidBoardTab({
   const robotChipsShown = robotGroupCounts != null && (robotGroup != null || Object.values(robotGroupCounts).some((n) => n > 0))
   const candidates = robotGroup && robotLineOf ? markedBidsForBidBoard.filter((b) => robotLineOf(b)?.group === robotGroup) : markedBidsForBidBoard
   const filteredBidsForBidBoard = useMemo(()=>candidates.filter(b =>
-    b.id===deepLinkHighlightId || (team ? statusOf(b)!=='parked' : visible(b,filters,today))
+    b.id===deepLinkHighlightId || (team ? inActiveWork(b) : visible(b,filters,today))
   ),[candidates,deepLinkHighlightId,team,filters,today])
   // What the board draws under its head: a read still out, a read that failed, an empty list, or rows (finding 607).
   const boardBody = bidBoardBody({ loading, readFailed: readFailure != null, total: bids.length, shown: filteredBidsForBidBoard.length })
@@ -635,7 +635,14 @@ export function BidsBidBoardTab({
   }
 
   // Keep Team board mounted while a search temporarily returns no rows, so correcting it retains Sent bids.
-  const emptyBoard = boardBody === 'empty'
+  const focused = !team && !filters.views.includes('active')
+  const sections = focused
+    ? BID_BOARD_SECTION_CONFIG.filter(({ key }) => key === 'unsent' || key === 'pending' ||
+        bids.some(b => b.id === deepLinkHighlightId && getSubmissionSectionKey(b) === key))
+    : BID_BOARD_SECTION_CONFIG
+  const emptyBoard = boardBody === 'empty' && focused
+    ? <EmptyState main="No bids match these views." next={{ label: 'Show active bids', onPress: () => changeFilters({ views: ['active'] }) }} />
+    : boardBody === 'empty'
     ? <EmptyState {...bidBoardEmptyWords({ ...boardHiddenBy, total: bids.length, newBid: onNewBid })} />
     : null
 
@@ -656,8 +663,10 @@ export function BidsBidBoardTab({
     }
     // Pending reads newest-first (most recently sent on top, bid_due_date
     // fallback) — the awaiting-an-answer list, not a due-date worklist (v2.1760).
-    if (!team && filters.order !== 'board') buckets.unsent.sort((a,b)=>compareActivity(a,b,filters.order))
     buckets.pending.sort(compareBidsForBidBoardPendingRecency)
+    if (!team && filters.order !== 'board') {
+      for (const rows of [buckets.unsent, buckets.pending]) rows.sort((a,b)=>compareActivity(a,b,filters.order))
+    }
     return buckets
   }, [filteredBidsForBidBoard,team,filters.order])
   // Job accounts on the won row (v2.3520): ONE strip read for the Won and Started or Complete sections —
@@ -1832,7 +1841,7 @@ export function BidsBidBoardTab({
               >
                 {bid.project_name ?? '-'}
               </span>
-              {hideBidColumn && <ReviewActions bid={bid} part="details" />}
+              <ReviewActions bid={bid} part="details" />
               {renderProjectContext(bid)}
             </div>
           </td>
@@ -1844,7 +1853,7 @@ export function BidsBidBoardTab({
           ) : null}
           <td style={{ padding: '0.0625rem 0.2rem', textAlign: 'center', fontSize: '0.6875rem', lineHeight: 1.35 }}>
             {renderBidBoardDueChip(bid)}
-            {hideBidColumn && <ReviewActions bid={bid} part="controls" />}
+            <ReviewActions bid={bid} part="controls" />
           </td>
           <td
             style={{
@@ -2191,13 +2200,13 @@ export function BidsBidBoardTab({
       ) : (
         <div ref={toolsRowRef} data-bid-board-tools-row>
           <BidVisibilityBar reviewLabels={<ReviewLabels />} filters={filters} change={changeFilters} clear={()=>resetBoard()} sites={developmentOptions}
-            today={today} bids={bids} shown={bidBoardBuckets.unsent.length} search={bidBoardSearchQuery}
+            today={today} bids={bids} shown={bidBoardBuckets.unsent.length + bidBoardBuckets.pending.length} search={bidBoardSearchQuery}
             setSearch={setBidBoardSearchQuery} extra={!!(onlyMarkedBidsOn || robotGroup)}
             manage={canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined}
             tools={boardTools}/>
         </div>
       )}
-      <DueReviews bids={bids} today={today}/>
+      {(!focused || filters.views.includes('parked')) && <DueReviews bids={bids} today={today}/>}
       {/* #360 PR 5: the estimator's own row, for whoever has a bid in the window; the gate's people have the Scores tab. */}
       {scoresView === 'mine' ? (
         <MyScoreStrip
@@ -2320,13 +2329,13 @@ export function BidsBidBoardTab({
               // v2.3162: the map card sits above the sections, so its pill comes first.
               // A pill only jumps to something that renders: no Map pill without the
               // card, no Health pill without the section (the Robot Board has neither).
-              ...(showMap ? [{ key: 'map' as const, jumpLabel: 'Map', count: null }] : []),
-              ...BID_BOARD_SECTION_CONFIG.map(({ key, jumpLabel }) => ({
+              ...(showMap && !focused ? [{ key: 'map' as const, jumpLabel: 'Map', count: null }] : []),
+              ...sections.map(({ key, jumpLabel }) => ({
                 key: key as SubmissionSectionKey | 'health' | 'map',
                 jumpLabel,
                 count: pillCounts[key] as number | null,
               })),
-              ...(showEstimatingHealth ? [{ key: 'health' as const, jumpLabel: 'Health', count: null }] : []),
+              ...(showEstimatingHealth && !focused ? [{ key: 'health' as const, jumpLabel: 'Health', count: null }] : []),
             ].map(({ key, jumpLabel, count }) => (
               <button
                 key={key}
@@ -2380,7 +2389,7 @@ export function BidsBidBoardTab({
           {robotChipsShown && robotGroupCounts ? <RobotLineChips labels={groupWords} counts={robotGroupCounts} active={robotGroup} onPick={setRobotGroup} thumb={narrowViewport} /> : null}
           {/* v2.3162: the map is a second view of the same filtered list — pins follow the search
               and the trade pill; a pin lights its row below. Collapsible per device. */}
-          {showMap ? (
+          {showMap && !focused ? (
           <BidBoardMapCard
             bids={filteredBidsForBidBoard}
             ledgerPrefixMap={ledgerPrefixMap}
@@ -2394,7 +2403,7 @@ export function BidsBidBoardTab({
             hoverStore={mapHoverStore}
           />
           ) : null}
-          {BID_BOARD_SECTION_CONFIG.map(({ key, label }) => {
+          {sections.map(({ key, label }) => {
             const sectionBids = bidBoardBuckets[key]
             const isOpen = sectionOpen[key]
             const capExpanded = isCappedSectionKey(key) ? sectionShowAll[key] : true
@@ -2548,7 +2557,7 @@ export function BidsBidBoardTab({
                         <EmptyState {...bidGroupEmptyWords({ ...boardHiddenBy, group: key, newBid: onNewBid })} />
                       </div>
                     ) : (
-                      key==='unsent' ? drawGroups(visibleSectionBids,filters,false,renderBidBoardCard) : visibleSectionBids.map(renderBidBoardCard)
+                      key==='unsent' || key==='pending' ? drawGroups(visibleSectionBids,filters,false,renderBidBoardCard, 6, key) : visibleSectionBids.map(renderBidBoardCard)
                     )}
                     {capApplies ? (
                       <button
@@ -2589,7 +2598,7 @@ export function BidsBidBoardTab({
                             </td>
                           </tr>
                         ) : (
-                          key==='unsent' ? drawGroups(visibleSectionBids,filters,true,bid=>renderBidBoardTableRow(bid,true),showWorkingAmount ? 7 : 6) : visibleSectionBids.map(bid=>renderBidBoardTableRow(bid,false))
+                          key==='unsent' || key==='pending' ? drawGroups(visibleSectionBids,filters,true,bid=>renderBidBoardTableRow(bid,key==='unsent'),key==='pending' || showWorkingAmount ? 7 : 6, key) : visibleSectionBids.map(bid=>renderBidBoardTableRow(bid,false))
                         )}
                         {capApplies ? (
                           <tr>
@@ -2660,7 +2669,7 @@ export function BidsBidBoardTab({
               }}
             />
           ) : null}
-          {showEstimatingHealth && (
+          {showEstimatingHealth && !focused && (
           <div id="bid-board-health-section" style={{ scrollMarginTop: '3.25rem' }}>
             <BidBoardEstimatingHealthSection
               weeklySentSummaries={bidBoardWeeklySentSummaries}

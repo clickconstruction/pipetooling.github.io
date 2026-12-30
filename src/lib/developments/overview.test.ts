@@ -56,11 +56,11 @@ describe('requestIsOpen', () => {
 })
 
 describe('bidStatusWord, bidUndecided, bidMoney', () => {
-  it('reads an outcome first, then sent, then archived, else working', () => {
+  it('reads an outcome first, then archived, then sent, else working', () => {
     expect(bidStatusWord({ outcome: 'Won', bid_date_sent: '2026-10-01', working_board_archived_at: null })).toBe('won')
     expect(bidStatusWord({ outcome: 'started_or_complete', bid_date_sent: null, working_board_archived_at: null })).toBe('won')
     expect(bidStatusWord({ outcome: 'lost', bid_date_sent: '2026-10-01', working_board_archived_at: '2026-10-02' })).toBe('lost')
-    expect(bidStatusWord({ outcome: null, bid_date_sent: '2026-10-01', working_board_archived_at: '2026-10-02' })).toBe('sent')
+    expect(bidStatusWord({ outcome: null, bid_date_sent: '2026-10-01', working_board_archived_at: '2026-10-02' })).toBe('archived')
     expect(bidStatusWord({ outcome: null, bid_date_sent: null, working_board_archived_at: '2026-10-02' })).toBe('archived')
     expect(bidStatusWord({ outcome: null, bid_date_sent: null, working_board_archived_at: null })).toBe('working')
   })
@@ -70,8 +70,8 @@ describe('bidStatusWord, bidUndecided, bidMoney', () => {
     expect(bidUndecided(bid({ id: 'BP402', outcome: 'won' }))).toBe(false)
     expect(bidUndecided(bid({ id: 'BP403', outcome: 'lost' }))).toBe(false)
     expect(bidUndecided(bid({ id: 'BP404', working_board_archived_at: '2026-10-02' }))).toBe(false)
-    // Sent, then archived off the board: the answer is still out, so it stays undecided.
-    expect(bidUndecided(bid({ id: 'BP405', bid_date_sent: '2026-10-01', working_board_archived_at: '2026-10-02' }))).toBe(true)
+    // Sent history stays, but the team ended pursuit.
+    expect(bidUndecided(bid({ id: 'BP405', bid_date_sent: '2026-10-01', working_board_archived_at: '2026-10-02' }))).toBe(false)
   })
   it('shows the agreed value once won, else the bid value, else the priced revenue', () => {
     expect(bidMoney({ outcome: 'won', agreed_value: 9000, bid_value: 8500, priced_revenue_usd: 8000 })).toBe(9000)

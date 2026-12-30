@@ -44,6 +44,9 @@ afterEach(() => {
 
 describe('Classic bid review placement', () => {
   it.each([
+    { bid: { ...active, bid_date_sent: '2026-12-01' }, names: ['Park', 'Archive bid'] },
+    { bid: { ...parked, bid_date_sent: '2026-12-01' }, names: ['Reactivate', 'Extend', 'Archive bid'] },
+    { bid: { ...archived, bid_date_sent: '2026-12-01' }, names: ['Restore'] },
     { bid: active, names: ['Park', 'Archive bid'] },
     { bid: parked, names: ['Reactivate', 'Extend', 'Archive bid'] },
     { bid: archived, names: ['Restore'] },

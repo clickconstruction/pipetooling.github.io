@@ -60,6 +60,7 @@ import {
 import { useNewCustomerModal } from '../contexts/NewCustomerModalContext'
 import { useEditCustomerModal } from '../contexts/EditCustomerModalContext'
 import { useBidPreview } from '../contexts/BidPreviewModalContext'
+import { inActiveWork } from '../lib/bids/bidVisibility'
 import { submissionFollowupBidShareUrl } from '../lib/submissionFollowupBidShareUrl'
 import type { BreakdownJumpTarget } from '../lib/bids/bidTabRowJump'
 import { useChecklistAddModal } from '../contexts/ChecklistAddModalContext'
@@ -437,6 +438,7 @@ export default function Bids() {
   const ourPermitNames = useOurPermitNames(canPermits)
   const permitNews = useBidPermitNews(peopleBids, canPermits, ourPermitNames, plumbingServiceTypeIdOf(serviceTypes))
   const plumbingHistory = usePlumbingHistory(canPermits && authUser ? authUser.id + '|' + myRole : null, peopleBids, permitNews.comparisons, permitNews.standing)
+  const followupWork = useMemo(() => peopleBids.filter(inActiveWork), [peopleBids])
   const peopleBidById = useMemo(() => new Map(peopleBids.map((b) => [b.id, b])), [peopleBids])
   const permitNewsInbox = useMemo(
     () =>
@@ -2380,7 +2382,7 @@ export default function Bids() {
       )}
       {activeTab === 'call-queue' && (
         <BidsCallQueueTab
-          bids={peopleBids}
+          bids={followupWork}
           permitNews={permitNewsDoors}
           sentScope={sentScope}
           gcPacketsByBid={gcPacketsByBid}
@@ -2410,7 +2412,7 @@ export default function Bids() {
       )}
       {activeTab === 'waiting-to-hear' && (
         <BidsWaitingToHearLens
-          bids={peopleBids}
+          bids={followupWork}
           permitNews={permitNewsDoors}
           sentScope={sentScope}
           gcPacketsByBid={gcPacketsByBid}

@@ -8,6 +8,7 @@
  * Pure module. Callers pass today's civil day in the app's time zone.
  */
 
+import { inActiveWork } from './bidVisibility'
 import { followupDayStands } from './bidNextFollowup'
 
 /** A bid row as these readers need it. */
@@ -19,6 +20,8 @@ export type BidFollowupRow = {
   outcome: string | null
   last_contact: string | null
   next_followup_on: string | null
+  bid_review?: unknown
+  working_board_archived_at?: string | null
   adopted_into_bid_id?: string | null
   /** The builder's display name (customer, else the legacy GC builder). */
   builderName: string | null
@@ -26,7 +29,7 @@ export type BidFollowupRow = {
 
 /** A sent bid with no answer whose own call-again day still stands. */
 export function bidHasStandingDay(b: BidFollowupRow): b is BidFollowupRow & { next_followup_on: string } {
-  if (b.outcome != null || !b.bid_date_sent || b.adopted_into_bid_id) return false
+  if (b.outcome != null || !b.bid_date_sent || b.adopted_into_bid_id || !inActiveWork(b)) return false
   return followupDayStands(b.next_followup_on, b.last_contact)
 }
 
