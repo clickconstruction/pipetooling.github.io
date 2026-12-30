@@ -22,6 +22,7 @@ export type AstraRow = {
   promoted?: boolean
 }
 export type AstraFleet = {
+  teamQuestions?: import('./teamQuestions').TeamQuestion[]
   pickup?: {enabled: boolean; version: string; ready: number}
   checker: 'missing' | 'stopped' | 'unavailable' | 'enabled'
   checkedAt: string | null

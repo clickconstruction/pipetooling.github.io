@@ -12,6 +12,8 @@ import { astraMessage, type AstraBid } from '../../lib/bids/astraBid'
 import { privateReview, releasedResult, robotReview, setupSteps } from '../../lib/bids/robotReview'
 import type { ReadState } from '../../lib/bids/aiBoardReads'
 import { BidPickerStandardList } from './BidPickerStandardList'
+import { TeamQuestions } from './TeamQuestions'
+import { estimatorLabel, questionForBid } from '../../lib/bids/teamQuestions'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
 import { AstraSurfaceContext } from './AstraSurface'
 import { AssistedReview } from './AssistedReview'
@@ -33,6 +35,7 @@ export function RobotBidPicker({
   select: (b: BidWithBuilder) => void
 }) {
   const [query, search] = useState('')
+  const surface = useContext(AstraSurfaceContext)
   const scope = onlyMine ? bids.filter(isMine) : bids
   const term = query.trim().toLowerCase()
   const matches = term
@@ -48,6 +51,7 @@ export function RobotBidPicker({
     <>
       <h2>Robot Review</h2>
       <p>Choose a bid for a second set of eyes on the plans. You’ll see Astra’s notes or what it needs to get started.</p>
+      <TeamQuestions fleet={surface?.fleet} bids={new Map(bids.map(b => [b.id, b]))} select={select} />
       <BidPickerSearchRow
         query={query}
         onQueryChange={search}
@@ -177,6 +181,9 @@ function ScopedReview({
       current = false
     }
   }, [id, mine, statusOpen])
+  const surface = useContext(AstraSurfaceContext)
+  const shared = !restricted && !mine && !hidden && !statusOpen
+    ? questionForBid(surface?.fleet, bid) : null
   const loading = mine && view === undefined && !error
   const blind = hidden || (view && privateReview(view)) ||
     (bid.robot_way === 'blind' && !bid.bid_date_sent && !!view && !view.closed)
@@ -204,6 +211,7 @@ function ScopedReview({
   let message =
     'Astra has not returned a review here. Check the plans and pickup status before requesting work.'
   if (restricted) message = 'This account cannot open a private estimate.'
+  else if (shared) message = 'Read only · The assigned estimator answers and resumes Astra.'
   else if (!mine)
     message = bid.estimator_id
       ? 'Only the assigned estimator can open Astra’s review.'
@@ -248,6 +256,13 @@ function ScopedReview({
             </button>
           )}
         </div>
+        {shared && (
+          <section aria-label="Shared Astra question">
+            <h3>Astra’s question</h3>
+            <small>{estimatorLabel(bid)}</small>
+            <p style={{ whiteSpace: 'pre-wrap' }}>{shared}</p>
+          </section>
+        )}
         {error ? <p role="alert">Status unknown. {error}</p> : <p role="status">{message}</p>}
         {(result || saved || open.length > 0) && (
           <details className="rr-guidance">

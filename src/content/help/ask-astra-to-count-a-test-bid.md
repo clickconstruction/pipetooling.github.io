@@ -33,6 +33,12 @@ Use **Record a bid decision** for a choice, correction or follow-up. Include the
 
 A changed source can reopen checks. Verify earlier decisions against the current drawings. A stale tab cannot replace a newer choice. If a save fails, copy your note and refresh before trying again. Saving a note leaves Counts, Pricing and Astra’s queue alone. Use **Answer and resume** to give Astra a decision.
 
+## Read the team’s open questions
+
+Open [Robot Review](/bids?tab=robot) and choose **Change bid** if you already have a bid open. Expand **Team questions** to read open assisted questions, soonest due first. The list appears when there are shared questions for the bids loaded. You can also find it on the [Robots board](/bids?tab=robot-board).
+
+On the Bid Board, choose **View question** on a teammate’s bid. You can check the plans and discuss the question with them. Only the assigned estimator can see the private draft or choose **Answer and resume**. Blind work stays private.
+
 ## Check a plan copy
 
 Choose **Check a plan copy on this device**. Pick one PDF or look in a local folder. A folder can hold different areas with the same file name. Choose by path and compare the revision. If the drawings folder is empty, check one level up.
