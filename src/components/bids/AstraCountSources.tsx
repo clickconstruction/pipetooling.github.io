@@ -1,0 +1,18 @@
+import type { AstraLine } from '../../lib/bids/astraBid'
+import { AstraSource } from './AstraSource'
+
+const roles = { description: 'Description', installation: 'Installation detail' } as const
+
+export function AstraCountSources({ bid, digest, line }: { bid: string; digest: string; line: AstraLine }) {
+  return <span className="astra-count-sources" role="group" aria-label={line.name + ' plan sources'}>
+    <AstraSource bid={bid} digest={digest} line={line} label="Quantity" />
+    {(['description', 'installation'] as const).map(role => {
+      const links = line.links?.filter(link => link.role === role) ?? []
+      const label = roles[role]
+      if (!links.length) return <small key={role}>{label} · Not cited</small>
+      return links.map(({ page, source }) =>
+        <AstraSource key={role + page + source} bid={bid} digest={digest} label={label}
+          line={{ count: line.count, name: line.name + ' · ' + label, page, source }} />)
+    })}
+  </span>
+}

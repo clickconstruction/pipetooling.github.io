@@ -4,21 +4,22 @@ import { sourceReferences, linkedReferences, type EvidenceLine, type SourceTarge
 import { AstraSheetPreview } from './AstraSheetPreview'
 import './AstraSource.css'
 
-export function AstraSource({ bid, line, digest }: {
+export function AstraSource({ bid, line, digest, label }: {
+  label?: string
   bid: string
   line: EvidenceLine
   digest: string
 }) {
   const [preview, open] = useState<{ target: SourceTarget | null } | null>(null)
   const refs = sourceReferences(line.source)
-  const heading = line.count == null ? line.name : refs.heading
+  const heading = line.count == null ? line.name : label && label !== 'Quantity' ? line.source : refs.heading
   const targets = refs.targets
   const detail = targets.find(t => t.kind === 'detail' && heading.toLowerCase().includes(t.label.toLowerCase()))
   return (
     <span className="astra-links">
       <button type="button" className="as-sheet" aria-haspopup="dialog" title={'Preview · ' + line.source}
         onClick={() => open({ target: detail ?? null })}>
-        <FileSearch size={15} /><span>PDF page {line.page}{heading && ' · ' + heading}</span>
+        <FileSearch size={15} /><span>{label && label + ' · '}PDF page {line.page}{heading && ' · ' + heading}</span>
       </button>
       {targets.filter(t => t !== detail).map(t =>
         <button type="button" key={t.label} aria-haspopup="dialog" onClick={() => open({ target: t })}>{t.label}</button>)}

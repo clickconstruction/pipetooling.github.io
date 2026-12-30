@@ -280,3 +280,19 @@ it.each([['v','beside',true],['older','beside',false],['v','end',false]])(
     expect(rpc.mock.calls).toEqual([['astra_bid',{p_bid:'1',p_action:'status'}]])
   },
 )
+
+it('follows the saved count ref in Takeoff evidence after pricing reorders and renames fixtures', async () => {
+  const first = { ...result.lines[0], links: [{ role: 'description', page: 3, source: 'P6 sink' }] }
+  const second = { ...first, name: 'Lav', links: [{ role: 'installation', page: 2, source: 'P5 L1' }] }
+  const row = { qty: 2, unit: 'ea', section: 'fixture', page: 1, amount: 1, source: 'P1', method: 'counted', match: 'direct' }
+  const estimate = { items: [{ ...row, item: 'Wall lav', ref: 2 }, { ...row, item: 'Kitchen sink', ref: 1 }], sheets: ['P1','P5','P6'],
+    travel: 0, total: 2, basis: '', building: 2 }
+  rpc.mockResolvedValue({ data: { state: 'review', result: { ...result, planDigest: 'a'.repeat(64), estimate, lines: [first,second] } } })
+  render(<BidsRobotTab {...props} />)
+  await screen.findByText('Add to call')
+  const articles = screen.getAllByRole('article')
+  const lav = articles.find(a => a.textContent?.includes('Wall lav'))
+  expect(lav?.textContent).toContain('Installation detail · PDF page 2 · P5 L1')
+  expect(lav?.textContent).toContain('Description · Not cited')
+  expect(articles.find(a => a.textContent?.includes('Kitchen sink'))?.textContent).toContain('Description · PDF page 3 · P6 sink')
+})

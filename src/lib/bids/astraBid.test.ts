@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { astraActions, astraMessage, type AstraBid } from './astraBid'
+import { astraActions, astraMessage, countForItem, type AstraBid, type AstraEstimate } from './astraBid'
 
 const job: AstraBid = { event: 'a', state: 'running', enabled: true }
 
@@ -25,4 +25,16 @@ it('explains known failures without echoing unknown text or restricted detail', 
   expect(astraMessage({...paused,holdDetail:'book:private'})).not.toContain('private')
   expect(astraMessage({...paused,holdDetail:'expired'})).toContain('missed a check-in')
   expect(astraMessage({...paused,holdDetail:'over_limit'})).toContain('exceeds 16 pages')
+})
+
+it('only attaches the count to its verified fixture reference', () => {
+  const line = { name: 'Lav', page: 1, count: 2, source: 'P1', amount: null, rate: null, book: null }
+  const row: AstraEstimate['items'][number] = {
+    ref: 1, section: 'fixture', item: 'Sink', page: 1, qty: 2, unit: 'ea', method: 'counted', source: 'P1',
+    rate: 1, amount: 2, match: 'direct', hours: 1, entry: 'Lav',
+  }
+  expect(countForItem(row, [line])).toBe(line)
+  for (const patch of [{ ref: 0 }, { ref: 2 }, { page: 2 }, { qty: 1 }, { section: 'pipe' as const }]) {
+    expect(countForItem({ ...row, ...patch }, [line])).toBeUndefined()
+  }
 })

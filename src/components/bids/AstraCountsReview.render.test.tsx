@@ -107,3 +107,25 @@ it('can hide a visible automatic comparison from Counts without requesting a fre
   expect(rpc).toHaveBeenLastCalledWith('astra_bid',
     { p_bid: 'bid', p_action: 'visibility', p_event: 'turn', p_answer: 'end' })
 })
+
+const cited = { ...review.result, planDigest: 'a'.repeat(64), lines: [{ ...lines[0], links: [
+  { role: 'description', page: 2, source: 'P6 L1' },
+  { role: 'installation', page: 7, source: 'P9 Detail 3' },
+] }] }
+
+it('keeps all source pages when the estimator accepts a count', async () => {
+  rpc.mockResolvedValueOnce({ data: { ...review, result: cited } })
+    .mockResolvedValueOnce(response({ ...slot, have: 3, decision: 'apply' }))
+  show(true, rows.map(row => ({ ...row, count: 3 })))
+  expect(await screen.findByRole('button', { name: /Quantity · PDF page 4/ })).toBeTruthy()
+  await screen.findByText('Undo')
+  expect(screen.getByRole('button', { name: /Description · PDF page 2 · P6 L1/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /Installation detail · PDF page 7 · P9 Detail 3/ })).toBeTruthy()
+})
+
+it.each(['beside','later','end'])('only exposes an assisted checkpoint in Counts (%s)', async visibility => {
+  rpc.mockResolvedValueOnce({ data: { ...review, state: 'held', result: null, checkpoint: cited, visibility } })
+  show()
+  await screen.findByText('Refresh')
+  expect(!!screen.queryByText('Saved counts and plan sources')).toBe(visibility === 'beside')
+})

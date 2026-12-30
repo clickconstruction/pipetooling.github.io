@@ -1,4 +1,4 @@
-import type { AstraBid } from './astraBid'
+import { countForItem, type AstraLine, type AstraBid } from './astraBid'
 import type { EvidenceLine } from './astraSource'
 import { robotRfiFields } from './robotRfi'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -12,6 +12,7 @@ export type ReviewLine = EvidenceLine & {
   priceBasis?: string
   exposure?: number
   fixture?: boolean
+  census?: AstraLine
   hours?: number
   rate?: number
 }
@@ -57,6 +58,7 @@ export function robotReview(result: Result | null, questions: string[] = []) {
         .join(' · ')
       lines.push({
         name: item.item,
+        census: countForItem(item, draft?.lines),
         page: item.page,
         source: item.source,
         count: item.qty,
@@ -74,6 +76,7 @@ export function robotReview(result: Result | null, questions: string[] = []) {
     for (const line of draft?.lines ?? []) {
       lines.push({
         name: line.name,
+        census: line,
         page: line.page,
         source: line.source,
         count: line.count,
