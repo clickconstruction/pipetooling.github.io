@@ -22,6 +22,7 @@ import { ThemeProvider } from '../contexts/ThemeContext'
 
 const smoke = vi.hoisted(() => ({
   role: 'dev' as string,
+  review: null as null | ((action: string) => unknown),
   bids: [] as Array<Record<string, unknown>>,
   bidsReads: 0,
   /** The trades the account has; one, unless a test gives it more. */
@@ -119,7 +120,9 @@ vi.mock('../lib/supabase', async () => {
     supabase: {
       ...generic,
       // Astra answers null, as she does for an account she shows nothing to.
-      rpc: (name: string) => (name === 'astra_fleet' ? Promise.resolve({ data: null, error: null }) : (generic.rpc as (n: string) => unknown)(name)),
+      rpc: (name: string, args?: { p_action?: string }) =>
+        name === 'astra_bid' && smoke.review ? Promise.resolve({ data: smoke.review(args?.p_action ?? 'status'), error: null }) :
+        (name === 'astra_fleet' ? Promise.resolve({ data: null, error: null }) : (generic.rpc as (n: string) => unknown)(name)),
       from: (table: string) => {
         const rows = TABLE_ROWS[table]
         return rows ? makeTableBuilder(table, rows) : (generic.from as () => unknown)()
@@ -391,6 +394,34 @@ describe('Bids page render smoke — a link to a bid', () => {
     await settle()
     expect(currentTab()).toBe(tab)
     expect(currentParam('bidId')).toBe('bid-1')
+  })
+
+  it('opens the selected reference on the same bid without changing a count or a price', async () => {
+    const result = {kind:'draft', lines:[{name:'Lavatory',count:2,page:1,source:'P1 Room 101',rate:50,amount:100}]}
+    smoke.review = action => {
+      if(action==='review_visit') return {current:{revision:'one',decisions:[],draft:result},history:[],oldAnswers:[]}
+      if(action==='review_decide') return {saved:'one',at:'2026-12-22T00:00:00Z'}
+      return {state:'review',event:'one',visibility:'beside',reviewKey:'token',result}
+    }
+    try {
+      renderBidsAt('/bids?tab=robot&bidId=review-fixture','estimator',[{
+        ...BID,id:'review-fixture',estimator_id:SMOKE_AUTH_USER_ID,robot_way:'beside',plans_link:'sample.pdf',
+      }])
+      await screen.findByText('Your first saved review')
+      await settle()
+      fireEvent.click(screen.getByText('Select for Takeoffs'))
+      fireEvent.click(await screen.findByText('View in Takeoffs'))
+      const box=await screen.findByLabelText('Selected worksheet references')
+      await within(box).findByText(/PDF 1 · P1 Room 101/)
+      expect(currentTab()).toBe('takeoffs')
+      expect(currentParam('bidId')).toBe('review-fixture')
+      expect(smoke.writes.filter(x=>['bids_count_rows','bid_pricing_assignments'].includes(x.table))).toEqual([])
+      fireEvent.click(within(box).getByText('Close comparison'))
+      expect(screen.queryByLabelText('Selected worksheet references')).toBeNull()
+      await settle()
+    } finally {
+      smoke.review=null
+    }
   })
 
   it('a superintendent’s link to Pricing on a bid bounces to the board', async () => {

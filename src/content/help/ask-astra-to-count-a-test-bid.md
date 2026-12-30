@@ -35,6 +35,12 @@ Use **Bookmark this note** to mark your place. On return, choose **Go to my book
 
 A changed source can reopen checks. Verify earlier decisions against the current drawings. A stale tab cannot replace a newer choice. If a save fails, copy your note and refresh before trying again. Saving a note leaves Counts, Pricing and Astra’s queue alone. Use **Answer and resume** to give Astra a decision.
 
+## Compare a line on a worksheet
+
+When a draft is ready for review, open **Compare on a worksheet** on a line. Select a quantity for Takeoffs while you check hours or pricing separately. Choose **View in Takeoffs** for one line or **Compare in Takeoffs** for all your picks. Use **Undo selection** to remove a pick. The comparison opens beside your work. A changed draft needs a fresh check.
+
+Use the Counts controls to apply a quantity. Enter other changes yourself after checking the units. Labor hours on a line cover the whole quantity. Verify the split by stage before using hours per fixture.
+
 ## Check a plan copy
 
 Choose **Check a plan copy on this device**. Pick one PDF or look in a local folder. A folder can hold different areas with the same file name. Choose by path and compare the revision. If the drawings folder is empty, check one level up.

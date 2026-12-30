@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ClipboardCopy, FileSearch, Plus } from 'lucide-react'
 import { feeAsk, noteAsk, quoteLine, roomLabels, type Review, type ReviewNote } from '../../lib/bids/robotReview'
 import type { ReviewJournal } from '../../hooks/useReviewJournal'
+import { WorksheetChoices, WorksheetLinks, type WorksheetLink } from './ReviewWorksheet'
 import { SaveEntry } from './ReviewJournal'
 import { Money } from '../Money'
 import { AstraNote, AstraSource } from './AstraSource'
@@ -47,7 +48,8 @@ function LineCall({journal,subject}:{journal:ReviewJournal;subject:string}) {
   </>
 }
 
-export function RobotReview({ review, bidId, project, journal }: {
+export function RobotReview({ review, bidId, project, journal, worksheets }: {
+  worksheets?: WorksheetLink
   review: Review; bidId: string; project: string; journal?: ReviewJournal
 }) {
   const { lines, notes, sheets, conflicts, fees, utility, digest, flagged } = review
@@ -176,6 +178,7 @@ export function RobotReview({ review, bidId, project, journal }: {
   return (
     <div className="rr-grid">
       <div className="rr-list">
+        {worksheets && journal && <WorksheetLinks journal={journal} link={worksheets} lines={lines}/>}
         {pinned && [...questions,...conflicts,...fees,...scope].some(n=>subject(n) === pinned) && (
           <button type="button" onClick={()=>{
             pinTarget.current?.scrollIntoView({block:'start'})
@@ -346,6 +349,7 @@ export function RobotReview({ review, bidId, project, journal }: {
                     {l.count} {l.unit}
                   </Value>
                 </div>
+                {worksheets && journal && <WorksheetChoices journal={journal} link={worksheets} line={l} lines={lines}/>}
                 {l.flag && <strong className="rr-caution">{l.flag}</strong>}
                 <p>{l.source}</p>
                 <details>

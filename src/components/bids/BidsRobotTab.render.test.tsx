@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it, vi, beforeEach } from 'vitest'
 import { fireEvent, screen, render } from '@testing-library/react'
+import { ReviewWorksheet } from './ReviewWorksheet'
 import { BidsRobotTab } from './BidsRobotTab'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 
@@ -248,3 +249,34 @@ it('never opens the history channel for a blind response even with a stray revie
   await screen.findByText(/Blind review/)
   expect(rpc.mock.calls).toEqual([['astra_bid',{p_bid:'1',p_action:'status'}]])
 })
+
+it('saves individual worksheet choices, opens only the allowed sheet and can undo the selection', async () => {
+  const open = vi.fn()
+  rpc.mockImplementation((_,args)=>{
+    const data=args.p_action==='status' ? {state:'review',event:'q',reviewKey:'v',result}
+      :args.p_action==='review_visit'?{current:{revision:'r',state:'review',draft:result,decisions:[]},history:[],oldAnswers:[]}
+      :{saved:JSON.parse(args.p_answer).choice,at:'2026-12-20T12:00:00Z'}
+    return Promise.resolve({data,error:null})
+  })
+  render(<BidsRobotTab {...props} worksheets={{allowed:tab=>tab==='takeoffs',open}}/>)
+  await screen.findByText('Your first saved review')
+  expect(screen.queryByText('Select for Pricing')).toBeNull()
+  fireEvent.click(screen.getByText('Select for Takeoffs'))
+  fireEvent.click(await screen.findByText(/Compare in Takeoffs/))
+  expect(open).toHaveBeenCalledWith('takeoffs',[0],'v')
+  fireEvent.click(screen.getByText('Undo selection'))
+  await screen.findByText('Select for Takeoffs')
+  expect(screen.queryByText(/Compare in Takeoffs/)).toBeNull()
+  expect(rpc.mock.calls.map(([,args])=>args.p_action)).toEqual(['status','review_visit','review_decide','review_decide'])
+})
+
+it.each([['v','beside',true],['older','beside',false],['v','end',false]])(
+  'reads worksheet sources afresh for key %s and mode %s', async(token,visibility,visible)=>{
+    rpc.mockResolvedValue({data:{state:'review',event:'e',reviewKey:'v',visibility,result},error:null})
+    render(<ReviewWorksheet reference={{bid:'1',owner:'me',tab:'takeoffs',token:String(token),version:null,indices:[0]}} close={vi.fn()}/>)
+    if(visible)await screen.findByText(/PDF 1 · P1/)
+    else await screen.findByText(/review has changed/)
+    expect(!!screen.queryByText(/Sink/)).toBe(visible)
+    expect(rpc.mock.calls).toEqual([['astra_bid',{p_bid:'1',p_action:'status'}]])
+  },
+)

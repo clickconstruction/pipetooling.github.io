@@ -11,6 +11,9 @@ export type ReviewLine = EvidenceLine & {
   quantityBasis?: string
   priceBasis?: string
   exposure?: number
+  fixture?: boolean
+  hours?: number
+  rate?: number
 }
 export type ReviewNote = { label: string; text: string }
 export type Review = ReturnType<typeof robotReview>
@@ -61,6 +64,9 @@ export function robotReview(result: Result | null, questions: string[] = []) {
         quantityBasis: { counted: 'Counted on the plan', measured: 'Measured from the drawing', modeled: 'Modeled · check the inputs', allowance: 'Allowance · check the basis' }[item.method],
         priceBasis: item.match === 'proxy' ? 'Substitute rate · verify the match' : item.match === 'direct' ? 'Direct book match · check the unit' : 'Match unknown',
         exposure: item.amount,
+        fixture: item.section==='fixture',
+        hours:item.hours,
+        rate:item.rate,
         flag,
       })
     }
@@ -75,6 +81,8 @@ export function robotReview(result: Result | null, questions: string[] = []) {
         quantityBasis: 'Fixture count · check the cited location',
         priceBasis: line.rate == null || line.amount == null ? 'Unpriced' : 'Fixture book rate · check the unit',
         exposure: line.amount ?? undefined,
+        fixture:true,
+        rate:line.rate ?? undefined,
         flag: line.rate == null || line.amount == null ? 'Unpriced' : '',
       })
     }

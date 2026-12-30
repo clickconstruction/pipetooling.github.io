@@ -123,6 +123,7 @@ import { canWorkRobotAudits } from '../lib/bids/bidAudits'
 import { BidSubmissionFollowupTab } from '../components/bids/BidSubmissionFollowupTab'
 import { BidsBidCostsTab } from '../components/bids/BidsBidCostsTab'
 import { canSeeBidCostDollars, canSeeBidCosts } from '../lib/bids/bidPursuit'
+import { ReviewWorksheet, type Reference as RobotReference } from '../components/bids/ReviewWorksheet'
 import { BidsRobotTab, RobotBidPicker } from '../components/bids/BidsRobotTab'
 import { BidsCountsTab } from '../components/bids/BidsCountsTab'
 import { BidsLaborTab } from '../components/bids/BidsLaborTab'
@@ -987,6 +988,10 @@ export default function Bids() {
   const [countsImportRequest, setCountsImportRequest] = useState(0)
   // Robot fixtures (punch list #221, PR 3b): the status sheet's door opens the window on the Counts tab; Open sheet
   // in the window opens the Plans panel at that page.
+  const [reference,setReference] = useState<RobotReference>()
+  useEffect(() => {
+    setReference(current => current?.tab === activeTab ? current : undefined)
+  }, [activeTab])
   const [robotFixturesRequest, setRobotFixturesRequest] = useState(0)
   const [plansPanelPage, setPlansPanelPage] = useState<{ page: number; nonce: number } | null>(null)
   // Bid flow doors (v2.3216): a step on any strip opens its destination — the Edit
@@ -2561,6 +2566,15 @@ export default function Bids() {
       {/* Bid history (punch list #73, PR 3): one read of the open bid's cell history, shared by the four tabs' cells while Past values is on. */}
       {inWorkspace(<>
       <BidCellHistoryProvider bidId={activeTab === 'counts' ? selectedBidForCounts?.id : activeTab === 'takeoffs' ? selectedBidForTakeoff?.id : activeTab === 'labor' ? selectedBidForCostEstimate?.id : activeTab === 'pricing' ? selectedBidForPricing?.id : null}>
+      {reference && activeTab===reference.tab && reference.owner===authUser?.id && !readOnly &&
+        bidsTabOpenFor(reference.tab,myRole) && canWorkRobotAudits(myRole) &&
+        reference.version===(selectedBidVersionId??null) &&
+        (activeTab==='counts'?selectedBidForCounts:activeTab==='labor'?selectedBidForCostEstimate:
+          activeTab==='pricing'?selectedBidForPricing:selectedBidForTakeoff)?.id===reference.bid &&
+        peopleBidById.get(reference.bid)?.estimator_id===reference.owner &&
+        peopleBidById.get(reference.bid)?.robot_way==='beside' && !peopleBidById.get(reference.bid)?.robot_opt_out &&
+        !peopleBidById.get(reference.bid)?.bid_date_sent && !peopleBidById.get(reference.bid)?.outcome &&
+        <ReviewWorksheet key={reference.token} reference={reference} close={()=>setReference(undefined)}/>}
       {activeTab === 'robot' && canWorkRobotAudits(myRole) && (
         !bidsLoaded || bidsReadFailure ? (
           bidsReadFailure ? <OfflineRetryPanel failure={bidsReadFailure} surface="robot-review" idempotent onRetry={() => void loadBids()} /> :
@@ -2568,6 +2582,15 @@ export default function Bids() {
         ) : plansBid && peopleBidById.has(plansBid.id) ? (
           <BidsRobotTab bid={peopleBidById.get(plansBid.id)!} userId={authUser?.id}
             restricted={!!readOnly || twinUserIds.has(authUser?.id ?? '')}
+            worksheets={{
+              allowed:tab=>bidsTabOpenFor(tab,myRole),
+              open:(tab,indices,token)=>{
+                if(!authUser?.id || !bidsTabOpenFor(tab,myRole))return
+                if(tabSaving)return sayWaitForSave()
+                setReference({tab,indices,token,bid:plansBid.id,owner:authUser.id,version:plansBid.selected_bid_version_id??null})
+                selectBidAndSyncUrl(plansBid,tab)
+              },
+            }}
             trade={robotRowInputFor(plansBid).serviceTypeName}
             legacyWork={twinBidBySourceId.has(plansBid.id)}
             questions={robot.openQuestionsByBidId.get(plansBid.id)?.map(q => q.question) ?? []}
