@@ -35,8 +35,10 @@ COMMENT ON COLUMN public.bids.robot_way IS
 CREATE OR REPLACE FUNCTION public.astra_mark_assisted()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
-  UPDATE public.twin_shadow_runs SET assisted_at=clock_timestamp()
-    WHERE reference_bid_id=NEW.id AND assisted_at IS NULL AND status IN ('open','locked');
+  -- Other workers stamp their own fixture reveals and can still be blind.
+  UPDATE public.twin_shadow_runs s SET assisted_at=clock_timestamp()
+    WHERE s.reference_bid_id=NEW.id AND s.assisted_at IS NULL AND s.status IN ('open','locked')
+      AND EXISTS (SELECT FROM public.astra_runs a WHERE a.bid_id=NEW.id AND a.shadow_id=s.shadow_bid_id);
   RETURN NEW;
 END;
 $$;

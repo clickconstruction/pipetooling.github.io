@@ -21,6 +21,9 @@ BEGIN
   ASSERT (SELECT count(*)=2 FROM bids WHERE id IN (key(60),key(61)) AND robot_way='beside');
   ASSERT (SELECT count(*)=6 FROM bids WHERE id IN (key(9),key(62),key(63),key(64),key(65),key(66)) AND robot_way='blind');
   ASSERT NOT EXISTS (SELECT FROM astra_ready_ids() a(id) WHERE id=key(66));
+  INSERT INTO twin_shadow_runs(shadow_bid_id,reference_bid_id,twin_user_id) VALUES(key(20),key(63),key(3));
+  UPDATE bids SET robot_way='beside' WHERE id=key(63);
+  ASSERT EXISTS (SELECT FROM twin_shadow_runs WHERE reference_bid_id=key(63) AND assisted_at IS NULL);
   ASSERT NOT has_function_privilege('authenticated','astra_mark_assisted()','execute');
   ASSERT NOT has_table_privilege('authenticated','astra_runs','select');
   t:=astra_round(key(5),claim);
