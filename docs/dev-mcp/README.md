@@ -260,3 +260,7 @@ Use `get_job_case_brief` and `search_job_evidence` to locate original records. R
 Every plan takes `job_id` and `reason`. A paper operation takes `item_id`. For money name the ledger `invoice_id`, `agreed_cents` for the entire job and `approve_ledger: true` only with explicit authority. A correction also needs `line_id`, `reduce_cents` and the matching `evidence_id`. Stripe requires the row's `mode` (test or live), approved `credit_cents` (zero allowed) and `outside_cents`. Read each step back and obtain explicit approval before apply. Supply the identical arguments and full `plan_hash`.
 
 Only fully covered USD jobs with verified bank-linked receipts and one final bill are supported. A reduction needs a single unit work line. Conflicting agreements, unlinked money, other open bills, manual claim adjustments, offers, consolidation and unsupported payment states require separate review. These tools never send, sign, file, create receipts, refund or charge. The ledger is settled before marking paid outside Stripe. If a response is lost, retry exactly the same apply. A matching issued credit or completed outside mark is verified and reused. If facts changed, stop and review the pending operation and provider records. Keep the journal.
+
+## Legal Desk workflows
+
+Use `get_legal_desk_workflows` on server 0.151.0 to find the supported tools and app review steps for each of the [six workflows](MATTER_REVIEW.md#find-the-right-legal-desk-command).

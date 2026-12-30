@@ -50,3 +50,18 @@ Use plan_evidence_import and apply_evidence_import with selections containing id
 Use resolve_evidence_links with job_id and links, optionally list_folder, page and offset. The plan_drive_evidence and apply_drive_evidence pair takes job_id, file_id, modified_time and sha256. The initial transfer supports an authorized binary version up to 1 MiB. Google-native documents, larger transfers, missing hashes and inaccessible links need separate review.
 
 Use read_evidence_page with id, part_id and a 1-based page. Text and OCR must be supplied with the record. For reconcile_pay_apps, get_public_bond_review and compare_contract_terms, select documents by archive id, optional part_id and pages. Check cited pages against originals. These are review aids. They make no filing, posting, notice or legal determination.
+
+## Find the right Legal Desk command
+
+Call `get_legal_desk_workflows` with `{}` to see all six workflows. With `job_id` and an optional `matter_id`, the server checks the payer through `resolve_project_scope`. Each result includes an app link and the next review step. A payer link opens the case. Check the actual job selection and source authority separately. The lookup writes nothing. Use your own active developer session.
+
+| workflow | Start with | Decision in the app |
+| --- | --- | --- |
+| paper | read_lien_filings, get_public_bond_review | Verify the job and filing proof. Recording an event does not mail or file it. |
+| packet | get_matter_document, plan_gap_answer | Review holds and print contents, then file. Release is separate. |
+| requests | read_rows on legal_matter_entries, plan_matter_plan_item, plan_matter_event | Open the question in Firm & costs to respond. |
+| records | get_matter_communications, search_project_mail, search_project_texts | Check coverage, review originals and use plan_matter_import or plan_evidence_import. |
+| resolution | reconcile_pay_apps | Check the agreement, bill amounts and current balance before posting. |
+| directory | find_job, resolve_project_scope, read_rows on legal_firm_counties | Manage jobs controls financial membership. Private source plans do not change it. |
+
+For a narrower result use the workflow column as the `workflow` argument. Verify permissions, review each write and use only the corresponding apply tool with the identical reviewed inputs and plan hash. The lookup grants no permissions.

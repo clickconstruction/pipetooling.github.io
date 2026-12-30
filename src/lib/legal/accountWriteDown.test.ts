@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billRowWords, planAccountWriteDown, writeDownButtonWords, writeDownResultWords, type AccountBill } from './accountWriteDown'
+import { agreedAllocation, billRowWords, planAccountWriteDown, writeDownButtonWords, writeDownResultWords, type AccountBill } from './accountWriteDown'
 
 const bill = (jobLabel: string, billed: number, paid = 0, stripeHosted = false): AccountBill => ({
   jobId: `job-${jobLabel}`,
@@ -67,5 +67,23 @@ describe('the words', () => {
   it('lists what was held with the reason', () => {
     expect(writeDownResultWords(2, [])).toBe('Wrote down 2 bills.')
     expect(writeDownResultWords(1, [{ jobLabel: '718', reason: 'Stripe refused it' }])).toBe('Wrote down 1 bill. Held 1: job 718, Stripe refused it.')
+  })
+})
+
+describe('explicit settlement allocation', () => {
+  const plan = planAccountWriteDown([bill('a',100,10),bill('b',60)],100)
+  it('preserves payments and only changes the bills the agreement reduces', () => {
+    const split = agreedAllocation(plan, { 'inv-a':'40.00', 'inv-b':'60' })
+    expect(split?.writes).toMatchObject([{invoiceId:'inv-a', accept:40, newTotal:50, forgive:50}])
+    expect(split?.forgive).toBe(50)
+    expect(plan.writes).toHaveLength(2)
+  })
+  it('blocks missing, stale, over-limit, invalid and unbalanced amounts', () => {
+    for (const a of ['','40.001','-10','NaN','40.01','39.99']) {
+      expect(agreedAllocation(plan, { 'inv-a':a, 'inv-b':'60' })).toBeNull()
+    }
+    expect(agreedAllocation(plan, { 'inv-a':'99','inv-b':'1' })).toBeNull()
+    expect(agreedAllocation(plan, { 'inv-a':'40','inv-b':'60','old':'0' })).toBeNull()
+    expect(agreedAllocation(plan, { 'inv-b':'60' })).toBeNull()
   })
 })

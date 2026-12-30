@@ -5,7 +5,7 @@
  * for a Stripe-hosted bill, the RPC for the rest — one at a time: a bill the write-down refuses is held with the
  * reason, and the rest still go.
  */
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { FunctionsHttpError } from '@supabase/functions-js'
 import { useAuth } from '../../../hooks/useAuth'
 import { stripeModeInvokeBody } from '../../../lib/billingStripeModePref'
@@ -15,7 +15,7 @@ import { readEdgeFunctionErrorBody } from '../../../lib/readEdgeFunctionErrorBod
 import { supabase } from '../../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../../utils/errorHandling'
 import { formatLegalMoney, type LegalPacket } from '../../../lib/legal/legalPacket'
-import { accountBills, billRowWords, planAccountWriteDown, writeDownButtonWords, type AccountJob } from '../../../lib/legal/accountWriteDown'
+import { agreedAllocation, accountBills, billRowWords, planAccountWriteDown, writeDownButtonWords, type AccountJob } from '../../../lib/legal/accountWriteDown'
 import { runAccountWriteDown, type WriteDownHeld } from '../../../lib/legal/accountWriteDownRun'
 import { MoneyText } from '../../Money'
 
@@ -54,16 +54,18 @@ export default function AccountWriteDownPanel({ jobs, lines, onDone, onCancel }:
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const dollarsAt = (p: number) => Math.round((openTotal * p) / 100)
+  const dollarsAt = (p: number) => Math.round(openTotal * p) / 100
   const fromPct = (p: number) => { setUnit('pct'); setPct(p); setPctText(String(p)); setUsdText(p > 0 ? dollarsAt(p).toLocaleString('en-US') : '0') }
   const typePct = (raw: string) => {
-    const text = raw.replace(/[^0-9]/g, '')
+    setUnit('pct')
+    const text = raw.trim()
     setPctText(text)
     const n = Number(text)
     if (text === '') { setUnit('pct'); setPct(0); setUsdText('0') }
     else if (n >= 0 && n <= 100) { setUnit('pct'); setPct(n); setUsdText(dollarsAt(n).toLocaleString('en-US')) }
   }
   const typeUsd = (text: string) => {
+    setUnit('usd')
     setUsdText(text)
     const n = Number(text.replace(/[$,]/g, ''))
     if (text.trim() === '') { setUnit('usd'); setPct(0); setPctText('0') }
@@ -71,11 +73,23 @@ export default function AccountWriteDownPanel({ jobs, lines, onDone, onCancel }:
   }
   const usdN = Number(usdText.replace(/[$,]/g, ''))
   const accept = unit === 'usd' ? (Number.isFinite(usdN) ? usdN : openTotal) : (openTotal * pct) / 100
-  const plan = useMemo(() => planAccountWriteDown(bills, accept), [bills, accept])
+  const proportional = useMemo(() => planAccountWriteDown(bills, accept), [bills, accept])
+  const [allocations, allocate] = useState<Record<string, string> | null>(null)
+  const [review, setReview] = useState<string | null>(null)
+  const lock = useRef(false)
+  const exact = allocations && agreedAllocation(proportional, allocations)
+  const plan = exact || proportional
+  const amountValid = unit === 'usd'
+    ? /^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(usdText.trim()) && usdN <= openTotal
+    : /^\d{1,3}$/.test(pctText) && Number(pctText) <= 100
+  const snapshot = JSON.stringify([plan.shares, note.trim()])
   const noteOk = note.trim().length >= 3
-  const canSave = plan.writes.length > 0 && noteOk && !running
+  const canSave = plan.writes.length > 0 && noteOk && !running && amountValid && (!allocations || !!exact)
 
   const run = async () => {
+    if (lock.current || !canSave || review !== snapshot) return
+    lock.current = true
+    setReview(null)
     setError(null)
     setRunning(true)
     try {
@@ -110,6 +124,7 @@ export default function AccountWriteDownPanel({ jobs, lines, onDone, onCancel }:
     } catch (e: unknown) {
       setError(formatErrorMessage(e, 'Could not finish the write-down'))
     } finally {
+      lock.current = false
       setRunning(false)
     }
   }
@@ -138,7 +153,14 @@ export default function AccountWriteDownPanel({ jobs, lines, onDone, onCancel }:
       <input type="range" min={0} max={100} step={1} value={pct} onChange={(e) => fromPct(Number(e.target.value))} aria-label="We accept, slider" autoFocus style={{ width: '100%', accentColor: '#2563eb' }} />
       <div style={{ ...MUTED, display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem' }}><span>Forgive it all</span><span>Half</span><span>The full balance</span></div>
 
+      {!amountValid && <p role="alert">Enter an amount from zero through the outstanding balance, to the cent, or a percentage from 0 to 100.</p>}
+      {plan.shares.length > 1 && <button type="button" style={btn} disabled={running} onClick={() => {
+        setReview(null)
+        allocate(allocations ? null : Object.fromEntries(plan.shares.map(s => [s.invoiceId, s.accept.toFixed(2)])))
+      }}>{allocations ? 'Use proportional split' : 'Adjust individual bills'}</button>}
+      {allocations && !exact && <p role="alert">Check each amount against the open bill. The split must total <MoneyText text={formatLegalMoney(plan.accept)} />.</p>}
       {bills.length > 0 ? (
+        <div style={{overflowX:'auto'}}>
         <table style={{ width: '100%', borderCollapse: 'collapse', margin: '10px 0 0' }} data-legal-write-down-split>
           <thead><tr><th style={TH}>Job</th><th style={{ ...TH, textAlign: 'right' }}>Owes</th><th style={{ ...TH, textAlign: 'right' }}>We accept</th><th style={{ ...TH, textAlign: 'right' }}>We forgive</th><th style={{ ...TH, textAlign: 'right' }}>Still owes after</th></tr></thead>
           <tbody>
@@ -149,13 +171,15 @@ export default function AccountWriteDownPanel({ jobs, lines, onDone, onCancel }:
                   {s.stripeHosted ? <span style={{ ...MUTED, fontSize: '0.7rem' }}> · Stripe</span> : null}
                 </td>
                 <td style={{ ...TD, ...NUM }}><MoneyText text={formatLegalMoney(s.open)} /></td>
-                <td style={{ ...TD, ...NUM }}><MoneyText text={formatLegalMoney(s.accept)} /></td>
-                <td style={{ ...TD, ...NUM, color: s.forgive > 0 ? '#b42318' : undefined }}>{s.forgive > 0 ? <MoneyText text={formatLegalMoney(s.forgive)} /> : '—'}</td>
-                <td style={{ ...TD, ...NUM }}>{s.accept > 0 ? <MoneyText text={formatLegalMoney(s.accept)} /> : 'nothing'}</td>
+                <td style={{ ...TD, ...NUM }}>{allocations ? <input aria-label={'Accept on bill ' + s.invoiceId} inputMode="decimal"
+                  disabled={running} style={{ ...box, width: 104 }} value={allocations[s.invoiceId] ?? ''}
+                  onChange={e => allocate({ ...allocations, [s.invoiceId]:e.target.value })}/> : <MoneyText text={formatLegalMoney(s.accept)} />}</td>
+                <td style={{ ...TD, ...NUM, color: s.forgive > 0 ? '#b42318' : undefined }}>{allocations && !exact ? '—' : s.forgive > 0 ? <MoneyText text={formatLegalMoney(s.forgive)} /> : '—'}</td>
+                <td style={{ ...TD, ...NUM }}>{allocations && !exact ? '—' : s.accept > 0 ? <MoneyText text={formatLegalMoney(s.accept)} /> : 'nothing'}</td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       ) : (
         <p style={{ ...MUTED, fontSize: '0.82rem', margin: '10px 0 0' }}>No open bill to write down. Create the bill lines first.</p>
       )}
@@ -168,9 +192,13 @@ export default function AccountWriteDownPanel({ jobs, lines, onDone, onCancel }:
       {error ? <p style={{ color: '#b42318', fontSize: '0.8rem', margin: '8px 0 0' }}>{error}</p> : null}
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
+        {review !== snapshot || !canSave ? <button type="button" disabled={!canSave} style={btnPrimary} onClick={() => setReview(snapshot)}>
+          {running ? 'Writing down…' : plan.writes.length === 0 ? 'Nothing to write down' : 'Review impact'}</button> : <>
+        <p role="status">Accept <MoneyText text={formatLegalMoney(plan.accept)} /> and reduce open invoices by <MoneyText text={formatLegalMoney(plan.forgive)} />. Each bill is processed separately. This changes billing and records no payment.</p>
         <button type="button" disabled={!canSave} onClick={() => void run()} style={{ ...btnPrimary, opacity: canSave ? 1 : 0.5 }} data-legal-write-down-save>
           {running ? 'Writing down…' : writeDownButtonWords(plan, formatLegalMoney)}
         </button>
+        </>}
         <button type="button" disabled={running} onClick={onCancel} style={btn}>Cancel</button>
         <span style={{ ...MUTED, fontSize: '0.74rem' }}>
           {plan.writes.length === 0 ? 'Move the slider or type what we accept.' : !noteOk ? 'Add a note of what was agreed.' : 'Each bill is written down to its share, one at a time. A bill the write-down refuses is listed with the reason; the rest still go.'}

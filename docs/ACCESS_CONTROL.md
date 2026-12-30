@@ -4708,6 +4708,13 @@ A dev's exploration of other settings is per device (localStorage) and never cha
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
 
+**Legal Desk workspace** (v2.9940).
+The Legal Desk workspace uses existing permissions.
+Active developers manage claim jobs and private searches with separate matter and source checks.
+Read-only and archived sessions cannot print and file copies, change jobs, adjust bills or reply through the workspace.
+Previewing a packet changes no access.
+The MCP workflow lookup requires the developer’s own login.
+
 **Claim jobs** (v2.9928).
 Only an active developer may use `legal_claim_jobs` for readable jobs with the same linked payer on an open office account.
 An existing private archive requires its current owner.

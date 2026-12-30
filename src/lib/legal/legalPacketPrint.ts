@@ -28,7 +28,7 @@ function table(head: string[], rows: string[], empty: string): string {
   return `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
 }
 
-export function buildLegalPacketPrintHtml(packet: LegalPacket, opts: { preparedOn: string; companyName: string; /** v2.6177 (punch list #218 PR 4): what each path nets, on the cover sheet. */ paths?: SettlementPaths }): string {
+export function buildLegalPacketPrintHtml(packet: LegalPacket, opts: { omitLedger?: boolean; preparedOn: string; companyName: string; /** v2.6177 (punch list #218 PR 4): what each path nets, on the cover sheet. */ paths?: SettlementPaths }): string {
   const a = packet.account
   const shared = packet.theirWord.timeline.filter((e) => e.shared)
   const jobsRows = a.jobs.map((j) => row([esc(j.label), esc(j.name), esc(j.address), j.agingDays == null ? '—' : `${j.agingDays}d`, agreementCountsForSuit(j.contract) ? (j.contract.kind === 'their_paper' ? 'their paper, relied on' : 'signed') : j.swornMissing.length === 0 ? 'sworn account holds' : `needs ${esc(j.swornMissing.join(', '))}`, formatLegalMoney(j.balance)], [false, false, false, true, false, true]))
@@ -120,7 +120,7 @@ ${table(['Job', 'Name', 'Address', 'Age', 'Basis', 'Balance'], jobsRows, 'No job
 <h3>The claim</h3>
 ${table(['Part of the claim', 'Basis', 'Evidence', 'Amount'], claimRows, '')}${claim.note ? `<p class="muted">${esc(claim.note)}</p>` : ''}${settlementOnlyNote ? `<p class="muted">${esc(settlementOnlyNote)}</p>` : ''}
 <h3>Invoices and payments</h3>
-${table(['Date', 'Job', 'Entry', 'Amount', 'Balance'], ledgerRows, 'No billed lines or payments recorded.')}
+${opts.omitLedger ? '<p>Transaction details omitted from this copy. Account totals include all bills and payments.</p>' : table(['Date', 'Job', 'Entry', 'Amount', 'Balance'], ledgerRows, 'No billed lines or payments recorded.')}
 <h3>Property record</h3>
 ${table(['Job', 'Address', 'County', 'Owner of record', 'Owner’s mailing address', 'Legal description', 'Parcel', 'Status'], propertyRows, 'No jobs on this account.')}
 <h2>Paper</h2>
@@ -139,7 +139,7 @@ ${table(['Date', 'Kind', 'Job', 'What was said', 'By'], saidRows, 'Nothing on re
 <h2>Evidence</h2>
 ${table(['Job', 'Field reports', 'Clock sessions', 'Hours', 'Worked', 'Job notes'], evidenceRows, 'No jobs.')}
 <h2>Fees &amp; steps</h2>
-<p class="muted">No attorney fees or costs yet — a firm has not been assigned.</p>
+<p class="muted">Check the current agreement and billing records for fees and costs.</p>
 ${table(['Date', 'Job', 'Step', 'What happened'], stepRows, 'No steps recorded.')}
 </body></html>`
 }

@@ -113,7 +113,9 @@ export default function LegalDeskPage() {
   const onAddressChange = useCallback(
     (next: { account: LegalPayerKey | null; tab: Tab; view: DeskView; doc: string | null }) => {
       // No account open (a phone's list, v2.5984) has no tab to name: the address is the list and its view.
-      const href = legalDeskHref(next.account ? next : { view: next.view })
+      // Keep bare account links on Overview. Preserve explicit Account links on refresh.
+      const href = legalDeskHref(next.account ? { ...next, tab: next.tab === 'overview' ? null : next.tab } : { view: next.view })
+        + (next.account && next.tab === 'account' ? '&tab=account' : '')
       // The entry's state rides along: on a phone it says the account was opened from the list.
       if (href !== here) navigate(href, { replace: true, state: location.state })
     },
@@ -199,7 +201,7 @@ export default function LegalDeskPage() {
       {canManageJobs && managing !== null && (
         <ManageClaimJobs key={userId} start={managing} onClose={() => setManaging(null)} onSaved={payer => {
           setManaging(null)
-          navigate(legalDeskHref({ account: payer, tab: 'account' }), { replace: true })
+          navigate(legalDeskHref({ account: payer }) + '&tab=account', { replace: true })
           claims.retry()
           setSavingScope(true)
           void legal.reload().finally(() => setSavingScope(false))
@@ -227,14 +229,15 @@ export default function LegalDeskPage() {
         viewerId={userId ?? undefined}
         companyName={PORTAL_COMPANY.name}
         initialPayerKey={address.account}
-        initialTab={address.tab}
+        caseWorkspace
+        initialTab={address.tab ?? 'overview'}
         initialDoc={address.doc}
         initialView={address.view}
         onAddressChange={jobsLoading || legal.loading || managing !== null || claims.missing.length ? undefined : onAddressChange}
         legal={legal}
-        canMarkReady={role === 'dev'}
-        canEditReview={isStagesOfficeRole(role)}
-        canEditFirm={isOwnerOrDev(role)}
+        canMarkReady={role === 'dev' && !readOnly && !archivedCaller}
+        canEditReview={isStagesOfficeRole(role) && !readOnly && !archivedCaller}
+        canEditFirm={isOwnerOrDev(role) && !readOnly && !archivedCaller}
         onOpenContract={(job) => {
           if (canSeeJobContracts) setContractJob(job)
         }}
