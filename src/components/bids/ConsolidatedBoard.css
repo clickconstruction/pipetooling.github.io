@@ -1,0 +1,134 @@
+.bc-board .bt-tabs .bt-toggle-breakdown { display: block; }
+.bc-board .bt-slices.compact .bt-slice,
+.bc-board .bt-slices.compact:not(:has(.bt-showing)) { display: none; }
+.bc-board .bt-tabs > button svg { vertical-align: middle; }
+.bc-board summary { padding-top: .55rem; }
+.bc-board article:is(:hover, .bc-highlight) { background: var(--bg-blue-tint); }
+.bc-board .bc-highlight { outline: 2px solid var(--text-link); }
+.bc-row {
+  display: grid;
+  grid-template-columns: 64px minmax(150px, 2fr) 109px minmax(87px, 1fr) 90px minmax(108px, 1fr) 150px 140px 90px;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 10px;
+  line-height: 1.35;
+}
+.bc-row > * { min-width: 0; }
+.bc-row > div:not(.bc-links,.bc-actions,.bc-jumps) { display: grid; }
+.bc-row :is(small,.bc-project button,.bc-people button,.bc-next button) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bc-row :is(.bc-people,.bc-next,.bc-value,.bc-project,.bc-contact,.bc-jumps,.bc-number) button,
+.bc-actions > button, .bc-edit button {
+  background: transparent;
+  border: none;
+  color: var(--text-link);
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  padding: 0;
+  min-width: 0;
+}
+.bc-row :is(.bc-people,.bc-next,.bc-value,.bc-project,.bc-contact) button:first-child {
+  font-weight: 650;
+}
+.bc-row :is(.bc-people,.bc-value,.bc-project) button:first-child { color: var(--text-strong); }
+.bc-row .bc-project button.bc-name { font-size: .88rem; }
+.bc-row :is(.bc-next,.bc-value,.bc-project,.bc-contact) button + button {
+  color: var(--text-muted);
+  font-size: .76rem;
+}
+.bc-row .bc-value button.bc-urgent { color: var(--text-amber-700); }
+.bc-number { font-weight: 650; }
+.bc-number sup { margin-left: 3px; color: var(--text-red-700); }
+.bc-number .bt-robot-status {
+  min-height: 16px;
+  margin: 0 0 -4px;
+  position: relative;
+}
+.bc-number .bt-robot-status:is(:hover,:focus-visible) { outline: 1px solid var(--text-violet-700); }
+.bc-idle { display: flex; gap: 2px; width: 100%; }
+.bc-idle i { flex: 1; border-radius: 2px; height: 4px; background: var(--border-strong); }
+.bc-value { text-align: right; font-variant-numeric: tabular-nums; }
+.bc-jumps,.bc-links,.bc-actions { text-align: center; }
+.bc-jumps > span { justify-content: space-between; width: 100%; }
+.bc-row .bc-jumps button, .bc-actions > button, .bc-actions .bv-actions button {
+  display: inline-grid;
+  place-items: center;
+  height: 28px;
+  width: 27px;
+  border: 0;
+  color: var(--text-muted);
+  padding: 0;
+}
+.bc-links > span { max-width: 100%; }
+.bc-links .bt-file-grid {
+  width: 100%;
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  row-gap: 2px;
+}
+.bc-links .bt-file-grid > span { max-width: 100%; }
+.bc-actions { display: flex; justify-content: flex-end; align-items: center; }
+.bc-actions .bv-actions { margin: 0; width: auto; }
+.bc-actions .bv-actions span { gap: 0; }
+.bc-actions .bv-actions button svg { width: 16px; height: 16px; }
+.bc-actions > button[aria-expanded=true] { transform: rotate(180deg); }
+.bc-row button:hover, .bc-edit button:hover { color: var(--text-link) !important; background: var(--bg-blue-tint); }
+.bc-edit, .bc-context { padding: .4rem 0; gap: .85rem; }
+.bc-context > * { min-width: 0; max-width: 100%; }
+@container (max-width: 1110px) {
+  .bc-row {
+    grid-template-columns: 64px minmax(130px, 2fr) 106px minmax(78px, 1fr) 84px minmax(98px,1fr) 150px 90px;
+    gap: 6px;
+    grid-template-areas: "num project amount team contact next jumps actions" "num project amount team contact next links actions";
+  }
+  .bc-row.bt-head { display: none; }
+  .bc-number { grid-area: num; }
+  .bc-project { grid-area: project; }
+  .bc-value { grid-area: amount; }
+  .bc-people { grid-area: team; }
+  .bc-contact { grid-area: contact; }
+  .bc-next { grid-area: next; }
+  .bc-jumps { grid-area: jumps; }
+  .bc-links { grid-area: links; }
+  .bc-actions { grid-area: actions; }
+}
+@container (max-width: 880px) {
+  .bc-row {
+    grid-template-columns: 90px minmax(110px,2fr) minmax(95px,1fr) minmax(105px,1fr) 152px;
+    grid-template-areas: "num project amount next jumps" "actions team contact next links";
+    gap: 6px 12px;
+  }
+  .bc-actions { justify-content: flex-start; }
+  .bc-row .bc-actions > button, .bc-row .bc-actions .bv-actions button { flex-shrink: 0; }
+  .bc-actions .bv-actions span { flex-wrap: nowrap; }
+  .bc-contact { text-align: right; }
+}
+@container (max-width: 660px) {
+  .bc-row {
+    padding: 10px;
+    gap: 6px;
+    grid-template-columns: 68px minmax(0,1fr) 103px;
+    grid-template-areas: "num project project" "team next amount" "contact contact actions" "jumps jumps jumps" "links links links";
+  }
+  .bc-row .bc-name { white-space: normal; overflow-wrap: anywhere; }
+  .bc-row .bc-contact { display: flex; text-align: left; gap: 8px; flex-wrap: wrap; }
+  .bc-row .bc-actions { justify-self: end; justify-content: flex-end; min-width: 114px; }
+  .bc-row .bc-actions > button, .bc-row .bc-actions .bv-actions button { width: 38px; }
+  .bc-row .bc-jumps button, .bc-actions > button, .bc-actions .bv-actions button { width: 44px; height: 42px; }
+  .bc-jumps > span, .bc-links .bt-file-grid { max-width: 340px; justify-content: space-around; }
+  .bc-jumps { border-top: 1px solid var(--border); }
+  .bc-links > span { width: 100%; align-items: center !important; }
+  .bc-links .bt-file-grid > span { width: 100% !important; min-height: 42px !important; }
+  .bc-number .bt-robot-status { min-height: 28px; }
+  .bc-number > div button { min-height: 30px; }
+  .bc-row :is(.bc-next,.bc-value,.bc-project,.bc-contact,.bc-people) button { min-height: 26px; }
+  .bc-people small,.bc-row .bc-people button,.bc-row .bc-next button { white-space: normal; overflow-wrap: anywhere; }
+}
+
+@container (max-width: 660px) {
+  .bc-actions:has(.bv-actions button:nth-child(3)) { min-width: 152px; }
+  .bc-contact { max-width: calc(100% - 45px); }
+}

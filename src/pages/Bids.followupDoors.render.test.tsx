@@ -188,6 +188,7 @@ async function landOnBoard(role: string) {
 describe('Bids — the Bid Board’s Last contact door', () => {
   it.each(BIDS_ROLES)('%s: the door is drawn only when By status stands for the role', async (role) => {
     await landOnBoard(role)
+    expect(!!screen.queryByRole('button', { name: 'Consolidated' })).toBe(bidsTabOpenFor('submission-followup', role))
     expect(!!screen.queryByRole('button', { name: 'Team board' })).toBe(bidsTabOpenFor('submission-followup', role))
     if (bidsTabOpenFor('submission-followup', role)) {
       expect(screen.getByRole('button', { name: 'Team board' }).getAttribute('aria-pressed')).toBe('true')
@@ -228,6 +229,31 @@ describe('Bids — the By builder lens’s View submissions door', () => {
 })
 
 describe('Bid Board view switch', () => {
+  it('keeps both progress strips, file and estimate shortcuts on a collapsed Consolidated row across visits', async () => {
+    smoke.unsent = true
+    smoke.robot = true
+    await landOnBoard('estimator')
+    fireEvent.click(screen.getByRole('button', { name: 'Consolidated' }))
+    expect(localStorage.getItem(boardViewKey)).toBe('consolidated')
+    cleanup()
+    await landOnBoard('estimator')
+    expect(screen.getByRole('button', { name: 'Consolidated' }).getAttribute('aria-pressed')).toBe('true')
+    const bar = await screen.findByRole('button', { name: 'Robot progress for Jarvis Burgers' })
+    expect(bar.previousElementSibling?.getAttribute('aria-label')).toMatch(/^Bid flow/)
+    expect(bar.querySelectorAll('[data-part]')).toHaveLength(5)
+    expect(screen.getByRole('button', { name: 'Expand bid' }).getAttribute('aria-expanded')).toBe('false')
+    expect(document.querySelectorAll('[data-bid-board-link-slots] [data-link-kind]')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: /^Photos:/ })).toBeTruthy()
+    expect(document.querySelectorAll('.bc-jumps button')).toHaveLength(5)
+    fireEvent.click(bar)
+    expect(await screen.findByRole('dialog', { name: /Robot on b482/ })).toBeTruthy()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Expand bid' }))
+    expect(screen.getByRole('button', { name: 'Set next step' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
+    expect(localStorage.getItem(boardViewKey)).toBe('classic')
+  })
+
   it('opens the right robot status from the purple bar and returns focus on Escape', async () => {
     smoke.unsent = true
     smoke.robot = true

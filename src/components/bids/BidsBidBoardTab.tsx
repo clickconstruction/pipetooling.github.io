@@ -1,3 +1,4 @@
+import { boardView, type BoardView } from '../../lib/bids/boardView'
 import { BidLabelDesk, BidLabelLine, ReviewLabels } from './BidLabelDesk'
 import { BidDecisions, DueReviews, ReviewActions } from './BidReview'
 import { BidVisibilityBar, useSiteGroups } from './BidVisibilityBar'
@@ -464,22 +465,24 @@ export function BidsBidBoardTab({
   const [robotGroup, setRobotGroup] = useState<RobotLineGroup | null>(null)
   const canSwitchBoard = showMap && !!authUser?.id && !!onLastContactClick && canSeePricingTabs && canTryTeamBoard(boardRole)
   const viewKey = 'bid-team-view:' + authUser?.id
-  const preferredTeam = useMemo(() => {
-    if (!canSwitchBoard) return false
-    try { return localStorage.getItem(viewKey) !== 'classic' } catch { return true }
+  const preference = useMemo(() => {
+    try { return boardView(canSwitchBoard, localStorage.getItem(viewKey)) }
+    catch { return boardView(canSwitchBoard, null) }
   }, [canSwitchBoard, viewKey])
-  const [viewChoice, setViewChoice] = useState<{ key: string; team: boolean } | null>(null)
+  const [viewChoice, setViewChoice] = useState<{ key: string; view: BoardView } | null>(null)
   useLayoutEffect(() => {
-    // Keep the linked bid visible even after its highlight fades, without saving a preference.
-    if (deepLinkHighlightId) setViewChoice({ key: viewKey, team: false })
+    // A link must reveal the record even if the saved worklist excludes it.
+    if (deepLinkHighlightId) setViewChoice({ key: viewKey, view: 'classic' })
   }, [viewKey, deepLinkHighlightId, deepLinkHighlightGen])
-  const team = canSwitchBoard && (viewChoice?.key === viewKey ? viewChoice.team : preferredTeam)
-  function chooseView(next: boolean) {
-    if (next === team) return
-    setViewChoice({ key: viewKey, team: next })
+  const view = viewChoice?.key === viewKey && canSwitchBoard ? viewChoice.view : preference
+  const team = view === 'team'
+  const consolidated = view === 'consolidated'
+  function chooseView(next: BoardView) {
+    if (next === view) return
+    setViewChoice({ key: viewKey, view: next })
     setExpandedBidBoardBidId(null)
     setRobotGroup(null)
-    try { localStorage.setItem(viewKey, next ? 'team' : 'classic') } catch { /* session only */ }
+    try { localStorage.setItem(viewKey, next) } catch { /* session only */ }
   }
 
   // v2.6169: the bid whose plan sets the picker lists (two or more sets; one opens itself).
@@ -577,10 +580,10 @@ export function BidsBidBoardTab({
   }
   useEffect(()=>{
     if(parkedLink) {
-      setViewChoice({key:viewKey,team:false})
+      setViewChoice(prev => (prev?.key === viewKey ? prev.view : preference) === 'consolidated' ? prev : { key: viewKey, view: 'classic' })
       onSectionOpenChange(prev=>prev.unsent && prev.pending ? prev : {...prev,unsent:true,pending:true})
     }
-  },[parkedLink,viewKey,onSectionOpenChange])
+  },[parkedLink,viewKey,onSectionOpenChange,preference])
   const searchedBidsForBidBoard = bidBoardSearchQuery.trim()
     ? bids.filter(
         (b) =>
@@ -1007,6 +1010,27 @@ export function BidsBidBoardTab({
   }
 
   /** Counts button · bid number (+ unread-notes badge) · Edit gear. */
+  function renderEstimateJumps(bid: BidWithBuilder, actionStyle?: React.CSSProperties) {
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem' }}>
+        {BID_BOARD_JUMP_TABS.filter((j) => canSeePricingTabs || (j.tab !== 'pricing' && j.tab !== 'cover-letter')).map((j) => (
+          <button
+            key={j.tab}
+            type="button"
+            data-click-bid={bid.id} data-bid-action={`Board/open-${j.tab}`} onClick={() => onOpenBidTab(bid, j.tab)}
+            title={j.label}
+            aria-label={`${j.label} — ${bid.project_name ?? 'bid'}`}
+            style={actionStyle}
+            onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-blue-500)' }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)' }}
+          >
+            <BidBoardIcon d={BID_BOARD_ICON_PATHS[j.icon]} size={18} />
+          </button>
+        ))}
+      </span>
+    )
+  }
+
   function renderBidBoardBidNumberCluster(bid: BidWithBuilder, stacked = false) {
     const robotParts = stacked ? robotLineOf?.(bid)?.bar : null
     const notesUnreadRaw = bidBoardNotesUnreadByBidId[bid.id] ?? 0
@@ -1060,6 +1084,21 @@ export function BidsBidBoardTab({
         </button>
       )
     }
+    if (consolidated) return (
+      <div className="bc-number">
+        <div>{numberNode}{badgeText && <sup title="Unread notes">{badgeText}</sup>}</div>
+        <BidFlowStrip variant="hairline" flow={deriveBidFlow(bid, bidFlowFactsFor(bid))} bidLabel={label ?? undefined} />
+        {robotReadiness && (
+          <button type="button" className="bt-robot-status" aria-haspopup="dialog"
+            title={robotParts ? 'Open robot progress' : 'No visible robot stages · Open robot status'}
+            aria-label={`Robot progress for ${bid.project_name || label || 'bid'}`}
+            onClick={() => robotReadiness.onOpenStatus(bid)}>
+            {robotParts ? <RobotLineBar parts={robotParts} underEstimate /> :
+              <span className="bc-idle" aria-label="No visible robot stages" role="img"><i/><i/><i/><i/><i/></span>}
+          </button>
+        )}
+      </div>
+    )
     return (
       <span className={stacked ? 'bt-shortcuts' : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem', whiteSpace: 'nowrap' }}>
         {badgeText != null ? (
@@ -1088,22 +1127,7 @@ export function BidsBidBoardTab({
         ) : null}
         {/* v2.3200: the jump icons keep their doors; the flow hairline runs under them (docs: see-where-a-bid-is-in-the-flow). */}
         <span className={stacked ? 'bt-jumps' : undefined} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem' }}>
-            {BID_BOARD_JUMP_TABS.filter((j) => canSeePricingTabs || (j.tab !== 'pricing' && j.tab !== 'cover-letter')).map((j) => (
-              <button
-                key={j.tab}
-                type="button"
-                data-click-bid={bid.id} data-bid-action={`Board/open-${j.tab}`} onClick={() => onOpenBidTab(bid, j.tab)}
-                title={j.label}
-                aria-label={`${j.label} — ${bid.project_name ?? 'bid'}`}
-                style={actionStyle}
-                onMouseEnter={(e) => { e.currentTarget.style.color = '#3b82f6' }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)' }}
-              >
-                <BidBoardIcon d={BID_BOARD_ICON_PATHS[j.icon]} size={18} />
-              </button>
-            ))}
-          </span>
+          {renderEstimateJumps(bid, actionStyle)}
           <BidFlowStrip variant="hairline" flow={deriveBidFlow(bid, bidFlowFactsFor(bid))} bidLabel={label ?? undefined} />
           {robotParts && robotReadiness && (
             <button
@@ -1144,6 +1168,7 @@ export function BidsBidBoardTab({
    * own line above the icons. '—' only where the page draws no photos icon and the bid has nothing.
    */
   function renderBidBoardLinksCluster(bid: BidWithBuilder, touch = false, planPreview?: React.ReactNode) {
+    const fileGrid = consolidated || !!planPreview
     const links: Array<{ kind: BoardLinkKind; href: string; title: string; d: string; /** v2.6169: the plans icon with two or more sets opens the picker instead of a link; `count` rides on the icon. */ pick?: () => void; count?: string | null }> = []
     if (bid.drive_link) links.push({ kind: 'folder', href: bid.drive_link, title: 'Project folder', d: BID_BOARD_ICON_PATHS.folder })
     // v2.6169: the bid's plan sets — one set is the link it always was (its title names the set); two or more open the picker.
@@ -1271,7 +1296,7 @@ export function BidsBidBoardTab({
         ) : null}
           </span>
         ) : null}
-        <span data-bid-board-link-slots="" className={planPreview ? 'bt-file-grid' : undefined} style={planPreview ? undefined : boardSlotRowStyle(boardLinkSlotCount(Boolean(photos)) + (drawJobPair ? JOB_PAIR_SLOTS : 0), touch)}>
+        <span data-bid-board-link-slots="" className={fileGrid ? 'bt-file-grid' : undefined} style={fileGrid ? undefined : boardSlotRowStyle(boardLinkSlotCount(Boolean(photos)) + (drawJobPair ? JOB_PAIR_SLOTS : 0), touch)}>
           {photos ? (
             <span style={slotBox}>
           <button
@@ -1311,7 +1336,7 @@ export function BidsBidBoardTab({
               </span>
               {/* Classic reserves both job slots. Team board keeps the bid links together and shows a job pair only when linked. */}
               {kind === 'folder' && planPreview}
-              {kind === 'folder' && drawJobPair && (!planPreview || door) ? (
+              {kind === 'folder' && drawJobPair && (!fileGrid || door) ? (
                 <>
                   <span style={slotBox} data-job-pair-slot="camera">
                     {door && jobCamera ? (
@@ -1781,7 +1806,7 @@ export function BidsBidBoardTab({
         ) : null}
         {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
         {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
-        {team && <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />}
+        {(team || consolidated) && <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />}
         {permitNews?.chips.get(bid.id) ? <span title="What the city has on this bid's address" style={{ minWidth: 0, maxWidth: '100%' }}><PermitNewsChip bidId={bid.id} news={permitNews} /></span> : null}
       </>
     )
@@ -2154,6 +2179,23 @@ export function BidsBidBoardTab({
         </div>
     </>
   )
+  function renderBoardMap(rows: BidWithBuilder[]) {
+    return (
+          <BidBoardMapCard
+            bids={rows}
+            ledgerPrefixMap={ledgerPrefixMap}
+            isMobile={narrowViewport}
+            loading={loading}
+            onOpenBid={bidPreview ? (b) => bidPreview.openBidPreviewFromBid(b) : null}
+            onEditBid={(b) => onEditBid(b)}
+            onFocusRow={focusRowFromMap}
+            revealSignal={mapRevealSignal}
+            onReloadBids={onReloadBids}
+            hoverStore={mapHoverStore}
+          />
+    )
+  }
+
   return (
     <BidLabelDesk key={authUser?.id} bids={bids} comparisons={permitComparisons}>
     <BidDecisions reload={onReloadBids} showParked={()=>resetBoard(true)} hasReviews={bids.some(b=>statusOf(b)==='parked')}>
@@ -2163,8 +2205,9 @@ export function BidsBidBoardTab({
           bids={pipelineBids} fleet={astra?.fleet} refresh={astra?.refresh}
           close={()=>setPipelineId(undefined)} details={robotReadiness.onOpenStatus}/>}
       {canSwitchBoard && <div className="bt-line bt-switch" role="group" aria-label="Bid Board view">
-        <button type="button" aria-pressed={!team} onClick={() => chooseView(false)}>Classic</button>
-        <button type="button" aria-pressed={team} onClick={() => chooseView(true)}>Team board</button>
+        <button type="button" aria-pressed={view === 'classic'} onClick={() => chooseView('classic')}>Classic</button>
+        <button type="button" aria-pressed={team} onClick={() => chooseView('team')}>Team board</button>
+        <button type="button" aria-pressed={consolidated} onClick={() => chooseView('consolidated')}>Consolidated</button>
         {team && <small>Go, Pass and waits are personal to this browser.</small>}
         <span className="bt-my-pref"><BidBoardSelfHighlightWheel labelled pref={selfHighlightPref} onSave={saveSelfHighlightPref} previewName={selfHighlightPreviewName}/></span>
       </div>}
@@ -2244,14 +2287,22 @@ export function BidsBidBoardTab({
             }}
           />
         </div>
-      ) : emptyBoard && (!team || !bids.length) ? (
+      ) : emptyBoard && (view === 'classic' || !bids.length) ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 4 }}>
           {emptyBoard}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {team && authUser && onLastContactClick ? (
-            <BidTeamBoard key={authUser.id} userId={authUser.id} selfStyle={selfHighlightStyle}
+          {(team || consolidated) && authUser && onLastContactClick ? (
+            <BidTeamBoard key={consolidated ? `compact:${authUser.id}:${filters.views.join(',')}` : authUser.id} userId={authUser.id} selfStyle={selfHighlightStyle}
+              consolidated={consolidated ? {
+                filters, setGroup: group => changeFilters({group}),
+                highlight: rowHighlightId, map: focused ? undefined : renderBoardMap,
+                health: showEstimatingHealth && !focused,
+                jumps: bid => renderEstimateJumps(bid),
+                customer: onOpenGcBuilderOrCustomer,
+                labels: bid => <BidLabelLine bid={bid} phone={narrowViewport} />,
+              } : undefined}
               searching={!!bidBoardSearchQuery.trim()} emptyBoard={emptyBoard}
               robotStatus={robotLineOf ? (b) => {
                 const block=robotBlock(b)
@@ -2275,7 +2326,7 @@ export function BidsBidBoardTab({
               }:undefined} buckets={bidBoardBuckets} packets={gcPacketsByBid}
               flow={b => deriveBidFlow(b, bidFlowFactsFor(b))} value={boardValueFor}
               shortcuts={b => renderBidBoardBidNumberCluster(b, true)}
-              context={b => <>{renderRobotLine(b, true)}{renderProjectContext(b)}</>}
+              context={b => <>{consolidated && robotReadiness && renderRobotIcon(b, {})}{renderRobotLine(b, true)}{renderProjectContext(b)}</>}
               links={(b, preview) => renderBidBoardLinksCluster(b, narrowViewport, preview)}
               due={b => renderBidBoardDueChip(b)}
               contact={b => <>{renderBidBoardLastContact(b, bidBoardLastContactParts(b.last_contact))}{renderBidFollowupChip(b, 'short')}</>}
@@ -2390,18 +2441,7 @@ export function BidsBidBoardTab({
           {/* v2.3162: the map is a second view of the same filtered list — pins follow the search
               and the trade pill; a pin lights its row below. Collapsible per device. */}
           {showMap && !focused ? (
-          <BidBoardMapCard
-            bids={filteredBidsForBidBoard}
-            ledgerPrefixMap={ledgerPrefixMap}
-            isMobile={narrowViewport}
-            loading={loading}
-            onOpenBid={bidPreview ? (b) => bidPreview.openBidPreviewFromBid(b) : null}
-            onEditBid={(b) => onEditBid(b)}
-            onFocusRow={focusRowFromMap}
-            revealSignal={mapRevealSignal}
-            onReloadBids={onReloadBids}
-            hoverStore={mapHoverStore}
-          />
+            renderBoardMap(filteredBidsForBidBoard)
           ) : null}
           {sections.map(({ key, label }) => {
             const sectionBids = bidBoardBuckets[key]

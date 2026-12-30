@@ -69,9 +69,11 @@ export function ReviewActions({
   bid,
   site = false,
   part = 'both',
+  icons = false,
 }: {
   bid: ReviewBid
   site?: boolean
+  icons?: boolean
   part?: 'both' | 'details' | 'controls'
 }) {
   const ctx = useContext(Decisions)
@@ -104,23 +106,23 @@ export function ReviewActions({
       {edit && part !== 'details' && (
         <span>
           {state !== 'active' && !(state === 'archived' && site && !bid.bid_date_sent) && (
-            <button type="button" onClick={() => ctx.open({ bid, action: 'activate' })}>
+            <button type="button" title={state === 'archived' ? 'Restore' : 'Reactivate'} aria-label={state === 'archived' ? 'Restore' : 'Reactivate'} onClick={() => ctx.open({ bid, action: 'activate' })}>
               <CirclePlay />
-              {state === 'archived' ? 'Restore' : 'Reactivate'}
+              {!icons && (state === 'archived' ? 'Restore' : 'Reactivate')}
             </button>
           )}
           {state !== 'archived' && (
             <>
-              <button type="button" title="Pause pursuit until a review date" onClick={() => ctx.open({ bid, action: 'park' })}>
+              <button type="button" aria-label={state === 'parked' ? 'Extend' : 'Park'} title={state === 'parked' ? 'Extend review date' : 'Pause pursuit until a review date'} onClick={() => ctx.open({ bid, action: 'park' })}>
                 {state === 'parked' ? (
                   <>
                     <CalendarClock />
-                    Extend
+                    {!icons && 'Extend'}
                   </>
                 ) : (
                   <>
                     <CirclePause />
-                    Park
+                    {!icons && 'Park'}
                   </>
                 )}
               </button>
