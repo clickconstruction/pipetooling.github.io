@@ -52579,6 +52579,10 @@ export type Database = {
         Args: { p: Json; p_dry_run?: boolean }
         Returns: Json
       }
+      dev_legal_question_write: {
+        Args: { p: Json; p_dry_run?: boolean }
+        Returns: Json
+      }
       dev_legal_statement_write: {
         Args: { p: Json; p_dry_run?: boolean }
         Returns: Json
@@ -54963,6 +54967,21 @@ export type Database = {
       }
       legal_desk_operations: {
         Args: { p_action: string; p_input: Json }
+        Returns: Json
+      }
+      legal_discovery_questions: {
+        Args: { p_answered?: boolean; p_matter_id?: string }
+        Returns: Json
+      }
+      legal_discovery_update: {
+        Args: {
+          p_action: string
+          p_id?: string
+          p_matter_id: string
+          p_owner?: string
+          p_revision?: number
+          p_text?: string
+        }
         Returns: Json
       }
       legal_event_add: {
