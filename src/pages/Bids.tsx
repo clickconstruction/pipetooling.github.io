@@ -2604,6 +2604,20 @@ export default function Bids() {
             edit={() => openEditBid(plansBid, plansBid.plans_link ? undefined : { focus: 'plansLink' })}
             close={closeTab} />
         ) : <RobotBidPicker bids={peopleBids} isMine={isMyBid} onlyMine={onlyMyBids} setMine={setOnlyMyBids}
+          review={{
+            userId: authUser?.id,
+            restricted: !!readOnly || twinUserIds.has(authUser?.id ?? '') || !canWorkRobotAudits(myRole),
+            trainingIds: robot.trainingIds,
+            lineFor: robotLineFor,
+            questions: robot.openQuestionsByBidId,
+            capped: robot.questionsCapped,
+            reads: { ...robot.robotReads, astra: preview ? 'read' : connected.read },
+            refresh: () => {
+              readAiBoardAgain('astra')
+              readAiBoardAgain('questions')
+              readAiBoardAgain('work')
+            },
+          }}
           prefixMap={ledgerPrefixMap} select={bid => selectBidAndSyncUrl(bid, 'robot')} />
       )}
       {/* Counts Tab */}

@@ -30,7 +30,7 @@
  * Rows render in the user's picker sort view (`BidPickerSortToggle` store)
  * inside each group, so hosts pass bids unsorted and every tab stays consistent.
  */
-import { useMemo, useSyncExternalStore } from 'react'
+import { type ReactNode, useMemo, useSyncExternalStore } from 'react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import type { BidSearchEvidence } from '../../lib/jobSearchEvidence'
@@ -121,6 +121,7 @@ export function BidPickerStandardList({
   onSelectBid,
   empty,
   countBadges,
+  columns,
   searching = false,
 }: {
   bids: BidWithBuilder[]
@@ -134,6 +135,13 @@ export function BidPickerStandardList({
   countBadges?: Record<string, number> | null
   /** True while the host's search box has text: every group is open so a match is never behind a fold. */
   searching?: boolean
+  /** Optional extra columns own the trailing evidence and sit outside the bid button. */
+  columns?: {
+    matches?: (bid: BidWithBuilder) => boolean
+    toolbar: (visible: BidWithBuilder[]) => ReactNode
+    heading: ReactNode
+    cells: (bid: BidWithBuilder) => ReactNode
+  }
 }) {
   const sortView = useBidPickerSortView()
   const folds = useBidPickerFolds()
@@ -145,7 +153,8 @@ export function BidPickerStandardList({
   const hideRobots = useHideRobotBids()
   const robots = useMemo(() => splitRobotBids(bids, hideRobots, (id) => isBidMarked(marks, id) || forMe.has(id)), [bids, hideRobots, marks, forMe])
   const shown = useMemo(() => (onlyMarked ? robots.shown.filter((b) => isBidMarked(marks, b.id) || forMe.has(b.id)) : robots.shown), [onlyMarked, marks, forMe, robots.shown])
-  const groups = useMemo(() => groupBidsForPicker(shown, sortView), [shown, sortView])
+  const matches = columns?.matches
+  const groups = useMemo(() => groupBidsForPicker(matches ? shown.filter(matches) : shown, sortView), [shown, sortView, matches])
   const marksHere = useMemo(() => splitBidMarks(marks, bids), [marks, bids])
   const now = new Date()
   // A hold (or H) on a row someone marked for you finishes it; anywhere else it is your own mark.
@@ -178,6 +187,7 @@ export function BidPickerStandardList({
   const markedHere = marksHere.live.length + marksHere.finished.length
   return (
     <div>
+      {columns?.toolbar(shown)}
       <div style={{ border: '1px solid var(--border)', borderRadius: 4, overflow: 'hidden', background: 'var(--surface)' }}>
         {groups.map((group, gi) => {
           const folded = !searching && isBidPickerGroupFolded(folds, group.key)
@@ -214,6 +224,7 @@ export function BidPickerStandardList({
               >
                 <span>{group.label}</span>
                 <span style={{ fontWeight: 400, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>({group.bids.length})</span>
+                {columns?.heading}
                 {!searching && (
                   <span aria-hidden="true" style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--text-faint)' }}>
                     {folded ? '▶' : '▼'}
@@ -282,7 +293,7 @@ export function BidPickerStandardList({
                             <UnifiedSearchResultRow
                               result={bidWithBuilderToUnified(bid)}
                               prefixMap={prefixMap}
-                              bidEvidence={bidWithBuilderEvidence(bid)}
+                              bidEvidence={columns ? undefined : bidWithBuilderEvidence(bid)}
                             />
                             {newestForMe ? <span className="bid-mark-request-line">{receiverLine(newestForMe, nameOf(newestForMe.from_user_id))}</span> : null}
                           </span>
@@ -299,6 +310,7 @@ export function BidPickerStandardList({
                         </span>
                         <span aria-hidden="true" className="bid-mark-hold-fill" />
                       </button>
+                      {columns?.cells(bid)}
                     </div>
                   )
                 })}

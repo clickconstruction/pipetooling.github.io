@@ -1303,6 +1303,7 @@ uuid3           | Supply House C    | 0
 ### Robot Review before Counts
 
 [Robot Review](BIDS_SYSTEM.md#robot-review) adds the same per-bid review to the detail strip and AI workspace.
+Its picker alone adds the Bid Board stages and a panel for visible open questions from the current board data.
 [Assisted plumbing review](migrations/20261230170628_assisted_plumbing_review.md) sets the new-bid default and exposes current checkpoints and answers through the assigned estimator’s existing access check.
 
 [Paused takeoffs](migrations/20261230184402_astra_hold_detail.md) can resume from a verified count after the estimator checks the issue.
