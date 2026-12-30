@@ -45,7 +45,7 @@ Use the Counts controls to apply a quantity. Enter other changes yourself after 
 
 In **Robot Review**, choose **Change bid** to see the list. Choose **With questions** or **Ready to review**. Choose the same filter again to clear it. The number on each filter counts bids.
 
-Select the bars to see plans, counts, takeoff, pricing and the final number. Select an open question count to read the questions you can see. A dash means the count is private or unavailable. Choose **Open Robot Review** to check the bid.
+Select the bars to see plans, counts, takeoff, pricing and the final number. Select an open question count to read the questions you can see. A dash means the count is private or unavailable. Choose {{button:blue|Open Robot Review}} to check the bid.
 
 ## Read the team’s open questions
 

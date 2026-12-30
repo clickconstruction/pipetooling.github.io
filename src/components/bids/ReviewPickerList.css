@@ -226,8 +226,8 @@
 .rr-panel .rr-enter {
   margin-top: 1.5rem;
   min-height: 44px;
-  background: var(--text-blue-700);
-  color: var(--surface);
+  background: #2563eb;
+  color: #fff;
   font-weight: 600;
   border-radius: 6px;
   justify-content: center;
