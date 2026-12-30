@@ -133,6 +133,7 @@ export function useBidRobotLayer(input: {
   const canAnswerRobotQuestions = (ROBOT_AUDIT_ROLES as readonly string[]).includes(myRole ?? '')
   const [openRobotQuestionRows, setOpenRobotQuestionRows] = useState<readonly OpenRobotQuestionRow[]>([])
   const [questionsRead, setQuestionsRead] = useState<ReadState>('reading')
+  const [questionsCapped, setQuestionsCapped] = useState(false)
   const questionsAsk = useRef(0)
   const loadRobotQuestions = useCallback(async () => {
     if (!canAnswerRobotQuestions) return
@@ -152,6 +153,7 @@ export function useBidRobotLayer(input: {
         'load robot question',
       )
       if (ask !== questionsAsk.current) return
+      setQuestionsCapped((data?.length ?? 0) >= 500)
       setOpenRobotQuestionRows(estimatorLaneQuestions(data ?? []))
       setQuestionsRead('read')
     } catch (err) {
@@ -273,7 +275,7 @@ export function useBidRobotLayer(input: {
   }, [reloadRobotProgress, setBids, showToast])
   // Punch list #468, step 2: the choice of three on the robot's sheet. Who is offered Beside me is one shared
   // settings row, read once a page load; a press on Beside me or Blind writes the bid's way and nothing else.
-  const { settings: robotsBeside } = useRobotsBeside(!!authUserId)
+  const { settings: robotsBeside, loaded: besideLoaded } = useRobotsBeside(!!authUserId)
   const isDigitalTwin = useIsDigitalTwin()
   const robotWayChoiceFor = useCallback(
     (bid: BidWithBuilder): { choices: RobotWay[]; current: RobotWay } | null => {
@@ -494,6 +496,8 @@ export function useBidRobotLayer(input: {
     openRobotStatusRun,
     bumpShadowRuns: () => setShadowRunsGen((g) => g + 1),
     openQuestionsByBidId,
+    questionsCapped,
+    trainingIds: besideLoaded ? robotsBeside.off : null,
     answerRobotQuestion,
     loadRobotQuestions,
     robotReads,

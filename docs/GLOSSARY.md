@@ -2826,6 +2826,9 @@ Since v2.9760 it goes on from the counts to the takeoff and the price, and **Com
 
 The [Robot Review tab](BIDS_SYSTEM.md#robot-review) before Counts shows one bid’s released notes, sources, saved decisions, visit changes, takeoff recovery, draft pricing, setup steps and temporary request drafts.
 
+Its bid list shows robot stages and readable follow-up questions.
+**Ready to review** finds a draft or counts awaiting a check.
+
 ### Astra review in Counts
 
 Elapsed time covers the request through the draft, including any wait for an answer.

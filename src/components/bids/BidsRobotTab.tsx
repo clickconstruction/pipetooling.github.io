@@ -11,7 +11,8 @@ import { bidPickerEmptyWords } from '../../lib/bids/bidPickerEmptyWords'
 import { astraMessage, type AstraBid } from '../../lib/bids/astraBid'
 import { privateReview, releasedResult, robotReview, setupSteps } from '../../lib/bids/robotReview'
 import type { ReadState } from '../../lib/bids/aiBoardReads'
-import { BidPickerStandardList } from './BidPickerStandardList'
+import { ReviewPickerList } from './ReviewPickerList'
+import type { PickerReview } from '../../lib/bids/reviewPicker'
 import { TeamQuestions } from './TeamQuestions'
 import { estimatorLabel, questionForBid } from '../../lib/bids/teamQuestions'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
@@ -27,7 +28,9 @@ export function RobotBidPicker({
   isMine,
   prefixMap,
   select,
+  review,
 }: {
+  review: PickerReview
   bids: BidWithBuilder[]
   onlyMine: boolean
   setMine: (mine: boolean) => void
@@ -51,15 +54,16 @@ export function RobotBidPicker({
   return (
     <>
       <h2>Robot Review</h2>
-      <p>Choose a bid for a second set of eyes on the plans. You’ll see Astra’s notes or what it needs to get started.</p>
-      <TeamQuestions fleet={surface?.fleet} bids={new Map(bids.map(b => [b.id, b]))} select={select} />
+      <p>See where each bid stands. Open a question to read it, or choose a bid to review the work.</p>
+      <TeamQuestions fleet={review.restricted ? undefined : surface?.fleet} bids={new Map(bids.map(b => [b.id, b]))} select={select} />
       <BidPickerSearchRow
         query={query}
         onQueryChange={search}
         onlyMyBids={onlyMine}
         onOnlyMyBidsChange={setMine}
       />
-      <BidPickerStandardList
+      <ReviewPickerList
+        review={review}
         bids={matches}
         searching={!!term}
         prefixMap={prefixMap}

@@ -477,6 +477,11 @@ The status sheet gives the recorded times in Central time.
 
 `?tab=robot&bidId=…` shares the workflow picker with Counts. The per-bid Robot Review tab stays separate from the Robots board. Released notes offer an optional guide to checking Astra against the drawings. [Access](ACCESS_CONTROL.md#per-bid-robot-review) stays with the status RPC. For new eligible plumbing bids the default is **Beside me**. An explicit Blind choice stays independent. The assigned estimator can open current saved fixtures, rate gaps, a priced draft and the active question. Answer and resume uses the question event once and reads back the recorded decision. A held turn can retain a verified fixture subtotal. A changed source cannot. It indexes possible discrepancies and fee terms without assigning liability. The existing digest-bound source viewer opens saved pages. RFI and supplier text stay separate and disappear on refresh, bid change or exit. See [the estimator guide](../src/content/help/ask-astra-to-count-a-test-bid.md).
 
+Only the Robot Review picker adds progress and open questions to the grouped bid rows.
+It uses the Bid Board’s five stages, the shared assisted question and the assigned estimator’s open questions.
+The count opens the same visible questions. A dash protects private or unknown counts.
+With questions and Ready to review count bids after search, marks and visibility filters.
+
 The Team questions section in the picker and Robots board lists the current assisted questions for loaded bids in due date order.
 The Bid Board opens a teammate’s question in read-only mode. The fleet snapshot supplies only the question and matching identifiers. The assigned estimator still answers through the private bid status gate.
 

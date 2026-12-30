@@ -93,6 +93,31 @@ const railChipStyle = {
 
 const railMutedStyle = { fontSize: '0.65rem', color: 'var(--text-muted)' } as const
 
+export function BidEvidenceRail({ evidence: be, stacked }: { evidence: BidSearchEvidence; stacked: boolean }) {
+  const chip = bidSearchStatusChip(be.winLoss, be.dateSent)
+  const dateLabel = bidSearchDateLabel(be)
+  return (
+    <span
+      style={{
+        flexShrink: 0,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '0.35rem',
+        flexWrap: stacked ? 'wrap' : undefined,
+        fontVariantNumeric: 'tabular-nums',
+      }}
+    >
+      <span style={{ ...railChipStyle, background: chip.background, color: chip.color }}>{chip.label}</span>
+      {be.bidValue !== null ? (
+        <span style={{ fontSize: '0.8125rem', fontWeight: 700 }}>
+          ${Math.round(be.bidValue).toLocaleString('en-US')}
+        </span>
+      ) : null}
+      {dateLabel ? <span style={railMutedStyle}>{dateLabel}</span> : null}
+    </span>
+  )
+}
+
 export type UnifiedSearchResultRowProps = {
   result: UnifiedSearchResult
   prefixMap: LedgerPrefixMap
@@ -278,30 +303,7 @@ export function UnifiedSearchResultRow({
       </span>
     )
   ) : be ? (
-    (() => {
-      const chip = bidSearchStatusChip(be.winLoss, be.dateSent)
-      const dateLabel = bidSearchDateLabel(be)
-      return (
-        <span
-          style={{
-            flexShrink: 0,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            flexWrap: stacked ? 'wrap' : undefined,
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          <span style={{ ...railChipStyle, background: chip.background, color: chip.color }}>{chip.label}</span>
-          {be.bidValue !== null ? (
-            <span style={{ fontSize: '0.8125rem', fontWeight: 700 }}>
-              ${Math.round(be.bidValue).toLocaleString('en-US')}
-            </span>
-          ) : null}
-          {dateLabel ? <span style={railMutedStyle}>{dateLabel}</span> : null}
-        </span>
-      )
-    })()
+    <BidEvidenceRail evidence={be} stacked={stacked} />
   ) : null
 
   const lineSummary =

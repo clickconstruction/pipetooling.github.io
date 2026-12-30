@@ -41,6 +41,12 @@ When a draft is ready for review, open **Compare on a worksheet** on a line. Sel
 
 Use the Counts controls to apply a quantity. Enter other changes yourself after checking the units. Labor hours on a line cover the whole quantity. Verify the split by stage before using hours per fixture.
 
+## Find bids that need a check
+
+In **Robot Review**, choose **Change bid** to see the list. Choose **With questions** or **Ready to review**. Choose the same filter again to clear it. The number on each filter counts bids.
+
+Select the bars to see plans, counts, takeoff, pricing and the final number. Select an open question count to read the questions you can see. A dash means the count is private or unavailable. Choose {{button:blue|Open Robot Review}} to check the bid.
+
 ## Read the team’s open questions
 
 Open [Robot Review](/bids?tab=robot) and choose **Change bid** if you already have a bid open. Expand **Team questions** to read open assisted questions, soonest due first. The list appears when there are shared questions for the bids loaded. You can also find it on the [Robots board](/bids?tab=robot-board).
