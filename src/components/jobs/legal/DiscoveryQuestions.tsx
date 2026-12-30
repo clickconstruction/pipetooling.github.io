@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { EmptyState } from '../../EmptyState'
 import type { ActionOwner } from '../../../lib/legal/legalActions'
 import { legalRpc, legalRpcData } from '../../../lib/legal/legalRpc'
 import { calendarYmdInAppTzFromIso } from '../../../utils/dateUtils'
@@ -63,6 +64,7 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
         setQuestion('')
         setView('open')
         setQuery('')
+        setQuery('')
       }
       setNotice(action === 'answer' ? 'Answer saved. Find it in Answered.' : action === 'assign' ? 'Owner updated.' : 'Question added.')
       reload()
@@ -94,7 +96,12 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
     {problem && <p role="alert">{problem}</p>}
     {notice && <p role="status">{notice}</p>}
     {!items && !problem && <p>Checking questions…</p>}
-    {items && !visible.length && !problem && <p>{view === 'open' && !query ? 'No open questions.' : 'No questions match this view.'}</p>}
+    {items && !visible.length && !problem && (view === 'open' && !query
+      ? <EmptyState compact main="No open questions." next={matterId && canAsk && !asking
+          ? { label: 'Ask the first question', onPress: () => setAsking(true) }
+          : !matterId ? { label: 'View answered questions', onPress: () => setView('answered') } : undefined} />
+      : <EmptyState compact main="No questions match this view." next={{ label: 'Show all open questions',
+          onPress: () => { setQuery(''); setView('open') } }} />)}
     {visible.map(q => <details key={q.id}>
       <summary>
         <span className="ld-question-title">{q.origin === 'ai'
