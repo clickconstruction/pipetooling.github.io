@@ -74,6 +74,14 @@
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
 }
+.rr-guidance {
+  margin: 0.5rem 0 0.8rem;
+  max-width: 68ch;
+}
+.rr-guidance summary {
+  color: var(--text-violet-800);
+}
+.rr-guidance summary,
 .rr-grid summary {
   font-weight: 650;
   cursor: pointer;

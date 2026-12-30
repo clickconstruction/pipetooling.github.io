@@ -2816,9 +2816,9 @@ When idle, Astra takes a ready plumbing bid even if no estimator has chosen when
 An estimator in independent practice waits until sending to see the result.
 Since v2.9760 it goes on from the counts to the takeoff and the price, and **Compare full robot bid** in Counts sets its total beside the estimator's.
 
-### Robot review
+### Robot Review
 
-The [Robot tab](BIDS_SYSTEM.md#robot-review) before Counts shows one bid’s released notes and sources, setup steps and temporary drafts.
+The [Robot Review tab](BIDS_SYSTEM.md#robot-review) before Counts shows one bid’s released notes and sources, setup steps and temporary drafts.
 
 ### Astra review in Counts
 

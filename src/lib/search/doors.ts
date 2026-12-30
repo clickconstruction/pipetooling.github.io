@@ -169,7 +169,7 @@ const BIDS_TAB_LABELS: Readonly<Record<BidsTabKey, string>> = {
   working: 'Working',
   'bid-costs': 'Bid Costs',
   estimators: 'Estimators',
-  robot: 'Robot',
+  robot: 'Robot Review',
   counts: 'Counts',
   takeoffs: 'Takeoffs',
   labor: 'Labor',

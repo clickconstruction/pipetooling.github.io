@@ -41,7 +41,8 @@ export function RobotBidPicker({
     : scope
   return (
     <>
-      <h2>Choose a bid for robot review</h2>
+      <h2>Robot Review</h2>
+      <p>Choose a bid for a second set of eyes on the plans. You’ll see Astra’s notes or what it needs to get started.</p>
       <BidPickerSearchRow
         query={query}
         onQueryChange={search}
@@ -202,7 +203,7 @@ function ScopedReview({
             ? 'In the queue.'
             : astraMessage(view))
     else if (view.state === 'review' && !view.closed && result)
-      message = 'Internal draft. Check the scope and cited sheets before pricing.'
+      message = 'A second set of eyes on the plans. You decide what belongs in the bid.'
     else if (!result && ['review', 'approved', 'waiting'].includes(view.state))
       message = 'The result is unavailable. Check access and refresh.'
   } else if (hidden) message = 'Blind review. Open Robot status to check progress.'
@@ -224,6 +225,19 @@ function ScopedReview({
           )}
         </div>
         {error ? <p role="alert">Status unknown. {error}</p> : <p role="status">{message}</p>}
+        {(result || open.length > 0) && (
+          <details className="rr-guidance">
+            <summary>What if I see it differently?</summary>
+            <p>
+              Start with a room you know. Compare Astra’s note with the latest plans and addenda.
+              Astra can miss a revision or count the same fixture twice.
+            </p>
+            <p>
+              Use your judgment. Skip a suggestion or turn it into a question for the builder.
+              Reading notes and editing drafts here won’t change your counts or prices. Nothing gets sent.
+            </p>
+          </details>
+        )}
         {questionRead !== 'read' && mine && (
           <p>
             {questionRead === 'reading'

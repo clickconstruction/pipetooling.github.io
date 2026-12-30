@@ -34,7 +34,13 @@ const result = {
 it('reads status alone, edits two independent drafts and drops both on a bid switch', async () => {
   rpc.mockResolvedValue({ data: { state: 'review', result }, error: null })
   const { rerender } = render(<BidsRobotTab {...props} />)
-  fireEvent.click(await screen.findByText('Ask who pays'))
+  await screen.findByText(/You decide what belongs in the bid/)
+  const guidance = screen.getByText('What if I see it differently?')
+  fireEvent.click(guidance)
+  expect(guidance.closest('details')?.open).toBe(true)
+  expect(screen.getByText(/Astra can miss a revision/)).toBeTruthy()
+  expect(screen.getByText(/won’t change your counts/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Ask who pays'))
   const draft = screen.getByLabelText('RFI draft') as HTMLTextAreaElement
   expect(draft.value).toContain('Which party pays')
   fireEvent.change(draft, { target: { value: 'edited' } })
@@ -52,6 +58,7 @@ it('hides blind work and does not request another person’s result', async () =
   rpc.mockResolvedValue({ data: { state: 'review', visibility: 'end', result }, error: null })
   const { rerender } = render(<BidsRobotTab {...props} questions={['private']} />)
   await screen.findByText(/Blind review/)
+  expect(screen.queryByText('What if I see it differently?')).toBeNull()
   expect(screen.queryByText(/private$|P1 conflicts/)).toBeNull()
   expect(screen.queryByLabelText('RFI draft')).toBeNull()
   rerender(<BidsRobotTab {...props} userId="other" />)

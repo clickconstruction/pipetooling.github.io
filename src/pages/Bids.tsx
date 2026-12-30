@@ -2064,7 +2064,7 @@ export default function Bids() {
         <ScrollableTabStrip activeKey={activeTab} activePeek={stripPeek} ariaLabel="Bid detail tabs">
         {bidsTabOpenFor('robot', myRole) && (
           <button type="button" data-tabkey="robot" onClick={() => selectBidsTab('robot')}
-            style={bidsTabStyle(activeTab === 'robot', 'robot')}>Robot</button>
+            style={bidsTabStyle(activeTab === 'robot', 'robot')}>Robot Review</button>
         )}
         {bidsTabOpenFor('counts', myRole) && (
         <>
