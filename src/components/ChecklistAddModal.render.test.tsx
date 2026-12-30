@@ -100,6 +100,9 @@ vi.mock('../lib/supabase', () => {
   }
 })
 
+import { AssignBidFollowup } from './bids/AssignBidFollowup'
+import { bidFollowupTask } from '../lib/bids/bidFollowupTask'
+
 import ChecklistAddModal from './ChecklistAddModal'
 import {
   ChecklistAddModalProvider,
@@ -1014,5 +1017,56 @@ describe('ChecklistAddModal, a follow-up from a finished task (punch list #369)'
     const row = inserted.find((r) => r.table === 'checklist_items')!.row as Record<string, unknown>
     expect(row).toMatchObject({ place_name: 'Shop yard', place_lat: 29.5512, place_lng: -98.2874, notify_on_complete_user_id: 'u-giver' })
     cleanup()
+  })
+})
+
+describe('Assign follow-up from an expanded bid', () => {
+  it('starts unassigned, cancels cleanly and sends a linked task only to the selected assistant', async () => {
+    const bid = bidFollowupTask('test-id', 'BP9001', 'Cedar Studio', 'Example Builders')
+    const before = db.users
+    db.users = [
+      { id: 'smoke-auth-user-1', name: 'Eli', email: 'eli@example.com', role: 'estimator' },
+      { id: 'assistant-id', name: 'Juno', email: 'juno@example.com', role: 'assistant' },
+      { id: 'field-id', name: 'Sam', email: 'sam@example.com', role: 'helpers' },
+    ]
+    inserted.length = 0
+    try {
+      renderWithProviders(
+        <ChecklistAddModalProvider>
+          <AssignBidFollowup bid={bid} />
+          <ChecklistAddModal />
+        </ChecklistAddModalProvider>,
+      )
+      const open = screen.getByRole('button', { name: 'Assign follow-up' })
+      fireEvent.click(open)
+      const pick = await screen.findByRole('button', { name: 'Juno' })
+      expect(pick.getAttribute('aria-pressed')).toBe('false')
+      expect(screen.getByRole('button', { name: 'Me' }).getAttribute('aria-pressed')).toBe('false')
+      expect(screen.queryByText('Sam')).toBeNull()
+      expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(screen.getByText(bid.label)).toBeTruthy()
+      const title = screen.getByPlaceholderText('What needs to be done?') as HTMLTextAreaElement
+      expect(title.value).toContain('Example Builders')
+      fireEvent.keyDown(title, { key: 'Escape' })
+      expect(screen.queryByText(bid.label)).toBeNull()
+      expect(inserted).toHaveLength(0)
+      fireEvent.click(open)
+      fireEvent.click(await screen.findByRole('button', { name: 'Juno' }))
+      fireEvent.change(screen.getByPlaceholderText('What needs to be done?'), { target: { value: 'Ask for the award date.' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Send to Juno' }))
+      await vi.waitFor(() => expect(screen.queryByText(bid.label)).toBeNull())
+      const row = (table: string) => inserted.find(i => i.table === table)?.row
+      expect(row('checklist_items')).toMatchObject({
+        title: '{{1:BP9001 · Cedar Studio}} — Ask for the award date.',
+        links: [window.location.origin + '/bids?bidId=test-id&tab=submission-followup'],
+        notify_creator_on_complete: true, asks_for_photo: false, repeat_type: 'once',
+      })
+      expect(row('checklist_item_assignees')).toEqual([expect.objectContaining({ user_id: 'assistant-id' })])
+      expect(row('checklist_instance_assignees')).toEqual([{ checklist_instance_id: 'day-1', user_id: 'assistant-id' }])
+      expect(inserted.some(i => i.table === 'bids')).toBe(false)
+    } finally {
+      db.users = before
+      cleanup()
+    }
   })
 })

@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase'
 import { activeUsersQuery } from '../lib/people/fetchActiveUsers'
 import { useAuth } from '../hooks/useAuth'
 import { useIsMobile } from '../hooks/useIsMobile'
+import { canWorkBidFollowup, withBidFollowupLink } from '../lib/bids/bidFollowupTask'
+import { useOptionalToastContext } from '../contexts/ToastContext'
 import { useChecklistAddModal } from '../contexts/ChecklistAddModalContext'
 import { getNextDisplayOrders } from '../utils/checklistOrder'
 import { syncChecklistTitleTextareaHeight } from '../lib/syncChecklistTitleTextareaHeight'
@@ -65,7 +67,11 @@ export default function ChecklistAddModal({
   const navigate = useNavigate()
   const phone = useIsMobile()
   const modalContext = useChecklistAddModal()
-  const [users, setUsers] = useState<Array<{ id: string; name: string; email: string }>>([])
+  const toast = useOptionalToastContext()
+  const followup = modalContext?.initialPreset?.bidFollowup
+  const [roster, setUsers] = useState<Array<{ id: string; name: string; email: string; role: string }>>([])
+  const users = useMemo(() => followup ? roster.filter(u => canWorkBidFollowup(u.role)) : roster, [roster, followup])
+  const invalidRecipient = (ids: string[]) => followup && ids.some(id => !users.some(u => u.id === id))
   /**
    * The read of the people (finding 479). `answered` is that a read has come back with its rows, on this open or an
    * earlier one. `failure` is the last read's failure, kept until a read answers. `reading` is a read on its way.
@@ -191,7 +197,7 @@ export default function ChecklistAddModal({
     setPeopleRead((p) => ({ ...p, reading: true }))
     withSupabaseRetry(
       // Tier-2 #19 (J30-2): assignee picker = active people (no twins); dev rows stay — tasks go to the owner.
-      () => activeUsersQuery<{ id: string; name: string; email: string }>('id, name, email', { includeDev: true, withLogin: true }),
+      () => activeUsersQuery<{ id: string; name: string; email: string; role: string }>('id, name, email, role', { includeDev: true, withLogin: true }),
       'load people list',
     )
       .then((rows) => {
@@ -220,7 +226,7 @@ export default function ChecklistAddModal({
   }, [modalContext?.isOpen, authUser?.id])
 
   useEffect(() => {
-    if (modalContext?.isOpen && users.length > 0 && form.assigned_to_user_ids.length === 0) {
+    if (!followup && modalContext?.isOpen && users.length > 0 && form.assigned_to_user_ids.length === 0) {
       const defaultId = newTaskFirstPerson(
         modalContext.initialAssigneeUserId,
         users,
@@ -231,7 +237,7 @@ export default function ChecklistAddModal({
         setSeatIds((prev) => (prev.includes(defaultId) ? prev : [...prev, defaultId]))
       }
     }
-  }, [modalContext?.isOpen, modalContext?.initialAssigneeUserId, users, form.assigned_to_user_ids.length, authUser?.id])
+  }, [modalContext?.isOpen, modalContext?.initialAssigneeUserId, followup, users, form.assigned_to_user_ids.length, authUser?.id])
 
   /**
    * One reset per open (v2.2195): this effect's deps include `users` and
@@ -257,7 +263,7 @@ export default function ChecklistAddModal({
       formResetKeyRef.current = resetKey
     }
     {
-      const defaultAssignee = newTaskFirstPerson(
+      const defaultAssignee = modalContext.initialPreset?.bidFollowup ? null : newTaskFirstPerson(
         modalContext.initialAssigneeUserId,
         users,
         authUser?.id ?? null
@@ -365,18 +371,23 @@ export default function ChecklistAddModal({
     if (!authUser?.id || !modalContext) return
     if (submitting) return
     setFormError(null)
+    if (invalidRecipient(form.assigned_to_user_ids)) {
+      setFormError('Choose a teammate who can open bid follow-up.')
+      return
+    }
     const trimmedTitle = form.title.trim()
     // The job bar stores the pre-v2.3751 shape — the token, the dash, the typed
     // text, the job as link [1] — so nothing downstream sees a change.
-    const storedTitle = form.job ? composeChecklistJobTitle(form.job, trimmedTitle) : trimmedTitle
-    const storedLinks = form.job ? checklistJobLinks(form.job, form.links) : form.links.filter(Boolean)
+    const baseTitle = form.job ? composeChecklistJobTitle(form.job, trimmedTitle) : trimmedTitle
+    const extraLinks = form.job ? checklistJobLinks(form.job, form.links) : form.links.filter(Boolean)
+    const stored = followup ? withBidFollowupLink(followup, trimmedTitle, extraLinks) : { title: baseTitle, links: extraLinks }
     // The refusals, the row and the days are the send's own rules (v2.7584, `newTaskSend`): the dev seat's plan_task
     // runs the same ones, so a task given there lands as one given here.
     const send = newTaskSend(
       {
         typed: trimmedTitle,
-        title: storedTitle,
-        links: storedLinks,
+        title: stored.title,
+        links: stored.links,
         assigneeIds: form.assigned_to_user_ids,
         when,
         repeatMode,
@@ -472,6 +483,9 @@ export default function ChecklistAddModal({
       setTaskMap(null)
       setSpotPhoto(null)
       modalContext.onSaved?.(newId || undefined)
+      if (followup && newId) {
+        toast?.showToast(`Follow-up assigned to ${form.assigned_to_user_ids.map(nameOf).join(', ')}.`, 'success')
+      }
       modalContext.closeModal()
       window.dispatchEvent(new CustomEvent('checklist-item-saved'))
     } catch (e) {
@@ -559,7 +573,7 @@ export default function ChecklistAddModal({
   return (
     <TaskWindowShell
       titleId="checklist-add-modal-title"
-      title="New task"
+      title={followup ? 'Assign follow-up' : 'New task'}
       phone={phone}
       // Above Job Detail (1004) and Edit Job (1010) so the header send-as-task buttons stack this over either
       // (v2.1529), and above a thread's window (1200) so Ask a tech… and Send as a task do too (v2.7069).
@@ -625,6 +639,14 @@ export default function ChecklistAddModal({
         />
       }
     >
+      {followup && (
+        <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.65rem 0.8rem', marginBottom: 8, overflowWrap: 'anywhere' }}>
+          <strong>{followup.label}</strong>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 4 }}>
+            Choose who should follow up. Their to-do will link to this bid.
+          </div>
+        </div>
+      )}
       {form.job ? (
         /* The job bar (v2.3751): the job a door opened with, as the pipeline row
            shows it — number pill, name, address · customer — with a door to the
@@ -809,7 +831,7 @@ export default function ChecklistAddModal({
         peopleNote={peopleNote}
         meId={meId}
         recentIds={recentAssigneeIds}
-        seatIds={seatIds}
+        seatIds={followup ? users.filter(u => u.role === 'assistant').map(u => u.id) : seatIds}
         soloSelfRule
         canSeeReach={canSeeReach}
         pushEnabledIds={pushEnabledIds}

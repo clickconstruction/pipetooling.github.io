@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { AssignBidFollowup } from './AssignBidFollowup'
+import type { BidFollowupTask } from '../../lib/bids/bidFollowupTask'
 import { BidNotesTable } from '../bidNotes/BidNotesTable'
 import { CustomerNotesTable } from '../customerNotes/CustomerNotesTable'
 import {
@@ -22,6 +24,7 @@ export type BidBoardNotesPanelBid = {
 
 type BidBoardNotesPanelProps = {
   bid: BidBoardNotesPanelBid
+  followup?: BidFollowupTask
   notesTab: BidBoardNotesTab
   onNotesTabChange: (tab: BidBoardNotesTab) => void
   onLoadError: (message: string) => void
@@ -33,6 +36,7 @@ type BidBoardNotesPanelProps = {
 
 export function BidBoardNotesPanel({
   bid,
+  followup,
   notesTab,
   onNotesTabChange,
   onLoadError,
@@ -171,6 +175,9 @@ export function BidBoardNotesPanel({
         <div
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '0.5rem',
             justifyContent: previewDesktopSplit ? 'flex-end' : 'flex-start',
             flex: previewDesktopSplit ? '1 1 auto' : undefined,
             width: previewDesktopSplit ? undefined : '100%',
@@ -178,6 +185,7 @@ export function BidBoardNotesPanel({
           }}
         >
           {tablist}
+          {followup && <AssignBidFollowup bid={followup} />}
         </div>
       </div>
       <div

@@ -2,7 +2,7 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: estimating insights, bid share, project value, universal search, search all bids, remember my view, saved filters, consolidated, project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: assign follow-up, delegate, to-do, estimating insights, bid share, project value, universal search, search all bids, remember my view, saved filters, consolidated, project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you can switch views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
@@ -83,6 +83,12 @@ Choose **Sent bids** next to **Worklist**. The newest sent dates come first. You
 A bid appears once even if you sent it to several GCs. If another GC still needs a separate letter, you can also find the bid in **Worklist**.
 
 If you search from **Worklist**, use the link to see matching sent bids. It keeps your search and team member selection.
+
+## Assign follow-up
+
+Expand the bid in Classic, Team or Consolidated. Press **Assign follow-up** beside the notes tabs. Choose an assistant or use **Someone else** to find a teammate who can open the bid’s follow-up page.
+
+Edit the instructions, choose **Today**, **Tomorrow** or **Pick a day**, then check the name on **Send**. The to-do links straight to the bid in Submission & Followup. Leave **Tell me** on to hear when the task is done. The estimator stays on the bid. Sending the task does not record a customer contact.
 
 ## See people and robots
 
