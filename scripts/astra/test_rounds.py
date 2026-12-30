@@ -150,6 +150,29 @@ class Runner(unittest.TestCase):
             self.assertEqual(self.once(), "held")
         self.assertNotIn("finish", [x[0] for x in self.ops])
 
+    def test_invalid_row_surfaces_only_field_and_index(self):
+        bad = dict(DRAFT["lines"][0], page=42, source="text that must stay local")
+        self.launch.return_value = (self.thread, dict(DRAFT, lines=[DRAFT["lines"][0], bad]))
+        self.assertEqual(self.once(), "held")
+        op, report = self.ops[-1]
+        self.assertEqual((op, report["reason"], report["step"]), ("fail", "invalid", "fixture_page:2"))
+        self.assertNotIn("local", str(report))
+        self.assertNotIn("finish", [name for name, data in self.ops])
+
+    def test_missing_rate_and_mileage_are_distinct(self):
+        for book, code in (({"miles": 2}, "travel_rate"), ({"entries": [rounds.TRAVEL]}, "mileage")):
+            with self.assertRaises(rounds.Check) as caught:
+                rounds.bid_evidence(DRAFT, book, 1)
+            self.assertEqual(caught.exception.step, code)
+
+    def test_bad_takeoff_match_reports_only_row(self):
+        ev = rounds.bid_evidence(DRAFT, {"entries": ["Lav", rounds.TRAVEL], "miles": 2}, 1)
+        for book, qty, code in ((2, 2, "book:1"), (1, 3, "mismatch:1")):
+            row = dict(ref=1, book=book, qty=qty, page=1, section="fixture", hours=2)
+            with self.assertRaises(rounds.Check) as caught:
+                rounds.prepare_bid({"kind": "estimate", "items": [row], "sheets": ["P1"]}, ev, 2)
+            self.assertEqual(caught.exception.step, code)
+
     def test_changed_or_missing_checkpoint(self):
         self.resume()
         self.ticket["digest"] = "changed"

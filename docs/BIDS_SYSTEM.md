@@ -485,6 +485,11 @@ The optional three-point call list and unsaved drafts clear on exit.
 The estimator can save decisions, corrections, fee checks, superseding sources and call replies independently of worksheet or queue changes.
 A new source basis retains earlier decisions as history without treating them as current checks.
 
+[Recovery](migrations/20261230184402_astra_hold_detail.md) keeps verified counts when an estimator retries a paused takeoff.
+A bookmark, a call reply on a line and wording saved for later use are private decisions.
+The optional room filter uses explicit identifiers and never splits a quantity.
+A working PDF and original page map stay on the device and never change the source on a bid.
+
 ### Review Astra in Counts (v2.9746)
 
 An assigned estimator can request a count, answer a question and compare the returned fixtures above the sheet.

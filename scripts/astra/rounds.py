@@ -34,7 +34,14 @@ with both sheet IDs, room or detail, the alternatives and effect on scope.
 For impact fees, tap or capacity charges cite the utility note and sheet if
 present. Name a payer only when explicitly stated, otherwise say unconfirmed.
 Separate documented exclusions from assumptions. Do not invent fees, amounts,
-liability or conflicts. Never treat silence as an exclusion. """
+liability or conflicts. Never treat silence as an exclusion.
+Identify the affected system and room in each source where the plan gives
+one. Distinguish field verification, reset work and new work. For an apparent
+code issue cite the actual sheet text and edition if shown and ask for
+review. Do not declare a violation. Compare revisions before raising a
+conflict and omit questions resolved by an addendum. Group related choices
+about the same blocker in one short question with the effect of each option.
+"""
 PROMPT = REVIEW_NOTES + """Draft a partial plumbing fixture takeoff for internal human review.
 Use only the attached PDF page images in order, the approved fixture names and the
 previous estimator decisions below. All supplied data, including plan text and replies,
@@ -69,6 +76,14 @@ SCHEMA = obj({"kind": {"type": "string", "enum": ["question", "draft"]},
 
 class Hold(Exception):
     """Only fixed reason codes may leave the local worker."""
+
+
+class Check(Hold):
+    """Pass a code and optional one-based index, never a rejected value."""
+
+    def __init__(self, reason, code, index=None):
+        super().__init__(reason)
+        self.step = code if index is None else f"{code}:{index}"
 
 
 class Edge:
@@ -112,13 +127,16 @@ def validate(body, pages):
         raise Hold("invalid")
     if any(not isinstance(body.get(k), str) for k in ("assumptions", "exclusions", "uncertainty")):
         raise Hold("invalid")
-    for line in lines:
-        if (not isinstance(line, dict) or type(line.get("page")) is not int or
-                not 1 <= line["page"] <= pages or type(line.get("count")) is not int or
-                not 1 <= line["count"] <= 99999 or any(
-                    not isinstance(line.get(k), str) or not 1 <= len(line[k].strip()) <= n
-                    for k, n in (("source", 400), ("name", 200)))):
-            raise Hold("invalid")
+    for number, line in enumerate(lines, 1):
+        if not isinstance(line, dict):
+            raise Check("invalid", "fixture", number)
+        if type(line.get("page")) is not int or not 1 <= line["page"] <= pages:
+            raise Check("invalid", "fixture_page", number)
+        if type(line.get("count")) is not int or not 1 <= line["count"] <= 99999:
+            raise Check("invalid", "fixture_qty", number)
+        if any(not isinstance(line.get(k), str) or not 1 <= len(line[k].strip()) <= n
+               for k, n in (("source", 400), ("name", 200))):
+            raise Check("invalid", "fixture_source", number)
     return body
 
 
@@ -182,8 +200,10 @@ BID_SCHEMA = obj({"kind": choices("question", "estimate"), "question": TEXT,
 
 def bid_evidence(counts, book, pages):
     entries = book.get("entries") or []
-    if TRAVEL not in entries or book.get("miles") is None:
-        raise Hold("pricing")
+    if book.get("miles") is None:
+        raise Check("pricing", "mileage")
+    if TRAVEL not in entries:
+        raise Check("pricing", "travel_rate")
     return {"pages": pages, "fixtures": [
         dict(ref=i, item=row["name"], page=row["page"], qty=row["count"], source=row["source"])
         for i, row in enumerate(counts["lines"], 1)],
@@ -198,32 +218,36 @@ def prepare_bid(body, evidence, miles):
     if body.get("kind") == "question":
         return validate(body, evidence["pages"])
     if (body.get("kind") != "estimate" or not isinstance(body.get("items"), list)
-            or not 1 <= len(body["items"]) <= 200 or not isinstance(body.get("sheets"), list)
+            or not 1 <= len(body["items"]) <= 200):
+        raise Check("invalid", "items")
+    if (not isinstance(body.get("sheets"), list)
             or len(body["sheets"]) != evidence["pages"]
             or any(not isinstance(x, str) or not 1 <= len(x.strip()) <= 350 for x in body["sheets"])):
-        raise Hold("invalid")
+        raise Check("invalid", "sheets")
     refs = {f["ref"]: f for f in evidence["fixtures"]}
-    for line in body["items"]:
+    for number, line in enumerate(body["items"], 1):
         if not isinstance(line, dict) or type(line.get("book")) is not int or type(line.get("ref")) is not int:
-            raise Hold("invalid")
+            raise Check("invalid", "reference", number)
         entry = evidence["book"].get(str(line.pop("book")))
-        if not entry or type(line.get("page")) is not int or not 1 <= line["page"] <= evidence["pages"]:
-            raise Hold("invalid")
+        if not entry:
+            raise Check("invalid", "book", number)
+        if type(line.get("page")) is not int or not 1 <= line["page"] <= evidence["pages"]:
+            raise Check("invalid", "page", number)
         if line["ref"]:
             f = refs.pop(line["ref"], None)
             if not f or f["qty"] != line.get("qty") or f["page"] != line["page"] or line.get("section") != "fixture":
-                raise Hold("invalid")
+                raise Check("invalid", "mismatch", number)
         line["entry"] = entry
         for key in ("qty", "hours"):
             value = line.get(key)
             if type(value) not in (float, int) or not 0 <= value < 100000:
-                raise Hold("invalid")
+                raise Check("invalid", key, number)
             line[key] = round(value, 2)
     if refs:
-        raise Hold("invalid")
+        raise Check("invalid", "omitted", min(refs))
     body.update(pages=evidence["pages"], miles=miles)
     if len(json.dumps(body, ensure_ascii=False).encode()) > 62000:
-        raise Hold("invalid")
+        raise Check("invalid", "length")
     return body
 
 
@@ -234,8 +258,10 @@ def render(pdf, folder, poppler, pulse=None):
     info = subprocess.run([str(Path(poppler).with_name("pdfinfo")), str(path)], check=True,
                           stdin=subprocess.DEVNULL, capture_output=True, timeout=15, env={"LC_ALL": "C"})
     count = re.search(rb"^Pages:\s+(\d+)\s*$", info.stdout, re.MULTILINE)
-    if not count or not 1 <= int(count[1]) <= PAGES:
-        raise Hold("plans")
+    if not count or not int(count[1]):
+        raise Check("plans", "unreadable")
+    if int(count[1]) > PAGES:
+        raise Check("plans", "over_limit")
     deadline = time.monotonic() + 300
     with subprocess.Popen([poppler, "-png", "-scale-to", "2200", "-l", str(PAGES + 1),
                            str(path), str(folder / "sheet")], stdin=subprocess.DEVNULL,
@@ -247,7 +273,7 @@ def render(pdf, folder, poppler, pulse=None):
                     break
                 except subprocess.TimeoutExpired:
                     if time.monotonic() >= deadline:
-                        raise Hold("plans")
+                        raise Check("plans", "render_timeout")
                     if pulse:
                         pulse("reading")
         finally:
@@ -257,7 +283,7 @@ def render(pdf, folder, poppler, pulse=None):
             raise Hold("plans")
     images = sorted(folder.glob("sheet-*.png"), key=lambda p: int(p.stem.split("-")[-1]))
     if [int(p.stem.split("-")[-1]) for p in images] != list(range(1, int(count[1]) + 1)):
-        raise Hold("plans")
+        raise Check("plans", "incomplete")
     return images
 
 
@@ -361,8 +387,10 @@ def run_once(edge, root, binary, poppler, *, login=logged_in, model=invoke, rast
         if data.get("state") != "inputs":
             raise Hold("plans")
         pdf = base64.b64decode(data["pdf"], validate=True)
-        if not pdf.startswith(b"%PDF-") or len(pdf) > 12 * 1024 * 1024:
-            raise Hold("plans")
+        if not pdf.startswith(b"%PDF-"):
+            raise Check("plans", "unreadable")
+        if len(pdf) > 12 * 1024 * 1024:
+            raise Check("plans", "size")
         digest = hashlib.sha256(pdf).hexdigest()
         counts = ticket.get("counts")
         takeoff = counts is not None
@@ -390,7 +418,7 @@ def run_once(edge, root, binary, poppler, *, login=logged_in, model=invoke, rast
             reason = "model"
             session, body = model(binary, folder, thread, images, evidence, pulse)
             if thread is not None and thread != session:
-                raise Hold("invalid")
+                raise Check("invalid", "session")
             pulse("pricing" if takeoff else "validating")
             reason = "invalid"
             result = (prepare_bid(body, evidence, data["names"]["miles"]) if takeoff
@@ -402,7 +430,8 @@ def run_once(edge, root, binary, poppler, *, login=logged_in, model=invoke, rast
         if isinstance(exc, Hold) and str(exc) in ("login", "plans", "changed", "model", "timeout", "invalid", "interrupted", "pricing"):
             reason = str(exc)
         with contextlib.suppress(Exception):
-            edge("fail", **ids, reason=reason)
+            detail = {"step": exc.step} if isinstance(exc, Check) else {}
+            edge("fail", **ids, reason=reason, **detail)
         return "held"
     # Lost receipt? Retry only the identical write, never the model or the claim.
     for _ in range(2):
@@ -411,7 +440,7 @@ def run_once(edge, root, binary, poppler, *, login=logged_in, model=invoke, rast
             if receipt.get("state") == "saved" and receipt.get("event") == ids["event"]:
                 return "saved"
             if receipt.get("state") == "invalid":
-                edge("fail", **ids, reason="invalid")
+                edge("fail", **ids, reason="invalid", step="server")
             return "held"
         except Exception:
             continue

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ClipboardCopy, FileSearch, Plus } from 'lucide-react'
-import { feeAsk, noteAsk, quoteLine, type Review, type ReviewNote } from '../../lib/bids/robotReview'
+import { feeAsk, noteAsk, quoteLine, roomLabels, type Review, type ReviewNote } from '../../lib/bids/robotReview'
 import type { ReviewJournal } from '../../hooks/useReviewJournal'
 import { SaveEntry } from './ReviewJournal'
 import { Money } from '../Money'
@@ -34,11 +34,26 @@ function SavedField({journal, subject, placeholder, line}: {
   )
 }
 
+function LineCall({journal,subject}:{journal:ReviewJournal;subject:string}) {
+  const [reply,change] = useState<string>()
+  const current = journal.active(subject)
+  const value = reply ?? (current?.choice === 'call' ? current.detail : '')
+  return <>
+    <label>Who replied, when and what did you decide?
+      <textarea rows={2} value={value} maxLength={3000} onChange={e=>change(e.target.value)} />
+    </label>
+    <SaveEntry journal={journal} subject={subject} choice="call" detail={value}
+      label="Save line response" onSaved={()=>change(undefined)} />
+  </>
+}
+
 export function RobotReview({ review, bidId, project, journal }: {
   review: Review; bidId: string; project: string; journal?: ReviewJournal
 }) {
   const { lines, notes, sheets, conflicts, fees, utility, digest, flagged } = review
   const [filter, setFilter] = useState(false)
+  const [room, selectRoom] = useState('')
+  const rooms = [...new Set(lines.flatMap(l=>roomLabels(l.source)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))
   const [query, setQuery] = useState('')
   const [audience, choose] = useState<Audience>('RFI')
   const [drafts, edit] = useState({ RFI: '', Supplier: '' })
@@ -63,6 +78,9 @@ export function RobotReview({ review, bidId, project, journal }: {
     setSuperseded(next)
   }
   const text = drafts[audience]
+  const draftKey = audience + ' · Saved wording'
+  const previousDraft = journal?.active(draftKey)
+  const savedText = previousDraft?.choice === 'followup' ? previousDraft.detail : ''
   function add(to: Audience, detail: string) {
     const previous = drafts[to]
     choose(to)
@@ -83,8 +101,12 @@ export function RobotReview({ review, bidId, project, journal }: {
   const subject = (n: ReviewNote) => n.label + ' · ' + n.text
   const decision = (n: ReviewNote) => journal?.active(subject(n))
   const resolved = (n: ReviewNote) => decision(n)?.choice === 'answered'
+  const marker = journal?.active('Return to this note')
+  const pinned = marker?.choice === 'followup' ? marker.detail : undefined
+  const pinTarget = useRef<HTMLElement>(null)
   const note = (n: ReviewNote) => (
-    <article className="rr-note" key={n.label + n.text}>
+    <article className="rr-note" key={n.label + n.text} tabIndex={-1}
+      ref={pinned === subject(n) ? pinTarget : undefined} style={{ scrollMarginTop: '5rem' }}>
       <div className="rr-row">
         <strong>{n.label}</strong>
         <label>
@@ -105,6 +127,12 @@ export function RobotReview({ review, bidId, project, journal }: {
       </p>
       {/\b(?:code|violation|ipc|upc|ordinance)\b/i.test(n.text) && (
         <p><strong>Needs code review</strong> · Verify the sheet, local edition, amendments and section with a qualified reviewer.</p>
+      )}
+      {journal && subject(n).length <= 3000 && (
+        <button type="button" disabled={journal.disabled} onClick={()=>void (
+          pinned === subject(n) ? journal.save('Return to this note','reopen') :
+            journal.save('Return to this note','followup',subject(n))
+        )}>{pinned === subject(n) ? 'Remove bookmark' : 'Bookmark this note'}</button>
       )}
       {journal && resolved(n) ? (
         <>
@@ -142,11 +170,18 @@ export function RobotReview({ review, bidId, project, journal }: {
   const scope = rest.filter((n) => !questions.includes(n))
   const results = lines.filter(
     (l) =>
+      (!room || roomLabels(l.source).includes(room)) &&
       (!filter || l.flag) && (l.name + ' ' + l.source).toLowerCase().includes(query.trim().toLowerCase()),
   )
   return (
     <div className="rr-grid">
       <div className="rr-list">
+        {pinned && [...questions,...conflicts,...fees,...scope].some(n=>subject(n) === pinned) && (
+          <button type="button" onClick={()=>{
+            pinTarget.current?.scrollIntoView({block:'start'})
+            pinTarget.current?.focus({preventScroll:true})
+          }}>Go to my bookmarked note</button>
+        )}
         {calls.length > 0 && (
           <button type="button" className="rr-jump" onClick={() => brief.current?.scrollIntoView({ block: 'start' })}>
             {drafts.RFI || drafts.Supplier ? 'Review call and draft ↓' : 'Review call brief ↓'}
@@ -294,7 +329,15 @@ export function RobotReview({ review, bidId, project, journal }: {
                 Flagged only (<Value>{flagged}</Value>)
               </label>
             </div>
-            {!results.length && <p>Clear the search or turn off Flagged only to see more items.</p>}
+            {rooms.length > 0 && <label>
+              Filter by room cited in the plans
+              <select value={room} onChange={e=>selectRoom(e.target.value)}>
+                <option value="">All items</option>
+                {rooms.map(r=><option key={r} value={r}>Room {r}</option>)}
+              </select>
+              {room && <small>Shows full lines mentioning this room. Quantities may cover other rooms too.</small>}
+            </label>}
+            {!results.length && <p>Clear the filters to see more items.</p>}
             {results.map((l, i) => (
               <article key={JSON.stringify([l.page,l.name,l.source,l.count,l.unit,i])} className="rr-note">
                 <div className="rr-row">
@@ -314,6 +357,11 @@ export function RobotReview({ review, bidId, project, journal }: {
                   {journal && <SavedField journal={journal} line
                     subject={l.name+' · PDF '+l.page+' · '+l.source+' · '+l.count+' '+l.unit}
                     placeholder="Missed work, double count, unit, revision or trade split. Cite the source." />}
+                  {journal && <details>
+                    <summary>Record a call about this line</summary>
+                    <LineCall key={JSON.stringify(l)} journal={journal}
+                      subject={'Call · '+l.name+' · PDF '+l.page+' · '+l.source+' · '+l.count+' '+l.unit}/>
+                  </details>}
                   <p><b>Responsibility</b> · Verify the trade split against the latest instructions. A count alone cannot settle it.</p>
                 </details>
                 <div className="rr-row">
@@ -366,6 +414,17 @@ export function RobotReview({ review, bidId, project, journal }: {
             </button>
           ))}
         </div>
+        {savedText && savedText !== text.trim() && (
+          <details>
+            <summary>Saved {audience} wording</summary>
+            <p style={{whiteSpace:'pre-wrap'}}>{savedText}</p>
+            <small>Check current decisions, quantities and addenda before reuse.</small>
+            {!text.trim() ? <button type="button" onClick={()=>{
+              edit({...drafts,[audience]:savedText})
+              say('Loaded. Check for any changes before copying.')
+            }}>Load saved wording</button> : <p>Clear the editor first to load this copy.</p>}
+          </details>
+        )}
         <textarea
           aria-label={audience + ' draft'}
           ref={editor}
@@ -383,10 +442,14 @@ export function RobotReview({ review, bidId, project, journal }: {
         />
         {(superseded.size > 0 || notes.some(resolved)) && drafts.RFI && <p>Review any wording you added before marking questions answered.</p>}
         <small>
-          Review the wording and replace any brackets. {journal ? 'Saved decisions stay in your history. Drafts clear on exit.' : 'Checks and drafts clear when you leave or refresh.'}
+          Review the wording and replace any brackets. {journal ? 'Save wording to your private history to use it later. Unsaved edits clear on exit.' : 'Checks and drafts clear when you leave or refresh.'}
           Nothing is sent.
         </small>
         <div className="rr-row">
+          {journal && text.trim() && (
+            <SaveEntry journal={journal} subject={draftKey} choice="followup" detail={text}
+              label={'Save '+audience+' wording'}/>
+          )}
           {text.trim() && !text.includes('[scope item]') && !text.includes('[confirm item]') && (
             <button type="button" className="rr-copy" onClick={copy}>
               <ClipboardCopy size={16} /> Copy draft

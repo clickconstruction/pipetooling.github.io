@@ -16,3 +16,13 @@ it('shows completed steps and the reason a turn was held', () => {
   expect(astraMessage({ ...job, state: 'held', step: 'plans' })).toContain('16 pages')
   expect(astraMessage({ ...job, state: 'queued', enabled: false })).toContain('stopped')
 })
+
+it('explains known failures without echoing unknown text or restricted detail', () => {
+  const paused: AstraBid = {...job, state:'held', step:'invalid', holdDetail:'book:14'}
+  expect(astraMessage(paused)).toContain('row 14')
+  expect(astraMessage({...paused,training:true})).not.toContain('row 14')
+  expect(astraMessage({...paused,visibility:'end'})).not.toContain('row 14')
+  expect(astraMessage({...paused,holdDetail:'book:private'})).not.toContain('private')
+  expect(astraMessage({...paused,holdDetail:'expired'})).toContain('missed a check-in')
+  expect(astraMessage({...paused,holdDetail:'over_limit'})).toContain('exceeds 16 pages')
+})

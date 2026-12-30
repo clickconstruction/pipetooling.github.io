@@ -102,6 +102,40 @@ function Basis({ draft, bid }: { draft: AstraDraft; bid: BidWithBuilder }) {
   )
 }
 
+function ContinueTakeoff({bid,view,refresh}: Pick<Props,'bid'|'view'|'refresh'>) {
+  const [busy,pending]=useState(false)
+  const [error,fail]=useState('')
+  const writing=useRef(false)
+  async function resume() {
+    const event=view.event
+    if (!event || writing.current) return
+    writing.current=true
+    pending(true)
+    try {
+      const response=await withSupabaseRetry(
+        () => supabase.rpc('astra_bid',{p_bid:bid.id,p_action:'resume_takeoff',p_event:event}),
+        'resume saved takeoff',{maxRetries:0},
+      )
+      const next=response as unknown as AstraBid|null
+      if (next?.state !== 'queued' || !next.event || next.event===event || !next.checkpoint?.planDigest ||
+          next.checkpoint.planDigest!==view.checkpoint?.planDigest) {
+        fail('Could not confirm the retry. Refresh review to check the current work.')
+        return
+      }
+      refresh()
+    } catch(e) {
+      fail(formatErrorMessage(e,'Could not confirm the retry.')+' Refresh review before trying again.')
+    } finally {
+      pending(false)
+    }
+  }
+  return <div>
+    <p>Once the issue is fixed, Astra can try the takeoff again with your earlier answers and saved counts. It checks the plan file again first.</p>
+    <button type="button" onClick={()=>void resume()} disabled={busy||!!error}>{busy?'Checking…':'Retry from saved counts'}</button>
+    {error && <p role="alert">{error}</p>}
+  </div>
+}
+
 export function AssistedReview({ bid, view, draft, question, refresh }: Props) {
   const decisions = !view.closed && view.step !== 'changed' ? view.decisions ?? [] : []
   return (
@@ -111,6 +145,9 @@ export function AssistedReview({ bid, view, draft, question, refresh }: Props) {
       )}
       {(draft || decisions.length > 0) && (
         <section aria-label="Saved work" className="rr-head rr-saved">
+          {view.state==='held' && view.canResume && view.event && draft?.planDigest && !draft.estimate && (
+            <ContinueTakeoff bid={bid} view={view} refresh={refresh}/>
+          )}
           {decisions.length > 0 && (
             <details>
               <summary>Your saved answers · {decisions.length}</summary>

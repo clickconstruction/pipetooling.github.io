@@ -135,6 +135,15 @@ export function noteAsk(note: ReviewNote) {
   return (ref ? ref + ' — ' : '') + ask
 }
 
+// Use only explicit room identifiers. Show multi-room references in each
+// matching filter without duplicating a takeoff row or splitting a quantity.
+export function roomLabels(source: string) {
+  return [...new Set(Array.from(
+    source.matchAll(/\b(?:room|rm)\.?\s*#?\s*([a-z]?-?\d{1,5}(?:[.-]\d+)?[a-z]?)\b/gi),
+    m => m[1]!.toUpperCase(),
+  ))]
+}
+
 export function quoteLine(line: ReviewLine) {
   const name = /[$@%]|https?:|\b(?:rates?|margin|markup|profit|dollars?|usd|internal|astra)\b/i.test(line.name)
     ? '[confirm item]' : line.name

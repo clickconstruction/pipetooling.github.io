@@ -53,3 +53,14 @@ The server holds expired leases after three minutes. During rendering the checke
 Use bash scripts/astra/test-auto-full.sh to verify the migrated schema, booking and seal. The input is one plan PDF. A changed plan link, plan-set record, owner or bid eligibility invalidates pending results. On resume the checker also compares PDF bytes. An unrecorded in-place file replacement while a turn runs cannot be detected from the app record. File each revision as a plan set and re-request the work. Astra estimates the plumbing base scope only. The assigned estimator sees the comparison on the robot sheet according to the visibility setting. A supported mileage value and the global Robot Default travel entry are required. No external price lookup, quote submission or outbound communication occurs. Use synthetic inputs for testing.
 
 Use the same sanitized practice cases to compare human counts, misses, duplicates, sheet citations, unmatched rates, review time, wall time and account usage before expanding access. Require zero cross-bid resumes, duplicate launches, idle model calls, stale approvals and sends. Have an estimator check each line. A passing queue test says nothing about takeoff accuracy.
+
+## Recover a held takeoff
+
+The worker reports a checked field and optional row number as a short code on failure.
+A failed check never publishes a rejected row or price.
+The operator can check the named field with the estimator.
+A retry from saved counts is an explicit action in Robot Review.
+It preserves the thread, digest, answers and count and rotates the queued event.
+An older worker can still report a broad reason.
+A held first pass has no takeoff checkpoint.
+Never test a deployment with a live claim.

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { AstraBid, AstraEstimate } from './astraBid'
-import { noteAsk, quoteLine, releasedResult, robotReview, setupSteps } from './robotReview'
+import { roomLabels, noteAsk, quoteLine, releasedResult, robotReview, setupSteps } from './robotReview'
 
 const result = {
   kind: 'draft' as const,
@@ -96,4 +96,9 @@ it('puts unpriced fixtures first and keeps internal amounts out of supplier requ
   expect(quoteLine(review.lines[0]!)).not.toMatch(/250|margin/)
   expect(quoteLine(review.lines[1]!)).not.toContain('850')
   expect(setupSteps({ ...bid, distance_from_office: '9999' }, 'Plumbing').join()).toContain('job site')
+})
+
+it('filters only explicitly identified rooms and preserves shared scope', () => {
+  expect(roomLabels('P1 Room 12A and RM. #22, Room 12a')).toEqual(['12A','22'])
+  expect(roomLabels('P1 detail 5, sheet A-4, fixture 203')).toEqual([])
 })

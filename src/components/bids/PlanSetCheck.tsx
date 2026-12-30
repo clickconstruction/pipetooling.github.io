@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { checkPlanCopy, planCandidates, planSizeLimit } from '../../lib/bids/planSetCheck'
+import { PlanExtract } from './PlanExtract'
 import './PlanSetCheck.css'
 
 // A user-picked local copy never changes the linked source or a running lease.
 export function PlanSetCheck({ digest }: { digest?: string | null }) {
   const [candidates, setCandidates] = useState<ReturnType<typeof planCandidates> | null>(null)
+  const [source,select] = useState<{file:File;key:number}>()
   const [message, say] = useState('')
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
@@ -13,6 +15,7 @@ export function PlanSetCheck({ digest }: { digest?: string | null }) {
     active.current?.abort()
     const controller = new AbortController()
     active.current = controller
+    select(old=>({file,key:(old?.key ?? 0)+1}))
     say('Opening ' + file.name + '…')
     try {
       const text = await checkPlanCopy(file, digest, controller.signal)
@@ -26,6 +29,7 @@ export function PlanSetCheck({ digest }: { digest?: string | null }) {
     active.current?.abort()
     const next = planCandidates(Array.from(input.files ?? []))
     input.value = ''
+    select(undefined)
     setCandidates(next)
     say('')
     if (next.length === 1) void check(next[0]!.file)
@@ -56,6 +60,7 @@ export function PlanSetCheck({ digest }: { digest?: string | null }) {
         </>
       )}
       <p role="status">{message}</p>
+      {source && <PlanExtract file={source.file} key={source.key}/>}
       <small>Check site, mileage, addenda and omitted sheets against the original. This cannot verify shared access or drawing quality.</small>
     </details>
   )

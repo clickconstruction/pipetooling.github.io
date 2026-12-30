@@ -160,7 +160,7 @@ export function ReviewHistory({ journal }: { journal: ReviewJournal }) {
       {latest && (
         <p>
           <b>Last entry · {decisionNames[latest.choice]}</b> · {topic(latest)}
-          {latest.detail && <> — {latest.detail}</>}
+          {latest.detail && <> — {latest.detail.length>160 ? latest.detail.slice(0,160)+'…' : latest.detail}</>}
           {latest.revision !== visit.current.revision && (
             <strong> · Earlier revision</strong>
           )}

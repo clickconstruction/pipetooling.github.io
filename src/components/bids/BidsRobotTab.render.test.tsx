@@ -104,6 +104,22 @@ const waiting = {
   },
 }
 
+it('retries a paused takeoff once from the same verified counts', async () => {
+  const paused = { ...waiting, result: null, state: 'held', step: 'invalid', holdDetail: 'book:2', canResume: true }
+  const queued = { ...paused, state: 'queued', event: 'next', canResume: false }
+  rpc.mockResolvedValueOnce({data: paused,error:null}).mockResolvedValue({data:queued,error:null})
+  render(<BidsRobotTab {...props} />)
+  await screen.findByText(/Rejected takeoff row 2 · price book match/)
+  const button = screen.getByText('Retry from saved counts')
+  fireEvent.click(button)
+  fireEvent.click(button)
+  await screen.findByText(/In line for the next free turn/)
+  expect(screen.queryByText('Retry from saved counts')).toBeNull()
+  expect(rpc.mock.calls.filter(([, args]) => args.p_action === 'resume_takeoff')).toEqual([
+    ['astra_bid', { p_bid: '1', p_event:'turn', p_action:'resume_takeoff' }],
+  ])
+})
+
 it('pairs the saved basis with one answer and reads back the server record after leaving', async () => {
   const reply = { event: 'turn', by: 'me', at: '2026-01-02T12:00:00Z', question: waiting.result, answer: 'Base only' }
   let work: object = waiting
@@ -188,6 +204,42 @@ it('restores the last decision on return, compares saved work and rejects a stal
   await screen.findByText(/Another tab or the estimate may have changed/)
   expect(history).toHaveLength(1)
   expect(screen.queryByText('Add to RFI')).toBeNull()
+})
+
+it('restores a bookmark, line response and private wording by choice without leaking the reply', async () => {
+  const history: object[] = []
+  const at='2026-12-22T12:00:00Z'
+  rpc.mockImplementation((_,args) => {
+    const reply = (data:unknown)=>Promise.resolve({data,error:null})
+    if(args.p_action==='status') return reply({state:'review',event:'q',reviewKey:'r',result})
+    if(args.p_action==='review_visit') return reply({
+      current:{state:'review',revision:'set1',decisions:[],draft:result},seen:null,
+      previous:null,changed:false,history:[...history],oldAnswers:[],
+    })
+    const id='d'+history.length
+    history.unshift({...JSON.parse(args.p_answer),revision:'set1',at,id})
+    return reply({saved:id,at})
+  })
+  const first=render(<BidsRobotTab {...props} />)
+  fireEvent.click(await screen.findByText('Bookmark this note'))
+  await screen.findByText('Remove bookmark')
+  fireEvent.change(screen.getByLabelText('Who replied, when and what did you decide?'),{target:{value:'Internal estimate $321'}})
+  fireEvent.click(screen.getByText('Save line response'))
+  await screen.findByText('Saved')
+  fireEvent.click(screen.getByText('Add to supplier draft'))
+  fireEvent.click(screen.getByText('Save Supplier wording'))
+  await screen.findByText(/Last entry/).then(()=>expect(history).toHaveLength(3))
+  first.unmount()
+  render(<BidsRobotTab {...props} />)
+  await screen.findByText('Go to my bookmarked note')
+  expect((screen.getByLabelText('Who replied, when and what did you decide?') as HTMLTextAreaElement).value).toContain('321')
+  fireEvent.click(screen.getByText('Supplier'))
+  const box=screen.getByLabelText('Supplier draft') as HTMLTextAreaElement
+  expect(box.value).toBe('')
+  fireEvent.click(screen.getByText('Load saved wording'))
+  expect(box.value).toContain('Sink')
+  expect(box.value).not.toMatch(/321|Internal|999/)
+  expect((screen.getByText('RFI') as HTMLButtonElement).getAttribute('aria-pressed')).toBe('false')
 })
 
 it('never opens the history channel for a blind response even with a stray review key',async()=>{

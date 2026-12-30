@@ -58,13 +58,40 @@ BEGIN
   ASSERT jsonb_array_length(v->'decisions')=1 AND v#>>'{decisions,0,answer}'='Base only';
   t:=astra_round(key(5),claim);
   ASSERT t#>>'{history,0,answer}'='Base only' AND t#>>'{counts,lines,0,count}'='2';
-  ASSERT astra_round(key(5),t||'{"op":"fail","reason":"invalid"}')->>'state'='saved';
+  UPDATE astra_runs SET expires_at=now()-interval '1 minute' WHERE id=(t->>'run')::uuid;
+  ASSERT astra_bid(key(60))->>'holdDetail'='expired';
+  UPDATE astra_runs SET expires_at=now()+interval '1 minute' WHERE id=(t->>'run')::uuid;
+  ASSERT astra_round(key(5),t||'{"op":"fail","reason":"invalid","step":"book:2"}')->>'state'='saved';
+  ASSERT astra_bid(key(60))->>'holdDetail'='book:2';
+  ASSERT astra_round(key(5),t||'{"op":"fail","reason":"invalid","step":"page:1"}')->>'state'='lost';
+  ASSERT astra_bid(key(60))->>'holdDetail'='book:2';
+  UPDATE astra_runs SET lease=key(105) WHERE id=(t->>'run')::uuid;
+  ASSERT astra_bid(key(60))->>'holdDetail' IS NULL;
+  UPDATE astra_runs SET lease=(t->>'lease')::uuid WHERE id=(t->>'run')::uuid;
   v:=astra_bid(key(60));
   ASSERT v->>'state'='held' AND v#>>'{checkpoint,kind}'='draft';
   UPDATE app_settings SET value_text=jsonb_build_object('off',jsonb_build_array(key(1)))::text;
   v:=astra_bid(key(60));
-  ASSERT v->>'training'='true' AND v->>'checkpoint' IS NULL AND v->>'decisions' IS NULL;
+  ASSERT v->>'training'='true' AND v->>'holdDetail' IS NULL AND v->>'checkpoint' IS NULL AND v->>'decisions' IS NULL;
+  ASSERT NOT coalesce((v->>'canResume')::boolean,false);
   DELETE FROM app_settings;
+  BEGIN
+    v:=astra_bid(key(60));
+    ASSERT v->>'canResume'='true';
+    e:=(v->>'event')::uuid;
+    ASSERT astra_bid(key(60),'resume_takeoff',key(81))->>'state'='held';
+    UPDATE bids SET robot_way='blind' WHERE id=key(60);
+    ASSERT astra_bid(key(60),'resume_takeoff',e)->>'state'='held';
+    UPDATE bids SET robot_way='beside' WHERE id=key(60);
+    v:=astra_bid(key(60),'resume_takeoff',e);
+    ASSERT v->>'state'='queued' AND v->>'event'<>e::text AND v->>'canResume'='false';
+    ASSERT astra_bid(key(60),'resume_takeoff',e)->>'event'=v->>'event';
+    t:=astra_round(key(5),claim);
+    ASSERT t#>>'{counts,lines,0,count}'='2' AND t#>>'{history,0,answer}'='Base only';
+    ASSERT t->>'digest'=repeat('a',64);
+    RAISE EXCEPTION SQLSTATE 'ZX001';
+  EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL;
+  END;
   t:=astra_round(key(5),claim);
   ASSERT EXISTS (SELECT FROM twin_shadow_runs WHERE reference_bid_id=key(65) AND assisted_at IS NULL);
   finish:=finish||jsonb_build_object('thread',key(32));
@@ -146,6 +173,12 @@ BEGIN
   END;
   t:=astra_round(key(5),claim);
   ASSERT t#>>'{history,0,answer}'='Yes';
+  BEGIN
+    ASSERT astra_round(key(5),t||'{"op":"fail","reason":"invalid","step":"private text"}')->>'state'='saved';
+    ASSERT NOT EXISTS (SELECT FROM robot_review_private.holds WHERE run_id=(t->>'run')::uuid);
+    RAISE EXCEPTION SQLSTATE 'ZX001';
+  EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL;
+  END;
   finish:=finish||'{"result":{"kind":"estimate","pages":1,"sheets":["P1"],"miles":10,
     "crew":1,"scheduledDays":1,"basis":"One day","noExtras":"Fixtures only",
     "items":[{"section":"fixture","item":"Lav","entry":"Lav","ref":1,"page":1,"qty":2,
