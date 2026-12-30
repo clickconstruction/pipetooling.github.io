@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback } from 'react'
+import type { BidFollowupTask } from '../lib/bids/bidFollowupTask'
 import type { ChecklistJobPreset } from '../lib/checklistJobPreset'
 import type { TaskPlaceDraft } from '../lib/tasks/taskPlace'
 
@@ -7,6 +8,8 @@ export type ChecklistAddModalPreset = {
   links: string[]
   /** The job a "send this job as a task" door opened with (v2.3751): the dialog shows it as a bar and composes the stored title on Send. */
   job?: ChecklistJobPreset | null
+  /** A bid follow-up opens without a recipient and adds the bid link on Send. */
+  bidFollowup?: BidFollowupTask
   /** Which When the window opens on (v2.5825): the Physical inbox deck's Comes back opens it on repeat. */
   when?: 'today' | 'date' | 'repeat'
   /** The Done when… lines the window opens with, one a line, for a card written for one specific thing (the Bridge's What to do now, punch list #334). */

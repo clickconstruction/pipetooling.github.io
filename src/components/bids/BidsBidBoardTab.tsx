@@ -94,6 +94,7 @@ import {
 import { getSubmissionSectionKey, type SubmissionSectionKey } from '../../lib/bids/submissionSections'
 import { bidSentCounts, scopeLabel, type BidSentScope } from '../../lib/bids/bidSentCounts'
 import { buildBidBoardWeeklySentSummaries } from '../../lib/bidBoardWeeklySentStats'
+import { bidFollowupTask, canWorkBidFollowup } from '../../lib/bids/bidFollowupTask'
 import { BidBoardNotesPanel, type BidBoardNotesTab } from './BidBoardNotesPanel'
 import { BidBoardLostSummaryModal } from './BidBoardLostSummaryModal'
 import { lossReasonState, lossReasonWords, type BidLossCategoryKey } from '../../lib/bidLossCategories'
@@ -1796,6 +1797,12 @@ export function BidsBidBoardTab({
         </div>
         <BidBoardNotesPanel
           bid={bid}
+          followup={authUser && canWorkBidFollowup(boardRole) ? bidFollowupTask(
+            bid.id,
+            bid.bid_number?.trim() ? formatBidLedgerNumberLabel(resolveBidLedgerPrefix(bid.service_type_id, ledgerPrefixMap), bid.bid_number.trim()) : '',
+            bid.project_name,
+            bid.customers?.name ?? bid.bids_gc_builders?.name,
+          ) : undefined}
           notesTab={bidBoardNotesTab}
           onNotesTabChange={setBidBoardNotesTab}
           onLoadError={(m) => onError(m)}
