@@ -34,7 +34,7 @@ export function findFolderWords(r: FindFolderResult | { error: string }, name: s
 
 /**
  * The live plumbing bids the robots are waiting on for plans (v2.4165): unsent, not opted
- * out, in a division the robots bid, with no plans link. The Bid Board's waiting line
+ * out, in a division the robots bid, with no plans link. The Bid Board's Robots row
  * counts them; the Robot Board lists them with their doors.
  */
 export function plansWaitingBids<B extends { bid_date_sent: string | null; plans_link: string | null; service_type_id: string | null; project_name?: string | null; robot_opt_out?: boolean | null; outcome?: string | null; working_board_archived_at?: string | null }>(
@@ -57,7 +57,6 @@ export function plansWaitingBids<B extends { bid_date_sent: string | null; plans
   )
 }
 
-/** The line on the Bid Board, in plain words. */
 export function plansWaitingWords(n: number): string {
-  return `${n} bid${n === 1 ? ' is' : 's are'} waiting on plans. Put the PDF in ${n === 1 ? 'its' : 'each one’s'} folder and a robot prices ${n === 1 ? 'it' : 'each one'} tonight. About a minute each.`
+  return `${n} ${n === 1 ? 'bid' : 'bids'} waiting on plans`
 }

@@ -7,6 +7,12 @@ order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
 
+## Check the robots
+
+In **Human**, open **Robots** to see Astra’s activity and last check. On a phone, the **Robot Board** link is inside this row.
+
+Press **Needs you** to open your request. If you have several, choose one from the list. Press **Need plans** to see the plumbing bids missing plans. Choose **Link plans** to open that bid at **Job Plans**. A bid can appear in both lists.
+
 ## Label a plumbing bid
 
 In **Human**, choose **Classic**. Under **Links** look for **Project type** and **Work**. A red **+ Type** or **+ Work** means that field still needs review. You can label a bid even when there is no known project value.

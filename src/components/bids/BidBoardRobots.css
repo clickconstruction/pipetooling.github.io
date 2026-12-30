@@ -1,0 +1,121 @@
+.br {
+  container-type: inline-size;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  border-radius: 9px;
+  margin-bottom: 0.75rem;
+}
+.br-line,
+.br-task {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.br-line {
+  padding: 0.1rem 0.4rem;
+  flex-wrap: wrap;
+}
+.br button:not([role='switch']) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  min-height: 44px;
+  border: none;
+  border-radius: 6px;
+  padding: 0 0.45rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.br button:not([role='switch']):hover {
+  background: var(--bg-muted);
+}
+.br .br-expand[aria-expanded='true'] svg:first-child {
+  transform: rotate(90deg);
+}
+.br .br-expand svg + svg {
+  color: var(--text-violet-700);
+}
+.br button.br-action {
+  color: var(--text-link);
+  font-size: 0.8rem;
+}
+.br .br-alert span {
+  background: var(--bg-amber-tint);
+  color: var(--text-amber-800);
+  padding: 0.25rem 0.48rem;
+  border-radius: 5px;
+  font-size: 0.8rem;
+}
+.br-line .br-board {
+  margin-left: auto;
+}
+.br-task {
+  gap: 0.65rem;
+  padding: 0.38rem 0.85rem;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.br-task > :is(strong, div) {
+  flex: 1;
+  min-width: 0;
+}
+.br-task small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.br-task > svg {
+  color: var(--text-muted);
+}
+.br-task.br-status > svg {
+  color: var(--text-violet-700);
+}
+.br-task button.br-board {
+  display: none;
+}
+.br-detail > button.br-action {
+  margin-left: 0.4rem;
+}
+@container (max-width: 34rem) {
+  .br-line {
+    gap: 0;
+    padding-inline: 0.2rem;
+  }
+  .br-line button:not([role='switch']) {
+    padding-inline: 0.3rem;
+    gap: 0.22rem;
+    font-size: 0.8rem;
+  }
+  .br-line button.br-board,
+  .br-task > svg {
+    display: none;
+  }
+  .br-task button.br-board {
+    display: inline-flex;
+    color: var(--text-link);
+  }
+  .br-task {
+    padding: 0.42rem 0.5rem;
+    gap: 0.28rem;
+  }
+  .br-line .br-action {
+    margin-left: auto;
+  }
+}
+@container (max-width: 20.5rem) {
+  .br-line .br-expand svg + svg {
+    display: none;
+  }
+  .br-line button:not([role='switch']) {
+    padding-inline: 0.2rem;
+  }
+  .br-alert span {
+    padding-inline: 0.3rem;
+  }
+}

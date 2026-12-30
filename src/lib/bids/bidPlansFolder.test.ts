@@ -36,7 +36,7 @@ describe('the Bid Board waiting line (v2.4165)', () => {
     expect(plansWaitingBids(rows, st)).toHaveLength(2)
   })
   it('says it in plain words, one or many', () => {
-    expect(plansWaitingWords(1)).toBe('1 bid is waiting on plans. Put the PDF in its folder and a robot prices it tonight. About a minute each.')
-    expect(plansWaitingWords(6)).toBe('6 bids are waiting on plans. Put the PDF in each one’s folder and a robot prices each one tonight. About a minute each.')
+    expect(plansWaitingWords(1)).toBe('1 bid waiting on plans')
+    expect(plansWaitingWords(6)).toBe('6 bids waiting on plans')
   })
 })
