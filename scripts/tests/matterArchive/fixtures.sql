@@ -102,3 +102,4 @@ create table test.payments_before as table jobs_ledger_payments;
 -- Match broad Supabase default privileges so missing revokes cannot hide.
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+create table email_tag_threads(gmail_thread_id text,user_id uuid,jobs_ledger_id uuid,untagging_at timestamptz,person_id uuid);

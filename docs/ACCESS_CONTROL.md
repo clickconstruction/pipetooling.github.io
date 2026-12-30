@@ -4708,6 +4708,13 @@ A dev's exploration of other settings is per device (localStorage) and never cha
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
 
+**Mail monitoring** (v2.9945).
+Only an active developer owning an open account archive can review or change watches.
+The worker checks the owner, open state, job payer and current source at lease and commit.
+Links require both archives.
+Imported files require the local grant.
+The cron credential cannot be supplied by a user to the desk RPC.
+
 **Legal Desk workspace** (v2.9940).
 The Legal Desk workspace uses existing permissions.
 Active developers manage claim jobs and private searches with separate matter and source checks.

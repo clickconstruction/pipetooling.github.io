@@ -125,6 +125,7 @@ const ACCOUNTS_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'cent
 export type LegalDeskProps = {
   caseWorkspace?: boolean
   onManageJobs?: (jobId: string) => void
+  mailAlerts?: ReactNode
   claimWarning?: ReactNode
   onOpenArchive?: (matter: string) => void
   /** Collections grouped by payer, with reviewed claim selections applied. */
@@ -1111,6 +1112,7 @@ export default function LegalDesk(props: LegalDeskProps) {
   const panelInner = (
     <>
         {props.claimWarning}
+        {props.mailAlerts}
         {/* The header (v2.5750, the owner's call): the scales and "Legal Desk"; the firm's three doors — the firm itself, its
             emails, its portal link — as one group whose first segment is the firm's name (until then a blue chip inside the
             sentence, beside two emoji boxes); the ✕ borderless, as the Lien desk's. Emails is one quiet word until emails to

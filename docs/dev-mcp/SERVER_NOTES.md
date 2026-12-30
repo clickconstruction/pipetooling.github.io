@@ -200,3 +200,5 @@ Review checkpoints are private to the reader and job.
 0.150.0 (v2.9779) adds the three job reconciliation reads and five preview and apply pairs in the [closeout guide](README.md#verified-job-closeout). The journal rechecks the signed-in developer, deposit allocations and selected paper before each change.
 
 0.151.0 (v2.9940) adds `get_legal_desk_workflows`. It lists six workflows with their available reads, plan and apply pairs and human decisions. An optional job lookup uses the signed-in scope check. It cannot apply a change, answer a firm or release records.
+
+0.152.0 (v2.9945) adds the owner-only watchlist, mailbox checks, private storage, reviewed links, matches, visibility, watches and external file merges. Read the [operator guide](MATTER_REVIEW.md) before enabling a job and mailbox pair.

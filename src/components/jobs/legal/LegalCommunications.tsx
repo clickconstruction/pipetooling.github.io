@@ -1,3 +1,4 @@
+import { MailMonitor } from './MailMonitor'
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
 import { calendarYmdInAppTzFromIso } from '../../../utils/dateUtils'
@@ -142,7 +143,7 @@ function Reader({ matterId, jobId, jobs, entries, canWrite, initialView = 'commu
   useEffect(() => {
     let live = true
     if (scope.sources.length)
-      void archiveSearch(matterId, archiveQuery(search.filters, search.offset)).then(
+      void archiveSearch(matterId, { ...archiveQuery(search.filters, search.offset), working: true }).then(
         (page) => {
           if (!live) return
           if (
@@ -371,6 +372,13 @@ function Reader({ matterId, jobId, jobs, entries, canWrite, initialView = 'commu
           </>
         ) : (
           <>
+            {canWrite && !plan && <MailMonitor matter={matterId} job={jobId} jobs={scope.job_ids} label={label}
+              refresh={() => { reset(); setSearch(s => ({ ...s, offset: 0 })) }}
+              grant={(source) => {
+                const keys = [...new Set([...scope.sources, source])]
+                setSources(keys.join('\n'))
+                void perform(async () => setPlan(await archivePlan(matterId, 'matter_sources', { sources: keys })))
+              }} />}
             <details open={!scope.sources.length || plan?.kind === 'matter_sources'}>
               <summary>Sources and coverage</summary>
               <p>Coverage comes from the latest accessible reviewer import. The archive does not verify provider completeness.</p>

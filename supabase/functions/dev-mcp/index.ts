@@ -165,7 +165,7 @@ import { backfillAfterFilter, backfillApplyReply, backfillBatch, backfillCommitm
 // The note each server version carries (what it added and why, in the words of the day) lives in
 // docs/dev-mcp/SERVER_NOTES.md, oldest first, and a new version adds its note there. They were comments here until
 // they weighed 44 KB of this function's upload, which the deploy refuses past 5 MB (npm run check:edge-bundles).
-const SERVER_VERSION = '0.151.0'
+const SERVER_VERSION = '0.152.0'
 const UUID_SHAPE = /^[0-9a-fA-F-]{36}$/
 
 /** v2.7987 (punch list #315, upgrade 3a): what a person-file plan takes for the approvals list, and what its description says of it. */
@@ -2157,7 +2157,7 @@ async function matterVerb(who: Identity, jwt: () => Promise<string>, name: strin
   try {
     const session = await jwt()
     const reader = readerAs(session)
-    const rpc = (path: 'rpc/matter_scope' | 'rpc/matter_archive') => async (action: string, input: MatterArgs) => {
+    const rpc = (path: 'rpc/matter_scope' | 'rpc/matter_archive' | 'rpc/legal_desk_operations') => async (action: string, input: MatterArgs) => {
       const res = await restPost(session, path, { p_action: action, p_input: input })
       if (!res.ok || !res.body || typeof res.body !== 'object' || Array.isArray(res.body)) {
         const err = res.body as { code?: string; message?: string } | null
@@ -2166,7 +2166,7 @@ async function matterVerb(who: Identity, jwt: () => Promise<string>, name: strin
       return res.body as MatterArgs
     }
     const archive = rpc('rpc/matter_archive')
-    const ctx = withMatterDrive({ reader, userId: who.userId, archive,
+    const ctx = withMatterDrive({ reader, userId: who.userId, archive, desk: rpc('rpc/legal_desk_operations'),
       invoke: async (verb, input) => {
         const allowed = name.endsWith('_job_mail_import') ? ['plan_mail_tag','apply_mail_tag']
           : ['search_mail','read_mail','read_mail_file','read_mail_file_text','read_drive_folder']

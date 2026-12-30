@@ -126,6 +126,7 @@ when_to_read:
    - [gc-office-notices](#gc-office-notices)
    - [gmail-sync](#gmail-sync)
    - [gmail-count](#gmail-count)
+   - [legal-mail-watch](#legal-mail-watch)
    - [gmail-mine](#gmail-mine)
    - [drive-contract-scan](#drive-contract-scan)
    - [plan-fetch](#plan-fetch)
@@ -1052,6 +1053,8 @@ The frontend (`src/pages/DevLogin.tsx`, v2.1526) no longer follows the returned 
 ---
 
 ### dev-mcp
+
+**v2.9945 (server 0.152.0)** adds private watches, matches, links, file merges and storage review to the restricted dispatcher.
 
 **v2.9940 (server 0.151.0)** adds [Legal Desk workflow lookup](dev-mcp/MATTER_REVIEW.md#find-the-right-legal-desk-command) for the signed-in developer.
 It resolves a supplied job through the existing restricted scope RPC.
@@ -2305,6 +2308,10 @@ The words (`_shared/gcOfficeNotices.ts`): the architect's reminder wears `buildG
 **Required secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `CRON_SECRET`, `GOOGLE_SERVICE_ACCOUNT_JSON` (the reader's). **Before the switch goes on, the Google admin step** (the owner, as the Workspace admin): admin.google.com → Security → Access and data control → API controls → **Manage domain-wide delegation** → the service account's client (the one `gmail-sync` uses) → Edit → add `https://www.googleapis.com/auth/gmail.metadata` beside the two Gmail scopes already there → Authorize. Until then every box fails at the token exchange (Google's `unauthorized_client`), written to the box's `last_error`, and nothing is read. **Deploy**: `supabase functions deploy gmail-count --no-verify-jwt` after `20261024160000_email_box_count.sql` is pushed; then `dev-mcp` (its catalog names the function) and the importers `check:edge-drift` names (their mirrored kernels' headers name the new importer).
 
 ---
+
+### legal-mail-watch
+
+A scheduled POST authenticated with the vault cron secret leases authorized work through legal_mail_worker. The server chooses a job and owner-approved Gmail source. It uses the Workspace service account with the Gmail read-only scope, polls bounded pages and records private results. The request body cannot choose an identity. No mailbox mutations, job tags or firm releases. See [monitoring](dev-mcp/MATTER_REVIEW.md#monitor-and-review).
 
 ### gmail-mine
 

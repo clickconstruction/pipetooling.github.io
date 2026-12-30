@@ -55,6 +55,7 @@ export const IMPORTERS = [
   'gmail-count',
   'gmail-mine',
   'gmail-sync',
+  'legal-mail-watch',
   'legal-portal',
   'license-roll-pull',
   'mercury-webhook',

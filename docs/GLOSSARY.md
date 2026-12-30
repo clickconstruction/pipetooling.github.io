@@ -1339,6 +1339,12 @@ Drawn by `AddJobContractSheet`, `JobContractSiblingOffer` and `CustomerAgreement
 
 ### Their paper (Contracts and the Legal desk, v2.6698)
 
+**Mailbox watch**.
+A standing, revocable instruction to look for one job in one authorized inbox.
+A possible match is an excerpt awaiting review.
+A private copy is a retained version.
+An exclusion changes only the working list.
+
 **Legal Desk workspace** (v2.9940).
 **Firm & costs** is the office workspace for offers, counsel requests, fees and packet copies.
 **With the firm** describes a case stage.

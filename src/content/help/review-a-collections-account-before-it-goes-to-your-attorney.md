@@ -19,6 +19,18 @@ If the header reads *Could not read the legal tables*, the desk tries again on i
 
 An **account is the payer**. The payer is the GC, the general contractor, when one pays. Otherwise it is the customer. By default the desk groups the payer’s jobs in Collections. A saved job selection replaces that list. Two jobs for the same customer are one account. That is because a petition, the paper that starts a lawsuit, names one defendant.
 
+## Keep private mail up to date
+
+As the developer who owns the archive, open **Private mail** and choose the account, or use **Private history**. Expand **Mail preservation & related cases** in Communications.
+
+1. Under **Mailboxes**, review source access. Check existing sources before confirming. Only your own enabled inbox or a mailbox independently delegated to you can be approved. A mailbox permission alone does not start a scan.
+2. Set the historical start date, choose **Start watch** beside the job and mailbox, and confirm. Repeat for other authorized pairs. Tagged job threads are read in full. Job number and site matches are saved automatically. Search includes recoverable Trash. No scan can recover an already purged message.
+3. Look for the last full check, failures or pages still waiting. **Check now** queues another check. **Rescan history** restarts from the stored date. **Pause** stops future scans and retains previous records. To change the date, pause and start again.
+4. Under **Review**, check possible matches in Gmail. Preserve queues the original. Dismiss keeps a match out of future scans until restored. Check again for attachments or capture failures. The archive owner can see pending work on the desk.
+5. **Storage** lists saved record sizes. Enter your monthly rate for an estimate. Exclude hides a record from the working list. Restore brings it back. Neither deletes data or saves storage.
+
+In **Related cases**, link another account you already own. Removing a shortcut leaves both cases intact. To merge private history, approve local files, download the template and fill it in for jobs already in the archive. Check the payer, record titles and duplicate count before confirming. Download retained data under its file ID. Imported tasks and costs are history only. Assign live work in Next actions and review any billing change separately.
+
 ## Choose jobs for the claim
 
 An active developer can use **Find jobs** to start before a job enters Collections. If the case has a private archive, its owner manages the jobs. The case must be open and with the office.
