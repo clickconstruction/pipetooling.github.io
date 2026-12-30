@@ -54969,6 +54969,16 @@ export type Database = {
         Args: { p_action: string; p_input: Json }
         Returns: Json
       }
+      legal_discovery_cite: {
+        Args: {
+          p_id?: string
+          p_matter_id: string
+          p_revision?: number
+          p_sources: Json
+          p_text?: string
+        }
+        Returns: Json
+      }
       legal_discovery_questions: {
         Args: { p_answered?: boolean; p_matter_id?: string }
         Returns: Json

@@ -1594,6 +1594,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "legal_clear_gap_answer": [{"args":{"p_gap_key":"string","p_matter_id":"string"},"returns":"Json"}],
   "legal_close_matter": [{"args":{"p_matter_id":"string","p_note?":"string","p_stage":"string"},"returns":"Json"}],
   "legal_desk_operations": [{"args":{"p_action":"string","p_input":"Json"},"returns":"Json"}],
+  "legal_discovery_cite": [{"args":{"p_id?":"string","p_matter_id":"string","p_revision?":"number","p_sources":"Json","p_text?":"string"},"returns":"Json"}],
   "legal_discovery_questions": [{"args":{"p_answered?":"boolean","p_matter_id?":"string"},"returns":"Json"}],
   "legal_discovery_update": [{"args":{"p_action":"string","p_id?":"string","p_matter_id":"string","p_owner?":"string","p_revision?":"number","p_text?":"string"},"returns":"Json"}],
   "legal_event_add": [{"args":{"p_body":"string","p_document_ids?":"string[]","p_matter_id":"string","p_notes?":"string","p_on":"string","p_source?":"string"},"returns":"Json"}],
