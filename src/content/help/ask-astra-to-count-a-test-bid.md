@@ -9,7 +9,13 @@ Astra can prepare a plumbing base bid for internal comparison on an unsent plumb
 
 ## Review a bid before Counts
 
-Open [Robot Review](/bids?tab=robot) just before **Counts**. Choose a bid or stay on the bid you have open. Only the assigned estimator can see a released Astra draft. Blind work stays private. Follow the setup steps if plans or assignment are missing. Open **Robot status** for requests and answers.
+Open [Robot Review](/bids?tab=robot) just before **Counts**. Choose a bid or stay on the bid you have open. Only the assigned estimator can see a released Astra draft. Blind work stays private. Follow the setup steps if plans or assignment are missing. Open **Robot status** to check pickup or request work.
+
+New plumbing bids start on **Beside me** when you can use assisted estimating. Choose **Blind** for an independent comparison. Choose **Leave this one to me** to skip robot work. Existing bids keep their setting.
+
+On the Bid Board, choose **Answer question** to open your review. Check the source before you answer. Use **Answer and resume** to save your decision and put the bid back in line. Reopen **Your saved answers** to see what you told Astra. Refresh if another person already answered.
+
+A saved fixture subtotal covers only lines with a rate. Check unpriced lines before using any amount. A stopped turn can still show saved counts. Check the worker issue in **Robot status**.
 
 Try a room you know well. Compare one note with the latest drawing and addenda. Astra can count a fixture twice or miss a change. You decide what belongs in the bid. Reading notes and editing drafts here leave your counts and prices alone.
 
@@ -17,7 +23,7 @@ Check **Plan conflicts** and **Impact fees**. These sections find words in the s
 
 Use **Add to RFI** and finish the question in the draft. Search **Takeoff evidence** by room or sheet. Open a page when a link is available. Choose **Add to supplier draft** on each item you want quoted. Review quantities and specifications before you use **Copy draft**.
 
-Both drafts and your checks last only in this view. Copy your work before refreshing or leaving. Nothing here sends a message or saves an RFI. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
+Both drafts and your checks last only in this view. Copy your work before refreshing or leaving. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
 
 ## Let Astra start ready bids
 
@@ -29,7 +35,7 @@ Astra can repeat an automatic estimate when the plans or robot fixture book chan
 
 Open the robot on your assigned bid. You can leave the slider alone while Astra counts.
 
-- **Bid beside me** lets you see questions, draft an RFI and compare fixtures in Counts.
+- **Bid beside me** shows what will open. Confirm **Switch to assisted** to see counts, prices and questions. This removes the run from blind scoring for good.
 - **Choose later** keeps the work hidden while you decide.
 - **Show me at the end** keeps the work hidden until the bid is marked sent. Reopen the robot for a read-only comparison.
 
@@ -37,7 +43,7 @@ For independent practice, a developer can turn off Beside me for an estimator in
 
 ## Request a bid by hand
 
-Save the bid with one readable PDF of up to 16 pages and 12 MB. Open the robot status on the bid. If the bid is Blind, choose **Change** and **Beside me**. Leave a blind estimate in progress alone. Changing the choice does not request work.
+Save the bid with one readable PDF of up to 16 pages and 12 MB. Open the robot status on the bid. If the bid is Blind, choose **Change** and **Beside me**. For a blind estimate in progress, use the slider only if you want help. Changing the choice does not request work.
 
 Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to bid}}. You can close the sheet. The Bid Board shows your place in line. On the [Robot Board](/bids?tab=robot-board), the totals cover the whole queue. The rows below show your bids. **Last check** tells you when the Mac looked for work. While a count runs, check the update on that bid.
 

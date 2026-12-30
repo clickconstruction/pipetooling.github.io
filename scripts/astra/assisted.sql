@@ -1,0 +1,124 @@
+BEGIN;
+SELECT set_config('test.uid',key(1)::text,true);
+INSERT INTO twin_credentials(id,twin_user_id,astra_only,astra_auto,token_hash)
+ VALUES(key(5),key(3),true,true,'astra:'||repeat('a',64));
+INSERT INTO app_settings VALUES ('robots_beside_v1',jsonb_build_object('off',jsonb_build_array(key(2)))::text);
+INSERT INTO bids(id,estimator_id,service_type_id,project_name,plans_link,bid_due_date)
+ VALUES(key(60),key(1),key(4),'Hall','one.pdf',current_date),
+       (key(61),NULL,key(4),'School',NULL,NULL),
+       (key(62),key(2),key(4),'Station',NULL,NULL),
+       (key(63),key(1),NULL,'Other',NULL,NULL),
+       (key(64),key(3),key(4),'Twin',NULL,NULL);
+INSERT INTO bids(id,estimator_id,service_type_id,project_name,plans_link,robot_way,bid_due_date)
+ VALUES(key(65),key(1),key(4),'Library','two.pdf','blind',current_date+1);
+INSERT INTO bids(id,estimator_id,service_type_id,project_name,plans_link,robot_opt_out)
+ VALUES(key(66),key(1),key(4),'Manual','three.pdf',true);
+DO $$
+DECLARE
+  t jsonb; v jsonb; e uuid; claim jsonb:='{"op":"claim","step":"takeoff"}';
+  finish jsonb:=jsonb_build_object('op','finish','step','takeoff','thread',key(31),'digest',repeat('a',64));
+BEGIN
+  ASSERT (SELECT count(*)=2 FROM bids WHERE id IN (key(60),key(61)) AND robot_way='beside');
+  ASSERT (SELECT count(*)=6 FROM bids WHERE id IN (key(9),key(62),key(63),key(64),key(65),key(66)) AND robot_way='blind');
+  ASSERT NOT EXISTS (SELECT FROM astra_ready_ids() a(id) WHERE id=key(66));
+  ASSERT NOT has_function_privilege('authenticated','astra_mark_assisted()','execute');
+  ASSERT NOT has_table_privilege('authenticated','astra_runs','select');
+  t:=astra_round(key(5),claim);
+  ASSERT EXISTS (SELECT FROM twin_shadow_runs WHERE reference_bid_id=key(60) AND assisted_at IS NOT NULL);
+  ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"draft","lines":[{"count":2,"page":1,"name":"Lav","source":"P1"},{"count":1,"page":2,"name":"Unknown","source":"P2"}]}}')->>'state'='saved';
+  ASSERT astra_bid(key(60))#>>'{checkpoint,lines,0,amount}'='85.00';
+  ASSERT astra_bid(key(60))#>>'{checkpoint,lines,1,amount}' IS NULL;
+  t:=astra_round(key(5),claim);
+  ASSERT t#>>'{counts,kind}'='draft';
+  ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"question","question":"Include second floor?"}}')->>'state'='saved';
+  v:=astra_bid(key(60));
+  ASSERT v#>>'{result,question}'='Include second floor?' AND v#>>'{checkpoint,planDigest}'=repeat('a',64);
+  e:=(v->>'event')::uuid;
+  PERFORM set_config('test.uid',key(2)::text,true);
+  ASSERT astra_bid(key(60)) IS NULL;
+  PERFORM set_config('test.uid',key(1)::text,true);
+  UPDATE users SET read_only=true WHERE id=key(1);
+  ASSERT astra_bid(key(60)) IS NULL;
+  UPDATE users SET read_only=false WHERE id=key(1);
+  UPDATE bids SET estimator_id=key(2) WHERE id=key(60);
+  PERFORM set_config('test.uid',key(2)::text,true);
+  ASSERT astra_bid(key(60))->>'state'='reassigned';
+  UPDATE bids SET estimator_id=key(1) WHERE id=key(60);
+  PERFORM set_config('test.uid',key(1)::text,true);
+  UPDATE bids SET plans_link='new.pdf' WHERE id=key(60);
+  v:=astra_bid(key(60),'answer',e,'Too late');
+  ASSERT v->>'state'='stale' AND v->>'checkpoint' IS NULL AND v->>'decisions' IS NULL;
+  UPDATE bids SET plans_link='one.pdf' WHERE id=key(60);
+  v:=astra_bid(key(60),'answer',e,'Base only');
+  ASSERT v->>'state'='queued' AND v#>>'{decisions,0,event}'=e::text AND v#>>'{decisions,0,by}'=key(1)::text;
+  v:=astra_bid(key(60),'answer',e,'Duplicate');
+  ASSERT jsonb_array_length(v->'decisions')=1 AND v#>>'{decisions,0,answer}'='Base only';
+  t:=astra_round(key(5),claim);
+  ASSERT t#>>'{history,0,answer}'='Base only' AND t#>>'{counts,lines,0,count}'='2';
+  ASSERT astra_round(key(5),t||'{"op":"fail","reason":"invalid"}')->>'state'='saved';
+  v:=astra_bid(key(60));
+  ASSERT v->>'state'='held' AND v#>>'{checkpoint,kind}'='draft';
+  UPDATE app_settings SET value_text=jsonb_build_object('off',jsonb_build_array(key(1)))::text;
+  v:=astra_bid(key(60));
+  ASSERT v->>'training'='true' AND v->>'checkpoint' IS NULL AND v->>'decisions' IS NULL;
+  DELETE FROM app_settings;
+  t:=astra_round(key(5),claim);
+  ASSERT EXISTS (SELECT FROM twin_shadow_runs WHERE reference_bid_id=key(65) AND assisted_at IS NULL);
+  finish:=finish||jsonb_build_object('thread',key(32));
+  ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"question","question":"Scope?"}}')->>'state'='saved';
+  e:=(t->>'event')::uuid;
+  v:=astra_bid(key(65),'answer',e,'No');
+  ASSERT v->>'state'='waiting' AND v->>'result' IS NULL AND v->>'decisions' IS NULL;
+  ASSERT astra_bid(key(65),'visibility',e,'beside')#>>'{result,question}'='Scope?';
+  ASSERT astra_bid(key(65),'visibility',e,'end')->>'result' IS NULL;
+  ASSERT EXISTS (SELECT FROM twin_shadow_runs WHERE reference_bid_id=key(65) AND assisted_at IS NOT NULL);
+END $$;
+ROLLBACK;
+
+-- Unassigned pickup, later assignment and a complete priced pass. The
+-- disposable fixture needs only the columns written to the robot's own copy.
+BEGIN;
+ALTER TABLE price_book_entries ADD COLUMN id uuid DEFAULT gen_random_uuid();
+INSERT INTO fixture_types(name) VALUES ('Travel & Rentals (per mile from office)');
+INSERT INTO price_book_entries(version_id,fixture_type_id,total_price,sequence_order)
+  SELECT v.id,f.id,2,2 FROM price_book_versions v,fixture_types f WHERE f.name LIKE 'Travel%';
+CREATE TABLE bids_count_rows(id uuid DEFAULT gen_random_uuid(),bid_id uuid,fixture text,count numeric,
+  unit text,page text,group_tag text,sequence_order integer);
+CREATE TABLE bid_pricing_assignments(bid_id uuid,count_row_id uuid,price_book_entry_id uuid,
+  price_book_version_id uuid,unit_price_override numeric,is_fixed_price boolean);
+SELECT set_config('test.uid',key(1)::text,true);
+INSERT INTO twin_credentials(id,twin_user_id,astra_only,astra_auto,token_hash)
+ VALUES(key(5),key(3),true,true,'astra:'||repeat('a',64));
+INSERT INTO bids(id,service_type_id,project_name,plans_link,bid_due_date,distance_from_office)
+ VALUES(key(70),key(4),'Studio','studio.pdf',current_date,10);
+DO $$
+DECLARE
+  t jsonb; v jsonb; e uuid; claim jsonb:='{"op":"claim","step":"takeoff"}';
+  finish jsonb:=jsonb_build_object('op','finish','step','takeoff','thread',key(33),'digest',repeat('b',64));
+BEGIN
+  t:=astra_round(key(5),claim);
+  ASSERT astra_bid(key(70)) IS NULL;
+  ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"draft","lines":[{"count":2,"page":1,"name":"Lav","source":"P1"}]}}')->>'state'='saved';
+  t:=astra_round(key(5),claim);
+  ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"question","question":"Use one crew day?"}}')->>'state'='saved';
+  ASSERT astra_bid(key(70)) IS NULL;
+  UPDATE bids SET estimator_id=key(1) WHERE id=key(70);
+  v:=astra_bid(key(70));
+  ASSERT v#>>'{checkpoint,lines,0,amount}'='85.00';
+  e:=(v->>'event')::uuid;
+  ASSERT astra_bid(key(70),'answer',e,'Yes')->>'state'='queued';
+  t:=astra_round(key(5),claim);
+  ASSERT t#>>'{history,0,answer}'='Yes';
+  finish:=finish||'{"result":{"kind":"estimate","pages":1,"sheets":["P1"],"miles":10,
+    "crew":1,"scheduledDays":1,"basis":"One day","noExtras":"Fixtures only",
+    "items":[{"section":"fixture","item":"Lav","entry":"Lav","ref":1,"page":1,"qty":2,
+      "hours":2,"source":"P1","match":"direct","method":"counted"}]}}';
+  ASSERT astra_round(key(5),t||finish)->>'state'='saved';
+  ASSERT astra_round(key(5),t||finish)->>'state'='saved';
+  v:=astra_bid(key(70));
+  ASSERT v->>'state'='review' AND (v#>>'{result,estimate,total}')::numeric=105;
+  ASSERT v#>>'{decisions,0,answer}'='Yes' AND v->>'checkpoint' IS NULL;
+  ASSERT (SELECT count(*)=2 AND bool_and(bid_id<>key(70)) FROM bid_pricing_assignments);
+  ASSERT NOT EXISTS (SELECT FROM bids_count_rows WHERE bid_id=key(70));
+END $$;
+ROLLBACK;

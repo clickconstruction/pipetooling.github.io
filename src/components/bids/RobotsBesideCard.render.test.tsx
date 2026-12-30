@@ -57,7 +57,7 @@ describe('RobotsBesideCard', () => {
     renderWithProviders(<RobotsBesideCard />)
     await settle()
     await waitFor(() => expect(screen.getByTestId('robots-beside-people-words').textContent).toBe('All 2 people who bid are switched on.'))
-    expect(screen.getByTestId('robots-beside-live-words').textContent).toBe('Only a ZZ bid can be Beside me. Every other bid reads as it did.')
+    expect(screen.getByTestId('robots-beside-live-words').textContent).toBe('New plumbing bids and ZZ bids can start Beside me.')
     expect((screen.getByLabelText('Live bids too') as HTMLInputElement).checked).toBe(false)
     expect((screen.getByLabelText('Dana Whitlock') as HTMLInputElement).checked).toBe(true)
     expect(settingReads.n).toBe(1)

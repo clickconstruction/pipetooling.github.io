@@ -77,3 +77,57 @@ it('shows setup for absent work and unknown status on a failed refresh', async (
   expect((await screen.findByRole('alert')).textContent).toContain('Status unknown')
   expect(screen.queryByText(/Check the following/)).toBeNull()
 })
+
+const waiting = {
+  visibility: 'beside', event: 'turn', state: 'waiting', enabled: true,
+  result: { kind: 'question', question: 'Include the second floor?' },
+  checkpoint: {
+    ...result, planDigest: 'abc',
+    lines: [{ ...result.lines[0], rate: 12, amount: 24 }, { ...result.lines[0], name: 'Tub', rate: null, amount: null }],
+  },
+}
+
+it('pairs the saved basis with one answer and reads back the server record after leaving', async () => {
+  const reply = { event: 'turn', by: 'me', at: '2026-01-02T12:00:00Z', question: waiting.result, answer: 'Base only' }
+  let work: object = waiting
+  rpc.mockImplementation((name, args) => {
+    if (name !== 'astra_bid') return Promise.resolve({ data: null, error: null })
+    if (args.p_action === 'answer') work = { ...waiting, event: 'next', state: 'queued', result: null, decisions: [reply] }
+    return Promise.resolve({ data: work, error: null })
+  })
+  const { unmount } = render(<BidsRobotTab {...props} />)
+  const field = await screen.findByLabelText('Your answer for Astra')
+  expect(screen.getByText(/Priced fixture subtotal/).textContent).toContain('24')
+  expect(screen.getByText(/1 of 2 lines priced/)).toBeTruthy()
+  expect(screen.getAllByText(/PDF page 1/).length).toBeGreaterThan(0)
+  fireEvent.change(field, { target: { value: ' Base only ' } })
+  const submit = screen.getByText('Answer and resume')
+  fireEvent.click(submit)
+  fireEvent.click(submit)
+  await screen.findByText('Base only')
+  expect(rpc.mock.calls.filter(([, args]) => args.p_action === 'answer')).toEqual([
+    ['astra_bid', { p_bid: '1', p_action: 'answer', p_event: 'turn', p_answer: 'Base only' }],
+  ])
+  unmount()
+  render(<BidsRobotTab {...props} />)
+  await screen.findByText('Base only')
+  expect(screen.queryByText('Answer and resume')).toBeNull()
+})
+
+it('does not claim success if a different answer won the race', async () => {
+  rpc.mockResolvedValue({ data: waiting, error: null })
+  render(<BidsRobotTab {...props} />)
+  fireEvent.change(await screen.findByLabelText('Your answer for Astra'), { target: { value: 'Office' } })
+  fireEvent.click(screen.getByText('Answer and resume'))
+  await screen.findByText(/Could not confirm your answer/)
+  expect(screen.queryByText(/Your saved answers/)).toBeNull()
+})
+
+it.each([{ training: true }, { visibility: 'later' }, { state: 'stale' }, { state: 'reassigned' }])(
+  'drops saved work and decisions on a restricted response %j', async patch => {
+    rpc.mockResolvedValue({ data: { ...waiting, decisions: [{ answer: 'Do not show' }], ...patch }, error: null })
+    render(<BidsRobotTab {...props} />)
+    await screen.findByText(/Blind review|bid or its plans changed|estimator changed/)
+    expect(screen.queryByText(/Do not show|second floor|Saved fixture counts|Answer and resume/)).toBeNull()
+  },
+)

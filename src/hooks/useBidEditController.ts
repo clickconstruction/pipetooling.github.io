@@ -55,6 +55,7 @@ export function useBidEditController(input: {
   myRole: UserRole | string | null
   bids: BidWithBuilder[]
   loadBids: (serviceTypeId?: string | null) => Promise<BidWithBuilder[]>
+  plumbingServiceTypeId?: string | null
   selectedServiceTypeId: string
   setSelectedServiceTypeId: (id: string) => void
   setError: (message: string | null) => void
@@ -260,9 +261,15 @@ export function useBidEditController(input: {
 
   // Punch list #468, step 2: whether this person may set the bid in the form Beside me. One answer for the
   // form's choice of three and for the save, from the name as it is typed.
-  const { settings: robotsBeside } = useRobotsBeside()
+  const { settings: robotsBeside, loaded: settingsLoaded } = useRobotsBeside()
   const isDigitalTwin = useIsDigitalTwin()
-  const besideOffered = besideOfferedFor({ settings: robotsBeside, userId: authUser?.id, projectName: bidForm.values.projectName, isDigitalTwin })
+  const { estimatorId } = bidForm.values
+  const assisted = !editingBid && !!formServiceTypeId && input.plumbingServiceTypeId === formServiceTypeId &&
+    !bidDateSent && !outcome && settingsLoaded
+  const besideOffered = !robotsBeside.off.includes(estimatorId) && besideOfferedFor({
+    settings: assisted ? { ...robotsBeside, liveBids: true } : robotsBeside,
+    userId: authUser?.id, projectName, isDigitalTwin,
+  })
 
   function canEditBidNumber(): boolean {
     return myRole === 'dev' || myRole === 'master_technician' || isAssistantLike(myRole)

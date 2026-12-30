@@ -1385,6 +1385,7 @@ export default function Bids() {
     deleteBid,
     besideOffered,
   } = useBidEditController({
+    plumbingServiceTypeId: plumbingServiceTypeIdOf(serviceTypes),
     bidWindow,
     bidForm,
     attestation,

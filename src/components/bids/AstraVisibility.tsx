@@ -21,6 +21,7 @@ export function AstraVisibility({
 }) {
   const hint = useId()
   const dragging = useRef(false)
+  const [confirm, setConfirm] = useState(false)
   const [preview, setPreview] = useState<number | null>(null)
   if (!view.visibility || view.closed) return null
   if (view.training)
@@ -34,7 +35,8 @@ export function AstraVisibility({
   const index = preview ?? saved
   function change(i: number) {
     const next = positions[i]
-    if (next && i !== saved && !busy) choose(next)
+    setConfirm(next === 'beside' && i !== saved)
+    if (next && next !== 'beside' && i !== saved && !busy) choose(next)
   }
   return (
     <div>
@@ -112,6 +114,13 @@ export function AstraVisibility({
       <p style={{ ...MUTED, margin: '.5rem 0 0' }} id={hint}>
         {hints[index]}
       </p>
+      {confirm && saved !== 0 && (
+        <div>
+          <p>Show saved counts, prices and questions to the assigned estimator? This takes the bid out of blind scoring for good.</p>
+          <button type="button" disabled={busy} onClick={() => { setConfirm(false); choose('beside') }}>Switch to assisted</button>
+          <button type="button" disabled={busy} onClick={() => setConfirm(false)}>Keep hidden</button>
+        </div>
+      )}
     </div>
   )
 }

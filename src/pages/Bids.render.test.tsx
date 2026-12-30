@@ -763,7 +763,7 @@ describe('Bids page render smoke — Edit Bid writes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create and open counts' }))
     await waitFor(() => expect(currentTab()).toBe('counts'))
     expect(bidWrites().filter((w) => w.op === 'insert')).toHaveLength(1)
-    expect(bidWrites().find((w) => w.op === 'insert')!.payload).toMatchObject({ project_name: 'Smoke Test Clinic', service_type_id: 'st-1', materials_model: 'rough' })
+    expect(bidWrites().find((w) => w.op === 'insert')!.payload).toMatchObject({ project_name: 'Smoke Test Clinic', service_type_id: 'st-1', materials_model: 'rough', robot_way: 'beside' })
     expect(bidWrites().filter((w) => w.op === 'update')).toEqual([])
   })
 
@@ -776,10 +776,13 @@ describe('Bids page render smoke — Edit Bid writes', () => {
     await waitFor(() => expect(projectName()).toBeTruthy())
     fireEvent.change(projectName()!, { target: { value: 'Smoke Test Clinic' } })
     await settle()
+    const choice = screen.getByTestId('robot-way-choice')
+    expect(choice.querySelector('[data-way="beside"]')?.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(choice.querySelector('[data-way="blind"]')!)
     fireEvent.click(screen.getByRole('button', { name: 'Create bid' }))
     await waitFor(() => expect(bidWrites().filter((w) => w.op === 'insert')).toHaveLength(1))
     const insert = bidWrites().find((w) => w.op === 'insert')!
-    expect(insert.payload).toMatchObject({ project_name: 'Smoke Test Clinic', service_type_id: 'st-1' })
+    expect(insert.payload).toMatchObject({ project_name: 'Smoke Test Clinic', service_type_id: 'st-1', robot_way: 'blind' })
     expect(bidWrites().filter((w) => w.op === 'update')).toEqual([])
   })
 })

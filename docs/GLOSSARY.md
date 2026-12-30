@@ -2818,7 +2818,7 @@ Since v2.9760 it goes on from the counts to the takeoff and the price, and **Com
 
 ### Robot Review
 
-The [Robot Review tab](BIDS_SYSTEM.md#robot-review) before Counts shows one bid’s released notes and sources, setup steps and temporary drafts.
+The [Robot Review tab](BIDS_SYSTEM.md#robot-review) before Counts shows one bid’s released notes, sources, saved answers and draft pricing, setup steps and temporary drafts.
 
 ### Astra review in Counts
 
