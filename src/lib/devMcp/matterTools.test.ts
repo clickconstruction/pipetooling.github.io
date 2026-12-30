@@ -32,7 +32,7 @@ function fixture() {
 describe('restricted dispatcher', () => {
   it('does not put any private payload in the general audit log or allow an unregistered name', () => {
     const names = matterTools.map(t => t.name)
-    expect(new Set(names).size).toBe(29)
+    expect(new Set(names).size).toBe(43)
     for (const name of names) {
       expect(matterLog(name, args)).toBe(true)
       expect(matterLog('view_as', { verb: name })).toBe(true)

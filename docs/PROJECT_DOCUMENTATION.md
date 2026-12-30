@@ -3110,6 +3110,8 @@ For questions or issues:
 4. Review RLS policies via Supabase dashboard
 
 **Legal Desk workspace** (v2.9940).
+In Private mail, archive owners check overdue scans, access failures and possible matches. Open Communications to enable a job and mailbox pair, review saved records, link archives or import external case history.
+
 The Legal Desk page groups Case, Records and Analysis and retains Classic layout.
 An unqualified case opens Overview.
 Use tab=account for the ledger.

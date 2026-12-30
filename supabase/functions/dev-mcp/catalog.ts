@@ -2449,6 +2449,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "job-photos",
   "job-rating",
   "job-share",
+  "legal-mail-watch",
   "legal-notify-dispatch",
   "legal-portal",
   "legal-send-firm-link",

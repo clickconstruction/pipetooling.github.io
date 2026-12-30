@@ -1,3 +1,4 @@
+import { MailAlerts } from '../components/jobs/legal/MailMonitor'
 /**
  * The Legal desk as a page (punch list #182, PR 1): `/legal-desk`, with the account, the tab and
  * the view in the address (`lib/legal/legalDeskRoute.ts`), so a reload keeps your place, Back
@@ -212,6 +213,7 @@ export default function LegalDeskPage() {
         : legal.readState === 'failed' ?
           <div role="alert" style={{ padding: 16 }}>{backDoor} Could not verify claim jobs. <button type="button" onClick={() => void legal.reload()}>Retry</button></div>
         : <LegalDesk
+        mailAlerts={canManageJobs && legal.matters.length ? <MailAlerts key={userId} /> : null}
         onManageJobs={canManageJobs ? setManaging : undefined}
         claimWarning={!claims.pending && claims.missing.length ? (
           <div role="alert" style={{ padding: 10 }}>Could not load all selected jobs for {claims.missing.join(', ')}. These accounts are hidden until their jobs and payers can be verified. <button type="button" onClick={() => { claims.retry(); void legal.reload() }}>Retry</button></div>

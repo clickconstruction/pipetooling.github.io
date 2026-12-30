@@ -263,4 +263,4 @@ Only fully covered USD jobs with verified bank-linked receipts and one final bil
 
 ## Legal Desk workflows
 
-Use `get_legal_desk_workflows` on server 0.151.0 to find the supported tools and app review steps for each of the [six workflows](MATTER_REVIEW.md#find-the-right-legal-desk-command).
+Use `get_legal_desk_workflows` on server 0.152.0 to find the supported tools and app review steps for each of the [six workflows](MATTER_REVIEW.md#find-the-right-legal-desk-command).

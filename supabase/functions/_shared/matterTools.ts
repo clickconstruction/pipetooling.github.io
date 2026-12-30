@@ -51,6 +51,19 @@ pair('drive_evidence','Preserve the reviewed versions of authorized Drive files 
 for (const name of ['reconcile_pay_apps','compare_contract_terms','get_public_bond_review']) {
   add(name, 'Source-cited review of authorized materials only. Report gaps and questions for a human. No notices, financial postings, filings or conclusions.', { ...matter, job_id: str, q: str, offset: num, limit: num, ids: strings, documents: list }, ['matter_id'])
 }
+const firstDeskTool = tools.length
+add('get_matter_watchlist','List owned account archives, monitoring alerts, matches awaiting review and messages saved since an ISO instant (default 24h). Page by offset in 40s.',{since:str,offset:num},[])
+add('get_matter_monitor','Authorized job and mailbox coverage, failed attempts, match queue, links and imported files. Page matches by 15. Use filter dismissed for dismissed matches.',{...matter,job_id:str,filter:str,offset:num},['matter_id'])
+add('get_matter_storage','Private record bytes and largest records first, including exclusions. Page by 20.',{...matter,job_id:str,offset:num},['matter_id'])
+add('get_matter_case_file','Inspect a retained external case manifest by case_id. Supply offset 0 then page by 12000 characters for large records.',{...matter,case_id:str,offset:num},['matter_id','case_id'])
+const watchFields={...matter,job_id:str,source:str,operation:str}
+const watchRequired=['matter_id','job_id','source','operation']
+pair('matter_watch','Schedule read-only Gmail preservation for a granted gmail:address and job. operation start (since YYYY-MM-DD), retry, rescan or pause. Review job threads and strong matches before enabling.',{...watchFields,since:str},watchRequired)
+pair('matter_match','Choose a reviewed match by mailbox, job and ref. operation preserve queues the original, dismiss skips it, restore returns a dismissal to review.',{...watchFields,ref:str},[...watchRequired,'ref'])
+pair('matter_visibility','Choose exclude or restore for an item_id in the private working view. No deletion or storage savings.',{...matter,item_id:str,operation:str},['matter_id','item_id','operation'])
+pair('matter_link','Choose link or unlink for an independently owned related_id. One-way navigation only. No access, job, billing or disclosure changes.',{...matter,related_id:str,operation:str},['matter_id','related_id','operation'])
+pair('matter_merge','Use operation merge and manifest {case_id,payer_key,records:[{id,job_id,kind,title,date,body}]}. Same-payer private history only. Check every inventory entry. No changes to live actions, billing or roles.',{...matter,operation:str,manifest:obj},['matter_id','operation','manifest'])
+const deskNames = new Set(tools.slice(firstDeskTool).map(tool=>tool.name))
 export const matterTools: readonly McpTool[] = tools
 const names = new Set(tools.map(x => x.name))
 export const isMatterTool = (name: string) => names.has(name)
@@ -60,6 +73,10 @@ export async function runMatterTool(name: string, args: MatterArgs, ctx: MatterC
   if (!isMatterTool(name)) throw new Error('Unknown matter action.')
   const action = name.replace(/^(plan|apply)_/, '')
   if (name.startsWith('apply_') && (typeof args.plan_hash !== 'string' || !args.plan_hash)) throw new Error('Missing reviewed plan hash.')
+  if (deskNames.has(name)) {
+    if (!ctx.desk) throw new Error('Desk operations unavailable.')
+    return ctx.desk(name,args)
+  }
   if (name === 'get_legal_desk_workflows') return legalDeskWorkflows(args, scopeRpc)
   if (['resolve_project_scope','matter_intake','matter_jobs'].includes(action)) return scopeRpc(name, args)
   if (action === 'job_mail_import') return jobMailImport(name, args, ctx)

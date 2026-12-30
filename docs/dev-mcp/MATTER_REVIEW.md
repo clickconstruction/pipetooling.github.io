@@ -65,3 +65,23 @@ Call `get_legal_desk_workflows` with `{}` to see all six workflows. With `job_id
 | directory | find_job, resolve_project_scope, read_rows on legal_firm_counties | Manage jobs controls financial membership. Private source plans do not change it. |
 
 For a narrower result use the workflow column as the `workflow` argument. Verify permissions, review each write and use only the corresponding apply tool with the identical reviewed inputs and plan hash. The lookup grants no permissions.
+
+## Monitor and review
+
+With dev-mcp 0.152.0, use `get_matter_watchlist` (40 per page, optional ISO since), then `get_matter_monitor` with matter_id, optional job_id and offset (15 matches per page). Review unavailable grants, last full check, failures and remaining pages. The count of saved messages is mailbox copies. A disabled or expired grant can hide records. A watch is explicit, per job and authorized mailbox, independent of the case stage.
+
+For every change preview with plan_, then use apply_ with identical inputs and the returned plan_hash within 30 minutes. Re-read on an uncertain write. Each requires matter_id.
+
+| Pair suffix | Inputs and effect |
+| --- | --- |
+| matter_watch | job_id, source gmail:address, operation start with since YYYY-MM-DD, pause, retry or rescan. Review the existing source grant first. |
+| matter_match | job_id, source, ref, operation preserve, dismiss or restore. Preserve queues a fetch. Check for a saved copy or failure. Use filter dismissed to revisit. |
+| matter_visibility | item_id and operation exclude or restore. Only working lists hide excluded records. Evidence stays visible. |
+| matter_link | related_id and operation link or unlink. Both archives must independently allow the owner. The shortcut is one-way. |
+| matter_merge | operation merge and a manifest. Review the entire inventory. Conflicting file IDs are refused. No financial changes. |
+
+The worker checks linked Gmail threads in full and searches the selected dates including recoverable Trash and Spam. It skips drafts, overlaps incremental searches by one hour and resumes by page. Matching uses job names, addresses and numbers, without broad sender-only rules. An unlinked match needs a job number and site in the subject or snippet for automatic capture. Other hits leave a private excerpt for review. Check the original before relying on a match. A tagged thread can contain unrelated replies. Processing is periodic and cannot guarantee capture before a deletion. The original MIME limit is 6 MiB per message. Retry capture failures or use a reviewed manual import. Current source permission remains required.
+
+Use `get_matter_storage` with offset (20 per page) for record bytes, missing files, and the largest records. Stored record size includes encoded file data and may reflect compression. Database indexes, backups, egress and the separately retained import manifest are outside the estimate. Excluding an item never reclaims storage.
+
+An external case file is a JSON object up to 4 MB with case_id, payer_key and 1–100 records. Use the template in Related cases. File and record IDs allow letters, digits, dots, dashes and underscores. Each record needs a distinct id, an approved job_id, kind (agreement, document, email, cost, action or note), title, ISO date with time zone and a body or complete files. Optional sender, recipients, thread, assigned and due describe the historical record. Files use the reviewed manifest format above. Only local access allows the merge. Actions and costs become private reference records. Use `get_matter_case_file` with case_id to inspect submitted data. For larger records start with offset 0 and page by 12,000 characters, or download the complete file in the app.

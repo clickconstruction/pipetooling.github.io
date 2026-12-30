@@ -143,8 +143,8 @@ export interface GmailThread {
 }
 
 /** One page of a Gmail search, newest first: up to `maxResults` ids, and the next page's token while there is more. */
-export function gmailMessagePage(token: string, query: string, maxResults: number, pageToken?: string): Promise<{ messages?: { id: string; threadId?: string }[]; nextPageToken?: string; resultSizeEstimate?: number }> {
-  return call(token, `/messages?${q({ q: query, maxResults: String(maxResults), pageToken })}`)
+export function gmailMessagePage(token: string, query: string, maxResults: number, pageToken?: string, includeTrash = false): Promise<{ messages?: { id: string; threadId?: string }[]; nextPageToken?: string; resultSizeEstimate?: number }> {
+  return call(token, `/messages?${q({ q: query, maxResults: String(maxResults), pageToken, includeSpamTrash: includeTrash ? 'true' : undefined })}`)
 }
 
 /** One message as sent, the whole RFC 2822 mail in base64url (`format=raw`): the court-ready copy. */

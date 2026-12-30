@@ -52,6 +52,11 @@ const actions = () => rpc.mock.calls.map(([, args]) => args.p_action)
 beforeEach(() => {
   auth.role = 'dev'
   rpc.mockReset().mockImplementation(async (name, { p_action, p_input }) => {
+    if (name === 'legal_desk_operations') {
+      if (p_action === 'get_matter_monitor')
+        return ok({ ...scope, jobs: ['j'], sources: ['gmail:owner@example.invalid'], available: [], watches: [], matches: [], total: 0 })
+      return ok({ ...plan, billing_changed: false, applied: p_action.startsWith('apply_') })
+    }
     if (name !== 'matter_archive') throw new Error('Unexpected call')
     if (p_action === 'archive_sources') return ok(scope)
     if (p_action === 'get_matter_communications')
@@ -67,6 +72,25 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 describe('Legal Desk archive', () => {
+  it('watches only the reviewed job and mailbox, after a separate confirmation', async () => {
+    renderWithProviders(<LegalCommunications {...props} />)
+    const summary = (await screen.findByText(/Mail preservation & related cases/)).closest('details')!
+    summary.open = true
+    fireEvent(summary, new Event('toggle'))
+    fireEvent.click(await screen.findByText('Start watch'))
+    await screen.findByText(/Confirm start watch/)
+    expect(actions()).not.toContain('apply_matter_watch')
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(actions()).not.toContain('apply_matter_watch')
+    fireEvent.click(await screen.findByText('Start watch'))
+    fireEvent.click(await screen.findByText('Confirm start watch'))
+    await screen.findByText('Saved privately.')
+    expect(rpc).toHaveBeenCalledWith('legal_desk_operations', {
+      p_action: 'apply_matter_watch',
+      p_input: expect.objectContaining({ matter_id: 'm', job_id: 'j', source: 'gmail:owner@example.invalid',
+        operation: 'start', since: expect.any(String), plan_hash: plan.plan_hash }),
+    })
+  })
   it.each(['master_technician', 'assistant', 'controller', 'subcontractor', 'helpers', 'primary', 'superintendent', 'estimator'])(
     'does not issue reads for %s',
     (role) => {
@@ -96,7 +120,7 @@ describe('Legal Desk archive', () => {
     await screen.findByText('Account copy')
     expect(rpc).toHaveBeenCalledWith('matter_archive', {
       p_action: 'get_matter_communications',
-      p_input: { matter_id: 'm', job_id: 'j', view: 'evidence', limit: 25, offset: 0 },
+      p_input: { matter_id: 'm', job_id: 'j', view: 'evidence', limit: 25, offset: 0, working: true },
     })
     fireEvent.change(screen.getByLabelText('Words, files or OCR'), { target: { value: 'Proof' } })
     fireEvent.click(screen.getByText('Search archive'))

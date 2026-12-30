@@ -10,8 +10,8 @@ if [[ ${1:-} == --docker ]]; then
   shift
   socket=/var/run/docker.sock
   if [[ -S "$HOME/.docker/run/docker.sock" ]]; then socket="$HOME/.docker/run/docker.sock"; fi
-  COPYFILE_DISABLE=1 tar --format=ustar -cf - "$tests"/{run.sh,fixtures.sql,acceptance.sql} \
-    supabase/migrations/*_matter_{scope,archive,preservation}.sql supabase/tests/matter_scope/10_scope.sql \
+  COPYFILE_DISABLE=1 tar --format=ustar -cf - "$tests"/{run.sh,fixtures.sql,acceptance.sql,monitor.sql} \
+    supabase/migrations/*_matter_{scope,archive,preservation}.sql supabase/migrations/*_legal_desk_monitor.sql supabase/tests/matter_scope/10_scope.sql \
     supabase/migrations/{20260911195745_legal_matters,20260911204604_legal_firm_recipients,20261006150000_legal_matter_lifecycle,20261025160000_legal_in_house}.sql |
     env -i PATH="$PATH" HOME="$PWD/$tests" docker -H "unix://$socket" run -i --rm --pull=never \
       --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --user postgres \
@@ -53,8 +53,9 @@ sql "$tests/fixtures.sql"
 if [[ ${1:-} == --fixtures-only ]]; then echo 'Fixtures only. No migrations tested.'; exit 0; fi
 
 # Replay the original RPCs and every preservation amendment in ledger order.
-for migration in supabase/migrations/*_matter_{scope,archive,preservation}.sql; do
+for migration in supabase/migrations/*_matter_{scope,archive,preservation}.sql supabase/migrations/*_legal_desk_monitor.sql; do
   echo "Loading $migration"
   sql "$migration" >/dev/null
 done
 sql "$tests/acceptance.sql"
+sql "$tests/monitor.sql"

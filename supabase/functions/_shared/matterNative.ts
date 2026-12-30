@@ -15,19 +15,21 @@ const digest = async (bytes: Uint8Array) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes))), b => b.toString(16).padStart(2, '0')).join('')
 const MAX = 6 * 1024 * 1024
 
-async function nativeEmail(ref: Ref, services: Services) {
+export async function nativeEmail(ref: Ref, services: Pick<Services, 'token'>, excludeDraft = false) {
   const account = ref.source.slice(6)
   check(/^[a-f0-9]+$/i.test(ref.source_id), 'Select the Gmail message ID.')
   const token = await services.token(account)
   const [msg, raw] = await Promise.all([gmailMessage(token, ref.source_id), gmailMessageRaw(token, ref.source_id)])
   check(msg.id === ref.source_id && raw.id === msg.id && raw.raw, 'Original unavailable. Review this source separately.')
   const email = readGmailMessage(msg)
+  if (excludeDraft) check(!email.labels.includes('DRAFT'), 'Draft held.')
   const original = base64UrlBytes(raw.raw!)
   check(email.at && original.length > 0 && original.length <= MAX, 'Missing date or original exceeds the per-call limit.')
   const files: MatterArgs[] = []
   for (const f of email.files) {
     const data = f.data ?? (f.attachmentId ? (await gmailAttachment(token, msg.id, f.attachmentId)).data : undefined)
     const bytes = data ? base64UrlBytes(data) : null
+    if (excludeDraft) check(!!bytes?.length, 'Attachment unavailable.')
     files.push({ part_id: f.partId || f.attachmentId || String(files.length + 1), name: f.name, mime_type: f.mime,
       ...(bytes ? { content_base64: bytesToBase64(bytes), sha256: await digest(bytes) } : { unavailable: true }) })
   }
