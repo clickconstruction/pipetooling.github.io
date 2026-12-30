@@ -3211,6 +3211,8 @@ Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, an
   Any permit reviewer can label an unassigned bid.
   Only a dev can import evidence with `seed_bid_plumbing_labels`.
   Existing labels survive a repeat import.
+  Estimating Insights uses this same read and edit scope for bid_project_references (v2.9956).
+  No client role may delete a reference.
   Since v2.7940 the same people may say whether a permit on a bid's address is that bid's job: `bid_permit_answers` reads and inserts to `user_can_research_permits()`, an insert only as oneself, with no update or delete, and a take-back is one more insert.
   Since v2.7982 the same people may answer a builder Market's call list offers: `builder_call_answers` reads and inserts to `user_can_research_permits()`, an insert only as oneself, with no update or delete, and **Put back** is one more insert (the list itself, v2.7993).
   Since v2.9498 the same people may say that two names on permits are one company: `builder_name_answers` reads and inserts to `user_can_research_permits()`, an insert only as oneself, with no update or delete, and a take-back is one more insert.

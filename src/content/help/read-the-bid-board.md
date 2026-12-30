@@ -2,7 +2,7 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: universal search, search all bids, remember my view, saved filters, consolidated, project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: estimating insights, bid share, project value, universal search, search all bids, remember my view, saved filters, consolidated, project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you can switch views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
@@ -24,6 +24,16 @@ Press either label to check the clues. A project name, plan or filing may sugges
 Choose **Needs labels** to see **Mine**, **Unassigned** or **All**. Search by project, bid number or estimator. Working bids come first, then sent bids, then archived bids. **Save & next** moves to another bid you can edit. **Save partial** leaves the remaining field open. Choose **Unlabeled** to clear a wrong choice.
 
 The assigned estimator, account manager or a developer can edit. Anyone with permit review access can label an unassigned bid. Changes apply to similar bid comparisons and leave prices, dates and outcomes alone.
+
+## Compare plumbing bids in Estimating Insights
+
+In **Human → Consolidated**, press the labels beside a builder to correct the project type and work. Use the type and work filters for a quick list. **Clear labels** removes those filters.
+Press the share under the bid price or **+ Project value** to expand a bid. The numerator is the current estimate or the submitted price. An agreed change after award stays separate.
+Use **Project value** to enter the whole project's reported amount, source and reference. Check the address and scope before verifying. A confirmed city match takes priority. Saving changes the shared comparison. The 3%, 4% and 5% buttons only preview prices.
+
+**Estimating Insights** opens the plumbing history available to you. Select a count or median to inspect the underlying bids. **Win rate** counts sent wins including started work divided by wins and losses. No-bids are excluded. Missing project values still count toward outcomes. Medians use verified comparable decisions and exclude repeated filings. Review the sample size before drawing conclusions.
+
+Choose **Project types** for the sortable table or **Bid share** to compare prices against reported values. **Map** colors located bids by outcome, share, type or price. Select a pin and choose **Open expanded bid** to inspect a project. Use **Back** to return with the same filters. From the ordinary board map, **Map plumbing shares** starts with the current list.
 
 ## See which bids need you
 

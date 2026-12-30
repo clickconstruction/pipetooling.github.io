@@ -1,0 +1,521 @@
+.bc-board .ei-gc {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+.bc-board .ei-gc > button:first-child,
+.bc-board .ei-gc > small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 400;
+  flex: 0 1 auto;
+  min-width: 32px;
+}
+.bc-board .bc-row .ei-gc button.bl-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  margin: 0;
+  min-height: 0;
+  font-size: 0.66rem;
+  line-height: 1.25;
+  gap: 3px;
+  flex: 0 2 auto;
+}
+.ei-gc .bl-line svg {
+  display: none;
+}
+.ei-gc .bl-line span {
+  padding: 1px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--bg-muted);
+  white-space: nowrap;
+}
+.ei-gc .bl-line span:first-child {
+  background: var(--bg-blue-tint);
+  color: var(--text-link);
+}
+.bc-board .bc-row .ei-amount {
+  line-height: 1.13;
+}
+.bc-board .bc-row .ei-amount button.ei-share {
+  color: var(--text-link);
+  font-size: 0.68rem;
+  line-height: 1.28;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.bc-board .ei-share:hover {
+  text-decoration: underline;
+}
+.cu-filters > select {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-strong);
+  border-radius: 0.45rem;
+  padding: 0.3rem;
+  max-width: 9rem;
+  min-height: 32px;
+}
+.bc-board .cu-filters button.ei-launch,
+.ei button.ei-primary {
+  background: var(--text-link);
+  color: var(--surface);
+  font-weight: 650;
+}
+.ei,
+.ei * {
+  box-sizing: border-box;
+}
+.ei {
+  scroll-margin: 5rem;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--text-strong);
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ei .ei-line,
+.ei-tools,
+.ei-nav,
+.ei-legend {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ei .ei-line {
+  justify-content: space-between;
+  margin: 6px 0;
+}
+.ei h2,
+.ei h3 {
+  margin: 0;
+  color: var(--text-strong);
+  line-height: 1.25;
+}
+.ei h2 {
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+.ei h3 {
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+}
+.ei small,
+.ei p {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: normal;
+  line-height: 1.4;
+}
+.ei p {
+  margin: 0.7rem 0;
+}
+.ei :is(button, select, input):not(.bt-box *, .bl-line, .ei-map *) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-strong);
+  border-radius: 7px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 9px;
+  font-size: 0.8rem;
+  min-height: 32px;
+}
+.ei-detail :is(button, select, input):not(.bl-line) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-strong);
+  border-radius: 7px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 9px;
+  font-size: 0.8rem;
+  min-height: 32px;
+}
+.ei button {
+  cursor: pointer;
+}
+.ei .ei-map {
+  position: relative;
+  isolation: isolate;
+}
+.ei button svg {
+  vertical-align: middle;
+}
+.ei button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.ei .ei-tools > button[aria-pressed='true'],
+.ei .ei-nav button[aria-pressed='true'],
+.ei .ei-card button:hover,
+.ei .ei-line > button:hover {
+  background: var(--bg-blue-tint);
+  color: var(--text-link);
+  border-color: currentColor;
+}
+.ei .ei-nav {
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin: 0.7rem 0;
+}
+.ei .ei-nav button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0.6rem 1rem;
+  border-radius: 0;
+  font-weight: 600;
+}
+.ei .ei-nav svg {
+  margin-right: 0.4rem;
+}
+.ei > .ei-tools,
+.ei-card > .ei-tools {
+  margin: 0.6rem 0;
+}
+.ei .ei-tools select {
+  max-width: 155px;
+  text-overflow: ellipsis;
+}
+.ei .ei-detail,
+.ei-detail,
+.ei-overview,
+.ei-visual {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+  grid-template-columns: minmax(250px, 30%) minmax(0, 1fr);
+  width: 100%;
+}
+.ei-overview {
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+}
+.ei-visual {
+  grid-template-columns: minmax(0, 1fr) 282px;
+}
+.ei-card,
+.ei-cards,
+.ei-own {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 15px;
+}
+.ei-card + .ei-card {
+  margin-top: 12px;
+}
+.ei-pricing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.ei-pricing .bl-line {
+  margin: 0;
+  justify-content: flex-start;
+}
+.ei-pricing .ei-line {
+  margin: 0;
+}
+.ei .ei-blue,
+.ei-own strong {
+  color: var(--text-link);
+}
+.ei-editor {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  background: var(--bg-muted);
+  border-radius: 8px;
+}
+.ei-editor label {
+  font-size: 0.78rem;
+}
+.ei-editor :is(input:not([type='checkbox']), select) {
+  display: block;
+  width: 100%;
+}
+.ei .ei-editor input[type='checkbox'] {
+  min-height: 0;
+  vertical-align: middle;
+}
+.ei .ei-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 0;
+  padding: 0;
+  overflow: hidden;
+}
+.ei .ei-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ei .ei-cards > button,
+.ei .ei-cards > .ei-own {
+  border: 0;
+  padding: 13px 15px;
+  border-radius: 0;
+  border-right: 1px solid var(--border);
+  white-space: normal;
+  text-align: left;
+}
+.ei .ei-cards > button:last-child {
+  border: 0;
+}
+.ei .ei-own {
+  background: var(--bg-blue-tint);
+}
+.ei .ei-cards strong,
+.ei .ei-own strong {
+  display: block;
+  font-size: 1.5rem;
+  letter-spacing: -0.04em;
+  margin: 2px 0;
+}
+.ei .ei-cards > :nth-child(2) strong {
+  color: var(--text-green-700);
+}
+.ei .ei-cards > :nth-child(3) strong {
+  color: var(--text-red-700);
+}
+.ei .ei-kpis > :first-child strong {
+  color: var(--text-link);
+}
+.ei .ei-scenario {
+  border-top: 1px solid var(--border);
+  padding-top: 0.6rem;
+}
+.ei .ei-scenario input {
+  flex: 1;
+  min-width: 85px;
+}
+.ei-records {
+  max-height: 14rem;
+  overflow: auto;
+  background: var(--bg-muted);
+  padding: 8px;
+}
+.ei .ei-card button.ei-line,
+.ei .ei-card button.ei-bars {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 3px;
+  text-align: left;
+  white-space: normal;
+}
+.ei .ei-card button.ei-bars {
+  display: grid;
+  grid-template-columns: 140px 1fr 56px;
+  gap: 9px;
+  align-items: center;
+}
+.ei-bars > b:last-child {
+  text-align: right;
+}
+.ei-bars > span {
+  display: flex;
+  overflow: hidden;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--bg-muted);
+}
+.ei-bars > span span {
+  color: white;
+  line-height: 22px;
+  text-align: center;
+  font-weight: 650;
+}
+.ei-legend {
+  margin: 0.8rem 0;
+  gap: 6px 14px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+.ei-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.ei-table {
+  max-width: 100%;
+  overflow: auto;
+  margin: 8px 0;
+}
+.ei-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ei-table td,
+.ei-table th {
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  padding: 4px;
+}
+.ei-table :is(td, th):first-child {
+  text-align: left;
+}
+.ei .ei-table button {
+  border: 0;
+  white-space: nowrap;
+}
+.ei-chart {
+  position: relative;
+  margin: 50px 33px 62px 47px;
+  height: 330px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.ei-chart b,
+.ei-chart span,
+.ei-chart button,
+.ei-x,
+.ei-y,
+.ei-guide {
+  position: absolute;
+}
+.ei-chart b:first-child {
+  top: -27px;
+}
+.ei-chart b:last-child {
+  bottom: -46px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ei-x {
+  height: 100%;
+  border-left: 1px solid var(--border);
+}
+.ei-y,
+.ei-guide {
+  width: 100%;
+  border-top: 1px solid var(--border);
+}
+.ei-guide {
+  border-top: 1px dashed var(--text-muted);
+}
+.ei-guide span {
+  left: calc(100% + 7px);
+  transform: translateY(-50%);
+}
+.ei-y span {
+  right: calc(100% + 7px);
+  transform: translateY(-50%);
+}
+.ei-x span {
+  bottom: -24px;
+  transform: translateX(-50%);
+}
+.ei .ei-card .ei-chart button {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  min-height: 0;
+  padding: 0;
+  transform: translate(-50%, 50%);
+  border: 1px solid var(--surface);
+}
+.ei-chart button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  outline: 2px solid var(--text-strong);
+  outline-offset: 2px;
+  z-index: 1;
+}
+@container (max-width:1030px) {
+  .ei-gc .bl-line span {
+    max-width: 76px;
+  }
+  .ei .ei-detail,
+  .ei-detail,
+  .ei-visual {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width:800px) {
+  .ei-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ei .ei-cards > button,
+  .ei .ei-cards > .ei-own {
+    padding: 9px;
+  }
+  .ei .ei-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ei .ei-kpis > *:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--border);
+  }
+  .ei .ei-nav button {
+    flex: 1;
+    padding: 7px 1px;
+    font-size: 0.72rem;
+  }
+  .ei .ei-nav svg {
+    display: block;
+    margin: auto;
+  }
+  .ei .ei-tools select {
+    max-width: 44%;
+    flex: auto;
+  }
+  .ei .ei-card {
+    padding: 10px;
+  }
+  .ei .ei-cards strong {
+    font-size: 1.15rem;
+  }
+  .ei .ei-card button.ei-bars {
+    grid-template-columns: 96px 1fr 44px;
+    gap: 5px;
+    font-size: 0.72rem;
+  }
+  .ei-chart {
+    margin-inline: 34px 19px;
+    height: 275px;
+    font-size: 9px;
+  }
+  .ei .ei-line > .ei-tools {
+    gap: 4px;
+  }
+  .ei .ei-tools button {
+    padding: 6px;
+    font-size: 0.74rem;
+  }
+  .ei .ei-scenario input {
+    order: 4;
+    flex-basis: 100%;
+  }
+}
+@container (max-width:530px) {
+  .ei-gc {
+    gap: 3px;
+  }
+  .bc-board .bc-row .ei-gc .bl-line span {
+    max-width: 66px;
+    padding-inline: 2px;
+  }
+  .ei .ei-cards > button,
+  .ei .ei-cards > .ei-own {
+    padding: 6px;
+  }
+  .ei small {
+    font-size: 0.715rem;
+  }
+  .ei .ei-cards strong {
+    font-size: 1rem;
+  }
+}

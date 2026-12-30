@@ -9,6 +9,7 @@ import { PlumbingHistoryContext } from '../../hooks/usePlumbingHistory'
 import { boardPermit } from '../../lib/research/boardPermitShare'
 import { BoardPermitShare } from './BoardPermitShare'
 import { BidPermitComparison } from './BidPermitComparison'
+import { insightRows } from '../../lib/research/estimatingInsights'
 import type { PermitComparisons } from '../../lib/research/bidPermitComparison'
 import {BidRobotPipeline,RunLink} from './BidRobotPipeline'
 import {pipelineEntry} from '../../lib/bids/bidPipeline'
@@ -906,6 +907,9 @@ export function BidsBidBoardTab({
   }, [expandedBidBoardBidId, authUser?.id])
 
   const plumbing = useContext(PlumbingHistoryContext)
+  const insights = useMemo(() => consolidated && plumbing && permitComparisons ?
+    insightRows(bids,permitComparisons,plumbing.labels?.rows??undefined,plumbing.history,plumbing.references?.rows??undefined) : [],
+    [consolidated,bids,permitComparisons,plumbing])
   function comparisonFor(bid: BidWithBuilder) {
     return boardPermit(permitComparisons?.get(bid.id), plumbing?.history?.profiles.get(bid.id), boardValueFor(bid))
   }
@@ -1857,7 +1861,7 @@ export function BidsBidBoardTab({
         ) : null}
         {/* v2.3520: job accounts under the GC, for every won bid — packets or a plain GC button alike. */}
         {showsJobAccounts(bid) ? <BidBoardJobAccountChips bidId={bid.id} loaded={jobAccountStrips.loaded} rows={jobAccountStrips.byBid.get(bid.id) ?? []} onChanged={jobAccountStrips.reload} /> : null}
-        {(team || consolidated) && <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />}
+        {team && <BidPermitComparison key={bid.id} bidId={bid.id} basis={permitComparisons?.get(bid.id)} amount={boardValueFor(bid)} label="Board" />}
         {permitNews?.chips.get(bid.id) ? <span title="What the city has on this bid's address" style={{ minWidth: 0, maxWidth: '100%' }}><PermitNewsChip bidId={bid.id} news={permitNews} /></span> : null}
       </>
     )
@@ -2354,7 +2358,9 @@ export function BidsBidBoardTab({
                 visibility:{filters,change:changeFilters,clear:()=>clearPersonal(false),sites:developmentOptions,today,bids,
                   shown:bidBoardBuckets.unsent.length+bidBoardBuckets.pending.length,extra:markedOnly,tools:null,
                   manage:canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined},
-                more:<>{switcher}{boardTools}<ReviewLabels/>{buttonHistory}</>,
+                more:<>{switcher}{boardTools}{buttonHistory}</>,
+                insights, phone:narrowViewport, review:<ReviewLabels/>,
+                historyNotice: plumbing?.failed || plumbing?.references?.rows===null ? <button type="button" onClick={plumbing.retry}>Partial history · retry values</button> : !plumbing?.history ? <small>Waiting for comparison history</small> : null,
                 asks:<GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />,
                 notices:<>{robotSummary}<DueReviews bids={bids} today={today}/></>,
                 highlight: rowHighlightId, map: focused ? undefined : renderBoardMap,
