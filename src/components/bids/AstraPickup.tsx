@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import type { AstraFleet } from '../../lib/bids/astraFleet'
-import { CARD, MUTED, TWIN_VIOLET } from './twinConsoleStyles'
+import { MUTED, TWIN_VIOLET } from './twinConsoleStyles'
 
 const client = supabase as unknown as SupabaseClient
 
@@ -54,21 +54,22 @@ export function AstraPickup({
     <section
       aria-label="Astra automation"
       style={{
-        ...CARD,
+        borderTop: '1px solid var(--border)',
+        padding: '.6rem .85rem',
         display: 'flex',
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: 12,
       }}
     >
-      <div style={{ flex: '1 1 15rem' }}>
+      <div style={{ flex: '1 1 9rem' }}>
         <strong style={{ fontSize: '.88rem' }}>Automatic Astra pickup</strong>
         <span style={{ ...MUTED, marginLeft: 10 }}>{pickup.ready} ready</span>
         <div style={{ ...MUTED, marginTop: 4 }}>
           {paused
             ? 'Worker paused. Check the Robot Board.'
             : pickup.enabled
-              ? 'Astra takes ready plumbing bids through takeoff, pricing and a comparison total, including unassigned bids.'
+              ? 'Includes unassigned plumbing bids.'
               : 'Turn on to estimate ready plumbing bids in the background. Requests and replies always go first.'}
         </div>
         {problem && (
@@ -88,6 +89,7 @@ export function AstraPickup({
           display: 'flex',
           alignItems: 'center',
           gap: 8,
+          minHeight: 44,
           padding: '8px 4px',
           font: 'inherit',
           fontWeight: 600,

@@ -90,7 +90,7 @@ What the 2,642 lines are at `mapped_at` (f423bd6e5), top to bottom. Regions that
 | 🤖 Robots lens bar | 1714–1723 | 10 | `BidsLensBar` over `robotLenses` / `robotLensBarShows` ([`lib/bids/bidsLenses.ts`](../src/lib/bids/bidsLenses.ts)) — v2.3931; `robotLensCaption` is its child (v2.4256) |
 | Robots group strip | 1725–1735 | 11 | `RobotGroupStrip` on every robot lens (v2.4256) |
 | Robot lens bodies (Audits 1738, Queue 1741–1743, Scoreboard 1747–1767, Console 1770–1772, Robot Board 1776–1796) | 1738–1796 | ~59 | extracted children |
-| Plans-waiting line | 1799–1805 | 7 | **inline** (v2.4165): "N bids are waiting on plans" over `plansWaitingBids` / `plansWaitingWords`, its button opens the Robot Board |
+| Robots row | After Button history | — | `BidBoardRobots` (v2.9937) combines personal Astra requests, `plansWaitingBids`, activity and developer pickup. The shortcuts open Astra status or the bid editor at Job Plans. |
 | Bid Board | 1806–1857 | 52 | `BidsBidBoardTab` |
 | Robot overlays | 1859 | 1 | `BidsRobotOverlays` (v2.3953) |
 | Followup lens bar | 1862–1885 | 24 | `BidsLensBar` over `followupLenses`; the "N need a reason" chip and the caption are its children — v2.3931. The day to call again (`bids.next_followup_on`, kernel `lib/bids/bidNextFollowup.ts`, v2.4420) is the Call queue's; the page hands the Bid Board `contactPersonNameById` (1808) and the Call queue `contactPersons` / `onReloadContactPersons` (1898–1899) for the chip (v2.4421) |

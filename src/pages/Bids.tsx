@@ -100,7 +100,8 @@ import { SEALED_COPY_TABS } from '../lib/bids/robotCopySeal'
 import type { BidFlowDoor, BidFlowStep } from '../lib/bids/bidFlow'
 import { landOnBidFlowTarget, landOnElement, parseLandingParam } from '../lib/bids/bidFlowLanding'
 import { BidsRobotQueueTab } from '../components/bids/BidsRobotQueueTab'
-import { plansWaitingBids, plansWaitingWords } from '../lib/bids/bidPlansFolder'
+import { BidBoardRobots } from '../components/bids/BidBoardRobots'
+import { plansWaitingBids } from '../lib/bids/bidPlansFolder'
 import { BidsRobotMirrorTab } from '../components/bids/BidsRobotMirrorTab'
 import { RobotGroupStrip } from '../components/bids/RobotGroupStrip'
 import { BidsRobotScoreboardTab } from '../components/bids/BidsRobotScoreboardTab'
@@ -2182,7 +2183,12 @@ export default function Bids() {
       )}
       {/* v2.4256: the group's header — the program in six numbers on every lens, each tile a door (was the Robot Board's alone). */}
       {boardOpen && !aiBoard && myRole === 'dev' && <BidButtonHistory bids={peopleBids} />}
-      {boardOpen && !aiBoard && astra?.summary}
+      {boardOpen && !aiBoard && (preview ? preview.summary :
+        <BidBoardRobots key={authUser?.id + '/' + myRole} role={myRole} astra={astra}
+          bids={peopleBidById} waiting={plansWaitingBids(peopleBids, serviceTypes)}
+          failed={typeof connected.read !== 'string'} retry={connected.refresh}
+          openBoard={() => selectBidsTab('robot-board')}
+          addPlans={bid => openEditBid(bid, { focus: 'plansLink' })} />)}
       {activeTab === 'robot-board' && astra?.board}
       {activeTab === 'robot-console' && myRole === 'dev' && astra?.console}
       {astra && (activeTab === 'robot-board' || activeTab === 'robot-console') && <h3>Other robot activity</h3>}
@@ -2275,13 +2281,6 @@ export default function Bids() {
             reads={{ ...robot.robotReads, astra: connected.read }} readAgain={readAiBoardAgain}
             refresh={() => { void loadBids(); refreshBidFiles(); aiReadNames.forEach(readAiBoardAgain) }} />
       )}
-      {boardOpen && !aiBoard && plansWaitingBids(peopleBids, serviceTypes).length > 0 ? (
-        // v2.4165 · the line the Robot Board already carries, on the board estimators live on.
-        <div data-testid="plans-waiting-line" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', margin: '0 0 0.75rem', padding: '0.55rem 0.85rem', border: '1px solid var(--bg-amber-tint)', background: 'var(--bg-amber-tint)', borderRadius: 8, fontSize: '0.875rem', color: 'var(--text-amber-800)' }}>
-          <span>{plansWaitingWords(plansWaitingBids(peopleBids, serviceTypes).length)}</span>
-          <button type="button" onClick={() => selectBidsTab('robot-board')} style={{ font: 'inherit', fontSize: '0.82rem', fontWeight: 600, padding: '0.35rem 0.75rem', borderRadius: 5, border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}>Add the plans →</button>
-        </div>
-      ) : null}
       {boardOpen && !aiBoard && (
         <BidsBidBoardTab
           permitComparisons={canPermits ? permitNews.comparisons : undefined}
