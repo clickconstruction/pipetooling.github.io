@@ -16,11 +16,15 @@ import { EmptyState } from '../EmptyState'
 import { BidEvidenceRail } from '../search/UnifiedSearchResultRow'
 import { AstraSurfaceContext } from './AstraSurface'
 import { BidPickerStandardList, bidWithBuilderEvidence } from './BidPickerStandardList'
+import { useReviewRecaps } from '../../hooks/useReviewRecaps'
+import type { ReviewRecap } from '../../lib/bids/reviewRecap'
+import { ReviewRecapPanel } from './ReviewRecapPanel'
 import './ReviewPickerList.css'
 
-const filters = ['With questions', 'Ready to review'] as const
+const changedFilter = 'Changed since my last visit'
+const filters = ['With questions', 'Ready to review', changedFilter] as const
 type Filter = (typeof filters)[number]
-type Panel = { id: string; questionsFirst: boolean }
+type Panel = { id: string; questionsFirst: boolean; recapFirst?: boolean }
 
 function Track({ summary }: { summary: ReviewSummary }) {
   return (
@@ -39,11 +43,13 @@ function Track({ summary }: { summary: ReviewSummary }) {
 function ReviewCells({
   bid,
   summary,
+  recap,
   open,
   select,
 }: {
   bid: BidWithBuilder
   summary: ReviewSummary
+  recap?: ReviewRecap
   open: (panel: Panel) => void
   select: () => void
 }) {
@@ -86,6 +92,19 @@ function ReviewCells({
           </span>
         )}
       </span>
+      <span className="rr-visit-cell">
+        {recap && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            data-changed={!!recap.changes.length}
+            aria-label={recap.label + ' · ' + name + ' · See changes and decisions'}
+            onClick={() => open({ id: bid.id, questionsFirst: false, recapFirst: true })}
+          >
+            {recap.label}
+          </button>
+        )}
+      </span>
       <button
         type="button"
         className="rr-due"
@@ -104,12 +123,16 @@ function ReviewPanel({
   bid,
   summary,
   questionsFirst,
+  recapFirst,
+  recap,
   close,
   select,
 }: {
   bid: BidWithBuilder
   summary: ReviewSummary
   questionsFirst: boolean
+  recapFirst?: boolean
+  recap?: ReviewRecap
   close: () => void
   select: () => void
 }) {
@@ -153,6 +176,12 @@ function ReviewPanel({
       <div>
         {bid.bid_number} · {estimatorLabel(bid)}
       </div>
+      {recapFirst &&
+        (recap ? (
+          <ReviewRecapPanel recap={recap} />
+        ) : (
+          <p>Your comparison is unavailable. Check the current review.</p>
+        ))}
       {questionsFirst && notes}
       <h3>{summary.label}</h3>
       {bar && (
@@ -168,6 +197,7 @@ function ReviewPanel({
       )}
       {summary.detail && <p>{summary.detail}</p>}
       {!questionsFirst && notes}
+      {!recapFirst && recap && <ReviewRecapPanel recap={recap} />}
       <button type="button" className="rr-enter" onClick={select}>
         Open Robot Review <ChevronRight size={16} aria-hidden />
       </button>
@@ -177,9 +207,11 @@ function ReviewPanel({
 
 export function ReviewPickerList({
   review,
+  allBids,
   ...props
-}: ComponentProps<typeof BidPickerStandardList> & { review: PickerReview }) {
+}: ComponentProps<typeof BidPickerStandardList> & { review: PickerReview; allBids: BidWithBuilder[] }) {
   const surface = useContext(AstraSurfaceContext)
+  const visits = useReviewRecaps(allBids, review, surface?.row)
   const [filter, setFilter] = useState<Filter | null>(null)
   const [panel, open] = useState<Panel | null>(null)
   // Keep only the id, never a copy of a question after a refresh or change of owner.
@@ -192,12 +224,16 @@ export function ReviewPickerList({
     return current
   }
   const match = (bid: BidWithBuilder, choice: Filter) =>
-    choice === 'With questions' ? !!get(bid).questions?.length : get(bid).tone === 'ready'
+    choice === changedFilter
+      ? !!visits.recaps?.get(bid.id)?.changes.length
+      : choice === 'With questions'
+        ? !!get(bid).questions?.length
+        : get(bid).tone === 'ready'
   const active = panel && props.bids.find((b) => b.id === panel.id)
   const failed = !review.trainingIds || Object.values(review.reads).some((read) => typeof read !== 'string')
   const pending = Object.values(review.reads).includes('reading')
   return (
-    <div className="rr-picker">
+    <div className="rr-picker" data-recaps={!!visits.recaps?.size}>
       <BidPickerStandardList
         {...props}
         searching={props.searching || !!filter}
@@ -218,7 +254,17 @@ export function ReviewPickerList({
                     Counts include only the open questions you can read. A dash means the count is private or
                     unavailable.
                   </p>
-                  <button type="button" onClick={review.refresh}>
+                  <p>
+                    Changes compare your assigned assisted bids with your last full review. Select a change to
+                    preview it without marking it seen.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      visits.refresh()
+                      review.refresh()
+                    }}
+                  >
                     Refresh progress and questions
                   </button>
                 </details>
@@ -230,10 +276,23 @@ export function ReviewPickerList({
                     onClick={() => setFilter(filter === choice ? null : choice)}
                   >
                     {choice}{' '}
-                    <b>{pending || failed ? '—' : visible.filter((bid) => match(bid, choice)).length}</b>
+                    <b>
+                      {pending || failed || (choice === changedFilter && (visits.pending || visits.failed))
+                        ? '—'
+                        : visible.filter((bid) => match(bid, choice)).length}
+                    </b>
                   </button>
                 ))}
               </div>
+              {visits.failed && (
+                <p role="status">
+                  Some comparisons could not load.{' '}
+                  <button type="button" onClick={visits.refresh}>
+                    Try again
+                  </button>
+                </p>
+              )}
+              {filter === changedFilter && visits.pending && <p role="status">Checking your visits…</p>}
               {pending && <p role="status">Checking robot progress and questions…</p>}
               {!pending && (failed || review.capped) && (
                 <p role="status">
@@ -249,24 +308,35 @@ export function ReviewPickerList({
                   </button>
                 </p>
               )}
-              {filter && !visible.some((bid) => match(bid, filter)) && !pending && !failed && (
-                <EmptyState
-                  compact
-                  main="No bids match this filter."
-                  next={{ label: 'Clear filter', onPress: () => setFilter(null) }}
-                />
-              )}
+              {filter &&
+                !(filter === changedFilter && (visits.pending || visits.failed)) &&
+                !visible.some((bid) => match(bid, filter)) &&
+                !pending &&
+                !failed && (
+                  <EmptyState
+                    compact
+                    main="No bids match this filter."
+                    next={{ label: 'Clear filter', onPress: () => setFilter(null) }}
+                  />
+                )}
             </>
           ),
           heading: (
             <span className="rr-headings" aria-hidden="true">
               <span>Robot progress</span>
               <span>Open questions</span>
+              {visits.recaps?.size ? <span>Last visit</span> : null}
               <span>Bid status</span>
             </span>
           ),
           cells: (bid) => (
-            <ReviewCells bid={bid} summary={get(bid)} open={open} select={() => props.onSelectBid(bid)} />
+            <ReviewCells
+              recap={visits.recaps?.get(bid.id)}
+              bid={bid}
+              summary={get(bid)}
+              open={open}
+              select={() => props.onSelectBid(bid)}
+            />
           ),
         }}
       />
@@ -283,6 +353,8 @@ export function ReviewPickerList({
           bid={active}
           summary={get(active)}
           questionsFirst={panel.questionsFirst}
+          recapFirst={panel.recapFirst}
+          recap={visits.recaps?.get(active.id)}
           close={() => open(null)}
           select={() => props.onSelectBid(active)}
         />

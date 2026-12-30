@@ -64,6 +64,7 @@ export function RobotBidPicker({
       />
       <ReviewPickerList
         review={review}
+        allBids={bids}
         bids={matches}
         searching={!!term}
         prefixMap={prefixMap}
