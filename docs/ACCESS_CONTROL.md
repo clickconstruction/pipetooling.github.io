@@ -2028,6 +2028,8 @@ A matching question event can save one answer and resume the run.
 The assigned estimator alone can reopen their own [saved review](migrations/20261230183150_robot_review_return.md).
 Private decisions and prior comparisons require a current assisted release even if the caller has an old ticket.
 A change of assignment never hands the next estimator someone else’s history.
+Only the current assisted owner with the matching held event and open shadow can retry a takeoff from counts.
+[Hold details](migrations/20261230184402_astra_hold_detail.md) are fixed field codes with optional row numbers under the same visibility gate.
 The linked RFI editor uses its own existing permission check.
 The tab filters out robot copies and has no send or worksheet edit action.
 

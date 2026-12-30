@@ -45,6 +45,7 @@ sql -f supabase/migrations/20261214204502_astra_review_sources.sql >/dev/null
 sql -c "UPDATE bids SET robot_way='blind' WHERE id=key(9)"
 for pass in 1 2; do sql -f supabase/migrations/20261230170628_assisted_plumbing_review.sql >/dev/null; done
 for pass in 1 2; do sql -f supabase/migrations/20261230183150_robot_review_return.sql >/dev/null; done
+for pass in 1 2; do sql -f supabase/migrations/20261230184402_astra_hold_detail.sql >/dev/null; done
 sql -f scripts/astra/assisted.sql
 echo "Assisted review SQL scenarios passed"
 for pass in 1 2; do sql -f supabase/migrations/20261230185003_astra_shared_questions.sql >/dev/null; done

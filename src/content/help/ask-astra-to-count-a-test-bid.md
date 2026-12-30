@@ -23,7 +23,7 @@ Check **Plan conflicts** and **Impact fees**. These sections find words in the s
 
 Use **Add to RFI** and finish the question in the draft. Search **Takeoff evidence** by room or sheet. Open a page when a link is available. Choose **Add to supplier draft** on each item you want quoted. Review quantities and specifications before you use **Copy draft**.
 
-Both request drafts clear when you leave. Copy the wording you want to keep before refreshing. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
+When history is available, choose **Save RFI wording** or **Save Supplier wording**. Open the saved wording and check the latest replies before you load it. A draft stays private until you share it yourself. Unsaved edits clear when you leave. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
 
 ## Return to a bid
 
@@ -31,7 +31,15 @@ Open **Robot Review** on an assisted bid assigned to you. The first visit record
 
 Use **Record a bid decision** for a choice, correction or follow-up. Include the sheet, addendum or person who confirmed it. Save fee notes one at a time. A tick saves your check when decision history is available. Open **Your decisions and answers** to search or reopen a choice. Earlier entries stay in the history.
 
+Use **Bookmark this note** to mark your place. On return, choose **Go to my bookmarked note**. A bookmark follows one note on the current set. Open the history to find notes from an earlier set.
+
 A changed source can reopen checks. Verify earlier decisions against the current drawings. A stale tab cannot replace a newer choice. If a save fails, copy your note and refresh before trying again. Saving a note leaves Counts, Pricing and Astra’s queue alone. Use **Answer and resume** to give Astra a decision.
+
+## Compare a line on a worksheet
+
+When a draft is ready for review, open **Compare on a worksheet** on a line. Select a quantity for Takeoffs while you check hours or pricing separately. Choose **View in Takeoffs** for one line or **Compare in Takeoffs** for all your picks. Use **Undo selection** to remove a pick. The comparison opens beside your work. A changed draft needs a fresh check.
+
+Use the Counts controls to apply a quantity. Enter other changes yourself after checking the units. Labor hours on a line cover the whole quantity. Verify the split by stage before using hours per fixture.
 
 ## Read the team’s open questions
 
@@ -45,9 +53,11 @@ Choose **Check a plan copy on this device**. Pick one PDF or look in a local fol
 
 The check looks at file size, pages and whether the PDF opens. A saved file match means the bytes agree. Compare the site, trade and missing pages yourself. Keep the original and list the source pages for any smaller copy. This check cannot test shared access or change the file on the bid.
 
+For a local PDF up to 64 MB, choose **Make a working copy with a page map**. Type up to 16 original page numbers in order. Choose **Preview page map** and check what you left out. Confirm your selection to download both files. Compare the pages and notes with the original before using a copy. The copy stays on your device. Astra still reads the linked plans.
+
 ## Prepare for a call
 
-Use **Check quantity, price and scope** under a line. A measured run can still have a substitute rate. Review the trade split separately.
+Use **Check quantity, price and scope** under a line. Choose **Record a call about this line** and **Save line response** to keep a reply with the item. A room filter uses room numbers in the source. Check shared quantities across rooms. A measured run can still have a substitute rate. Review the trade split separately.
 
 Choose **Add to call** on up to three notes. Compare each with the latest addendum. Choose **Already answered** and **Save source** to keep the reference. Use **Save response** for a call note. Check earlier drafts separately. The call list and unsaved replies clear on exit. Record any reply you need to keep in the RFI record.
 
@@ -145,5 +155,7 @@ Check every count against the PDF page and sheet. Verify the Robot Default rates
 {{button:purple|Approve internal draft}} records your review here only. Approval ends the comparison and closes Undo. Nothing goes to a customer.
 
 ## If work stops
+
+Check the reason and fix the issue first. A missed worker check needs the operator. A rejected row may need a better source or price match. When you see **Retry from saved counts**, use it to keep the count and earlier answers. Astra checks the original file before it starts the takeoff again.
 
 If an automatic count stops on the first plan read, Astra can try that file once more after ten minutes. Automatic pickup must still be on. A new plan set can start a new count. If the worker was interrupted, check the last turn with the operator. Choose **Request a fresh bid** to start over. **Cancel request** closes this turn. Saved quantities stay in Counts.

@@ -17,6 +17,7 @@ import { estimatorLabel, questionForBid } from '../../lib/bids/teamQuestions'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
 import { AstraSurfaceContext } from './AstraSurface'
 import { AssistedReview } from './AssistedReview'
+import type { WorksheetLink, ReviewTab } from './ReviewWorksheet'
 import { RobotReview } from './RobotReview'
 
 export function RobotBidPicker({
@@ -77,6 +78,7 @@ export function RobotBidPicker({
 }
 
 type Props = {
+  worksheets?: { allowed: WorksheetLink['allowed']; open:(tab:ReviewTab,indices:number[],token:string)=>void }
   bid: BidWithBuilder
   userId?: string
   restricted: boolean
@@ -139,6 +141,7 @@ export function BidsRobotTab(props: Props) {
 }
 
 function ScopedReview({
+  worksheets,
   bid,
   restricted,
   mine,
@@ -340,6 +343,9 @@ function ScopedReview({
         <RobotReview
           key={view?.event}
           journal={remember}
+          worksheets={worksheets && view?.state==='review' && view.reviewKey && remember ? {
+            allowed: worksheets.allowed, open: (tab,indices) => worksheets.open(tab,indices,view.reviewKey!),
+          } : undefined}
           review={robotReview(draft ?? result, saved && result?.kind === 'question' ? [result.question, ...open] : open)}
           bidId={id}
           project={bid.project_name ?? ''}

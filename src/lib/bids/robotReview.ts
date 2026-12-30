@@ -11,6 +11,9 @@ export type ReviewLine = EvidenceLine & {
   quantityBasis?: string
   priceBasis?: string
   exposure?: number
+  fixture?: boolean
+  hours?: number
+  rate?: number
 }
 export type ReviewNote = { label: string; text: string }
 export type Review = ReturnType<typeof robotReview>
@@ -61,6 +64,9 @@ export function robotReview(result: Result | null, questions: string[] = []) {
         quantityBasis: { counted: 'Counted on the plan', measured: 'Measured from the drawing', modeled: 'Modeled · check the inputs', allowance: 'Allowance · check the basis' }[item.method],
         priceBasis: item.match === 'proxy' ? 'Substitute rate · verify the match' : item.match === 'direct' ? 'Direct book match · check the unit' : 'Match unknown',
         exposure: item.amount,
+        fixture: item.section==='fixture',
+        hours:item.hours,
+        rate:item.rate,
         flag,
       })
     }
@@ -75,6 +81,8 @@ export function robotReview(result: Result | null, questions: string[] = []) {
         quantityBasis: 'Fixture count · check the cited location',
         priceBasis: line.rate == null || line.amount == null ? 'Unpriced' : 'Fixture book rate · check the unit',
         exposure: line.amount ?? undefined,
+        fixture:true,
+        rate:line.rate ?? undefined,
         flag: line.rate == null || line.amount == null ? 'Unpriced' : '',
       })
     }
@@ -133,6 +141,15 @@ export function noteAsk(note: ReviewNote) {
       ? 'Please confirm which of these drawings governs the plumbing scope and identify any superseding addendum.'
       : 'Please clarify [scope item]. Which drawing or specification governs, and what should we include in the base bid?')
   return (ref ? ref + ' — ' : '') + ask
+}
+
+// Use only explicit room identifiers. Show multi-room references in each
+// matching filter without duplicating a takeoff row or splitting a quantity.
+export function roomLabels(source: string) {
+  return [...new Set(Array.from(
+    source.matchAll(/\b(?:room|rm)\.?\s*#?\s*([a-z]?-?\d{1,5}(?:[.-]\d+)?[a-z]?)\b/gi),
+    m => m[1]!.toUpperCase(),
+  ))]
 }
 
 export function quoteLine(line: ReviewLine) {

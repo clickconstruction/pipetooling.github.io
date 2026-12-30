@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it, vi, beforeEach } from 'vitest'
 import { fireEvent, screen, render } from '@testing-library/react'
+import { ReviewWorksheet } from './ReviewWorksheet'
 import { BidsRobotTab } from './BidsRobotTab'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 
@@ -104,6 +105,22 @@ const waiting = {
   },
 }
 
+it('retries a paused takeoff once from the same verified counts', async () => {
+  const paused = { ...waiting, result: null, state: 'held', step: 'invalid', holdDetail: 'book:2', canResume: true }
+  const queued = { ...paused, state: 'queued', event: 'next', canResume: false }
+  rpc.mockResolvedValueOnce({data: paused,error:null}).mockResolvedValue({data:queued,error:null})
+  render(<BidsRobotTab {...props} />)
+  await screen.findByText(/Rejected takeoff row 2 · price book match/)
+  const button = screen.getByText('Retry from saved counts')
+  fireEvent.click(button)
+  fireEvent.click(button)
+  await screen.findByText(/In line for the next free turn/)
+  expect(screen.queryByText('Retry from saved counts')).toBeNull()
+  expect(rpc.mock.calls.filter(([, args]) => args.p_action === 'resume_takeoff')).toEqual([
+    ['astra_bid', { p_bid: '1', p_event:'turn', p_action:'resume_takeoff' }],
+  ])
+})
+
 it('pairs the saved basis with one answer and reads back the server record after leaving', async () => {
   const reply = { event: 'turn', by: 'me', at: '2026-01-02T12:00:00Z', question: waiting.result, answer: 'Base only' }
   let work: object = waiting
@@ -190,9 +207,76 @@ it('restores the last decision on return, compares saved work and rejects a stal
   expect(screen.queryByText('Add to RFI')).toBeNull()
 })
 
+it('restores a bookmark, line response and private wording by choice without leaking the reply', async () => {
+  const history: object[] = []
+  const at='2026-12-22T12:00:00Z'
+  rpc.mockImplementation((_,args) => {
+    const reply = (data:unknown)=>Promise.resolve({data,error:null})
+    if(args.p_action==='status') return reply({state:'review',event:'q',reviewKey:'r',result})
+    if(args.p_action==='review_visit') return reply({
+      current:{state:'review',revision:'set1',decisions:[],draft:result},seen:null,
+      previous:null,changed:false,history:[...history],oldAnswers:[],
+    })
+    const id='d'+history.length
+    history.unshift({...JSON.parse(args.p_answer),revision:'set1',at,id})
+    return reply({saved:id,at})
+  })
+  const first=render(<BidsRobotTab {...props} />)
+  fireEvent.click(await screen.findByText('Bookmark this note'))
+  await screen.findByText('Remove bookmark')
+  fireEvent.change(screen.getByLabelText('Who replied, when and what did you decide?'),{target:{value:'Internal estimate $321'}})
+  fireEvent.click(screen.getByText('Save line response'))
+  await screen.findByText('Saved')
+  fireEvent.click(screen.getByText('Add to supplier draft'))
+  fireEvent.click(screen.getByText('Save Supplier wording'))
+  await screen.findByText(/Last entry/).then(()=>expect(history).toHaveLength(3))
+  first.unmount()
+  render(<BidsRobotTab {...props} />)
+  await screen.findByText('Go to my bookmarked note')
+  expect((screen.getByLabelText('Who replied, when and what did you decide?') as HTMLTextAreaElement).value).toContain('321')
+  fireEvent.click(screen.getByText('Supplier'))
+  const box=screen.getByLabelText('Supplier draft') as HTMLTextAreaElement
+  expect(box.value).toBe('')
+  fireEvent.click(screen.getByText('Load saved wording'))
+  expect(box.value).toContain('Sink')
+  expect(box.value).not.toMatch(/321|Internal|999/)
+  expect((screen.getByText('RFI') as HTMLButtonElement).getAttribute('aria-pressed')).toBe('false')
+})
+
 it('never opens the history channel for a blind response even with a stray review key',async()=>{
   rpc.mockResolvedValue({data:{...waiting, visibility:'later', reviewKey:'stray'},error:null})
   render(<BidsRobotTab {...props}/>)
   await screen.findByText(/Blind review/)
   expect(rpc.mock.calls).toEqual([['astra_bid',{p_bid:'1',p_action:'status'}]])
 })
+
+it('saves individual worksheet choices, opens only the allowed sheet and can undo the selection', async () => {
+  const open = vi.fn()
+  rpc.mockImplementation((_,args)=>{
+    const data=args.p_action==='status' ? {state:'review',event:'q',reviewKey:'v',result}
+      :args.p_action==='review_visit'?{current:{revision:'r',state:'review',draft:result,decisions:[]},history:[],oldAnswers:[]}
+      :{saved:JSON.parse(args.p_answer).choice,at:'2026-12-20T12:00:00Z'}
+    return Promise.resolve({data,error:null})
+  })
+  render(<BidsRobotTab {...props} worksheets={{allowed:tab=>tab==='takeoffs',open}}/>)
+  await screen.findByText('Your first saved review')
+  expect(screen.queryByText('Select for Pricing')).toBeNull()
+  fireEvent.click(screen.getByText('Select for Takeoffs'))
+  fireEvent.click(await screen.findByText(/Compare in Takeoffs/))
+  expect(open).toHaveBeenCalledWith('takeoffs',[0],'v')
+  fireEvent.click(screen.getByText('Undo selection'))
+  await screen.findByText('Select for Takeoffs')
+  expect(screen.queryByText(/Compare in Takeoffs/)).toBeNull()
+  expect(rpc.mock.calls.map(([,args])=>args.p_action)).toEqual(['status','review_visit','review_decide','review_decide'])
+})
+
+it.each([['v','beside',true],['older','beside',false],['v','end',false]])(
+  'reads worksheet sources afresh for key %s and mode %s', async(token,visibility,visible)=>{
+    rpc.mockResolvedValue({data:{state:'review',event:'e',reviewKey:'v',visibility,result},error:null})
+    render(<ReviewWorksheet reference={{bid:'1',owner:'me',tab:'takeoffs',token:String(token),version:null,indices:[0]}} close={vi.fn()}/>)
+    if(visible)await screen.findByText(/PDF 1 · P1/)
+    else await screen.findByText(/review has changed/)
+    expect(!!screen.queryByText(/Sink/)).toBe(visible)
+    expect(rpc.mock.calls).toEqual([['astra_bid',{p_bid:'1',p_action:'status'}]])
+  },
+)

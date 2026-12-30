@@ -44,6 +44,8 @@ export type AstraBid = {
   enabled: boolean
   state: 'ready' | 'queued' | 'running' | 'waiting' | 'review' | 'held' | 'stale' | 'reassigned' | 'approved' | 'cancelled'
   step?: string
+  canResume?: boolean
+  holdDetail?: string | null
   result?: { kind: 'question'; question: string } | AstraDraft | null
 }
 
@@ -56,6 +58,34 @@ const problems: Record<string, string> = {
   timeout: 'The session took more than 20 minutes.',
   invalid: 'Astra could not verify the last draft. Ask the operator to check the rejected work.',
   interrupted: 'The worker stopped checking in. Ask the operator to check its connection before restarting.',
+}
+
+const holdChecks: Record<string,string> = {
+  expired: 'The worker missed a check-in. Ask the operator to check the connection before retrying.',
+  over_limit: 'This PDF exceeds 16 pages. Confirm which sheets cover the work and keep the original with the page list.',
+  size: 'This PDF exceeds 12 MB. Check a smaller copy against the original sheets.',
+  incomplete: 'Some pages did not render. Check the complete PDF before trying again.',
+  unreadable: 'Astra could not read the PDF. Open the file and check that its pages are available.',
+  render_timeout: 'Preparing the sheets took too long. Check the file with the operator.',
+  mileage: 'Office mileage is missing or unreadable. Verify the site and travel distance.',
+  travel_rate: 'The travel rate is missing. Ask the pricing lead to check the robot price book.',
+  server: 'The server rejected this submission. Ask the operator to check the saved inputs.',
+  session: 'The worker could not confirm the same session. Ask the operator to check it.',
+  length: 'The takeoff was too large to save. Ask the operator to check the scope.',
+  sheets: 'The sheet list could not be verified against the PDF. Check the sheet index.',
+  items: 'The takeoff needs between 1 and 200 rows. Ask the operator to check the scope.',
+}
+const failedLine: Record<string,string> = {
+  fixture: 'row format', fixture_qty:'fixture quantity', fixture_page:'PDF page', fixture_source:'fixture name or source',
+  reference:'fixture or price reference', book:'price book match', page:'PDF page', mismatch:'match to the saved count',
+  qty:'quantity', hours:'labor hours', omitted:'missing from the takeoff',
+}
+function holdMessage(detail: string) {
+  if (Object.prototype.hasOwnProperty.call(holdChecks,detail)) return holdChecks[detail]
+  const [field,index]=detail.split(':')
+  if (!field || !index || !Object.prototype.hasOwnProperty.call(failedLine,field) || !/^[1-9][0-9]{0,2}$/.test(index) || Number(index)>200) return
+  const row = field === 'omitted' ? 'Saved fixture' : field.startsWith('fixture') ? 'Rejected fixture' : 'Rejected takeoff'
+  return row+' row '+index+' · '+failedLine[field]+'. Check this with the operator before retrying. No rejected price was used.'
 }
 
 export function astraMessage(view: AstraBid): string {
@@ -74,7 +104,8 @@ export function astraMessage(view: AstraBid): string {
       validating: 'Response received. Checking the counts and sources.',
     } as Record<string, string>)[view.step ?? ''] ?? 'Working on this bid.'
     case 'waiting': return 'Astra needs your answer before it continues.'
-    case 'held': return problems[view.step ?? ''] ?? 'The last turn was interrupted. Check it before requesting a fresh count.'
+    case 'held': return (view.holdDetail && !view.training && (!view.visibility || view.visibility==='beside')
+      ? holdMessage(view.holdDetail) : undefined) ?? problems[view.step ?? ''] ?? 'The last turn was interrupted. Check it before requesting a fresh count.'
     case 'stale': return 'The bid or its plans changed. Check the current set before starting over.'
     case 'reassigned': return 'The estimator changed. Start a new count for your own review.'
     case 'review': return 'Check the sheets before approval. Approval ends review and undo in Counts. Nothing is sent.'
