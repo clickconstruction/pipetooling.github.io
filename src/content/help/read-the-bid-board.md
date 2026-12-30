@@ -2,10 +2,10 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: consolidated, project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
-If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
+If you can switch views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
 
 ## Check the robots
 
@@ -108,6 +108,16 @@ When the robot reports progress, a purple bar appears below your green and blue 
 ## Look at plans
 
 Press **Preview** to check the main set. The viewer suggests a plumbing floor plan when it recognizes one. Check the sheet and revision. Use the sheet index to pick another page. The plans icon opens the set or lets you choose between sets. A plus on a missing link opens **Files** where you can add it.
+
+## Try Consolidated
+
+In **Human**, choose **Consolidated** beside **Classic** and **Team board**. The browser remembers this choice for your account. Switch back at any time.
+
+- **Worklist** shows bids to send. **Sent bids** includes recorded sends. **Waiting** shows personal waits. **Pipeline** groups the full selection by stage. Choose **My bids** to see bids where you are the estimator or account manager.
+- Read the top strip under the bid number for estimate progress. The lower five marks show robot progress. Gray marks alone mean no completed stages are visible. Press the lower strip for status.
+- The **Estimate** icons open the estimating tabs. The **Links** icons open photos, the project folder, plans, CountTooling and the submission. On phones, look for both rows of icons below the project. Press a gray file icon to see what is missing.
+- Press the project name or chevron for notes, labels, the full robot message, plan preview and **Set next step**. Press the value or **Unpriced** to edit the bid value.
+- **Active**, **Parked** and **Archived** share the Classic filters. Adding Parked or Archived opens Pipeline so you can see working and pending bids together. The pause and archive icons use the same team rules as Classic.
 
 ## Read Classic
 
