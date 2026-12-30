@@ -2828,6 +2828,7 @@ The [Robot Review tab](BIDS_SYSTEM.md#robot-review) before Counts shows one bidâ
 
 Its bid list shows robot stages and readable follow-up questions.
 **Ready to review** finds a draft or counts awaiting a check.
+**Changed since my last visit** filters assigned assisted bids by changes since the estimator last opened the full review.
 
 ### Astra review in Counts
 

@@ -2021,6 +2021,8 @@ Read-only, training, robot and archived accounts receive no shared questions.
 Blind, unassigned, reassigned, closed, opted-out and superseded work is withheld.
 The Robot Review picker uses the same shared question and Bid Board progress, with additional open estimator questions only for the assigned human.
 The picker hides counts for blind or unavailable work.
+The read-only recap requires a current assisted run owned by the signed-in eligible estimator.
+Its comparisons and decisions stay private to that estimator, including when another estimator can read the shared question.
 The shared list grants no access to a draft, prior decisions, answer event or action.
 
 Only the assigned eligible human reads an Astra result through the existing `astra_bid` status gate.

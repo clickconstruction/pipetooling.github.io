@@ -27,6 +27,10 @@ When history is available, choose **Save RFI wording** or **Save Supplier wordin
 
 ## Return to a bid
 
+In the list, choose {{button:outline|Changed since my last visit}}. Select a purple change count to see **Before** and **Now** and up to five of your latest decisions. Choose **Your decisions** to see saved choices even when the bid has not changed. Check earlier decisions against the current drawings and pricing.
+
+Previewing leaves changes unread. Open the full review to record a visit. **First review** means you have yet to open that assisted review. Only you can see your comparison on an eligible bid assigned to you.
+
 Open **Robot Review** on an assisted bid assigned to you. The first visit records the work you can see. Come back to **Since your last visit** for changes in questions, quantities, prices and dates. Expand **Last comparison** to see the last difference again. Missing work may still be in progress.
 
 Use **Record a bid decision** for a choice, correction or follow-up. Include the sheet, addendum or person who confirmed it. Save fee notes one at a time. A tick saves your check when decision history is available. Open **Your decisions and answers** to search or reopen a choice. Earlier entries stay in the history.
