@@ -433,6 +433,7 @@ describe('Bids page render smoke — a link to a bid', () => {
   it('?openBidEdit=1&bidId= opens the bid’s window and drops the flag', async () => {
     renderBidsAt('/bids?tab=bid-board&bidId=bid-1&openBidEdit=1', 'estimator', [BID])
     await waitFor(() => expect(currentParam('openBidEdit')).toBeNull())
+    await waitFor(() => expect(currentParam('bidId')).toBeNull())
     await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0))
   })
 

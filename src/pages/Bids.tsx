@@ -989,9 +989,12 @@ export default function Bids() {
   // Robot fixtures (punch list #221, PR 3b): the status sheet's door opens the window on the Counts tab; Open sheet
   // in the window opens the Plans panel at that page.
   const [reference,setReference] = useState<RobotReference>()
+  const referenceTab = useRef(activeTab)
   useEffect(() => {
-    setReference(current => current?.tab === activeTab ? current : undefined)
-  }, [activeTab])
+    if (reference && referenceTab.current !== activeTab && reference.tab !== activeTab)
+      setReference(undefined)
+    referenceTab.current = activeTab
+  }, [activeTab, reference])
   const [robotFixturesRequest, setRobotFixturesRequest] = useState(0)
   const [plansPanelPage, setPlansPanelPage] = useState<{ page: number; nonce: number } | null>(null)
   // Bid flow doors (v2.3216): a step on any strip opens its destination — the Edit

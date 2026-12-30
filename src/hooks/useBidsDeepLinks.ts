@@ -249,6 +249,12 @@ export function useBidsDeepLinks(input: {
       return
     }
     if (bidId && tab === 'bid-board') {
+      // The edit window consumes its own flag first. Two separate URL writes
+      // on the same render can restore that flag after the bid ID is gone.
+      if (params.get(OPEN_BID_EDIT_QUERY) === '1') {
+        bidBoardPendingScrollBidIdRef.current = null
+        return
+      }
       const bid = bids.find((b) => b.id === bidId)
       if (bid) {
         applyBidBoardDeepLinkToBid(bid)
