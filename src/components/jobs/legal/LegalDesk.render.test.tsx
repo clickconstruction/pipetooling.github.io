@@ -200,6 +200,35 @@ describe('LegalDesk · a window inside the desk (v2.4352)', () => {
     readState: 'ok' as const,
     reload: async () => {},
   }
+  it('filters filing records by job and keeps both claim jobs on Account', async () => {
+    const manage = vi.fn()
+    const contract = vi.fn()
+    renderWithProviders(<LegalDesk {...baseProps} legal={legal} collectionsJobs={[collectionsJob('job-a','717',7502), collectionsJob('job-b','718',1480)]}
+      caseWorkspace initialTab="overview" canEditReview canMarkReady onManageJobs={manage} onOpenContract={contract}/>)
+    await settle()
+    fireEvent.click(screen.getByRole('tab',{name:'Paper'}))
+    const jobs = await screen.findByRole('group',{name:'Job records'})
+    fireEvent.click(within(jobs).getByRole('button',{name:/718/}))
+    expect(document.querySelector('[data-legal-job-timeline="job-a"]')).toBeNull()
+    expect(document.querySelector('[data-legal-job-timeline="job-b"]')).toBeTruthy()
+    fireEvent.click(within(jobs).getByRole('button',{name:'Add to case'}))
+    expect(manage).toHaveBeenCalledWith('job-b')
+    fireEvent.click(screen.getByRole('button',{name:/Contract desk/}))
+    expect(contract).toHaveBeenCalledWith(expect.objectContaining({id:'job-b'}))
+    fireEvent.click(screen.getByRole('tab',{name:'Account'}))
+    expect(document.querySelector('[data-claim-job="job-a"]')).toBeTruthy()
+    expect(document.querySelector('[data-claim-job="job-b"]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button',{name:'Resolve account'}))
+    fireEvent.change(screen.getByLabelText('We accept, in dollars'),{target:{value:'5000'}})
+    fireEvent.click(screen.getByText('Adjust individual bills'))
+    fireEvent.change(screen.getByLabelText('Accept on bill inv-job-a'),{target:{value:'4000'}})
+    expect(screen.getByRole('alert').textContent).toContain('split')
+    fireEvent.change(screen.getByLabelText('Accept on bill inv-job-b'),{target:{value:'1000'}})
+    fireEvent.change(screen.getByLabelText('Write-down note'),{target:{value:'Example agreement'}})
+    fireEvent.click(screen.getByText('Review impact'))
+    expect(screen.getByText(/Each bill is processed separately/)).toBeTruthy()
+  })
+
   const renderDesk = async (extra: { canMarkReady?: boolean; canEditReview?: boolean }) => {
     renderWithProviders(<LegalDesk collectionsJobs={[collectionsJob('job-a', '717', 7502)]} {...baseProps} legal={legal} {...extra} />)
     await settle()

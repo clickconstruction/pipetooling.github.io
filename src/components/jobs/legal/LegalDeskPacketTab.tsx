@@ -1,3 +1,4 @@
+import { jobColors } from './legalWorkspaceData'
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 
@@ -120,14 +121,7 @@ export type DocumentsPanel = { matterId: string; list: ReadonlyArray<LegalMatter
 /** The Timeline tab (v2.5800): the matter's holds (a planned step held back reads held) and the office's acts, null when read only. */
 export type PlanActs = { holds: Record<string, boolean>; holdReasons: Record<string, string>; acts: TimelinePlanActs | null }
 
-const jobColors = [
-  ['var(--text-blue-800)', 'var(--bg-blue-200)'],
-  ['var(--text-violet-800)', 'var(--bg-violet-100)'],
-  ['var(--text-teal-700)', 'var(--bg-teal-tint)'],
-  ['var(--text-amber-800)', 'var(--bg-amber-100)'],
-] as const
-
-export function PacketTab({ tab, onTab, packet, selected, props, openEditCustomer, curation: _curation, entries, officeActs, documents = null, narrative = null, busy = false, planActs = null, onShowOnEvidence, evidenceDoc = null, onEvidenceLanded, onStatementsChanged, claim = null, people = null, proceedings = null }: { tab: Tab; onTab?: (t: Tab) => void; packet: LegalPacket; selected: LegalAccountSummary; props: LegalDeskProps; openEditCustomer: () => void; curation: Curation; entries: EntryLike[]; officeActs: OfficeActs; documents?: DocumentsPanel; /** v2.4812. */ narrative?: NarrativeDesk | null; busy?: boolean; /** v2.5800. */ planActs?: PlanActs | null; /** v2.6166: the Evidence tab opened on a document's row, lit. */ onShowOnEvidence?: (documentId: string) => void; /** v2.6166: the row the Evidence tab lands on, from the address. */ evidenceDoc?: string | null; /** v2.6166: the landed row was pressed. */ onEvidenceLanded?: () => void; /** v2.6413 (punch list #212 PR 4): the packet read again after a statement is asked for or put on the matter. */ onStatementsChanged?: () => void; /** v2.6679 (punch list #171): the claim table's documents, acts and doors; null draws the table read only with the desk's own doors. */ claim?: ClaimPanel | null; /** v2.6705 (punch list #174): the people list's acts; null draws it read only. */ people?: PeoplePanel | null; /** v2.6726 (punch list #174 PR 2): the proceedings list's people, documents and acts; null draws it read only. */ proceedings?: ProceedingsPanel | null }) {
+export function PacketTab({ focusJobId, workspace, tab, onTab, packet, selected, props, openEditCustomer, curation: _curation, entries, officeActs, documents = null, narrative = null, busy = false, planActs = null, onShowOnEvidence, evidenceDoc = null, onEvidenceLanded, onStatementsChanged, claim = null, people = null, proceedings = null }: { focusJobId?: string; workspace?: boolean; tab: Tab; onTab?: (t: Tab) => void; packet: LegalPacket; selected: LegalAccountSummary; props: LegalDeskProps; openEditCustomer: () => void; curation: Curation; entries: EntryLike[]; officeActs: OfficeActs; documents?: DocumentsPanel; /** v2.4812. */ narrative?: NarrativeDesk | null; busy?: boolean; /** v2.5800. */ planActs?: PlanActs | null; /** v2.6166: the Evidence tab opened on a document's row, lit. */ onShowOnEvidence?: (documentId: string) => void; /** v2.6166: the row the Evidence tab lands on, from the address. */ evidenceDoc?: string | null; /** v2.6166: the landed row was pressed. */ onEvidenceLanded?: () => void; /** v2.6413 (punch list #212 PR 4): the packet read again after a statement is asked for or put on the matter. */ onStatementsChanged?: () => void; /** v2.6679 (punch list #171): the claim table's documents, acts and doors; null draws the table read only with the desk's own doors. */ claim?: ClaimPanel | null; /** v2.6705 (punch list #174): the people list's acts; null draws it read only. */ people?: PeoplePanel | null; /** v2.6726 (punch list #174 PR 2): the proceedings list's people, documents and acts; null draws it read only. */ proceedings?: ProceedingsPanel | null }) {
   const a = packet.account
   // Keep the same color across both tabs even if balances reorder the ledger.
   const jobBadges = useMemo(() => {
@@ -141,7 +135,9 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
     }))
   }, [a.jobs])
   const jobOf = (id: string) => selected.jobs.find((j) => j.id === id) ?? null
-  const first = selected.jobs[0] ?? null
+  const focus = (tab === 'paper' || tab === 'evidence') && focusJobId && jobOf(focusJobId) ? focusJobId : ''
+  const first = focus ? jobOf(focus) : selected.jobs[0] ?? null
+  const [reviewing, review] = useState<{ id: string; body: string } | null>(null)
   const accountMatter = props.legal?.byPayerKey.get(selected.key)
   const mayChooseJobs = props.onManageJobs && selected.customerId && (!accountMatter ||
     (!accountMatter.closed_at && ['review', 'in_house', 'pulled'].includes(accountMatter.stage)))
@@ -239,12 +235,12 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
           panel={{ documents: claim?.documents ?? [], acts: claim?.acts ?? null, onOpenDocument: claim?.onOpenDocument, onOpenJob: props.onOpenEditJob, onOpenAccountsReceivable: props.onOpenAccountsReceivable }}
         />
         <SectionTitle doors={<Door label="Accounts Receivable" onClick={props.onOpenAccountsReceivable} />}>Invoices and payments</SectionTitle>
-        <Table head={['Date', 'Job', 'Entry', 'Amount', 'Balance']} numCols={[3, 4]} rows={legalRunningLedger(a.ledger).map((e) => [e.ymd ?? '—', a.jobs.length > 1 ? jobBadges.get(e.jobId) : e.jobLabel, e.text, <span key="a" style={{ color: e.amount < 0 ? '#1f7a3a' : undefined }}><MoneyText text={formatLegalMoney(e.amount)} /></span>, formatLegalMoney(e.running)])} empty="No billed lines or payments recorded on these jobs." />
+        <Table head={['Date', 'Job', 'Entry', 'Amount', 'Balance']} numCols={[3, 4]} rows={legalRunningLedger(a.ledger).map((e) => [e.ymd ?? '—', a.jobs.length > 1 ? jobBadges.get(e.jobId) : e.jobLabel, e.text, <span key="a" style={{ color: e.amount < 0 ? 'var(--text-green-700)' : 'var(--text-blue-700)' }}><MoneyText text={formatLegalMoney(e.amount)} /></span>, <span key="bal" style={{color: e.running > 0 ? 'var(--text-red-700)' : undefined}}>{formatLegalMoney(e.running)}</span>])} empty="No billed lines or payments recorded on these jobs." />
         <div style={{ display: 'flex', gap: 18, fontSize: '0.84rem', marginTop: 6, flexWrap: 'wrap' }}>
-          <span><span style={MUTED}>Billed</span> <b><MoneyText text={formatLegalMoney(a.totals.billed)} /></b></span>
-          <span><span style={MUTED}>Paid</span> <b><MoneyText text={formatLegalMoney(a.totals.paid)} /></b></span>
+          <span><span style={MUTED}>Billed</span> <b style={{ color: a.totals.billed > 0 ? 'var(--text-blue-700)' : undefined }}><MoneyText text={formatLegalMoney(a.totals.billed)} /></b></span>
+          <span><span style={MUTED}>Paid</span> <b style={{ color: a.totals.paid > 0 ? 'var(--text-green-700)' : undefined }}><MoneyText text={formatLegalMoney(a.totals.paid)} /></b></span>
           {a.totals.writtenDown ? <span><span style={MUTED}>Written down</span> <b><MoneyText text={formatLegalMoney(a.totals.writtenDown)} /></b></span> : null}
-          <span><span style={MUTED}>Balance</span> <b><MoneyText text={formatLegalMoney(a.totals.balance)} /></b></span>
+          <span><span style={MUTED}>Balance</span> <b style={{ color: a.totals.balance > 0 ? 'var(--text-red-700)' : undefined }}><MoneyText text={formatLegalMoney(a.totals.balance)} /></b></span>
         </div>
         <SectionTitle doors={customerDoor('Property record')}>Property record</SectionTitle>
         <Table head={['Job', 'Address', 'County', 'Owner of record', 'Owner’s mailing address', 'Legal description', 'Parcel', 'Property fields']}
@@ -255,28 +251,32 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
   }
 
   if (tab === 'paper') {
+    const paperJobs = a.jobs.filter(j => !focus || j.jobId === focus)
+    const timelines = packet.paper.timelines.filter(t => !focus || t.jobId === focus)
+    const letters = packet.paper.demandLetters.filter(d => !focus || d.jobId === focus)
+    const envelopes = packet.paper.envelopes.filter(e => !focus || e.shares.some(row => row.jobId === focus))
     // Each job's own property kind (#85 item 6), the same as the firm's view.
     const kindWordsOf = (jobId: string) => propertyKindCell(a.jobs.find((j) => j.jobId === jobId)?.property?.propertyKind)
     const roleWords = a.payer.viaGc ? `subcontractor under ${a.payer.name}` : 'original contractor'
     return (
       <div>
-        <SectionTitle doors={first ? <Door label="Contract desk" onClick={() => props.onOpenContract(first)} /> : null}>Agreements</SectionTitle>
+        <SectionTitle doors={first && (!workspace || paperJobs.length === 1) ? <Door label="Contract desk" onClick={() => props.onOpenContract(first)} /> : null}>Agreements</SectionTitle>
         <Table head={['Job', 'Agreement', 'Sworn account', '']}
-          rows={a.jobs.map((j) => [
+          rows={paperJobs.map((j) => [
             <b key="l">{j.label}</b>,
             // v2.6698 (punch list #173): their paper reads blue while it counts and amber until they rely on it; a missing agreement stays red.
             <span key="s" data-legal-agreement={j.contract.kind} style={agreementCountsForSuit(j.contract) ? (j.contract.kind === 'their_paper' ? { color: 'var(--text-blue-700)' } : undefined) : j.contract.kind === 'their_paper' ? { color: 'var(--text-amber-700)' } : { color: '#b42318' }}>{coverageText(j.contract)}</span>,
             j.swornMissing.length ? pill(`needs ${j.swornMissing.join(', ')}`, 'warn') : pill('holds', 'ok'),
             <button key="b" type="button" onClick={() => { const job = jobOf(j.jobId); if (job) props.onOpenContract(job) }} style={btn}>{j.contract.kind === 'signed' || j.contract.kind === 'their_paper' ? 'View' : 'Contract…'}</button>,
           ])} empty="No jobs." />
-        {a.jobs.some((j) => j.contract.kind === 'their_paper') ? (
+        {paperJobs.some((j) => j.contract.kind === 'their_paper') ? (
           <p data-legal-agreement-basis style={{ ...MUTED, fontSize: '0.78rem', margin: '4px 0 0' }}>
             Basis: <b style={{ color: 'var(--text)' }}>{packet.theory.label}</b> · {packet.theory.basis}
           </p>
         ) : null}
-        <SectionTitle doors={first ? <Door label="Liens on the job" onClick={() => props.onOpenLienInstruments(first)} /> : null}>Where each job stands</SectionTitle>
-        {packet.paper.timelines.length === 0 ? <p style={{ ...MUTED, fontSize: '0.8rem', margin: '4px 0' }}>No jobs.</p> : packet.paper.timelines.map((t) => (
-          <div key={t.jobId} data-legal-job-timeline={t.jobId} style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 190px) minmax(0, 1fr)', gap: 12, padding: '8px 0', borderBottom: '1px dotted var(--border)', alignItems: 'start', fontSize: '0.82rem' }}>
+        <SectionTitle doors={first && (!workspace || paperJobs.length === 1) ? <Door label="Liens on the job" onClick={() => props.onOpenLienInstruments(first)} /> : null}>Where each job stands</SectionTitle>
+        {timelines.length === 0 ? <p style={{ ...MUTED, fontSize: '0.8rem', margin: '4px 0' }}>No jobs.</p> : timelines.map((t) => (
+          <div key={t.jobId} data-legal-job-timeline={t.jobId} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 265px), 1fr))', gap: 12, padding: '8px 0', borderBottom: '1px dotted var(--border)', alignItems: 'start', fontSize: '0.82rem' }}>
             <div>
               <button type="button" onClick={() => { const job = jobOf(t.jobId); if (job) props.onOpenLienInstruments(job) }} style={{ ...btn, fontWeight: 700 }}>{t.jobLabel}</button>
               <div style={{ ...MUTED, fontSize: '0.76rem' }}>{kindWordsOf(t.jobId)} · {roleWords}{legalTimelineLastWorkWords(t) ? ` · ${legalTimelineLastWorkWords(t)}` : ''}</div>
@@ -308,10 +308,10 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
           </div>
         ))}
         <p style={{ ...MUTED, fontSize: '0.76rem', margin: '4px 0 0' }}>The desk's own timeline, from each job's last approved clock day (else its last work date, else its creation month, as each job's line says), its filings and the property kind; the monthly notice applies when a GC pays (Click is the subcontractor), the affidavit to both.</p>
-        <SectionTitle doors={first ? <Door label="Liens on the job" onClick={() => props.onOpenLienInstruments(first)} /> : null}>Supply houses</SectionTitle>
+        <SectionTitle doors={first && (!workspace || paperJobs.length === 1) ? <Door label="Liens on the job" onClick={() => props.onOpenLienInstruments(first)} /> : null}>Supply houses</SectionTitle>
         {(() => {
           // Punch list #175 (v2.5835): the Lien window's card per job, from the same books, so the desk knows what the houses are owed before counsel asks.
-          const lines = legalSupplierJobs(packet.paper.timelines.map((t) => ({ jobId: t.jobId, jobLabel: t.jobLabel, openBalance: t.openBalance, propertyKind: a.jobs.find((j) => j.jobId === t.jobId)?.property?.propertyKind ?? '' })), suppliers.byJob)
+          const lines = legalSupplierJobs(timelines.map((t) => ({ jobId: t.jobId, jobLabel: t.jobLabel, openBalance: t.openBalance, propertyKind: a.jobs.find((j) => j.jobId === t.jobId)?.property?.propertyKind ?? '' })), suppliers.byJob)
           if (!suppliers.loaded) return <p data-legal-suppliers="loading" style={{ ...MUTED, fontSize: '0.8rem', margin: '4px 0' }}>{LEGAL_SUPPLIERS_LOADING_WORDS}</p>
           if (lines.length === 0) return <p data-legal-suppliers="none" style={{ ...MUTED, fontSize: '0.8rem', margin: '4px 0' }}>{LEGAL_SUPPLIERS_EMPTY_WORDS}</p>
           return (
@@ -327,18 +327,19 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
           )
         })()}
         <p style={{ ...MUTED, fontSize: '0.76rem', margin: '4px 0 0' }}>{LEGAL_SUPPLIERS_NOTE}</p>
-        <SectionTitle doors={first ? <Door label="Liens on the job" onClick={() => props.onOpenLienInstruments(first)} /> : null}>Final demand letters</SectionTitle>
+        <SectionTitle doors={first && (!workspace || paperJobs.length === 1) ? <Door label="Liens on the job" onClick={() => props.onOpenLienInstruments(first)} /> : null}>Final demand letters</SectionTitle>
         <Table head={['Job', 'Sent', 'Method', 'Tracking', 'Deadline', 'Amount', '']} numCols={[5]}
-          rows={packet.paper.demandLetters.map((d) => [
+          rows={letters.map((d) => [
             <b key="l">{d.jobLabel}</b>, d.sentYmd ?? pill('drafted, not sent', 'warn'), d.method, d.tracking || '—',
             <span key="d">{d.deadlineYmd ?? '—'} {d.deadlinePassed ? pill('passed', 'ok') : d.sentYmd ? pill('open', 'warn') : null}</span>,
             formatLegalMoney(d.amount),
             <button key="b" type="button" onClick={() => { const job = jobOf(d.jobId); if (job) props.onOpenLienInstruments(job) }} style={btn}>Open</button>,
           ])} empty="No demand letter recorded on this account." />
         <SectionTitle>The paper that went out</SectionTitle>
+        {focus && <p style={MUTED}>Mailings for this job show all shares as sent. Select All jobs to include unallocated records.</p>}
         <Table head={['', 'Paper', 'Went out', 'Claim', 'Months as printed', 'Jobs and shares', 'County · recording', 'Copy']} numCols={[3]}
-          rows={packet.paper.envelopes.map((e) => [<b key="a">{e.letter}</b>, envelopeKindWords(e), envelopeWentOutWords(e, packet.todayYmd), <b key="c"><MoneyText text={formatLegalMoney(e.claim)} /></b>, envelopeMonthsWords(e) || '—', envelopeSharesWords(e, formatLegalMoney), [e.county, e.recordingNumber].filter(Boolean).join(' · ') || '—', e.documentUrl ? <a key="d" href={e.documentUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-link)', fontWeight: 600 }}>open ›</a> : '—'])}
-          subRows={packet.paper.envelopes.map((e) => (e.answers ? <DeskEnvelopeAnswersBand key={e.key} e={e} packet={packet} /> : null))}
+          rows={envelopes.map((e) => [<b key="a">{e.letter}</b>, envelopeKindWords(e), envelopeWentOutWords(e, packet.todayYmd), <b key="c"><MoneyText text={formatLegalMoney(e.claim)} /></b>, envelopeMonthsWords(e) || '—', envelopeSharesWords(e, formatLegalMoney), [e.county, e.recordingNumber].filter(Boolean).join(' · ') || '—', e.documentUrl ? <a key="d" href={e.documentUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--text-link)', fontWeight: 600 }}>open ›</a> : '—'])}
+          subRows={envelopes.map((e) => (e.answers ? <DeskEnvelopeAnswersBand key={e.key} e={e} packet={packet} /> : null))}
           empty="No § 53.056 notice, affidavit or release recorded." />
         <p style={{ ...MUTED, fontSize: '0.76rem', margin: '2px 0 0' }}>One row per envelope — a paper that covered several jobs (v2.3770, v2.3777) shows every share. A month marked <i>as information</i> was named after its own window closed and is not in the claim. Under a notice: the owner's call and the pile, the attorney’s letter’s clock and the GC's written okay, as the Lien desk records them — the firm reads the same band.</p>
       </div>
@@ -351,10 +352,11 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
       <div>
         {/* v2.6210 (punch list #220): sworn statements, above the documents the scans land in. */}
         {planActs?.acts?.swearStatement || entries.some((e) => e.kind === 'statement') ? <LegalStatementsStrip entries={entries} todayYmd={packet.todayYmd} canEdit={Boolean(planActs?.acts?.swearStatement)} acts={planActs?.acts?.editStatement && planActs.acts.swearStatement ? { swear: () => planActs.acts!.swearStatement!(packet.todayYmd), open: planActs.acts.editStatement, print: (id: string) => planActs.acts!.editStatement!(id, { print: true }), file: (id: string) => planActs.acts!.editStatement!(id, { file: true }), openDocument: documents ? async (id: string) => { const row = documents.list.find((d) => d.id === id); if (!row) throw new Error(EVIDENCE_LANDING_GONE_WORDS); await openLegalMatterDocument(supabase, row) } : undefined } : null} /> : null}
+        {focus && <p style={MUTED}>Statements and shared case documents cover the whole account. The job filter applies to field records and private searches.</p>}
         {documents ? <LegalMatterDocumentsPanel matterId={documents.matterId} documents={documents.list} keptOut={keptOutDocumentIds(packet.proceedings)} canEdit={documents.canEdit} onChanged={documents.reload} payerName={selected.name} landOn={evidenceDoc} onLandingDone={onEvidenceLanded} linkedStatements={linkedStatementsOf(entries)} onOpenStatement={planActs?.acts?.editStatement} fromMessages={documents.canPull ? { accountName: selected.name, jobs: selected.jobs } : null} themes={documents.themes} marks={documents.marks} onMarksChanged={documents.onMarksChanged} /> : null}
         <SectionTitle doors={first ? <><Door label="Reports" onClick={() => props.onOpenReports(first)} /><Door label="Sessions" onClick={() => props.onOpenSessionNotes(first)} /><Door label="Job thread" onClick={() => props.onOpenJobThread(first.id)} /></> : null}>Proof the work happened</SectionTitle>
         <Table head={['Job', 'Field reports', 'Clock sessions', 'Hours', 'Worked', 'Job notes', 'Links']} numCols={[3]}
-          rows={packet.evidence.map((e) => [
+          rows={packet.evidence.filter(e => !focus || e.jobId === focus).map((e) => [
             <b key="l">{e.jobLabel}</b>,
             <span key="r">{e.reports}{e.reports ? <span style={MUTED}> · {e.reportsWithGps} with GPS</span> : null}{e.latestReport ? <div style={{ ...MUTED, fontSize: '0.76rem' }}>latest {calendarYmdInAppTzFromIso(e.latestReport.createdAt)} · {e.latestReport.templateName || 'report'} · {e.latestReport.authorName}</div> : null}</span>,
             <span key="s">{legalSessionWords(e)}</span>,
@@ -366,7 +368,7 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
               {!e.picturesLink && !e.driveLink ? <span style={MUTED}>—</span> : null}
             </span>,
           ])} empty="No jobs."
-          subRows={packet.evidence.map((e) => (
+          subRows={packet.evidence.filter(e => !focus || e.jobId === focus).map((e) => (
             <LegalEvidenceStatementsBand key={e.jobId} job={e} firstRecordedDay={packet.firstRecordedDay} matter={{ id: documents?.matterId ?? null, canEdit: Boolean(documents?.canEdit) }} canAsk={canAskStatement} acts={statementActs} />
           ))} />
         <p style={{ ...MUTED, fontSize: '0.78rem', marginTop: 10 }}>Only approved clock sessions count: hours, days worked, the sworn-account check and the lien dates read them. Rejected and revoked sessions are left out; the rest show as awaiting approval. A sworn account needs at least one report or session carrying GPS on the property. A signed hours statement under a job is the worker's own paper on those hours; Add to evidence puts its signed copy with the documents the firm reads.</p>
@@ -388,10 +390,18 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
   const waitingOn = (list: ReadonlyArray<LegalEntryRow>) => list.filter((e) => e.via_portal && !e.acknowledged_at).length
   const askInput: CSSProperties = { font: 'inherit', fontSize: '0.8rem', padding: '3px 6px', border: '1px solid var(--border)', borderRadius: 4, background: 'var(--surface)', color: 'var(--text)' }
   const answerBox = (e: LegalEntryRow): ReactNode =>
-    !officeActs ? null : officeActs.answerFor?.entryId === e.id ? (
+    !officeActs || (workspace && (!officeActs.canAsk || officeActs.inHouse)) ? null :
+    officeActs.answerFor?.entryId === e.id && reviewing?.id === e.id && reviewing.body === officeActs.answerFor.text ? (
+      <span key="review">
+        <b>Reply to the firm</b><br />{reviewing.body}<br />
+        <button type="button" disabled={officeActs.busy} style={btn} onClick={() => review(null)}>Edit reply</button>
+        <button type="button" disabled={officeActs.busy} style={btn} onClick={() => { review(null); void officeActs.sendAnswer() }}>Send to firm</button>
+      </span>
+    ) : officeActs.answerFor?.entryId === e.id ? (
       <span key="a" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
         <input value={officeActs.answerFor.text} onChange={(ev) => officeActs.setAnswerFor({ entryId: e.id, text: ev.target.value })} placeholder="Your answer" style={{ ...askInput, width: 220 }} />
-        <button type="button" onClick={() => void officeActs.sendAnswer()} disabled={officeActs.busy} style={btn}>Send</button>
+        <button type="button" onClick={() => review({ id: e.id, body: officeActs.answerFor?.text ?? '' })}
+          disabled={officeActs.busy || !officeActs.answerFor.text.trim()} style={btn}>Review reply</button>
         <button type="button" onClick={() => officeActs.setAnswerFor(null)} style={btn}>Cancel</button>
       </span>
     ) : (
@@ -434,7 +444,7 @@ export function PacketTab({ tab, onTab, packet, selected, props, openEditCustome
               ) : r.isAnswer && e.via_portal && !e.acknowledged_at && officeActs ? (
                 <button key="k" type="button" onClick={() => void officeActs.acknowledge(e.id)} disabled={officeActs.busy} style={btn}>Acknowledge</button>
               ) : s ? pill(s.text, s.tone) : null
-              return [e.occurred_on, <span key="w" style={r.isAnswer ? { paddingLeft: 16, color: 'var(--text-muted)' } : undefined}>{r.isAnswer ? '↳ ' : ''}<MoneyText text={conversationWho(r, 'office')} /></span>, e.body, withFirmWait(e, acts)]
+              return [e.occurred_on, <span key="w" style={r.isAnswer ? { paddingLeft: 16, color: 'var(--text-muted)' } : undefined}>{r.isAnswer ? '↳ ' : ''}<MoneyText text={conversationWho(r, 'office')} /></span>, <span key="request" data-firm-request={e.id} tabIndex={-1}>{e.body}</span>, withFirmWait(e, acts)]
             })}
             empty="" />
         </div>

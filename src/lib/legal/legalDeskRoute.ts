@@ -19,13 +19,14 @@
  * `src/components/jobs/legal/legalDeskShared.tsx` exports them again.
  */
 export const TABS = ['narrative', 'account', 'paper', 'evidence', 'communications', 'fees_steps', 'timeline', 'themes'] as const
-export type Tab = (typeof TABS)[number]
+export type Tab = (typeof TABS)[number] | 'overview'
 export type DeskView = 'accounts' | 'map' | 'actions'
 
 export const LEGAL_DESK_PATH = '/legal-desk'
 
 /** The eight tabs by the names the address uses. `fees` is the old name of `firm` and still reads; `themes` is By theme (v2.6588). */
 const TAB_BY_ADDRESS: Record<string, Tab> = {
+  overview: 'overview',
   narrative: 'narrative',
   account: 'account',
   paper: 'paper',
@@ -38,6 +39,7 @@ const TAB_BY_ADDRESS: Record<string, Tab> = {
 }
 
 const ADDRESS_BY_TAB: Record<Tab, string> = {
+  overview: 'overview',
   narrative: 'narrative',
   account: 'account',
   paper: 'paper',

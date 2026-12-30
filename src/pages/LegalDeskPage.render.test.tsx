@@ -140,7 +140,7 @@ describe('LegalDeskPage (/legal-desk)', () => {
     await settle()
     const tab = screen.getByRole('tab', { name: 'Communications' })
     expect(tab.getAttribute('aria-selected')).toBe('true')
-    expect(tab.previousElementSibling?.textContent).toBe('Evidence')
+    expect(tab.nextElementSibling?.textContent).toBe('Evidence')
     expect(screen.getByText(/Private history requires/)).toBeTruthy()
   })
 
@@ -176,6 +176,8 @@ describe('LegalDeskPage (/legal-desk)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Paper' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/legal-desk?account=c%3Aridgeway&tab=paper'))
     fireEvent.click(screen.getByRole('tab', { name: 'Account' }))
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/legal-desk?account=c%3Aridgeway&tab=account'))
+    fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/legal-desk?account=c%3Aridgeway'))
     fireEvent.click(screen.getByRole('button', { name: 'Map' }))
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/legal-desk?account=c%3Aridgeway&view=map'))

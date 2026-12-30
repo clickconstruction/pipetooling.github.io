@@ -1,3 +1,4 @@
+import { deskWorkflowNames, legalDeskWorkflows } from './legalDeskWorkflows.ts'
 import type { McpTool } from './mcpJsonRpc.ts'
 import type { MatterArgs, MatterContext } from './matterContext.ts'
 import { selectedCopies } from './matterNative.ts'
@@ -25,6 +26,9 @@ const scope = { job_id: str, related_job_ids: strings, matter_id: str, net_reque
 const matter = { matter_id: str }
 const find = { ...matter, job_id: str, q: str, accounts: strings, sources: strings, files: { type: 'string', enum: ['metadata','text','bytes'] }, since: str, until: str, cursor: str, limit: num, thread_id: str, candidate_channel_id: str }
 const records = { ...matter, items: list, refs: { type: 'array', items: { type: 'object', properties: { source: str, source_id: str, job_id: str, reason: str }, required: ['source','source_id','job_id','reason'] } }, coverage: obj }
+add('get_legal_desk_workflows', 'Read-only Legal Desk handoffs. Omit inputs for all six workflows, or check a selected job and optional matter against the payer. Returns app links, reads, reviewed commands and steps requiring a person. No records changed.', {
+  workflow: { type: 'string', enum: deskWorkflowNames }, job_id: str, matter_id: str,
+}, [])
 add('resolve_project_scope', 'Resolve one standalone job and proposed change jobs. Check payer, related records and exclusions before intake.', scope, ['job_id'])
 pair('matter_intake', 'Open or explicitly reuse an internal matter for job_id and selected related_job_ids. Never refer or bill.', scope, ['job_id'])
 pair('matter_jobs', 'Change private job scope separately from Collections and financial records.', scope, ['matter_id','job_id'])
@@ -56,6 +60,7 @@ export async function runMatterTool(name: string, args: MatterArgs, ctx: MatterC
   if (!isMatterTool(name)) throw new Error('Unknown matter action.')
   const action = name.replace(/^(plan|apply)_/, '')
   if (name.startsWith('apply_') && (typeof args.plan_hash !== 'string' || !args.plan_hash)) throw new Error('Missing reviewed plan hash.')
+  if (name === 'get_legal_desk_workflows') return legalDeskWorkflows(args, scopeRpc)
   if (['resolve_project_scope','matter_intake','matter_jobs'].includes(action)) return scopeRpc(name, args)
   if (action === 'job_mail_import') return jobMailImport(name, args, ctx)
   if (['find_job_conversations','search_project_mail','search_project_texts'].includes(name)) return discoverMatter(name, args, ctx)

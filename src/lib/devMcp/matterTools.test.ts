@@ -32,13 +32,21 @@ function fixture() {
 describe('restricted dispatcher', () => {
   it('does not put any private payload in the general audit log or allow an unregistered name', () => {
     const names = matterTools.map(t => t.name)
-    expect(new Set(names).size).toBe(28)
+    expect(new Set(names).size).toBe(29)
     for (const name of names) {
       expect(matterLog(name, args)).toBe(true)
       expect(matterLog('view_as', { verb: name })).toBe(true)
       if (name.startsWith('apply_')) expect(isMatterTool(name.replace('apply_', 'plan_'))).toBe(true)
     }
     expect(isMatterTool('toString')).toBe(false)
+  })
+  it('offers the six desk handoffs without touching records, and never executes write input', async () => {
+    const {run, calls} = fixture()
+    expect(await run('get_legal_desk_workflows', {})).toMatchObject({
+      read_only: true, workflows: ['paper','packet','requests','records','resolution','directory'].map(workflow => ({ workflow })),
+    })
+    await expect(run('get_legal_desk_workflows', { workflow: 'packet', apply: true })).rejects.toThrow()
+    expect(calls).toEqual([])
   })
   it('reopens the correct stored text and media on both calls with the same source id', async () => {
     const { files, run, media, calls } = fixture()

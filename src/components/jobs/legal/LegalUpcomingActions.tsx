@@ -9,7 +9,8 @@ const control = { ...sheetInput, minHeight: 44, minWidth: 0, boxSizing: 'border-
 const button = { ...btn, minHeight: 44, justifyContent: 'center' }
 const row = { display: 'flex', flexWrap: 'wrap' as const, alignItems: 'center', gap: 8 }
 
-export function LegalUpcomingActions({ viewerId, owners, open, onSaved, accountKeys }: {
+export function LegalUpcomingActions({ viewerId, owners, open, onSaved, accountKeys, requests = [] }: {
+  requests?: React.ReactNode[]
   accountKeys?: readonly string[]; viewerId: string; owners: readonly ActionOwner[]; open: (key: string) => void; onSaved: () => void
 }) {
   const { data, error, reload } = useLegalActions(viewerId, false)
@@ -66,6 +67,7 @@ export function LegalUpcomingActions({ viewerId, owners, open, onSaved, accountK
         <h3 style={{ margin: 0 }}>Upcoming actions</h3>
         <button type="button" style={button} onClick={reload}>Refresh</button>
       </div>
+      {requests.length > 0 && <div className="ld-actions"><h3>Firm requests · {requests.length}</h3>{requests}</div>}
       <p style={{ ...MUTED, fontSize: '0.86rem', margin: '6px 0 12px' }}>Open steps across matters, earliest first. Check the lien clock separately for calculated deadlines.</p>
       {error ? <p role="alert">Could not check legal actions. Refresh to retry.</p> : !data ? <p role="status">Checking open steps…</p> : <>
         <div style={{ ...row, marginBottom: 14 }}>

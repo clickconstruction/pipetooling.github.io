@@ -110,13 +110,13 @@ describe('buildFirmPacketPrintHtml — the sample matter', () => {
   })
 
   it('carries none of the office packet’s own lines', () => {
-    for (const officeOnly of ['Before release', 'not worth it', 'marginal', 'worth it', 'nothing held back', 'held back by the office', 'a firm has not been assigned', 'Theory']) {
+    for (const officeOnly of ['Before release', 'not worth it', 'marginal', 'worth it', 'nothing held back', 'held back by the office', 'Check the current agreement and billing records', 'Theory']) {
       expect(html, officeOnly).not.toContain(officeOnly)
     }
     // …which the office packet does print for the same matter.
     const office = buildLegalPacketPrintHtml(packet, { preparedOn: payload.preparedOn, companyName: company.name })
     expect(office).toContain('Before release')
-    expect(office).toContain('a firm has not been assigned')
+    expect(office).toContain('Check the current agreement and billing records')
   })
 
   it('prints the firm’s own fee with a total, and the office note', () => {

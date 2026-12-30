@@ -107,3 +107,21 @@ export function writeDownResultWords(done: number, held: ReadonlyArray<{ jobLabe
   if (held.length === 0) return went
   return `${went} Held ${held.length}: ${held.map((h) => `job ${h.jobLabel}, ${h.reason}`).join('; ')}.`
 }
+
+/** A per-invoice agreement must add up to the exact offer. Invalid entries never produce a partial write list. */
+export function agreedAllocation(base: AccountWriteDownPlan, amounts: Readonly<Record<string,string>>): AccountWriteDownPlan | null {
+  const shares: AccountBillShare[] = []
+  let total = 0
+  const seen = new Set<string>()
+  for (const bill of base.shares) {
+    const text = amounts[bill.invoiceId]?.trim() ?? ''
+    if (!/^\d+(?:\.\d{1,2})?$/.test(text) || seen.has(bill.invoiceId)) return null
+    seen.add(bill.invoiceId)
+    const value = cents(Number(text))
+    if (!Number.isSafeInteger(value) || value > cents(bill.open)) return null
+    total += value
+    shares.push({ ...bill, accept: value / 100, forgive: (cents(bill.open) - value) / 100, newTotal: (cents(bill.paid) + value) / 100 })
+  }
+  if (total !== cents(base.accept) || Object.keys(amounts).length !== seen.size) return null
+  return { ...base, shares, writes: shares.filter(s => cents(s.forgive) > 0) }
+}
