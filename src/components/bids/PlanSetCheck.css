@@ -1,0 +1,18 @@
+.rr-plan-check { margin-top: 0.8rem; }
+.rr-plan-check summary { cursor: pointer; font-weight: 600; }
+.rr-plan-check li { margin-top: 0.5rem; }
+.rr-plan-check ul { max-height: 14rem; overflow: auto; padding-left: 1.3rem; }
+.rr-plan-check button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.rr-plan-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.rr-plan-buttons label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.rr-plan-buttons label:focus-within { outline: 2px solid var(--text-link); }
+.rr-plan-buttons input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }

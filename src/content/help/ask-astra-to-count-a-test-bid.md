@@ -25,6 +25,18 @@ Use **Add to RFI** and finish the question in the draft. Search **Takeoff eviden
 
 Both drafts and your checks last only in this view. Copy your work before refreshing or leaving. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
 
+## Check a plan copy
+
+Choose **Check a plan copy on this device**. Pick one PDF or look in a local folder. A folder can hold different areas with the same file name. Choose by path and compare the revision. If the drawings folder is empty, check one level up.
+
+The check looks at file size, pages and whether the PDF opens. A saved file match means the bytes agree. Compare the site, trade and missing pages yourself. Keep the original and list the source pages for any smaller copy. This check cannot test shared access or change the file on the bid.
+
+## Prepare for a call
+
+Use **Check quantity, price and scope** under a line. A measured run can still have a substitute rate. Review the trade split separately.
+
+Choose **Add to call** on up to three notes. Compare each with the latest addendum. Choose **Already answered** to remove a point and note the source. Check earlier drafts separately. These notes clear when you leave. Record any reply you need to keep in the RFI record.
+
 ## Let Astra start ready bids
 
 On the Human Bid Board, open **Robots**. A developer can switch **Automatic Astra pickup** on or off. The eligible count shows how many bids qualify. The switch can stay on when the Mac stops checking. Check the worker status before relying on automatic pickup. The checker handles requests and replies first. Astra takes one ready bid at a time. Priority requests come first, then bids with the nearest due date. Astra skips bids left to a person, bids another robot has taken and bids with missing or unreadable plans. The worker still needs one PDF of up to 16 pages and 12 MB.

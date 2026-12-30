@@ -67,6 +67,23 @@ it('hides blind work and does not request another person’s result', async () =
   expect(rpc).toHaveBeenCalledTimes(1)
 })
 
+it('keeps a short internal brief, removes answered points and separates responses from the drafts', async () => {
+  rpc.mockResolvedValue({ data: { state: 'review', result }, error: null })
+  render(<BidsRobotTab {...props} questions={['P1 scope?', 'P2 scope?', 'P3 code scope?']} />)
+  await screen.findByText('Needs code review')
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getAllByText('Add to call')[0]!)
+  expect(screen.getByText('Call brief · 3 of 3')).toBeTruthy()
+  expect((screen.getByText('Add to call') as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(screen.getAllByLabelText(/Who replied/)[0]!, { target: { value: 'Private response' } })
+  fireEvent.click(screen.getAllByText('Already answered')[0]!)
+  expect(screen.getByText('Call brief · 2 of 3')).toBeTruthy()
+  expect((screen.getByLabelText('RFI draft') as HTMLTextAreaElement).value).toBe('')
+  fireEvent.click(screen.getByText('Supplier'))
+  expect((screen.getByLabelText('Supplier draft') as HTMLTextAreaElement).value).toBe('')
+  fireEvent.click(screen.getByText('Reopen question'))
+  expect(screen.getAllByText('Add to call')).toHaveLength(2)
+})
+
 it('shows setup for absent work and unknown status on a failed refresh', async () => {
   rpc
     .mockResolvedValueOnce({ data: null, error: null })

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ClipboardCopy, FileSearch, Plus } from 'lucide-react'
 import { feeAsk, noteAsk, quoteLine, type Review, type ReviewNote } from '../../lib/bids/robotReview'
+import { Money } from '../Money'
 import { AstraNote, AstraSource } from './AstraSource'
 import { WorkedOutValue as Value } from '../valuesInPlace/ValuesInPlace'
 import './RobotReview.css'
@@ -19,8 +20,25 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
   const [audience, choose] = useState<Audience>('RFI')
   const [drafts, edit] = useState({ RFI: '', Supplier: '' })
   const [feedback, say] = useState('')
+  const brief = useRef<HTMLElement>(null)
   const editor = useRef<HTMLTextAreaElement>(null)
   const [checked, mark] = useState<string[]>([])
+  const [calls, setCalls] = useState<ReviewNote[]>([])
+  const [superseded, setSuperseded] = useState(new Map<string, string>())
+  const [responses, setResponses] = useState(new Map<string, string>())
+  const currentCall = (n: ReviewNote) => calls.some(item => item.text === n.text)
+  function toggleCall(n: ReviewNote) {
+    setCalls(currentCall(n) ? calls.filter(item => item.text !== n.text) : [...calls, n])
+  }
+  function changeSource(n: ReviewNote, value?: string) {
+    const next = new Map(superseded)
+    if (value == null) next.delete(n.text)
+    else {
+      next.set(n.text, value)
+      if (currentCall(n)) toggleCall(n)
+    }
+    setSuperseded(next)
+  }
   const text = drafts[audience]
   function add(to: Audience, detail: string) {
     const previous = drafts[to]
@@ -57,9 +75,30 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
       <p>
         <AstraNote text={n.text} bid={bidId} digest={digest} lines={lines} />
       </p>
-      <button type="button" onClick={() => add('RFI', noteAsk(n))}>
-        <Plus size={15} /> Add to RFI
-      </button>
+      {/\b(?:code|violation|ipc|upc|ordinance)\b/i.test(n.text) && (
+        <p><strong>Needs code review</strong> · Verify the sheet, local edition, amendments and section with a qualified reviewer.</p>
+      )}
+      {superseded.has(n.text) ? (
+        <>
+          <label>
+            Superseding source for this view
+            <textarea rows={2} placeholder="Which addendum or written reply answered this?"
+              value={superseded.get(n.text)}
+              onChange={e => changeSource(n, e.target.value)} />
+          </label>
+          <p>Check existing drafts and update any open RFI separately. If Astra is waiting, answer it separately to resume.</p>
+          <button type="button" onClick={() => changeSource(n)}>Reopen question</button>
+        </>
+      ) : (
+        <div className="rr-row">
+          <button type="button" onClick={() => add('RFI', noteAsk(n))}>
+            <Plus size={15} /> Add to RFI
+          </button>
+          <button type="button" aria-pressed={currentCall(n)} disabled={calls.length >= 3 && !currentCall(n)}
+            onClick={() => toggleCall(n)}>{currentCall(n) ? 'Remove from call' : 'Add to call'}</button>
+          <button type="button" onClick={() => changeSource(n, '')}>Already answered</button>
+        </div>
+      )}
     </article>
   )
   const indexed = new Set([...fees, ...conflicts].map((n) => n.text))
@@ -73,7 +112,12 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
   return (
     <div className="rr-grid">
       <div className="rr-list">
-        {(drafts.RFI || drafts.Supplier) && (
+        {calls.length > 0 && (
+          <button type="button" className="rr-jump" onClick={() => brief.current?.scrollIntoView({ block: 'start' })}>
+            {drafts.RFI || drafts.Supplier ? 'Review call and draft ↓' : 'Review call brief ↓'}
+          </button>
+        )}
+        {!calls.length && (drafts.RFI || drafts.Supplier) && (
           <button type="button" className="rr-jump" onClick={() => editor.current?.focus()}>
             Review {audience} draft ↓
           </button>
@@ -152,6 +196,10 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
               />
             </label>
             <label>
+              Amount or allowance
+              <textarea rows={2} placeholder="Record the schedule, date and any amount already included." />
+            </label>
+            <label>
               Who pays?
               <textarea
                 rows={2}
@@ -213,6 +261,14 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
                 </div>
                 {l.flag && <strong className="rr-caution">{l.flag}</strong>}
                 <p>{l.source}</p>
+                <details>
+                  <summary>Check quantity, price and scope</summary>
+                  <p><b>Quantity</b> · {l.quantityBasis ?? 'Check the drawing'}</p>
+                  <p><b>Price</b> · {l.priceBasis ?? 'Check the book'}
+                    {l.exposure != null && <> · <Money amount={l.exposure} /> on this line</>}
+                  </p>
+                  <p><b>Responsibility</b> · Verify the trade split against the latest instructions. A count alone cannot settle it.</p>
+                </details>
                 <div className="rr-row">
                   {digest ? <AstraSource bid={bidId} line={l} digest={digest} /> : <b>PDF page {l.page}</b>}
                   <button type="button" onClick={() => add('Supplier', quoteLine(l))}>
@@ -224,7 +280,26 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
           </section>
         )}
       </div>
-      <aside>
+      <aside style={calls.length ? { position: 'static' } : undefined}>
+        {calls.length > 0 && (
+          <section aria-label="Call brief" ref={brief} style={{ scrollMarginTop: '4rem' }}>
+            <h3>Call brief · {calls.length} of 3</h3>
+            <small>Private to this view. Check addenda and earlier replies first. Save confirmed answers in the RFI record.</small>
+            {calls.map(n => (
+              <article className="rr-note" key={n.text}>
+                <small>{n.label}</small>
+                <p><AstraNote text={n.text} bid={bidId} digest={digest} lines={lines} /></p>
+                <p><strong>Ask</strong> · {noteAsk(n)}</p>
+                <label>
+                  Who replied, when and what needs written confirmation?
+                  <textarea rows={2} value={responses.get(n.text) ?? ''}
+                    onChange={e => setResponses(new Map(responses).set(n.text, e.target.value))} />
+                </label>
+                <button type="button" onClick={() => toggleCall(n)}>Remove point</button>
+              </article>
+            ))}
+          </section>
+        )}
         <h3>Draft a request</h3>
         <div className="rr-row">
           {(['RFI', 'Supplier'] as const).map((to) => (
@@ -257,12 +332,13 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
             say('')
           }}
         />
+        {superseded.size > 0 && drafts.RFI && <p>Review any wording you added before marking questions answered.</p>}
         <small>
           Review the wording and replace any brackets. Checks and drafts clear when you leave or refresh.
           Nothing is sent.
         </small>
         <div className="rr-row">
-          {text.trim() && !text.includes('[scope item]') && (
+          {text.trim() && !text.includes('[scope item]') && !text.includes('[confirm item]') && (
             <button type="button" className="rr-copy" onClick={copy}>
               <ClipboardCopy size={16} /> Copy draft
             </button>
