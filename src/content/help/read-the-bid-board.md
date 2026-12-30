@@ -2,7 +2,7 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: consolidated, project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: universal search, search all bids, remember my view, saved filters, consolidated, project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you can switch views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
@@ -111,13 +111,17 @@ Press **Preview** to check the main set. The viewer suggests a plumbing floor pl
 
 ## Try Consolidated
 
-In **Human**, choose **Consolidated** beside **Classic** and **Team board**. The browser remembers this choice for your account. Switch back at any time.
+In **Human**, choose **Consolidated** beside **Classic** and **Team board**. The browser remembers this choice for your account. To switch back, open the three dots **More board tools** beside the bookmark. You can also find **My color**, **Reply book**, **Customer review** and **Needs labels** there.
+
+- Press **/** or tap **Search all bids**. Search by number, address, project, development, customer or team member. Combine words such as “Pine Vale parked”. **All matches** includes other lists, outcomes and hidden bids in your current trade. **This view** narrows the results to your list and filters.
+- Press a result to open the bid. Close it to return to the matches. Use **Back** to leave search without changing your filters. The shown and hidden count lists bids your filters hide in the selected list.
+- The bookmark **View preferences** remembers your list, filters, person, grouping and collapsed sections for your account on this browser. Searches clear when you leave. Turn off **Remember my view** to start at the active Worklist next time. **Reset my view** restores the starting view immediately.
 
 - **Worklist** shows bids to send. **Sent bids** includes recorded sends. **Waiting** shows personal waits. **Pipeline** groups the full selection by stage. Choose **My bids** to see bids where you are the estimator or account manager.
 - Read the top strip under the bid number for estimate progress. The lower five marks show robot progress. Gray marks alone mean no completed stages are visible. Press the lower strip for status.
 - Under **Tools**, the top row opens estimating tabs. The row below opens photos, the project folder, plans, CountTooling and the submission. On phones, look for both rows of icons below the project. Press a gray file icon to see what is missing.
 - Press the project name or chevron for notes, labels, the full robot message, plan preview and **Set next step**. Press the value or **Unpriced** to edit the bid value.
-- **Active**, **Parked** and **Archived** share the Classic filters. Adding Parked or Archived opens Pipeline so you can see working and pending bids together. On larger screens, look below the expand chevron for **Park** and **Archive**. On phones, they stay beside the chevron. The same team rules apply as in Classic.
+- **Active**, **Parked** and **Archived** start from your Classic settings. Later changes stay separate. Adding Parked or Archived opens Pipeline so you can see working and pending bids together. On larger screens, look below the expand chevron for **Park** and **Archive**. On phones, they stay beside the chevron. The same team rules apply as in Classic.
 
 ## Read Classic
 

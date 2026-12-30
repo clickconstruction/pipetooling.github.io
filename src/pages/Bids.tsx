@@ -2188,13 +2188,6 @@ export default function Bids() {
         </BidsLensBar>
       )}
       {/* v2.4256: the group's header — the program in six numbers on every lens, each tile a door (was the Robot Board's alone). */}
-      {boardOpen && !aiBoard && myRole === 'dev' && <BidButtonHistory bids={peopleBids} />}
-      {boardOpen && !aiBoard && (preview ? preview.summary :
-        <BidBoardRobots key={authUser?.id + '/' + myRole} role={myRole} astra={astra}
-          bids={peopleBidById} waiting={plansWaitingBids(peopleBids, serviceTypes)}
-          failed={typeof connected.read !== 'string'} retry={connected.refresh}
-          openBoard={() => selectBidsTab('robot-board')}
-          addPlans={bid => openEditBid(bid, { focus: 'plansLink' })} />)}
       {activeTab === 'robot-board' && astra?.board}
       {activeTab === 'robot-console' && myRole === 'dev' && astra?.console}
       {astra && (activeTab === 'robot-board' || activeTab === 'robot-console') && <h3>Other robot activity</h3>}
@@ -2289,6 +2282,13 @@ export default function Bids() {
       )}
       {boardOpen && !aiBoard && (
         <BidsBidBoardTab
+          buttonHistory={myRole === 'dev' && <BidButtonHistory bids={peopleBids} />}
+          robotSummary={preview ? preview.summary :
+            <BidBoardRobots key={authUser?.id + '/' + myRole} role={myRole} astra={astra}
+              bids={peopleBidById} waiting={plansWaitingBids(peopleBids, serviceTypes)}
+              failed={typeof connected.read !== 'string'} retry={connected.refresh}
+              openBoard={() => selectBidsTab('robot-board')}
+              addPlans={bid => openEditBid(bid, { focus: 'plansLink' })} />}
           permitComparisons={canPermits ? permitNews.comparisons : undefined}
           permitNews={permitNewsDoors}
           contactPersonNameById={contactPersonNameById}

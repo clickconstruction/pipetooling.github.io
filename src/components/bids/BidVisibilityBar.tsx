@@ -23,7 +23,8 @@ const periods = [
   [9, 'months'],
   [12, 'months'],
 ] as const
-type BarProps = {
+export type BarProps = {
+  universal?: boolean
   filters: Filters
   change: (f: Partial<Filters>) => void
   clear: () => void
@@ -39,6 +40,7 @@ type BarProps = {
   tools: ReactNode
 }
 export function BidVisibilityBar({
+  universal,
   filters: f,
   change,
   clear,
@@ -125,8 +127,8 @@ export function BidVisibilityBar({
       <div className="bv-top" data-expanded={expanded || !!panel}>
         <input
           type="search"
-          placeholder="Search bids"
-          aria-label="Search bids"
+          placeholder={universal ? "Search all bids, projects, GCs…" : "Search bids"}
+          aria-label={universal ? "Search all bids" : "Search bids"}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -298,7 +300,7 @@ export function BidVisibilityBar({
           </div>
         </section>
       )}
-      <div className="bv-summary bv-line">
+      {!universal && <div className="bv-summary bv-line">
         <span role="status">
           Unsent + pending · <b>{shown}</b> shown · <b>{total - shown}</b> hidden
         </span>
@@ -336,7 +338,7 @@ export function BidVisibilityBar({
             Clear filters
           </button>
         )}
-      </div>
+      </div>}
     </div>
   )
 }
