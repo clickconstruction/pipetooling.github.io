@@ -1,3 +1,5 @@
+import { useConsolidatedView } from './useConsolidatedView'
+import { initialView } from '../../lib/bids/consolidatedView'
 import { boardView, type BoardView } from '../../lib/bids/boardView'
 import { BidLabelDesk, BidLabelLine, ReviewLabels } from './BidLabelDesk'
 import { BidDecisions, DueReviews, ReviewActions } from './BidReview'
@@ -146,6 +148,8 @@ type BidBoardSectionOpenState = {
 }
 
 type BidsBidBoardTabProps = {
+  robotSummary?: React.ReactNode
+  buttonHistory?: React.ReactNode
   permitComparisons?: PermitComparisons
   bids: BidWithBuilder[]
   /** Names of the people on customers, by id: who a bid's call-again day asks for (v2.4421). */
@@ -318,6 +322,7 @@ const BID_BOARD_DUE_CHIP_COLORS = {
 } as const
 
 export function BidsBidBoardTab({
+  robotSummary, buttonHistory,
   permitComparisons,
   bids,
   contactPersonNameById,
@@ -478,9 +483,21 @@ export function BidsBidBoardTab({
   const view = viewChoice?.key === viewKey && canSwitchBoard ? viewChoice.view : preference
   const team = view === 'team'
   const consolidated = view === 'consolidated'
+  const stored = useConsolidatedView(authUser?.id)
+  const parkedLink = searchParams.get('review') === 'parked'
+  // A reminder must open its parked bids even when My bids or Marked was saved.
+  const personal = parkedLink && consolidated ? {
+    ...stored, view:{...initialView({...defaults,views:['parked']}),remember:stored.view.remember},
+    update:(patch:Parameters<typeof stored.update>[0])=>{
+      stored.update({...initialView({...defaults,views:['parked']}),remember:stored.view.remember,...patch})
+      setSearchParams(prev=>{const next=new URLSearchParams(prev);next.delete('review');return next})
+    }
+  } : stored
+  const markedOnly = consolidated ? personal.view.marked : onlyMarkedBidsOn
   function chooseView(next: BoardView) {
     if (next === view) return
     setViewChoice({ key: viewKey, view: next })
+    if (consolidated || next === "consolidated") setBidBoardSearchQuery("")
     setExpandedBidBoardBidId(null)
     setRobotGroup(null)
     try { localStorage.setItem(viewKey, next) } catch { /* session only */ }
@@ -544,7 +561,8 @@ export function BidsBidBoardTab({
   bidsForBoardUnreadRef.current = bids
 
   const prefKey = 'bid-visibility:' + authUser?.id
-  const [preferences, setPreferences] = useState(defaults)
+  const [classic, setPreferences] = useState(defaults)
+  const preferences = consolidated ? personal.view.filters : classic
   useEffect(() => {
     try { setPreferences(readFilters(localStorage.getItem(prefKey))) } catch { setPreferences(defaults) }
   }, [prefKey])
@@ -553,20 +571,34 @@ export function BidsBidBoardTab({
     const tick = window.setInterval(() => setToday(todayYmdInAppTz()), 60000)
     return () => window.clearInterval(tick)
   }, [])
-  const parkedLink = searchParams.get('review') === 'parked'
   const filters = useMemo<Filters>(() => {
     if (parkedLink) return { ...defaults, views:['parked'] }
     if (developmentFilter) return { ...preferences, sites:[developmentFilter], exclude:false }
     return preferences
   }, [preferences,developmentFilter,parkedLink])
+  function clearPersonal(reset:boolean,parked=false){
+    const fresh=parked?initialView({...defaults,views:['parked']}):initialView()
+    stored.update({...fresh,remember:personal.view.remember,tab:reset?fresh.tab:personal.view.tab})
+    if(parkedLink || developmentFilter) setSearchParams(prev=>{
+      const params=writeDevelopmentFilterParam(prev,'')
+      params.delete('review')
+      return params
+    })
+  }
   const drawGroups = useSiteGroups()
   function changeFilters(patch: Partial<Filters>) {
     const next = { ...filters, ...patch }
-    setPreferences(next)
-    try { localStorage.setItem(prefKey, JSON.stringify(next)) } catch { /* session only */ }
-    if (developmentFilter || parkedLink || patch.sites || patch.exclude != null) {
+    if (consolidated) {
+      personal.update({filters:next, ...(patch.views ? {
+        tab:next.views.some(v=>v!=='active')?'Pipeline':'Worklist',personKey:undefined,robotKey:undefined
+      }:{})})
+    } else {
+      setPreferences(next)
+      try { localStorage.setItem(prefKey, JSON.stringify(next)) } catch { /* session only */ }
+    }
+    if (developmentFilter || (!consolidated && (parkedLink || patch.sites || patch.exclude != null))) {
       setSearchParams(prev => {
-        const params = writeDevelopmentFilterParam(prev, !next.exclude && next.sites.length===1 ? next.sites[0]! : '')
+        const params = writeDevelopmentFilterParam(prev, !consolidated && !next.exclude && next.sites.length===1 ? next.sites[0]! : '')
         params.delete('review')
         return params
       })
@@ -575,8 +607,12 @@ export function BidsBidBoardTab({
   }
   function resetBoard(parked=false){
     setBidBoardSearchQuery('')
-    setOnlyMarkedBids(false)
+    if(!consolidated) setOnlyMarkedBids(false)
     setRobotGroup(null)
+    if(consolidated && parked){
+      clearPersonal(true,true)
+      return
+    }
     changeFilters({ ...defaults, views: parked ? ['parked'] : filters.views, group: filters.group })
   }
   useEffect(()=>{
@@ -585,7 +621,7 @@ export function BidsBidBoardTab({
       onSectionOpenChange(prev=>prev.unsent && prev.pending ? prev : {...prev,unsent:true,pending:true})
     }
   },[parkedLink,viewKey,onSectionOpenChange,preference])
-  const searchedBidsForBidBoard = bidBoardSearchQuery.trim()
+  const searchedBidsForBidBoard = !consolidated && bidBoardSearchQuery.trim()
     ? bids.filter(
         (b) =>
           (b.project_name?.toLowerCase().includes(bidBoardSearchQuery.toLowerCase()) ?? false) ||
@@ -597,7 +633,7 @@ export function BidsBidBoardTab({
       )
     : bids
   const developmentFilteredBidsForBidBoard = team ? filterBidsByDevelopment(searchedBidsForBidBoard, developmentFilter) : searchedBidsForBidBoard
-  const markedBidsForBidBoard = onlyMarkedBidsOn ? developmentFilteredBidsForBidBoard.filter((b) => isBidMarkedOrForMe(b.id)) : developmentFilteredBidsForBidBoard
+  const markedBidsForBidBoard = markedOnly ? developmentFilteredBidsForBidBoard.filter((b) => isBidMarkedOrForMe(b.id)) : developmentFilteredBidsForBidBoard
   // The robot chips (punch list #468, step 3): how many of these bids stand in each of the line's states, and
   // the one the board is narrowed to. A decided bid has no line, so a lit chip leaves it out.
   const astra = useContext(AstraSurfaceContext)
@@ -631,7 +667,7 @@ export function BidsBidBoardTab({
     query: bidBoardSearchQuery,
     clearQuery: () => setBidBoardSearchQuery(''),
     onlyMarked: onlyMarkedBidsOn,
-    showEveryBid: () => setOnlyMarkedBids(false),
+    showEveryBid: () => consolidated ? personal.update({marked:false}) : setOnlyMarkedBids(false),
     development: developmentFilter ? developmentFilterLabel(developmentFilter, developmentOptions) : '',
     clearDevelopment: () => setDevelopmentFilter(''),
     robot: robotGroup && robotLineOf ? groupWords[robotGroup] : '',
@@ -650,6 +686,14 @@ export function BidsBidBoardTab({
     ? <EmptyState {...bidBoardEmptyWords({ ...boardHiddenBy, total: bids.length, newBid: onNewBid })} />
     : null
 
+  const allBuckets = useMemo(() => {
+    const result:Record<SubmissionSectionKey,BidWithBuilder[]> = {unsent:[],pending:[],won:[],startedOrComplete:[],lost:[]}
+    if(consolidated) for (const bid of bids) {
+      const stage=getSubmissionSectionKey(bid)
+      if(stage) result[stage].push(bid)
+    }
+    return result
+  },[bids,consolidated])
   const bidBoardBuckets = useMemo(() => {
     const buckets: Record<SubmissionSectionKey, BidWithBuilder[]> = {
       unsent: [],
@@ -2143,12 +2187,12 @@ export function BidsBidBoardTab({
   }
 
   const compactMark = !team || toolsRow.markedCompact
-  const showToolWords = toolsRow.words && (team || (toolsRowWidth ?? 0) > 1210)
+  const showToolWords = consolidated || toolsRow.words && (team || (toolsRowWidth ?? 0) > 1210)
   const boardTools = (
     <>
-        <GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />
+        {!consolidated && <GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />}
         <div data-bid-board-tools-group style={bidBoardToolsGroupStyle()}>
-          <MarkedBidsToggle compact={compactMark} style={bidBoardToolsMarkedStyle(compactMark)} />
+          {!consolidated && <MarkedBidsToggle compact={compactMark} style={bidBoardToolsMarkedStyle(compactMark)} />}
           {team && <button
             type="button"
             onClick={() => setWorkingBoardArchivedModalOpen(true)}
@@ -2186,6 +2230,13 @@ export function BidsBidBoardTab({
         </div>
     </>
   )
+  const switcher = canSwitchBoard && <div className="bt-line bt-switch" role="group" aria-label="Bid Board view">
+        <button type="button" aria-pressed={view === 'classic'} onClick={() => chooseView('classic')}>Classic</button>
+        <button type="button" aria-pressed={team} onClick={() => chooseView('team')}>Team board</button>
+        <button type="button" aria-pressed={consolidated} onClick={() => chooseView('consolidated')}>Consolidated</button>
+        {team && <small>Go, Pass and waits are personal to this browser.</small>}
+        <span className="bt-my-pref"><BidBoardSelfHighlightWheel labelled pref={selfHighlightPref} onSave={saveSelfHighlightPref} previewName={selfHighlightPreviewName}/></span>
+      </div>
   function renderBoardMap(rows: BidWithBuilder[]) {
     return (
           <BidBoardMapCard
@@ -2211,13 +2262,7 @@ export function BidsBidBoardTab({
         <BidRobotPipeline key={authUser?.id} id={pipelineId} entries={[...pipelineBids.values()].flatMap(b=>entryFor(b)??[])}
           bids={pipelineBids} fleet={astra?.fleet} refresh={astra?.refresh}
           close={()=>setPipelineId(undefined)} details={robotReadiness.onOpenStatus}/>}
-      {canSwitchBoard && <div className="bt-line bt-switch" role="group" aria-label="Bid Board view">
-        <button type="button" aria-pressed={view === 'classic'} onClick={() => chooseView('classic')}>Classic</button>
-        <button type="button" aria-pressed={team} onClick={() => chooseView('team')}>Team board</button>
-        <button type="button" aria-pressed={consolidated} onClick={() => chooseView('consolidated')}>Consolidated</button>
-        {team && <small>Go, Pass and waits are personal to this browser.</small>}
-        <span className="bt-my-pref"><BidBoardSelfHighlightWheel labelled pref={selfHighlightPref} onSave={saveSelfHighlightPref} previewName={selfHighlightPreviewName}/></span>
-      </div>}
+      {(!consolidated || boardBody==='failed' || boardBody==='reading') && <>{buttonHistory}{robotSummary}{switcher}</>}
       {team ? (
       <div ref={toolsRowRef} data-bid-board-tools-row style={bidBoardToolsRowStyle()}>
         <input
@@ -2247,7 +2292,7 @@ export function BidsBidBoardTab({
         {/* #357 PR 5: the asks at the end of a job, for the job's master; nothing with none open. It leads the presses. */}
         {boardTools}
       </div>
-      ) : (
+      ) : !consolidated && (
         <div ref={toolsRowRef} data-bid-board-tools-row>
           <BidVisibilityBar reviewLabels={<ReviewLabels />} filters={filters} change={changeFilters} clear={()=>resetBoard()} sites={developmentOptions}
             today={today} bids={bids} shown={bidBoardBuckets.unsent.length + bidBoardBuckets.pending.length} search={bidBoardSearchQuery}
@@ -2256,7 +2301,7 @@ export function BidsBidBoardTab({
             tools={boardTools}/>
         </div>
       )}
-      {(!focused || filters.views.includes('parked')) && <DueReviews bids={bids} today={today}/>}
+      {!consolidated && (!focused || filters.views.includes('parked')) && <DueReviews bids={bids} today={today}/>}
       {/* #360 PR 5: the estimator's own row, for whoever has a bid in the window; the gate's people have the Scores tab. */}
       {scoresView === 'mine' ? (
         <MyScoreStrip
@@ -2294,16 +2339,24 @@ export function BidsBidBoardTab({
             }}
           />
         </div>
-      ) : emptyBoard && (view === 'classic' || !bids.length) ? (
+      ) : emptyBoard && (view === 'classic' || (!bids.length && !consolidated)) ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 4 }}>
           {emptyBoard}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {(team || consolidated) && authUser && onLastContactClick ? (
-            <BidTeamBoard key={consolidated ? `compact:${authUser.id}:${filters.views.join(',')}` : authUser.id} userId={authUser.id} selfStyle={selfHighlightStyle}
+            <BidTeamBoard key={consolidated ? 'compact:'+authUser.id : authUser.id} userId={authUser.id} selfStyle={selfHighlightStyle}
               consolidated={consolidated ? {
-                filters, setGroup: group => changeFilters({group}),
+                filters, personal, clearPersonal,
+                visibleIds:new Set(filteredBidsForBidBoard.map(b=>b.id)), isMarked:isBidMarkedOrForMe,
+                prefixes:ledgerPrefixMap, open:b=>bidPreview ? bidPreview.openBidPreviewFromBid(b) : onEditBid(b),
+                visibility:{filters,change:changeFilters,clear:()=>clearPersonal(false),sites:developmentOptions,today,bids,
+                  shown:bidBoardBuckets.unsent.length+bidBoardBuckets.pending.length,extra:markedOnly,tools:null,
+                  manage:canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined},
+                more:<>{switcher}{boardTools}<ReviewLabels/>{buttonHistory}</>,
+                asks:<GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />,
+                notices:<>{robotSummary}<DueReviews bids={bids} today={today}/></>,
                 highlight: rowHighlightId, map: focused ? undefined : renderBoardMap,
                 health: showEstimatingHealth && !focused,
                 jumps: bid => renderEstimateJumps(bid),
@@ -2330,7 +2383,7 @@ export function BidsBidBoardTab({
                 if(line.group==='waits' && (robotReadiness?.inputFor(b).openQuestions??0)>0) return 'Question'
 
                 return ({none:'Not started',left:'Opted out',working:'Working',done:'Done',waits:'Needs a person',blind:'Blind'})[line.group]
-              }:undefined} buckets={bidBoardBuckets} packets={gcPacketsByBid}
+              }:undefined} buckets={consolidated ? allBuckets : bidBoardBuckets} packets={gcPacketsByBid}
               flow={b => deriveBidFlow(b, bidFlowFactsFor(b))} value={boardValueFor}
               shortcuts={b => renderBidBoardBidNumberCluster(b, true)}
               context={b => <>{consolidated && robotReadiness && renderRobotIcon(b, {})}{renderRobotLine(b, true)}{renderProjectContext(b)}</>}

@@ -1,3 +1,4 @@
+import { ConsolidatedToolbar, type ConsolidatedControls } from './ConsolidatedToolbar'
 import { bidBoardLastContactParts } from '../../lib/bids/bidBoardDateCells'
 import { EmptyState } from '../EmptyState'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -22,9 +23,8 @@ import './ConsolidatedBoard.css'
 import { Users, Bot, ChevronDown, Map as MapIcon, ChartNoAxesCombined } from 'lucide-react'
 
 type Props = {
-  consolidated?: {
+  consolidated?: ConsolidatedControls & {
     filters: Filters
-    setGroup: (value: boolean) => void
     highlight?: string | null
     map?: (rows: Bid[]) => ReactNode
     health: boolean
@@ -163,18 +163,31 @@ function TrialEditor({
 
 export function BidTeamBoard(p: Props) {
   const c = p.consolidated
-  const [compact, setCompact] = useState(!!c)
+  const saved=c?.personal.view
+  const [teamCompact, setTeamCompact] = useState(false)
   const [showMap, setShowMap] = useState(false)
   const bySite = !!c?.filters.group
-  const [personKey, choosePerson] = useState<string>()
-  const [robotKey, chooseRobot] = useState<string>()
-  const clear = () => {choosePerson(undefined); chooseRobot(undefined)}
-  const [view, changeTab] = useState<Tab>(c?.filters.views.some(v => v !== 'active') ? 'Pipeline' : 'Worklist')
+  const [teamPerson, teamChoosePerson] = useState<string>()
+  const [teamRobot, teamChooseRobot] = useState<string>()
+  const [teamTab, changeTab] = useState<Tab>('Worklist')
   const [personGrouping, setByPerson] = useState(false)
-  const byPerson = !bySite && personGrouping
-  const [filter, changeFilter] = useState('*')
-  const setTab = (v:Tab) => {clear();changeTab(v)}
-  const setFilter = (id:string) => {clear();changeFilter(id)}
+  const [teamFilter, changeFilter] = useState('*')
+  const compact=saved?.compact??teamCompact
+  const personKey=saved?saved.personKey:teamPerson
+  const robotKey=saved?saved.robotKey:teamRobot
+  const view:Tab=saved?.tab??teamTab
+  const filter=saved?.person??teamFilter
+  const byPerson=!bySite&&(saved?.byPerson??personGrouping)
+  const clear=()=>{if(c)c.personal.update({personKey:undefined,robotKey:undefined});else {teamChoosePerson(undefined);teamChooseRobot(undefined)}}
+  const setTab=(v:Tab)=>{
+    if(c&&v!=='Go/no-go'){
+      c.personal.update({tab:v,personKey:undefined,robotKey:undefined})
+    }else{clear();changeTab(v)}
+  }
+  const setFilter=(id:string)=>{
+    if(c)c.personal.update({person:id,personKey:undefined,robotKey:undefined})
+    else {clear();changeFilter(id)}
+  }
   const tag = (who:{id:string;name:string}) => who.id===p.userId ? <mark className="bt-me-tag" style={p.selfStyle} title="You">{who.name}</mark> : who.name
   const [editing, setEditing] = useState<string>()
   const [preview, setPreview] = useState<Bid>()
@@ -228,16 +241,24 @@ export function BidTeamBoard(p: Props) {
     }),
   )
   type Row = (typeof rows)[number]
-  const selected = (people.has(filter) || (c && filter === p.userId)) ? filter : '*'
-  const scoped = rows.filter((r) => selected === '*' || r.est.id === selected || r.am.id === selected)
+  const selected = (people.has(filter) || c) ? filter : '*'
+  const byMember = rows.filter(r => selected === '*' || r.est.id === selected || r.am.id === selected)
+  const scoped = c ? byMember.filter(r => c.visibleIds.has(r.b.id)) : byMember
   const sentView = view === 'Sent bids'
-  // Same unit as bidSentCounts: one bid with a recorded send, regardless of GC count or later outcome.
-  const sentRows = scoped.filter((r) => !!r.b.bid_date_sent)
+  // The list count and the breakdown must agree even on partial sends and personal waits.
+  const inList: Record<Tab, (row:Row) => boolean> = {
+    Worklist: r => r.task.active,
+    'Sent bids': r => !!r.b.bid_date_sent,
+    'Go/no-go': r => r.task.decide,
+    Waiting: r => !!r.task.wait && (!c || statusOf(r.b) === 'active'),
+    Pipeline: () => true,
+  }
+  const sentRows = scoped.filter(inList['Sent bids'])
   const lists: Record<Tab, Row[]> = {
-    Worklist: scoped.filter((r) => r.task.active),
+    Worklist: scoped.filter(inList.Worklist),
     'Sent bids': sentRows,
-    'Go/no-go': scoped.filter((r) => r.task.decide),
-    Waiting: scoped.filter((r) => r.task.wait && (!c || statusOf(r.b) === 'active')),
+    'Go/no-go': scoped.filter(inList['Go/no-go']),
+    Waiting: scoped.filter(inList.Waiting),
     Pipeline: scoped,
   }
   const stages = {
@@ -261,7 +282,11 @@ export function BidTeamBoard(p: Props) {
   const suggestSent = view === 'Worklist' && !filtered && sentRows.some((r) => !r.task.active)
   function breakdown(machine:boolean) {
     const active=machine?robotKey:personKey
-    const pick=machine?chooseRobot:choosePerson
+    const pick=(value:string|undefined)=>{
+      if(c)c.personal.update(machine?{robotKey:value}:{personKey:value})
+      else if(machine)teamChooseRobot(value)
+      else teamChoosePerson(value)
+    }
     const labels = machine ? ['Needs you','Blocked','Ready','Queued','Working','Needs a person','Question','Review','On hold','Done','Not started','No request','Opted out','Blind','No status']
       : byPerson ? [...people.keys()].sort((a,b)=>a.localeCompare(b)) : ['Unsent','Partly sent',stages.pending,'Won','Started','Lost']
     const counts = new Map<string,number>()
@@ -496,14 +521,14 @@ export function BidTeamBoard(p: Props) {
     )
   }
 
-  return (
-    <div className={c ? 'bt-board bc-board' : 'bt-board'}>
-      <div className="bt-line bt-tabs">
+  const buttons = <>
         {tabs.filter(name => !c || name !== 'Go/no-go').map((name) => (
           <button type="button" key={name} aria-pressed={view === name} data-bid-action={`Team/${name.toLowerCase().replace(/[ /]/g, '-')}`} onClick={() => setTab(name)}>
             {name} <b>{lists[name].length}</b>
           </button>
         ))}
+</>
+  const selectors = <>
         {c && <>
           <button type="button" aria-pressed={selected === p.userId} onClick={()=>setFilter(selected === p.userId ? '*' : p.userId)}>My bids</button>
           {c.map && <button type="button" aria-label="Map" title="Map" aria-pressed={showMap} onClick={()=>setShowMap(!showMap)}><MapIcon size={16}/></button>}
@@ -514,6 +539,7 @@ export function BidTeamBoard(p: Props) {
           <select title="Estimator or account manager" aria-label="Filter by team member" value={selected} onChange={(e) => setFilter(e.target.value)}>
             <option value="*">Everyone</option>
             {c && !people.has(p.userId) && <option value={p.userId}>Me</option>}
+            {c && selected!=='*' && selected!==p.userId && !people.has(selected) && <option value={selected}>Saved person unavailable</option>}
             {[...people]
               .sort((a, b) => a[1].localeCompare(b[1]))
               .map(([id, name]) => (
@@ -529,9 +555,8 @@ export function BidTeamBoard(p: Props) {
             aria-label="Group bids"
             value={bySite ? 'site' : byPerson ? 'person' : 'task'}
             onChange={(e) => {
-              choosePerson(undefined)
-              setByPerson(e.target.value === 'person')
-              if (bySite !== (e.target.value === 'site')) c?.setGroup(e.target.value === 'site')
+              if(c)c.personal.update({personKey:undefined,byPerson:e.target.value==='person',filters:{...c.filters,group:e.target.value==='site'}})
+              else {teamChoosePerson(undefined);setByPerson(e.target.value==='person')}
             }}
           >
             <option value="task">{c && view === 'Pipeline' ? 'By stage' : 'By task'}</option>
@@ -540,8 +565,9 @@ export function BidTeamBoard(p: Props) {
           </select>
           <ChevronDown size={16} aria-hidden="true" />
         </span>
-        {!!(current.length||filtered) && <button className="bt-toggle-breakdown" type="button" aria-expanded={!compact} aria-controls="breakdown" onClick={()=>setCompact(!compact)}>{compact?'Show':'Hide'} {c ? 'people & robots' : 'filters'}</button>}
-      </div>
+        {!!(current.length||filtered) && <button className="bt-toggle-breakdown" type="button" aria-expanded={!compact} aria-controls="breakdown" onClick={()=>c?c.personal.update({compact:!compact}):setTeamCompact(!compact)}>{compact?'Show':'Hide'} {c ? 'people & robots' : 'filters'}</button>}
+</>
+  const content = <>
       {p.searching && suggestSent && current.length > 0 && (
         <div className="bt-sent-match" role="status">
           Your search also matched sent bids. <button type="button" onClick={showSent.onPress}>{showSent.label}</button>
@@ -568,13 +594,18 @@ export function BidTeamBoard(p: Props) {
         />
       ))}
       {[...grouped].map(([key, list]) => {
+        const sectionKey=[view,bySite?'site':byPerson?'person':'task',key].join(':')
+        const open=saved?.sections[sectionKey]??(bySite||byPerson||key!=='late'||!grouped.has('upcoming'))
         const focused = c?.highlight && list.some(row => row.b.id === c.highlight)
         const limit = focused ? list.length : 35
         const priced = list.filter((r) => r.value != null)
         const sum = priced.reduce((total, r) => total + Math.round(r.value! * 100), 0) / 100
         return (
-          <details open={!!focused || bySite || byPerson || key !== 'late' || !grouped.has('upcoming')} key={`${view}:${byPerson}:${bySite}:${key}:${!!focused}`}>
-            <summary>
+          <details open={!!focused || open} key={`${view}:${byPerson}:${bySite}:${key}:${!!focused}`}>
+            <summary onClick={c&&!focused?(event)=>{
+                event.preventDefault()
+                c.personal.update({sections:{...saved?.sections,[sectionKey]:!open}})
+              }:undefined}>
               {bySite ? bidDevelopmentName(list[0]!.b) || 'No development' : byPerson ? tag(list[0]!.owner) :
                 sentView ? 'Sent bids' : c && view === 'Pipeline' ? stages[list[0]!.stage] : groups[list[0]!.task.group]} ({list.length})
               {sentView && !byPerson && !bySite && activityOrder === 'board' && ' · Newest first'}
@@ -624,8 +655,16 @@ export function BidTeamBoard(p: Props) {
           onClose={() => setPreview(undefined)}
         />
       )}
-    </div>
-  )
+    </>
+  if(!c)return <div className="bt-board"><div className="bt-line bt-tabs">{buttons}{selectors}</div>{content}</div>
+  const allInList = rows.filter(inList[view])
+  return <div className="bt-board bc-board">
+    <ConsolidatedToolbar controls={c} tabs={buttons} filters={selectors} rows={rows.map(r=>r.b)}
+      visible={new Set(visible.map(r=>r.b.id))} list={new Set(allInList.map(r=>r.b.id))}
+      person={new Set(byMember.map(r=>r.b.id))} who={selected==='*'?'Everyone':people.get(selected)||(selected===p.userId?'Me':'Saved person unavailable')}>
+      {content}
+    </ConsolidatedToolbar>
+  </div>
 }
 
 function More<T>({ entries, draw }: { entries: T[]; draw: (row: T) => ReactNode }) {

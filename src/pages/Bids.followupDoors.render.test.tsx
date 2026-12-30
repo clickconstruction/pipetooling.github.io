@@ -155,10 +155,12 @@ function renderBidsAt(url: string, role: string) {
   })
 }
 
+const settingsKey='bid-consolidated:v1:'+SMOKE_AUTH_USER_ID
 const boardViewKey = 'bid-team-view:' + SMOKE_AUTH_USER_ID
 
 afterEach(() => {
   localStorage.removeItem(boardViewKey)
+  localStorage.removeItem(settingsKey)
   smoke.unsent = false
   smoke.robot = false
   smoke.history = false
@@ -229,6 +231,37 @@ describe('Bids — the By builder lens’s View submissions door', () => {
 })
 
 describe('Bid Board view switch', () => {
+  it('finds records outside the saved list without changing it and restores personal choices', async()=>{
+    await landOnBoard('estimator')
+    const press=(name:string|RegExp)=>fireEvent.click(screen.getByRole('button',{name}))
+    press('Consolidated')
+    const search=()=>screen.getByRole('searchbox',{name:'Search all bids'})
+    const find=()=>fireEvent.change(search(),{target:{value:'Kestrin 482'}})
+    find()
+    expect(screen.getByText('Outside this view · 1')).toBeTruthy()
+    press('This view 0')
+    expect(document.querySelector('.cu-hit')).toBeNull()
+    press('Show all matches')
+    expect(document.querySelector('.cu-hit')).toBeTruthy()
+    press('Back to Worklist')
+    press('Sent bids 1')
+    press('My bids')
+    fireEvent.change(screen.getByLabelText('Group bids'),{target:{value:'person'}})
+    const saved=localStorage.getItem(settingsKey)
+    find()
+    expect(screen.getByText('In this view · 1')).toBeTruthy()
+    expect(localStorage.getItem(settingsKey)).toBe(saved)
+    cleanup()
+    await landOnBoard('estimator')
+    expect((search() as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('button',{name:'Sent bids 1'}).getAttribute('aria-pressed')).toBe('true')
+    expect((screen.getByLabelText('Group bids') as HTMLSelectElement).value).toBe('person')
+    expect(screen.getByRole('button',{name:'My bids'}).getAttribute('aria-pressed')).toBe('true')
+    press('View preferences')
+    fireEvent.click(screen.getByLabelText('Remember my view'))
+    expect(JSON.parse(localStorage.getItem(settingsKey)!)).toEqual({remember:false})
+  })
+
   it('keeps both progress strips, file and estimate shortcuts on a collapsed Consolidated row across visits', async () => {
     smoke.unsent = true
     smoke.robot = true
@@ -237,6 +270,7 @@ describe('Bid Board view switch', () => {
     expect(localStorage.getItem(boardViewKey)).toBe('consolidated')
     cleanup()
     await landOnBoard('estimator')
+    fireEvent.click(screen.getByRole('button', { name: 'More board tools' }))
     expect(screen.getByRole('button', { name: 'Consolidated' }).getAttribute('aria-pressed')).toBe('true')
     const bar = await screen.findByRole('button', { name: 'Robot progress for Jarvis Burgers' })
     expect(bar.previousElementSibling?.getAttribute('aria-label')).toMatch(/^Bid flow/)
