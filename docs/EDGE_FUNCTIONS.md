@@ -8054,3 +8054,5 @@ A few legacy functions carry a `DEPLOY.md` (some also a `DEPLOY_NOW.md`) with fu
 5. **Check CORS**:
    - All functions have CORS enabled
    - If issues persist, verify `corsHeaders` configuration in function code
+
+**v2.9953 (server 0.154.0)** extends the dev-mcp question pair. Use the [question reference](dev-mcp/README.md) to preview and append source IDs on an active account. Access is checked when attaching, listing and opening records.

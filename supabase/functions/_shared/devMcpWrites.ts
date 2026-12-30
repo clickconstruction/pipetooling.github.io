@@ -989,20 +989,42 @@ export function writeRpcBody(verb: WriteVerb, input: Json): WriteBody {
   if (verb === 'plan_matter_questions' || verb === 'apply_matter_questions') {
     const matter = typeof input.matter_id === 'string' ? input.matter_id.trim() : ''
     const questions = input.questions
-    const error = 'Choose an account matter_id and 1–10 questions, each with body (1–500 characters) and optional notes (up to 2,000).'
+    const error = 'Choose an account matter_id and 1–10 questions, each with body and optional notes and sources, or question_id, revision and sources.'
     if (!UUID_RE.test(matter) || !Array.isArray(questions) || !questions.length || questions.length > 10 ||
         Object.keys(input).some(k => !['matter_id', 'questions', ...(step === 'apply' ? ['plan_hash'] : [])].includes(k))) return { ok: false, error }
     const items: Json[] = []
     const seen = new Set<string>()
     for (const value of questions) {
       const item = obj(value)
-      if (!item || Object.keys(item).some(k => k !== 'body' && k !== 'notes') ||
+      if (!item) return { ok: false, error }
+      const sources: Json[] = []
+      if ('sources' in item) {
+        if (!Array.isArray(item.sources) || !item.sources.length || item.sources.length > 12) return { ok: false, error }
+        for (const raw of item.sources) {
+          const ref = obj(raw)
+          if (!ref || Object.keys(ref).some(k => !['kind','id','part_id'].includes(k)) ||
+              (ref.kind !== 'archive' && ref.kind !== 'document') || typeof ref.id !== 'string' || !UUID_RE.test(ref.id) ||
+              ('part_id' in ref && (ref.kind !== 'archive' || typeof ref.part_id !== 'string' || !ref.part_id.trim() || ref.part_id.length > 200)) ||
+              sources.some(s => s.kind === ref.kind && s.id === ref.id && s.part_id === ref.part_id))
+            return { ok: false, error: 'Choose distinct same-case archive items or documents, with optional archive part_id.' }
+          sources.push(ref)
+        }
+      }
+      if ('question_id' in item) {
+        if (Object.keys(item).some(k => !['question_id','revision','sources'].includes(k)) ||
+            typeof item.question_id !== 'string' || !UUID_RE.test(item.question_id) || !sources.length ||
+            typeof item.revision !== 'number' || !Number.isSafeInteger(item.revision) || item.revision < 1 ||
+            items.some(prior => prior.question_id === item.question_id)) return { ok: false, error }
+        items.push({ question_id: item.question_id, revision: item.revision, sources })
+        continue
+      }
+      if (Object.keys(item).some(k => !['body','notes','sources'].includes(k)) ||
           typeof item.body !== 'string' || !item.body.trim() || item.body.trim().length > 500 ||
           ('notes' in item && (typeof item.notes !== 'string' || item.notes.length > 2000))) return { ok: false, error }
       const key = item.body.trim().toLowerCase()
       if (seen.has(key)) return { ok: false, error: 'Remove the duplicate question.' }
       seen.add(key)
-      items.push({ body: item.body.trim(), notes: typeof item.notes === 'string' ? item.notes.trim() : '' })
+      items.push({ body: item.body.trim(), notes: typeof item.notes === 'string' ? item.notes.trim() : '', ...(sources.length ? { sources } : {}) })
     }
     const p = { matter_id: matter, questions: items }
     return { ok: true, rpc, step, body: { p, p_dry_run: step === 'plan' }, dryRunBody: { p, p_dry_run: true }, target: matter, planHash }
