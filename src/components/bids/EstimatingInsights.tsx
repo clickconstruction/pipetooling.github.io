@@ -1,3 +1,4 @@
+import { EmptyState } from '../EmptyState'
 import { useContext, useState, useMemo, useRef, type ReactNode } from 'react'
 import {
   ArrowLeft,
@@ -305,7 +306,7 @@ export function BidComparison({
                 {r.verified && r.declared && g.value != null ? (
                   <>{price((r.declared * g.value) / 100)} on this job</>
                 ) : (
-                  'No dollar benchmark'
+                  g.rows.length ? 'Verify the project value' : 'Try broader filters'
                 )}
               </small>
             </button>
@@ -610,7 +611,7 @@ function Chart(p: VisualProps) {
             <b>Reported project value</b>
           </div>
         ) : (
-          <p>No verified shares in this selection.</p>
+          <EmptyState compact main="No verified shares in this selection." next={{label:"Review project values", onPress:()=>p.list('Check values',p.rows)}}/>
         )}
         <small>3%, 4% and 5% are guides. Select a dot to see its source and amounts.</small>
       </section>
@@ -1060,7 +1061,7 @@ export function EstimatingInsights({
             ))}
           </div>
           {!a.length ? (
-            <p>No matching bids. Clear filters or return to the board.</p>
+            <EmptyState compact main="No matching bids." next={{label:"Clear filters",onPress:()=>set(blank)}}/>
           ) : tab === 2 ? (
             <Chart {...parts} />
           ) : tab === 3 ? (
