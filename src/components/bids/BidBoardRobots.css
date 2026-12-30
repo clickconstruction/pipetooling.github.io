@@ -153,9 +153,13 @@
 }
 @container (max-width: 20.5rem) {
   .br-line button:not([role='switch']) {
-    padding-inline: 0.2rem;
+    padding-inline: 0.14rem;
   }
-  .br-alert span {
-    padding-inline: 0.3rem;
+  .br-line .br-alert span,
+  .br-line button.br-action {
+    font-size: 0.75rem;
+  }
+  .br .br-alert span {
+    padding-inline: 0.25rem;
   }
 }
