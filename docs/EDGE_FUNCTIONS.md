@@ -1053,7 +1053,9 @@ The frontend (`src/pages/DevLogin.tsx`, v2.1526) no longer follows the returned 
 
 ### dev-mcp
 
-**v2.9940 (server 0.151.0)** adds [Legal Desk workflow lookup](dev-mcp/MATTER_REVIEW.md#find-the-right-legal-desk-command) for the signed-in developer. It resolves a supplied job through the existing restricted scope RPC. No new write endpoints or database changes.
+**v2.9940 (server 0.151.0)** adds [Legal Desk workflow lookup](dev-mcp/MATTER_REVIEW.md#find-the-right-legal-desk-command) for the signed-in developer.
+It resolves a supplied job through the existing restricted scope RPC.
+No new write endpoints or database changes.
 
 **v2.9776 (server 0.149.0)** adds [notice reads and reviewed edits](dev-mcp/README.md#reviewing-a-lien-notice) through dev_lien_packet_review under the developer JWT. The log omits the evidence and addresses.
 

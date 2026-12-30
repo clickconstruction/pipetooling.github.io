@@ -1454,8 +1454,8 @@ export default function LegalDesk(props: LegalDeskProps) {
                     manage={props.onManageJobs && selected.customerId && firstJob && !selectedGivenUp && (!matter || (!closed && ['review','in_house','pulled'].includes(stage)))
                       ? () => props.onManageJobs?.(jobFocus || firstJob.id) : undefined} />}
                 {workspace && tab === 'fees_steps' && <div className="ld-tools">
-                  <strong>{withFirm ? firm?.name || 'With the firm' : 'No active firm access'}</strong>
-                  <span>Review fees, offers and requests here. A packet preview does not grant access.</span>
+                  <strong>{withFirm ? firm?.name || 'With the firm' : closed ? 'Case closed' : stage === 'pulled' ? 'Firm access is read-only' : 'Managed internally'}</strong>
+                  <span>{withFirm ? 'Review fees, offers and requests here.' : 'Use Preview packet to check what you would share.'} A preview does not grant access.</span>
                   {stored && canEditFirm && <button type="button" style={btn} onClick={() => setFirmsOpen(true)}>Check coverage</button>}
                 </div>}
                 {workspace && tab === 'fees_steps' && canEditReview && <PacketHistory key={JSON.stringify(jobIds)} jobIds={jobIds} />}

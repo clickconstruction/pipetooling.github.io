@@ -158,7 +158,7 @@ export default function AccountWriteDownPanel({ jobs, lines, onDone, onCancel }:
         setReview(null)
         allocate(allocations ? null : Object.fromEntries(plan.shares.map(s => [s.invoiceId, s.accept.toFixed(2)])))
       }}>{allocations ? 'Use proportional split' : 'Adjust individual bills'}</button>}
-      {allocations && !exact && <p role="alert">Check each amount against the open bill. The split must total {formatLegalMoney(plan.accept)}.</p>}
+      {allocations && !exact && <p role="alert">Check each amount against the open bill. The split must total <MoneyText text={formatLegalMoney(plan.accept)} />.</p>}
       {bills.length > 0 ? (
         <div style={{overflowX:'auto'}}>
         <table style={{ width: '100%', borderCollapse: 'collapse', margin: '10px 0 0' }} data-legal-write-down-split>
@@ -194,7 +194,7 @@ export default function AccountWriteDownPanel({ jobs, lines, onDone, onCancel }:
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
         {review !== snapshot || !canSave ? <button type="button" disabled={!canSave} style={btnPrimary} onClick={() => setReview(snapshot)}>
           {running ? 'Writing down…' : plan.writes.length === 0 ? 'Nothing to write down' : 'Review impact'}</button> : <>
-        <p role="status">Accept {formatLegalMoney(plan.accept)} and reduce open invoices by {formatLegalMoney(plan.forgive)}. Each bill is processed separately. This changes billing and records no payment.</p>
+        <p role="status">Accept <MoneyText text={formatLegalMoney(plan.accept)} /> and reduce open invoices by <MoneyText text={formatLegalMoney(plan.forgive)} />. Each bill is processed separately. This changes billing and records no payment.</p>
         <button type="button" disabled={!canSave} onClick={() => void run()} style={{ ...btnPrimary, opacity: canSave ? 1 : 0.5 }} data-legal-write-down-save>
           {running ? 'Writing down…' : writeDownButtonWords(plan, formatLegalMoney)}
         </button>

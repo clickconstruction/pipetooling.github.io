@@ -3106,7 +3106,12 @@ For questions or issues:
 4. Review RLS policies via Supabase dashboard
 
 **Legal Desk workspace** (v2.9940).
-The Legal Desk page groups Case, Records and Analysis and retains Classic layout. An unqualified case opens Overview. Use tab=account for the ledger. Job filters affect Paper, private searches and field records. Case totals and shared records retain their scope. Print preview, packet history and agreed allocations reuse Sent copies and invoice controls.
+The Legal Desk page groups Case, Records and Analysis and retains Classic layout.
+An unqualified case opens Overview.
+Use tab=account for the ledger.
+Job filters affect Paper, private searches and field records.
+Case totals and shared records retain their scope.
+Print preview, packet history and agreed allocations reuse Sent copies and invoice controls.
 
 **Claim jobs** (v2.9928).
 **Find jobs** starts a review from a job number, name or address.

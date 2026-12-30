@@ -235,7 +235,7 @@ export function PacketTab({ focusJobId, workspace, tab, onTab, packet, selected,
           panel={{ documents: claim?.documents ?? [], acts: claim?.acts ?? null, onOpenDocument: claim?.onOpenDocument, onOpenJob: props.onOpenEditJob, onOpenAccountsReceivable: props.onOpenAccountsReceivable }}
         />
         <SectionTitle doors={<Door label="Accounts Receivable" onClick={props.onOpenAccountsReceivable} />}>Invoices and payments</SectionTitle>
-        <Table head={['Date', 'Job', 'Entry', 'Amount', 'Balance']} numCols={[3, 4]} rows={legalRunningLedger(a.ledger).map((e) => [e.ymd ?? '—', a.jobs.length > 1 ? jobBadges.get(e.jobId) : e.jobLabel, e.text, <span key="a" style={{ color: e.amount < 0 ? 'var(--text-green-700)' : 'var(--text-blue-700)' }}><MoneyText text={formatLegalMoney(e.amount)} /></span>, <span key="bal" style={{color: e.running > 0 ? 'var(--text-red-700)' : undefined}}>{formatLegalMoney(e.running)}</span>])} empty="No billed lines or payments recorded on these jobs." />
+        <Table head={['Date', 'Job', 'Entry', 'Amount', 'Balance']} numCols={[3, 4]} rows={legalRunningLedger(a.ledger).map((e) => [e.ymd ?? '—', a.jobs.length > 1 ? jobBadges.get(e.jobId) : e.jobLabel, e.text, <span key="a" style={{ color: e.amount < 0 ? 'var(--text-green-700)' : 'var(--text-blue-700)' }}><MoneyText text={formatLegalMoney(e.amount)} /></span>, <span key="bal" style={{color: e.running > 0 ? 'var(--text-red-700)' : undefined}}><MoneyText text={formatLegalMoney(e.running)} /></span>])} empty="Open job billing to check invoices and payments for these jobs." />
         <div style={{ display: 'flex', gap: 18, fontSize: '0.84rem', marginTop: 6, flexWrap: 'wrap' }}>
           <span><span style={MUTED}>Billed</span> <b style={{ color: a.totals.billed > 0 ? 'var(--text-blue-700)' : undefined }}><MoneyText text={formatLegalMoney(a.totals.billed)} /></b></span>
           <span><span style={MUTED}>Paid</span> <b style={{ color: a.totals.paid > 0 ? 'var(--text-green-700)' : undefined }}><MoneyText text={formatLegalMoney(a.totals.paid)} /></b></span>
@@ -275,7 +275,7 @@ export function PacketTab({ focusJobId, workspace, tab, onTab, packet, selected,
           </p>
         ) : null}
         <SectionTitle doors={first && (!workspace || paperJobs.length === 1) ? <Door label="Liens on the job" onClick={() => props.onOpenLienInstruments(first)} /> : null}>Where each job stands</SectionTitle>
-        {timelines.length === 0 ? <p style={{ ...MUTED, fontSize: '0.8rem', margin: '4px 0' }}>No jobs.</p> : timelines.map((t) => (
+        {timelines.length === 0 ? <p style={{ ...MUTED, fontSize: '0.8rem', margin: '4px 0' }}>Check the jobs in Account to see which filing records belong here.</p> : timelines.map((t) => (
           <div key={t.jobId} data-legal-job-timeline={t.jobId} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 265px), 1fr))', gap: 12, padding: '8px 0', borderBottom: '1px dotted var(--border)', alignItems: 'start', fontSize: '0.82rem' }}>
             <div>
               <button type="button" onClick={() => { const job = jobOf(t.jobId); if (job) props.onOpenLienInstruments(job) }} style={{ ...btn, fontWeight: 700 }}>{t.jobLabel}</button>

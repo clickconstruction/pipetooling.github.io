@@ -1340,7 +1340,9 @@ Drawn by `AddJobContractSheet`, `JobContractSiblingOffer` and `CustomerAgreement
 ### Their paper (Contracts and the Legal desk, v2.6698)
 
 **Legal Desk workspace** (v2.9940).
-**Firm & costs** is the office workspace for offers, counsel requests, fees and packet copies. **With the firm** describes a case stage. Opening the workspace does not change the stage.
+**Firm & costs** is the office workspace for offers, counsel requests, fees and packet copies.
+**With the firm** describes a case stage.
+Opening the workspace does not change the stage.
 
 **Claim jobs** (v2.9928).
 **Include in claim** counts the job balance and links its records to the case.
