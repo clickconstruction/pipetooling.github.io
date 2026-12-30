@@ -4080,6 +4080,10 @@ Uses **`recurring-job-report-dispatch`**, not **`schedule-day-email-dispatch`**.
 
 ## Bids System
 
+**Plumbing bid share** — The current or submitted bid divided by a verified whole-project value.
+Estimating Insights compares medians for comparable sent wins and losses.
+The win rate also counts decisions with no usable share.
+
 **Bid basis** — What the proposal was priced against.
 Normally the plans as issued;
 when a set is too rough to read, the office bids to its own **marked-up plans** (CountTooling's export of the sheets that carry marks) and the cover letter says so ("our marks govern").

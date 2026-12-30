@@ -1,3 +1,7 @@
+import { EstimatingInsights, BidComparison, ShareButton, type Explore } from './EstimatingInsights'
+import type { Insight } from '../../lib/research/estimatingInsights'
+import { projectTypes, workTypes } from '../../lib/research/plumbingHistory'
+import { workName } from '../../lib/research/bidLabels'
 import { ConsolidatedToolbar, type ConsolidatedControls } from './ConsolidatedToolbar'
 import { bidBoardLastContactParts } from '../../lib/bids/bidBoardDateCells'
 import { EmptyState } from '../EmptyState'
@@ -27,6 +31,10 @@ type Props = {
     filters: Filters
     highlight?: string | null
     map?: (rows: Bid[]) => ReactNode
+    insights?:Insight[]
+    phone?:boolean
+    review?:ReactNode
+    historyNotice?:ReactNode
     health: boolean
     jumps: (bid: Bid) => ReactNode
     customer: (bid: Bid) => void
@@ -163,6 +171,11 @@ function TrialEditor({
 
 export function BidTeamBoard(p: Props) {
   const c = p.consolidated
+  const [reportBid,selectReportBid]=useState('')
+  const [report,display]=useState<Explore>()
+  const [category,setCategory]=useState(''),[work,setWork]=useState('')
+  const data=useMemo(()=>new Map(c?.insights?.map(r=>[r.id,r])),[c?.insights])
+  const explore=(options:Explore)=>{selectReportBid('');display(options);requestAnimationFrame(()=>document.querySelector('.ei:not(.ei-detail)')?.scrollIntoView({block:'start'}))}
   const saved=c?.personal.view
   const [teamCompact, setTeamCompact] = useState(false)
   const [showMap, setShowMap] = useState(false)
@@ -243,7 +256,10 @@ export function BidTeamBoard(p: Props) {
   type Row = (typeof rows)[number]
   const selected = (people.has(filter) || c) ? filter : '*'
   const byMember = rows.filter(r => selected === '*' || r.est.id === selected || r.am.id === selected)
-  const scoped = c ? byMember.filter(r => c.visibleIds.has(r.b.id)) : byMember
+  const scoped = c ? byMember.filter(r => {
+    const item=data.get(r.b.id)
+    return c.visibleIds.has(r.b.id)&&(!category||item&&category===(item.category||'Unlabeled'))&&(!work||item&&work===(item.work||'Unlabeled'))
+  }) : byMember
   const sentView = view === 'Sent bids'
   // The list count and the breakdown must agree even on partial sends and personal waits.
   const inList: Record<Tab, (row:Row) => boolean> = {
@@ -327,7 +343,9 @@ export function BidTeamBoard(p: Props) {
   }
 
   function renderRow({ b, stage, task: t, trial, est, am, flow, value, robot }: Row) {
-    const open = p.expanded === b.id
+    const insight=data.get(b.id)
+    const open = !!report || p.expanded === b.id
+    const toggleRow=()=>{if(report)selectReportBid('');else p.expand(b.id)}
     const edit = () => setEditing(editing === b.id ? undefined : b.id)
     const sets = p.sets(b)
     const hasLink = !!b.plans_link?.trim()
@@ -347,7 +365,7 @@ export function BidTeamBoard(p: Props) {
       if (t.outgoing && !flow.loading && t.needsPrice) return ['price', () => p.price(b)]
       const step = flow.next
       if (step?.door && !flow.loading) return [step.key, () => p.step(b, step)]
-      return ['details', () => p.expand(b.id)]
+      return ['details', toggleRow]
     }
     const [nextKey, act] = nextPress()
     const state = statusOf(b)
@@ -372,14 +390,15 @@ export function BidTeamBoard(p: Props) {
             {p.shortcuts(b)}
             <div className="bc-project">
               <button type="button" className="bc-name" title={b.project_name || undefined} aria-expanded={open}
-                onClick={() => p.expand(b.id)}>{b.project_name || 'Unnamed project'}</button>
-              {gc ? <button type="button" title={gc} onClick={() => c.customer(b)}>{gc}</button>
-                : <small>{bidDevelopmentName(b) || 'No GC'}</small>}
+                onClick={toggleRow}>{b.project_name || 'Unnamed project'}</button>
+              <div className="ei-gc">{gc ? <button type="button" title={gc} onClick={() => c.customer(b)}>{gc}</button>
+                : <small>{bidDevelopmentName(b) || 'No GC'}</small>}{insight&&c.labels(b)}</div>
             </div>
-            <div className="bc-value">
+            <div className={insight?"bc-value ei-amount":"bc-value"}>
               <button type="button" title="Edit bid value" onClick={() => p.edit(b, {focus:'bidValue'})}>
                 {value == null ? 'Unpriced' : <Amount value={value}/>}
               </button>
+              {insight&&<ShareButton row={insight} expand={()=>{if(!open)p.expand(b.id);requestAnimationFrame(()=>document.getElementById('bid-board-notes-'+b.id)?.querySelector('.ei-detail')?.scrollIntoView({block:'nearest'}))}}/>}
               {sentView && b.bid_date_sent && !t.partial ? <small>Sent {short(b.bid_date_sent)}</small> :
                 <button type="button" className={t.outgoing && due && due <= today && !paused ? 'bc-urgent' : ''}
                   title="Edit due date" onClick={() => p.edit(b, {focus:'dueDate'})}>
@@ -394,11 +413,11 @@ export function BidTeamBoard(p: Props) {
               <button type="button" onClick={() => p.call(b)} title="Update last contact">
                 {bidBoardLastContactParts(b.last_contact, now)?.dateLabel || 'Log contact'}
               </button>
-              <button type="button" onClick={() => p.expand(b.id)} aria-expanded={open}>Notes</button>
+              <button type="button" onClick={toggleRow} aria-expanded={open}>Notes</button>
             </div>
             <div className="bc-next">
               {paused ? <>
-                <button type="button" onClick={() => p.expand(b.id)} aria-expanded={open}>
+                <button type="button" onClick={toggleRow} aria-expanded={open}>
                   {state === 'archived' ? 'Archived' : 'Parked'}
                 </button>
                 <small>{revisit && state === 'parked' ? `Review ${short(revisit)}` : stages[stage]}</small>
@@ -415,7 +434,7 @@ export function BidTeamBoard(p: Props) {
             <div className="bc-actions">
               <ReviewActions bid={b} part="controls" icons />
               <button type="button" aria-label={open ? 'Collapse bid' : 'Expand bid'} aria-expanded={open}
-                onClick={() => p.expand(b.id)}><ChevronDown size={16}/></button>
+                onClick={toggleRow}><ChevronDown size={16}/></button>
             </div>
           </div>
         ) : (
@@ -424,7 +443,7 @@ export function BidTeamBoard(p: Props) {
           <div className="bt-project">
             <div className="bt-title">
               {p.mark(b)}
-              <button className="bt-name" type="button" aria-expanded={open} data-bid-action="Team/toggle-details" onClick={() => p.expand(b.id)}>
+              <button className="bt-name" type="button" aria-expanded={open} data-bid-action="Team/toggle-details" onClick={toggleRow}>
                 {open ? '▾' : '▸'} {b.project_name || 'Unnamed project'}
               </button>
             </div>
@@ -459,7 +478,7 @@ export function BidTeamBoard(p: Props) {
             <small>Acct. {tag(am)}</small>
             <div className="bt-contact">
               {p.contact(b)}
-              <button type="button" className="bt-sub" aria-expanded={open} onClick={() => p.expand(b.id)}>
+              <button type="button" className="bt-sub" aria-expanded={open} onClick={toggleRow}>
                 Notes
               </button>
             </div>
@@ -510,8 +529,9 @@ export function BidTeamBoard(p: Props) {
                   <button type="button" onClick={edit}>{t.wait ? 'Edit wait' : 'Set next step'}</button>}
                 {p.alternate(b)}
                 <ReviewActions bid={b} part="details"/>
-                {c.labels(b)}
+                {!insight&&c.labels(b)}
               </div>
+              {insight&&<BidComparison key={b.id} row={insight} rows={c.insights!} explore={explore} edit={()=>p.edit(b,{focus:'bidValue'})}/>}
               <div className="bt-line bc-context">{p.context(b)}{p.contact(b)}</div>
             </>}
             {p.details(b)}
@@ -529,6 +549,14 @@ export function BidTeamBoard(p: Props) {
         ))}
 </>
   const selectors = <>
+        {!!data.size&&c&&<>
+          <button type="button" className="ei-launch" onClick={()=>explore({tab:0})}><ChartNoAxesCombined size={16}/> Estimating Insights</button>
+          {c.review}
+          <select aria-label="Project type filter" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All project types</option>{[...projectTypes,'Unlabeled'].map(t=><option key={t}>{t}</option>)}</select>
+          <select aria-label="Work filter" value={work} onChange={e=>setWork(e.target.value)}><option value="">All work</option>{[...workTypes,'Unlabeled'].map(t=><option key={t} value={t}>{workName(t)}</option>)}</select>
+          {(category||work)&&<button type="button" onClick={()=>{setCategory('');setWork('')}}>Clear labels</button>}
+          {c.historyNotice}
+        </>}
         {c && <>
           <button type="button" aria-pressed={selected === p.userId} onClick={()=>setFilter(selected === p.userId ? '*' : p.userId)}>My bids</button>
           {c.map && <button type="button" aria-label="Map" title="Map" aria-pressed={showMap} onClick={()=>setShowMap(!showMap)}><MapIcon size={16}/></button>}
@@ -578,6 +606,7 @@ export function BidTeamBoard(p: Props) {
         {p.robotStatus && breakdown(true)}
         {filtered && <div className="bt-showing" role="status">Showing {visible.length} of {current.length} <button type="button" onClick={clear}>Clear filters ×</button></div>}
       </div>}
+      {showMap&&data.size>0&&<button type="button" className="ei-launch" onClick={()=>explore({tab:3,ids:visible.map(r=>r.b.id)})}>Map plumbing shares</button>}
       {showMap && c?.map?.(visible.map(row => row.b))}
       {storageError && <p role="alert">Local storage unavailable. Your changes last until you leave this view.</p>}
       {p.emptyBoard ?? (!grouped.size && (
@@ -658,6 +687,13 @@ export function BidTeamBoard(p: Props) {
     </>
   if(!c)return <div className="bt-board"><div className="bt-line bt-tabs">{buttons}{selectors}</div>{content}</div>
   const allInList = rows.filter(inList[view])
+  if(report && c.insights)return <div className="bt-board bc-board">
+    {c.historyNotice}
+    {preview&&<BidPlansPanel key={preview.id} bid={preview} shellBidId={null} canWrite={false} open preferFloorPlan onClose={()=>setPreview(undefined)}/>}
+    <EstimatingInsights initial={report} key={JSON.stringify(report)} rows={c.insights} phone={!!c.phone}
+      opened={reportBid} show={key=>{selectReportBid(key);if(key&&p.expanded!==key)p.expand(key)}}
+      close={()=>{display(undefined);selectReportBid('')}} draw={id=>{const row=rows.find(r=>r.b.id===id);return row?renderRow(row):<p>Bid is no longer available.</p>}}/>
+  </div>
   return <div className="bt-board bc-board">
     <ConsolidatedToolbar controls={c} tabs={buttons} filters={selectors} rows={rows.map(r=>r.b)}
       visible={new Set(visible.map(r=>r.b.id))} list={new Set(allInList.map(r=>r.b.id))}

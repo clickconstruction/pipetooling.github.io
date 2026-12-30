@@ -23,6 +23,7 @@ const kinds: [string, RegExp][] = [
 export const projectTypes = kinds.map(([name]) => name).sort()
 export const workTypes = ['New', 'Remodel', 'Mixed / other']
 export const sources = ['Issued', 'Application', 'State estimate']
+export type ProjectReference = { bid_id:string; declared:number; source:string; reference:string; verified:boolean; revision:string; saved_at:string }
 export type ReviewedValue = { id: string; category: string; work: string; source: string; declared: number; number: string }
 type HistoryBid = NewsBid & { bid_value?: number | null; loss_category?: string | null }
 export type Sample = { id: string; category: string; work: string; source: string; share: number; won: boolean; gcLost: boolean; key: string }
@@ -51,7 +52,7 @@ function workOf(basis: PermitBasis | null, title: string) {
   return ''
 }
 
-export function buildHistory(bids: readonly HistoryBid[], comparisons: PermitComparisons, answers: PermitAnswers, records: ReviewedValue[], labels?: LabelMap): BidHistory {
+export function buildHistory(bids: readonly HistoryBid[], comparisons: PermitComparisons, answers: PermitAnswers, records: ReviewedValue[], labels?: LabelMap, references?: ReadonlyMap<string,ProjectReference>): BidHistory {
   const lookup = new Map(records.map(row => [row.id, row]))
   const profiles = new Map<string, Profile>()
   const grouped = new Map<string, Sample[]>()
@@ -61,11 +62,14 @@ export function buildHistory(bids: readonly HistoryBid[], comparisons: PermitCom
     const permit = comparisons.get(id)
     if (permit === undefined || profiles.has(id)) continue
     // A live answer takes precedence, including a rejected or ambiguous match.
-    const reviewed = answered.has(id) || permit?.confirmed ? undefined : lookup.get(id)
+    const manual = references?.get(id)
+    const reviewed = permit?.confirmed ? undefined : manual ? (manual.verified ? {
+      id, category:'', work:'', declared:manual.declared, number:manual.reference, source:manual.source
+    } : undefined) : answered.has(id) ? undefined : lookup.get(id)
     const title = bid.project_name ?? ''
     const category = reviewed?.category ?? kinds.find(([, re]) => re.test(title))?.[0] ?? ''
     const work = reviewed?.work ?? workOf(permit, title)
-    const key = reviewed?.number ?? permit?.number ?? ''
+    const key = (reviewed?.number ?? permit?.number ?? '').trim()
     const saved = labels?.get(id)
     // A missing or disputed field can be suggested in the editor but must never
     // narrow the comparison or qualify a row for the inline won median.
@@ -79,7 +83,7 @@ export function buildHistory(bids: readonly HistoryBid[], comparisons: PermitCom
       || /\b(zz[ -]?test|alternate|med(?:ical)? gas only)\b/i.test(title)) continue
     const sample = { id, ...picked, key, share: price / value * 100, won, gcLost: !won && bid.loss_category === 'gc_lost',
       source: reviewed?.source ?? (permit?.stage === 'issued' ? 'Issued' : 'Application') }
-    grouped.set(key, [...(grouped.get(key) ?? []), sample])
+    grouped.set(key.toUpperCase(), [...(grouped.get(key.toUpperCase()) ?? []), sample])
   }
   // Revisions and split quotes for one filing need review before they can count as peers.
   return { profiles, samples: [...grouped.values()].flatMap(group => group.length === 1 ? group : []) }

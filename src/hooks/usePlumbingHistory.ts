@@ -1,3 +1,4 @@
+import { useProjectReferences } from './useProjectReferences'
 import { useBidLabels } from './useBidLabels'
 import { createContext, useEffect, useMemo, useState } from 'react'
 import { withSupabaseRetry } from '../utils/errorHandling'
@@ -7,7 +8,7 @@ import type { PermitComparisons } from '../lib/research/bidPermitComparison'
 import type { PermitAnswers } from '../lib/research/bidPermitAnswers'
 import { buildHistory, readReferences, type BidHistory, type ReviewedValue } from '../lib/research/plumbingHistory'
 
-type State = { labels?: ReturnType<typeof useBidLabels>; history: BidHistory | null; failed: boolean; retry: () => void }
+type State = { references?:ReturnType<typeof useProjectReferences>; labels?: ReturnType<typeof useBidLabels>; history: BidHistory | null; failed: boolean; retry: () => void }
 export const PlumbingHistoryContext = createContext<State | null>(null)
 
 export function usePlumbingHistory(reader: string | null, bids: readonly NewsBid[], comparisons: PermitComparisons, standing: PermitAnswers | null) {
@@ -15,6 +16,7 @@ export function usePlumbingHistory(reader: string | null, bids: readonly NewsBid
   const [attempt, setAttempt] = useState(0)
   const key = reader && comparisons.size ? reader + '|' + attempt : null
   const labels = useBidLabels(key)
+  const references = useProjectReferences(key)
   useEffect(() => {
     if (!key) {
       setResult(undefined)
@@ -31,10 +33,10 @@ export function usePlumbingHistory(reader: string | null, bids: readonly NewsBid
     if (!key) return null
     const rows = result?.key === key ? result.rows : undefined
     return {
-      history: rows && standing ? buildHistory(bids, comparisons, standing, rows, labels.rows ?? new Map()) : null,
+      history: rows && standing ? buildHistory(bids, comparisons, standing, rows, labels.rows ?? new Map(), references.rows ?? undefined) : null,
       failed: rows === null,
       retry: () => setAttempt(n => n + 1),
     }
-  }, [bids, comparisons, key, result, standing, labels.rows])
-  return snapshot && { ...snapshot, labels }
+  }, [bids, comparisons, key, result, standing, labels.rows,references.rows])
+  return snapshot && { ...snapshot, labels, references }
 }

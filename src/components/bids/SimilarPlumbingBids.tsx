@@ -55,7 +55,7 @@ export function SimilarPlumbingBids({ id, amount, declared }: { id: string; amou
     </div>
     <div aria-live="polite">
       <div className="similar-bids-grid">{card('Won', wins)}{card('Lost', losses)}</div>
-      <p>Median shares · {counts[0]} issued · {counts[1]} applications · {counts[2]} state estimates</p>
+      <p>Median shares · {counts[0]} issued · {counts[1]} applications · {counts[2]} state estimates · {wins.count+losses.count-counts.reduce((a,b)=>a+b,0)} owner estimates</p>
       {total === 0 ? <p>Change the filters to look for comparable bids.</p> : <>
         {(wins.count < 5 || losses.count < 5) && <p>Small sample. At least one group has fewer than five bids.</p>}
         {current != null && wins.upper != null && current > wins.upper &&
