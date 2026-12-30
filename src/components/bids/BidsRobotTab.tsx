@@ -1,5 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { useReviewJournal } from '../../hooks/useReviewJournal'
+import { ReviewHistory } from './ReviewJournal'
 import { PlanSetCheck } from './PlanSetCheck'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { supabase } from '../../lib/supabase'
@@ -110,8 +112,8 @@ export function BidsRobotTab(props: Props) {
     bid.outcome,
     bid.selected_bid_version_id,
     props.statusOpen,
-    row?.mine,
-    row?.hidden,
+    row?.mine !== false,
+    !!row?.hidden,
     row?.queueEvent,
     row?.state,
     refresh,
@@ -182,6 +184,8 @@ function ScopedReview({
   const assisted = mine && !blind && !statusOpen && !bid.robot_opt_out && !bid.bid_date_sent &&
     !bid.outcome && bid.robot_way === 'beside' && view && !view.closed &&
     ['waiting', 'queued', 'running', 'held', 'review', 'approved'].includes(view.state)
+  const journal = useReviewJournal(id, assisted ? view : null)
+  const remember = assisted && view?.reviewKey && view.event ? journal : undefined
   const saved = assisted && view?.checkpoint?.kind === 'draft' && !view.checkpoint.estimate &&
     ['waiting', 'queued', 'running', 'held'].includes(view.state) && view.step !== 'changed'
     ? view.checkpoint : null
@@ -302,10 +306,11 @@ function ScopedReview({
             {bid.bid_due_date && bid.bid_due_date < todayYmdInAppTz() && (
               <p>The due date has passed. Confirm this bid is still open before preparing a request.</p>
             )}
-            <PlanSetCheck digest={result?.kind === 'draft' ? result.planDigest : undefined} />
+            <PlanSetCheck digest={draft?.planDigest} />
           </>
         )}
       </header>
+      {remember && <ReviewHistory journal={remember} />}
       {view && (assisted || (view.closed && draft)) && (
         <AssistedReview
           key={'work-' + view.event}
@@ -319,6 +324,7 @@ function ScopedReview({
       {(result || saved || open.length > 0) && (
         <RobotReview
           key={view?.event}
+          journal={remember}
           review={robotReview(draft ?? result, saved && result?.kind === 'question' ? [result.question, ...open] : open)}
           bidId={id}
           project={bid.project_name ?? ''}

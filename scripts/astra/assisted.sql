@@ -81,6 +81,7 @@ ROLLBACK;
 -- Unassigned pickup, later assignment and a complete priced pass. The
 -- disposable fixture needs only the columns written to the robot's own copy.
 BEGIN;
+ALTER TABLE astra_runs ADD COLUMN IF NOT EXISTS count_log jsonb NOT NULL DEFAULT '[]';
 ALTER TABLE price_book_entries ADD COLUMN id uuid DEFAULT gen_random_uuid();
 INSERT INTO fixture_types(name) VALUES ('Travel & Rentals (per mile from office)');
 INSERT INTO price_book_entries(version_id,fixture_type_id,total_price,sequence_order)
@@ -109,7 +110,40 @@ BEGIN
   v:=astra_bid(key(70));
   ASSERT v#>>'{checkpoint,lines,0,amount}'='85.00';
   e:=(v->>'event')::uuid;
-  ASSERT astra_bid(key(70),'answer',e,'Yes')->>'state'='queued';
+  ASSERT NOT has_schema_privilege('authenticated','robot_review_private','usage');
+  ASSERT NOT has_table_privilege('authenticated','robot_review_private.visits','select');
+  ASSERT NOT has_table_privilege('authenticated','robot_review_private.decisions','insert');
+  DECLARE
+    req jsonb:=jsonb_build_object('reviewKey',v->>'reviewKey','subject','P1 room 10','choice','checked','detail','');
+    visit jsonb; reply jsonb;
+  BEGIN
+    ASSERT astra_bid(key(70),'review_visit',key(80),req::text) IS NULL;
+    ASSERT astra_bid(key(70),'review_decide',e,req::text) IS NULL;
+    visit:=astra_bid(key(70),'review_visit',e,req::text);
+    ASSERT visit->>'seen' IS NULL AND visit#>>'{current,question}'='Use one crew day?';
+    reply:=astra_bid(key(70),'review_decide',e,req::text);
+    ASSERT reply->>'saved' IS NOT NULL;
+    ASSERT astra_bid(key(70),'review_decide',e,req::text) IS NULL;
+    req:=req||jsonb_build_object('supersedes',reply->>'saved','choice','answered','detail','Addendum 02');
+    ASSERT astra_bid(key(70),'review_decide',e,req::text)->>'saved' IS NOT NULL;
+    ASSERT astra_bid(key(70),'review_decide',e,req::text) IS NULL;
+    visit:=astra_bid(key(70),'review_visit',e,req::text);
+    ASSERT visit->>'seen' IS NOT NULL AND visit->>'changed'='false';
+    ASSERT visit#>>'{history,0,detail}'='Addendum 02' AND visit#>>'{history,1,choice}'='checked';
+    PERFORM set_config('test.uid',key(2)::text,true);
+    ASSERT astra_bid(key(70),'review_visit',e,req::text) IS NULL;
+    PERFORM set_config('test.uid',key(1)::text,true);
+    UPDATE bids SET robot_way='blind' WHERE id=key(70);
+    ASSERT astra_bid(key(70),'review_visit',e,req::text) IS NULL;
+    UPDATE bids SET robot_way='beside' WHERE id=key(70);
+    INSERT INTO app_settings VALUES('robots_beside_v1',jsonb_build_object('off',jsonb_build_array(key(1)))::text);
+    ASSERT astra_bid(key(70),'review_visit',e,req::text) IS NULL;
+    DELETE FROM app_settings;
+    UPDATE bids SET bid_due_date=current_date+1 WHERE id=key(70);
+    ASSERT astra_bid(key(70),'review_visit',e,req::text) IS NULL;
+    ASSERT astra_bid(key(70),'answer',e,'Yes')->>'state'='queued';
+    ASSERT astra_bid(key(70),'review_decide',e,req::text) IS NULL;
+  END;
   t:=astra_round(key(5),claim);
   ASSERT t#>>'{history,0,answer}'='Yes';
   finish:=finish||'{"result":{"kind":"estimate","pages":1,"sheets":["P1"],"miles":10,
@@ -118,9 +152,19 @@ BEGIN
       "hours":2,"source":"P1","match":"direct","method":"counted"}]}}';
   ASSERT astra_round(key(5),t||finish)->>'state'='saved';
   ASSERT astra_round(key(5),t||finish)->>'state'='saved';
+  UPDATE astra_runs SET count_log=jsonb_build_array(
+    jsonb_build_object('by',key(1),'line',0,'receipt',key(91),'action','keep','at',now(),'quantity',3),
+    jsonb_build_object('by',key(2),'line',0,'receipt',key(92),'action','keep','at',now(),'quantity',4))
+    WHERE bid_id=key(70);
   v:=astra_bid(key(70));
   ASSERT v->>'state'='review' AND (v#>>'{result,estimate,total}')::numeric=105;
   ASSERT v#>>'{decisions,0,answer}'='Yes' AND v->>'checkpoint' IS NULL;
+  e:=(v->>'event')::uuid;
+  v:=astra_bid(key(70),'review_visit',e,jsonb_build_object('reviewKey',v->>'reviewKey')::text);
+  ASSERT v->>'changed'='true' AND v#>>'{previous,question}'='Use one crew day?';
+  ASSERT jsonb_array_length(v#>'{current,counts}')=1 AND v#>>'{current,counts,0,item}'='Lav';
+  ASSERT (v#>>'{current,draft,estimate,total}')::numeric=105;
+  ASSERT v#>>'{current,decisions,0,answer}'='Yes' AND jsonb_array_length(v->'history')=2;
   ASSERT (SELECT count(*)=2 AND bool_and(bid_id<>key(70)) FROM bid_pricing_assignments);
   ASSERT NOT EXISTS (SELECT FROM bids_count_rows WHERE bid_id=key(70));
 END $$;

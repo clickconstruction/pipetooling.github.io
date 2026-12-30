@@ -480,7 +480,10 @@ The status sheet gives the recorded times in Central time.
 The assigned estimator can check a user-selected PDF locally before a request.
 The check retains distinct folder paths and compares bytes only against an already released digest.
 Takeoff evidence distinguishes modeled quantities from substitute rates and brings unpriced fixtures to the top.
-The optional three-point call brief and superseding references are local scratch work and clear with the view.
+The optional three-point call list and unsaved drafts clear on exit.
+[Return history](migrations/20261230183150_robot_review_return.md) compares the current assisted result with the previous visible visit, retaining the latest comparison across refreshes.
+The estimator can save decisions, corrections, fee checks, superseding sources and call replies independently of worksheet or queue changes.
+A new source basis retains earlier decisions as history without treating them as current checks.
 
 ### Review Astra in Counts (v2.9746)
 

@@ -148,3 +148,51 @@ it.each([{ training: true }, { visibility: 'later' }, { state: 'stale' }, { stat
     expect(screen.queryByText(/Do not show|second floor|Saved fixture counts|Answer and resume/)).toBeNull()
   },
 )
+
+it('restores the last decision on return, compares saved work and rejects a stale save', async () => {
+  const history: object[] = []
+  const now = { state: 'review', revision:'set1', decisions:[], draft:result }
+  const at = '2026-12-20T11:00:00Z'
+  let visits = 0
+  let conflict = false
+  rpc.mockImplementation((_,args) => {
+    const reply = (data:unknown) => Promise.resolve({data,error:null})
+    if(args.p_action === 'status') return reply({state:'review',event:'q',reviewKey:'token',result})
+    if(args.p_action === 'review_visit'){
+      visits++
+      return reply({current:now, seen:visits>1 ? at:null, changed:visits>1,
+        previous: visits>1 ? {...now,draft:{...result,lines:[{...result.lines[0],count:4}]}}:null,
+        previousAt:visits>1 ? at:null,history:[...history],oldAnswers:[]})
+    }
+    if(args.p_action === 'review_decide' && !conflict) {
+      const entry=JSON.parse(args.p_answer)
+      history.unshift({...entry,revision:'set1',at,id:'saved'})
+      return reply({saved:'saved',at})
+    }
+    return reply(null)
+  })
+  const {unmount} = render(<BidsRobotTab {...props} />)
+  await screen.findByText('Your first saved review')
+  fireEvent.click(screen.getByText('Already answered'))
+  fireEvent.change(screen.getByLabelText('Superseding source'),{target:{value:'Addendum 02'}})
+  fireEvent.click(screen.getByText('Save source'))
+  await screen.findByText('Saved to your decision history.')
+  unmount()
+  render(<BidsRobotTab {...props} />)
+  await screen.findByText('Since your last visit')
+  expect(screen.getAllByText(/Addendum 02/).length).toBeGreaterThan(0)
+  expect(screen.getByText(/4 ea/)).toBeTruthy()
+  expect(screen.queryByText('Add to RFI')).toBeNull()
+  conflict = true
+  fireEvent.click(screen.getByText('Reopen question'))
+  await screen.findByText(/Another tab or the estimate may have changed/)
+  expect(history).toHaveLength(1)
+  expect(screen.queryByText('Add to RFI')).toBeNull()
+})
+
+it('never opens the history channel for a blind response even with a stray review key',async()=>{
+  rpc.mockResolvedValue({data:{...waiting, visibility:'later', reviewKey:'stray'},error:null})
+  render(<BidsRobotTab {...props}/>)
+  await screen.findByText(/Blind review/)
+  expect(rpc.mock.calls).toEqual([['astra_bid',{p_bid:'1',p_action:'status'}]])
+})

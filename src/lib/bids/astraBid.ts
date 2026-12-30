@@ -34,6 +34,7 @@ export type AstraDecision = {
 }
 
 export type AstraBid = {
+  reviewKey?: string | null
   checkpoint?: AstraDraft | null
   decisions?: AstraDecision[] | null
   event: string | null

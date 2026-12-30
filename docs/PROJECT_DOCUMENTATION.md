@@ -1305,6 +1305,8 @@ uuid3           | Supply House C    | 0
 [Robot Review](BIDS_SYSTEM.md#robot-review) adds the same per-bid review to the detail strip and AI workspace.
 [Assisted plumbing review](migrations/20261230170628_assisted_plumbing_review.md) sets the new-bid default and exposes current checkpoints and answers through the assigned estimator’s existing access check.
 
+[Review history](migrations/20261230183150_robot_review_return.md) keeps the last viewed work and a private decision history per assigned estimator and bid.
+
 ### Astra fixture review
 
 [Automatic pickup](migrations/20261214174501_astra_auto_pickup.md) lives on the dedicated seat. Automatic runs record their origin and can await assignment. The bid stores the end-only choice alongside its robot mode. Since v2.9760 a run is a whole plumbing bid, the counts, the takeoff and the price ([full bid notes](migrations/20261214204145_astra_full_bid.md)), read in **Compare full robot bid**.

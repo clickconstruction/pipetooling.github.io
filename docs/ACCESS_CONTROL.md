@@ -2020,6 +2020,9 @@ Only the assigned eligible human reads an Astra result through the existing `ast
 A current assisted run can return saved counts and answer history to that estimator.
 Training, blind, stale and reassigned runs withhold these fields.
 A matching question event can save one answer and resume the run.
+The assigned estimator alone can reopen their own [saved review](migrations/20261230183150_robot_review_return.md).
+Private decisions and prior comparisons require a current assisted release even if the caller has an old ticket.
+A change of assignment never hands the next estimator someone else’s history.
 The linked RFI editor uses its own existing permission check.
 The tab filters out robot copies and has no send or worksheet edit action.
 

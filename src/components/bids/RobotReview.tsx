@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { ClipboardCopy, FileSearch, Plus } from 'lucide-react'
 import { feeAsk, noteAsk, quoteLine, type Review, type ReviewNote } from '../../lib/bids/robotReview'
+import type { ReviewJournal } from '../../hooks/useReviewJournal'
+import { SaveEntry } from './ReviewJournal'
 import { Money } from '../Money'
 import { AstraNote, AstraSource } from './AstraSource'
 import { WorkedOutValue as Value } from '../valuesInPlace/ValuesInPlace'
@@ -13,7 +15,28 @@ const intros = {
     'Please quote the following items. Include manufacturer, model, availability, lead time, freight and quote expiration. Identify substitutions separately.',
 }
 
-export function RobotReview({ review, bidId, project }: { review: Review; bidId: string; project: string }) {
+function SavedField({journal, subject, placeholder, line}: {
+  journal: ReviewJournal; subject: string; placeholder: string; line?: boolean
+}) {
+  const [draft,setDraft] = useState<string>()
+  const current = journal.active(subject)
+  const value = draft ?? (current?.choice === 'reopen' ? '' : current?.detail ?? '')
+  return (
+    <>
+      <label>
+        {line ? 'Correction and source' : subject}
+        <textarea rows={2} value={value} maxLength={3000} placeholder={placeholder}
+          disabled={!journal.visit || journal.busy} onChange={e=>setDraft(e.target.value)} />
+      </label>
+      <SaveEntry journal={journal} subject={subject} choice={line ? 'corrected' : 'fee'} detail={value}
+        label={line ? 'Save correction' : 'Save fee note'} onSaved={()=>setDraft(undefined)} />
+    </>
+  )
+}
+
+export function RobotReview({ review, bidId, project, journal }: {
+  review: Review; bidId: string; project: string; journal?: ReviewJournal
+}) {
   const { lines, notes, sheets, conflicts, fees, utility, digest, flagged } = review
   const [filter, setFilter] = useState(false)
   const [query, setQuery] = useState('')
@@ -57,6 +80,9 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
       say('Select the draft and copy it with your device.')
     }
   }
+  const subject = (n: ReviewNote) => n.label + ' · ' + n.text
+  const decision = (n: ReviewNote) => journal?.active(subject(n))
+  const resolved = (n: ReviewNote) => decision(n)?.choice === 'answered'
   const note = (n: ReviewNote) => (
     <article className="rr-note" key={n.label + n.text}>
       <div className="rr-row">
@@ -64,10 +90,12 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
         <label>
           <input
             type="checkbox"
-            checked={checked.includes(n.text)}
-            onChange={(e) =>
-              mark(e.target.checked ? [...checked, n.text] : checked.filter((t) => t !== n.text))
-            }
+            disabled={journal && (journal.disabled || resolved(n))}
+            checked={journal ? decision(n)?.choice === 'checked' || resolved(n) : checked.includes(n.text)}
+            onChange={(e) => {
+              if (journal) void journal.save(subject(n), e.target.checked ? 'checked' : 'reopen')
+              else mark(e.target.checked ? [...checked, n.text] : checked.filter((t) => t !== n.text))
+            }}
           />{' '}
           Checked
         </label>
@@ -78,16 +106,23 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
       {/\b(?:code|violation|ipc|upc|ordinance)\b/i.test(n.text) && (
         <p><strong>Needs code review</strong> · Verify the sheet, local edition, amendments and section with a qualified reviewer.</p>
       )}
-      {superseded.has(n.text) ? (
+      {journal && resolved(n) ? (
+        <>
+          <p><b>Answered</b> · {decision(n)?.detail}</p>
+          <button type="button" disabled={journal.disabled} onClick={() => void journal.save(subject(n),'reopen')}>Reopen question</button>
+        </>
+      ) : superseded.has(n.text) ? (
         <>
           <label>
-            Superseding source for this view
+            {journal ? 'Superseding source' : 'Superseding source for this view'}
             <textarea rows={2} placeholder="Which addendum or written reply answered this?"
               value={superseded.get(n.text)}
               onChange={e => changeSource(n, e.target.value)} />
           </label>
           <p>Check existing drafts and update any open RFI separately. If Astra is waiting, answer it separately to resume.</p>
-          <button type="button" onClick={() => changeSource(n)}>Reopen question</button>
+          {journal && <SaveEntry journal={journal} subject={subject(n)} choice="answered"
+            detail={superseded.get(n.text) ?? ''} label="Save source" onSaved={()=>changeSource(n)} />}
+          <button type="button" onClick={() => changeSource(n)}>{journal ? 'Cancel' : 'Reopen question'}</button>
         </>
       ) : (
         <div className="rr-row">
@@ -187,6 +222,14 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
           </button>
           <details className="rr-fees">
             <summary>Record my fee check</summary>
+            {journal ? (
+              <>
+                <small>Save each decision separately. Your notes stay out of both drafts.</small>
+                <SavedField journal={journal} subject="Fee applicability and credits" placeholder="Service size, utility and supporting document" />
+                <SavedField journal={journal} subject="Fee amount or allowance" placeholder="Schedule, date and any amount already included" />
+                <SavedField journal={journal} subject="Who pays the fee?" placeholder="Owner, GC, our scope or unresolved. Cite the clause." />
+              </>
+            ) : <>
             <small>Private to this view. These notes clear on refresh and stay out of both drafts.</small>
             <label>
               Does a fee apply?
@@ -206,6 +249,7 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
                 placeholder="Owner, GC, our scope or unresolved. Cite the clause or clarification."
               />
             </label>
+            </>}
           </details>
         </section>
         {scope.length > 0 && (
@@ -252,7 +296,7 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
             </div>
             {!results.length && <p>Clear the search or turn off Flagged only to see more items.</p>}
             {results.map((l, i) => (
-              <article key={l.page + l.name + i} className="rr-note">
+              <article key={JSON.stringify([l.page,l.name,l.source,l.count,l.unit,i])} className="rr-note">
                 <div className="rr-row">
                   <strong>{l.name}</strong>
                   <Value>
@@ -267,6 +311,9 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
                   <p><b>Price</b> · {l.priceBasis ?? 'Check the book'}
                     {l.exposure != null && <> · <Money amount={l.exposure} /> on this line</>}
                   </p>
+                  {journal && <SavedField journal={journal} line
+                    subject={l.name+' · PDF '+l.page+' · '+l.source+' · '+l.count+' '+l.unit}
+                    placeholder="Missed work, double count, unit, revision or trade split. Cite the source." />}
                   <p><b>Responsibility</b> · Verify the trade split against the latest instructions. A count alone cannot settle it.</p>
                 </details>
                 <div className="rr-row">
@@ -284,7 +331,7 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
         {calls.length > 0 && (
           <section aria-label="Call brief" ref={brief} style={{ scrollMarginTop: '4rem' }}>
             <h3>Call brief · {calls.length} of 3</h3>
-            <small>Private to this view. Check addenda and earlier replies first. Save confirmed answers in the RFI record.</small>
+            <small>{journal ? 'Save replies to your history. The call list clears on exit.' : 'Private to this view.'} Check addenda and record confirmed answers in the RFI.</small>
             {calls.map(n => (
               <article className="rr-note" key={n.text}>
                 <small>{n.label}</small>
@@ -292,9 +339,11 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
                 <p><strong>Ask</strong> · {noteAsk(n)}</p>
                 <label>
                   Who replied, when and what needs written confirmation?
-                  <textarea rows={2} value={responses.get(n.text) ?? ''}
+                  <textarea rows={2} value={responses.get(n.text) ?? journal?.active('Call · '+subject(n))?.detail ?? ''}
                     onChange={e => setResponses(new Map(responses).set(n.text, e.target.value))} />
                 </label>
+                {journal && <SaveEntry journal={journal} subject={'Call · '+subject(n)} choice="call"
+                  detail={responses.get(n.text) ?? journal.active('Call · '+subject(n))?.detail ?? ''} label="Save response" />}
                 <button type="button" onClick={() => toggleCall(n)}>Remove point</button>
               </article>
             ))}
@@ -332,9 +381,9 @@ export function RobotReview({ review, bidId, project }: { review: Review; bidId:
             say('')
           }}
         />
-        {superseded.size > 0 && drafts.RFI && <p>Review any wording you added before marking questions answered.</p>}
+        {(superseded.size > 0 || notes.some(resolved)) && drafts.RFI && <p>Review any wording you added before marking questions answered.</p>}
         <small>
-          Review the wording and replace any brackets. Checks and drafts clear when you leave or refresh.
+          Review the wording and replace any brackets. {journal ? 'Saved decisions stay in your history. Drafts clear on exit.' : 'Checks and drafts clear when you leave or refresh.'}
           Nothing is sent.
         </small>
         <div className="rr-row">

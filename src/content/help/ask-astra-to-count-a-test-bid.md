@@ -23,7 +23,15 @@ Check **Plan conflicts** and **Impact fees**. These sections find words in the s
 
 Use **Add to RFI** and finish the question in the draft. Search **Takeoff evidence** by room or sheet. Open a page when a link is available. Choose **Add to supplier draft** on each item you want quoted. Review quantities and specifications before you use **Copy draft**.
 
-Both drafts and your checks last only in this view. Copy your work before refreshing or leaving. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
+Both request drafts clear when you leave. Copy the wording you want to keep before refreshing. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
+
+## Return to a bid
+
+Open **Robot Review** on an assisted bid assigned to you. The first visit records the work you can see. Come back to **Since your last visit** for changes in questions, quantities, prices and dates. Expand **Last comparison** to see the last difference again. Missing work may still be in progress.
+
+Use **Record a bid decision** for a choice, correction or follow-up. Include the sheet, addendum or person who confirmed it. Save fee notes one at a time. A tick saves your check when decision history is available. Open **Your decisions and answers** to search or reopen a choice. Earlier entries stay in the history.
+
+A changed source can reopen checks. Verify earlier decisions against the current drawings. A stale tab cannot replace a newer choice. If a save fails, copy your note and refresh before trying again. Saving a note leaves Counts, Pricing and Astra’s queue alone. Use **Answer and resume** to give Astra a decision.
 
 ## Check a plan copy
 
@@ -35,7 +43,7 @@ The check looks at file size, pages and whether the PDF opens. A saved file matc
 
 Use **Check quantity, price and scope** under a line. A measured run can still have a substitute rate. Review the trade split separately.
 
-Choose **Add to call** on up to three notes. Compare each with the latest addendum. Choose **Already answered** to remove a point and note the source. Check earlier drafts separately. These notes clear when you leave. Record any reply you need to keep in the RFI record.
+Choose **Add to call** on up to three notes. Compare each with the latest addendum. Choose **Already answered** and **Save source** to keep the reference. Use **Save response** for a call note. Check earlier drafts separately. The call list and unsaved replies clear on exit. Record any reply you need to keep in the RFI record.
 
 ## Let Astra start ready bids
 
