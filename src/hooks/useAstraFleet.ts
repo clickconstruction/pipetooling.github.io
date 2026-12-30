@@ -25,7 +25,7 @@ export function useAstraFleet(id: string | null | undefined, role: string | null
     }
   }, [identity])
   const current = identity && result?.identity === identity ? result : undefined
-  const delay = current?.fleet?.rows.length ? 15000 : 60000
+  const delay = (current?.fleet?.rows.length || current?.fleet?.teamQuestions?.length) ? 15000 : 60000
   useEffect(() => {
     if (!identity) return
     const pending = version.current

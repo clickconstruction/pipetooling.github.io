@@ -41,6 +41,12 @@ When a draft is ready for review, open **Compare on a worksheet** on a line. Sel
 
 Use the Counts controls to apply a quantity. Enter other changes yourself after checking the units. Labor hours on a line cover the whole quantity. Verify the split by stage before using hours per fixture.
 
+## Read the team’s open questions
+
+Open [Robot Review](/bids?tab=robot) and choose **Change bid** if you already have a bid open. Expand **Team questions** to read open assisted questions, soonest due first. The list appears when there are shared questions for the bids loaded. You can also find it on the [Robots board](/bids?tab=robot-board).
+
+On the Bid Board, choose **View question** on a teammate’s bid. You can check the plans and discuss the question with them. Only the assigned estimator can see the private draft or choose **Answer and resume**. Blind work stays private.
+
 ## Check a plan copy
 
 Choose **Check a plan copy on this device**. Pick one PDF or look in a local folder. A folder can hold different areas with the same file name. Choose by path and compare the revision. If the drawings folder is empty, check one level up.

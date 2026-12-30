@@ -2016,6 +2016,11 @@ Read-only, archived and digital twin accounts cannot file prices.
 ### Per-bid Robot Review
 
 Dev, master technician, assistant, controller and estimator can open Robot Review before Counts.
+Open assisted question text is shared through `astra_fleet` with active human estimators and devs, plus assistants, controllers and master technicians currently assigned an open human bid.
+Read-only, training, robot and archived accounts receive no shared questions.
+Blind, unassigned, reassigned, closed, opted-out and superseded work is withheld.
+The shared list grants no access to a draft, prior decisions, answer event or action.
+
 Only the assigned eligible human reads an Astra result through the existing `astra_bid` status gate.
 A current assisted run can return saved counts and answer history to that estimator.
 Training, blind, stale and reassigned runs withhold these fields.

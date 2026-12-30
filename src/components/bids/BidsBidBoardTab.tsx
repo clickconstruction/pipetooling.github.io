@@ -13,6 +13,7 @@ import {pipelineEntry} from '../../lib/bids/bidPipeline'
 import { RobotLineBar } from './RobotLineView'
 import { BidTeamBoard } from './BidTeamBoard'
 import { canTryTeamBoard } from '../../lib/bids/teamBoard'
+import { questionForBid } from '../../lib/bids/teamQuestions'
 import { AstraSurfaceContext } from './AstraSurface'
 import { Fragment, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { bidFollowupColumns, followupChip } from '../../lib/bids/bidNextFollowup'
@@ -980,6 +981,9 @@ export function BidsBidBoardTab({
   }
   function renderRobotLine(bid: BidWithBuilder, separateBar = false) {
     if (!robotReadiness) return null
+    if (authUser?.id && authUser.id !== bid.estimator_id && questionForBid(astra?.fleet, bid)) {
+      return <button type="button" className="pipe-open" onClick={() => onOpenBidTab(bid, 'robot')}>View question</button>
+    }
     const block = robotBlock(bid)
     if (block) return (
       <div className={'robot-issue'+(block.mine?'':' other')}>

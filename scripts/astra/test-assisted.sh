@@ -48,3 +48,6 @@ for pass in 1 2; do sql -f supabase/migrations/20261230183150_robot_review_retur
 for pass in 1 2; do sql -f supabase/migrations/20261230184402_astra_hold_detail.sql >/dev/null; done
 sql -f scripts/astra/assisted.sql
 echo "Assisted review SQL scenarios passed"
+for pass in 1 2; do sql -f supabase/migrations/20261230185003_astra_shared_questions.sql >/dev/null; done
+sql -f scripts/astra/team-questions.sql
+echo "Shared questions SQL scenarios passed"
