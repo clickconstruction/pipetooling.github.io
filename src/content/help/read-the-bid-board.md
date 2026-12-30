@@ -9,7 +9,9 @@ If you have both views, the Bid Board opens in **Team board** the first time. Th
 
 ## Check the robots
 
-In **Human**, open **Robots** to see Astra’s activity and last check. On a phone, the **Robot Board** link is inside this row.
+In **Human**, the **Robots** row shows Astra’s status when available. **Available** means Astra checked in within three minutes and has no active or queued work. **Overdue** means more than three minutes have passed without an idle check and no turn is active. Check with the operator before relying on Astra.
+
+Open **Robots** to see the last check. On a phone, the **Robot Board** link is inside this row.
 
 Press **Needs you** to open your request. If you have several, choose one from the list. Press **Need plans** to see the plumbing bids missing plans. Choose **Link plans** to open that bid at **Job Plans**. A bid can appear in both lists.
 

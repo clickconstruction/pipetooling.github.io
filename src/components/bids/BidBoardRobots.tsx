@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Activity, ArrowRight, Bot, ChevronRight, Files, MessageCircleQuestion } from 'lucide-react'
-import { astraAsks, checkerWords, needsAstra } from '../../lib/bids/astraFleet'
+import { astraAsks, astraAvailability, checkerWords, needsAstra } from '../../lib/bids/astraFleet'
 import { plansWaitingWords } from '../../lib/bids/bidPlansFolder'
 import { bidsTabOpenFor, canOpenBids } from '../../lib/bids/bidsTabAccess'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -36,12 +36,13 @@ export function BidBoardRobots<B extends Bid>({
   const [view, setView] = useState<'details' | 'plans' | 'requests' | null>(null)
   const id = useId()
   if (!canOpenBids(role) || !bidsTabOpenFor('robot-board', role)) return null
-  const fleet = astra?.fleet
+  const fleet = failed ? undefined : astra?.fleet
+  const status = fleet && astraAvailability(fleet)
   const pickup = role === 'dev' && fleet?.pickup
   const requests = fleet?.rows.filter((row) => row.mine && needsAstra(row)) ?? []
   const count = requests.length
   const n = waiting.length
-  if (!failed && !fleet?.rows.length && !pickup && !n) return null
+  if (!failed && !fleet && !n) return null
 
   const open = view !== null
   const plans = view === 'plans' && n > 0
@@ -66,17 +67,27 @@ export function BidBoardRobots<B extends Bid>({
         <button
           type="button"
           className="br-expand"
+          aria-label="Robots"
+          aria-describedby={status ? id + '-health' : undefined}
           aria-controls={id}
           aria-expanded={open}
           onClick={() => setView(open ? null : 'details')}
         >
           <ChevronRight size={16} />
           <Bot size={19} />
-          Robots
+          <span className="br-title">
+            Robots
+            {status && (
+              <span id={id + '-health'} className="br-health" data-state={status}>
+                <span>Astra </span>
+                {status}
+              </span>
+            )}
+          </span>
         </button>
         {failed && (
           <button type="button" className="br-alert" onClick={retry}>
-            <span>Astra unavailable · Retry</span>
+            <span>Status unknown · Retry</span>
           </button>
         )}
         {count > 0 && (
@@ -154,11 +165,12 @@ export function BidBoardRobots<B extends Bid>({
           <div>
             {fleet ? (
               <>
-                <strong>Astra</strong> · {fleet.busy ? 1 : 0} working · {fleet.queued} queued
+                <strong>Astra · {status}</strong> · {fleet.busy ? 1 : 0} working · {fleet.queued} queued
                 <small>{checkerWords(fleet)}</small>
+                {status === 'Overdue' && <small>Check with the operator before relying on Astra.</small>}
               </>
             ) : failed ? (
-              'Astra status unavailable'
+              'Could not read Astra status'
             ) : (
               'Plumbing bids'
             )}

@@ -82,7 +82,49 @@
 .br-detail > button.br-action {
   margin-left: 0.4rem;
 }
+.br-title,
+.br-health {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.br-health {
+  gap: 0.22rem;
+  font-size: 0.78rem;
+  color: var(--text-amber-800);
+}
+.br-health::before {
+  content: '';
+  width: 0.46rem;
+  height: 0.46rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.br-health[data-state='Overdue'],
+.br-health[data-state='Stopped'],
+.br-health[data-state='Unavailable'] {
+  color: var(--text-red-700);
+}
+.br-health[data-state='Working'],
+.br-health[data-state='Queued'] {
+  color: var(--text-link);
+}
+.br-health[data-state='Available'] {
+  color: var(--text-green-700);
+}
 @container (max-width: 34rem) {
+  .br-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    line-height: 1.28;
+  }
+  .br-health {
+    font-size: 0.72rem;
+  }
+  .br-health > span {
+    display: none;
+  }
   .br-line {
     gap: 0;
     padding-inline: 0.2rem;
@@ -92,6 +134,7 @@
     gap: 0.22rem;
     font-size: 0.8rem;
   }
+  .br-line .br-expand svg + svg,
   .br-line button.br-board,
   .br-task > svg {
     display: none;
@@ -109,13 +152,14 @@
   }
 }
 @container (max-width: 20.5rem) {
-  .br-line .br-expand svg + svg {
-    display: none;
-  }
   .br-line button:not([role='switch']) {
-    padding-inline: 0.2rem;
+    padding-inline: 0.14rem;
   }
-  .br-alert span {
-    padding-inline: 0.3rem;
+  .br-line .br-alert span,
+  .br-line button.br-action {
+    font-size: 0.75rem;
+  }
+  .br .br-alert span {
+    padding-inline: 0.25rem;
   }
 }

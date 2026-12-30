@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage } from '../../utils/errorHandling'
-import type { AstraFleet } from '../../lib/bids/astraFleet'
+import { astraAvailability, type AstraFleet } from '../../lib/bids/astraFleet'
 import { MUTED, TWIN_VIOLET } from './twinConsoleStyles'
 
 const client = supabase as unknown as SupabaseClient
@@ -22,6 +22,7 @@ export function AstraPickup({
   const pickup = fleet.pickup
   if (role !== 'dev' || !pickup) return null
   const paused = fleet.checker !== 'enabled'
+  const status = astraAvailability(fleet)
   async function toggle() {
     if (!pickup || pending.current) return
     pending.current = true
@@ -64,12 +65,14 @@ export function AstraPickup({
     >
       <div style={{ flex: '1 1 9rem' }}>
         <strong style={{ fontSize: '.88rem' }}>Automatic Astra pickup</strong>
-        <span style={{ ...MUTED, marginLeft: 10 }}>{pickup.ready} ready</span>
+        <span style={{ ...MUTED, marginLeft: 10 }}>{pickup.ready} eligible</span>
         <div style={{ ...MUTED, marginTop: 4 }}>
           {paused
             ? 'Worker paused. Check the Robot Board.'
             : pickup.enabled
-              ? 'Includes unassigned plumbing bids.'
+              ? status === 'Overdue' || status === 'Unknown'
+                ? 'Pickup is on. No recent check-in confirmed. Eligible bids wait for the worker to check in.'
+                : 'Includes unassigned plumbing bids. Eligible bids wait for an idle check.'
               : 'Turn on to estimate ready plumbing bids in the background. Requests and replies always go first.'}
         </div>
         {problem && (

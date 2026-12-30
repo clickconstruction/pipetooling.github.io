@@ -43,13 +43,30 @@ export function astraAge(f: AstraFleet, when: string | null) {
   return Math.floor(seconds / 86400) + 'd ago'
 }
 
+// A claim check normally runs once a minute while idle. A valid running lease
+// is stronger evidence than the timestamp of the last idle check.
+export function astraAvailability(f: AstraFleet) {
+  if (f.checker === 'stopped') return 'Stopped'
+  if (f.checker === 'missing') return 'No worker'
+  if (f.checker === 'unavailable') return 'Unavailable'
+  if (f.checker !== 'enabled') return 'Unknown'
+  if (f.busy) return 'Working'
+  if (!f.checkedAt) return 'Unknown'
+  const age = Date.parse(f.asOf) - Date.parse(f.checkedAt)
+  if (!Number.isFinite(age) || age < 0) return 'Unknown'
+  if (age > 180_000) return 'Overdue'
+  return f.queued > 0 ? 'Queued' : 'Available'
+}
+
 export function checkerWords(f: AstraFleet) {
   if (f.checker === 'missing') return 'No dedicated seat'
   if (f.checker === 'unavailable') return 'Seat unavailable'
   if (f.checker === 'stopped') return 'Rounds stopped'
   if (!f.checkedAt) return 'Awaiting first check'
-  const late = f.queued > 0 && !f.busy && Date.parse(f.asOf) - Date.parse(f.checkedAt) > 180000
-  return (late ? 'Check overdue · ' : 'Last check · ') + astraAge(f, f.checkedAt)
+  const age = Date.parse(f.asOf) - Date.parse(f.checkedAt)
+  if (!Number.isFinite(age) || age < 0) return 'Last check unknown'
+  const last = 'Last check · ' + astraAge(f, f.checkedAt)
+  return astraAvailability(f) === 'Overdue' ? 'Check overdue · ' + last : last
 }
 
 export function needsAstra(row: AstraRow) {
