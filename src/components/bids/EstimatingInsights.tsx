@@ -14,7 +14,7 @@ import { useOptionalAuth } from '../../hooks/useAuth'
 import { PlumbingHistoryContext } from '../../hooks/usePlumbingHistory'
 import { useAddressGeocodeCoords } from '../../hooks/useAddressGeocodeCoords'
 import { PinsMapFrame } from '../map/PinsMapFrame'
-import { Money } from '../Money'
+import { Money, MoneyText } from '../Money'
 import { BidLabelLine } from './BidLabelDesk'
 import { editable, workName } from '../../lib/research/bidLabels'
 import { projectTypes, workTypes, sources } from '../../lib/research/plumbingHistory'
@@ -74,7 +74,7 @@ export function ShareButton({ row: r, expand }: { row: Insight; expand: () => vo
             ? 'Verify value'
             : !r.price
               ? 'Add bid price'
-              : pct(r.share) + ' of ' + short(r.declared)}
+              : <MoneyText text={pct(r.share) + ' of ' + short(r.declared)} />}
     </button>
   )
 }
@@ -585,7 +585,7 @@ function Chart(p: VisualProps) {
                   <span>{pct((top * n) / 4, 1)}</span>
                 </div>
                 <div className="ei-x" style={{ left: n * 25 + '%' }}>
-                  <span>{short((max * n) / 4)}</span>
+                  <span><MoneyText text={short((max * n) / 4)} /></span>
                 </div>
               </div>
             ))}
