@@ -2872,6 +2872,48 @@ export type Database = {
           },
         ]
       }
+      bid_project_references: {
+        Row: {
+          bid_id: string
+          declared: number
+          reference: string
+          revision: string
+          saved_at: string
+          saved_by: string
+          source: string
+          verified: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          bid_id: string
+          declared: number
+          reference: string
+          revision?: string
+          saved_at?: string
+          saved_by?: string
+          source: string
+          verified?: boolean
+        }
+        Update: {
+          bid_id?: string
+          declared?: number
+          reference?: string
+          revision?: string
+          saved_at?: string
+          saved_by?: string
+          source?: string
+          verified?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_project_references_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: true
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bid_proposal_room_events: {
         Row: {
           client_ip: string | null
