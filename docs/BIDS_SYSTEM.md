@@ -477,6 +477,11 @@ The status sheet gives the recorded times in Central time.
 
 `?tab=robot&bidId=…` shares the workflow picker with Counts. The per-bid Robot Review tab stays separate from the Robots board. Released notes offer an optional guide to checking Astra against the drawings. [Access](ACCESS_CONTROL.md#per-bid-robot-review) stays with the status RPC. The tab uses the two passes of the released result and open estimator questions from the board. It indexes possible discrepancies and fee terms without assigning liability. The existing digest-bound source viewer opens saved pages. RFI and supplier text stay separate and disappear on refresh, bid change or exit. See [the estimator guide](../src/content/help/ask-astra-to-count-a-test-bid.md).
 
+The assigned estimator can check a user-selected PDF locally before a request.
+The check retains distinct folder paths and compares bytes only against an already released digest.
+Takeoff evidence distinguishes modeled quantities from substitute rates and brings unpriced fixtures to the top.
+The optional three-point call brief and superseding references are local scratch work and clear with the view.
+
 ### Review Astra in Counts (v2.9746)
 
 An assigned estimator can request a count, answer a question and compare the returned fixtures above the sheet.

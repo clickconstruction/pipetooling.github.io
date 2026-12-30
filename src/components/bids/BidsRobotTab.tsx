@@ -1,4 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
+import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { PlanSetCheck } from './PlanSetCheck'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
@@ -277,6 +279,14 @@ function ScopedReview({
             Refresh review
           </button>
         </div>
+        {mine && !statusOpen && !bid.bid_date_sent && !bid.outcome && trade?.toLowerCase() === 'plumbing' && (
+          <>
+            {bid.bid_due_date && bid.bid_due_date < todayYmdInAppTz() && (
+              <p>The due date has passed. Confirm this bid is still open before preparing a request.</p>
+            )}
+            <PlanSetCheck digest={result?.kind === 'draft' ? result.planDigest : undefined} />
+          </>
+        )}
       </header>
       {(result || open.length > 0) && (
         <RobotReview

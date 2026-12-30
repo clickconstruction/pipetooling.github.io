@@ -85,3 +85,15 @@ it('distinguishes missing plans from access, assignment and other trades', () =>
   ).toContain('sharing')
   expect(setupSteps(bid, 'Electrical')).toEqual(['Astra currently estimates plumbing bids only.'])
 })
+
+it('puts unpriced fixtures first and keeps internal amounts out of supplier requests', () => {
+  const fixture = { name: 'Lav', page: 1, source: 'P1', book: null, count: 1 }
+  const review = robotReview({ ...result, lines: [
+    { ...fixture, amount: 850, rate: 850 },
+    { ...fixture, name: 'Sink $250 margin', amount: null, rate: null },
+  ] })
+  expect(review.lines[0]?.flag).toBe('Unpriced')
+  expect(quoteLine(review.lines[0]!)).not.toMatch(/250|margin/)
+  expect(quoteLine(review.lines[1]!)).not.toContain('850')
+  expect(setupSteps({ ...bid, distance_from_office: '9999' }, 'Plumbing').join()).toContain('job site')
+})

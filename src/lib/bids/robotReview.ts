@@ -4,7 +4,14 @@ import { robotRfiFields } from './robotRfi'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 
 type Result = NonNullable<AstraBid['result']>
-export type ReviewLine = EvidenceLine & { flag: string; count: number; unit: string }
+export type ReviewLine = EvidenceLine & {
+  flag: string
+  count: number
+  unit: string
+  quantityBasis?: string
+  priceBasis?: string
+  exposure?: number
+}
 export type ReviewNote = { label: string; text: string }
 export type Review = ReturnType<typeof robotReview>
 
@@ -51,6 +58,9 @@ export function robotReview(result: Result | null, questions: string[] = []) {
         source: item.source,
         count: item.qty,
         unit: item.unit,
+        quantityBasis: { counted: 'Counted on the plan', measured: 'Measured from the drawing', modeled: 'Modeled · check the inputs', allowance: 'Allowance · check the basis' }[item.method],
+        priceBasis: item.match === 'proxy' ? 'Substitute rate · verify the match' : item.match === 'direct' ? 'Direct book match · check the unit' : 'Match unknown',
+        exposure: item.amount,
         flag,
       })
     }
@@ -62,7 +72,10 @@ export function robotReview(result: Result | null, questions: string[] = []) {
         source: line.source,
         count: line.count,
         unit: 'ea',
-        flag: '',
+        quantityBasis: 'Fixture count · check the cited location',
+        priceBasis: line.rate == null || line.amount == null ? 'Unpriced' : 'Fixture book rate · check the unit',
+        exposure: line.amount ?? undefined,
+        flag: line.rate == null || line.amount == null ? 'Unpriced' : '',
       })
     }
   const sheets = (estimate?.sheets ?? []).map((source, i) => ({ name: source, source, page: i + 1 }))
@@ -89,6 +102,9 @@ export function robotReview(result: Result | null, questions: string[] = []) {
       n.text,
     ),
   )
+  // Keep sheet order among comparable items. Missing prices need review even without a dollar exposure.
+  lines.sort((a, b) => Number(!!b.flag) - Number(!!a.flag) ||
+    (a.flag && b.flag ? (b.exposure ?? Infinity) - (a.exposure ?? Infinity) : 0))
   return {
     notes,
     lines,
@@ -120,8 +136,10 @@ export function noteAsk(note: ReviewNote) {
 }
 
 export function quoteLine(line: ReviewLine) {
+  const name = /[$@%]|https?:|\b(?:rates?|margin|markup|profit|dollars?|usd|internal|astra)\b/i.test(line.name)
+    ? '[confirm item]' : line.name
   return (
-    line.name +
+    name +
     ' · ' +
     line.count +
     ' ' +
@@ -159,7 +177,9 @@ export function setupSteps(
   if (!bid.estimator_id)
     steps.push('Assign an estimator to review the work. Automatic pickup can start before assignment.')
   if (bid.robot_opt_out) steps.push('This bid was left to a person. Review the opt out in Robot status.')
-  if (!String(bid.distance_from_office ?? '').trim())
-    steps.push('Check office mileage before pricing travel.')
+  const miles = String(bid.distance_from_office ?? '').trim()
+  if (!miles) steps.push('Check office mileage before pricing travel.')
+  else if (!/^[0-9]+(?:[.][0-9]{1,2})?$/.test(miles) || Number(miles) > 5000)
+    steps.push('Check the job site and mileage. Astra needs office miles from 0 to 5,000 with at most two decimal places.')
   return steps
 }
