@@ -54961,6 +54961,10 @@ export type Database = {
         Args: { p_matter_id: string; p_note?: string; p_stage: string }
         Returns: Json
       }
+      legal_desk_operations: {
+        Args: { p_action: string; p_input: Json }
+        Returns: Json
+      }
       legal_event_add: {
         Args: {
           p_body: string
@@ -54999,6 +55003,10 @@ export type Database = {
         Returns: Json
       }
       legal_leave_in_house: { Args: { p_matter_id: string }; Returns: Json }
+      legal_mail_worker: {
+        Args: { p_action: string; p_input: Json }
+        Returns: Json
+      }
       legal_mark_attorney_ready: {
         Args: {
           p_customer_id: string
