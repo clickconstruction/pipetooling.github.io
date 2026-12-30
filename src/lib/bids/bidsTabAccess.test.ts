@@ -48,9 +48,9 @@ describe('bidsTabAccess — who opens the page', () => {
 })
 
 describe('bidsTabAccess — the tab keys and the two groups', () => {
-  it('knows 27 tab keys, none twice', () => {
-    expect(BIDS_TABS).toHaveLength(27)
-    expect(new Set(BIDS_TABS).size).toBe(27)
+  it('knows 28 tab keys, none twice', () => {
+    expect(BIDS_TABS).toHaveLength(28)
+    expect(new Set(BIDS_TABS).size).toBe(28)
   })
 
   it('tells a tab key from anything else', () => {
@@ -61,8 +61,8 @@ describe('bidsTabAccess — the tab keys and the two groups', () => {
     expect(isBidsTabKey(undefined)).toBe(false)
   })
 
-  it('the bid-detail strip is the nine tabs that work on one bid', () => {
-    expect(BIDS_TABS.filter((t) => isBidWorkflowTab(t))).toEqual(['counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release'])
+  it('the bid-detail strip is the ten tabs that work on one bid', () => {
+    expect(BIDS_TABS.filter((t) => isBidWorkflowTab(t))).toEqual(['robot', 'counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release'])
     expect([...BID_WORKFLOW_TABS].every((t) => isBidsTabKey(t))).toBe(true)
     expect(isBidWorkflowTab('bid-board')).toBe(false)
     expect(isBidWorkflowTab('submission-followup')).toBe(false)

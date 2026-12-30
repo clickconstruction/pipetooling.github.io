@@ -33,6 +33,7 @@ export const BIDS_TABS = [
   'working',
   'bid-costs',
   'estimators',
+  'robot',
   'counts',
   'takeoffs',
   'labor',
@@ -57,7 +58,7 @@ export function isBidsTabKey(tab: string | null | undefined): tab is BidsTabKey 
 }
 
 /** The bid-detail strip: the tabs that work on one bid, so `?tab=…&bidId=` restores the shared bid pointer. */
-export const BID_WORKFLOW_TABS = ['counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release'] as const
+export const BID_WORKFLOW_TABS = ['robot', 'counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release'] as const
 
 export type BidWorkflowTabKey = (typeof BID_WORKFLOW_TABS)[number]
 
@@ -81,7 +82,7 @@ export const isFollowupLens = (tab: string): boolean => FOLLOWUP_LENS_KEYS.has(t
 export const PRIMARY_BIDS_TABS = ['bid-board', 'rfi', 'change-order', 'lien-release'] as const
 
 /** The office tabs a superintendent is turned away from; By builder is the one Followup lens they keep. */
-export const SUPERINTENDENT_OFFICE_BIDS_TABS = ['pricing', 'cover-letter', 'submittals', 'submission-followup', 'why-we-lost', 'waiting-to-hear', 'job-accounts', 'money', 'permit-news', 'call-queue'] as const
+export const SUPERINTENDENT_OFFICE_BIDS_TABS = ['robot', 'pricing', 'cover-letter', 'submittals', 'submission-followup', 'why-we-lost', 'waiting-to-hear', 'job-accounts', 'money', 'permit-news', 'call-queue'] as const
 
 export type BidsRole = 'dev' | 'master_technician' | 'assistant' | 'controller' | 'estimator' | 'primary' | 'superintendent'
 

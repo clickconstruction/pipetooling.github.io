@@ -2013,6 +2013,12 @@ Only the search service stages offers for a confirmed product.
 Selection runs with the caller's permissions and checks assignment, version, count and the unchanged specification.
 Read-only, archived and digital twin accounts cannot file prices.
 
+### Per-bid Robot review
+
+Dev, master technician, assistant, controller and estimator can open Robot before Counts.
+Only the assigned eligible human reads an Astra result through the existing `astra_bid` status gate.
+The tab respects blind work, filters out robot copies and has no send or bid write action.
+
 ### Astra review in Counts (v2.9746)
 
 Only the assigned active human with write access and an eligible open Astra draft can compare or choose a quantity.
