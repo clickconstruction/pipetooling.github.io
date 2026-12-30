@@ -150,7 +150,7 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
         <strong>Answer</strong><small> · {q.responder_name || 'Office'} · {calendarYmdInAppTzFromIso(q.responded_at)}</small>
         <div className="ld-question-note">{q.response}</div>
         <QuestionCitations role="answer" matter={q.matter_id} sources={q.answer_sources ?? []} />
-        {!q.answer_sources?.length && <small>No sources linked to this answer.</small>}
+        {!q.answer_sources?.length && <EmptyState compact main="No sources linked to this answer." />}
       </section> : q.active && <form onSubmit={e => { e.preventDefault(); void change('answer', q) }}>
         <label>Owner <select style={input} disabled={busy} value={hasOwner(q) ? q.owner_id ?? '' : ''} onChange={e => void change('assign',q,e.target.value)}>
           <option value="">Unassigned</option>

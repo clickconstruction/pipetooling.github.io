@@ -54,6 +54,7 @@ it('reuses the same question across accounts, assignment and answered history', 
   click('Answered')
   fireEvent.click(await screen.findByText(/Where is the ticket/))
   expect(screen.getByText('See ticket 11.')).toBeTruthy()
+  expect(screen.getByText('No sources linked to this answer.')).toBeTruthy()
   expect(screen.getByLabelText('AI-generated question')).toBeTruthy()
   expect(screen.queryByLabelText(/Your answer/)).toBeNull()
 })
