@@ -21,7 +21,7 @@ An **account is the payer**. The payer is the GC, the general contractor, when o
 
 ## Keep private mail up to date
 
-As the developer who owns the archive, open **Private mail** and choose the account, or use **Private history**. Expand **Mail preservation & related cases** in Communications.
+As the developer who owns the archive, open **Private mail** and choose the account, or use **Private history**. On a short screen, scroll within the header to see the full list and toolbar. Expand **Mail preservation & related cases** in Communications.
 
 1. Under **Mailboxes**, review source access. Check existing sources before confirming. Only your own enabled inbox or a mailbox independently delegated to you can be approved. A mailbox permission alone does not start a scan.
 2. Set the historical start date, choose **Start watch** beside the job and mailbox, and confirm. Repeat for other authorized pairs. Tagged job threads are read in full. Job number and site matches are saved automatically. Search includes recoverable Trash. No scan can recover an already purged message.

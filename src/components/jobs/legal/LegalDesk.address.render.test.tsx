@@ -168,14 +168,24 @@ describe('LegalDesk on its page (punch list #182)', () => {
     }
   })
 
-  it('the ? card opens as its own row on the page, so the rail and the account keep a row of their own under it', async () => {
-    const { container } = renderWithProviders(<LegalDesk {...baseProps} />)
+  it('keeps a single scrollable header above the accounts as mail, a warning and help appear', async () => {
+    const { container, rerender } = renderWithProviders(<LegalDesk {...baseProps} />)
     await settle()
-    const panel = container.querySelector('[data-legal-desk-panel="page"]') as HTMLElement
-    expect(panel.style.gridTemplateRows).toBe('auto minmax(0, 1fr)')
+    const panel = container.querySelector<HTMLElement>('[data-legal-desk-panel="page"]')!
+    const header = panel.querySelector<HTMLElement>('[data-legal-desk-header]')!
+    const body = panel.querySelector('[data-legal-desk-rail]')!.parentElement!
+    expect(Array.from(panel.children)).toEqual([header, body])
+    expect(header.style.overflow).toBe('auto')
+    expect(panel.style.gridTemplateRows).toBe('fit-content(55%) minmax(0, 1fr)')
+
+    rerender(<LegalDesk {...baseProps} claimWarning={<div>Missing jobs</div>}
+      mailAlerts={<details open><summary>Private mail</summary>Mailbox coverage</details>} />)
     fireEvent.click(screen.getByTestId('legend-button-legal-desk'))
     await settle()
-    expect(screen.getByTestId('legend-card-legal-desk')).toBeTruthy()
-    expect(panel.style.gridTemplateRows).toBe('auto auto minmax(0, 1fr)')
+    expect(header.contains(screen.getByText('Missing jobs'))).toBe(true)
+    expect(header.contains(screen.getByText('Private mail'))).toBe(true)
+    expect(header.contains(screen.getByRole('heading', { name: 'Legal Desk' }))).toBe(true)
+    expect(header.contains(screen.getByTestId('legend-card-legal-desk'))).toBe(true)
+    expect(Array.from(panel.children)).toEqual([header, body])
   })
 })

@@ -1112,6 +1112,8 @@ export default function LegalDesk(props: LegalDeskProps) {
 
   const panelInner = (
     <>
+      {/* Mail can appear after the first render. Keep every optional notice and the wrapping toolbar in one row. */}
+      <div data-legal-desk-header style={{ minWidth: 0, overflow: 'auto' }}>
         {props.claimWarning}
         {props.mailAlerts}
         {/* The header (v2.5750, the owner's call): the scales and "Legal Desk"; the firm's three doors — the firm itself, its
@@ -1134,7 +1136,7 @@ export default function LegalDesk(props: LegalDeskProps) {
               {stacked || workspace ? null : <div style={{ ...MUTED, fontSize: '0.78rem', lineHeight: 1.45 }}>Collections accounts, the way the firm would receive them. Three paths: run it in house, mark it attorney-ready (a dev — that is what puts it with the firm), or write it down.</div>}
             </div>
           </div>
-          <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', minWidth: 0, flexWrap: stacked || workspace ? 'wrap' : undefined }}>
+          <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', minWidth: 0, flexWrap: 'wrap' }}>
             {props.caseWorkspace && <button type="button" style={btn} onClick={() => {
               if (!classic && tab === 'overview') showTab('account')
               setClassic(!classic)
@@ -1216,6 +1218,7 @@ export default function LegalDesk(props: LegalDeskProps) {
           </div>
         </div>
         {legendOpen ? <DeskLegendCard legend={LEGAL_DESK_LEGEND} phone={stacked} onClose={() => setLegendOpen(false)} style={{ margin: '10px 16px 0' }} /> : null}
+      </div>
 
         {view === 'actions' && props.viewerId && canEditReview ? (
           <LegalUpcomingActions requests={workspace ? accounts.flatMap(account => {
@@ -1721,9 +1724,8 @@ export default function LegalDesk(props: LegalDeskProps) {
   return (
     <div data-legal-desk-page style={{ height: '100%', minHeight: 0, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)' }}>
       <section aria-label="Legal Desk — Collections accounts reviewed before release to an attorney" data-legal-desk-panel="page"
-        // The ? card (punch list #187) is a third row while it is open: two fixed rows squeezed it to 0 px over the rail. The one
-        // column is held to the panel: an implicit one grew to the firm group's width on a phone and pushed the rail past the edge.
-        style={{ background: 'var(--surface)', color: 'var(--text)', width: '100%', height: '100%', minHeight: 0, display: 'grid', gridTemplateRows: legendOpen ? 'auto auto minmax(0, 1fr)' : 'auto minmax(0, 1fr)', gridTemplateColumns: 'minmax(0, 1fr)', overflow: 'hidden', border: '1px solid var(--border)', borderRadius: 10 }}>
+        // Let a long mail list or legend scroll while keeping the account view usable on short screens.
+        style={{ background: 'var(--surface)', color: 'var(--text)', width: '100%', height: '100%', minHeight: 0, display: 'grid', gridTemplateRows: 'fit-content(55%) minmax(0, 1fr)', gridTemplateColumns: 'minmax(0, 1fr)', overflow: 'hidden', border: '1px solid var(--border)', borderRadius: 10 }}>
         {panelInner}
       </section>
       {sheets}
