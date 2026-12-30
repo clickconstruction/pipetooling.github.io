@@ -1300,9 +1300,9 @@ uuid3           | Supply House C    | 0
 - **Layout**: No visible page title; visually hidden **`h1`**; tabs and full-width search sit tight under the app header ([`Documents.tsx`](../src/pages/Documents.tsx)).
 - **Access**: Same route guards as other office pages — see [`layoutRouteAccess.ts`](../src/lib/layoutRouteAccess.ts) and nav in [`Layout.tsx`](../src/components/Layout.tsx) (Documents nav link for estimator, primary, dev, master, assistant; superintendents may open **`/documents`** via URL if allowed by **`SUPERINTENDENT_PATHS`**).
 
-### Robot review before Counts
+### Robot Review before Counts
 
-[Robot](BIDS_SYSTEM.md#robot-review) adds the same per-bid review to the detail strip and AI workspace.
+[Robot Review](BIDS_SYSTEM.md#robot-review) adds the same per-bid review to the detail strip and AI workspace.
 
 ### Astra fixture review
 

@@ -243,6 +243,8 @@ describe('Bids page render smoke — the default landing', () => {
     expect(await screen.findByRole('button', { name: 'Bid Board' })).toBeTruthy()
     await waitFor(() => expect(currentUrl()).toBe('/bids?tab=bid-board'))
     for (const key of STRIP_TABS) expect(stripButton(key)).toBeTruthy()
+    expect(stripButton('robot')?.textContent).toBe('Robot Review')
+    expect(stripButton('robot')?.nextElementSibling).toBe(stripButton('counts'))
     // The header's New Bid; on this empty account the board's empty state offers the same press (punch list #184, sweep C).
     expect(screen.getAllByRole('button', { name: 'New Bid' }).length).toBeGreaterThan(0)
   })
@@ -957,9 +959,9 @@ describe('AI mode on the live Bids page', () => {
     const switcher = within(dialog).getByRole('combobox', { name: 'Bid tab' })
     const options = within(switcher).getAllByRole('option')
     expect(options).toHaveLength(11)
-    expect(options.slice(0, 3).map(o => o.textContent)).toEqual(['Plans', 'Robot', 'Counts'])
+    expect(options.slice(0, 3).map(o => o.textContent)).toEqual(['Plans', 'Robot Review', 'Counts'])
     fireEvent.change(switcher, { target: { value: 'robot' } })
-    await screen.findByRole('dialog', { name: /Robot · Penmoor/ })
+    await screen.findByRole('dialog', { name: /Robot Review · Penmoor/ })
     fireEvent.change(switcher, { target: { value: 'counts' } })
     await screen.findByRole('dialog', { name: /Counts · Penmoor/ })
     // One way back (punch list #517, finding 20): the tab's own × is Human's alone.
