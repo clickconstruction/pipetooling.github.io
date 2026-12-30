@@ -4,11 +4,14 @@ import type { ActionOwner } from '../../../lib/legal/legalActions'
 import { legalRpc, legalRpcData } from '../../../lib/legal/legalRpc'
 import { calendarYmdInAppTzFromIso } from '../../../utils/dateUtils'
 import { btn, btnPrimary, sheetInput } from './legalDeskShared'
+import { QuestionCitations, SourcePicker } from './DiscoverySources'
+import { sourceRef, type QuestionSource, type SavedSource } from '../../../lib/legal/discoverySources'
 import './DiscoveryQuestions.css'
 
 export type DiscoveryQuestion = {
   id: string; matter_id: string; payer_name: string; active: boolean; revision: number
   body: string; notes: string; origin: 'ai' | 'office'; author_name: string | null; created_at: string
+  sources?: SavedSource[]
   owner_id: string | null; owner_name: string | null
   responded_at: string | null; responder_name: string | null; response: string | null
 }
@@ -31,6 +34,7 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
   const [asking, setAsking] = useState(false)
   const [question, setQuestion] = useState('')
   const [answers, setAnswers] = useState<Record<string,string>>({})
+  const [pending, setPending] = useState<Record<string,QuestionSource[]>>({})
   const [notice, setNotice] = useState('')
   const answered = view === 'answered'
   const reload = useCallback(() => setRevision(n => n + 1), [])
@@ -47,13 +51,19 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
     return () => { current = false }
   }, [matterId, answered, revision])
 
-  async function change(action: 'ask' | 'answer' | 'assign', item?: DiscoveryQuestion, owner?: string) {
+  async function change(action: 'ask' | 'answer' | 'assign' | 'cite', item?: DiscoveryQuestion, owner?: string) {
     if (busy) return
     setBusy(true)
     setNotice('')
     setProblem('')
     try {
-      const error = await legalRpc('legal_discovery_update', {
+      const key = item?.id ?? 'new'
+      const refs = pending[key] ?? []
+      const error = action === 'cite' || (action === 'ask' && refs.length)
+        ? await legalRpc('legal_discovery_cite', {
+          p_matter_id: item?.matter_id ?? matterId, p_sources: refs.map(sourceRef),
+          p_id: item?.id ?? null, p_revision: item?.revision ?? null, p_text: item ? null : question.trim(),
+        }) : await legalRpc('legal_discovery_update', {
         p_action: action, p_matter_id: item?.matter_id ?? matterId, p_revision: item?.revision ?? null,
         p_id: item?.id ?? null, p_owner: owner || null,
         p_text: action === 'assign' ? null : item ? answers[item.id]?.trim() : question.trim(),
@@ -64,9 +74,9 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
         setQuestion('')
         setView('open')
         setQuery('')
-        setQuery('')
       }
-      setNotice(action === 'answer' ? 'Answer saved. Find it in Answered.' : action === 'assign' ? 'Owner updated.' : 'Question added.')
+      if (action === 'ask' || action === 'cite') setPending(prev => ({ ...prev, [key]: [] }))
+      setNotice(action === 'cite' ? 'Sources added.' : action === 'answer' ? 'Answer saved. Find it in Answered.' : action === 'assign' ? 'Owner updated.' : 'Question added.')
       reload()
     } catch {
       setProblem('Could not confirm the change. Refresh before retrying.')
@@ -85,6 +95,8 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
     <p>Office only · No deadlines or reminders. AI marks questions an agent added.</p>
     {asking && <form onSubmit={event => { event.preventDefault(); void change('ask') }}>
       <label>Question<textarea required maxLength={500} style={input} value={question} onChange={e => setQuestion(e.target.value)} /></label>
+      {matterId && <SourcePicker matter={matterId} disabled={busy} selected={pending.new ?? []}
+        onSelect={items => setPending(prev => ({ ...prev, new:items }))} />}
       <button style={btnPrimary} disabled={busy || !question.trim()}>Add question</button>
     </form>}
     <div className="ld-question-filters" role="group" aria-label="Show questions">
@@ -107,10 +119,15 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
         <span className="ld-question-title">{q.origin === 'ai'
           ? <strong className="ld-ai" aria-label="AI-generated question">AI</strong>
           : <small>Office</small>}{q.body}</span>
-        <small>{!matterId && q.payer_name + ' · '}{q.responded_at ? 'Answered' : hasOwner(q) ? q.owner_name : 'Unassigned'}</small>
+        <small>{!matterId && q.payer_name + ' · '}{q.responded_at ? 'Answered' : hasOwner(q) ? q.owner_name : 'Unassigned'}
+          {!!q.sources?.length && ' · ' + q.sources.length + (q.sources.length === 1 ? ' source' : ' sources')}</small>
       </summary>
       <p>{q.origin === 'ai' ? 'Added by AI' : 'Asked by ' + (q.author_name || 'office staff')} · {calendarYmdInAppTzFromIso(q.created_at)}</p>
       {q.notes && <div className="ld-question-note">{q.notes}</div>}
+      <QuestionCitations matter={q.matter_id} sources={q.sources ?? []} />
+      {!q.responded_at && q.active && <SourcePicker matter={q.matter_id} disabled={busy} existing={q.sources}
+        selected={pending[q.id] ?? []} onSelect={items => setPending(prev => ({ ...prev, [q.id]:items }))}
+        save={() => void change('cite',q)} />}
       {q.responded_at ? <><b>{q.responder_name || 'Office'} · {calendarYmdInAppTzFromIso(q.responded_at)}</b>
         <div className="ld-question-note">{q.response}</div></> : q.active && <form onSubmit={e => { e.preventDefault(); void change('answer', q) }}>
         <label>Owner <select style={input} disabled={busy} value={hasOwner(q) ? q.owner_id ?? '' : ''} onChange={e => void change('assign',q,e.target.value)}>
@@ -119,7 +136,8 @@ export function DiscoveryQuestions({ matterId, owners, canAsk }: Props) {
         </select></label>
         <label>Answer and supporting source<textarea required style={input} maxLength={4000} value={answers[q.id] ?? ''}
           onChange={e => setAnswers({ ...answers, [q.id]: e.target.value })} /></label>
-        <button style={btnPrimary} disabled={busy || !answers[q.id]?.trim()}>Save answer and close</button>
+        {!!pending[q.id]?.length && <small>Add or remove selected citations before closing this question.</small>}
+        <button style={btnPrimary} disabled={busy || !!pending[q.id]?.length || !answers[q.id]?.trim()}>Save answer and close</button>
       </form>}
     </details>)}
   </section>

@@ -18,3 +18,18 @@
 .ld-questions textarea {display:block; width:100%; min-height:80px; margin-top:5px; resize:vertical}
 .ld-question-note {white-space:pre-wrap; margin:8px 0 12px}
 @media (pointer:coarse) {.ld-questions button,.ld-questions select {min-height:44px}}
+
+.ld-src-picker,.ld-src-saved {min-width:0; margin:8px 0 12px; display:grid; gap:6px; grid-template-columns:minmax(0,1fr)}
+.ld-src-picker>button {justify-self:start; display:inline-flex; align-items:center; gap:6px}
+.ld-src-choices,.ld-src-saved {border:1px solid var(--border); border-radius:8px; padding:10px; background:var(--surface)}
+.ld-src-line,.ld-src-line label {display:flex; gap:8px; min-width:0; align-items:center; cursor:pointer}
+.ld-src-line {width:100%; box-sizing:border-box; justify-content:space-between; border:0; border-top:1px solid var(--border); padding:9px 0; font:inherit; text-align:left; color:inherit; background:transparent; cursor:default}
+button.ld-src-line {cursor:pointer}
+button.ld-src-line:hover,button.ld-src-line[aria-expanded=true] {background:var(--bg-blue-tint)}
+button.ld-src-line>span:last-child,.ld-src-line svg {color:var(--text-blue-700); flex-shrink:0}
+.ld-src-label {display:grid; min-width:0; gap:3px; flex:1; overflow-wrap:anywhere; font-size:.9rem}
+.ld-src-label small {margin:0}
+.ld-src-list,.ld-src-content {max-height:min(42vh,360px); overflow:auto; overscroll-behavior:contain}
+.ld-src-content {padding:10px; background:var(--bg-muted); white-space:pre-wrap; font-size:.9rem}
+.ld-src-content img {display:block; max-width:100%}
+.ld-src-content a {display:block; margin-bottom:8px}

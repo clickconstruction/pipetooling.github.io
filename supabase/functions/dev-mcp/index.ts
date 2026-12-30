@@ -165,7 +165,21 @@ import { backfillAfterFilter, backfillApplyReply, backfillBatch, backfillCommitm
 // The note each server version carries (what it added and why, in the words of the day) lives in
 // docs/dev-mcp/SERVER_NOTES.md, oldest first, and a new version adds its note there. They were comments here until
 // they weighed 44 KB of this function's upload, which the deploy refuses past 5 MB (npm run check:edge-bundles).
-const SERVER_VERSION = '0.153.0'
+const discoverySourceList = {
+  type: 'array', minItems: 1, maxItems: 12, items: {
+    type: 'object', additionalProperties: false, required: ['kind','id'],
+    properties: { kind: { type: 'string', enum: ['archive','document'] }, id: { type: 'string' },
+      part_id: { type: 'string', description: 'Optional preserved attachment on an archive item.' } },
+  },
+}
+const discoveryBatch = { type: 'array', minItems: 1, maxItems: 10, items: { oneOf: [
+  { type: 'object', additionalProperties: false, required: ['body'], properties: {
+    body: { type: 'string', maxLength: 500 }, notes: { type: 'string', maxLength: 2000 }, sources: discoverySourceList } },
+  { type: 'object', additionalProperties: false, required: ['question_id','revision','sources'], properties: {
+    question_id: { type: 'string' }, revision: { type: 'integer', minimum: 1 }, sources: discoverySourceList } },
+] } }
+
+const SERVER_VERSION = '0.154.0'
 const UUID_SHAPE = /^[0-9a-fA-F-]{36}$/
 
 /** v2.7987 (punch list #315, upgrade 3a): what a person-file plan takes for the approvals list, and what its description says of it. */
@@ -615,13 +629,13 @@ const TOOLS: McpTool[] = [
   },
   {
     name: 'plan_matter_questions',
-    description: 'Preview one to ten open AI questions for an active account in Legal Desk → Next actions. Office readers can see the questions. No portal, email, reminder, deadline or automatic assignment. Verify the matter, omit private source text and check existing questions with call_read legal_discovery_questions using p_matter_id.',
-    inputSchema: { type: 'object', additionalProperties: false, properties: { matter_id: { type: 'string' }, questions: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', additionalProperties: false, properties: { body: { type: 'string', maxLength: 500 }, notes: { type: 'string', maxLength: 2000 } }, required: ['body'] } } }, required: ['matter_id','questions'] },
+    description: 'Preview 1–10 new internal AI questions or append citations to open questions in Next actions. Use call_read legal_discovery_questions with p_matter_id for current id and revision. Choose reviewed get_matter_communications item IDs (archive, optional part_id) or same-matter Evidence document IDs (document). Office readers see questions and notes, so omit private content. Links retain source permissions. No firm, reminders or deadlines.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: { matter_id: { type: 'string' }, questions: discoveryBatch }, required: ['matter_id','questions'] },
   },
   {
     name: 'apply_matter_questions',
-    description: 'Add the reviewed open AI questions to Next actions. Repeat the exact matter_id and questions with the returned plan_hash. All or none. Never sends to the firm.',
-    inputSchema: { type: 'object', additionalProperties: false, properties: { matter_id: { type: 'string' }, questions: { type: 'array', minItems: 1, maxItems: 10, items: { type: 'object', properties: { body: { type: 'string' }, notes: { type: 'string' } }, required: ['body'] } }, plan_hash: { type: 'string' } }, required: ['matter_id','questions','plan_hash'] },
+    description: 'Save the reviewed internal questions and citations. Repeat the exact matter_id and questions with the returned plan_hash. All or none. Keeps existing authorship. Never sends to the firm.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: { matter_id: { type: 'string' }, questions: discoveryBatch, plan_hash: { type: 'string' } }, required: ['matter_id','questions','plan_hash'] },
   },
   {
     name: 'plan_matter_plan_item',

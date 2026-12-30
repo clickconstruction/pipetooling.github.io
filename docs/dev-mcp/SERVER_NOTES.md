@@ -204,3 +204,5 @@ Review checkpoints are private to the reader and job.
 0.152.0 (v2.9945) adds the owner-only watchlist, mailbox checks, private storage, reviewed links, matches, visibility, watches and external file merges. Read the [operator guide](MATTER_REVIEW.md) before enabling a job and mailbox pair.
 
 0.153.0 (v2.9951) adds plan_matter_questions and apply_matter_questions for undated, office-only AI questions in Legal Desk Next actions. Check open and answered questions before adding a batch.
+
+0.154.0 (v2.9953) extends plan_matter_questions and apply_matter_questions with optional archive, attachment or document citations and revision-checked additions to open questions.

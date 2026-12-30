@@ -7,6 +7,7 @@ CREATE FUNCTION apply_digital_twin_write_blocks() RETURNS void LANGUAGE sql AS $
 CREATE FUNCTION apply_archived_read_blocks() RETURNS void LANGUAGE sql AS $$ SELECT NULL::void $$;
 \i supabase/migrations/20261230191428_legal_discovery_questions.sql
 \i supabase/migrations/20261230191428_legal_discovery_questions.sql
+\i supabase/tests/legal_actions/question_sources.sql
 DO $$
 DECLARE
   d uuid := gen_random_uuid(); worker uuid := gen_random_uuid(); rid uuid; r text;
@@ -65,4 +66,69 @@ BEGIN
   UPDATE legal_matters SET closed_at=now() WHERE id=m;
   ASSERT legal_discovery_questions()->'items'='[]'::jsonb;
   BEGIN PERFORM dev_legal_question_write(data,false); ASSERT false; EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Select%'; END;
+END $$;
+
+DO $$
+DECLARE
+  d uuid:=gen_random_uuid(); worker uuid:=gen_random_uuid(); m uuid:=gen_random_uuid();
+  a uuid:=gen_random_uuid(); j uuid:=gen_random_uuid(); f uuid:=gen_random_uuid();
+  doc jsonb:=jsonb_build_object('kind','document','id',f);
+  mail jsonb:=jsonb_build_object('kind','archive','id',a,'part_id','file-2');
+  initial jsonb:=jsonb_build_object('matter_id',m,'questions',jsonb_build_array(
+    jsonb_build_object('body','What did they send?','sources',jsonb_build_array(mail))));
+  x jsonb; payload jsonb; i uuid; other uuid; bad jsonb;
+BEGIN
+  INSERT INTO users(id,name,role) VALUES (d,'Test','dev'),(worker,'Office','controller');
+  INSERT INTO legal_matters(id,payer_name,payer_key,kind) VALUES (m,'Account','c:example','account');
+  INSERT INTO legal_matter_documents VALUES(f,m,'Evidence',current_date,NULL);
+  INSERT INTO matter_archive_scope VALUES(m,j);
+  INSERT INTO matter_archive_members VALUES(m,d,'owner',NULL);
+  INSERT INTO matter_archive_private.grants VALUES(m,d,'local');
+  INSERT INTO matter_archive_private.items VALUES(a,m,j,'local',
+    '{"subject":"Restricted mail","files":[{"name":"memo.pdf","part_id":"file-2","available":true}]}',now(),'abc');
+  ASSERT NOT has_function_privilege('anon','legal_discovery_cite(uuid,jsonb,uuid,integer,text)','execute');
+  PERFORM set_config('test.actor',d::text,true);
+  ASSERT dev_legal_question_write(initial)#>>'{questions,0,sources,0,filename}'='memo.pdf';
+  ASSERT legal_discovery_questions(m)->'items'='[]'::jsonb;
+  i:=(dev_legal_question_write(initial,false)#>>'{ids,0}')::uuid;
+  payload:=jsonb_build_object('matter_id',m,'questions',jsonb_build_array(
+    jsonb_build_object('question_id',i,'revision',1,'sources',jsonb_build_array(doc))));
+  ASSERT dev_legal_question_write(payload)#>>'{questions,0,body}'='What did they send?';
+  FOR bad IN SELECT value FROM jsonb_array_elements(jsonb_build_array(mail,mail||'{"part_id":"file-1"}',doc||'{"title":"Fake"}')) LOOP
+    BEGIN
+      PERFORM dev_legal_question_write(jsonb_set(payload,'{questions,0,sources}',jsonb_build_array(bad)),false);
+      ASSERT false;
+    EXCEPTION WHEN raise_exception THEN NULL; END;
+  END LOOP;
+  UPDATE legal_matter_documents SET matter_id=gen_random_uuid() WHERE id=f;
+  BEGIN
+    PERFORM dev_legal_question_write(payload||jsonb_build_object('questions',
+      '[{"body":"Transient?"}]'::jsonb || (payload->'questions')),false); ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'A source%'; END;
+  ASSERT jsonb_array_length(legal_discovery_questions(m)->'items')=1;
+  UPDATE legal_matter_documents SET matter_id=m WHERE id=f;
+  ASSERT dev_legal_question_write(payload,false)#>>'{ids,0}'=i::text;
+  BEGIN PERFORM dev_legal_question_write(payload,false); ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'Check question%'; END;
+  x:=legal_discovery_questions(m)#>'{items,0}';
+  ASSERT x->>'origin'='ai' AND x->>'revision'='2' AND x#>>'{sources,0,digest}'='abc'
+    AND x#>>'{sources,1,title}'='Evidence' AND NOT (x?'source_refs');
+  DELETE FROM matter_archive_private.grants WHERE user_id=d;
+  ASSERT legal_discovery_questions(m)#>'{items,0,sources,0}'='{"kind":"restricted"}'::jsonb;
+  PERFORM set_config('test.actor',worker::text,true);
+  x:=legal_discovery_questions(m);
+  ASSERT x::text NOT LIKE '%memo.pdf%' AND x::text NOT LIKE '%'||a::text||'%';
+  BEGIN PERFORM legal_discovery_cite(m,jsonb_build_array(mail),NULL,NULL,'What else?'); ASSERT false;
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  other:=(legal_discovery_cite(m,jsonb_build_array(doc),NULL,NULL,'Which page?')->>'id')::uuid;
+  ASSERT EXISTS(SELECT FROM matter_archive_private.discovery_questions WHERE id=other AND origin='office');
+  PERFORM set_config('test.actor',d::text,true);
+  INSERT INTO matter_archive_private.grants VALUES(m,d,'local');
+  PERFORM legal_discovery_cite(m,jsonb_build_array(mail-'part_id'),other,1);
+  PERFORM legal_discovery_update(m,'answer',other,2,'Page one.');
+  UPDATE legal_matter_documents SET voided_at=now() WHERE id=f;
+  x:=legal_discovery_questions(m,true)#>'{items,0}';
+  ASSERT x->>'origin'='office' AND x#>>'{sources,0,kind}'='restricted' AND x#>>'{sources,1,title}'='Restricted mail';
+  BEGIN PERFORM legal_discovery_cite(m,jsonb_build_array(mail),other,3); ASSERT false;
+  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM LIKE 'This question%'; END;
 END $$;
