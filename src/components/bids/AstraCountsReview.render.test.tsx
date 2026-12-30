@@ -140,7 +140,7 @@ it('filters plan findings without changing the worksheet index and keeps them af
     .mockResolvedValueOnce(saved).mockResolvedValueOnce(response(slot))
   show(true, rows.map(row => ({ ...row, count: 3 })))
   await screen.findByText('Other fixture')
-  expect(screen.getByText('No plan comparison saved')).toBeTruthy()
+  expect(screen.getByText('Open the page links to compare manually. Astra has no saved comparison.')).toBeTruthy()
   fireEvent.click(screen.getByLabelText('Plan flags only'))
   expect(screen.queryByText('Other fixture')).toBeNull()
   for (const label of ['Plan check','Discrepancy','Missing detail','Potential extra cost']) {

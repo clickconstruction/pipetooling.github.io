@@ -164,7 +164,7 @@ Choose **Plan flags only** in Counts.
 In Robot Review, choose **Flagged only** under **Takeoff evidence**.
 Use **Plan conflicts** to add a discrepancy to a call or an RFI draft.
 Flags never change your count or add a charge.
-**No plan comparison saved** means you need to check the sheets yourself.
+If Astra has no saved comparison, open the page links to compare manually.
 Always verify the plans, even when Astra raises no flags.
 Choose a room or detail to find its label.
 If the label is unclear, check the whole page.

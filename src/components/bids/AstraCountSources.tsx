@@ -9,7 +9,7 @@ export function AstraCountSources({ bid, digest, line }: { bid: string; digest: 
     {line.planCheck ? <span className={'astra-plan-check' + (findings.length ? ' has-findings' : '')}>
       {line.planCheck.comparison && <span><strong>Plan check</strong> · {line.planCheck.comparison}</span>}
       {findings.map(({ title, text }) => <span key={title}><strong>{title}</strong> · {text}</span>)}
-    </span> : <small>No plan comparison saved</small>}
+    </span> : <small>Open the page links to compare manually. Astra has no saved comparison.</small>}
     <AstraSource bid={bid} digest={digest} line={line} label="Quantity" />
     {(['description', 'installation'] as const).map(role => {
       const links = line.links?.filter(link => link.role === role) ?? []
