@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   activityDay,
+  inActiveWork,
   compareActivity,
   defaults,
   bidViews,
@@ -60,17 +61,22 @@ describe('Bid visibility', () => {
     expect(visible(parked, defaults, today)).toBe(false)
     expect(visible(archived, { ...defaults, views: bidViews }, today)).toBe(true)
     expect(statusOf(archived)).toBe('archived')
-    expect(statusOf({ ...parked, bid_date_sent: today })).toBe('other')
+    expect(statusOf({ ...parked, bid_date_sent: today })).toBe('parked')
     expect(readFilters(JSON.stringify(f))).toEqual(f)
     expect(readFilters('oops')).toEqual(defaults)
   })
-  it('shows each of the seven nonempty combinations without affecting sent bids', () => {
+  it('shows each of the seven nonempty combinations across both stages, with history only alongside Active', () => {
     for (let mask = 1; mask <= 7; mask++) {
       const views = bidViews.filter((_, i) => mask & (1 << i))
       const filters = { ...defaults, views }
       expect(readFilters(JSON.stringify(filters))).toEqual(filters)
       expect([bid, parked, archived].filter((b) => visible(b, filters, today)).map(statusOf)).toEqual(views)
-      expect(visible({ ...bid, bid_date_sent: today }, filters, today)).toBe(true)
+      const sent = [bid, parked, archived].map(b => ({ ...b, bid_date_sent: today }))
+      expect(sent.filter(b => visible(b, filters, today)).map(statusOf)).toEqual(views)
+      expect(sent.filter(inActiveWork)).toEqual([sent[0]])
+      for (const outcome of ['won', 'lost', 'started_or_complete']) {
+        expect(visible({ ...archived, outcome }, filters, today)).toBe(views.includes('active'))
+      }
       for (const view of bidViews) {
         const next = toggleView(views, view)
         if (views.length === 1 && views[0] === view) expect(next).toBe(views)
@@ -100,6 +106,7 @@ describe('Bid visibility', () => {
     expect(mine(parked, '2026-12-22', 'e', false)).toBe(true)
     expect(mine(parked, '2026-12-28', 'm', true)).toBe(false)
     expect(mine(parked, today, 'm', true)).toBe(true)
+    expect(mine({ ...parked, bid_date_sent: today }, today, 'e', false)).toBe(true)
     expect(mine(archived, today, 'm', true)).toBe(false)
     expect(statusOf(parked)).toBe('parked')
   })

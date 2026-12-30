@@ -220,18 +220,15 @@ export function splitMembers(args: {
 export type BidStatus = 'won' | 'lost' | 'sent' | 'working' | 'parked' | 'archived'
 
 /**
- * One word for where a bid stands, read the way the Bid Board reads it: an outcome first, then
- * sent and waiting on the answer, then still being worked, and *archived* (the Bid Board's own word) when it was
- * archived off the working board with no outcome and no send (the real site's thirteen).
+ * The board reads the final outcome first, then the team decision, then the submission stage.
  */
 export function bidStatusWord(bid: Pick<MemberBid, 'outcome' | 'bid_date_sent' | 'working_board_archived_at' | 'bid_review'>): BidStatus {
   const o = (bid.outcome ?? '').toLowerCase()
   if (o === 'won' || o === 'started_or_complete') return 'won'
   if (o === 'lost') return 'lost'
-  if (bid.bid_date_sent) return 'sent'
   if (bid.working_board_archived_at) return 'archived'
   if ((bid.bid_review as { revisit?: string } | null)?.revisit) return 'parked'
-  return 'working'
+  return bid.bid_date_sent ? 'sent' : 'working'
 }
 
 /** The saturated status colors the boards use: won green, lost red, sent amber (their move), working blue, archived grey. */
@@ -246,9 +243,7 @@ export const BID_STATUS_COLOR: Record<BidStatus, string> = {
 
 /**
  * A bid is undecided while it is in play: sent and waiting on the answer, or still being worked.
- * Won and lost are decided. An archived bid was put away with no send and sits apart, as the Bid
- * Board's *Not yet won or lost* leaves it out, so the page's figure and the board's agree
- * (the real site's thirteen read as undecided before v2.6179).
+ * Parked and archived bids sit in separate folds until reactivated.
  */
 export function bidUndecided(bid: Pick<MemberBid, 'outcome' | 'bid_date_sent' | 'working_board_archived_at' | 'bid_review'>): boolean {
   const s = bidStatusWord(bid)

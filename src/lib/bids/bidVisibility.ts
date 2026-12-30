@@ -1,5 +1,5 @@
 import { calendarYmdInAppTzFromIso, ymdAddDays, ymdDaysBetween } from '../../utils/dateUtils'
-import { bidEligibleForWorkingBoardArchive } from '../workingBoardArchiveEligibility'
+import { getSubmissionSectionKey } from './submissionSections'
 import { DEVELOPMENT_FILTER_NONE } from '../developments/developmentFilterMenu'
 
 export type ReviewBid = {
@@ -24,12 +24,20 @@ export type Review = {
   activity?: string
   stamp?: string
 }
-export function reviewOf(b: ReviewBid): Review {
+export function reviewOf(b: Pick<ReviewBid, 'bid_review'>): Review {
   return b.bid_review && typeof b.bid_review === 'object' ? (b.bid_review as Review) : {}
 }
-export function statusOf(b: ReviewBid) {
-  if (!bidEligibleForWorkingBoardArchive(b)) return 'other'
+type DecisionRow = Pick<ReviewBid, 'outcome' | 'bid_date_sent' | 'bid_review'> & { working_board_archived_at?: string | null }
+
+export function statusOf(b: DecisionRow) {
+  const section = getSubmissionSectionKey(b)
+  if (section !== 'unsent' && section !== 'pending') return 'other'
   return b.working_board_archived_at ? 'archived' : reviewOf(b).revisit ? 'parked' : 'active'
+}
+// Keep historical outcomes and their GC packets available to reporting.
+export function inActiveWork(b: DecisionRow) {
+  const state = statusOf(b)
+  return state === 'active' || state === 'other'
 }
 export function activityDay(b: ReviewBid) {
   const r = reviewOf(b)
@@ -139,7 +147,7 @@ export function matchesSite(b: ReviewBid, f: Filters) {
 }
 export function visible(b: ReviewBid, f: Filters, today: string) {
   const state = statusOf(b)
-  return state === 'other' || (f.views.includes(state) && matchesAge(b, f, today) && matchesSite(b, f))
+  return state === 'other' ? f.views.includes('active') : f.views.includes(state) && matchesAge(b, f, today) && matchesSite(b, f)
 }
 export function compareActivity(a: ReviewBid, b: ReviewBid, order: Filters['order']) {
   if (order === 'board') return 0

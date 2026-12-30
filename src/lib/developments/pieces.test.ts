@@ -151,9 +151,11 @@ describe('the archived bids and the live order (the Gray Fox spike, 2026-11-02)'
     expect(liveRows(rows).map((r) => r.key)).toEqual(['bid:b-work'])
   })
 
-  it('a bid archived after it was sent is still live: the answer is out', () => {
+  it('a sent bid folds into the archive without a final outcome', () => {
     const rows = rowsOf({ bids: [bid({ id: 'b1', bid_date_sent: '2026-09-01', working_board_archived_at: '2026-10-01T00:00:00Z' })], jobs: [] })
-    expect(rows[0]).toMatchObject({ archived: false, done: false })
+    expect(rows[0]).toMatchObject({ archived: true, done: false })
+    const parked = rowsOf({ bids: [bid({ id: 'b2', bid_date_sent: '2026-09-01', bid_review: { revisit: '2027-01-15' } })], jobs: [] })
+    expect(parked[0]).toMatchObject({ parked: true, archived: false, done: false })
   })
 
   it('live rows read bids in play, then each bid with its job, then jobs with no bid, newest first inside each', () => {

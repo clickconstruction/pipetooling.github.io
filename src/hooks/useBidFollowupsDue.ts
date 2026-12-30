@@ -16,7 +16,7 @@ export async function loadBidFollowupRows(): Promise<BidFollowupRow[]> {
       async () =>
         supabase
           .from('bids')
-          .select('id, project_name, bid_value, bid_date_sent, outcome, last_contact, next_followup_on, adopted_into_bid_id, estimator_id, created_by, customers(name), bids_gc_builders(name)')
+          .select('id, project_name, bid_value, bid_date_sent, outcome, last_contact, next_followup_on, working_board_archived_at, bid_review, adopted_into_bid_id, estimator_id, created_by, customers(name), bids_gc_builders(name)')
           .not('next_followup_on', 'is', null)
           .is('outcome', null)
           .limit(500),
