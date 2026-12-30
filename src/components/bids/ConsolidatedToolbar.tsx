@@ -1,3 +1,4 @@
+import { EmptyState } from '../EmptyState'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, BookmarkCheck, ChevronRight, Ellipsis, EyeOff, Info, Search, Star, X } from 'lucide-react'
 import type { BidWithBuilder as Bid } from '../../types/bidWithBuilder'
@@ -268,11 +269,15 @@ export function ConsolidatedToolbar({
           {!hits.length && (
             <div className="cu-empty">
               <Search size={20} />
-              {hidden
-                ? 'No bids hidden in this list.'
-                : here && outside.length
-                  ? 'No matches in this view. Choose All matches to search beyond your filters.'
-                  : 'No matches across your bids, including parked and archived. Try another project, address or bid number.'}
+              <EmptyState
+                compact
+                main={hidden ? 'Every bid in this list is visible.' : here && outside.length
+                  ? 'No matches in this view.'
+                  : 'No matches across your bids, including parked and archived.'}
+                next={hidden ? {label:'Return to '+tab,onPress:back} : here && outside.length
+                  ? {label:'Show all matches',onPress:()=>scope(false)}
+                  : {label:'Try another search',onPress:back}}
+              />
             </div>
           )}
           {hits.slice(0, limit).map(({ b, number, gc, team, status, stage }, i) => {

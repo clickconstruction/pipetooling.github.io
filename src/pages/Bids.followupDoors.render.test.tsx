@@ -241,6 +241,8 @@ describe('Bid Board view switch', () => {
     expect(screen.getByText('Outside this view · 1')).toBeTruthy()
     press('This view 0')
     expect(document.querySelector('.cu-hit')).toBeNull()
+    press('Show all matches')
+    expect(document.querySelector('.cu-hit')).toBeTruthy()
     press('Back to Worklist')
     press('Sent bids 1')
     press('My bids')
