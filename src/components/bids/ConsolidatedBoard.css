@@ -5,10 +5,13 @@
 .bc-board summary { padding-top: .55rem; }
 .bc-board article:is(:hover, .bc-highlight) { background: var(--bg-blue-tint); }
 .bc-board .bc-highlight { outline: 2px solid var(--text-link); }
+.bc-board .bt-box { --bc-action-width: 60px; }
+/* Keep the heading and all rows aligned when a parked bid has three controls. */
+.bc-board .bt-box:has(.bc-actions .bv-actions button:nth-child(3)) { --bc-action-width: 72px; }
 .bc-row {
   display: grid;
   /* Project takes the remaining space. Keep both people and next steps readable. */
-  grid-template-columns: 64px minmax(0, 1fr) 109px clamp(90px, 10cqi, 160px) 90px clamp(108px, 10cqi, 160px) 150px 90px;
+  grid-template-columns: 64px minmax(0, 1fr) 109px clamp(90px, 10cqi, 160px) 90px clamp(108px, 10cqi, 160px) 150px var(--bc-action-width);
   gap: 10px;
   align-items: center;
   padding: 5px 10px;
@@ -89,18 +92,32 @@
 .bc-row button:hover, .bc-edit button:hover { color: var(--text-link) !important; background: var(--bg-blue-tint); }
 .bc-edit, .bc-context { padding: .4rem 0; gap: .85rem; }
 .bc-context > * { min-width: 0; max-width: 100%; }
+@container (width > 660px) {
+  .bc-row.bt-head > :last-child { text-align: center; }
+  .bc-row .bc-actions {
+    flex-direction: column-reverse;
+    reading-flow: flex-visual;
+    justify-content: center;
+    margin-block: -5px;
+  }
+  .bc-actions > button { width: 100%; height: 24px; }
+  .bc-actions .bv-actions span { flex-wrap: nowrap; }
+  .bc-actions .bv-actions button { width: 30px; height: 24px; }
+  .bc-actions .bv-actions button svg { width: 15px; height: 15px; }
+  .bc-actions .bv-actions:has(button:nth-child(3)) button { width: 24px; }
+}
 @container (min-width: 881px) {
   .bc-row.bt-head { display: grid; }
 }
 @container (max-width: 1110px) {
   .bc-row {
-    grid-template-columns: 64px minmax(130px, 2fr) 106px minmax(78px, 1fr) 84px minmax(98px,1fr) 150px 90px;
+    grid-template-columns: 64px minmax(130px, 2.25fr) 106px minmax(78px, 1fr) 84px minmax(98px,1fr) 150px var(--bc-action-width);
     gap: 6px;
   }
 }
 @container (max-width: 880px) {
   .bc-row {
-    grid-template-columns: 90px minmax(110px,2fr) minmax(95px,1fr) minmax(105px,1fr) 152px;
+    grid-template-columns: var(--bc-action-width) minmax(110px,2.25fr) minmax(95px,1fr) minmax(105px,1fr) 152px;
     grid-template-areas: "num project amount next tools" "actions team contact next tools";
     gap: 6px 12px;
   }
@@ -120,6 +137,13 @@
   .bc-row .bc-actions > button, .bc-row .bc-actions .bv-actions button { flex-shrink: 0; }
   .bc-actions .bv-actions span { flex-wrap: nowrap; }
   .bc-contact { text-align: right; }
+}
+@container (660px < width <= 880px) {
+  /* The tablet layout shares its first column between progress and actions. */
+  .bc-row { row-gap: 3px; }
+  .bc-number { align-self: start; margin-top: -5px; }
+  .bc-number .bt-robot-status { margin-bottom: 0; }
+  .bc-row .bc-actions { align-self: end; }
 }
 @container (max-width: 660px) {
   .bc-row {
