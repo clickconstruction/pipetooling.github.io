@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { EmptyState } from '../EmptyState'
+import { useRef, useState } from 'react'
 import type { ReviewJournal } from '../../hooks/useReviewJournal'
 import {
   changesSince,
@@ -92,6 +93,7 @@ function RecordCard({
 
 export function ReviewHistory({ journal }: { journal: ReviewJournal }) {
   const { visit, error, notice } = journal
+  const editor = useRef<HTMLDetailsElement>(null)
   const [search, setSearch] = useState('')
   const [reason, setReason] = useState('')
   const [kind, setKind] = useState<Choice>('basis')
@@ -143,7 +145,7 @@ export function ReviewHistory({ journal }: { journal: ReviewJournal }) {
       )}
       {visit.seen && !visit.changed && (
         <p>
-          No change to Astra’s saved work or the dates and mileage checked here.
+          Astra’s saved work, dates and mileage match your previous visit.
         </p>
       )}
       {additions.length > 0 && (
@@ -180,7 +182,14 @@ export function ReviewHistory({ journal }: { journal: ReviewJournal }) {
           />
         )}
         {!history.length && !answers.length && !choices.length && (
-          <p>{q ? 'No matches.' : 'No decisions recorded yet.'}</p>
+          <EmptyState compact main={q ? 'No matches.' : 'No decisions recorded yet.'}
+            next={q ? {label:'Clear search',onPress:()=>setSearch('')} : {
+              label:'Record a bid decision',onPress:()=>{
+                if (!editor.current) return
+                editor.current.open = true
+                editor.current.querySelector('textarea')?.focus()
+              },
+            }} />
         )}
         <div className="rr-changes">
           {history.map((d) => (
@@ -211,7 +220,7 @@ export function ReviewHistory({ journal }: { journal: ReviewJournal }) {
           ))}
         </div>
       </details>
-      <details>
+      <details ref={editor}>
         <summary>Record a bid decision</summary>
         <label>
           Type
