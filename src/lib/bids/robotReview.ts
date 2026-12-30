@@ -1,4 +1,4 @@
-import { countForItem, type AstraLine, type AstraBid } from './astraBid'
+import { countForItem, planFindings, type AstraLine, type AstraBid } from './astraBid'
 import type { EvidenceLine } from './astraSource'
 import { robotRfiFields } from './robotRfi'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -113,6 +113,16 @@ export function robotReview(result: Result | null, questions: string[] = []) {
       n.text,
     ),
   )
+  for (const line of lines) {
+    const findings = planFindings(line.census)
+    if (!findings.length) continue
+    line.flag = [line.flag, 'Check plans'].filter(Boolean).join(' · ')
+    const discrepancy = line.census?.planCheck?.discrepancy
+    if (discrepancy) {
+      const text = line.name + ' · PDF page ' + line.page + ' · ' + discrepancy
+      if (!conflicts.some(n => n.text === text)) conflicts.push({ label: 'Count discrepancy', text })
+    }
+  }
   // Keep sheet order among comparable items. Missing prices need review even without a dollar exposure.
   lines.sort((a, b) => Number(!!b.flag) - Number(!!a.flag) ||
     (a.flag && b.flag ? (b.exposure ?? Infinity) - (a.exposure ?? Infinity) : 0))

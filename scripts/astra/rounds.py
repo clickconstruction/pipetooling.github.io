@@ -54,6 +54,24 @@ roles. Cite up to three distinct references per role. Never assume that a typica
 detail applies or substitute an unrelated sheet. Omit unsupported links and flag
 conflicts or missing sheets in uncertainty. Use [] when nothing is supported.
 Keep citations concise. Do not count these references as additional fixtures.
+
+For EACH count, reconcile the quantity drawing, matching description/schedule
+and installation detail in planCheck. Read the actual sheets by tag, location,
+scope, revision and addenda. Distinguish a schedule of types from a quantity
+list, and a project total from a floor count. Never compare unlike scopes.
+- comparison: briefly say what the cited pages establish for this tag (quantity,
+  model/size and mounting/connections as available). Identify the sheet IDs.
+- discrepancy: cite both conflicting requirements and ask which governs. Check
+  quantities, tags, sizes, models, mounting, rough-in and trade splits.
+- missing: what information is absent, illegible or ambiguous, and what should
+  the estimator request? A missing citation alone does not prove omitted scope.
+- cost: identify a specific potential extra material or labor cost supported
+  by a cited note or difference. Say what to check for inclusion (e.g. a carrier
+  shown only in the detail). No invented prices or automatic markup.
+Use concise estimator language, with source IDs and a next step in each flag.
+Aim for one short sentence, max 240 characters per field. Use "" for each unsupported flag. Never claim
+agreement on an unread or unmatched source. A flag is advisory. Do not let it
+change a count or add a charge. Still ask about material blockers as directed.
 """
 PROMPT = REVIEW_NOTES + COUNT_SOURCES + """Draft a partial plumbing fixture takeoff for internal human review.
 Use only the attached PDF page images in order, the approved fixture names and the
@@ -81,13 +99,15 @@ def obj(props):
 
 TEXT = {"type": "string"}
 INTEGER = {"type": "integer"}
+CHECK_FIELDS = ("comparison", "discrepancy", "missing", "cost")
+PLAN_CHECK = obj({key: TEXT for key in CHECK_FIELDS})
 LINKS = {"type": "array", "items": obj({
     "role": {"type": "string", "enum": ["description", "installation"]},
     "page": INTEGER, "source": TEXT})}
 SCHEMA = obj({"kind": {"type": "string", "enum": ["question", "draft"]},
               "question": TEXT, "assumptions": TEXT, "exclusions": TEXT, "uncertainty": TEXT,
               "lines": {"type": "array", "items": obj(
-                  {"name": TEXT, "page": INTEGER, "count": INTEGER, "source": TEXT, "links": LINKS})}})
+                  {"name": TEXT, "page": INTEGER, "count": INTEGER, "source": TEXT, "links": LINKS, "planCheck": PLAN_CHECK})}})
 
 
 class Hold(Exception):
@@ -152,8 +172,37 @@ def count_links(links, pages, prior=()):
     return result
 
 
+def plan_check(value):
+    if not isinstance(value, dict):
+        return {}
+    return {key: value[key].strip() for key in CHECK_FIELDS
+            if isinstance(value.get(key), str) and 0 < len(value[key].strip()) <= 240}
+
+
+def fit_checks(body, rows):
+    # Preserve all findings, quantities and citations before optional summary prose.
+    def encoded_size(value):
+        return len(json.dumps(value, ensure_ascii=False).encode())
+
+    size = encoded_size(body)
+    if size <= 62000:
+        return body
+    for row in reversed(rows):
+        check = row.get("planCheck")
+        if not check or not check.get("comparison"):
+            continue
+        before = encoded_size(row)
+        del check["comparison"]
+        if not check:
+            del row["planCheck"]
+        size -= before - encoded_size(row)
+        if size <= 62000:
+            return body
+    raise Check("invalid", "length")
+
+
 def validate(body, pages):
-    if not isinstance(body, dict) or len(json.dumps(body, ensure_ascii=False).encode()) > 62000:
+    if not isinstance(body, dict):
         raise Hold("invalid")
     if body.get("kind") == "question":
         if not isinstance(body.get("question"), str) or not 1 <= len(body["question"].strip()) <= 1000:
@@ -176,7 +225,10 @@ def validate(body, pages):
             raise Check("invalid", "fixture_source", number)
         if "links" in line:
             line["links"] = count_links(line["links"], pages)
-    return dict(body, pages=pages)
+        check = plan_check(line.pop("planCheck", None))
+        if check:
+            line["planCheck"] = check
+    return fit_checks(dict(body, pages=pages), lines)
 
 
 # A takeoff resumes the count thread on the same PDF. All dollar amounts come
@@ -185,6 +237,10 @@ TRAVEL = "Travel & Rentals (per mile from office)"
 TAKEOFF = REVIEW_NOTES + COUNT_SOURCES + """On the pricing pass, supply links only
 for missing source roles on existing fixture refs. Use [] for ref=0 or when
 both roles already have citations. Keep the original quantity page.
+Recheck the saved planCheck against all cited pages. If missing or you found
+a new source, provide a full comparison with all outstanding flags, including
+any remaining gaps. Otherwise send only new findings, leaving unchanged fields
+empty. Leave all planCheck fields empty for ref=0.
 Continue this plumbing job as an independent estimator. This is the
 second pass. The first pass was the fixture census. Now prepare the complete
 plumbing base bid takeoff from all supplied sheets, including labor and required
@@ -232,7 +288,7 @@ ITEM = obj({"ref": INTEGER, "item": TEXT, "page": INTEGER,
             "section": choices("fixture", "pipe", "fitting", "equipment", "demolition", "other"),
             "qty": {"type": "number"}, "book": INTEGER, "hours": {"type": "number"},
             "method": choices("counted", "measured", "modeled", "allowance"),
-            "match": choices("direct", "proxy"), "source": TEXT, "links": LINKS})
+            "match": choices("direct", "proxy"), "source": TEXT, "links": LINKS, "planCheck": PLAN_CHECK})
 BID_SCHEMA = obj({"kind": choices("question", "estimate"), "question": TEXT,
                   "sheets": {"type": "array", "items": TEXT},
                   "items": {"type": "array", "items": ITEM}, "crew": INTEGER,
@@ -248,7 +304,7 @@ def bid_evidence(counts, book, pages):
         raise Check("pricing", "travel_rate")
     return {"pages": pages, "fixtures": [
         dict(ref=i, item=row["name"], page=row["page"], qty=row["count"], source=row["source"],
-             links=count_links(row.get("links"), pages))
+             links=count_links(row.get("links"), pages), planCheck=plan_check(row.get("planCheck")))
         for i, row in enumerate(counts["lines"], 1)],
         "book": {str(i): name for i, name in enumerate(entries, 1) if name != TRAVEL},
         "laborHoursEach": book.get("labor") or {}, "countNotes": {
@@ -276,11 +332,14 @@ def prepare_bid(body, evidence, miles):
             raise Check("invalid", "book", number)
         if type(line.get("page")) is not int or not 1 <= line["page"] <= evidence["pages"]:
             raise Check("invalid", "page", number)
+        check = plan_check(line.pop("planCheck", None))
         if line["ref"]:
             f = refs.pop(line["ref"], None)
             if not f or f["qty"] != line.get("qty") or f["page"] != line["page"] or line.get("section") != "fixture":
                 raise Check("invalid", "mismatch", number)
             line["links"] = count_links(line.get("links"), evidence["pages"], f.get("links", []))
+            if check:
+                line["planCheck"] = check
         if not line.get("links") or not line["ref"]:
             line.pop("links", None)
         line["entry"] = entry
@@ -292,9 +351,7 @@ def prepare_bid(body, evidence, miles):
     if refs:
         raise Check("invalid", "omitted", min(refs))
     body.update(pages=evidence["pages"], miles=miles)
-    if len(json.dumps(body, ensure_ascii=False).encode()) > 62000:
-        raise Check("invalid", "length")
-    return body
+    return fit_checks(body, body["items"])
 
 
 def render(pdf, folder, poppler, pulse=None):
@@ -384,7 +441,8 @@ def invoke(binary, folder, thread, images, evidence, pulse):
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait()
-        if proc.returncode or not output.is_file() or output.stat().st_size > 65536:
+        # Empty fields in the structured response are removed before the 62 KB save limit.
+        if proc.returncode or not output.is_file() or output.stat().st_size > 256 * 1024:
             raise Hold("model")
         events.seek(0)
         starts, completed = [], False

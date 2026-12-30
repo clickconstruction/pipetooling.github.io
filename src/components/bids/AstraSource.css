@@ -139,3 +139,19 @@
 }
 .astra-count-sources > small { color: var(--text-muted); font-size: .78rem; }
 .astra-count-sources .astra-links { margin: 0; }
+.astra-plan-check {
+  display: grid;
+  gap: .32rem;
+  padding: .45rem .65rem;
+  margin: .25rem 0;
+  border-left: 3px solid var(--border-strong);
+  color: var(--text);
+  font-size: .83rem;
+  line-height: 1.45;
+  font-weight: 400;
+}
+.astra-plan-check.has-findings {
+  border-color: var(--text-amber-700);
+  background: color-mix(in srgb, var(--text-amber-700) 6%, var(--surface));
+}
+.astra-plan-check.has-findings strong { color: var(--text-amber-700); }

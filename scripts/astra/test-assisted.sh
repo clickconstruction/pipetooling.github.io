@@ -47,6 +47,7 @@ for pass in 1 2; do sql -f supabase/migrations/20261230170628_assisted_plumbing_
 for pass in 1 2; do sql -f supabase/migrations/20261230183150_robot_review_return.sql >/dev/null; done
 for pass in 1 2; do sql -f supabase/migrations/20261230184402_astra_hold_detail.sql >/dev/null; done
 for pass in 1 2; do sql -f supabase/migrations/20261230212203_astra_count_sources.sql >/dev/null; done
+for pass in 1 2; do sql -f supabase/migrations/20261230223944_astra_plan_checks.sql >/dev/null; done
 for pass in 1 2; do sql -f supabase/migrations/20261230224855_robot_review_recap.sql >/dev/null; done
 sql -f scripts/astra/assisted.sql
 echo "Assisted review SQL scenarios passed"

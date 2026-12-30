@@ -296,3 +296,23 @@ it('follows the saved count ref in Takeoff evidence after pricing reorders and r
   expect(lav?.textContent).toContain('Description · Not cited')
   expect(articles.find(a => a.textContent?.includes('Kitchen sink'))?.textContent).toContain('Description · PDF page 3 · P6 sink')
 })
+
+it('finds flagged counts by cost and keeps the internal cost check out of the discrepancy draft', async () => {
+  const issue = { ...result.lines[0], amount: 1, planCheck: { comparison: 'P1 to P2', discrepancy: 'P1 has two, P2 has three.',
+    missing: 'Ask for the drain size.', cost: 'Check carrier labor.' } }
+  const clean = { ...issue, name: 'Other fixture', links: [{ role: 'description' }, { role: 'installation' }].map(link =>
+    ({ ...link, page: 2, source: 'P2' })), planCheck: { comparison: 'Other fixture matches P2.' } }
+  rpc.mockResolvedValue({ data: { state: 'review', result: { ...result, uncertainty: '', planDigest: 'b'.repeat(64), lines: [clean,issue] } } })
+  render(<BidsRobotTab {...props} />)
+  await screen.findByText('Count discrepancy')
+  const search = screen.getByRole('searchbox', { name: 'Find evidence' })
+  fireEvent.change(search, { target: { value: 'carrier' } })
+  expect(screen.getAllByRole('article').some(a => a.textContent?.includes('Check carrier labor.'))).toBe(true)
+  fireEvent.change(search, { target: { value: '' } })
+  fireEvent.click(screen.getByLabelText(/Flagged only/))
+  expect(screen.getAllByRole('article').some(a => a.textContent?.includes('Other fixture'))).toBe(false)
+  fireEvent.click(screen.getByText('Add to RFI'))
+  const draft = (screen.getByLabelText('RFI draft') as HTMLTextAreaElement).value
+  expect(draft).toContain('P1')
+  expect(draft).not.toContain('carrier')
+})
