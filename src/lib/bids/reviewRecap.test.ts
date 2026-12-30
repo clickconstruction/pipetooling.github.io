@@ -29,7 +29,7 @@ it('counts material changes and keeps before and now in order', () => {
     'Progress',
     'Open question',
   ])
-  expect(view.changes.at(-1)?.after).toBe('Include floor two?')
+  expect(view.changes[view.changes.length - 1]?.after).toBe('Include floor two?')
   expect(view.revisionChanged).toBe(true)
 })
 it('keeps first reviews, routine steps and unchanged decisions out of the unread count', () => {
@@ -58,5 +58,5 @@ it('shows recent answers, notes and count choices together and identifies the ea
   })
   expect(view.label).toBe('Your decisions')
   expect(view.decisions.map((d) => d.label)).toEqual(['Count', 'Your answer', 'Fee check'])
-  expect(view.decisions.at(-1)?.earlier).toBe(true)
+  expect(view.decisions[view.decisions.length - 1]?.earlier).toBe(true)
 })
