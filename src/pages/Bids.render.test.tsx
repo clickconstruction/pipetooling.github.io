@@ -209,7 +209,7 @@ afterEach(() => {
 const BIDS_ROLES = ['dev', 'master_technician', 'assistant', 'controller', 'estimator', 'primary', 'superintendent'] as const
 
 /** The strips' buttons by tab key. The Robots group tab needs robot bids or audits, so it is absent on this empty account. */
-const STRIP_TABS: BidsTabKey[] = ['bid-board', 'builder-review', 'working', 'bid-costs', 'estimators', 'counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release']
+const STRIP_TABS: BidsTabKey[] = ['bid-board', 'builder-review', 'working', 'bid-costs', 'estimators', 'robot', 'counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release']
 
 const stripButton = (key: string) => document.querySelector(`[data-tabkey="${key}"]`)
 const currentUrl = () => screen.getByTestId('location').textContent
@@ -382,7 +382,7 @@ describe('Bids page render smoke — a link to a bid', () => {
     expect(currentTab()).toBe('builder-review')
   })
 
-  it.each(['counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release'])('?tab=%s&bidId= opens the tab on that bid and keeps the link', async (tab) => {
+  it.each(['robot', 'counts', 'takeoffs', 'labor', 'pricing', 'cover-letter', 'submittals', 'rfi', 'change-order', 'lien-release'])('?tab=%s&bidId= opens the tab on that bid and keeps the link', async (tab) => {
     renderBidsAt(`/bids?tab=${tab}&bidId=bid-1`, 'estimator', [BID])
     await waitFor(() => expect(stripButton('bid-board')).toBeTruthy())
     await waitFor(() => expect(screen.getAllByText(/Penmoor Building 2/).length).toBeGreaterThan(0))
@@ -955,7 +955,11 @@ describe('AI mode on the live Bids page', () => {
       within(dialog).getByText('No drawings linked to this bid.'),
     ).toBeTruthy()
     const switcher = within(dialog).getByRole('combobox', { name: 'Bid tab' })
-    expect(within(switcher).getAllByRole('option')).toHaveLength(10)
+    const options = within(switcher).getAllByRole('option')
+    expect(options).toHaveLength(11)
+    expect(options.slice(0, 3).map(o => o.textContent)).toEqual(['Plans', 'Robot', 'Counts'])
+    fireEvent.change(switcher, { target: { value: 'robot' } })
+    await screen.findByRole('dialog', { name: /Robot · Penmoor/ })
     fireEvent.change(switcher, { target: { value: 'counts' } })
     await screen.findByRole('dialog', { name: /Counts · Penmoor/ })
     // One way back (punch list #517, finding 20): the tab's own × is Human's alone.

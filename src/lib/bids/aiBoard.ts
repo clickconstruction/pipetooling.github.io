@@ -30,6 +30,7 @@ export type AiView = 'plans' | BidWorkflowTabKey
 export const aiTabs: readonly AiView[] = ['plans', ...BID_WORKFLOW_TABS]
 export const viewNames: Record<AiView, string> = {
   plans: 'Plans',
+  robot: 'Robot',
   counts: 'Counts',
   takeoffs: 'Takeoffs',
   labor: 'Labor',

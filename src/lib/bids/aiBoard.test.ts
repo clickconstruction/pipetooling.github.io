@@ -125,7 +125,7 @@ describe('AI Bid Board', () => {
       'unknown',
     ])
       expect(canUseAiBoard(role)).toBe(false)
-    expect(new Set(aiTabs).size).toBe(10)
+    expect(new Set(aiTabs).size).toBe(11)
   })
   it('keeps open people bids for the current trade only', () => {
     expect(onAiBoard(open, 'plumbing')).toBe(true)

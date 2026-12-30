@@ -40,6 +40,14 @@ DRAFT = {"kind": "draft", "lines": [{"name": "Lav", "source": "P1 west", "page":
          "assumptions": "New only", "exclusions": "Alternates", "uncertainty": "Check labels"}
 
 
+class EstimatorNotes(unittest.TestCase):
+    def test_both_passes_request_cited_uncertainty(self):
+        for prompt in (rounds.PROMPT, rounds.TAKEOFF):
+            self.assertIn("both sheet IDs", prompt)
+            self.assertIn("impact fees", prompt)
+            self.assertIn("only when explicitly stated", prompt)
+
+
 class Runner(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

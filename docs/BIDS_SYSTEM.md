@@ -473,6 +473,10 @@ An early draft with no worker timestamps uses the review transition only while s
 The compact summary omits missing times and keeps the approval warning on the draft.
 The status sheet gives the recorded times in Central time.
 
+### Robot review
+
+`?tab=robot&bidId=…` shares the workflow picker with Counts. [Access](ACCESS_CONTROL.md#per-bid-robot-review) stays with the status RPC. The tab uses the two passes of the released result and open estimator questions from the board. It indexes possible discrepancies and fee terms without assigning liability. The existing digest-bound source viewer opens saved pages. RFI and supplier text stay separate and disappear on refresh, bid change or exit. See [the estimator guide](../src/content/help/ask-astra-to-count-a-test-bid.md).
+
 ### Review Astra in Counts (v2.9746)
 
 An assigned estimator can request a count, answer a question and compare the returned fixtures above the sheet.

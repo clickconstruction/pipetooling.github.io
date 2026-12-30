@@ -7,6 +7,16 @@ where: /bids
 ---
 Astra can prepare a plumbing base bid for internal comparison on an unsent plumbing bid assigned to you. With automatic pickup on, Astra can start work even before a bid has an estimator. The checker looks for the next request once a minute while the Mac is awake, signed in and idle.
 
+## Review a bid before Counts
+
+Open [Robot](/bids?tab=robot) just before **Counts**. Choose a bid or stay on the bid you have open. Only the assigned estimator can see a released Astra draft. Blind work stays private. Follow the setup steps if plans or assignment are missing. Open **Robot status** for requests and answers.
+
+Read **Plan conflicts** and **Impact fees** first. These sections find words in the saved notes. The plans may hold more. Check both sheets and the latest addendum. An exclusion does not settle who pays a fee. Use **Record my fee check** to note which fees apply and who pays. Choose **Ask who pays** for a written scope question.
+
+Use **Add to RFI** and finish the question in the draft. Search **Takeoff evidence** by room or sheet. Open a page when a link is available. Choose **Add to supplier draft** on each item you want quoted. Review quantities and specifications before you use **Copy draft**.
+
+Both drafts and your checks last only in this view. Copy your work before refreshing or leaving. Nothing here sends a message or saves an RFI. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
+
 ## Let Astra start ready bids
 
 On the Human Bid Board, open **Robots**. A developer can switch **Automatic Astra pickup** on or off. The eligible count shows how many bids qualify. The switch can stay on when the Mac stops checking. Check the worker status before relying on automatic pickup. The checker handles requests and replies first. Astra takes one ready bid at a time. Priority requests come first, then bids with the nearest due date. Astra skips bids left to a person, bids another robot has taken and bids with missing or unreadable plans. The worker still needs one PDF of up to 16 pages and 12 MB.

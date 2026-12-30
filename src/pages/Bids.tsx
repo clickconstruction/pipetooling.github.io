@@ -123,6 +123,7 @@ import { canWorkRobotAudits } from '../lib/bids/bidAudits'
 import { BidSubmissionFollowupTab } from '../components/bids/BidSubmissionFollowupTab'
 import { BidsBidCostsTab } from '../components/bids/BidsBidCostsTab'
 import { canSeeBidCostDollars, canSeeBidCosts } from '../lib/bids/bidPursuit'
+import { BidsRobotTab, RobotBidPicker } from '../components/bids/BidsRobotTab'
 import { BidsCountsTab } from '../components/bids/BidsCountsTab'
 import { BidsLaborTab } from '../components/bids/BidsLaborTab'
 import { BidsPricingTab } from '../components/bids/BidsPricingTab'
@@ -660,7 +661,7 @@ export default function Bids() {
   }, [bidPageFrontId, activeTab])
   // Robot rounds PR 6 (v2.5736): the bid the active detail tab holds — the Plans panel opens on it.
   const plansBid: BidWithBuilder | null =
-    activeTab === 'counts' || activeTab === 'takeoffs' || activeTab === 'labor'
+    activeTab === 'robot' || activeTab === 'counts' || activeTab === 'takeoffs' || activeTab === 'labor'
       ? (selectedBidForCounts ?? selectedBidForPricing)
       : activeTab === 'pricing' || activeTab === 'cover-letter' || activeTab === 'submittals'
         ? (selectedBidForPricing ?? selectedBidForCounts)
@@ -2061,6 +2062,10 @@ export default function Bids() {
       <div style={{ borderBottom: '2px solid var(--border)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <div style={{ flex: '1 1 auto', minWidth: 0 }}>
         <ScrollableTabStrip activeKey={activeTab} activePeek={stripPeek} ariaLabel="Bid detail tabs">
+        {bidsTabOpenFor('robot', myRole) && (
+          <button type="button" data-tabkey="robot" onClick={() => selectBidsTab('robot')}
+            style={bidsTabStyle(activeTab === 'robot', 'robot')}>Robot</button>
+        )}
         {bidsTabOpenFor('counts', myRole) && (
         <>
         <button
@@ -2555,6 +2560,25 @@ export default function Bids() {
       {/* Bid history (punch list #73, PR 3): one read of the open bid's cell history, shared by the four tabs' cells while Past values is on. */}
       {inWorkspace(<>
       <BidCellHistoryProvider bidId={activeTab === 'counts' ? selectedBidForCounts?.id : activeTab === 'takeoffs' ? selectedBidForTakeoff?.id : activeTab === 'labor' ? selectedBidForCostEstimate?.id : activeTab === 'pricing' ? selectedBidForPricing?.id : null}>
+      {activeTab === 'robot' && canWorkRobotAudits(myRole) && (
+        !bidsLoaded || bidsReadFailure ? (
+          bidsReadFailure ? <OfflineRetryPanel failure={bidsReadFailure} surface="robot-review" idempotent onRetry={() => void loadBids()} /> :
+            <p role="status">Loading bids…</p>
+        ) : plansBid && peopleBidById.has(plansBid.id) ? (
+          <BidsRobotTab bid={peopleBidById.get(plansBid.id)!} userId={authUser?.id}
+            restricted={!!readOnly || twinUserIds.has(authUser?.id ?? '')}
+            trade={robotRowInputFor(plansBid).serviceTypeName}
+            legacyWork={twinBidBySourceId.has(plansBid.id)}
+            questions={robot.openQuestionsByBidId.get(plansBid.id)?.map(q => q.question) ?? []}
+            questionRead={robot.robotReads.questions} refreshQuestions={() => void robot.loadRobotQuestions()}
+            statusOpen={robot.robotStatusBid?.id === plansBid.id}
+            status={() => setRobotStatusBid(plansBid)} needs={() => setRobotNeedsBid(plansBid)}
+            plans={() => focusedBid ? openWorkspace(focusedBid, 'plans') : setPlansPanelOpen(true)}
+            edit={() => openEditBid(plansBid, plansBid.plans_link ? undefined : { focus: 'plansLink' })}
+            close={closeTab} />
+        ) : <RobotBidPicker bids={peopleBids} isMine={isMyBid} onlyMine={onlyMyBids} setMine={setOnlyMyBids}
+          prefixMap={ledgerPrefixMap} select={bid => selectBidAndSyncUrl(bid, 'robot')} />
+      )}
       {/* Counts Tab */}
       {activeTab === 'counts' && (
         <>

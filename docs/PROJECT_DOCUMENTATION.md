@@ -1300,6 +1300,10 @@ uuid3           | Supply House C    | 0
 - **Layout**: No visible page title; visually hidden **`h1`**; tabs and full-width search sit tight under the app header ([`Documents.tsx`](../src/pages/Documents.tsx)).
 - **Access**: Same route guards as other office pages — see [`layoutRouteAccess.ts`](../src/lib/layoutRouteAccess.ts) and nav in [`Layout.tsx`](../src/components/Layout.tsx) (Documents nav link for estimator, primary, dev, master, assistant; superintendents may open **`/documents`** via URL if allowed by **`SUPERINTENDENT_PATHS`**).
 
+### Robot review before Counts
+
+[Robot](BIDS_SYSTEM.md#robot-review) adds the same per-bid review to the detail strip and AI workspace.
+
 ### Astra fixture review
 
 [Automatic pickup](migrations/20261214174501_astra_auto_pickup.md) lives on the dedicated seat. Automatic runs record their origin and can await assignment. The bid stores the end-only choice alongside its robot mode. Since v2.9760 a run is a whole plumbing bid, the counts, the takeoff and the price ([full bid notes](migrations/20261214204145_astra_full_bid.md)), read in **Compare full robot bid**.
