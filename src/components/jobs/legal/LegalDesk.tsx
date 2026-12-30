@@ -10,6 +10,7 @@ import { newAskMeta, officeAnswerMeta, type LegalAskFlavor } from '../../../lib/
 
 import { actionArgs } from '../../../lib/legal/legalActions'
 import { notifyLegalActions } from '../../../hooks/useLegalActions'
+import { DiscoveryQuestions } from './DiscoveryQuestions'
 import { LegalUpcomingActions } from './LegalUpcomingActions'
 import { formatLegalMoney, groupCollectionsByPayer, quickNet, sortAccountsByNet, type LegalAccountSummary, type LegalGap, type LegalPayerKey } from '../../../lib/legal/legalPacket'
 import { feeModelOf, heldOverridesOf, legalStageLabel, releaseRecipients, WEEKDAY_LABELS, matterAwaitsClose, matterIsClosed, matterIsInHouse, matterIsWithFirm, heldReasonsOf, withHold, type LegalMatterRow } from '../../../lib/legal/legalMatters'
@@ -1351,7 +1352,10 @@ export default function LegalDesk(props: LegalDeskProps) {
                   </div>
                 ) : null}
                 {(!workspace || tab === 'overview') && <>
-                {workspace && <CaseActions entries={entries} owner={userNameOf} openRequest={openRequest} timeline={() => showTab('timeline')} />}
+                {workspace && <CaseActions entries={entries} owner={userNameOf} openRequest={openRequest} timeline={() => showTab('timeline')}>
+                  {stored && canEditReview && matter && <DiscoveryQuestions key={props.viewerId + ':' + matter.id}
+                    matterId={matter.id} owners={owners} canAsk={!closed && !selectedGivenUp} />}
+                </CaseActions>}
                 {packet && packet.gaps.length > 0 ? (
                   <div style={{ margin: '12px 0 0', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-muted)' }}>
                     <button type="button" onClick={() => setGapsOpen((o) => !o)} aria-expanded={gapsOpen} style={{ ...btn, borderStyle: 'none', background: 'none', width: '100%', justifyContent: 'flex-start', minHeight: 34, height: 'auto', whiteSpace: 'normal', textAlign: 'left', padding: '8px 12px', fontSize: '0.82rem', fontWeight: 600 }}>

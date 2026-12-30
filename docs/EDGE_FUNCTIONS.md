@@ -1054,6 +1054,8 @@ The frontend (`src/pages/DevLogin.tsx`, v2.1526) no longer follows the returned 
 
 ### dev-mcp
 
+**v2.9951 (server 0.153.0)** adds plan_matter_questions and apply_matter_questions in dev-mcp, backed by dev_legal_question_write. The ordinary signed-in developer plan and apply checks apply. See [operator guidance](dev-mcp/README.md).
+
 **v2.9945 (server 0.152.0)** adds private watches, matches, links, file merges and storage review to the restricted dispatcher.
 
 **v2.9940 (server 0.151.0)** adds [Legal Desk workflow lookup](dev-mcp/MATTER_REVIEW.md#find-the-right-legal-desk-command) for the signed-in developer.
