@@ -486,7 +486,10 @@ The status sheet gives the recorded times in Central time.
 Astra ties each fixture to a quantity page and optional description and installation detail pages in the same PDF.
 The verified pricing reference connects a priced item to its original count even after sorting or renaming.
 Counts and Takeoff evidence use the same digest-checked preview.
-Extra citations never add worksheet quantities or change pricing.
+Astra compares the same fixture tag, scope and revision across these sources and records a [plan check](migrations/20261230223944_astra_plan_checks.md).
+The assigned estimator can filter flagged counts and review potential extras, missing details and conflicting requirements.
+Discrepancies also feed Plan conflicts, where the estimator can prepare a call or RFI.
+Citations and flags never add worksheet quantities or change pricing.
 See [count sources](migrations/20261230212203_astra_count_sources.md) for the worker contract.
 
 `?tab=robot&bidId=…` shares the workflow picker with Counts. The per-bid Robot Review tab stays separate from the Robots board. Released notes offer an optional guide to checking Astra against the drawings. [Access](ACCESS_CONTROL.md#per-bid-robot-review) stays with the status RPC. For new eligible plumbing bids the default is **Beside me**. An explicit Blind choice stays independent. The assigned estimator can open current saved fixtures, rate gaps, a priced draft and the active question. Answer and resume uses the question event once and reads back the recorded decision. A held turn can retain a verified fixture subtotal. A changed source cannot. It indexes possible discrepancies and fee terms without assigning liability. The existing digest-bound source viewer opens saved pages. RFI and supplier text stay separate and disappear on refresh, bid change or exit. See [the estimator guide](../src/content/help/ask-astra-to-count-a-test-bid.md).

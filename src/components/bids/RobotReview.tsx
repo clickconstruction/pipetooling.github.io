@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ClipboardCopy, FileSearch, Plus } from 'lucide-react'
+import { planFindings } from '../../lib/bids/astraBid'
 import { feeAsk, noteAsk, quoteLine, roomLabels, type Review, type ReviewNote } from '../../lib/bids/robotReview'
 import type { ReviewJournal } from '../../hooks/useReviewJournal'
 import { WorksheetChoices, WorksheetLinks, type WorksheetLink } from './ReviewWorksheet'
@@ -174,7 +175,8 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
   const results = lines.filter(
     (l) =>
       (!room || roomLabels(l.source).includes(room)) &&
-      (!filter || l.flag) && [l.name, l.source, l.census?.source, ...(l.census?.links ?? []).map(link => link.source)].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+      (!filter || l.flag) && [l.name, l.source, l.census?.source, l.census?.planCheck?.comparison,
+        ...planFindings(l.census).map(f => f.title + ' ' + f.text), ...(l.census?.links ?? []).map(link => link.source)].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
   )
   return (
     <div className="rr-grid">
@@ -206,7 +208,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
           <h3>Plan conflicts</h3>
           {conflicts.length ? (
             <>
-              <small>Possible matches in the notes. Compare the cited sheets before deciding.</small>
+              <small>Check flagged counts and notes against the latest sheets before deciding.</small>
               {conflicts.map(note)}
             </>
           ) : (

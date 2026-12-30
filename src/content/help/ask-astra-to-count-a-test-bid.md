@@ -150,6 +150,22 @@ In **Robot Review**, find the fixture under **Takeoff evidence**.
 Each button opens the cited PDF page. Check that the printed tag and detail apply to this fixture.
 The same sheet can support two checks. **Not cited** means there is no saved reference for that check, including on older counts.
 Verify missing references manually. A missing citation does not exclude the work.
+
+### Check the plans for each count
+
+Read **Plan check** beside the page links.
+Astra compares the quantity drawing with the fixture schedule and installation detail.
+
+- **Discrepancy** lists conflicting requirements. Check which sheet or addendum governs.
+- **Missing detail** tells you what to verify or request.
+- **Potential extra cost** points to labor or materials you may need. Check whether your price already covers them.
+
+Choose **Plan flags only** in Counts.
+In Robot Review, choose **Flagged only** under **Takeoff evidence**.
+Use **Plan conflicts** to add a discrepancy to a call or an RFI draft.
+Flags never change your count or add a charge.
+**No plan comparison saved** means you need to check the sheets yourself.
+Always verify the plans, even when Astra raises no flags.
 Choose a room or detail to find its label.
 If the label is unclear, check the whole page.
 Choose **Fit** to zoom back out.

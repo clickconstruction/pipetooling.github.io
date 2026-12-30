@@ -49,6 +49,30 @@ class EstimatorNotes(unittest.TestCase):
 
 
 class CountSources(unittest.TestCase):
+    def test_plan_check_is_advisory_and_stays_on_its_fixture(self):
+        for schema, key in [(rounds.SCHEMA, "lines"), (rounds.BID_SCHEMA, "items")]:
+            self.assertIn("planCheck", schema["properties"][key]["items"]["required"])
+        finding = {"discrepancy": "P1 two sinks, P2 three", "missing": "Check L1 size"}
+        check = dict(finding, rate=5, comparison="X" * 241, cost=99)
+        saved = rounds.validate(dict(DRAFT, lines=[dict(DRAFT["lines"][0], planCheck=check)]), 2)
+        self.assertEqual(saved["lines"][0]["planCheck"], finding)
+        evidence = rounds.bid_evidence(saved, {"entries": ["Lav", rounds.TRAVEL], "miles": 10}, 2)
+        self.assertEqual(evidence["fixtures"][0]["planCheck"], finding)
+        item = dict(ref=1, section="fixture", page=1, qty=2, hours=1, book=1,
+                    planCheck={"cost": " Verify L1 carrier in P2. ", "missing": "", "amount": 5})
+        extras = dict(item, ref=0, section="other")
+        priced = rounds.prepare_bid(dict(kind="estimate", sheets=["P1","P2"], items=[extras,item]), evidence, 10)
+        self.assertNotIn("planCheck", priced["items"][0])
+        self.assertEqual(priced["items"][1]["planCheck"], {"cost": "Verify L1 carrier in P2."})
+
+    def test_large_drafts_keep_issues_before_optional_summaries(self):
+        check = dict(comparison="A" * 230, cost="Verify carrier")
+        rows = [dict(DRAFT["lines"][0], source="S" * 150, planCheck=check) for _ in range(140)]
+        result = rounds.validate(dict(DRAFT, lines=rows), 2)
+        self.assertLessEqual(len(json.dumps(result).encode()), 62000)
+        self.assertTrue(all(row["planCheck"]["cost"] == "Verify carrier" for row in rows))
+        self.assertNotIn("comparison", rows[-1]["planCheck"])
+
     def test_pages_and_roles_stay_with_quantity(self):
         desc = dict(role="description", page=2, source="P6 L1")
         detail = dict(role="installation", page=2, source="P6 detail 1")

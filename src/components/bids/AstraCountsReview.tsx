@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Bot, Check, CheckCircle2, Undo2 } from 'lucid
 import { useAstraBid } from '../../hooks/useAstraBid'
 import { useAstraCounts } from '../../hooks/useAstraCounts'
 import type { BidCountRow } from '../../types/bids'
-import type { AstraBid, AstraLine } from '../../lib/bids/astraBid'
+import { planFindings, type AstraBid, type AstraLine } from '../../lib/bids/astraBid'
 import { compareCounts } from '../../lib/bids/astraCounts'
 import { AstraSurfaceContext, type AstraSurface } from './AstraSurface'
 import { AstraVisibility } from './AstraVisibility'
@@ -70,12 +70,14 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   visibilityBusy: boolean; choose: (mode: string) => void
   event: string; status: AstraBid; lines: AstraLine[]; open: () => void; refresh: () => void
 }) {
+  const [onlyFlags, filterFlags] = useState(false)
   const [folded, fold] = useState(false)
   const { snapshot, busy, problem, run } = useAstraCounts(bid, event, version, reload)
   useEffect(() => { void run() }, [run, rows, status])
   const digest = status.result?.kind === 'draft' ? status.result.planDigest : null
   const ready = snapshot?.outcome === 'ready' && Array.isArray(snapshot.lines) && snapshot.lines.length === lines.length
   const items = ready ? compareCounts(lines, snapshot.lines, rows) : []
+  const flagged = items.filter(i => planFindings(i.line).length > 0)
   const different = items.filter(i => i.group === 'difference').length
   const matches = items.filter(i => i.group === 'match').length
   const pending = different + matches
@@ -88,7 +90,8 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
     {status.visibility && <div className="ac-pad"><AstraVisibility view={status} busy={busy || visibilityBusy}
       choose={choose} /></div>}
     <div className="ac-band ac-head">
-      <span className="ac-flex"><b className="ac-flex"><Bot size={18} /> Astra</b><span role="status">{summary}</span></span>
+      <span className="ac-flex"><b className="ac-flex"><Bot size={18} /> Astra</b><span role="status">{summary}
+        {flagged.length > 0 && <> · Plan flags on {flagged.length} {flagged.length === 1 ? 'count' : 'counts'}</>}</span></span>
       <button type="button" className="ac-link" onClick={() => fold(!folded)} aria-expanded={!folded}>
         {folded ? 'Show review' : 'Hide review'}</button>
     </div>
@@ -98,7 +101,11 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
       {!ready && !problem && <div className="ac-band">{snapshot?.outcome === 'version'
         ? 'Open the selected, unlocked base version for this draft.' : snapshot
           ? 'The draft changed. Open the full draft to check its fixtures.' : 'Checking the worksheet…'}</div>}
-      {items.map(({ line, slot, index, warning, group, reload: outOfSync }) => {
+      {flagged.length > 0 && <div className="ac-band">
+        <label><input type="checkbox" checked={onlyFlags} onChange={e => filterFlags(e.target.checked)} /> Plan flags only</label>
+        <small>Verify before pricing. Flags add no charges.</small>
+      </div>}
+      {(onlyFlags && flagged.length ? flagged : items).map(({ line, slot, index, warning, group, reload: outOfSync }) => {
         const page = digest ? <AstraCountSources bid={bid} line={line} digest={digest} /> : openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
           PDF page {line.page} <ArrowUpRight size={14} /></button> : 'PDF page ' + line.page
         const keep = () => void run('keep', index, slot.stamp)

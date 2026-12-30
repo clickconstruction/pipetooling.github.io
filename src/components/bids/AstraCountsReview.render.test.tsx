@@ -129,3 +129,24 @@ it.each(['beside','later','end'])('only exposes an assisted checkpoint in Counts
   await screen.findByText('Refresh')
   expect(!!screen.queryByText('Saved counts and plan sources')).toBe(visibility === 'beside')
 })
+
+it('filters plan findings without changing the worksheet index and keeps them after acceptance', async () => {
+  const flagged = { ...cited.lines[0], planCheck: { comparison: 'P1 L1 and P6 L1', discrepancy: 'P6 shows four.',
+    missing: 'Verify rough-in.', cost: 'Confirm P9 carrier allowance.' } }
+  const result = { ...cited, lines: [{ ...lines[0], name: 'Other fixture' }, flagged] }
+  const applied = { ...slot, have: 3, decision: 'apply' }
+  rpc.mockResolvedValueOnce({ data: { ...review, result } })
+    .mockResolvedValueOnce({ data: { outcome: 'ready', lines: [{ ...slot, row: null, have: null }, applied] } })
+    .mockResolvedValueOnce(saved).mockResolvedValueOnce(response(slot))
+  show(true, rows.map(row => ({ ...row, count: 3 })))
+  await screen.findByText('Other fixture')
+  expect(screen.getByText('No plan comparison saved')).toBeTruthy()
+  fireEvent.click(screen.getByLabelText('Plan flags only'))
+  expect(screen.queryByText('Other fixture')).toBeNull()
+  for (const label of ['Plan check','Discrepancy','Missing detail','Potential extra cost']) {
+    expect(screen.getByText(label)).toBeTruthy()
+  }
+  expect(screen.getByText(/Confirm P9 carrier allowance/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Undo'))
+  await waitFor(() => expect(rpc).toHaveBeenCalledWith('astra_counts', expect.objectContaining({ p_line: 1, p_action: 'undo' })))
+})

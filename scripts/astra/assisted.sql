@@ -132,7 +132,9 @@ BEGIN
   ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"draft","pages":1,"lines":[{"count":2,"page":1,"name":"Lav",
     "source":"P1","links":[{"role":"description","page":2,"source":"P6 Lav"}]}]}}')->>'state'='invalid';
   ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"draft","pages":3,"lines":[{"count":2,"page":1,"name":"Lav",
-    "source":"P1","links":[{"role":"description","page":2,"source":"P6 Lav","url":"discard"}]}]}}')->>'state'='saved';
+    "source":"P1","links":[{"role":"description","page":2,"source":"P6 Lav","url":"discard"}],
+    "planCheck":{"comparison":"P1 L1 vs P6 L1","discrepancy":"P1 shows two, P6 calls for three.",
+    "missing":"Find the mounting detail.","amount":1,"cost":123}}]}}')->>'state'='saved';
   t:=astra_round(key(5),claim);
   ASSERT astra_round(key(5),t||finish||'{"result":{"kind":"question","question":"Use one crew day?"}}')->>'state'='saved';
   ASSERT astra_bid(key(70)) IS NULL;
@@ -140,6 +142,8 @@ BEGIN
   ASSERT astra_bid(key(70),'review_recap',NULL,'[]')='[]'::jsonb;
   ASSERT (SELECT owner_id IS NULL FROM astra_runs WHERE bid_id=key(70));
   v:=astra_bid(key(70));
+  ASSERT v#>'{checkpoint,lines,0,planCheck}'='{"comparison":"P1 L1 vs P6 L1",
+    "discrepancy":"P1 shows two, P6 calls for three.","missing":"Find the mounting detail."}'::jsonb;
   ASSERT v#>'{checkpoint,lines,0,links}'='[{"role":"description","page":2,"source":"P6 Lav"}]'::jsonb;
   ASSERT v#>>'{checkpoint,lines,0,amount}'='85.00';
   e:=(v->>'event')::uuid;
@@ -203,6 +207,7 @@ BEGIN
   finish:=finish||'{"result":{"kind":"estimate","pages":3,"sheets":["P1","P6","P7"],"miles":10,
     "crew":1,"scheduledDays":1,"basis":"One day","noExtras":"Fixtures only",
     "items":[{"section":"fixture","item":"Lav","entry":"Lav","ref":1,"page":1,"qty":2,
+      "planCheck":{"comparison":"P7 confirms wall mounting for L1.","cost":"P7 carrier. Verify allowance.","missing":""},
       "links":[{"role":"installation","page":3,"source":"P7 detail 1"},{"role":"description","page":1,"source":"ignore"}],
       "hours":2,"source":"P1","match":"direct","method":"counted"}]}}';
   ASSERT astra_round(key(5),t||finish)->>'state'='saved';
@@ -212,6 +217,11 @@ BEGIN
     jsonb_build_object('by',key(2),'line',0,'receipt',key(92),'action','keep','at',now(),'quantity',4))
     WHERE bid_id=key(70);
   v:=astra_bid(key(70));
+  ASSERT v#>'{result,lines,0,planCheck}'='{"comparison":"P7 confirms wall mounting for L1.",
+    "discrepancy":"P1 shows two, P6 calls for three.","cost":"P7 carrier. Verify allowance."}'::jsonb;
+  ASSERT robot_review_private.plan_check('{"missing":"","cost":12}', '{"missing":"Check rough-in."}', false)
+    = '{"planCheck":{"missing":"Check rough-in."}}'::jsonb;
+  ASSERT NOT has_function_privilege('authenticated','robot_review_private.plan_check(jsonb,jsonb,boolean)','EXECUTE');
   ASSERT v#>>'{result,estimate,items,0,ref}'='1' AND v#>>'{result,lines,0,page}'='1';
   ASSERT v#>'{result,lines,0,links}'='[{"role":"description","page":2,"source":"P6 Lav"},
     {"role":"installation","page":3,"source":"P7 detail 1"}]'::jsonb;

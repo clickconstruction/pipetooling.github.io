@@ -102,3 +102,13 @@ it('filters only explicitly identified rooms and preserves shared scope', () => 
   expect(roomLabels('P1 Room 12A and RM. #22, Room 12a')).toEqual(['12A','22'])
   expect(roomLabels('P1 detail 5, sheet A-4, fixture 203')).toEqual([])
 })
+
+it('distinguishes missing evidence from a discrepancy, verified pricing matches and old work', () => {
+  const base = { name: 'Sink', count: 2, page: 1, source: 'P1', rate: 5, amount: 10, book: null }
+  const check = { ...base, planCheck: { comparison: 'P1 shows two sinks.' } }
+  const review = robotReview({ ...result, uncertainty: '', lines: [base,check] })
+  expect(review.flagged).toBe(1)
+  expect(review.lines[0]?.census).toBe(check)
+  expect(review.conflicts).toEqual([])
+  expect(review.lines[1]?.flag).toBe('')
+})

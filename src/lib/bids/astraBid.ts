@@ -2,6 +2,7 @@ export type AstraAction = 'visibility' | 'request' | 'answer' | 'approve' | 'can
 export type AstraCountLink = { role: 'description' | 'installation'; page: number; source: string }
 export type AstraLine = {
   links?: AstraCountLink[]
+  planCheck?: Partial<Record<'comparison' | 'discrepancy' | 'missing' | 'cost', string>>
   name: string
   count: number
   page: number
@@ -9,6 +10,20 @@ export type AstraLine = {
   rate: number | null
   amount: number | null
   book: string | null
+}
+
+export function planFindings(line?: AstraLine) {
+  const check = line?.planCheck
+  if (!check) return []
+  const gaps = []
+  if (!line?.links?.some(l => l.role === 'description')) gaps.push('description')
+  if (!line?.links?.some(l => l.role === 'installation')) gaps.push('installation detail')
+  const missing = check.missing || (gaps.length ? 'Verify the ' + gaps.join(' and ') + '. No page cited.' : '')
+  return [
+    { title: 'Discrepancy', text: check.discrepancy || '' },
+    { title: 'Missing detail', text: missing },
+    { title: 'Potential extra cost', text: check.cost || '' },
+  ].filter(issue => issue.text)
 }
 
 export type AstraEstimate = {
