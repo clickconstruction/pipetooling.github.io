@@ -14081,6 +14081,7 @@ export type Database = {
           finished_at: string | null
           id: string
           owner_id: string
+          partial: Json | null
           pdf_pages: number | null
           poll_after: string | null
           problem: string | null
@@ -14099,6 +14100,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           owner_id: string
+          partial?: Json | null
           pdf_pages?: number | null
           poll_after?: string | null
           problem?: string | null
@@ -14116,6 +14118,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           owner_id?: string
+          partial?: Json | null
           pdf_pages?: number | null
           poll_after?: string | null
           problem?: string | null
@@ -53130,13 +53133,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      fable_interrupted: { Args: Record<PropertyKey, never>; Returns: string[] }
       fable_packet: {
         Args: { p_digest: string; p_id: string; p_owner: string }
         Returns: Json
       }
       fable_pickup: { Args: Record<PropertyKey, never>; Returns: Json }
       fable_poll: { Args: Record<PropertyKey, never>; Returns: Json }
+      fable_probe: { Args: Record<PropertyKey, never>; Returns: Json }
       fable_ready: { Args: Record<PropertyKey, never>; Returns: string[] }
+      fable_recover: { Args: { p_id: string }; Returns: Json }
       fable_submitted: {
         Args: {
           p_handle: string
