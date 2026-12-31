@@ -1,0 +1,311 @@
+import { useEffect, useRef, useState } from 'react'
+import { FileSearch, Maximize2 } from 'lucide-react'
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
+import { supabase } from '../../lib/supabase'
+import { withSupabaseRetry } from '../../utils/errorHandling'
+import { getPdfLoadingTask } from '../../lib/pdfjsDocument'
+import type { PageLabel } from '../../lib/bids/astraSource'
+import {
+  initialSheet,
+  questionFocus,
+  questionHints,
+} from '../../lib/bids/questionPlan'
+import { planLabels } from '../../lib/bids/planLabels'
+import { AstraSheetPreview } from './AstraSheetPreview'
+import './AstraSource.css'
+import './QuestionPlan.css'
+
+type Props = {
+  bid: string
+  question: string
+  kind: 'open' | 'answer'
+  auto?: boolean
+}
+type Plan = {
+  doc: PDFDocumentProxy
+  digest: string
+  bytes: ArrayBuffer
+  initial: number | null
+}
+
+// Remount before paint when switching bids, answers or questions. Keep the
+// verified file inside this preview, never in a shared cache or the list.
+export function QuestionPlan(props: Props) {
+  return (
+    <Source
+      key={JSON.stringify([props.bid, props.kind, props.question])}
+      {...props}
+    />
+  )
+}
+
+function Source({ bid, question, kind, auto }: Props) {
+  const [attempt, start] = useState(auto ? 1 : 0)
+  const [plan, setPlan] = useState<Plan>()
+  const [error, fail] = useState('')
+  const [selected, select] = useState<number>()
+  useEffect(() => {
+    if (!attempt) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let task: PDFDocumentLoadingTask | undefined
+    async function load() {
+      const file = await withSupabaseRetry<Blob>(
+        async () => {
+          const result = await supabase.functions.invoke<Blob>('plan-fetch', {
+            body: { bid },
+            signal,
+          })
+          const headers = result.response?.headers
+          if (
+            headers?.has('X-Plan-Note') ||
+            Number(headers?.get('X-Plan-Parts') ?? 1) !== 1
+          )
+            throw new Error('Incomplete plan')
+          return result
+        },
+        'open question plan',
+        { maxRetries: 0 },
+      )
+      if (signal.aborted) return
+      if (!(file instanceof Blob) || !file.size || file.size > 12 * 1024 * 1024)
+        throw new Error('plan')
+      const bytes = await file.arrayBuffer()
+      const hash = await crypto.subtle.digest('SHA-256', bytes)
+      const digest = Array.from(new Uint8Array(hash), (n) =>
+        n.toString(16).padStart(2, '0'),
+      ).join('')
+      if (signal.aborted) return
+      const matched = await withSupabaseRetry(
+        () =>
+          supabase.rpc('astra_bid', {
+            p_bid: bid,
+            p_action: 'question_plan',
+            p_answer: JSON.stringify({ digest, kind, question }),
+          }),
+        'verify question plan',
+        { maxRetries: 0 },
+      )
+      if (signal.aborted) return
+      if (matched !== true) {
+        fail(
+          'Couldn’t match this question to the current plans. Refresh Robot Review before using this sheet.',
+        )
+        return
+      }
+      task = await getPdfLoadingTask(bytes)
+      if (signal.aborted) {
+        void task.destroy()
+        return
+      }
+      const doc = await task.promise
+      if (!doc.numPages || doc.numPages > 16) throw new Error('pages')
+      const hints = questionHints(question)
+      const labels: PageLabel[][] = []
+      const search =
+        doc.numPages > 1 &&
+        !hints.pages.length &&
+        !!(hints.sheets.length || hints.targets.length)
+      for (let n = 1; n <= doc.numPages; n++) {
+        if (signal.aborted) return
+        labels.push(search ? await planLabels(await doc.getPage(n)) : [])
+      }
+      if (!signal.aborted)
+        setPlan({ doc, digest, bytes, initial: initialSheet(hints, labels) })
+    }
+    void load().catch(() => {
+      if (!signal.aborted)
+        fail('Couldn’t open the drawing. Check plan access or try again.')
+    })
+    return () => {
+      controller.abort()
+      void task?.destroy()
+    }
+  }, [attempt, bid, kind, question])
+  const page = selected ?? plan?.initial
+  return (
+    <figure className="rq-plan">
+      {!attempt ? (
+        <button type="button" onClick={() => start(1)}>
+          <FileSearch size={16} /> Show plan
+        </button>
+      ) : error ? (
+        <small role="status">
+          {error}{' '}
+          <button
+            type="button"
+            onClick={() => {
+              fail('')
+              start((n) => n + 1)
+            }}
+          >
+            Try again
+          </button>
+        </small>
+      ) : !plan ? (
+        <small role="status">Checking the question against the plans…</small>
+      ) : (
+        <>
+          {plan.doc.numPages > 1 && (
+            <label>
+              <span>
+                {plan.initial ? 'PDF page' : 'Choose a page · location unclear'}
+              </span>
+              <select
+                aria-label="PDF page for this question"
+                value={page ?? ''}
+                onChange={(e) => select(Number(e.target.value))}
+              >
+                {!page && (
+                  <option value="" disabled>
+                    Select
+                  </option>
+                )}
+                {Array.from({ length: plan.doc.numPages }, (_, i) => (
+                  <option value={i + 1} key={i}>
+                    {i + 1} of {plan.doc.numPages}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {page ? (
+            <Thumbnail
+              key={page}
+              plan={plan}
+              bid={bid}
+              question={question}
+              page={page}
+            />
+          ) : (
+            plan.doc.numPages === 1 && (
+              <button type="button" onClick={() => select(1)}>
+                Cited page unavailable · Check page 1
+              </button>
+            )
+          )}
+        </>
+      )}
+    </figure>
+  )
+}
+
+function Thumbnail({
+  plan,
+  bid,
+  question,
+  page,
+}: {
+  plan: Plan
+  bid: string
+  question: string
+  page: number
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [expanded, open] = useState(false)
+  const [error, fail] = useState(false)
+  const [ready, show] = useState<{ focus: ReturnType<typeof questionFocus> }>()
+  useEffect(() => {
+    let cancelled = false
+    async function draw() {
+      const sheet = await plan.doc.getPage(page)
+      const { width, height } = sheet.getViewport({ scale: 1 })
+      const labels = await planLabels(sheet)
+      const focus = questionFocus(
+        labels,
+        questionHints(question).targets,
+        width,
+        height,
+      )
+      const el = canvas.current
+      if (!el || cancelled) return
+      const ctx = el.getContext('2d')
+      if (!ctx) throw new Error('canvas')
+      const { x, y, w, h } = focus ?? { x: 0, y: 0, w: width, h: height }
+      const scale = Math.min(1000 / w, 540 / h, 6)
+      el.width = Math.ceil(w * scale)
+      el.height = Math.ceil(h * scale)
+      await sheet.render({
+        canvas: el,
+        canvasContext: ctx,
+        viewport: sheet.getViewport({
+          scale,
+          offsetX: -x * scale,
+          offsetY: -y * scale,
+        }),
+      }).promise
+      if (!cancelled) show({ focus })
+    }
+    void draw().catch(() => {
+      if (!cancelled) fail(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [plan, page, question])
+  const f = ready?.focus
+  const title = f?.target.label ?? 'Full sheet'
+  return (
+    <>
+      {!ready && !error && (
+        <small role="status">Opening PDF page {page}…</small>
+      )}
+      <button
+        type="button"
+        className="rq-image"
+        aria-haspopup="dialog"
+        hidden={!ready && !error}
+        onClick={() => open(true)}
+      >
+        {error ? (
+          'Open PDF page ' + page
+        ) : (
+          <>
+            <span className="rq-sheet">
+              <canvas ref={canvas} aria-hidden="true" />
+              {f && (
+                <span
+                  className="rq-mark"
+                  style={{
+                    left: (100 * (f.hit.x - f.x)) / f.w + '%',
+                    top: (100 * (f.hit.y - f.y)) / f.h + '%',
+                    width: (100 * f.hit.width) / f.w + '%',
+                    height: (100 * f.hit.height) / f.h + '%',
+                  }}
+                />
+              )}
+            </span>
+            <span className="rq-caption">
+              <span>
+                {plan.doc.numPages === 1 && 'PDF 1 · '}
+                {title}
+              </span>
+              <span>
+                <Maximize2 size={14} />
+                Open sheet
+              </span>
+            </span>
+          </>
+        )}
+      </button>
+      {!f && ready && questionHints(question).targets.length > 0 && (
+        <small>Couldn’t isolate one label. Check the full sheet.</small>
+      )}
+      {expanded && (
+        <AstraSheetPreview
+          bid={bid}
+          digest={plan.digest}
+          verifiedPlan={plan.bytes}
+          line={{
+            page,
+            name: f?.target.label ?? 'Question on the plans',
+            source: question,
+          }}
+          target={f?.target ?? null}
+          question={question}
+          close={() => open(false)}
+        />
+      )}
+    </>
+  )
+}

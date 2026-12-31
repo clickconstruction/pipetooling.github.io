@@ -1,3 +1,4 @@
+import { QuestionPlan } from './QuestionPlan'
 import { useContext, useEffect, useState } from 'react'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { useReviewJournal } from '../../hooks/useReviewJournal'
@@ -269,6 +270,7 @@ function ScopedReview({
             <h3>Astra’s question</h3>
             <small>{estimatorLabel(bid)}</small>
             <p style={{ whiteSpace: 'pre-wrap' }}>{shared}</p>
+            <QuestionPlan bid={bid.id} question={shared} kind="open" auto />
           </section>
         )}
         {error ? <p role="alert">Status unknown. {error}</p> : <p role="status">{message}</p>}
@@ -333,7 +335,7 @@ function ScopedReview({
           </>
         )}
       </header>
-      {remember && <ReviewHistory journal={remember} />}
+      {remember && <ReviewHistory bid={bid.id} journal={remember} />}
       {view && (assisted || (view.closed && draft)) && (
         <AssistedReview
           key={'work-' + view.event}

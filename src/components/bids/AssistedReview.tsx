@@ -1,3 +1,4 @@
+import { QuestionPlan } from './QuestionPlan'
 import { useRef, useState } from 'react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { AstraBid, AstraDraft } from '../../lib/bids/astraBid'
@@ -56,6 +57,7 @@ function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bid' | 'r
         {bid.bid_due_date && <small>Due {formatWorkDateYmdFriendly(bid.bid_due_date)}</small>}
       </div>
       <p><strong><AstraNote bid={bid.id} digest={draft?.planDigest} text={question} lines={draft?.lines ?? []} /></strong></p>
+      <QuestionPlan bid={bid.id} question={question} kind="open" auto />
       <label>
         Your answer for Astra
         <textarea value={answer} onChange={e => setAnswer(e.target.value)} maxLength={2000} disabled={busy || !!problem}
@@ -156,6 +158,7 @@ export function AssistedReview({ bid, view, draft, question, refresh }: Props) {
                   <small>{formatCompactNoteDateTime(d.at)}</small>
                   <p>{d.question.question}</p>
                   <p><strong>{d.answer}</strong></p>
+                  <QuestionPlan bid={bid.id} question={d.question.question} kind="answer" />
                 </article>
               ))}
             </details>
