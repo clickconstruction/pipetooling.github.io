@@ -38,6 +38,7 @@ SQL
 sed -n '81,232p' supabase/migrations/20261214204145_astra_full_bid.sql | sql
 for pass in 1 2; do sql -f supabase/migrations/20261231045404_independent_fable_estimator.sql; done
 for pass in 1 2; do sql -f supabase/migrations/20261231061051_fable_automatic_extra.sql; done
+for pass in 1 2; do sql -f supabase/migrations/20261231070921_fable_large_plan_recovery.sql; done
 sql <<'SQL'
 SELECT set_config('test.uid',key(1)::text,false);
 DO $$
@@ -76,12 +77,40 @@ BEGIN
    ASSERT fable_bid(b,'add',r.event_id)->>'state'='refresh';
    ASSERT fable_packet((t->>'id')::uuid,me,repeat('b',64)) IS NULL;
    ASSERT fable_packet((t->>'id')::uuid,me,digest1) IS NOT NULL;
+   ASSERT NOT has_function_privilege('authenticated','fable_probe()','EXECUTE');
+   ASSERT NOT has_function_privilege('authenticated','fable_recover(uuid)','EXECUTE');
+   ASSERT fable_probe() IS NULL;
+   BEGIN
+     UPDATE fable_estimates SET requested_at=now()-interval '20 minutes';
+     ASSERT fable_probe()->>'id'=t->>'id';
+     UPDATE bids SET robot_way='blind' WHERE id=b;
+     ASSERT fable_recover((t->>'id')::uuid) IS NULL;
+     UPDATE bids SET robot_way='beside' WHERE id=b;
+     x:=fable_recover((t->>'id')::uuid);
+     ASSERT x->>'id' IS NOT NULL AND x->>'id'<>t->>'id';
+     ASSERT fable_recover((t->>'id')::uuid) IS NULL;
+     ASSERT fable_packet((x->>'id')::uuid,me,digest1) IS NOT NULL;
+     UPDATE fable_estimates SET requested_at=now()-interval '20 minutes';
+     ASSERT fable_probe() IS NULL;
+     RAISE EXCEPTION USING ERRCODE='P7002';
+   EXCEPTION WHEN SQLSTATE 'P7002' THEN NULL;
+   END;
    ASSERT fable_submitted((t->>'id')::uuid,me,'msgbatch_fixture',3);
    ASSERT NOT fable_submitted((t->>'id')::uuid,me,'msgbatch_duplicate',3);
    UPDATE fable_estimates SET requested_at=now()-interval '1 hour',poll_after=now()-interval '1 minute';
    ASSERT fable_bid(b)->>'state'='running';
    ASSERT fable_poll()->>'handle'='msgbatch_fixture';
    ASSERT fable_poll() IS NULL;
+   BEGIN
+     PERFORM fable_complete((t->>'id')::uuid,me,'{"model":"claude-fable-5-2","total":null,"items":[{"item":"Valve","amount":null}]}','unpriced');
+     ASSERT fable_bid(b)->>'state'='held';
+     ASSERT fable_bid(b)#>>'{partial,items,0,item}'='Valve';
+     ASSERT fable_bid(b)->>'fable' IS NULL AND fable_bid(b,'history')='[]'::jsonb;
+     UPDATE bids SET robot_way='blind' WHERE id=b;
+     ASSERT fable_bid(b) IS NULL;
+     RAISE EXCEPTION USING ERRCODE='P7003';
+   EXCEPTION WHEN SQLSTATE 'P7003' THEN NULL;
+   END;
    UPDATE bids SET robot_way='blind' WHERE id=b;
    PERFORM fable_complete((t->>'id')::uuid,me,'{}',NULL);
    ASSERT (SELECT problem='changed' AND result IS NULL FROM fable_estimates WHERE id=(t->>'id')::uuid);

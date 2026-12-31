@@ -1307,6 +1307,7 @@ The [drawing viewer](BIDS_SYSTEM.md#robot-review) can open a separate Count Tool
 
 Fable estimates eligible plumbing bids independently at Extra High after Astra identifies the PDF.
 Ask Fable too starts the same work early.
+Prices needed shows the missing items, quantities and sheet references while the total stays on hold.
 The comparison groups matching entries and units and saves private review choices alongside the original estimates.
 
 [Robot Review](BIDS_SYSTEM.md#robot-review) puts the next action beside visit history and groups the evidence and private drafts under Plans and scope and Follow up.

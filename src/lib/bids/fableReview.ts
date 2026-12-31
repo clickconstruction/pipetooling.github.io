@@ -14,6 +14,12 @@ export type History = {
 export type Status = {
   state: 'empty' | 'available' | 'running' | 'held' | 'waiting' | 'changed' | 'done'
   automatic?: boolean
+  partial?: {
+    items: { item: string; qty: number; unit: string; page: number; source: string; amount: number | null }[]
+    building: number
+    travel: number
+    hours: number
+  }
   event?: string
   job?: string
   digest?: string
@@ -85,7 +91,12 @@ export const holds: Record<string, string> = {
   plans: 'Check access to one PDF with up to 16 pages and 12 MB.',
   unpriced: 'Check Robot Default rates, mileage and unmapped items. An incomplete price cannot be compared.',
   timeout: 'The request timed out. Check status before retrying.',
-  incomplete: 'The model stopped before completing the takeoff.',
+  incomplete: 'Fable did not return a complete takeoff. No total was saved.',
+  output_limit: 'Fable ran out of room for the takeoff. Ask a developer to check the output limit before retrying.',
+  declined: 'Fable declined the request. Check the plans with your estimator.',
+  expired: 'The batch expired before Fable finished. Check the plan set before retrying.',
+  cancelled: 'The batch was cancelled. No total was saved.',
+  provider: 'The provider could not complete the request. Check availability before retrying.',
   invalid: 'The takeoff did not pass validation. Check the plans before retrying.',
   request: 'The provider declined this plan request. Check the PDF and model settings.',
 }

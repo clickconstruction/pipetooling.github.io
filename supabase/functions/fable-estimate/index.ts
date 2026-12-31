@@ -6,7 +6,7 @@ import { REAL_ACCOUNT } from '../_shared/realAccount.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import { loadModelKey, type ModelKeyDb } from '../_shared/modelKey.ts'
 import { type Book, Hold, model, price, request } from './estimate.ts'
-import { collect, submit, type Pending } from './batch.ts'
+import { absent, collect, submit, type Pending } from './batch.ts'
 import { driveFileIdFromUrl, driveFolderIdFromUrl } from '../_shared/driveUpload.ts'
 import { googleServiceToken } from '../_shared/googleToken.ts'
 declare const EdgeRuntime: { waitUntil: (p: Promise<unknown>) => void }
@@ -165,7 +165,7 @@ async function start(admin: Admin, key: string, job: Job, read: () => ReturnType
     const { data: book, error } = await admin.rpc('fable_packet', { ...args, p_digest: digest })
     if (error || !book) throw new Hold('changed')
     const pages = await inspect(bytes, book)
-    const handle = await submit(key, job.id, base64(bytes), book, pages)
+    const handle = await submit(key, job.id, bytes, book, pages)
     const saved = await admin.rpc('fable_submitted', { ...args, p_handle: handle, p_pages: pages })
     if (saved.error || !saved.data) throw new Hold('interrupted')
   } catch (e) {
@@ -175,6 +175,14 @@ async function start(admin: Admin, key: string, job: Job, read: () => ReturnType
 async function tick(admin: Admin, key: string) {
   const { data: job, error } = await admin.rpc('fable_pickup')
   if (!error && job) await start(admin, key, job, () => checkedPlan(job))
+  else if (!error) {
+    // Only reconcile when idle. A failed list read must not block unrelated results.
+    const { data: probe } = await admin.rpc('fable_probe')
+    if (probe && (await absent(key, probe).catch(() => false))) {
+      const { data: recovery } = await admin.rpc('fable_recover', { p_id: probe.id })
+      if (recovery) await start(admin, key, recovery, () => checkedPlan(recovery))
+    }
+  }
   // A single scheduler pass can service several completed batches. Each poll has a lease.
   for (let i = 0; i < 6; i++) {
     const { data, error: pollError } = await admin.rpc('fable_poll')
@@ -182,7 +190,7 @@ async function tick(admin: Admin, key: string) {
     const pending = data as Pending
     try {
       const result = await collect(key, pending)
-      if (result) await finish(admin, pending, result, null)
+      if (result) await finish(admin, pending, result, result.total === null ? 'unpriced' : null)
     } catch (e) {
       if (e instanceof Hold) await finish(admin, pending, null, e.message)
     }

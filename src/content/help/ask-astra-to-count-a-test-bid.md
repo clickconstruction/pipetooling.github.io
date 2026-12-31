@@ -15,6 +15,9 @@ In **Robot Review**, check Fable’s status while you keep working. You can leav
 
 ## Request an estimate before automatic pickup
 
+If a price is missing, open **Prices needed** in Robot Review. Check each quantity and its sheet. Choose **View priced lines** to see the rest. The full total waits for the missing prices. Retry only after checking the catalog. A retry uses another company credit.
+
+
 Use the comparison to check differences in scope. A line can show **Fable recommends** with a reason from Fable. **Comparison suggests** uses the two saved estimates. Check a missing line on the plans before entering zero. Choose a quantity or type your own, edit the note and choose **Keep in draft**. Check the total before saving to history.
 
 Open [Robot Review](/bids?tab=robot) on your unsent plumbing bid. Choose **Bid beside me** for an eligible plan. Choose **Ask both to estimate** on a fresh bid or **Ask Fable too** if Astra has started. Only approve a PDF that can be processed by Anthropic with 30-day retention. Use one PDF with up to 16 pages and 12 MB. Each request uses the company account.

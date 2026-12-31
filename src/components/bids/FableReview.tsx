@@ -1,6 +1,6 @@
-import {comparisonAdvice,fableSource} from '../../lib/bids/answerAdvice'
-import {AnswerAdvice} from './AnswerAdvice'
-import {QuickRfi} from './QuickRfi'
+import { comparisonAdvice, fableSource } from '../../lib/bids/answerAdvice'
+import { AnswerAdvice } from './AnswerAdvice'
+import { QuickRfi } from './QuickRfi'
 import { useState, Fragment } from 'react'
 import { ArrowRight, ChevronDown, CheckCircle2, Bot, LockKeyhole } from 'lucide-react'
 import { calendarYmdInAppTzFromIso as day } from '../../utils/dateUtils'
@@ -93,7 +93,7 @@ function Decide({
   const [qty, set] = useState(prev ? String(prev.qty) : ''),
     [note, edit] = useState(prev?.note ?? ''),
     [question, ask] = useState(prev?.question ?? '')
-  const advice=comparisonAdvice(row)
+  const advice = comparisonAdvice(row)
   const values = [row.mine, ...sides.map((s) => sum(row[s], 'qty'))]
   const choices = Array.from(new Set(values.filter((x): x is number => x != null)))
   const valid = /^\d{1,6}(\.\d{1,2})?$/.test(qty)
@@ -111,9 +111,16 @@ function Decide({
                   {x.item} · {x.hours} labor h · {x.method}
                   {x.match === 'proxy' ? ' · Substitute rate' : ''}
                 </p>
-                <p>{side==='fable'?fableSource(x.source).source:x.source}</p>
-                {side==='fable'&&fableSource(x.source).confidence&&
-                 <p><b>Fable recommends {x.qty} {x.unit} · {fableSource(x.source).confidence} confidence</b><br/>{fableSource(x.source).why}</p>}
+                <p>{side === 'fable' ? fableSource(x.source).source : x.source}</p>
+                {side === 'fable' && fableSource(x.source).confidence && (
+                  <p>
+                    <b>
+                      Fable recommends {x.qty} {x.unit} · {fableSource(x.source).confidence} confidence
+                    </b>
+                    <br />
+                    {fableSource(x.source).why}
+                  </p>
+                )}
                 <AstraSource
                   bid={bid}
                   digest={digest}
@@ -124,7 +131,16 @@ function Decide({
           </div>
         ))}
       </div>
-      <AnswerAdvice advice={advice} control={{value:note,onChange:(v,o)=>{edit(v);if(o)set(o.qty!=null?String(o.qty):'')}}}/>
+      <AnswerAdvice
+        advice={advice}
+        control={{
+          value: note,
+          onChange: (v, o) => {
+            edit(v)
+            if (o) set(o.qty != null ? String(o.qty) : '')
+          },
+        }}
+      />
       <b>What belongs in your base bid?</b>
       <div className="fb-actions">
         {choices.map((n) => (
@@ -158,10 +174,17 @@ function Decide({
           onChange={(e) => edit(e.target.value)}
         />
       </label>
-      <QuickRfi bidId={bid} label="Quick RFI" question={'Confirm the scope and quantity for '+row.item+'?'} advice={advice}
-        sheet={Array.from(new Set([...row.astra,...row.fable].map(i=>'PDF '+i.page))).join(', ')}
-        unit={row.unit} rate={row.rate} count={valid?Number(qty):undefined}
-        seed={'Please confirm the base bid scope and quantity for '+row.item+'.'}/>
+      <QuickRfi
+        bidId={bid}
+        label="Quick RFI"
+        question={'Confirm the scope and quantity for ' + row.item + '?'}
+        advice={advice}
+        sheet={Array.from(new Set([...row.astra, ...row.fable].map((i) => 'PDF ' + i.page))).join(', ')}
+        unit={row.unit}
+        rate={row.rate}
+        count={valid ? Number(qty) : undefined}
+        seed={'Please confirm the base bid scope and quantity for ' + row.item + '.'}
+      />
       {question ? (
         <label>
           Private RFI draft <textarea maxLength={500} value={question} onChange={(e) => ask(e.target.value)} />
@@ -450,7 +473,40 @@ export function FableReview({ bid, value, refresh }: Props & { refresh?: () => v
                 </button>
               )}
             </div>
-            {s.reason ? (
+            {s.partial && retry && !s.closed ? (
+              <div className="fb-partial">
+                <p role="status">
+                  Prices needed · {s.partial.items.filter((x) => x.amount === null).length} of {s.partial.items.length}{' '}
+                  items. The full estimate stays on hold.
+                </p>
+                <p>
+                  Priced lines {usd(s.partial.building)} · Travel {usd(s.partial.travel)} · {s.partial.hours} labor
+                  hours
+                </p>
+                {s.partial.items
+                  .filter((x) => x.amount === null)
+                  .map((x, i) => (
+                    <details key={i}>
+                      <summary>
+                        {x.item} · {x.qty} {x.unit} · PDF {x.page}
+                      </summary>
+                      <p>{x.source}</p>
+                    </details>
+                  ))}
+                <details>
+                  <summary>View priced lines</summary>
+                  {s.partial.items.map((x, i) =>
+                    x.amount === null ? null : (
+                      <p key={i}>
+                        <b>{x.item}</b> · {x.qty} {x.unit} · {usd(x.amount)} · PDF {x.page}
+                        <br />
+                        {x.source}
+                      </p>
+                    ),
+                  )}
+                </details>
+              </div>
+            ) : s.reason ? (
               <p role="status">{holds[s.reason] || 'The estimate did not finish. Check the plan set and retry.'}</p>
             ) : (
               <p>
