@@ -103,7 +103,7 @@ export function ReviewHistory({ journal, bid }: { journal: ReviewJournal; bid: s
     return (
       <p role={error ? 'alert' : 'status'}>
         {error
-          ? error + ' Refresh review to try again.'
+          ? error + ' Check for updates to try again.'
           : 'Checking your last visit…'}
       </p>
     )
@@ -167,7 +167,7 @@ export function ReviewHistory({ journal, bid }: { journal: ReviewJournal; bid: s
       )}
       {latest && (
         <p>
-          <b>Last entry · {latest.label}</b>
+          <b>{latest.label === 'Your answer' ? 'You decided' : 'Last entry · ' + latest.label}</b>
           {latest.earlier && <strong> · Earlier revision</strong>}
           <span className="rr-excerpt">{latest.subject}</span>
           {latest.detail && <span className="rr-excerpt">{latest.detail}</span>}

@@ -121,7 +121,7 @@ export function AdoptBidModal({ targetBid, onClose, onAdopted }: Props) {
       })
       setFailedWhy(Object.fromEntries(failed.map((f) => [f.id, f.why])))
       if (failed.length === 0) {
-        showToast(`Adopted ${adopted.length} bid${adopted.length === 1 ? '' : 's'} into this package.`, 'success')
+        showToast(`Moved ${adopted.length} bid${adopted.length === 1 ? '' : 's'} into this package.`, 'success')
         await onAdopted()
         return
       }
@@ -163,11 +163,11 @@ export function AdoptBidModal({ targetBid, onClose, onAdopted }: Props) {
     >
       <div
         role="dialog"
-        aria-label="Adopt an existing bid"
+        aria-label="Move another bid here as a version"
         style={{ background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '1rem 1.1rem', maxWidth: 640, width: '94%', maxHeight: 'min(88vh, 100%)', overflow: 'auto', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={{ margin: '0 0 0.2rem', fontSize: '1.02rem' }}>Adopt existing bids into BP{targetBid.bid_number ?? ''} {targetBid.project_name ?? ''}</h3>
+        <h3 style={{ margin: '0 0 0.2rem', fontSize: '1.02rem' }}>Move bids into BP{targetBid.bid_number ?? ''} {targetBid.project_name ?? ''}</h3>
         <p style={{ margin: '0 0 0.7rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
           Each one becomes a bid in this package. Its counts, takeoff, price scenarios and GC come with it; its sent date and value become that bid's send history; its old board row retires (nothing is deleted — the number still looks up). Labor and cost stay this package's.
         </p>
@@ -227,7 +227,7 @@ export function AdoptBidModal({ targetBid, onClose, onAdopted }: Props) {
             </div>
             {Object.keys(failedWhy).some((id) => picked[id]) ? (
               <div role="status" style={{ fontSize: '0.78rem', color: 'var(--text-red-700)', marginTop: '0.5rem', fontWeight: 600 }}>
-                {adoptOutcomeWords(0, chosen.filter((c) => failedWhy[c.id]).length).head} Press Adopt to try again, or change the name here first.
+                {adoptOutcomeWords(0, chosen.filter((c) => failedWhy[c.id]).length).head} Press Move to try again, or change the name here first.
               </div>
             ) : null}
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
@@ -237,7 +237,7 @@ export function AdoptBidModal({ targetBid, onClose, onAdopted }: Props) {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.4rem', marginTop: '0.8rem' }}>
               <button type="button" onClick={() => setStep('pick')} disabled={busy} style={{ font: 'inherit', fontSize: '0.85rem', padding: '0.4rem 0.8rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--bg-muted)', color: 'var(--text-strong)', cursor: 'pointer' }}>← Back</button>
               <button type="button" onClick={() => void adoptAll()} disabled={busy} style={{ font: 'inherit', fontSize: '0.85rem', padding: '0.4rem 0.9rem', border: 'none', borderRadius: 6, background: '#2563eb', color: '#fff', cursor: busy ? 'wait' : 'pointer' }}>
-                {busy ? 'Adopting…' : `Adopt ${chosen.length} bid${chosen.length === 1 ? '' : 's'}`}
+                {busy ? 'Moving…' : `Move ${chosen.length} bid${chosen.length === 1 ? '' : 's'}`}
               </button>
             </div>
           </>

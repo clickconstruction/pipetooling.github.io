@@ -332,8 +332,8 @@ export function useBidEditForm(): BidEditForm {
 
   const missingFields = useMemo(() => {
     const missing: string[] = []
-    if (!projectName.trim()) missing.push('Project Name')
-    if (!formServiceTypeId.trim()) missing.push('Service Type')
+    if (!projectName.trim()) missing.push('Job name')
+    if (!formServiceTypeId.trim()) missing.push('Trade')
     return missing
   }, [projectName, formServiceTypeId])
   const canSubmit = missingFields.length === 0

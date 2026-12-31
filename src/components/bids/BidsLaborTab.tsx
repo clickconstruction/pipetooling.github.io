@@ -854,7 +854,7 @@ export function BidsLaborTab({
               ))}
             </div>
           ) : panel === 'empty' ? (
-            <p style={{ color: 'var(--text-muted)', margin: 0 }}>Add fixtures in the Counts tab first.</p>
+            <p style={{ color: 'var(--text-muted)', margin: 0 }}>Enter fixture counts before figuring labor.</p>
           ) : (
             <>
               {/* Manhours section */}

@@ -226,7 +226,7 @@ export function BidsCoverLetterTab({
   const [coverLetterBidSubmissionQuickAddBidId, setCoverLetterBidSubmissionQuickAddBidId] = useState<string | null>(null)
   const [coverLetterBidSubmissionQuickAddValue, setCoverLetterBidSubmissionQuickAddValue] = useState('')
   const [bidSubmissionQuickAddSuccess, setBidSubmissionQuickAddSuccess] = useState<string | null>(null)
-  // Per-version sends (v2.2124): latest row per version → "sent 7/7 · $X"; "Mark sent today" appends.
+  // Per-version sends (v2.2124): latest row per version → "sent 7/7 · $X"; "Record as sent today" appends.
   const [versionSends, setVersionSends] = useState<VersionSendRow[]>([])
   // v2.9864: the after-send lock asks about the open version; its sends are null until read, and the lock stays bid-wide on null.
   const letterLockSends = useBidVersionSends(selectedBidForPricing?.id, activeBidVersionId, !!selectedBidForPricing?.bid_date_sent)
@@ -1065,7 +1065,7 @@ export function BidsCoverLetterTab({
     }
   }
 
-  /** "Mark sent today" (v2.2124): one send row per bid in the letter (today, its ★ value), and the bid-level roll-up.
+  /** "Record as sent today" (v2.2124): one send row per bid in the letter (today, its ★ value), and the bid-level roll-up.
       v2.2407 (Option A): the roll-up date is the FIRST send (never moved later by a later GC),
       and the board VALUE stamps only when this is the bid's OWN GC's letter — marking another
       GC's packet no longer overwrites it (the old last-GC-wins bug). */
@@ -1598,10 +1598,10 @@ export function BidsCoverLetterTab({
                   <div style={{ display: 'grid', gap: '0.9rem' }}>
                     <div style={studioStepCardStyle}>
                       <div style={studioStepHeadStyle}>
-                        <span style={studioStepNumStyle}>1</span> Scope &amp; pricing
+                        <span style={studioStepNumStyle}>1</span> What the price covers
                       </div>
                       <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginBottom: '0.6rem' }}>
-                        To <strong style={{ color: 'var(--text-strong)' }}>{letterCustomerName}</strong>
+                        Prepared for <strong style={{ color: 'var(--text-strong)' }}>{letterCustomerName}</strong>
                         {addressedCustomer ? <> (same letter as {customerName})</> : letterGcIsNotBidGc ? <> (this version's GC — bid default is {customerName})</> : null}
                         {' · '}
                         {projectNameVal}
@@ -1823,7 +1823,7 @@ export function BidsCoverLetterTab({
                               onOpenEnvelope={(id) => onOpenRobotEnvelope?.(id)}
                             />
                           ) : null}
-                          <span style={studioFieldLabelStyle}>{multi ? `In ${gcShort}'s letter` : 'In this cover letter'}</span>
+                          <span style={studioFieldLabelStyle}>{multi ? `In ${gcShort}'s letter` : 'What’s in this letter'}</span>
                           {addAltRows}
                           {bidVersions.length === 0 ? (
                             <>
@@ -1906,7 +1906,7 @@ export function BidsCoverLetterTab({
                                   style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem', border: 'none', borderRadius: 5, background: '#2563eb', color: '#fff', cursor: markingSent ? 'wait' : headlineAmount <= 0 ? 'not-allowed' : 'pointer', opacity: headlineAmount <= 0 ? 0.5 : 1 }}
                                 >
                                   {/* Tier-2 #20: on a bid that already has a sent day this is the explicit re-stamp — it asks first. */}
-                                  {markingSent ? 'Marking…' : bid.bid_date_sent ? 'Move sent date to today' : 'Mark sent today'}
+                                  {markingSent ? 'Recording…' : bid.bid_date_sent ? 'Move sent date to today' : 'Record as sent today'}
                                 </button>
                                 {roomPresenceByKey[`${bid.id}:own`] === false && !roomOpenByKey[`${bid.id}:own`] && !addressedCustomer ? (
                                   <BidRoomSetupButton gcShort={letterCustomerName} onClick={() => setRoomOpenByKey((m) => ({ ...m, [`${bid.id}:own`]: true }))} />
@@ -2049,7 +2049,7 @@ export function BidsCoverLetterTab({
                                   data-bid-action="Letter/mark-version-sent" onClick={() => void markSentToday(bid.id, gcSections.filter((s) => !s.offeredPricingId), headlineAmount > 0 ? headlineAmount : null, { isOwnGc: !multi || selectedKey === 'bid-default', currentDateSent: bid.bid_date_sent ?? null })}
                                   style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem', border: 'none', borderRadius: 5, background: '#2563eb', color: '#fff', cursor: markingSent ? 'wait' : 'pointer', opacity: bundlePricings.filter((s) => s.bidVersionId).length === 0 ? 0.5 : 1 }}
                                 >
-                                  {markingSent ? 'Marking…' : multi ? `Mark sent to ${gcShort}` : 'Mark sent today'}
+                                  {markingSent ? 'Recording…' : multi ? `Mark sent to ${gcShort}` : 'Record as sent today'}
                                 </button>
                                 {roomPresenceByKey[`${bid.id}:${selectedKey}`] === false && !roomOpenByKey[`${bid.id}:${selectedKey}`] && !addressedCustomer ? (
                                   <BidRoomSetupButton gcShort={gcShort} onClick={() => setRoomOpenByKey((m) => ({ ...m, [`${bid.id}:${selectedKey}`]: true }))} />
@@ -2551,13 +2551,13 @@ export function BidsCoverLetterTab({
                       // v2.5684 (#138 PR 2, Wendi): the deselect from the cover page itself — one button
                       // that stops offering the alternate under the editor, shown only when the line IS an
                       // alternate (never a base option, never the heading), routed to the write its kind
-                      // already has. The row under "In this cover letter" then reads not offered / unticks,
+                      // already has. The row under "What’s in this letter" then reads not offered / unticks,
                       // so the way back stays visible.
                       const takeOff = (() => {
                         if (isHeading) return null
                         if (autoGroup) {
                           return {
-                            what: `Stops offering ${autoGroup.label} on this letter — its Offer checkbox under "In this cover letter" unticks; tick it to bring it back.`,
+                            what: `Stops offering ${autoGroup.label} on this letter — its Offer checkbox under "What’s in this letter" unticks; tick it to bring it back.`,
                             run: () => {
                               const next: CoverLetterAltTexts = { ...altTexts, groups: { ...(altTexts.groups ?? {}), [autoGroup.key]: { ...(altTexts.groups?.[autoGroup.key] ?? {}), offered: false } } }
                               void saveAltTexts(bid.id, next)
@@ -2571,7 +2571,7 @@ export function BidsCoverLetterTab({
                           const p = bidPricings.find((x) => x.id === autoSec.offeredPricingId)
                           if (!p) return null
                           return {
-                            what: `Stops offering this price to ${letterCustomerName} — its row under "In this cover letter" reads not offered; tick it to bring it back. The bid room follows.`,
+                            what: `Stops offering this price to ${letterCustomerName} — its row under "What’s in this letter" reads not offered; tick it to bring it back. The bid room follows.`,
                             run: () => { void setScenarioOffered(p, false) },
                           }
                         }

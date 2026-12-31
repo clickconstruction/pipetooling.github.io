@@ -639,7 +639,7 @@ export function BidsBidBoardTab({
   // The robot chips (punch list #468, step 3): how many of these bids stand in each of the line's states, and
   // the one the board is narrowed to. A decided bid has no line, so a lit chip leaves it out.
   const astra = useContext(AstraSurfaceContext)
-  const groupWords = astra ? { ...ROBOT_LINE_GROUP_WORDS, waits: 'Needs a person', left: 'Opted out' } : ROBOT_LINE_GROUP_WORDS
+  const groupWords = astra ? { ...ROBOT_LINE_GROUP_WORDS, waits: 'Needs an estimator', left: 'Opted out' } : ROBOT_LINE_GROUP_WORDS
   const robotLineOf = robotReadiness?.lineFor
   const [pipelineId, setPipelineId] = useState<string>()
   const pipelineBids = useMemo(()=>new Map(bidsDrawnOnTheBoard(bids).map(b=>[b.id,b])),[bids])
@@ -1061,7 +1061,7 @@ export function BidsBidBoardTab({
     if(!row && bid.estimator_id===authUser?.id && robotLineOf?.(bid)?.group==='none' &&
       robotRowState(robotReadiness.inputFor(bid)).kind==='queued' && bid.robot_way==='blind' && robotReadiness.offersManual?.(bid) &&
       robotReadiness.inputFor(bid).serviceTypeName?.toLowerCase()==='plumbing')
-      return <button type="button" className="pipe-open" onClick={()=>robotReadiness.onOpenStatus(bid)}>Blind · Choose Beside me to request a count</button>
+      return <button type="button" className="pipe-open" onClick={()=>robotReadiness.onOpenStatus(bid)}>Blind · Choose “Show me Astra’s suggestions” to request a count</button>
     return <BidRobotLine inlineBackIn={!separateBar && !narrowViewport} separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b) => onOpenBidTab(b, 'counts')} thumb={narrowViewport} />
   }
 
@@ -2395,7 +2395,7 @@ export function BidsBidBoardTab({
                 if(!line) return 'No status'
                 if(line.group==='waits' && (robotReadiness?.inputFor(b).openQuestions??0)>0) return 'Question'
 
-                return ({none:'Not started',left:'Opted out',working:'Working',done:'Done',waits:'Needs a person',blind:'Blind'})[line.group]
+                return ({none:'Not started',left:'Opted out',working:'Working',done:'Done',waits:'Needs an estimator',blind:'Blind'})[line.group]
               }:undefined} buckets={consolidated ? allBuckets : bidBoardBuckets} packets={gcPacketsByBid}
               flow={b => deriveBidFlow(b, bidFlowFactsFor(b))} value={boardValueFor}
               shortcuts={b => renderBidBoardBidNumberCluster(b, true)}

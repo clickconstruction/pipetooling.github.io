@@ -53,14 +53,14 @@ describe('Adopt bids as versions', () => {
     renderWithProviders(<AdoptBidModal targetBid={TARGET} onClose={() => {}} onAdopted={onAdopted} />)
     for (const n of ['501', '502', '503']) fireEvent.click(await screen.findByText(new RegExp(`^B${n} `)))
     fireEvent.click(screen.getByRole('button', { name: /Preview 3 moves/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Adopt 3 bids' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move 3 bids' }))
     await waitFor(() => expect(onAdopted).toHaveBeenCalledWith({ keepOpen: true }))
     // Newest bid first, and the bid after the refused one was still tried.
     expect(adoptCalls).toEqual(['b3', 'b2', 'b1'])
     expect(document.querySelector('[data-adopt-failed="502"]')?.textContent).toBe('Did not adopt · The bid did not adopt: source bid already has versions')
     expect(screen.getByText(/1 bid did not adopt\. It stays here with the reason\./)).toBeTruthy()
     // Only the one that did not adopt is still picked: one more press tries it.
-    expect(screen.getByRole('button', { name: 'Adopt 1 bid' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Move 1 bid' })).toBeTruthy()
   })
 
   it('the preview names each version in a field, and the typed name is what the function gets (v2.6252)', async () => {
@@ -75,7 +75,7 @@ describe('Adopt bids as versions', () => {
     const previewField = screen.getByRole('textbox', { name: 'Name of the version from B501' }) as HTMLInputElement
     expect(previewField.value).toBe(pickField.value)
     fireEvent.change(previewField, { target: { value: 'William · Initial, Apr 7 set' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Adopt 1 bid' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move 1 bid' }))
     await waitFor(() => expect(onAdopted).toHaveBeenCalled())
     expect(adoptNames.b1).toBe('William · Initial, Apr 7 set')
   })

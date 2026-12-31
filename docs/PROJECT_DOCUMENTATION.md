@@ -2258,7 +2258,7 @@ pipetooling.github.io/
 - **Note**: Must be manually updated when schema changes
 
 #### `src/pages/Bids.tsx`
-- [AI mode](BIDS_SYSTEM.md#ai-mode) combines open bids, the existing Astra status and native tab editors.
+- [Open bids](BIDS_SYSTEM.md#ai-mode) combines open bids, the existing Astra status and native tab editors. **All boards** returns to the full Bid Board.
 - **Route**: `/bids`
 - **Button history** – [Bids activity by visit](BIDS_SYSTEM.md#button-history) is available to developers on the Bid Board.
 - **Access**: Devs, master_technicians, assistants

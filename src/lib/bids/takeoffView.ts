@@ -19,7 +19,7 @@ export const TAKEOFF_VIEW_STORAGE_KEY = 'bids_takeoff_view_v1'
 export const DEFAULT_TAKEOFF_VIEW: TakeoffView = 'new1'
 
 export const TAKEOFF_VIEWS: ReadonlyArray<{ id: TakeoffView; label: string; title: string }> = [
-  { id: 'new1', label: 'One at a time', title: 'A guided pass, one fixture at a time, with the book and your last bids' },
+  { id: 'new1', label: 'One item at a time', title: 'A guided pass, one fixture at a time, with the book and your last bids' },
   { id: 'new2', label: 'Sheet', title: 'The whole sheet, plus the cost rail: what Pricing sees, what needs a price, copy from a previous bid' },
 ]
 

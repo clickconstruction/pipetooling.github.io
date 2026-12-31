@@ -110,7 +110,7 @@ describe('isProbeableLink', () => {
 describe('the opted-out line under the choice of three (punch list #468)', () => {
   it('names the presses that put the robot back, and the tick where the tick still is', () => {
     const off = { robotOptOut: true, probe: { kind: 'idle' } as const }
-    expect(buildReadinessLine(inputs({ ...off, choiceOfThree: true })).detail).toContain('Press Beside me or Blind to put it back.')
+    expect(buildReadinessLine(inputs({ ...off, choiceOfThree: true })).detail).toContain('Choose “Show me Astra’s suggestions” or “Compare after I bid” to put it back.')
     expect(buildReadinessLine(inputs(off)).detail).toContain('Untick to put it back.')
   })
 })

@@ -52,9 +52,9 @@ describe('PricingStartPanel', () => {
   it('no counts: the empty state names Counts and offers the adopt', () => {
     const onAdopt = vi.fn()
     renderWithProviders(<PricingStartPanel choices={{ kind: 'needs-setup', missing: 'counts' }} busyBook={false} busyCopy={false} onPickBook={() => {}} onBrowseBooks={() => {}} onCopyFrom={() => {}} setupDoors={{ ...DOORS, onAdopt }} />)
-    expect(screen.getByText('No counts on this version yet.')).toBeTruthy()
+    expect(screen.getByText('This version has no fixture counts yet.')).toBeTruthy()
     expect((screen.getByRole('link', { name: 'Open Counts' }) as HTMLAnchorElement).getAttribute('href')).toBe('/bids?tab=counts&bidId=b1')
-    fireEvent.click(screen.getByRole('button', { name: 'Adopt an existing bid' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move another bid here as a version' }))
     expect(onAdopt).toHaveBeenCalledTimes(1)
     expect(screen.queryByText(/The Workbench needs Counts/)).toBeNull()
   })
@@ -63,13 +63,13 @@ describe('PricingStartPanel', () => {
     renderWithProviders(<PricingStartPanel choices={{ kind: 'needs-setup', missing: 'cost-estimate' }} busyBook={false} busyCopy={false} onPickBook={() => {}} onBrowseBooks={() => {}} onCopyFrom={() => {}} setupDoors={DOORS} />)
     expect(screen.getByText('No cost estimate on this bid yet.')).toBeTruthy()
     expect((screen.getByRole('link', { name: 'Open Labor' }) as HTMLAnchorElement).getAttribute('href')).toBe('/bids?tab=labor&bidId=b1')
-    expect(screen.getByRole('button', { name: 'Adopt an existing bid' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Move another bid here as a version' })).toBeTruthy()
   })
 
   it('no version to price: the adopt is the one press', () => {
     renderWithProviders(<PricingStartPanel choices={{ kind: 'needs-setup', missing: 'version' }} busyBook={false} busyCopy={false} onPickBook={() => {}} onBrowseBooks={() => {}} onCopyFrom={() => {}} setupDoors={DOORS} />)
-    expect(screen.getByText('Nothing to price on this version yet.')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Adopt an existing bid' })).toBeTruthy()
+    expect(screen.getByText('This bid has no version to price yet.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Move another bid here as a version' })).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
   })
 })

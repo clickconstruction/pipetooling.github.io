@@ -177,9 +177,9 @@ export function PricingCardsRow(props: PricingCardsRowProps) {
         >
           <span style={{ fontSize: '1.2rem', lineHeight: 1.2 }}>⤵</span>
           <span>
-            <b style={{ display: 'block', fontSize: '0.92rem' }}>Adopt an existing bid</b>
+            <b style={{ display: 'block', fontSize: '0.92rem' }}>Move another bid here as a version</b>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Pull a bid already on the board in as one of this bid's packets. Its counts, prices and sent history come with it; its old row retires.
+              Its counts, prices and sent history move here. It loses its separate board row.
             </span>
           </span>
         </button>

@@ -9,15 +9,15 @@ order: 86
 
 The first time you open a takeoff in this browser, a box appears. It asks **How do you want to cost this takeoff?** Click {{button:outline|Sheet}} or press **2** and it opens. After you choose, the box stays out of the way.
 
-Look for **Switch view** beside **Print**. Choose **Sheet** for the whole takeoff or **One at a time** for the guided pass. The blue button shows your current view. You keep your costs and your place. This browser remembers the last view you chose for the next bid. The classic Old tab retired in September 2026.
+Look for **Switch view** beside **Print**. Choose **Sheet** for the whole takeoff or **One item at a time** for the guided pass. The blue button shows your current view. You keep your costs and your place. This browser remembers the last view you chose for the next bid. The classic Old tab retired in September 2026.
 
 ## The sheet
 
 The sheet has the fixtures and the line editor the classic tab had. It adds two things.
 
 - An empty fixture the takeoff book knows shows *book suggests* and the assembly's name. {{button:blue|Apply}} expands it into priced part lines.
-- {{button:blue|Fill from book · N matches}} in the strip does every match at once.
-- The **All**, **Uncosted** and **$0 price** chips filter the sheet. The strip's **Costed** and **$0 lines** tiles are shortcuts to the same filters.
+- {{button:blue|Use prices from the book · N matches}} in the strip does every match at once.
+- The **All**, **Uncosted** and **$0 price** chips filter the sheet. The strip's **Costed** and **Items priced at $0** tiles are shortcuts to the same filters.
 
 ## What Pricing sees
 
@@ -65,8 +65,8 @@ Parts are **priced again at today's lowest catalog price**. The earlier bid's ha
 `WC-12` on this bid matches `WC-3` or `wc` on the earlier bid; `ft of 2in waste` matches on its whole name.
 :::
 
-## One at a time
+## One item at a time
 
-{{button:outline|One at a time}} in the strip switches to the guided pass. It opens on the fixture you were on. That is the last row you clicked or edited. If you touched nothing, it is the row at the top of your screen.
+{{button:outline|One item at a time}} in the strip switches to the guided pass. It opens on the fixture you were on. That is the last row you clicked or edited. If you touched nothing, it is the row at the top of your screen.
 
 Its **Sheet view** button brings you back here. The sheet scrolls to that fixture and flashes the row. The buttons under **Switch view** beside **Print** work the same way.

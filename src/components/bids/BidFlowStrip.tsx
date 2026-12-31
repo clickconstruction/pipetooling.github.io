@@ -213,7 +213,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
                   color: stamped ? 'var(--text-muted)' : '#fff',
                 }}
               >
-                {stamped ? `Reviewed ${reviewStamp?.label ?? ''} · Review again`.replace('  ', ' ') : 'Mark reviewed'}
+                {stamped ? `Reviewed ${reviewStamp?.label ?? ''} · Review again`.replace('  ', ' ') : 'Record my review of this bid'}
               </button>
             )
           })()}
@@ -299,7 +299,11 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
                   textWrap: 'balance',
                 }}
               >
-                {step.label}
+                {step.key === 'rfq' ? 'Request supplier prices (RFQ)'
+                    : step.key === 'tooling' ? 'Check the Count Tooling link'
+                    : step.key === 'count' ? 'Enter fixture counts'
+                    : step.key === 'filed' ? 'Save a copy of the bid PDF'
+                    : step.label}
               </span>
               {caption ? (
                 <span style={{ fontSize: '0.62rem', lineHeight: 1.1, textAlign: 'center', color: 'var(--text-faint)', maxWidth: '9ch', textWrap: 'balance' }}>{caption}</span>
@@ -392,7 +396,7 @@ export function BidFlowStrip({ flow, variant, onOpenDoor, canOpenDoor, bidLabel,
             title="Mark this bid reviewed — who, when, and your notes"
             style={{ fontFamily: 'inherit', fontSize: '0.74rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: 999, cursor: 'pointer', border: `1px solid ${NEXT_PRESS}`, background: NEXT_PRESS, color: '#fff', whiteSpace: 'nowrap' }}
           >
-            Mark reviewed
+            Record my review of this bid
           </button>
         ) : null}
       </span>

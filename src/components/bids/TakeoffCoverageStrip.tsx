@@ -5,7 +5,7 @@ import { orderRoundingTitle } from '../../lib/bids/takeoffOrderRounding'
 
 /**
  * The coverage strip New 1 and New 2 share (docs/TAKEOFFS_REFRESH_PLAN.md):
- * the Workbench `stat` idiom — Costed N of M with a bar · Materials · $0 lines ·
+ * the Workbench `stat` idiom — Costed N of M with a bar · Materials · Items priced at $0 ·
  * Bundles · Overrides — with an action slot on the right. Materials is the
  * same number the Labor tab and the Workbench show (`summarizeTakeoffCoverage`).
  */
@@ -72,7 +72,7 @@ export function TakeoffCoverageStrip({
         marginBottom: '1rem',
       }}
     >
-      {tile('costed', 'Costed', `${coverage.costed} of ${coverage.fixtures}`, {
+      {tile('costed', 'Costed', coverage.fixtures ? `${coverage.costed} of ${coverage.fixtures}` : 'Waiting for fixture counts', {
         color: allCosted ? 'var(--text-green-700)' : 'var(--text-amber-700)',
         bg: allCosted ? 'var(--bg-green-tint)' : 'var(--bg-amber-tint)',
         bar: coverage.costedPct,
@@ -87,7 +87,7 @@ export function TakeoffCoverageStrip({
             title: orderRoundingTitle(coverage.orderRounding),
           })
         : null}
-      {tile('zero', '$0 lines', String(coverage.zeroPriceLineIds.length), {
+      {tile('zero', 'Items priced at $0', String(coverage.zeroPriceLineIds.length), {
         color: coverage.zeroPriceLineIds.length > 0 ? 'var(--text-red-700)' : undefined,
         onClick: coverage.zeroPriceLineIds.length > 0 ? onClickZeroPrice : undefined,
         title: coverage.zeroPriceLineIds.length > 0 ? 'Lines with no catalog price' : undefined,

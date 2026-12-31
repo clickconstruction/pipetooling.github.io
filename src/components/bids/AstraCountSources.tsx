@@ -15,7 +15,7 @@ export function AstraCountSources({ bid, digest, line }: { bid: string; digest: 
         <PriorityLabel priority={priority} />
         <span><strong>{key === 'cost' && priority ? 'Cost note' : title}</strong> · {text}</span>
       </span>)}
-    </span> : <small>Open the page links to compare manually. Astra has no saved comparison.</small>}
+    </span> : <small>Check this count on PDF page {line.page}. Astra has no saved comparison.</small>}
     <AstraSource bid={bid} digest={digest} line={line} label="Quantity" />
     {(['description', 'installation'] as const).map(role => {
       const links = line.links?.filter(link => link.role === role) ?? []

@@ -11,7 +11,7 @@ Astra can prepare a plumbing base bid for internal comparison on an unsent plumb
 
 Use a clean plan PDF. Remove private pricing, takeoff notes and marked answers from the file before sharing it. Both robots can read the drawing itself.
 
-Astra and Fable estimate separately. Neither receives your worksheet, bid value, strategy, selections or the other robot’s work. ClickTooling applies the catalog rates. **Beside me** lets you see progress while each robot works independently.
+Astra and Fable estimate separately. Neither receives your worksheet, bid value, strategy, selections or the other robot’s work. ClickTooling applies the catalog rates. **Show me Astra’s suggestions** lets you see progress while each robot works independently.
 
 **Answer and resume** saves your decision for review and moves the bid up the queue. Astra gets a fresh session with the same plans and its own sealed counts. Check its assumptions against your answer. The separate **Ask Astra to double-check** conversation stays outside both estimates.
 
@@ -42,15 +42,15 @@ Choose **Keep in draft** for each decision. Use **Save reviewed draft** and **Sa
 
 ## Review a bid before Counts
 
-Open [Robot Review](/bids?tab=robot) just before **Counts**. Choose a bid or stay on the bid you have open. Only the assigned estimator can see a released Astra draft. Blind work stays private. Follow the setup steps if plans or assignment are missing. Open **Robot status** to check pickup or request work.
+Open [Robot Review](/bids?tab=robot) just before **Counts**. Choose a bid or stay on the bid you have open. Only the assigned estimator can see a released Astra draft. Blind work stays private. Follow the setup steps if plans or assignment are missing. Open **Check Astra’s progress** to check pickup or request work.
 
-Look at **Next step** first. If Astra needs your answer, the question and drawing appear first instead. Use **Review quantities and rates** to open saved fixture counts. **Review flagged lines** opens the evidence with only flagged items showing. **Compare totals** opens the full estimate when available.
+Look at **Next step** first. If Astra needs your answer, the question and drawing appear first instead. Use the item count and rates button to open saved fixture counts. **Review flagged lines** opens the evidence with only flagged items showing. **Compare totals** opens the full estimate when available.
 
 Check **Since your last visit** for changes and your latest entry. Expand **Plans and scope** sections as needed. Under **Follow up**, open **Draft a request** to prepare an RFI or supplier request. Adding an item opens the draft for you.
 
-Use **Review plans** to open the linked plans. Save any draft wording before choosing **Refresh review**. It reads the latest work and clears unsaved edits.
+Use **Open linked plans** to open the linked plans. Save any draft wording before choosing **Check for updates**. It reads the latest work and clears unsaved edits.
 
-New plumbing bids start on **Beside me** when you can use assisted estimating. Choose **Blind** for an independent comparison. Choose **Leave this one to me** to skip robot work. Existing bids keep their setting.
+New plumbing bids start on **Show me Astra’s suggestions** when you can use assisted estimating. Choose **Compare after I bid** for an independent comparison. Choose **I’ll bid it myself** to skip robot work. Existing bids keep their setting.
 
 ## Review a suggested answer
 
@@ -70,7 +70,7 @@ Try a room you know well. Compare one note with the latest drawing and addenda. 
 
 Check **Plan conflicts** and **Impact fees**. These sections find words in the saved notes. The plans may hold more. Check both sheets and the latest addendum. An exclusion does not settle who pays a fee. Use **Record my fee check** to note which fees apply and who pays. Choose **Ask who pays** for a written scope question.
 
-Use **Add to RFI** and finish the question in the draft. Search **Takeoff evidence** by room or sheet. Open a page when a link is available. Choose **Add to supplier draft** on each item you want quoted. Review quantities and specifications before you use **Copy draft**.
+Use **Add to RFI draft** and finish the question in the draft. Search **Where the counts came from** by room or sheet. Open a page when a link is available. Choose **Add to supplier draft** on each item you want quoted. Review quantities and specifications before you use **Copy draft**.
 
 When history is available, choose **Save RFI wording** or **Save Supplier wording**. Open the saved wording and check the latest replies before you load it. A draft stays private until you share it yourself. Unsaved edits clear when you leave. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
 
@@ -118,13 +118,13 @@ Use the Counts controls to apply a quantity. Enter other changes yourself after 
 
 ## Find bids that need a check
 
-In **Robot Review**, choose **Change bid** to see the list. Choose **With questions** or **Ready to review**. Choose the same filter again to clear it. The number on each filter counts bids.
+In **Robot Review**, select **Choose another bid** to see the list. Filter for bids with open questions or bids ready to check. Choose the same filter again to clear it. The number on each filter counts bids.
 
 Select the bars to see plans, counts, takeoff, pricing and the final number. Select an open question count to read the questions you can see. A dash means the count is private or unavailable. Choose {{button:blue|Open Robot Review}} to check the bid.
 
 ## Read the team’s open questions
 
-Open [Robot Review](/bids?tab=robot) and choose **Change bid** if you already have a bid open. Expand **Team questions** to read open assisted questions, soonest due first. The list appears when there are shared questions for the bids loaded. You can also find it on the [Robots board](/bids?tab=robot-board).
+Open [Robot Review](/bids?tab=robot) and select **Choose another bid** if you already have a bid open. Expand the count of **open questions across the team** to read open assisted questions, soonest due first. The list appears when there are shared questions for the bids loaded. You can also find it on the [Robots board](/bids?tab=robot-board).
 
 On the Bid Board, choose **View question** on a teammate’s bid. You can check the plans and discuss the question with them. Only the assigned estimator can see the private draft or choose **Answer and resume**. Blind work stays private.
 
@@ -160,7 +160,7 @@ For independent practice, a developer can turn off Beside me for an estimator in
 
 ## Request a bid by hand
 
-Save the bid with one readable PDF of up to 16 pages and 12 MB. Open the robot status on the bid. If the bid is Blind, choose **Change** and **Beside me**. For a blind estimate in progress, use the slider only if you want help. Changing the choice does not request work.
+Save the bid with one readable PDF of up to 16 pages and 12 MB. Open the robot status on the bid. If the bid is Blind, choose **Change** and **Show me Astra’s suggestions**. For a blind estimate in progress, use the slider only if you want help. Changing the choice does not request work.
 
 Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to bid}}. You can close the sheet. The Bid Board shows your place in line. On the [Robot Board](/bids?tab=robot-board), the totals cover the whole queue. The rows below show your bids. **Last check** tells you when the Mac looked for work. While a count runs, check the update on that bid.
 
@@ -212,7 +212,7 @@ Choose **Review in Counts** on the robot sheet to return to your worksheet.
 
 Check differences first.
 In **Counts**, check the Astra comparison or expand **Saved counts and plan sources** while a takeoff is pending.
-In **Robot Review**, find the fixture under **Takeoff evidence**.
+In **Robot Review**, find the fixture under **Where the counts came from**.
 
 - **Quantity** shows where Astra counted the symbols.
 - **Description** opens the fixture schedule or specification.
@@ -231,7 +231,7 @@ Astra compares the quantity drawing with the fixture schedule and installation d
 - **Missing detail** tells you what to verify or request.
 - **Cost note** points to labor or materials you may need. Check whether your price already covers them.
 
-Start with the highest priority in **Counts** or **Robot Review** under **Takeoff evidence**.
+Start with the highest priority in **Counts** or **Robot Review** under **Where the counts came from**.
 While Astra waits for an answer, expand **Saved counts and plan sources** in Counts.
 
 - **Resolve before pricing** appears in red. The answer could change the base scope, quantity or responsibility.
@@ -242,7 +242,7 @@ Choose a priority to see matching counts. A count can appear in several groups.
 All its notes stay together. Choose **All priorities** to clear that filter.
 Older findings may have no priority. Check those manually.
 Choose **Plan flags only** in Counts.
-In Robot Review, choose **Flagged only** under **Takeoff evidence**.
+In Robot Review, choose **Flagged only** under **Where the counts came from**.
 Use **Plan conflicts** to add a discrepancy to a call or an RFI draft.
 Flags never change your count or add a charge.
 If Astra has no saved comparison, open the page links to compare manually.

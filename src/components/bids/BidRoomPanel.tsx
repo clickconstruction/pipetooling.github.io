@@ -61,7 +61,7 @@ export type BidRoomPanelProps = {
   onRoomPresence?: (hasRoom: boolean) => void
 }
 
-/** The solid "Setup bid room" button the Cover Letter shows beside Mark sent while a GC has no room yet (vv2.2716). */
+/** The solid "Set up a bid room" button the Cover Letter shows beside Mark sent while a GC has no room yet (vv2.2716). */
 export function BidRoomSetupButton(props: { onClick: () => void; gcShort?: string }) {
   return (
     <button
@@ -70,7 +70,7 @@ export function BidRoomSetupButton(props: { onClick: () => void; gcShort?: strin
       style={btn('blue')}
       title={`Open a durable, signable link for ${props.gcShort ?? 'this GC'} — the letter, always current`}
     >
-      ✍ Setup bid room
+      ✍ Set up a bid room
     </button>
   )
 }
@@ -448,7 +448,7 @@ export function BidRoomPanel(props: BidRoomPanelProps) {
             {actions.showLink
               ? 'Publishing pins the letter as the room’s next revision — the GC’s link never changes. Nothing is emailed unless you press Send.'
               : 'Get the link mints the room and pins the letter as rev 1 — paste it into your own email, or Send to GC from here.'}{' '}
-            The first send from here also stamps this packet sent, like Mark sent today.
+            The first send from here also stamps this packet sent, like Record as sent today.
           </div>
         </div>
       ) : null}

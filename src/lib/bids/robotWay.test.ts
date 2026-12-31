@@ -34,7 +34,7 @@ describe('the words of the three ways', () => {
   })
 
   it('names the three as the drawing does', () => {
-    expect(ROBOT_WAYS.map((w) => ROBOT_WAY_WORDS[w].name)).toEqual(['Beside me', 'Blind', 'Leave this one to me'])
+    expect(ROBOT_WAYS.map((w) => ROBOT_WAY_WORDS[w].name)).toEqual(['Show me Astra’s suggestions', 'Compare after I bid', 'I’ll bid it myself'])
   })
 
   it('says how many people are switched on', () => {
@@ -78,7 +78,7 @@ describe('the settings row', () => {
   })
 })
 
-describe('who is offered Beside me', () => {
+describe('who is offered Show me Astra’s suggestions', () => {
   const on = { liveBids: false, off: [] as string[] }
 
   it('a ZZ bid only, while live bids are off', () => {
@@ -101,25 +101,25 @@ describe('who is offered Beside me', () => {
 })
 
 describe('the way of a bid', () => {
-  it('a bid made before the column reads Blind', () => {
+  it('a bid made before the column reads Compare after I bid', () => {
     expect(robotWayOf({})).toBe('blind')
     expect(robotWayOf({ robot_opt_out: false, robot_way: null })).toBe('blind')
     expect(robotWayOf({ robot_way: 'something else' })).toBe('blind')
     expect(robotWayColumnOf({})).toBe('blind')
   })
 
-  it('the opt-out is Leave this one to me, whatever the way', () => {
+  it('the opt-out is I’ll bid it myself, whatever the way', () => {
     expect(robotWayOf({ robot_opt_out: true, robot_way: 'beside' })).toBe('left')
     expect(robotWayColumnOf({ robot_way: 'beside' })).toBe('beside')
     expect(robotWayOf({ robot_opt_out: false, robot_way: 'beside' })).toBe('beside')
   })
 
-  it('a new bid starts Beside me only where it is offered', () => {
+  it('a new bid starts Show me Astra’s suggestions only where it is offered', () => {
     expect(startingRobotWay(true)).toBe('beside')
     expect(startingRobotWay(false)).toBe('blind')
   })
 
-  it('Beside me is saved only where it is offered', () => {
+  it('Show me Astra’s suggestions is saved only where it is offered', () => {
     expect(settledRobotWay('beside', true)).toBe('beside')
     expect(settledRobotWay('beside', false)).toBe('blind')
     expect(settledRobotWay('blind', true)).toBe('blind')
@@ -134,7 +134,7 @@ describe('the way of a bid', () => {
 })
 
 describe('what the form and the sheet draw', () => {
-  it('three presses where Beside me is offered or already chosen', () => {
+  it('three presses where Show me Astra’s suggestions is offered or already chosen', () => {
     expect(robotWayChoices(true, 'blind', 'blind')).toEqual(['beside', 'blind', 'left'])
     expect(robotWayChoices(false, 'beside', 'beside')).toEqual(['beside', 'blind', 'left'])
     expect(robotWayChoices(false, 'left', 'beside')).toEqual(['beside', 'blind', 'left'])

@@ -117,13 +117,13 @@ export type PricingSetupDoors = { countsTo: string; laborTo: string; onAdopt: ()
  * and a bid with no counts had no door to the adopt at all.
  */
 export function pricingSetupWords(missing: PricingSetupMissing, doors: PricingSetupDoors): EmptyStateWords {
-  const adopt: EmptyNext = { label: 'Adopt an existing bid', onPress: doors.onAdopt }
+  const adopt: EmptyNext = { label: 'Move another bid here as a version', onPress: doors.onAdopt }
   switch (missing) {
     case 'counts':
-      return { main: 'No counts on this version yet.', next: { label: 'Open Counts', to: doors.countsTo }, tail: 'to count the plans', orNext: adopt }
+      return { main: 'This version has no fixture counts yet.', next: { label: 'Open Counts', to: doors.countsTo }, tail: 'to count the plans', orNext: adopt }
     case 'cost-estimate':
       return { main: 'No cost estimate on this bid yet.', next: { label: 'Open Labor', to: doors.laborTo }, tail: 'to make one', orNext: adopt }
     case 'version':
-      return { main: 'Nothing to price on this version yet.', next: adopt, tail: "folds another bid's counts and prices in." }
+      return { main: 'This bid has no version to price yet.', next: adopt, tail: 'to bring over its counts and prices and remove its separate board row.' }
   }
 }

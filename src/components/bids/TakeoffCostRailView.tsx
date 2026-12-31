@@ -352,7 +352,7 @@ export function TakeoffCostRailView({
               <span style={{ color: 'var(--text-muted)' }}>Knows</span>
               <span style={{ fontWeight: 600 }}>{bookMatched} of {countRows.length} fixture{countRows.length === 1 ? '' : 's'}</span>
             </div>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Finish a fixture in One at a time and tick Remember, and the next bid starts filled in.</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Finish a fixture in One item at a time and tick Remember, and the next bid starts filled in.</span>
           </div>
     </>
   )
@@ -364,7 +364,7 @@ export function TakeoffCostRailView({
           {fillButton.label}
         </button>
         <button type="button" onClick={onFocusView} style={{ padding: '0.4rem 0.8rem', background: 'var(--surface)', color: 'var(--text-strong)', border: '1px solid var(--border)', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }} title="Walk the fixtures one at a time, with the book and your last bids">
-          One at a time
+          One item at a time
         </button>
       </TakeoffCoverageStrip>
 
@@ -393,7 +393,7 @@ export function TakeoffCostRailView({
             So does the Tab key walking out of the rail into the list: a focused field is never under the rail. */}
         <div data-testid="takeoff-sheet-list" onPointerDownCapture={railIs === 'over' ? () => setRailPanelOpen(false) : undefined} onFocusCapture={railIs === 'over' ? () => setRailPanelOpen(false) : undefined} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Takeoff book</label>
+            <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Material prices for reference</label>
             <select
               value={selectedBookVersionId ?? ''}
               onChange={(e) => onSelectBook(e.target.value || null)}
@@ -410,7 +410,7 @@ export function TakeoffCostRailView({
             {chip('zero', '$0 price', zeroRows.size)}
           </div>
           {countRows.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', margin: 0 }}>Add fixtures in the Counts tab first.</p>
+            <p style={{ color: 'var(--text-muted)', margin: 0 }}>Enter your fixture counts to start the takeoff.</p>
           ) : visibleRows.length === 0 ? (
             <EmptyState compact main={filter === 'uncosted' ? 'Every fixture has lines.' : 'No $0 lines.'} next={{ label: 'All', onPress: () => setFilter('all') }} tail="shows every fixture." />
           ) : (

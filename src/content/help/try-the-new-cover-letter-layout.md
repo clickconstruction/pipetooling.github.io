@@ -13,7 +13,7 @@ The studio writes **one letter per GC**. A GC is the general contractor you bid 
 
 ## The two steps
 
-- {{chip:blue|1 Scope & pricing}}: who the letter is to, what's in the letter, and the headline amount. **Mark sent** stamps that amount as the bid's value, along with the sent date. There's nothing to apply by hand. Even a bid with no send-packets gets its own {{button:blue|Mark sent today}} here.
+- {{chip:blue|1 What the price covers}}: who the letter is to, what's in the letter, and the headline amount. **Mark sent** stamps that amount as the bid's value, along with the sent date. There's nothing to apply by hand. Even a bid with no send-packets gets its own {{button:blue|Record as sent today}} here.
   - **A $0 bid never reaches the letter**. A checked bid with no prices yet is listed grayed, as *unpriced — left off the letter*. That bid rejoins the letter and Mark sent the moment it's priced.
   - The **Addressed to** row picks whose name and address head the letter. A bid with one GC shows that GC's chip and **+ GC**. A chip marked *same letter* is a builder from the bid's *Also sent to* list. Pick their chip and only the letter's name and address change. The amount and the words stay the same. Print and the copy buttons then say who the copy is for. Their copy rides the bid's sent date. The note under the row offers **track separately** when they need their own prices. **+ GC** adds another builder to *Also sent to* without leaving the letter. It makes no new version and no packet.
   - When the bid goes to more than one GC with packets, the same row's tabs pick whose letter you're writing. Under **In {{chip:gray|GC}}'s letter**, you check the packets that go in. A packet is a priced bid you send a GC, with its own counts and prices. Each packet is **Base** or **Alternate**. An alternate is offered in lieu of the base, meaning instead of it. The prices you ticked under a packet are offered to that GC as alternates. One base packet heads the letter at its ★ price. Two or more base packets are options, and the headline is Option 1's ★ price. See [Two versions as options](#two-versions-as-options). You change a price on the Pricing tab, and the letter follows.
@@ -50,7 +50,7 @@ Say a bid has two versions, To Plans and Value Engineered. Tick both into the le
 - An alternate price under an option is a deduct or an add against that option. Alternates number across the whole letter. So a GC can say *Option 2 with Alternate 2*.
 - Each option lists its own fixtures when the lists differ. When they match, the list prints once. Exclusions and terms print once for both.
 - The first version in the list is **Option 1**. It leads the letter. Use the ▲▼ arrows to pick which version leads.
-- {{button:blue|Mark sent today}} stamps Option 1's amount as the bid value. Every version still gets its own sent value. The Bid Board shows Option 1's amount.
+- {{button:blue|Record as sent today}} stamps Option 1's amount as the bid value. Every version still gets its own sent value. The Bid Board shows Option 1's amount.
 - Click any option line or alternate line in the preview to reword it. The dashed text is yours to edit.
 
 :::example Two options on one bid

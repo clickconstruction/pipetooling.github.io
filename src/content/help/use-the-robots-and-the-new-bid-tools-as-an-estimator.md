@@ -28,9 +28,9 @@ The sheet draws the robot's seven steps as a bar, with the last word and the Mac
 
 :::
 
-:::card The Plans button
+:::card Search drawings
 
-Every bid tab has {{button:gray|Plans}} beside the bid's name. Type a word. The plans answer at once.
+Every bid tab has {{button:gray|Search drawings}} beside the bid's name. Type a word. The plans answer at once.
 
 :::tryit
 
@@ -124,7 +124,7 @@ Each card shows the person, their last words, their job and the reply box with t
 
 :::steps
 
-1. Morning. You file the plans on a bid. Within minutes the Plans button answers questions about the set.
+1. Morning. You file the plans on a bid. Within minutes Search drawings answers questions about the set.
 2. Mid-morning. The bid's line on the Bid Board says a robot picked it up. The robot is reading the sheets.
 3. Lunch. The line says *Sealed*. The robot's number is sealed. You never saw it, and that is the point.
 4. Afternoon. You press Ask the robot to look about a note the schedule skips. Your Dashboard says when the answer is there.

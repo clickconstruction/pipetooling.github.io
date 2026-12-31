@@ -291,7 +291,7 @@ export function TakeoffBookAdminSection({
                 }}
               >
                 <span style={{ fontSize: '0.75rem' }}>{takeoffBookSectionOpen ? '▼' : '▶'}</span>
-                Takeoff book
+                Material prices for reference
               </button>
               {takeoffBookSectionOpen && (
               <>

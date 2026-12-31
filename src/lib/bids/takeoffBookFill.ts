@@ -65,17 +65,17 @@ export function fillFromBookLabel(
   if (applying) return { label: 'Filling…', disabled: true, title: '' }
   if (n > 0) {
     return {
-      label: `Fill from book · ${n} match${n === 1 ? '' : 'es'}`,
+      label: `Use prices from the book · ${n} match${n === 1 ? '' : 'es'}`,
       disabled: false,
       title: `Expand the book's assemblies into priced part lines on ${n} fixture${n === 1 ? '' : 's'} that ${n === 1 ? 'has' : 'have'} none yet`,
     }
   }
   return {
-    label: 'Fill from book · 0 matches',
+    label: 'Use prices from the book · 0 matches',
     disabled: true,
     title:
       plan && plan.matched > 0
         ? 'Every fixture this book matches already has lines'
-        : 'No entry in this book matches these fixtures yet — add entries in the Takeoff book section below',
+        : 'No entry in this book matches these fixtures yet — add entries under Material prices for reference',
   }
 }

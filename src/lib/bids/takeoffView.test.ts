@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { TAKEOFF_VIEWS, TAKEOFF_VIEW_STORAGE_KEY, hasStoredTakeoffView, parseTakeoffView, readStoredTakeoffView, viewForChooserKey, writeStoredTakeoffView } from './takeoffView'
 
 describe('parseTakeoffView', () => {
-  it('accepts the two views and lands everything else — the retired old included — on One at a time (v2.3588)', () => {
+  it('accepts the two views and lands everything else — the retired old included — on One item at a time (v2.3588)', () => {
     expect(parseTakeoffView('new1')).toBe('new1')
     expect(parseTakeoffView('new2')).toBe('new2')
     expect(parseTakeoffView('old')).toBe('new1')
@@ -15,7 +15,7 @@ describe('parseTakeoffView', () => {
 describe('TAKEOFF_VIEWS', () => {
   it('labels the views for what they do while the stored ids stay put (v2.2990)', () => {
     expect(TAKEOFF_VIEWS.map((v) => [v.id, v.label])).toEqual([
-      ['new1', 'One at a time'],
+      ['new1', 'One item at a time'],
       ['new2', 'Sheet'],
     ])
   })

@@ -29,23 +29,21 @@ You don’t have to link the PDF itself. Link the job’s plans folder and the r
 
 You tick **Don’t let robots shadow this bid** under the line. The bid leaves the robot queue and the coverage count. The bid on the Bid Board then reads *Left to you. No robot is on this bid.* You untick it any time to put it back. You can also press **Let the robot back in** on that line. A sheet opens. Press {{button:blue|Let the robot back in}} there.
 
-## Choose how the robot bids a test bid
+## Choose how to estimate
 
-A bid whose name starts with ZZ is a test bid. On a test bid the form shows three presses where the tick is. Their heading is **Robots on this bid**.
+When the form offers **How do you want to estimate?**, you can choose how much help you want.
 
-- {{button:outline|Beside me}} means you see the robot's work a step at a time, by checking it.
-- {{button:outline|Blind}} means the robot bids alone to the end, as it does on every other bid.
-- {{button:outline|Leave this one to me}} means no robot touches the bid.
+- {{button:outline|I’ll bid it myself}} turns off robot work on this bid. You can enter your counts, price the work and prepare the letter yourself.
+- {{button:outline|Show me Astra’s suggestions}} lets you check the saved work as you go. Assisted bids stay out of the blind score.
+- {{button:outline|Compare after I bid}} keeps the independent estimate hidden until the bid is sent.
 
-A new test bid starts on **Beside me**. One line under the presses says what your choice means for the score. A bid you check is left out of the blind score.
+Eligible new plumbing bids can start with suggestions. Other bids may have fewer choices. Open the robot’s status and select **Change** to see the choices available on this bid.
 
-The robot's sheet carries the same choice. It says the way in one line where **Leave this one to me** was. You press **Change** to open the three presses.
-
-Every other bid keeps the tick for now. A dev turns **Live bids too** on from **Bids → 🤖 Robots → Console**, on the card named **Beside me**. The same card switches one person off without the rest.
+The **Beside me** card under **Bids → Team robot activity → Console** controls who can use suggestions.
 
 ## Check the robot's fixtures on a test bid
 
-A test bid set **Beside me** shows the robot's side on **Counts**. It appears once the robot has found its fixtures. You do not wait for the robot to finish its bid.
+A test bid set to **Show me Astra’s suggestions** shows the robot's side on **Counts**. It appears once the robot has found its fixtures. You do not wait for the robot to finish its bid.
 
 The Dashboard tells you when they are ready. A line under **Needs you** names the bid and how many fixtures the robot found. Press **Check them** to open the bid on Counts. The line shows for bids where you are the estimator. It goes when you finish the check or send the bid.
 
@@ -86,7 +84,7 @@ Find the robot’s status below the bid number in the Classic table, or below th
 - *No robot can start.* means something stops the robot, and the line names it. Press **See what it needs**. The sheet lists each gap with the fix. It offers {{button:gray|Copy intake address}} when the plans aren't shared. Every {{button:gray|Edit bid}} on it opens the form on the field that gap is fixed on. That field is Job Plans, the GC, the service type or the due date. The GC is the general contractor.
 - *The robot has a question. It waits for your answer.* means the robot asked you something. Press **Answer it** and answer right there. When the robot says the wrong set is on the bid, that ask sits up with the gaps. It has {{button:gray|Edit bid}} beside it. You fix the plans link, then tap {{button:blue|★ Attached — rerun}}. That one tap answers the robot. It moves the bid to the front of the next robot batch.
 - *Robot 2 picked it up at 9:02 AM.* means a robot is on the bid. The rest of the line names the step it is on.
-- *Waits on you.* shows on a bid set **Beside me** once the robot has found its fixtures. Press **Check them to see them**. The bid opens on Counts, where the check is.
+- *Waits on you.* shows on a bid set to **Show me Astra’s suggestions** once the robot has found its fixtures. Press **Check them to see them**. The bid opens on Counts, where the check is.
 - *Blind. Sealed at 9:40 AM.* means the robot has its number. Nobody sees that number until you send.
 - *Scored.* means you sent the bid and the robot's number was scored against yours. The line says how far off it was. Press **See it beside yours** to compare counts and pricing.
 - *No robot can start. The robots bid plumbing only for now.* shows on a bid of another trade.
@@ -100,7 +98,7 @@ A sent or decided bid has no line. It wears a small robot mark beside its number
 
 ## The robot waits for your check
 
-On a test bid set **Beside me** the robot stops once it has found its fixtures. It measures no pipe and prices nothing until you have checked them.
+On a test bid set to **Show me Astra’s suggestions** the robot stops once it has found its fixtures. It measures no pipe and prices nothing until you have checked them.
 
 The robot waits four hours. The line on the bid says when the wait ends.
 

@@ -4110,7 +4110,7 @@ the person who posted a reply, the owner or a dev changes or deletes it (the own
 The author's name is not part of the wording: a **copy** is signed by whoever pressed Copy.
 
 ### Bid / Bid Board
-**AI mode** groups open bids by attention and deadline and opens [one bid tab at a time](BIDS_SYSTEM.md#ai-mode).
+**Open bids** (AI mode) groups open bids by attention and deadline and opens [one bid tab at a time](BIDS_SYSTEM.md#ai-mode).
 The main bid management system.
 Bid Board is the first tab showing all bids in a list.
 **Button history** lets a developer read the [presses on a bid in visit order](BIDS_SYSTEM.md#button-history).
@@ -4150,7 +4150,7 @@ removing one keeps its rows and drops its share.
 The Counts sheet's *From* tile and column say which project each row came from (*both* with the shares on hover;
 *typed here* with none).
 
-**Tabs**: Bid Board, **Followup** (v2.1387 — one top-row tab merging the old Builder Review and Submission & Followup as its **By builder** / **By status** lenses;
+**Tabs**: Bid Board, **Calls and follow-up** (v2.1387 — one top-row tab merging the old Builder Review and Submission & Followup as its **By builder** / **By status** lenses;
 internal tab keys `builder-review` and `submission-followup` and their URLs still work), **Unsent/Working** Kanban (`?tab=working`), Bid Costs, **Estimators** (`?tab=estimators` — see below), Counts, Takeoff, Cost Estimate, Pricing, Cover Letter, RFI, Change Order, Lien Release.
 
 ### Mark (bid) / Marked
@@ -4237,7 +4237,7 @@ component `BidsCallQueueTab.tsx`.
 The lens that lists what a city filed on the addresses of the bids not yet won or lost (`BidsPermitNewsLens`, v2.7941, punch list #401).
 A card is one bid and one permit: another name on a plumbing permit, our own plumbing permit, a building permit issued, or an application filed.
 Each card takes one press: **We lost it…** (the bid's own outcome), **Still waiting** or **Got it** (`this_job`), or **Not our job** (`not_this_job`, off the bid for everyone).
-The red count beside **Followup** is the reader's own bids' cards that nobody has answered.
+The red count beside **Calls and follow-up** is the reader's own bids' cards that nobody has answered.
 Until v2.7941 the same lines were a strip above the Bid Board, *Permit news on your bids*.
 
 ### Call-again day (bid follow-up date)

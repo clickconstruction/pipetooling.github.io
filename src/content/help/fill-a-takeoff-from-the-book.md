@@ -14,13 +14,13 @@ An assembly is the set of parts a fixture needs. Every fixture the book recogniz
 A book entry has a fixture name and any number of aliases. An alias is another name for the same fixture. A count row matches an entry when its name equals the entry's name or one of its aliases. Case, extra spaces and a trailing plan tag are ignored. So an entry called **wc** matches rows named `WC`, `wc-12`, or `Wc 3`. An entry for **lav** matches `LAV-1`. Line-feet rows match on their whole name. `ft of 2in waste` is one such row.
 
 :::example What the button tells you
-{{button:blue|Fill from book · 5 matches}} means five fixtures on this bid match an entry and have no lines yet. {{button:gray|Fill from book · 0 matches}} is greyed out; hover it to see why — every matching fixture already has lines, or nothing in this book matches these fixtures.
+{{button:blue|Use prices from the book · 5 matches}} means five fixtures on this bid match an entry and have no lines yet. {{button:gray|Use prices from the book · 0 matches}} is greyed out; hover it to see why — every matching fixture already has lines, or nothing in this book matches these fixtures.
 :::
 
 ## Fill
 
 1. Pick the **Takeoff book** for the bid. The dropdown remembers your choice per bid.
-2. Click {{button:blue|Fill from book · N matches}}.
+2. Click {{button:blue|Use prices from the book · N matches}}.
 3. Each matched fixture gets the entry's assemblies expanded into part lines. Each part is priced at the lowest catalog price. These are the same lines **Add assembly → expand** would give you, one fixture at a time.
 
 The line beside the button sums it up: *Filled 5 fixtures from the book (23 lines) · 2 without a catalog price*. Parts with no catalog price land at $0 with the red **No catalog price** tag. You can then price them or request quotes.

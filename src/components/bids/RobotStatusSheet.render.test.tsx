@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The robot status sheet (v2.5732, punch list #142): the seven-step bar under the second step,
- * the last word, the first-visit fold, Read the run and Leave this one to me.
+ * the last word, the first-visit fold, Read the run and I’ll bid it myself.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
@@ -60,7 +60,7 @@ describe('RobotStatusSheet with progress', () => {
     expect(screen.getByTestId('robot-progress-line').textContent).toMatch(/Last word .*, from Robert's Mac Mini\. Most bids take about an hour\./)
     expect(screen.getByText('The robot reads the plans and works on its own copy of the bid.')).toBeTruthy()
     expect(localStorage.getItem('pipetooling_robot_touches_seen')).toBe('1')
-    fireEvent.click(screen.getByText('Leave this one to me'))
+    fireEvent.click(screen.getByText('I’ll bid it myself'))
     expect(onLeave).toHaveBeenCalledWith(bid)
   })
 
@@ -71,7 +71,7 @@ describe('RobotStatusSheet with progress', () => {
     )
     await settle()
     expect(screen.queryByText('The robot reads the plans and works on its own copy of the bid.')).toBeNull()
-    expect(screen.queryByText('Leave this one to me')).toBeNull()
+    expect(screen.queryByText('I’ll bid it myself')).toBeNull()
     fireEvent.click(screen.getByText('Read the run'))
     await waitFor(() => expect(screen.getByTestId('robot-run').textContent).toContain('Reading the sheets, 12 of 31 sheets. Next: the fixture schedule on P-601.'))
     expect(screen.getByTestId('robot-run').textContent).toContain('[pipeline STG-0] claimed')
@@ -88,7 +88,7 @@ describe('RobotStatusSheet with progress', () => {
     expect(screen.getByText('Hide the run')).toBeTruthy()
     expect(screen.getByTestId('robot-progress-bar')).toBeTruthy()
     // A sent bid cannot be left to a person: the robot's run on it is coverage, not a shadow of a number still to come.
-    expect(screen.queryByText('Leave this one to me')).toBeNull()
+    expect(screen.queryByText('I’ll bid it myself')).toBeNull()
   })
 
   it('a quiet robot says so in amber words, and a sealed one says its number shows when you send', async () => {
@@ -114,22 +114,22 @@ describe('RobotStatusSheet with the choice of three (punch list #468, step 2)', 
     <RobotStatusSheet input={input} twin={null} progress={buildRobotProgress(row(), NOW)} onClose={() => {}} onOpenRobotBoard={() => {}} onCompare={() => {}} onToggleRequest={() => {}} onOpenQuestions={() => {}} onLeaveToMe={over.onLeave ?? (() => {})} way={over.way} onPickWay={over.onPick} />
   )
 
-  it('reads as it did where Beside me is not offered', async () => {
+  it('reads as it did where Show me Astra’s suggestions is not offered', async () => {
     renderWithProviders(sheet({ way: null, onPick: () => {} }))
     await settle()
     expect(screen.queryByTestId('robot-status-way')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Leave this one to me' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'I’ll bid it myself' })).toBeTruthy()
   })
 
-  it('says the way in one line where Leave this one to me was, and Change opens the three', async () => {
+  it('says the way in one line where I’ll bid it myself was, and Change opens the three', async () => {
     const onLeave = vi.fn()
     const onPick = vi.fn()
     renderWithProviders(sheet({ way: { choices: ['beside', 'blind', 'left'], current: 'beside' }, onLeave, onPick }))
     await settle()
     const line = screen.getByTestId('robot-status-way')
-    expect(line.textContent).toContain('Robots on this bid')
-    expect(line.textContent).toContain('Beside me')
-    expect(line.textContent).toContain('A bid you check is left out of the blind score.')
+    expect(line.textContent).toContain('How do you want to estimate?')
+    expect(line.textContent).toContain('Show me Astra’s suggestions')
+    expect(line.textContent).toContain('Only independent estimates count toward the blind score.')
     expect(screen.queryByTestId('robot-way-choice')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Change' }))
     const presses = screen.getByTestId('robot-way-choice').querySelectorAll('button')

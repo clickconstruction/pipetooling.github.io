@@ -148,10 +148,10 @@ describe('pricingSetupWords — the empty start names the press, and always offe
 
   it('no counts: Open Counts leads, the adopt is the other way', () => {
     expect(pricingSetupWords('counts', doors)).toEqual({
-      main: 'No counts on this version yet.',
+      main: 'This version has no fixture counts yet.',
       next: { label: 'Open Counts', to: '/bids?tab=counts&bidId=b1' },
       tail: 'to count the plans',
-      orNext: { label: 'Adopt an existing bid', onPress: onAdopt },
+      orNext: { label: 'Move another bid here as a version', onPress: onAdopt },
     })
   })
 
@@ -159,13 +159,13 @@ describe('pricingSetupWords — the empty start names the press, and always offe
     const w = pricingSetupWords('cost-estimate', doors)
     expect(w.main).toBe('No cost estimate on this bid yet.')
     expect(w.next).toEqual({ label: 'Open Labor', to: '/bids?tab=labor&bidId=b1' })
-    expect(w.orNext?.label).toBe('Adopt an existing bid')
+    expect(w.orNext?.label).toBe('Move another bid here as a version')
   })
 
   it('no version to price: the adopt is the one press', () => {
     const w = pricingSetupWords('version', doors)
-    expect(w.main).toBe('Nothing to price on this version yet.')
-    expect(w.next).toEqual({ label: 'Adopt an existing bid', onPress: onAdopt })
+    expect(w.main).toBe('This bid has no version to price yet.')
+    expect(w.next).toEqual({ label: 'Move another bid here as a version', onPress: onAdopt })
     expect(w.orNext).toBeUndefined()
   })
 })

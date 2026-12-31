@@ -56,7 +56,7 @@ it('shows recent answers, notes and count choices together and identifies the ea
       { id: 'c', action: 'keep', item: 'Lav', at: '2026-12-29T18:00:00Z', before: '1', quantity: '3' },
     ],
   })
-  expect(view.label).toBe('Your decisions')
+  expect(view.label).toBe('See my last decision')
   expect(view.decisions.map((d) => d.label)).toEqual(['Count', 'Your answer', 'Fee check'])
   expect(view.decisions[view.decisions.length - 1]?.earlier).toBe(true)
 })

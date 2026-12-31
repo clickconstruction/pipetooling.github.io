@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Render smoke for the bid form's footer (v2.3130): New Bid keeps a dedicated "Create bid"
+ * Render smoke for the bid form's footer (v2.3130): New Bid keeps a dedicated "Save bid for later"
  * button; the Edit tab autosaves — no Save button, a status line, "Open Counts", and the
  * close-guard strip with its three ways out.
  */
@@ -179,7 +179,7 @@ describe('BidFormModal · the choice of three (punch list #468, step 2)', () => 
     const presses = [...choice.querySelectorAll('button')]
     expect(presses.map((b) => b.getAttribute('data-way'))).toEqual(['beside', 'blind', 'left'])
     expect(presses.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false'])
-    expect(screen.getByTestId('robot-way-means').textContent).toContain('A bid you check is left out of the blind score.')
+    expect(screen.getByTestId('robot-way-means').textContent).toContain('Only independent estimates count toward the blind score.')
     expect(screen.queryByLabelText('Don’t let robots shadow this bid')).toBeNull()
     fireEvent.click(presses[1]!)
     expect(setRobotOptOut).toHaveBeenLastCalledWith(false)
@@ -195,19 +195,19 @@ describe('BidFormModal · the choice of three (punch list #468, step 2)', () => 
     await settle()
     const presses = [...screen.getByTestId('robot-way-choice').querySelectorAll('button')]
     expect(presses.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true'])
-    expect(screen.getByTestId('robot-readiness-line').textContent).toContain('Press Beside me or Blind to put it back.')
+    expect(screen.getByTestId('robot-readiness-line').textContent).toContain('Choose “Show me Astra’s suggestions” or “Compare after I bid” to put it back.')
   })
 })
 
 describe('BidFormModal footer (v2.3130)', () => {
-  it('New Bid keeps a dedicated Create bid button and Create and open counts', async () => {
+  it('New Bid keeps a dedicated Save bid for later button and Start counting fixtures', async () => {
     const props = baseProps()
     renderWithProviders(<BidFormModal {...props} />)
     await settle()
-    expect(screen.getByRole('button', { name: 'Create bid' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Create and open counts' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save bid for later' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Start counting fixtures' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Create bid' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save bid for later' }))
     expect(props.saveBid).toHaveBeenCalledTimes(1)
   })
 
@@ -215,7 +215,7 @@ describe('BidFormModal footer (v2.3130)', () => {
     const props = baseProps({ editingBid: savedBid, embedded: true, autosave: makeAutosave() })
     const { container } = renderWithProviders(<BidFormModal {...props} />)
     await settle()
-    expect(screen.queryByRole('button', { name: 'Create bid' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save bid for later' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Open Counts' })).toBeTruthy()
     expect(screen.getByRole('status').textContent).toBe('Saved')
@@ -292,7 +292,7 @@ describe('BidFormModal · Bid Date Sent is tied to its label (finding 623)', () 
     await settle()
     const sent = screen.getByLabelText('Bid Date Sent') as HTMLInputElement
     expect(sent.type).toBe('date')
-    expect((screen.getByLabelText('Bid Due Date') as HTMLInputElement).type).toBe('date')
+    expect((screen.getByLabelText('When is the bid due?') as HTMLInputElement).type).toBe('date')
   })
 })
 

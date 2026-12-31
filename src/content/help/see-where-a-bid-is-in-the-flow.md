@@ -10,14 +10,14 @@ Every bid carries the office's estimating list of ten steps. The app checks each
 ## The ten steps
 
 1. **Plans in Drive** is done when the bid has a project folder or a plans link.
-2. **Send RFQ** is done when a price request exists on the bid. An RFQ is a request for quote, a price request. It may be sent from the app or logged by hand.
-3. **Plans in Tooling** is done when the bid has a CountTooling link.
-4. **Count & import** is done when the bid has count rows. Counting happens in CountTooling. The app only sees the rows once they are imported. So the poster's two steps are one here.
+2. **Request supplier prices** is done when the bid has a request for a quote. You can send the RFQ from the app or log it by hand.
+3. **Check the Count Tooling link** is done when the bid has a CountTooling link.
+4. **Enter fixture counts** is done when the bid has count rows. Counting happens in CountTooling. The app only sees the rows once they are imported. So the poster's two steps are one here.
 5. **Takeoffs** is done when the bid has takeoff part lines. A takeoff is the list of parts pulled from the plans.
 6. **Price** is done when the bid has a value, or price-book assignments on its rows.
-7. **Review** is done when someone pressed {{button:blue|Mark reviewed}} on the bid. See [mark a bid reviewed](?g=mark-a-bid-reviewed). The strip says who and when.
+7. **Review** is done when someone pressed {{button:blue|Record my review of this bid}} on the bid. See [mark a bid reviewed](?g=mark-a-bid-reviewed). The strip says who and when.
 8. **Cover letter** is done when a bid room has been published, or the bid was sent.
-9. **PDF filed** is done when the bid has a submission link.
+9. **Save a copy of the bid PDF** is done when the bid has a submission link.
 10. **Sent** is done when the bid's sent date is set. Sending, follow-up and marking sent all read this one date.
 
 You hover any step to see exactly what the app read to decide it.
@@ -28,21 +28,21 @@ Look under the five jump icons on each row. A thin bar of ten equal ticks sits t
 
 **Click a row** and the full strip appears above the bid's project, GC and address. GC means the general contractor. Each step is a door. The door lands you on the exact spot. The page or form opens as before. It scrolls to the field the step is about and puts the cursor in it. It rings the field in blue for a few seconds so you know where it is.
 
-- **Plans in Drive** opens Edit Bid on the **Job Plans** link. **Plans in Tooling** opens it on the **CountTooling Plans** link.
-- **Send RFQ** opens Pricing on the price-request chip. Before any request exists, it opens on the bid's title and tools row. **Price** opens Pricing on that same row.
-- **Count & import** opens Counts with the **Import Counts** box already open and the cursor in it, ready to paste. Cancel closes it if you only wanted to look. **Takeoffs** opens Takeoffs on the part-lines table.
-- **Cover letter** opens Cover Letter on {{button:blue|Copy & open in Google Docs}}. **PDF filed** lands on the submission link box beside it. **Sent** lands on {{button:blue|Mark sent today}}.
-- **Review** opens the Mark reviewed prompt right there. There is nothing to scroll to.
+- **Plans in Drive** opens Edit Bid on the **Job Plans** link. **Check the Count Tooling link** opens it on the **CountTooling Plans** link.
+- **Request supplier prices** opens Pricing at the price request. If there’s no request yet, it opens at the bid title. **Price** also takes you to the bid title.
+- **Enter fixture counts** opens Counts with the **Import Counts** box already open and the cursor in it, ready to paste. Cancel closes it if you only wanted to look. **Takeoffs** opens Takeoffs on the part-lines table.
+- **Cover letter** opens Cover Letter on {{button:blue|Copy & open in Google Docs}}. **Save a copy of the bid PDF** lands on the submission link box beside it. **Sent** lands on {{button:blue|Record as sent today}}.
+- **Review** opens the Record my review of this bid prompt right there. There is nothing to scroll to.
 
 :::example a bid that just came in
-Its bar is one green tick and one blue. Hover: *1 of 10 done · next: Send RFQ*. Open the row and the strip rings **Send RFQ**, so the estimator knows the price request is the next move before anyone counts.
+Its bar is one green tick and one blue. Hover: *1 of 10 done · next: Send RFQ*. Open the row to see **Request supplier prices** highlighted. You can ask for prices before you start counting.
 :::
 
 ## On the workflow tabs
 
-Since v2.3241 the strip is folded by default. It shows one line beside the bid's name. The line holds the ten ticks, *7 of 10 done · decided*, and the review stamp. You tap it to unfold the full strip with its doors. The phase labels show on every tab but Counts. You tap again to fold. Your device remembers which you prefer. While a bid is unreviewed, {{button:blue|Mark reviewed}} sits right beside the line.
+Since v2.3241 the strip is folded by default. It shows one line beside the bid's name. The line holds the ten ticks, *7 of 10 done · decided*, and the review stamp. You tap it to unfold the full strip with its doors. The phase labels show on every tab but Counts. You tap again to fold. Your device remembers which you prefer. While a bid is unreviewed, {{button:blue|Record my review of this bid}} sits right beside the line.
 
-You pick a bid on **Counts, Takeoffs, Labor, Pricing** or **Cover Letter**. The same strip sits above the bid's title. So you can see what is left without leaving the tab. Its steps are the same doors. Click **Plans in Drive** from Counts and Edit Bid opens on the Job Plans link. Click **Sent** from Takeoffs and Cover Letter opens on Mark sent today.
+You pick a bid on **Counts, Takeoffs, Labor, Pricing** or **Cover Letter**. The same strip sits above the bid's title. So you can see what is left without leaving the tab. Its steps are the same doors. Click **Plans in Drive** from Counts and Edit Bid opens on the Job Plans link. Click **Sent** from Takeoffs and Cover Letter opens on Record as sent today.
 
 ## What "next" means
 

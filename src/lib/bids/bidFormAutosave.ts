@@ -60,5 +60,5 @@ export type BidFormFooterLabels = {
 }
 
 export function bidFormFooterLabels(editing: boolean): BidFormFooterLabels {
-  return editing ? { primary: null, openCounts: 'Open Counts' } : { primary: 'Create bid', openCounts: 'Create and open counts' }
+  return editing ? { primary: null, openCounts: 'Open Counts' } : { primary: 'Save bid for later', openCounts: 'Start counting fixtures' }
 }

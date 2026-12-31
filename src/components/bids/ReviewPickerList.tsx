@@ -25,6 +25,15 @@ import './ReviewPickerList.css'
 const changedFilter = 'Changed since my last visit'
 const filters = ['With questions', 'Ready to review', changedFilter] as const
 type Filter = (typeof filters)[number]
+function filterWords(choice: Filter, n: number | null, incomplete: boolean) {
+  if (choice === changedFilter) return <>{choice} <b>{n ?? '—'}</b></>
+  if (choice === 'Ready to review')
+    return n === null ? <>Ready to check <b>—</b></> : <><b>{n}</b> {n === 1 ? 'bid' : 'bids'} ready to check</>
+  if (n === null) return <>Bids with open questions <b>—</b></>
+  if (!n) return incomplete ? 'No visible open questions in this list' : 'No open questions in this list'
+  return <><b>{n}</b> {n === 1 ? 'bid' : 'bids'} with open questions</>
+}
+
 type Panel = { id: string; questionsFirst: boolean; recapFirst?: boolean }
 
 function Track({ summary }: { summary: ReviewSummary }) {
@@ -279,12 +288,12 @@ export function ReviewPickerList({
                     aria-pressed={filter === choice}
                     onClick={() => setFilter(filter === choice ? null : choice)}
                   >
-                    {choice}{' '}
-                    <b>
-                      {pending || failed || (choice === changedFilter && (visits.pending || visits.failed))
-                        ? '—'
-                        : visible.filter((bid) => match(bid, choice)).length}
-                    </b>
+                    {filterWords(choice,
+                      pending || failed || (choice === changedFilter && (visits.pending || visits.failed))
+                        ? null
+                        : visible.filter((bid) => match(bid, choice)).length,
+                      choice === 'With questions' && (review.capped || visible.some(bid => !get(bid).questions)),
+                    )}
                   </button>
                 ))}
               </div>
