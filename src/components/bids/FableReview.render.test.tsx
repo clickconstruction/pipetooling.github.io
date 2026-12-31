@@ -34,3 +34,19 @@ it('labels an automatic Extra High run without offering another request', async 
   expect(screen.queryByText('Ask Fable too')).toBeNull()
   v.unmount()
 })
+it('shows a quote hold with measured quantities but no completed total', async () => {
+  const x = { item: 'Tempering station', qty: 1, unit: 'ea', source: 'Schedule', amount: null, page: 2 }
+  rpc.mockResolvedValue({
+    data: {
+      state: 'held',
+      reason: 'unpriced',
+      partial: { items: [x, { ...x, item: 'Drain', amount: 500 }], travel: 20, hours: 4, building: 500 },
+    },
+    error: null,
+  })
+  const v = renderWithProviders(<FableReview bid="missing" value={null} />)
+  expect(await screen.findByText(/Prices needed/)).toBeTruthy()
+  expect(screen.getByText(/Tempering station/)).toBeTruthy()
+  expect(screen.queryByText('Compare estimates')).toBeNull()
+  v.unmount()
+})

@@ -19,7 +19,8 @@ const line = record({
   page: integer,
   source: {
     ...string,
-    description: 'Start with the drawing citation and quantity basis. For each uncertain or conflicting line append one new line "Advice (Medium) - <why you recommend this provisional quantity and what to verify>". Use High, Medium or Low for confidence, 8 to 200 characters for the reason. Keep the entire source under 600 characters. Never claim approval or invent scope.',
+    description:
+      'Start with the drawing citation and quantity basis. For each uncertain or conflicting line append one new line "Advice (Medium) - <why you recommend this provisional quantity and what to verify>". Use High, Medium or Low for confidence, 8 to 200 characters for the reason. Keep the entire source under 600 characters. Never claim approval or invent scope.',
   },
   method: { type: 'string', enum: ['counted', 'measured', 'modeled', 'allowance'] },
   match: { type: 'string', enum: ['direct', 'proxy'] },
@@ -63,7 +64,7 @@ function words(s: unknown, max = 600, required = false) {
   if (typeof s !== 'string' || s.length > max || s.includes('\0') || (required && !s.trim())) throw new Hold('invalid')
   return s.trim()
 }
-export function price(raw: unknown, book: Book, pages: number) {
+export function price(raw: unknown, book: Book, pages: number, keepUnpriced = false) {
   const r = raw as Record<string, unknown>
   if (
     !r ||
@@ -91,21 +92,22 @@ export function price(raw: unknown, book: Book, pages: number) {
     )
       throw new Hold('invalid')
     const entry = book.entries[x.book - 1]
-    if (!entry || entry.name === travelName || !(entry.rate > 0)) throw new Hold('unpriced')
-    if (x.unit !== (entry.name.startsWith('ft of ') ? 'ft' : 'ea')) throw new Hold('unpriced')
+    const mapped =
+      entry && entry.name !== travelName && entry.rate > 0 && x.unit === (entry.name.startsWith('ft of ') ? 'ft' : 'ea')
+    if (!mapped && !keepUnpriced) throw new Hold('unpriced')
     const qty = amount(x.qty, 99999, 0.01),
       labor = amount(x.hours, 99999),
-      rate = entry.rate
-    const extension = cents(qty * rate)
-    sum += extension
+      rate = mapped ? entry.rate : null
+    const extension = rate === null ? null : cents(qty * rate)
+    if (extension !== null) sum += extension
     hours += labor
     return {
       item: words(x.item, 200, true),
       qty,
       hours: labor,
-      entry: entry.name,
-      entryId: entry.id,
-      book: entry.version,
+      entry: mapped ? entry.name : null,
+      entryId: mapped ? entry.id : null,
+      book: mapped ? entry.version : null,
       rate,
       amount: extension,
       page: x.page,
@@ -138,7 +140,7 @@ export function price(raw: unknown, book: Book, pages: number) {
     travelRate,
     travel,
     building,
-    total: cents(building + travel),
+    total: items.some((x) => x.amount === null) ? null : cents(building + travel),
     basis: words(r.basis, 1200, true),
     assumptions: words(r.assumptions, 2000),
     exclusions: words(r.exclusions, 2000),

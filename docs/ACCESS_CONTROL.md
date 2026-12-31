@@ -2027,6 +2027,7 @@ A dev can test a fixed fictional PDF without access to an estimator’s review.
 Only the service can read the job pricing packet or finish an estimate.
 Scheduled pickup requires a matching current Astra plan, a real assigned account and an eligible active bid.
 The scheduled request accepts no bid identifier and exposes no estimate.
+Only the assigned eligible estimator can read an unpriced takeoff on a current open bid.
 
 Dev, master technician, assistant, controller and estimator can open Robot Review before Counts.
 Open assisted question text is shared through `astra_fleet` with active human estimators and devs, plus assistants, controllers and master technicians currently assigned an open human bid.

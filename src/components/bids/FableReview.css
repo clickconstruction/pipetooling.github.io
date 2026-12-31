@@ -203,3 +203,14 @@
     min-height: 40px;
   }
 }
+
+.fb-panel .fb-partial {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fb-panel .fb-partial details {
+  padding: 6px 0;
+}
+.fb-panel .fb-partial p {
+  margin-block: 6px;
+}
