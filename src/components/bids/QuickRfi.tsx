@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { createPortal } from 'react-dom'
 import { FileQuestion, X } from 'lucide-react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
-import { questionAdvice, type Advice } from '../../lib/bids/answerAdvice'
+import { robotRfiFields } from '../../lib/bids/robotRfi'
+import { questionAdvice, questionBody, type Advice } from '../../lib/bids/answerAdvice'
 import { BidRfiQueue } from './BidRfiQueue'
 import { ReviewSteps } from './AnswerAdvice'
 import './QuickRfi.css'
@@ -140,6 +141,113 @@ function Review({
         <section>
           <BidRfiQueue bid={bid} authUser={{ id: user }} quick={{ sheet, seed, dirty, work, say }} />
           {saved && <p role="status">{saved}</p>}
+        </section>
+      </div>
+    </dialog>
+  )
+}
+
+// A team reader can try the same review steps using only the question already
+// shared with them. Do not mount the RFI queue or request a private takeoff.
+export function SharedPreview({
+  question,
+  project,
+  evidence,
+}: {
+  question: string
+  project: string
+  evidence?: ReactNode
+}) {
+  const [open, show] = useState(false)
+  return (
+    <>
+      <button type="button" className="aa-launch" aria-haspopup="dialog" onClick={() => show(true)}>
+        <FileQuestion size={15} aria-hidden /> Preview answers
+      </button>
+      {open &&
+        createPortal(
+          <TryAnswer question={question} project={project} evidence={evidence} close={() => show(false)} />,
+          document.body,
+        )}
+    </>
+  )
+}
+
+function TryAnswer({
+  question,
+  project,
+  evidence,
+  close,
+}: {
+  question: string
+  project: string
+  evidence?: ReactNode
+  close: () => void
+}) {
+  const modal = useRef<HTMLDialogElement>(null)
+  const [answer, write] = useState('')
+  const body = questionBody(question)
+  const fields = robotRfiFields(body)
+  useEffect(() => {
+    const host = modal.current!
+    host.showModal()
+    return () => host.close()
+  }, [])
+  return (
+    <dialog
+      className="quick-review with-question"
+      ref={modal}
+      aria-label="Preview answers"
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <div className="quick-title">
+        <div>
+          <small>{project}</small>
+          <h3>Preview answers</h3>
+        </div>
+        <button type="button" className="aa-launch" aria-label="Close preview" onClick={close}>
+          <X size={18} />
+        </button>
+      </div>
+      <div className="quick-body">
+        <section>
+          <ReviewSteps
+            question={body}
+            advice={questionAdvice(question)}
+            control={{ value: answer, onChange: write }}
+            evidence={evidence}
+          />
+        </section>
+        <section>
+          <div className="aa-steps">
+            <b>Try an RFI</b>
+            <small>
+              Private preview. Closing clears your edits. Only the assigned estimator can save a draft or
+              answer Astra here.
+            </small>
+            <label className="aa-field">
+              Drawing and location
+              <input defaultValue={fields.sheet_ref} maxLength={300} />
+            </label>
+            <label className="aa-field">
+              RFI wording
+              <textarea
+                rows={5}
+                maxLength={2000}
+                defaultValue={fields.question}
+                placeholder="What should the project team clarify?"
+              />
+            </label>
+            <small>
+              Keep your assumptions out of the request. If a phone call resolves the question, no RFI is
+              needed.
+            </small>
+          </div>
         </section>
       </div>
     </dialog>

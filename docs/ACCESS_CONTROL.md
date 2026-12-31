@@ -2016,7 +2016,8 @@ Read-only, archived and digital twin accounts cannot file prices.
 ### Per-bid Robot Review
 
 Suggested answers use only the question or comparison already released to the viewer.
-Shared readers can inspect the advice.
+Shared readers can try answers and RFI wording using the shared question alone.
+Closing clears the preview without reading private drafts or saving anything.
 The assigned estimator retains the answer action.
 Quick RFI uses the existing RFI permission and policies on open assigned Beside me bids and excludes read-only and robot accounts.
 A suggestion grants no write permission.

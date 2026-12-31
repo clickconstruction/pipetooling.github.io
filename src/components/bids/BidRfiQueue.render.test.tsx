@@ -4,7 +4,7 @@
  * counts the parsed paste as it is typed, the import keeps going past a flag that fails, and the
  * flags that did not import stay in the box with the reason.
  */
-import {QuickBid,QuickRfi} from './QuickRfi'
+import {QuickBid,QuickRfi,SharedPreview} from './QuickRfi'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
@@ -126,4 +126,32 @@ it('previews another RFI after a second, opens it independently and excludes the
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(button.isConnected).toBe(true)
  }finally{vi.useRealTimers();cleanup();HTMLDialogElement.prototype.showModal=old;HTMLDialogElement.prototype.close=close}
+})
+
+it('lets a shared reader preview both quantities without access to the bid or queue and clears edits',()=>{
+ const old=HTMLDialogElement.prototype.showModal
+ const close=HTMLDialogElement.prototype.close
+ HTMLDialogElement.prototype.showModal=function(){this.open=true}
+ HTMLDialogElement.prototype.close=function(){this.open=false}
+ try{
+  renderWithProviders(<SharedPreview project="Test" question="Include two or five grease stub-ups? P1.1 keynote indicates all five bays but only two branches are shown." />)
+  const launch=screen.getByRole('button',{name:'Preview answers'})
+  fireEvent.click(launch)
+  expect(screen.queryByText(/Save draft|Answer and resume/)).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'All five bays'}))
+  fireEvent.click(screen.getByText('3 · Counts'))
+  expect(screen.getByText('Proposed quantity · 5 ea')).toBeTruthy()
+  fireEvent.click(screen.getByText('4 · Pricing'))
+  expect(screen.getByText(/extra three connections, main, fittings/)).toBeTruthy()
+  fireEvent.click(screen.getByText('2 · Your answer'))
+  fireEvent.click(screen.getByText('Two as drawn'))
+  fireEvent.click(screen.getByText('3 · Counts'))
+  expect(screen.getByText('Proposed quantity · 2 ea')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('RFI wording'),{target:{value:'Unsaved'}})
+  fireEvent.click(screen.getByLabelText('Close preview'))
+  fireEvent.click(launch)
+  expect(screen.queryByDisplayValue('Unsaved')).toBeNull()
+  expect((screen.getByLabelText('Your private answer') as HTMLTextAreaElement).value).toBe('')
+  expect(inserted).toEqual([])
+ }finally{cleanup();HTMLDialogElement.prototype.showModal=old;HTMLDialogElement.prototype.close=close}
 })
