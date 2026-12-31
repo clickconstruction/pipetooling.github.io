@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest'
-import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { screen, fireEvent } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { FableReview } from './FableReview'
 const { rpc, invoke } = vi.hoisted(() => ({ rpc: vi.fn(), invoke: vi.fn() }))
@@ -66,6 +66,6 @@ it('Fable comparison, one-click choice, editable quantity and draft have no effe
   expect(input.value).toBe('3')
   expect(invoke).not.toHaveBeenCalled()
   expect(rpc.mock.calls.map((c) => c[0])).toEqual(['fable_bid'])
-  expect(rpc.mock.calls[0][1]).toEqual({ p_bid: 'test' })
+  expect(rpc.mock.calls[0]?.[1]).toEqual({ p_bid: 'test' })
   v.unmount()
 })
