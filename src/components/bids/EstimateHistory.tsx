@@ -1,3 +1,4 @@
+import { EmptyState } from '../EmptyState'
 import { useEffect, useState } from 'react'
 import { History, LockKeyhole, ChevronDown } from 'lucide-react'
 import { Money } from '../Money'
@@ -81,7 +82,7 @@ function PriorEstimates({ bid }: { bid: HistoryBid }) {
               </b>
             </p>
           ) : (
-            <p>No sent date on the board.</p>
+            <EmptyState compact main="No sent date recorded on the Bid Board." />
           )}
           {sends.map((s) => (
             <p key={s.id}>
@@ -102,7 +103,7 @@ function PriorEstimates({ bid }: { bid: HistoryBid }) {
         </div>
         <div>
           <strong>Robot estimates</strong>
-          {!robots.length && <p>No linked runs to display.</p>}
+          {!robots.length && <EmptyState compact main="No linked runs yet. Check Robot Review for progress." />}
           {robots.map((r) => (
             <p key={r.id}>
               {r.number || 'Robot'}
