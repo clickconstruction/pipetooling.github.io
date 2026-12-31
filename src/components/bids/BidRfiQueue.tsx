@@ -1,4 +1,4 @@
-import { QuickDraft, type QuickCapture } from './QuickDraft'
+import { DraftInspector, QuickDraft, type QuickCapture } from './QuickDraft'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
@@ -48,7 +48,8 @@ type DraftFailure = { sheet_ref: string | null; question: string; why: string }
 // then this untyped view keeps strict mode honest without hand-editing generated types.
 const rfiDb = supabase as unknown as SupabaseClient
 
-export function BidRfiQueue({ bid, authUser, linked, quick }: {
+export function BidRfiQueue({ bid, authUser, linked, quick, inspect }: {
+  inspect?: { exclude?: string }
   quick?: QuickCapture
   bid: Pick<BidWithBuilder, 'id' | 'customer_id'> & { customers: { name: string | null } | null }
   authUser: Pick<User, 'id'> | null
@@ -90,7 +91,7 @@ export function BidRfiQueue({ bid, authUser, linked, quick }: {
     }
   }, [bid.id, showToast])
 
-  const quickMode=!!quick
+  const quickMode=!!quick || !!inspect
   useEffect(() => {
     void loadRfis()
     if(quickMode)return
@@ -215,6 +216,9 @@ export function BidRfiQueue({ bid, authUser, linked, quick }: {
   const inputStyle = { padding: '0.45rem', border: '1px solid var(--border-strong)', borderRadius: 4, boxSizing: 'border-box' as const }
   const btnStyle = { padding: '0.35rem 0.7rem', borderRadius: 4, border: '1px solid var(--border-strong)', background: 'var(--surface)', cursor: 'pointer', font: 'inherit', fontSize: '0.8125rem' }
 
+  if(inspect) return loadError
+    ? <p role="alert">{loadError} <button type="button" onClick={()=>void loadRfis()}>Reload RFIs</button></p>
+    : loading ? <small>Checking drafts and replies…</small> : <DraftInspector rows={rfis} exclude={inspect.exclude}/>
   if(quick) return <>
     {loadError&&<p role="alert">{loadError} <button type="button" onClick={()=>void loadRfis()}>Reload RFIs</button></p>}
     <QuickDraft quick={quick} rows={rfis} busy={busy} loading={loading||!!loadError}

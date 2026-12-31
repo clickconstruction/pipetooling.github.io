@@ -93,7 +93,6 @@ export function QuickDraft({
       r.question.trim().toLowerCase() === text.trim().toLowerCase() &&
       (r.sheet_ref ?? '').trim() === sheet.trim(),
   )
-  const related = rows.filter((r) => r.status !== 'withdrawn')
   function change() {
     fail('')
     quick.dirty(true)
@@ -166,18 +165,17 @@ export function QuickDraft({
       </button>
       <small>Check the wording before saving. Only these two fields go into the bid’s RFI queue.</small>
       {issue && <span role="alert">{issue}</span>}
-      {loading ? (
-        <div>Checking existing RFIs…</div>
-      ) : (
-        related.length > 0 && (
-          <details open>
-            <summary>Check drafts and replies · {related.length}</summary>
-            {related.map((r) => (
-              <Inspect key={r.id} row={r} />
-            ))}
-          </details>
-        )
-      )}
+      {loading ? <div>Checking existing RFIs…</div> : <DraftInspector rows={rows} />}
     </div>
   )
+}
+
+export function DraftInspector({ rows, exclude }: { rows: RfiRow[]; exclude?: string }) {
+  const related = rows.filter((r) => r.status !== 'withdrawn' && r.id !== exclude)
+  return related.length ? (
+    <details open>
+      <summary>Check drafts and replies · {related.length}</summary>
+      {related.map((r) => <Inspect key={r.id} row={r} />)}
+    </details>
+  ) : null
 }

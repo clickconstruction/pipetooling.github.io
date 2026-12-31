@@ -1,16 +1,17 @@
-import {QuickBid,QuickRfi} from './QuickRfi'
 // @vitest-environment jsdom
 /**
  * Render smoke for Bids → RFIs → Paste RFI flags (punch list #184, sweep A, PR 2): the button
  * counts the parsed paste as it is typed, the import keeps going past a flag that fails, and the
  * flags that did not import stay in the box with the reason.
  */
+import {QuickBid,QuickRfi} from './QuickRfi'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { BidRfiQueue } from './BidRfiQueue'
 
+const prior: unknown[] = []
 const inserted: string[] = []
 let rfiNumber = 0
 
@@ -24,7 +25,7 @@ vi.mock('../../lib/supabase', () => {
   return {
     supabase: {
       from: (table: string) => ({
-        select: () => reads([]),
+        select: () => reads(table === 'bids_rfis' ? prior : []),
         insert: (row: { question?: string }) => {
           if (table !== 'bids_rfis') return Promise.resolve({ data: null, error: null })
           const q = row.question ?? ''
@@ -46,6 +47,7 @@ vi.mock('../../lib/supabase', () => {
 
 afterEach(() => {
   cleanup()
+  prior.length = 0
   inserted.length = 0
 })
 
@@ -98,4 +100,30 @@ it('requires permission and matching bid, keeps private text separate and saves 
  expect(await screen.findByText('Draft saved in RFIs. Nothing sent.')).toBeTruthy()
  expect(inserted).toEqual(['Confirm the inlet?'])
  }finally{cleanup();HTMLDialogElement.prototype.showModal=old;HTMLDialogElement.prototype.close=close}
+})
+
+
+it('previews another RFI after a second, opens it independently and excludes the current draft',async()=>{
+ const old=HTMLDialogElement.prototype.showModal
+ const close=HTMLDialogElement.prototype.close
+ HTMLDialogElement.prototype.showModal=function(){this.open=true}
+ HTMLDialogElement.prototype.close=function(){this.open=false}
+ try{
+  prior.push({id:'a',status:'draft',rfi_number:1,question:'Current question?'},{id:'b',status:'answered',rfi_number:2,question:'Other question?',answer:'Use P2.'})
+  renderWithProviders(<BidRfiQueue bid={BID} authUser={{id:'u'}} inspect={{exclude:'a'}} />)
+  const button=await screen.findByRole('button',{name:'RFI-2 · Other question?'})
+  expect(screen.queryByText(/Current question/)).toBeNull()
+  expect(screen.queryByText('Save draft in RFIs')).toBeNull()
+  vi.useFakeTimers()
+  fireEvent.mouseEnter(button)
+  act(()=>{vi.advanceTimersByTime(999)})
+  expect(screen.getAllByText(/Use P2/)).toHaveLength(1)
+  act(()=>{vi.advanceTimersByTime(1)})
+  expect(screen.getAllByText(/Use P2/)).toHaveLength(2)
+  fireEvent.click(button)
+  expect(screen.getByRole('dialog',{name:'RFI-2'})).toBeTruthy()
+  fireEvent.click(screen.getByText('Back to Quick RFI'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(button.isConnected).toBe(true)
+ }finally{vi.useRealTimers();cleanup();HTMLDialogElement.prototype.showModal=old;HTMLDialogElement.prototype.close=close}
 })

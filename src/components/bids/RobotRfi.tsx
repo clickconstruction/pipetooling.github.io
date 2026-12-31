@@ -1,6 +1,7 @@
+import { QuickBid } from './QuickRfi'
 import { questionBody } from '../../lib/bids/answerAdvice'
 import { ReviewSteps, type StepProps } from './AnswerAdvice'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useContext, useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
@@ -23,6 +24,7 @@ export function RobotRfi(props: Props) {
 }
 
 function Question({ bidId, kind, source, question, onUse, steps }: Props) {
+  const access = useContext(QuickBid)
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
   const [data, setData] = useState<RobotRfiSnapshot | null>(null)
@@ -231,6 +233,9 @@ function Question({ bidId, kind, source, question, onUse, steps }: Props) {
                 />
               </label>
               <small>Check the wording and remove any internal details. Saving sends nothing.</small>
+              {steps && access?.bid.id === bidId && access.user === data.user && (
+                <BidRfiQueue bid={access.bid} authUser={{ id: access.user }} inspect={{exclude:row?.id}} />
+              )}
               </div>
             </div>
             <div className="rr-actions">

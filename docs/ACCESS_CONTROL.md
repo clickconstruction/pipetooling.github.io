@@ -2015,7 +2015,11 @@ Read-only, archived and digital twin accounts cannot file prices.
 
 ### Per-bid Robot Review
 
-Suggested answers use only the question or comparison already released to the viewer. Shared readers can inspect the advice. The assigned estimator retains the answer action. Quick RFI uses the existing RFI permission and policies on open assigned Beside me bids and excludes read-only and robot accounts. A suggestion grants no write permission.
+Suggested answers use only the question or comparison already released to the viewer.
+Shared readers can inspect the advice.
+The assigned estimator retains the answer action.
+Quick RFI uses the existing RFI permission and policies on open assigned Beside me bids and excludes read-only and robot accounts.
+A suggestion grants no write permission.
 
 Fable uses the assigned estimator and Astra release checks, including the training and blind restrictions.
 A dev can test a fixed fictional PDF without access to an estimator’s review.
