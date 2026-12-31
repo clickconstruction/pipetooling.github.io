@@ -1,3 +1,4 @@
+import { EstimateHistory } from './EstimateHistory'
 import { BidPermitComparison } from './BidPermitComparison'
 import type { PermitComparisons } from '../../lib/research/bidPermitComparison'
 import { Fragment, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
@@ -1801,6 +1802,19 @@ export function BidsCoverLetterTab({
                           ) : null}
                           {/* v2.3234: the step between the letter's amount and Mark sent — record the number
                               you would send right now; the robot's envelope opens against it. */}
+                          {!multi && (() => {
+                            const version = bidVersions.find(v=>v.id===activeBidVersionId)
+                            const priceId = version ? starredPricingIdForVersion(version,bidPricings) : unsplitStarPricingId(bidPricings,bid.selected_price_book_version_id??null)
+                            const simple = !letterOptions && !alternateLeadsLetter && !offeredAdd.length && (!newBundleActive || pricedBundle.length===1)
+                            return <EstimateHistory context="letter" bid={bid}
+                              price={simple?bidPricings.find(p=>p.id===priceId):undefined}
+                              letter={simple&&totalsResolved?displayHeadlineAmount:undefined}
+                              locked={letterLock.state==='locked'}
+                              onUse={simple&&totalsResolved&&!bidVersions.length&&!bid.bid_date_sent ? amount=>{
+                                setCoverLetterCustomAmountByBid(prev=>({...prev,[bid.id]:String(amount)}))
+                                setCoverLetterUseCustomAmountByBid(prev=>({...prev,[bid.id]:true}))
+                              }:undefined}/>
+                          })()}
                           {!multi && onBestEffortRecorded ? (
                             <BidBestEffortCard
                               bid={bid}

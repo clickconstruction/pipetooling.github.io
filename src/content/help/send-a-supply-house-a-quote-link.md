@@ -11,7 +11,7 @@ The rep is your contact at the supply house. With a quote link, the vendor opens
 
 ## Send the link
 
-1. On **Bids → Pricing**, open the {{button:green|Supply house prices (RFQ) ▾}} menu beside **Share with a teammate**. RFQ means request for quote. Pick **Supply house prices**. The button used to be a bare ▾, but the menu is the same.
+1. On **Bids → Pricing**, open the {{button:green|Supplier quotes ▾}} menu beside **Share with team**. RFQ means request for quote. Pick **Supply house prices**. The button used to be a bare ▾, but the menu is the same.
 2. Scope the list like always: {{chip:blue|Whole job}}, {{chip:blue|Pipe &amp; fittings}}, {{chip:blue|Fixtures &amp; equipment}}, or hand-picked rows, which show as **Custom**.
 3. In the strip above the footer, you **pick the supply house** the link is for. Set a **needed by** date if there's a deadline. Then tap {{button:blue|Copy with quote link}}.
    - Picking the house also shows what they've quoted before. The line reads like *Moore Supply has last-quoted prices for 12 of these 63 items · newest 3 days ago*. So you know which vendor already knows this scope.
@@ -30,7 +30,7 @@ You set needed-by and add a one-line note. You can also **include the job plans 
 
 {{gif:rfq-desk-and-compose.gif|The desk sorts by what needs you. Then a new request: tick the house, and the contact chip is already To. Preview the exact email}}
 
-The **RFQs chip** by **Share with a teammate** then becomes your desk. Every emailed request shows as a trail: {{chip:green|Sent}} → {{chip:green|Delivered}} → {{chip:yellow|Viewed}} → {{chip:gray|Quoted}}. A copied link reads *Link out → Viewed → Quoted*. A request recorded by hand reads *sent outside the app*. Bounced addresses show in red. You fix them right on the row and resend. A one-tap **Nudge** rests 24 hours between sends. Nudge shows you the reminder before it goes. A coverage bar answers "which items does nobody have priced yet?". **Close link** is for when you're done asking. Close link asks you first. A closed request is never gone for good. The closed list at the bottom of the desk shows each one with a {{button:outline|Reopen link}}. Reopen link makes the supply house's page work again.
+The **supplier quote status** by **Share with team** then becomes your desk. Every emailed request shows as a trail: {{chip:green|Sent}} → {{chip:green|Delivered}} → {{chip:yellow|Viewed}} → {{chip:gray|Quoted}}. A copied link reads *Link out → Viewed → Quoted*. A request recorded by hand reads *sent outside the app*. Bounced addresses show in red. You fix them right on the row and resend. A one-tap **Nudge** rests 24 hours between sends. Nudge shows you the reminder before it goes. A coverage bar answers "which items does nobody have priced yet?". **Close link** is for when you're done asking. Close link asks you first. A closed request is never gone for good. The closed list at the bottom of the desk shows each one with a {{button:outline|Reopen link}}. Reopen link makes the supply house's page work again.
 
 {{gif:send-a-supply-house-a-quote-link.gif|Pick the house, set needed-by, Copy with quote link. The toast confirms and an RFQs · 1 waiting chip appears by Share}}
 

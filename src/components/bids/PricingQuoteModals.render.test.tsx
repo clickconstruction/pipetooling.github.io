@@ -48,6 +48,7 @@ vi.mock('./QuoteCompareModal', () => ({ QuoteCompareModal: stub('compare', ['onC
 function makeDesk(over: Partial<PricingQuoteDesk> = {}): PricingQuoteDesk {
   return {
     rfqChip: { kind: 'none' },
+    responses: { in: 0, total: 0 },
     openRobotChip: vi.fn(async () => {}),
     activePriceMatrixRequest: null,
     priceMatrixSupported: true,

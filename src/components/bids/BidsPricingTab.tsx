@@ -1,3 +1,4 @@
+import { EstimateHistory } from './EstimateHistory'
 import { BidPermitComparison } from './BidPermitComparison'
 import type { PermitComparisons } from '../../lib/research/bidPermitComparison'
 import { Fragment, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
@@ -57,7 +58,7 @@ import { scenarioPricingRows } from '../../lib/bids/scenarioPricingRows'
 import { loadScenarioInputs, scenarioBidVersionIdOf, type ScenarioInputs } from '../../lib/bids/loadScenarioInputs'
 import { readPreviewStash, writePreviewStash } from '../../lib/bids/workbenchPreviewStash'
 import { cellEditSeed, impliedUnitPrice, type WorkbenchCellField } from '../../lib/bids/workbenchCellSolve'
-import { bidDetailCloseXStyle, bidDetailCloseFloatMobileStyle } from '../../lib/bids/bidStyles'
+import { bidDetailCloseFloatMobileStyle } from '../../lib/bids/bidStyles'
 import { useAlternateVersionData, useGcNamesById, useScenarioCardRevenues } from '../../hooks/usePricingCardsData'
 import { AddPriceDoorButton, PricingCardsRow } from './PricingCardsRow'
 import { PricingStartPanel } from './PricingStartPanel'
@@ -2422,13 +2423,13 @@ export function BidsPricingTab({
             style={{
               border: '1px solid var(--border)',
               borderRadius: 8,
-              padding: '1.5rem 2rem',
+              padding: narrowViewport640 ? '1rem 0.75rem' : '1.5rem 2rem',
               background: 'var(--surface)',
               marginBottom: '1.5rem',
-              ...(narrowViewport640 ? { position: 'relative' } : {}),
+              position: 'relative',
             }}
           >
-            {onClose && narrowViewport640 ? (
+            {onClose ? (
               <button
                 type="button"
                 onClick={onClose}
@@ -2454,7 +2455,7 @@ export function BidsPricingTab({
               reviewStamp={bidFlowReview.stampFor(selectedBidForPricing)}
             />
             ) : null}
-            <div id="pricing-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div id="pricing-header" style={{ paddingRight: onClose ? (narrowViewport640 ? 22 : 12) : 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               {/* v2.4448: the group may shrink (minWidth 0) so its own items wrap inside it; at its
                   max-content width the chips pushed the flow strip off the right of a 1,400 px window. */}
               <div style={{ display: 'flex', alignItems: 'center', flex: '1 1 auto', minWidth: 0, flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -2500,11 +2501,10 @@ export function BidsPricingTab({
               </div>
               {/* v2.4451: may shrink to the card and wrap (the RFQ chip above the Share button) on a phone. */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: '0 1 auto', minWidth: 0, flexWrap: 'wrap' }}>
-                {/* v2.2630/31/36: one chip, five states (deriveRfqChip) — quotes-only
-                    opens compare (as shipped); any request opens the RFQ desk. */}
-                {canPackageAndSendBidPricing && rfqChip.kind !== 'none' ? (
+                <PricingShareMenu
+                  status={canPackageAndSendBidPricing && rfqChip.kind !== 'none' ? (
                   <PricingRfqChip
-                    chip={rfqChip}
+                    chip={rfqChip} responses={quoteDesk.responses}
                     onOpen={() => {
                       if (rfqChip.kind === 'robot') void openRobotChip(rfqChip)
                       else if (rfqChip.kind === 'desk') setRfqDeskOpen(true)
@@ -2512,8 +2512,6 @@ export function BidsPricingTab({
                     }}
                   />
                 ) : null}
-                {/* v2.2198 (option A, artifact df8daa33): Share keeps one click; Print / CSV / review live in the ▾ menu. */}
-                <PricingShareMenu
                   canShare={canPackageAndSendBidPricing}
                   shareDisabled={!selectedPricingVersionId || pricingCountRows.length === 0 || !pricingCostEstimate}
                   shareTitle={
@@ -2537,37 +2535,21 @@ export function BidsPricingTab({
                 robotDisabled={!priceMatrixSupported || pricingCountRows.length === 0}
                 robotTitle={!priceMatrixSupported ? 'The robot queue switches on with the next database update' : 'Count some fixtures first — the robot prices your count rows'}
                 />
-                {onClose && !narrowViewport640 ? (
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    title="Close"
-                    aria-label="Close"
-                    style={bidDetailCloseXStyle}
-                  >
-                    ×
-                  </button>
-                ) : null}
               </div>
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.5rem',
-                marginBottom: '0.75rem',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                }}
-              >
-              </div>
+            {canPackageAndSendBidPricing && (
+              <EstimateHistory
+                context="pricing" bid={selectedBidForPricing}
+                price={priceBookVersions.find(p=>p.id===selectedPricingVersionId)}
+                grid={pricesLoading ? undefined : pricingPackageSource?.totalRevenue}
+                locked={pricingLock==='locked'}
+                onRevisit={pricingLock==='locked' ? ()=>setPricingRevising(true) : undefined}
+                onPreview={!pricesLoading && !wbPreview && !wbCellDraft && !Object.keys(wbPriceDrafts).length && (wbSolveScope==='whole' || (wbSolveScope==='base'&&!selectedBidForPricing.alternate_group_tags?.length)) ? targetTotal=>{
+                  if(!guardPricingWrite()) return
+                  setAndRememberWbSolverOpen(true)
+                  runWorkbenchSolve({targetTotal})
+                } : undefined}
+              />
+            )}
             </div>
             {/* v2.2376: the "?" card — the Workbench in four scannable lines; the tour and the
                 full guide ride in its footer, so one icon is the whole help story. */}

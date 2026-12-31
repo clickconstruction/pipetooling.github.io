@@ -1,14 +1,7 @@
-/**
- * Pricing header: the split Share button (v2.2198, option A from artifact df8daa33) — Share keeps its
- * one-click green self; the ▾ beside it files Print / Download CSV / "Print all prices — review" into
- * a small menu. Roles that can't Share get a single "Export ▾" over the same menu. Handlers are the
- * caller's existing ones (★ chooser and disabled gates unchanged).
- *
- * v2.2911 (journey-map J12-F1): the caret carries a visible label — "Supply house prices (RFQ) ▾" —
- * because the RFQ lane (scope → copy or quote link → desk) lived behind a 25-px glyph whose only
- * name was a hover title, and phones don't hover. The menu item is "Supply house prices" to match.
- */
-import { useEffect, useRef, useState } from 'react'
+/** Stable pricing doors. Supplier status retains its own desk, comparison or robot handler. */
+import { useEffect, useRef, useState, useId, type ReactNode } from 'react'
+import { ChevronDown, Printer, Truck, Users } from 'lucide-react'
+import './PricingShareMenu.css'
 
 type Item = {
   key: 'print' | 'csv' | 'review' | 'fixtures' | 'd22audit' | 'plugquote' | 'plugschedule' | 'robot'
@@ -24,6 +17,7 @@ type Item = {
 }
 
 export function PricingShareMenu({
+  status,
   canShare,
   shareDisabled,
   shareTitle,
@@ -43,6 +37,7 @@ export function PricingShareMenu({
   robotDisabled,
   robotTitle,
 }: {
+  status?: ReactNode
   canShare: boolean
   shareDisabled: boolean
   shareTitle: string
@@ -66,158 +61,204 @@ export function PricingShareMenu({
   robotDisabled?: boolean
   robotTitle?: string
 }) {
-  const [open, setOpen] = useState(false)
-  // Phone fix: the menu hangs right-aligned off the button; near the screen's left edge that clips,
-  // so flip the anchor when there isn't ~16rem of room to the left.
-  const [alignLeft, setAlignLeft] = useState(false)
-  const wrapRef = useRef<HTMLDivElement | null>(null)
-  const menuRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDoc = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        setOpen(false)
-        return
-      }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])]
-        if (items.length === 0) return
-        const i = items.findIndex((el) => el === document.activeElement)
-        const next = e.key === 'ArrowDown' ? items[Math.min(items.length - 1, i + 1)] : items[Math.max(0, i - 1)]
-        next?.focus()
-        e.preventDefault()
-      }
-    }
-    document.addEventListener('mousedown', onDoc)
-    document.addEventListener('keydown', onKey, true)
-    return () => {
-      document.removeEventListener('mousedown', onDoc)
-      document.removeEventListener('keydown', onKey, true)
-    }
-  }, [open])
-
   const items: Item[] = [
     { key: 'print', label: 'Print', hint: 'the price you’re viewing', onPick: onPrint },
-    { key: 'csv', label: 'Download CSV', disabled: csvDisabled, title: csvDisabled ? csvTitle : undefined, onPick: onCsv },
-    { key: 'review', label: 'Print all prices — review', hint: 'every price option in one document', dividerBefore: true, onPick: onReview },
-    { key: 'fixtures', label: 'Supply house prices', hint: 'your parts list by Division 22 — names + counts, none of your prices — copy it or send a quote link', disabled: fixturesDisabled, title: fixturesDisabled ? fixturesTitle : undefined, dividerBefore: true, onPick: onCopyFixtures },
+    {
+      key: 'csv',
+      label: 'Download CSV',
+      disabled: csvDisabled,
+      title: csvDisabled ? csvTitle : undefined,
+      onPick: onCsv,
+    },
+    {
+      key: 'review',
+      label: 'Print all prices — review',
+      hint: 'every price option in one document',
+      dividerBefore: true,
+      onPick: onReview,
+    },
+    {
+      key: 'fixtures',
+      label: 'Supply house prices',
+      hint: 'your parts list by Division 22 — names + counts, none of your prices — copy it or send a quote link',
+      disabled: fixturesDisabled,
+      title: fixturesDisabled ? fixturesTitle : undefined,
+      dividerBefore: true,
+      onPick: onCopyFixtures,
+    },
     ...(onOpenD22Audit
-      ? [{ key: 'd22audit', label: 'Division 22 codes', hint: 'audit every fixture name — pin the missing codes', childOfPrevious: true, onPick: onOpenD22Audit } satisfies Item]
+      ? [
+          {
+            key: 'd22audit',
+            label: 'Division 22 codes',
+            hint: 'audit every fixture name — pin the missing codes',
+            childOfPrevious: true,
+            onPick: onOpenD22Audit,
+          } satisfies Item,
+        ]
       : []),
     ...(onPlugInQuote
-      ? [{ key: 'plugquote', label: 'Plug in a quote', hint: 'paste a supply house reply — prices land on each part', childOfPrevious: true, onPick: onPlugInQuote } satisfies Item]
+      ? [
+          {
+            key: 'plugquote',
+            label: 'Plug in a quote',
+            hint: 'paste a supply house reply — prices land on each part',
+            childOfPrevious: true,
+            onPick: onPlugInQuote,
+          } satisfies Item,
+        ]
       : []),
     ...(onPlugInSchedule
-      ? [{ key: 'plugschedule', label: 'Plug in the fixture schedule', hint: 'paste the plan’s schedule — the compare then says which picks are as specified', childOfPrevious: true, onPick: onPlugInSchedule } satisfies Item]
+      ? [
+          {
+            key: 'plugschedule',
+            label: 'Plug in the fixture schedule',
+            hint: 'paste the plan’s schedule — the compare then says which picks are as specified',
+            childOfPrevious: true,
+            onPick: onPlugInSchedule,
+          } satisfies Item,
+        ]
       : []),
     ...(onPriceWithRobot
-      ? [{ key: 'robot', label: 'Price it with the robot', hint: 'reads the quotes in your folders, builds the best-price matrix', childOfPrevious: true, disabled: robotDisabled, title: robotDisabled ? robotTitle : undefined, onPick: onPriceWithRobot } satisfies Item]
+      ? [
+          {
+            key: 'robot',
+            label: 'Price it with the robot',
+            hint: 'reads the quotes in your folders, builds the best-price matrix',
+            childOfPrevious: true,
+            disabled: robotDisabled,
+            title: robotDisabled ? robotTitle : undefined,
+            onPick: onPriceWithRobot,
+          } satisfies Item,
+        ]
       : []),
   ]
 
-  const caretStyle: React.CSSProperties = canShare
-    ? { padding: '0.5rem 0.65rem', background: '#15803d', color: 'white', border: 'none', borderLeft: '1px solid rgba(255, 255, 255, 0.35)', borderRadius: '0 4px 4px 0', cursor: 'pointer', font: 'inherit', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.15rem' }
-    : { padding: '0.5rem 0.9rem', background: 'var(--bg-muted)', color: 'var(--text-strong)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer', font: 'inherit' }
-
+  const supplier = items.slice(3)
   return (
-    // v2.4451: no wider than its row, so on a phone the two labels wrap inside the buttons
-    // instead of running past the card.
-    <div ref={wrapRef} style={{ position: 'relative', display: 'inline-flex', maxWidth: '100%' }}>
-      {canShare ? (
+    <div className="wb-price-actions">
+      <div className="wb-price-supplier">
+        {status}
+        <PriceActionsMenu name="Supplier quote tools" items={supplier}>
+          {!status && (
+            <>
+              <Truck size={16} />
+              <span>Supplier quotes</span>
+            </>
+          )}
+        </PriceActionsMenu>
+      </div>
+      {canShare && (
         <button
           type="button"
-          onClick={onShare}
-          disabled={shareDisabled}
           title={shareTitle}
-          style={{
-            padding: '0.5rem 1rem',
-            background: shareDisabled ? 'var(--bg-200)' : '#15803d',
-            color: shareDisabled ? 'var(--text-faint)' : 'white',
-            border: 'none',
-            borderRadius: '4px 0 0 4px',
-            cursor: shareDisabled ? 'not-allowed' : 'pointer',
-            font: 'inherit',
-          }}
+          aria-label="Share with team"
+          disabled={shareDisabled}
+          onClick={onShare}
         >
-          {/* Tier-2 #20: the audience used to live in a hover title — the label says it now. */}
-          Share with a teammate
+          <Users size={16} />{' '}
+          <span>
+            Share<span className="wb-long"> with team</span>
+          </span>
         </button>
-      ) : null}
+      )}
+      <PriceActionsMenu name="Print & export" items={items.slice(0, 3)}>
+        <Printer size={16} />
+        <span className="wb-long">Print &amp; export</span>
+        <span className="wb-short">Export</span>
+      </PriceActionsMenu>
+    </div>
+  )
+}
+
+function PriceActionsMenu({ name, items, children }: { name: string; items: Item[]; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const id = useId()
+  useEffect(() => {
+    if (!open) return
+    const node = menu.current
+    if (node) {
+      const box = node.getBoundingClientRect()
+      node.style.transform =
+        'translateX(' + (Math.min(0, window.innerWidth - box.right - 10) + Math.max(0, 10 - box.left)) + 'px)'
+      if (box.bottom > window.innerHeight - 8 && box.top > window.innerHeight / 2) {
+        node.style.top = 'auto'
+        node.style.bottom = 'calc(100% + 6px)'
+      }
+      node.querySelector<HTMLButtonElement>('button:enabled')?.focus({ preventScroll: true })
+    }
+    const outside = (e: Event) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const close = () => setOpen(false)
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        close()
+        trigger.current?.focus()
+        return
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+      const cells = Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? [])
+      const index = cells.indexOf(document.activeElement as HTMLButtonElement)
+      const n = cells.length
+      if (n)
+        cells[
+          e.key === 'End' ? n - 1 : e.key === 'Home' ? 0 : (index + (e.key === 'ArrowDown' ? 1 : -1) + n) % n
+        ]?.focus()
+      e.preventDefault()
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', key, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', key, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open])
+  return (
+    <div ref={root} className="wb-price-menu">
       <button
         type="button"
-        onClick={() => {
-          const r = wrapRef.current?.getBoundingClientRect()
-          setAlignLeft(!!r && r.right < 264)
-          setOpen((o) => !o)
-        }}
+        ref={trigger}
+        aria-label={name}
+        title={name}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={canShare ? 'More ways to get this pricing out — Print, CSV, review, supply house prices (RFQ)' : 'Export — Print, CSV, review, supply house prices (RFQ)'}
-        title={'Print · Download CSV · Print all prices · Supply house prices (RFQ)'}
-        style={caretStyle}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
       >
-        {canShare ? (
-          <>
-            <span style={{ fontSize: '0.75rem', fontWeight: 500 }}>Supply house prices (RFQ)</span>{' '}▾
-          </>
-        ) : (
-          'Export ▾'
-        )}
+        {children}
+        <ChevronDown size={14} />
       </button>
-      {open ? (
-        <div
-          ref={menuRef}
-          role="menu"
-          aria-label="Get this pricing out"
-          style={{ position: 'absolute', ...(alignLeft ? { left: 0 } : { right: 0 }), top: 'calc(100% + 0.3rem)', minWidth: '15.5rem', maxWidth: 'calc(100vw - 1rem)', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 8, boxShadow: '0 6px 24px rgba(15, 23, 42, 0.14)', padding: '0.3rem', zIndex: 40 }}
-        >
+      {open && (
+        <div id={id} ref={menu} role="menu" aria-label={name}>
           {items.map((it) => (
-            <span key={it.key}>
-              {it.dividerBefore ? <div style={{ borderTop: '1px solid var(--border)', margin: '0.25rem 0.4rem' }} /> : null}
-              <button
-                type="button"
-                role="menuitem"
-                disabled={it.disabled}
-                title={it.title}
-                onClick={() => {
-                  setOpen(false)
-                  it.onPick()
-                }}
-                onMouseEnter={(e) => { if (!it.disabled) e.currentTarget.style.background = 'var(--bg-subtle)' }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'none' }}
-                style={{
-                  display: it.childOfPrevious ? 'flex' : 'block',
-                  ...(it.childOfPrevious ? { gap: '0.45rem', alignItems: 'flex-start', paddingLeft: '0.9rem' } : null),
-                  width: '100%',
-                  padding: it.childOfPrevious ? '0.3rem 0.55rem 0.4rem 0.9rem' : '0.45rem 0.55rem',
-                  border: 'none',
-                  background: 'none',
-                  borderRadius: 6,
-                  font: 'inherit',
-                  textAlign: 'left',
-                  cursor: it.disabled ? 'not-allowed' : 'pointer',
-                  color: it.disabled ? 'var(--text-faint)' : 'var(--text-strong)',
-                }}
-              >
-                {it.childOfPrevious ? (
-                  <svg width="14" height="26" viewBox="0 0 14 26" fill="none" stroke="var(--border-strong)" strokeWidth="1.5" style={{ flex: '0 0 auto' }} aria-hidden="true">
-                    <path d="M4 0v12a6 6 0 0 0 6 6h4" />
-                  </svg>
-                ) : null}
-                <span style={it.childOfPrevious ? { display: 'block', fontSize: '0.875rem' } : undefined}>
-                  {it.label}
-                  {it.hint ? <span style={{ display: 'block', color: it.disabled ? 'var(--text-faint)' : 'var(--text-muted)', fontSize: '0.74rem' }}>{it.hint}</span> : null}
-                </span>
-              </button>
-            </span>
+            <button
+              key={it.key}
+              type="button"
+              role="menuitem"
+              title={it.title}
+              disabled={it.disabled}
+              onClick={() => {
+                setOpen(false)
+                trigger.current?.focus({ preventScroll: true })
+                it.onPick()
+              }}
+            >
+              {it.label}
+              {it.hint && <small>{it.hint}</small>}
+            </button>
           ))}
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { EstimateHistory } from './EstimateHistory'
 import { QuestionPlan } from './QuestionPlan'
 import { useContext, useEffect, useState } from 'react'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
@@ -265,6 +266,7 @@ function ScopedReview({
             </button>
           )}
         </div>
+        {mine && !hidden && !shared && <EstimateHistory context="robot" bid={bid}/>}
         {shared && (
           <section aria-label="Shared Astra question">
             <h3>Astra’s question</h3>

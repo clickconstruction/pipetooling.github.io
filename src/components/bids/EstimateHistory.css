@@ -1,0 +1,111 @@
+.eh-panel {
+  margin: 10px 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-base);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  text-align: left;
+}
+.eh-panel .eh-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.eh-panel .eh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.eh-panel .eh-grid > div {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.eh-panel .eh-entry {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.eh-panel .eh-entry p {
+  white-space: pre-wrap;
+}
+.eh-panel :is(.eh-history, fieldset) {
+  margin: 10px 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.eh-panel p {
+  margin: 4px 0;
+}
+.eh-panel small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.eh-panel label {
+  display: grid;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin: 6px 0;
+  min-width: 0;
+}
+.eh-panel legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+.eh-panel .eh-diff {
+  color: var(--text-amber-700);
+  font-weight: 600;
+}
+.eh-panel :is(input, select, textarea, button) {
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-base);
+  background: var(--surface);
+  border-radius: 8px;
+}
+.eh-panel textarea {
+  resize: vertical;
+  width: 100%;
+}
+.eh-panel button {
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.eh-panel button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.eh-panel button:is([aria-expanded='true'], :hover):enabled,
+.eh-panel button.eh-primary,
+.eh-panel button.eh-toggle {
+  color: var(--text-blue-500);
+  background: var(--bg-blue-tint);
+}
+@media (max-width: 640px) {
+  .eh-panel :is(input, select, textarea, button) {
+    min-height: 42px;
+  }
+  .eh-panel :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+@media print {
+  .eh-panel {
+    display: none !important;
+  }
+}

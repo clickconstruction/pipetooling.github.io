@@ -5,13 +5,13 @@ roles: dev, estimator, master_technician, assistant
 keywords: package and send, share pricing, send pricing, bid package, job plans, address, google maps, open in maps, copy for text, send for me, send both, both prices, which price, alternate price, copy fixtures, parts house, supply house, supply house list, fixture counts
 ---
 
-**Share with a teammate** bundles everything the field needs to look at a bid. The bundle goes to someone on your team in one email or text.
+**Share with team** bundles everything the field needs to look at a bid. The bundle goes to someone on your team in one email or text.
 
 Sharing is not how a bid goes to the GC. The bundle holds the job address, plans links and the external pricing table. Sharing never marks the bid sent. Sharing never counts toward the board or the Followup lenses. The Cover Letter's **Mark sent** and the bid room do both of those.
 
 ## Open it
 
-On Bids → Pricing with a bid open, you tap {{button:green|Share with a teammate}}. A window opens with the same title. A one-line reminder says it shares with a teammate and sends nothing to the GC. The window shows exactly what the recipient will get:
+On Bids → Pricing with a bid open, you tap {{button:green|Share with team}}. The **Share with a teammate** window opens. A one-line reminder says it shares with a teammate and sends nothing to the GC. The window shows exactly what the recipient will get:
 
 - **Job address** is the bid's address with an {{button:gray|Open in Maps}} button. The recipient's copy gets the same thing. Tapping the address in the email opens it straight in Google Maps. So does the Map link in a text.
 - **Job plans** and **CountTooling Plans** are the links on the bid. Each link opens right from the window.
@@ -28,7 +28,7 @@ You pick a recipient. Leaders appear as one-tap chips. Then you choose:
 - {{button:gray|Copy for text}} copies a summary that suits a text message, for Messages or WhatsApp. The summary includes the address and map link. Its amounts are in whole dollars.
 
 :::example Getting a leader to a new job
-Nadia opens BP376's pricing, taps {{button:green|Share with a teammate}}, taps the {{chip:blue|Gideon}} chip, and {{button:blue|Send for me}}. Gideon's email has the address at the top — one tap and Google Maps is routing him to the site.
+Nadia opens BP376's pricing, taps {{button:green|Share with team}}, taps the {{chip:blue|Gideon}} chip, and {{button:blue|Send for me}}. Gideon's email has the address at the top — one tap and Google Maps is routing him to the site.
 :::
 
 ## Whole dollars in the text
@@ -50,17 +50,17 @@ Mobilize — 3, fixed price $5,000
 
 ## Send both prices
 
-Viewing a price that is not the {{chip:green|★ base}}? Then tapping {{button:green|Share with a teammate}} first asks **Send which price?** You can pick the customer's ★ price, the one you're viewing, or **Both**. With Both, the package carries the customer's price first and the one you're viewing under it. Each price has its own heading and total. All three ways to send carry the same pair: {{button:gray|Copy for text}}, {{button:gray|Send via my mail}} and {{button:blue|Send for me}}. The caption at the top of the window reads "★ Value Engineered + Written to Plan". So you can see both are in.
+Viewing a price that is not the {{chip:green|★ base}}? Then tapping {{button:green|Share with team}} first asks **Send which price?** You can pick the customer's ★ price, the one you're viewing, or **Both**. With Both, the package carries the customer's price first and the one you're viewing under it. Each price has its own heading and total. All three ways to send carry the same pair: {{button:gray|Copy for text}}, {{button:gray|Send via my mail}} and {{button:blue|Send for me}}. The caption at the top of the window reads "★ Value Engineered + Written to Plan". So you can see both are in.
 
 :::example Texting Gideon both numbers
-Naomi is viewing *Written to Plan* on BP385; the customer's price is ★ *Value Engineered*. She taps {{button:green|Share with a teammate}}, picks **Both**, then {{button:gray|Copy for text}} — one text to Gideon, both totals in it.
+Naomi is viewing *Written to Plan* on BP385; the customer's price is ★ *Value Engineered*. She taps {{button:green|Share with team}}, picks **Both**, then {{button:gray|Copy for text}} — one text to Gideon, both totals in it.
 :::
 
 Viewing the ★ price itself? There is nothing to pair it with. You switch to the other price first, then share. **Print** and **Export** still take one price at a time.
 
 ## Send a supply house the fixture list
 
-Need a supply house to price the job? A supply house is the store that sells the parts. Don't send them the package. The package has your sale prices in it. Instead, you open the {{button:green|▾}} menu beside **Share with a teammate** and pick **Supply house list**. The list copies only fixture names and counts. There are no prices, no totals and no links. The list is ready to paste into a text or email to the parts house.
+Need a supply house to price the job? A supply house is the store that sells the parts. Don't send them the package. The package has your sale prices in it. Instead, you open the {{button:green|▾}} menu beside **Share with team** and pick **Supply house list**. The list copies only fixture names and counts. There are no prices, no totals and no links. The list is ready to paste into a text or email to the parts house.
 
 A prepare screen opens first, so you're never copying blind:
 

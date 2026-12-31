@@ -4207,6 +4207,8 @@ Its restore of an archived roster row and its save of a changed address are the 
 
 ## Data Access Patterns
 
+**Private pricing strategy.** `bid_price_decisions` uses `is_bid_pricing_user()` and the parent bid's visibility. Dev, master technician, assistant, controller and estimator may read. Their writes are append-only for a matching human price on that bid and version. Digital twins and archived users are excluded. The read-only fence also applies. Other roles, including superintendent, primary, helpers and subcontractor, have no access. The share package, print and proposal builders receive no reason text.
+
 > **One company (v2.2967 → v2.2972).**
 > The ownership / adoption / sharing patterns described in this section and in "Special Relationships" are **historical** for office roles: every office role passes every helper and policy outright (see "One company (v2.2967)" at the end of this document), `master_user_id` is provenance only, and the client no longer picks an owner (`company_owner_user_id()` / `src/lib/companyOwner.ts`, v2.2972).
 > The field, primary, superintendent and customer-side branches below are still exactly how those roles are scoped.
