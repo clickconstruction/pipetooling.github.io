@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { AstraSheetPreview } from './AstraSheetPreview'
 import { QuestionPlan } from './QuestionPlan'
 const { invoke, rpc, load } = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -53,4 +54,43 @@ it('stops loading when the question disappears and fails closed on a plan error'
   expect(rpc).not.toHaveBeenCalled()
   unmount()
   expect(invoke.mock.calls[0]![1].signal.aborted).toBe(true)
+})
+
+it('keeps the underlying question drawer open when Escape closes the sheet', () => {
+  const parent = vi.fn()
+  const close = vi.fn()
+  const proto = HTMLDialogElement.prototype
+  const show = proto.showModal
+  const hide = proto.close
+  proto.showModal = function () {
+    this.open = true
+  }
+  proto.close = function () {
+    this.open = false
+  }
+  try {
+    invoke.mockReturnValueOnce(new Promise(() => {}))
+    const { unmount } = render(
+      <dialog open onCancel={parent}>
+        <AstraSheetPreview
+          bid="one"
+          question={question}
+          digest="a"
+          target={null}
+          line={{ page: 1, name: 'Room 103', source: question }}
+          close={close}
+        />
+      </dialog>,
+    )
+    fireEvent(
+      screen.getByRole('dialog', { name: /Plan preview/ }),
+      new Event('cancel', { cancelable: true }),
+    )
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(parent).not.toHaveBeenCalled()
+    unmount()
+  } finally {
+    proto.showModal = show
+    proto.close = hide
+  }
 })

@@ -115,7 +115,7 @@ export function AstraSheetPreview({ bid, line, digest, target, close, verifiedPl
   return createPortal(
     <dialog className="astra-preview" ref={dialog} aria-label={'Plan preview · ' + line.name}
       onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) close() }}
-      onKeyDown={e => e.stopPropagation()} onCancel={e => { e.preventDefault(); close() }}>
+      onKeyDown={e => e.stopPropagation()} onCancel={e => { if (question) e.stopPropagation(); e.preventDefault(); close() }}>
       <div className="ap-layout">
         <div className="ap-title">
           <div><b>{line.count != null && <>{line.count}{line.unit ? ' ' + line.unit : ''} × </>}{line.name}</b>
