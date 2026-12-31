@@ -177,40 +177,40 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
         <p><strong>Needs code review</strong> · Verify the sheet, local edition, amendments and section with a qualified reviewer.</p>
       )}
       <div className="rr-note-actions">
-      {journal && subject(n).length <= 3000 && (
-        <button type="button" disabled={journal.disabled} onClick={()=>void (
-          pinned === subject(n) ? journal.save('Return to this note','reopen') :
-            journal.save('Return to this note','followup',subject(n))
-        )}>{pinned === subject(n) ? 'Remove bookmark' : 'Bookmark this note'}</button>
-      )}
-      {journal && resolved(n) ? (
-        <>
-          <p><b>Answered</b> · {decision(n)?.detail}</p>
-          <button type="button" disabled={journal.disabled} onClick={() => void journal.save(subject(n),'reopen')}>Reopen question</button>
-        </>
-      ) : superseded.has(n.text) ? (
-        <>
-          <label>
-            {journal ? 'Superseding source' : 'Superseding source for this view'}
-            <textarea rows={2} placeholder="Which addendum or written reply answered this?"
-              value={superseded.get(n.text)}
-              onChange={e => changeSource(n, e.target.value)} />
-          </label>
-          <p>Check existing drafts and update any open RFI separately. If Astra is waiting, answer it separately to resume.</p>
-          {journal && <SaveEntry journal={journal} subject={subject(n)} choice="answered"
-            detail={superseded.get(n.text) ?? ''} label="Save source" onSaved={()=>changeSource(n)} />}
-          <button type="button" onClick={() => changeSource(n)}>{journal ? 'Cancel' : 'Reopen question'}</button>
-        </>
-      ) : (
-        <div className="rr-row">
-          <button type="button" onClick={() => add('RFI', noteAsk(n))}>
-            <Plus size={15} /> Add to RFI
-          </button>
-          <button type="button" aria-pressed={currentCall(n)} disabled={calls.length >= 3 && !currentCall(n)}
-            onClick={() => toggleCall(n)}>{currentCall(n) ? 'Remove from call' : 'Add to call'}</button>
-          <button type="button" onClick={() => changeSource(n, '')}>Already answered</button>
-        </div>
-      )}
+        {journal && subject(n).length <= 3000 && (
+          <button type="button" disabled={journal.disabled} onClick={()=>void (
+            pinned === subject(n) ? journal.save('Return to this note','reopen') :
+              journal.save('Return to this note','followup',subject(n))
+          )}>{pinned === subject(n) ? 'Remove bookmark' : 'Bookmark this note'}</button>
+        )}
+        {journal && resolved(n) ? (
+          <>
+            <p><b>Answered</b> · {decision(n)?.detail}</p>
+            <button type="button" disabled={journal.disabled} onClick={() => void journal.save(subject(n),'reopen')}>Reopen question</button>
+          </>
+        ) : superseded.has(n.text) ? (
+          <>
+            <label>
+              {journal ? 'Superseding source' : 'Superseding source for this view'}
+              <textarea rows={2} placeholder="Which addendum or written reply answered this?"
+                value={superseded.get(n.text)}
+                onChange={e => changeSource(n, e.target.value)} />
+            </label>
+            <p>Check existing drafts and update any open RFI separately. If Astra is waiting, answer it separately to resume.</p>
+            {journal && <SaveEntry journal={journal} subject={subject(n)} choice="answered"
+              detail={superseded.get(n.text) ?? ''} label="Save source" onSaved={()=>changeSource(n)} />}
+            <button type="button" onClick={() => changeSource(n)}>{journal ? 'Cancel' : 'Reopen question'}</button>
+          </>
+        ) : (
+          <div className="rr-row">
+            <button type="button" onClick={() => add('RFI', noteAsk(n))}>
+              <Plus size={15} /> Add to RFI
+            </button>
+            <button type="button" aria-pressed={currentCall(n)} disabled={calls.length >= 3 && !currentCall(n)}
+              onClick={() => toggleCall(n)}>{currentCall(n) ? 'Remove from call' : 'Add to call'}</button>
+            <button type="button" onClick={() => changeSource(n, '')}>Already answered</button>
+          </div>
+        )}
       </div>
     </article>
   )
@@ -367,67 +367,67 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
         {lines.length > 0 && (
           <Fold title="Takeoff evidence" icon={FileSearch} panel={evidencePanel}
             info={<><Value>{lines.length}</Value> {lines.length === 1 ? 'line' : 'lines'}{flagged > 0 && <> · <Value>{flagged}</Value> flagged</>}</>}>
-          <section aria-label="Takeoff evidence">
-            <div className="rr-row">
-              <input
-                type="search"
-                placeholder="Find an item, room or sheet"
-                aria-label="Find evidence"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <label>
-                <input type="checkbox" checked={filter} onChange={(e) => setFilter(e.target.checked)} />{' '}
-                Flagged only (<Value>{flagged}</Value>)
-              </label>
-            </div>
-            {controls}
-            {rooms.length > 0 && <label>
-              Filter by room cited in the plans
-              <select value={room} onChange={e=>selectRoom(e.target.value)}>
-                <option value="">All items</option>
-                {rooms.map(r=><option key={r} value={r}>Room {r}</option>)}
-              </select>
-              {room && <small>Shows full lines mentioning this room. Quantities may cover other rooms too.</small>}
-            </label>}
-            {!results.length && <p>Clear the filters to see more items.</p>}
-            {results.map((l, i) => (
-              <article key={JSON.stringify([l.page,l.name,l.source,l.count,l.unit,i])} className="rr-note">
-                <div className="rr-row">
-                  <strong>{l.name}</strong>
-                  <Value>
-                    {l.count} {l.unit}
-                  </Value>
-                </div>
-                {worksheets && journal && <WorksheetChoices journal={journal} link={worksheets} line={l} lines={lines}/>}
-                {l.flag && <strong className="rr-caution">{l.flag}</strong>}
-                <p>{l.source}</p>
-                <details>
-                  <summary>Check quantity, price and scope</summary>
-                  <p><b>Quantity</b> · {l.quantityBasis ?? 'Check the drawing'}</p>
-                  <p><b>Price</b> · {l.priceBasis ?? 'Check the book'}
-                    {l.exposure != null && <> · <Money amount={l.exposure} /> on this line</>}
-                  </p>
-                  {journal && <SavedField journal={journal} line
-                    subject={l.name+' · PDF '+l.page+' · '+l.source+' · '+l.count+' '+l.unit}
-                    placeholder="Missed work, double count, unit, revision or trade split. Cite the source." />}
-                  {journal && <details>
-                    <summary>Record a call about this line</summary>
-                    <LineCall key={JSON.stringify(l)} journal={journal}
-                      subject={'Call · '+l.name+' · PDF '+l.page+' · '+l.source+' · '+l.count+' '+l.unit}/>
-                  </details>}
-                  <p><b>Responsibility</b> · Verify the trade split against the latest instructions. A count alone cannot settle it.</p>
-                </details>
-                <div className="rr-row">
-                  {digest ? l.census ? <AstraCountSources bid={bidId} digest={digest} line={l.census} />
-                      : <AstraSource bid={bidId} digest={digest} line={l} /> : <b>PDF page {l.page}</b>}
-                  <button type="button" onClick={() => add('Supplier', quoteLine(l))}>
-                    <Plus size={15} /> Add to supplier draft
-                  </button>
-                </div>
-              </article>
-            ))}
-          </section>
+            <section aria-label="Takeoff evidence">
+              <div className="rr-row">
+                <input
+                  type="search"
+                  placeholder="Find an item, room or sheet"
+                  aria-label="Find evidence"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <label>
+                  <input type="checkbox" checked={filter} onChange={(e) => setFilter(e.target.checked)} />{' '}
+                  Flagged only (<Value>{flagged}</Value>)
+                </label>
+              </div>
+              {controls}
+              {rooms.length > 0 && <label>
+                Filter by room cited in the plans
+                <select value={room} onChange={e=>selectRoom(e.target.value)}>
+                  <option value="">All items</option>
+                  {rooms.map(r=><option key={r} value={r}>Room {r}</option>)}
+                </select>
+                {room && <small>Shows full lines mentioning this room. Quantities may cover other rooms too.</small>}
+              </label>}
+              {!results.length && <p>Clear the filters to see more items.</p>}
+              {results.map((l, i) => (
+                <article key={JSON.stringify([l.page,l.name,l.source,l.count,l.unit,i])} className="rr-note">
+                  <div className="rr-row">
+                    <strong>{l.name}</strong>
+                    <Value>
+                      {l.count} {l.unit}
+                    </Value>
+                  </div>
+                  {worksheets && journal && <WorksheetChoices journal={journal} link={worksheets} line={l} lines={lines}/>}
+                  {l.flag && <strong className="rr-caution">{l.flag}</strong>}
+                  <p>{l.source}</p>
+                  <details>
+                    <summary>Check quantity, price and scope</summary>
+                    <p><b>Quantity</b> · {l.quantityBasis ?? 'Check the drawing'}</p>
+                    <p><b>Price</b> · {l.priceBasis ?? 'Check the book'}
+                      {l.exposure != null && <> · <Money amount={l.exposure} /> on this line</>}
+                    </p>
+                    {journal && <SavedField journal={journal} line
+                      subject={l.name+' · PDF '+l.page+' · '+l.source+' · '+l.count+' '+l.unit}
+                      placeholder="Missed work, double count, unit, revision or trade split. Cite the source." />}
+                    {journal && <details>
+                      <summary>Record a call about this line</summary>
+                      <LineCall key={JSON.stringify(l)} journal={journal}
+                        subject={'Call · '+l.name+' · PDF '+l.page+' · '+l.source+' · '+l.count+' '+l.unit}/>
+                    </details>}
+                    <p><b>Responsibility</b> · Verify the trade split against the latest instructions. A count alone cannot settle it.</p>
+                  </details>
+                  <div className="rr-row">
+                    {digest ? l.census ? <AstraCountSources bid={bidId} digest={digest} line={l.census} />
+                        : <AstraSource bid={bidId} digest={digest} line={l} /> : <b>PDF page {l.page}</b>}
+                    <button type="button" onClick={() => add('Supplier', quoteLine(l))}>
+                      <Plus size={15} /> Add to supplier draft
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </section>
           </Fold>
         )}
       </div>
@@ -456,65 +456,65 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
         )}
         <Fold title="Draft a request" icon={FilePenLine} panel={draftPanel}
           info={drafts.RFI || drafts.Supplier ? 'In progress' : 'RFI or supplier'}>
-        <small>Private drafts. Nothing is sent.</small>
-        <div className="rr-row">
-          {(['RFI', 'Supplier'] as const).map((to) => (
-            <button
-              type="button"
-              key={to}
-              aria-pressed={to === audience}
-              onClick={() => {
-                choose(to)
-                say('')
-              }}
-            >
-              {to}
-              {drafts[to] && ' •'}
-            </button>
-          ))}
-        </div>
-        {savedText && savedText !== text.trim() && (
-          <details>
-            <summary>Saved {audience} wording</summary>
-            <p style={{whiteSpace:'pre-wrap'}}>{savedText}</p>
-            <small>Check current decisions, quantities and addenda before reuse.</small>
-            {!text.trim() ? <button type="button" onClick={()=>{
-              edit({...drafts,[audience]:savedText})
-              say('Loaded. Check for any changes before copying.')
-            }}>Load saved wording</button> : <p>Clear the editor first to load this copy.</p>}
-          </details>
-        )}
-        <textarea
-          aria-label={audience + ' draft'}
-          ref={editor}
-          rows={11}
-          value={text}
-          placeholder={
-            audience === 'RFI'
-              ? 'Add a question or type a clarification here.'
-              : 'Add items from Takeoff evidence or type a quote request.'
-          }
-          onChange={(e) => {
-            edit({ ...drafts, [audience]: e.target.value })
-            say('')
-          }}
-        />
-        {(superseded.size > 0 || notes.some(resolved)) && drafts.RFI && <p>Review any wording you added before marking questions answered.</p>}
-        <small>
-          Review the wording and replace any brackets. {journal ? 'Save wording to your private history to use it later. Unsaved edits clear on exit.' : 'Checks and drafts clear when you leave or refresh.'}
-        </small>
-        <div className="rr-row">
-          {journal && text.trim() && (
-            <SaveEntry journal={journal} subject={draftKey} choice="followup" detail={text}
-              label={'Save '+audience+' wording'}/>
+          <small>Private drafts. Nothing is sent.</small>
+          <div className="rr-row">
+            {(['RFI', 'Supplier'] as const).map((to) => (
+              <button
+                type="button"
+                key={to}
+                aria-pressed={to === audience}
+                onClick={() => {
+                  choose(to)
+                  say('')
+                }}
+              >
+                {to}
+                {drafts[to] && ' •'}
+              </button>
+            ))}
+          </div>
+          {savedText && savedText !== text.trim() && (
+            <details>
+              <summary>Saved {audience} wording</summary>
+              <p style={{whiteSpace:'pre-wrap'}}>{savedText}</p>
+              <small>Check current decisions, quantities and addenda before reuse.</small>
+              {!text.trim() ? <button type="button" onClick={()=>{
+                edit({...drafts,[audience]:savedText})
+                say('Loaded. Check for any changes before copying.')
+              }}>Load saved wording</button> : <p>Clear the editor first to load this copy.</p>}
+            </details>
           )}
-          {text.trim() && !text.includes('[scope item]') && !text.includes('[confirm item]') && (
-            <button type="button" className="rr-copy" onClick={copy}>
-              <ClipboardCopy size={16} /> Copy draft
-            </button>
-          )}
-          <small role="status">{feedback}</small>
-        </div>
+          <textarea
+            aria-label={audience + ' draft'}
+            ref={editor}
+            rows={11}
+            value={text}
+            placeholder={
+              audience === 'RFI'
+                ? 'Add a question or type a clarification here.'
+                : 'Add items from Takeoff evidence or type a quote request.'
+            }
+            onChange={(e) => {
+              edit({ ...drafts, [audience]: e.target.value })
+              say('')
+            }}
+          />
+          {(superseded.size > 0 || notes.some(resolved)) && drafts.RFI && <p>Review any wording you added before marking questions answered.</p>}
+          <small>
+            Review the wording and replace any brackets. {journal ? 'Save wording to your private history to use it later. Unsaved edits clear on exit.' : 'Checks and drafts clear when you leave or refresh.'}
+          </small>
+          <div className="rr-row">
+            {journal && text.trim() && (
+              <SaveEntry journal={journal} subject={draftKey} choice="followup" detail={text}
+                label={'Save '+audience+' wording'}/>
+            )}
+            {text.trim() && !text.includes('[scope item]') && !text.includes('[confirm item]') && (
+              <button type="button" className="rr-copy" onClick={copy}>
+                <ClipboardCopy size={16} /> Copy draft
+              </button>
+            )}
+            <small role="status">{feedback}</small>
+          </div>
         </Fold>
       </aside>
     </div>

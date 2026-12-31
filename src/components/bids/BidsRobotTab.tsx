@@ -276,14 +276,14 @@ function ScopedReview({
   }
   function nextStep() {
     if (error) return ['refresh', 'Try loading the review again'] as const
-    if (question || shared || restricted || statusOpen || loading) return []
+    if (question || shared || restricted || statusOpen || loading) return [null, null] as const
     if (blind) return ['status', 'Independent review'] as const
     if (open.length && view?.state !== 'held') return ['questions', 'Check the open robot questions'] as const
     if (ready) return [focus === 'plans' && !hasPlans ? 'status' : ready.target, ready.title] as const
-    if (view?.closed) return [null, 'For comparison only'] as const
+    if (view?.closed) return [null, null] as const
     if (showSetup && !bid.robot_opt_out && !bid.bid_date_sent && !bid.outcome)
       return ['edit', 'Check the bid setup'] as const
-    if (!mine) return []
+    if (!mine) return [null, null] as const
     if (view?.state === 'running') return ['refresh', 'Astra is working'] as const
     if (view?.state === 'queued') return ['refresh', 'Waiting for Astra'] as const
     if (view?.state === 'held') return ['status', 'Check why Astra paused'] as const
@@ -321,66 +321,66 @@ function ScopedReview({
       </header>
       <div className={remember ? 'rr-overview rr-pair' : 'rr-overview'}>
         <div className="rr-lead">
-        <section className="rr-head rr-start" aria-label="Next step">
-          {question && view?.event ? <>
-            <small className="rr-kicker">Waiting for you</small>
-            <Answer bid={bid} event={view.event} question={question} draft={draft} refresh={refresh} />
-          </> : shared ? <>
-            <small className="rr-kicker">Team question</small>
-            <section aria-label="Shared Astra question">
-              <h3>Review Astra’s question</h3>
-              <small>Assigned to <Value>{estimatorLabel(bid)}</Value></small>
-              <p>{message}</p>
-              <QuestionPlan bid={bid.id} question={shared} kind="open" auto
-                lead={text => <p style={{ whiteSpace: 'pre-wrap' }}>{text}</p>} />
-            </section>
-          </> : <>
-            <small className="rr-kicker">{primary ? 'Next step' : 'Review status'}</small>
-            {heading && <h3>{heading}</h3>}
-            {error ? <p role="alert">Status unknown. {error}</p>
-              : primary === 'questions' ? <>
-                <p>Read each question against the plans before deciding what to include.</p>
-                {!ready && <p role="status">{message}</p>}
-              </>
-              : ready ? <p>{focus === 'flags' ? <>Lines to check · <Value>{review?.flagged}</Value>. Start with the cited sheets and rates.</>
-                : focus === 'conflicts' ? 'Compare the notes with the latest drawings and addenda.'
-                : focus === 'estimate' ? 'Check the takeoff, labor and travel against your total.'
-                : focus === 'fixtures' ? 'Compare each quantity and rate with its source.'
-                : 'Astra returned a draft without any lines. Check the current drawings.'}</p>
-              : <p role="status">{message}</p>}
-            {showSetup && <ul>{steps.map(s => <li key={s}>{s}</li>)}</ul>}
-            {draft && !draft.estimate && <p className="rr-partial">Fixture subtotal only. The full takeoff and travel are still open.</p>}
-            {tools(true)}
-            {(primary === 'fixtures' || primary === 'estimate') && (
-              <button type="button" className="rr-primary" onClick={showBasis}>
-                {primary === 'fixtures' ? 'Review quantities and rates' : 'Compare totals'} <ArrowDown size={16} aria-hidden />
-              </button>
+          <section className="rr-head rr-start" aria-label="Next step">
+            {question && view?.event ? <>
+              <small className="rr-kicker">Waiting for you</small>
+              <Answer bid={bid} event={view.event} question={question} draft={draft} refresh={refresh} />
+            </> : shared ? <>
+              <small className="rr-kicker">Team question</small>
+              <section aria-label="Shared Astra question">
+                <h3>Review Astra’s question</h3>
+                <small>Assigned to <Value>{estimatorLabel(bid)}</Value></small>
+                <p>{message}</p>
+                <QuestionPlan bid={bid.id} question={shared} kind="open" auto
+                  lead={text => <p style={{ whiteSpace: 'pre-wrap' }}>{text}</p>} />
+              </section>
+            </> : <>
+              <small className="rr-kicker">{primary ? 'Next step' : 'Review status'}</small>
+              {heading && <h3>{heading}</h3>}
+              {error ? <p role="alert">Status unknown. {error}</p>
+                : primary === 'questions' ? <>
+                  <p>Read each question against the plans before deciding what to include.</p>
+                  {!ready && <p role="status">{message}</p>}
+                </>
+                : ready ? <p>{focus === 'flags' ? <>Lines to check · <Value>{review?.flagged}</Value>. Start with the cited sheets and rates.</>
+                  : focus === 'conflicts' ? 'Compare the notes with the latest drawings and addenda.'
+                  : focus === 'estimate' ? 'Check the takeoff, labor and travel against your total.'
+                  : focus === 'fixtures' ? 'Compare each quantity and rate with its source.'
+                  : 'Astra returned a draft without any lines. Check the current drawings.'}</p>
+                : <p role="status">{message}</p>}
+              {showSetup && <ul>{steps.map(s => <li key={s}>{s}</li>)}</ul>}
+              {draft && !draft.estimate && <p className="rr-partial">Fixture subtotal only. The full takeoff and travel are still open.</p>}
+              {tools(true)}
+              {(primary === 'fixtures' || primary === 'estimate') && (
+                <button type="button" className="rr-primary" onClick={showBasis}>
+                  {primary === 'fixtures' ? 'Review quantities and rates' : 'Compare totals'} <ArrowDown size={16} aria-hidden />
+                </button>
+              )}
+              {(primary === 'flags' || primary === 'conflicts') && (
+                <button type="button" className="rr-primary" onClick={() => jump.current?.(primary)}>
+                  {primary === 'flags' ? 'Review flagged lines' : 'Review plan conflicts'} <ArrowDown size={16} aria-hidden />
+                </button>
+              )}
+            </>}
+            {questionRead !== 'read' && mine && (
+              <p>{questionRead === 'reading' ? 'Checking other robot questions…'
+                : 'Other robot questions could not be checked. Refresh to try again.'}</p>
             )}
-            {(primary === 'flags' || primary === 'conflicts') && (
-              <button type="button" className="rr-primary" onClick={() => jump.current?.(primary)}>
-                {primary === 'flags' ? 'Review flagged lines' : 'Review plan conflicts'} <ArrowDown size={16} aria-hidden />
-              </button>
+            {checkCopy && bid.bid_due_date && bid.bid_due_date < todayYmdInAppTz() && (
+              <p>The due date has passed. Confirm this bid is still open before preparing a request.</p>
             )}
-          </>}
-          {questionRead !== 'read' && mine && (
-            <p>{questionRead === 'reading' ? 'Checking other robot questions…'
-              : 'Other robot questions could not be checked. Refresh to try again.'}</p>
+          </section>
+          {view && (assisted || (view.closed && draft)) && (
+            <AssistedReview
+              key={'work-' + view.event}
+              bid={bid}
+              view={view}
+              draft={draft}
+              basis={basis}
+              hasHistory={!!remember?.visit}
+              refresh={refresh}
+            />
           )}
-          {checkCopy && bid.bid_due_date && bid.bid_due_date < todayYmdInAppTz() && (
-            <p>The due date has passed. Confirm this bid is still open before preparing a request.</p>
-          )}
-        </section>
-        {view && (assisted || (view.closed && draft)) && (
-        <AssistedReview
-          key={'work-' + view.event}
-          bid={bid}
-          view={view}
-          draft={draft}
-          basis={basis}
-          hasHistory={!!remember?.visit}
-          refresh={refresh}
-        />
-      )}
         </div>
         {remember && <ReviewHistory bid={bid.id} journal={remember} />}
       </div>

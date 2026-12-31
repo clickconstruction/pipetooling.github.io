@@ -263,8 +263,13 @@
   align-items: start;
 }
 .rr-detail .rr-start {
-  background: linear-gradient(115deg, color-mix(in srgb, var(--text-violet-700) 8%, var(--surface)), var(--surface));
-  border: 1px solid color-mix(in srgb, var(--text-violet-700) 40%, var(--border));
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--text-violet-700) 8%, var(--surface)),
+    var(--surface)
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--text-violet-700) 40%, var(--border));
   padding: 1.15rem 1.3rem;
 }
 .rr-start .rr-kicker {

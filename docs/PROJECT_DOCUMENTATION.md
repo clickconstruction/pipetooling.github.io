@@ -1306,7 +1306,7 @@ The [drawing viewer](BIDS_SYSTEM.md#robot-review) can open a separate Count Tool
 Ask Fable too requests an independent takeoff for an eligible plumbing bid.
 The comparison groups matching entries and units and saves private review choices alongside the original estimates.
 
-[Robot Review](BIDS_SYSTEM.md#robot-review) shows the decision, cited drawings and optional marked close-ups in the per-bid review.
+[Robot Review](BIDS_SYSTEM.md#robot-review) puts the next action beside visit history and groups the evidence and private drafts under Plans and scope and Follow up.
 Its picker alone adds the Bid Board stages, visible open questions and an [estimator recap](migrations/20261230224855_robot_review_recap.md).
 Opening a preview preserves unread changes.
 [Assisted plumbing review](migrations/20261230170628_assisted_plumbing_review.md) sets the new-bid default and exposes current checkpoints and answers through the assigned estimator’s existing access check.
