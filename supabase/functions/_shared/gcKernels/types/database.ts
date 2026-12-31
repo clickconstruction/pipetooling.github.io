@@ -6734,6 +6734,7 @@ export type Database = {
           collections_at: string | null
           collections_by: string | null
           collections_note: string | null
+          collections_process: string | null
           completeness_marked_at: string | null
           completeness_marked_by: string | null
           completeness_pct: number | null
@@ -6822,6 +6823,7 @@ export type Database = {
           collections_at?: string | null
           collections_by?: string | null
           collections_note?: string | null
+          collections_process?: string | null
           completeness_marked_at?: string | null
           completeness_marked_by?: string | null
           completeness_pct?: number | null
@@ -6909,6 +6911,7 @@ export type Database = {
           collections_at?: string | null
           collections_by?: string | null
           collections_note?: string | null
+          collections_process?: string | null
           completeness_marked_at?: string | null
           completeness_marked_by?: string | null
           completeness_pct?: number | null

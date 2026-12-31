@@ -27251,6 +27251,7 @@ export type Database = {
           collections_at: string | null
           collections_by: string | null
           collections_note: string | null
+          collections_process: string | null
           completeness_marked_at: string | null
           completeness_marked_by: string | null
           completeness_pct: number | null
@@ -27339,6 +27340,7 @@ export type Database = {
           collections_at?: string | null
           collections_by?: string | null
           collections_note?: string | null
+          collections_process?: string | null
           completeness_marked_at?: string | null
           completeness_marked_by?: string | null
           completeness_pct?: number | null
@@ -27426,6 +27428,7 @@ export type Database = {
           collections_at?: string | null
           collections_by?: string | null
           collections_note?: string | null
+          collections_process?: string | null
           completeness_marked_at?: string | null
           completeness_marked_by?: string | null
           completeness_pct?: number | null
@@ -54775,6 +54778,15 @@ export type Database = {
       }
       job_closed_to_me: { Args: { p_job_id: string }; Returns: boolean }
       job_closeout_facts: { Args: { j: string }; Returns: Json }
+      job_collections_resolution: {
+        Args: {
+          p_action: string
+          p_expected?: Json
+          p_job_id: string
+          p_note?: string
+        }
+        Returns: Json
+      }
       job_handoff: {
         Args: { p_action?: string; p_data?: Json; p_job: string }
         Returns: Json
