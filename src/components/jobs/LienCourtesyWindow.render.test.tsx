@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import LienCourtesyWindow from './LienCourtesyWindow'
 import type { CourtesyRecipient } from '../../lib/jobs/lienCourtesyIo'
-import type { CourtesyFacts } from '../../lib/jobs/lienCourtesyNotice'
+import { courtesyTextBody, type CourtesyFacts } from '../../lib/jobs/lienCourtesyNotice'
 
 afterEach(cleanup)
 
@@ -60,6 +60,40 @@ describe('LienCourtesyWindow — the send window (punch list #231)', () => {
     expect(document.querySelector('[data-lien-courtesy-text-body]')!.textContent).toContain('Pay here: clicktooling.com/pay/8f3a')
     fireEvent.click(byData('show-owner'))
     expect(document.querySelector('[data-lien-courtesy-owner-text]')!.textContent).toContain('You did not hire us, and nothing here is billed to you.')
+  })
+
+  it('previews only eligible texts as recipients change, without borrowing the GC payment link', () => {
+    const gc = recipients[0]!
+    const owner = { ...recipients[1]!, text: { goes: true, address: '(512) 555-0168', reason: '' }, contactId: 'c2', textChannelId: 'ch2' }
+    const heldGc = { ...gc, text: { goes: false, address: '', reason: 'texts off' }, textChannelId: null }
+    const onSend = vi.fn()
+    const windowFor = (plans: CourtesyRecipient[] | null) => (
+      <LienCourtesyWindow jobLabel="741" facts={facts} recipients={plans} busy={false} onSend={onSend} onClose={() => undefined} />
+    )
+    const texts = () => Array.from(document.querySelectorAll('[data-lien-courtesy-text-body]'), (el) => el.textContent)
+    const ownerText = courtesyTextBody(facts, 'owner')
+    const gcText = courtesyTextBody(facts, 'original_contractor')
+    const { rerender } = render(windowFor([heldGc, owner]))
+    fireEvent.click(byData('show-text'))
+    expect(texts()).toEqual([ownerText])
+    expect(ownerText).toContain('written okay; otherwise hold it back and call')
+    expect(ownerText).not.toContain(facts.payLinks[0]!.address)
+
+    rerender(windowFor([owner, gc]))
+    expect(texts()).toEqual([ownerText, gcText])
+    expect(gcText).toContain(facts.payLinks[0]!.address)
+    expect(screen.getByText('Text to the owner · Cibolo Crossing Ltd').nextElementSibling?.textContent).toBe(ownerText)
+    expect(screen.getByText('Text to the GC · Dana Ortiz').nextElementSibling?.textContent).toBe(gcText)
+
+    rerender(windowFor(recipients))
+    expect(texts()).toEqual([gcText])
+    rerender(windowFor([heldGc, recipients[1]!]))
+    expect(texts()).toEqual([])
+    expect(byData('show-text')).toBeNull()
+    rerender(windowFor(null))
+    expect(texts()).toEqual([])
+    expect(byData('show-text')).toBeNull()
+    expect(onSend).not.toHaveBeenCalled()
   })
 
   it('waits while the addresses are found, and is dead with nothing to send', () => {

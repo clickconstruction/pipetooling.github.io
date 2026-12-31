@@ -25,6 +25,7 @@ export default function LienCourtesyWindow({ jobLabel, facts, recipients, busy, 
   const [showText, setShowText] = useState(false)
   const [showOwner, setShowOwner] = useState(false)
   const plans = recipients ?? []
+  const textRecipients = plans.filter((r) => r.text.goes)
   const button = courtesySendButton(plans)
   const dead = busy || recipients === null || button.dead
   const emailText = courtesyEmailText(facts, 'original_contractor', greeting)
@@ -76,10 +77,17 @@ export default function LienCourtesyWindow({ jobLabel, facts, recipients, busy, 
             <pre style={pre} data-lien-courtesy-email-text>{emailText}</pre>
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: '0.8125rem' }}>
-            <button type="button" className="lienFootLink" onClick={() => setShowText((o) => !o)} aria-expanded={showText} data-lien-courtesy-show-text>{showText ? 'Hide the text' : 'The text, as it goes ›'}</button>
+            {textRecipients.length > 0 && (
+              <button type="button" className="lienFootLink" onClick={() => setShowText((o) => !o)} aria-expanded={showText} data-lien-courtesy-show-text>{showText ? 'Hide texts' : 'Preview texts ›'}</button>
+            )}
             <button type="button" className="lienFootLink" onClick={() => setShowOwner((o) => !o)} aria-expanded={showOwner} data-lien-courtesy-show-owner>{showOwner ? "Hide the owner's copy" : "The owner's copy ›"}</button>
           </div>
-          {showText ? <pre style={pre} data-lien-courtesy-text-body>{courtesyTextBody(facts, 'original_contractor')}</pre> : null}
+          {showText && textRecipients.map((r) => (
+            <div key={r.who}>
+              <div style={lab}>Text to {r.who === 'owner' ? 'the owner' : 'the GC'}{r.name && ` · ${r.name}`}</div>
+              <pre style={{ ...pre, overflowWrap: 'anywhere' }} data-lien-courtesy-text-body>{courtesyTextBody(facts, r.who)}</pre>
+            </div>
+          ))}
           {showOwner ? (
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 4 }}>Subject: <strong style={{ color: 'var(--text-700)' }}>{courtesyOwnerSubject(facts)}</strong></div>

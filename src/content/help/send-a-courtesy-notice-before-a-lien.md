@@ -37,7 +37,8 @@ Seven days before the lien's day the affidavit comes first. The paper takes abou
 2. Press {{button:blue|Send a courtesy notice ▸}} on the footer.
 3. Read who gets it. The GC's email comes from the sent notice. The GC's number comes from the GC's Messages contact when we may text that number. A GC with no Messages contact yet shows the number on the GC's record. The owner's email and phone come from the property record. Type them on the property window under **Owner mailing address**. The same two rows sit on the job's **Property record** panel in Edit Job.
 4. Change the greeting if you want. Nothing else on the message can be typed.
-5. Press {{button:blue|Send 3 messages ▸}}. The button counts what will go.
+5. If anyone can receive a text, press **Preview texts ›**. Check who each text goes to. The owner's text requires the GC's written permission to pay and has no payment link.
+6. Press {{button:blue|Send 3 messages ▸}}. The button counts what will go.
 
 The toast says what went and what did not, with the reason. A refusal on one channel never stops the others.
 
