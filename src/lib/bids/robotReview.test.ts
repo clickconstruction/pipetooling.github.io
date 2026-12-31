@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { AstraBid, AstraEstimate } from './astraBid'
-import { roomLabels, noteAsk, quoteLine, releasedResult, robotReview, setupSteps } from './robotReview'
+import type { AstraBid, AstraEstimate, AstraDraft } from './astraBid'
+import { roomLabels, noteAsk, quoteLine, releasedResult, robotReview, reviewStart, setupSteps } from './robotReview'
 
 const result = {
   kind: 'draft' as const,
@@ -111,4 +111,20 @@ it('distinguishes missing evidence from a discrepancy, verified pricing matches 
   expect(review.lines[0]?.census).toBe(check)
   expect(review.conflicts).toEqual([])
   expect(review.lines[1]?.flag).toBe('')
+})
+
+it('points the estimator at the most important available check', () => {
+  const fixture = { name:'Sink', page:1, source:'P1', count:1, amount:12, rate:12, book:null }
+  const draft = { ...result, uncertainty:'', lines:[fixture] }
+  const start = (d: AstraDraft) => reviewStart(d, robotReview(d))
+  expect(start(draft).target).toBe('fixtures')
+  expect(start({ ...draft, lines:[] }).target).toBe('plans')
+  expect(start({ ...draft, uncertainty:'P1 conflicts with P2' }).target).toBe('conflicts')
+  expect(start({ ...draft, lines:[{ ...fixture, rate:null }] }).title).toMatch(/unpriced/)
+  expect(start({ ...draft, lines:[{ ...fixture, rate:null, planCheck:{
+    discrepancy:'Counts differ', priority:{ discrepancy:'resolve' },
+  } }] }).title).toMatch(/before pricing/)
+  const estimate = { items:[{ method:'counted', match:'direct', item:'Sink', source:'P1' }], sheets:[] } as unknown as AstraEstimate
+  expect(start({ ...draft, estimate }).target).toBe('estimate')
+  expect(start({ ...draft, estimate:{...estimate, items:[{ ...estimate.items[0]!, method:'modeled' }]}}).target).toBe('flags')
 })

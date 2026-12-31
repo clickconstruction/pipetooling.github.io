@@ -25,5 +25,5 @@ export function usePlanPriorities(lines: (AstraLine | undefined)[]) {
     </button>)}
     <small>Counts can have several priorities. Each matching count shows all its notes.</small>
   </div>
-  return { controls, matches: (line?: AstraLine) => matchesPriority(line, current) }
+  return { controls, clearPriority: () => choose(''), matches: (line?: AstraLine) => matchesPriority(line, current) }
 }

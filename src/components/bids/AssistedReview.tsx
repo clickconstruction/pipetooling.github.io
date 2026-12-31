@@ -1,6 +1,8 @@
 import { suggestedReplies } from '../../lib/bids/questionFocus'
 import { QuestionPlan } from './QuestionPlan'
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { WorkedOutValue as Value } from '../valuesInPlace/ValuesInPlace'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { AstraBid, AstraDraft } from '../../lib/bids/astraBid'
 import { supabase } from '../../lib/supabase'
@@ -16,11 +18,12 @@ type Props = {
   bid: BidWithBuilder
   view: AstraBid
   draft: AstraDraft | null
-  question?: string
+  basis: RefObject<HTMLDetailsElement>
+  hasHistory: boolean
   refresh: () => void
 }
 
-function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bid' | 'refresh' | 'draft'> & {
+export function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bid' | 'refresh' | 'draft'> & {
   event: string
   question: string
 }) {
@@ -53,9 +56,9 @@ function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bid' | 'r
     }
   }
   return (
-    <section className="rr-head rr-decision">
+    <section className="rr-decision">
       <div className="rr-row">
-        <h3>Needs your decision</h3>
+        <h3>Answer Astra’s question</h3>
         {bid.bid_due_date && <small>Due {formatWorkDateYmdFriendly(bid.bid_due_date)}</small>}
       </div>
       <QuestionPlan bid={bid.id} question={question} kind="open" auto
@@ -82,33 +85,33 @@ function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bid' | 'r
   )
 }
 
-function Basis({ draft, bid }: { draft: AstraDraft; bid: BidWithBuilder }) {
+function Basis({ draft, bid, basis }: { draft: AstraDraft; bid: BidWithBuilder; basis: Props['basis'] }) {
   const estimate = draft.estimate
-  if (estimate) {
-    const allowances = estimate.items.filter(item => item.method === 'allowance')
-    return (
-      <>
-        {allowances.length > 0 && <p>Allowances already included · <Money amount={allowances.reduce((sum, x) => sum + x.amount, 0)} /></p>}
-        <AstraEstimatePanel bid={bid.id} estimate={estimate} counts={draft.lines} digest={draft.planDigest}
-          value={bid.bid_value == null ? null : Number(bid.bid_value)} />
-      </>
-    )
-  }
+  const allowances = estimate?.items.filter(item => item.method === 'allowance') ?? []
   const priced = draft.lines.filter(x => x.amount != null && x.rate != null)
   const missing = draft.lines.length - priced.length
   return (
-    <>
-      <div className="rr-row">
-        <strong>Saved fixture counts</strong>
-        {priced.length > 0 ? <b>Priced fixture subtotal · <Money amount={priced.reduce((sum, x) => sum + (x.amount ?? 0), 0)} /></b>
-          : <b>Unpriced</b>}
-      </div>
-      <p>{priced.length} of {draft.lines.length} lines priced · {missing} unpriced. The full takeoff and travel are still open.</p>
-      <details>
-        <summary>Check quantities, sheets and rates</summary>
-        <AstraFixtureDraft bid={bid.id} result={draft} />
-      </details>
-    </>
+    <details className="rr-basis" ref={basis}>
+      <summary>
+        <ChevronDown size={18} aria-hidden />
+        <span>
+          <strong>{estimate ? 'Takeoff and pricing' : 'Saved fixture counts'}</strong>
+          <small>{estimate ? <>Compare totals, labor and travel</> : <>
+            <Value>{priced.length}</Value> of <Value>{draft.lines.length}</Value> lines priced · <Value>{missing}</Value> unpriced
+          </>}</small>
+        </span>
+        <span className="rr-price">
+          {estimate ? <><small>Comparison total</small><Money amount={estimate.total} /></>
+            : priced.length ? <><small>Priced fixture subtotal</small><Money amount={priced.reduce((sum, x) => sum + (x.amount ?? 0), 0)} /></>
+            : 'Unpriced'}
+        </span>
+      </summary>
+      {estimate ? <>
+        {allowances.length > 0 && <p>Allowances already included · <Money amount={allowances.reduce((sum, x) => sum + x.amount, 0)} /></p>}
+        <AstraEstimatePanel bid={bid.id} estimate={estimate} counts={draft.lines} digest={draft.planDigest}
+          value={bid.bid_value == null ? null : Number(bid.bid_value)} />
+      </> : <AstraFixtureDraft bid={bid.id} result={draft} />}
+    </details>
   )
 }
 
@@ -146,13 +149,10 @@ function ContinueTakeoff({bid,view,refresh}: Pick<Props,'bid'|'view'|'refresh'>)
   </div>
 }
 
-export function AssistedReview({ bid, view, draft, question, refresh }: Props) {
-  const decisions = !view.closed && view.step !== 'changed' ? view.decisions ?? [] : []
+export function AssistedReview({ bid, view, draft, hasHistory, basis, refresh }: Props) {
+  const decisions = !hasHistory && !view.closed && view.step !== 'changed' ? view.decisions ?? [] : []
   return (
     <>
-      {!view.closed && view.state === 'waiting' && view.event && question && (
-        <Answer key={view.event} bid={bid} event={view.event} question={question} draft={draft} refresh={refresh} />
-      )}
       {(draft || decisions.length > 0) && (
         <section aria-label="Saved work" className="rr-head rr-saved">
           {view.state==='held' && view.canResume && view.event && draft?.planDigest && !draft.estimate && (
@@ -170,7 +170,7 @@ export function AssistedReview({ bid, view, draft, question, refresh }: Props) {
               ))}
             </details>
           )}
-          {draft && <Basis draft={draft} bid={bid} />}
+          {draft && <Basis draft={draft} bid={bid} basis={basis} />}
         </section>
       )}
     </>
