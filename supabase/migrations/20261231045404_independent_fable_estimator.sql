@@ -107,7 +107,7 @@ BEGIN
    (closed AND (NOT coalesce((v->>'closed')::boolean,false) OR v->'result'->'estimate' IS NULL)) THEN RETURN NULL; END IF;
  IF p_action='history' THEN
    SELECT jsonb_agg(jsonb_build_object('id',h.id,'at',h.finished_at,'total',h.result->'total','model',h.result->'model',
-     'reviews',h.reviews,'digest',left(h.digest,10)) ORDER BY h.requested_at DESC) INTO history FROM (
+     'reviews',h.reviews,'estimate',h.result,'digest',left(h.digest,10)) ORDER BY h.requested_at DESC) INTO history FROM (
       SELECT * FROM public.fable_estimates WHERE bid_id=p_bid AND owner_id=me AND result IS NOT NULL
       ORDER BY requested_at DESC LIMIT 12) h;
    RETURN coalesce(history,'[]');
@@ -155,7 +155,9 @@ BEGIN
      OR jsonb_typeof(p_review->'lines') IS DISTINCT FROM 'array' OR jsonb_array_length(p_review->'lines') NOT BETWEEN 1 AND 400
      OR (p_review->>'revision')::int IS DISTINCT FROM jsonb_array_length(j.reviews) OR jsonb_array_length(j.reviews)>=32
      OR EXISTS(SELECT FROM jsonb_array_elements(p_review->'lines') x WHERE NOT coalesce(
-       jsonb_typeof(x->'item')='string' AND length(x->>'item') BETWEEN 1 AND 200 AND
+       jsonb_typeof(x->'item')='string' AND coalesce(jsonb_typeof(x->'note'),'string')='string'
+       AND coalesce(jsonb_typeof(x->'question'),'string')='string' AND coalesce(jsonb_typeof(x->'unit'),'string')='string'
+       AND jsonb_typeof(x->'qty')='number' AND length(x->>'item') BETWEEN 1 AND 200 AND
        (x->>'qty') ~ '^[0-9]{1,6}(\.[0-9]{1,2})?$' AND length(coalesce(x->>'note',''))<=500 AND
        length(coalesce(x->>'question',''))<=500,false)) THEN RETURN NULL; END IF;
    UPDATE public.fable_estimates SET reviews=reviews||jsonb_build_array(jsonb_build_object(

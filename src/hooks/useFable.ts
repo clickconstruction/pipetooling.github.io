@@ -30,25 +30,29 @@ export function useFable(bid: string) {
   const [status, set] = useState<Status | null>(null),
     [busy, work] = useState(false),
     [error, fail] = useState('')
-  const version = useRef(0),
+  const version = useRef({ value: 0 }),
     sending = useRef(false)
   const read = useCallback(async () => {
     if (sending.current) return
-    const at = ++version.current
+    const at = ++version.current.value
     try {
       const value = await withSupabaseRetry(() => db.rpc('fable_bid', { p_bid: bid }), 'Check Fable')
-      if (version.current === at) set(value as Status | null)
+      if (version.current.value === at) {
+        set(value as Status | null)
+        if (!value) fail('')
+      }
     } catch {
-      if (version.current === at) {
+      if (version.current.value === at) {
         set(null)
         fail('Could not check Fable. Refresh Robot Review.')
       }
     }
   }, [bid])
   useEffect(() => {
+    const current = version.current
     void read()
     return () => {
-      ++version.current
+      ++current.value
     }
   }, [read])
   const polling = status?.state === 'running' || status?.state === 'waiting'
@@ -60,7 +64,7 @@ export function useFable(bid: string) {
   }, [polling, read])
   async function send(action: 'both' | 'add' | 'retry' | 'save', lines?: Pick[]) {
     if (!status || sending.current) return false
-    const at = ++version.current
+    const at = ++version.current.value
     sending.current = true
     work(true)
     fail('')
@@ -79,7 +83,7 @@ export function useFable(bid: string) {
           { maxRetries: 0 },
         )
         if (!value) throw new Error('The review changed. Refresh before saving.')
-        if (at === version.current) {
+        if (at === version.current.value) {
           set(value as Status)
           window.dispatchEvent(new Event(savedEvent))
         }
@@ -92,11 +96,11 @@ export function useFable(bid: string) {
       }
       return true
     } catch (e) {
-      if (at === version.current) fail(formatErrorMessage(e, 'Check the latest review before retrying.'))
+      if (at === version.current.value) fail(formatErrorMessage(e, 'Check the latest review before retrying.'))
       return false
     } finally {
       sending.current = false
-      if (version.current === at) {
+      if (version.current.value === at) {
         work(false)
         if (action !== 'save') void read()
       }

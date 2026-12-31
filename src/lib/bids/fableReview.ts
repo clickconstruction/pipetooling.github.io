@@ -3,7 +3,14 @@ export type Item = AstraEstimate['items'][number]
 type Count = { fixture: string; count: number | null; unit?: string | null }
 export type Pick = { item: string; unit: string; qty: number; note: string; question: string; rate: number }
 export type Draft = { lines: Pick[]; at: string }
-export type History = { id: string; at: string; total: number; digest: string; reviews: Draft[] }
+export type History = {
+  estimate?: AstraEstimate
+  id: string
+  at: string
+  total: number
+  digest: string
+  reviews: Draft[]
+}
 export type Status = {
   state: 'empty' | 'available' | 'running' | 'held' | 'waiting' | 'changed' | 'done'
   event?: string

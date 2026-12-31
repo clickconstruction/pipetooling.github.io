@@ -339,7 +339,7 @@ function ScopedReview({
         )}
       </header>
       {mine && !blind && !statusOpen && !restricted && view && !shared && (view.state !== 'review' || draft?.estimate) && (
-        <FableReview bid={id} value={bid.bid_value == null ? null : Number(bid.bid_value)} />
+        <FableReview bid={id} refresh={refresh} value={bid.bid_value == null ? null : Number(bid.bid_value)} />
       )}
       {remember && <ReviewHistory bid={bid.id} journal={remember} />}
       {view && (assisted || (view.closed && draft)) && (

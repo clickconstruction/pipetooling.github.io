@@ -40,7 +40,7 @@ function Saved({ lines }: { lines: Pick[] }) {
 }
 export function FableHistory({ bid, compact = false }: { bid: string; compact?: boolean }) {
   const rows = useFableHistory(bid)
-  if (!rows.length) return null
+  if (!rows.length || (compact && !rows.some((r) => r.reviews.length))) return null
   return (
     <details className="fb-history">
       <summary>
@@ -60,7 +60,12 @@ export function FableHistory({ bid, compact = false }: { bid: string; compact?: 
               <Saved lines={draft.lines} />
             </details>
           ))}
-          {!r.reviews.length && <p>Check the takeoff in Robot Review.</p>}
+          {r.estimate && (
+            <details>
+              <summary>Original Fable takeoff</summary>
+              <AstraEstimatePanel estimator="Fable" estimate={r.estimate} />
+            </details>
+          )}
         </div>
       ))}
       <small>Private to the assigned estimator. Worksheet values stay unchanged.</small>
@@ -396,7 +401,7 @@ function Compare({ bid, value, status: s, busy, send }: Props & { status: Status
     </>
   )
 }
-export function FableReview({ bid, value }: Props) {
+export function FableReview({ bid, value, refresh }: Props & { refresh?: () => void }) {
   const { status: s, read, send, error, busy } = useFable(bid)
   const [asking, ask] = useState(false)
   if (!s && !error) return null
@@ -465,7 +470,10 @@ export function FableReview({ bid, value }: Props) {
                     className="fb-primary"
                     disabled={busy}
                     onClick={async () => {
-                      if (await send(both ? 'both' : retry ? 'retry' : 'add')) ask(false)
+                      if (await send(both ? 'both' : retry ? 'retry' : 'add')) {
+                        ask(false)
+                        if (both) refresh?.()
+                      }
                     }}
                   >
                     {busy ? 'Requesting…' : both ? 'Start both estimates' : 'Request Fable'}

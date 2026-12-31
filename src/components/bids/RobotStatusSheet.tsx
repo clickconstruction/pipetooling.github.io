@@ -201,7 +201,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
               )}
             </div>
             {way?.current === 'beside' && !astra.view.training && !row?.hidden && (
-              <FableReview key={[bid.id, astra.view.event].join('/')} bid={bid.id} value={bid.bid_value} />
+              <FableReview refresh={() => { void astra.read(); surface?.refresh?.() }} key={[bid.id, astra.view.event].join('/')} bid={bid.id} value={bid.bid_value} />
             )}
             <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra} comparisonValue={bid.bid_value}
               queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
