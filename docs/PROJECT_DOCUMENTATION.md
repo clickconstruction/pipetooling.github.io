@@ -1301,6 +1301,8 @@ uuid3           | Supply House C    | 0
 - **Access**: Same route guards as other office pages — see [`layoutRouteAccess.ts`](../src/lib/layoutRouteAccess.ts) and nav in [`Layout.tsx`](../src/components/Layout.tsx) (Documents nav link for estimator, primary, dev, master, assistant; superintendents may open **`/documents`** via URL if allowed by **`SUPERINTENDENT_PATHS`**).
 
 ### Robot Review before Counts
+
+A suggested reply and confidence appear with the question. The RFI dialog lets the estimator explore the evidence, answer, count and pricing consequences and external wording separately. Quick RFI uses the existing bid queue on the estimating tabs. The comparison keeps the original robot quantities, manual entry and reviewed history.
 The [drawing viewer](BIDS_SYSTEM.md#robot-review) can open a separate Count Tooling tab and ask Astra for a second look.
 
 Ask Fable too requests an independent takeoff for an eligible plumbing bid.

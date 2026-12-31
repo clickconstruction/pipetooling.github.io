@@ -1,3 +1,4 @@
+import {QuickBid,QuickRfi} from './QuickRfi'
 // @vitest-environment jsdom
 /**
  * Render smoke for Bids → RFIs → Paste RFI flags (punch list #184, sweep A, PR 2): the button
@@ -71,4 +72,30 @@ describe('Bids → RFIs → Paste RFI flags', () => {
     expect(box.value).toBe('P202\tIs the gas line by others?')
     expect(screen.getByRole('button', { name: 'Import 1 as a draft' })).toBeTruthy()
   })
+})
+
+it('requires permission and matching bid, keeps private text separate and saves only on request',async()=>{
+ const old=HTMLDialogElement.prototype.showModal
+ const close=HTMLDialogElement.prototype.close
+ HTMLDialogElement.prototype.showModal=function(){this.open=true}
+ HTMLDialogElement.prototype.close=function(){this.open=false}
+ try{
+ renderWithProviders(<><QuickRfi bidId={BID.id}/><QuickBid.Provider value={{bid:BID,user:'u'}}>
+ <QuickRfi bidId="other"/><QuickRfi bidId={BID.id} seed="Confirm the inlet?" question="Which inlet?" />
+ </QuickBid.Provider></>)
+ fireEvent.click(screen.getByRole('button',{name:'Quick RFI'}))
+ const submit=screen.getByRole('button',{name:'Save draft in RFIs'})
+ await waitFor(()=>expect((submit as HTMLButtonElement).disabled).toBe(false))
+ fireEvent.click(screen.getByText('3 · Counts'))
+ expect(screen.getByText('Next required · Question')).toBeTruthy()
+ fireEvent.click(screen.getByText('2 · Your answer'))
+ fireEvent.change(screen.getByLabelText('Your private answer'),{target:{value:'My private rate'}})
+ fireEvent.click(screen.getByRole('button',{ name: 'Get confirmation first' }))
+ fireEvent.click(screen.getByText('Restore my wording'))
+ expect(screen.getByDisplayValue('My private rate')).toBeTruthy()
+ expect(inserted).toEqual([])
+ fireEvent.click(submit)
+ expect(await screen.findByText('Draft saved in RFIs. Nothing sent.')).toBeTruthy()
+ expect(inserted).toEqual(['Confirm the inlet?'])
+ }finally{cleanup();HTMLDialogElement.prototype.showModal=old;HTMLDialogElement.prototype.close=close}
 })

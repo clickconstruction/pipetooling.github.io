@@ -79,10 +79,16 @@ agreement on an unread or unmatched source. A flag is advisory. Do not let it
 change a count or add a charge. Still ask about material blockers as directed.
 """
 QUESTION_FOCUS = """For every question, lead with one short decision ending in ?
-including the alternatives. If there are two clear options, end the question
-text with two short separate lines "Option A - <action>" and "Option B - <action>".
-Each action is a complete possible estimator reply, under 100 characters.
-Do not invent a choice or select an answer. In the body cite printed sheet IDs, evidence for each,
+including the alternatives. End every question with exactly these three lines:
+Recommend A (Medium) - <one sentence explaining the evidence and remaining risk>
+Option A - <complete proposed estimator response>
+Option B - <another defensible response>
+Use A or B for your recommendation, High, Medium or Low for confidence in that
+estimating approach, 8-200 characters for the reason and 2-95 for each reply.
+If design intent is unknown, recommend getting confirmation or isolating
+uncertain work as a provisional allowance. Never invent approval or prices.
+This is advice only. Never choose on the estimator's behalf, assume a reply,
+or let a question resume work. In the body cite printed sheet IDs, evidence for each,
 what changes, what stays, and which consequences are modeled. Keep under
 1000 characters. In focus, locate the visual evidence for BOTH sides, even
 on different sheets. Use up to 16 boxes. Each uses the one-based attached

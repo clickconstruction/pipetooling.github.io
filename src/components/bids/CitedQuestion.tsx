@@ -1,3 +1,4 @@
+import {questionBody} from '../../lib/bids/answerAdvice'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ExternalLink, X } from 'lucide-react'
@@ -45,7 +46,7 @@ function words(
   active?: string,
   prose?: Props['prose'],
 ) {
-  const { ask, context } = decisionText(textValue)
+  const { ask, context } = decisionText(questionBody(textValue))
   const parts = (text: string, decision: boolean) =>
     sheetParts(text).map(({ text, sheet }, i) =>
       sheet ? (

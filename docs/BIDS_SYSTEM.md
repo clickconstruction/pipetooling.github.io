@@ -483,6 +483,8 @@ The status sheet gives the recorded times in Central time.
 
 ### Robot Review
 
+Recommendations stay on the input side of the existing confirmation actions. The Astra prompt requests a choice with a reason before two complete options. Only a complete recognized trailer labels advice as Astra’s. Verification receives the exact original question. Fable’s line source can include its own reason and confidence. The comparison checks units, evidence method and agreement separately. A guide covers older questions. Quick RFI reads the current bid queue and writes only an explicitly reviewed manual draft through its existing policies. The linked Astra dialog still uses the version-checked question RPC.
+
 Fable is optional on eligible Beside me plumbing bids. Request both on new work or add Fable to an existing Astra run. The comparison requires the same PDF and compatible installed rates and travel. Assessment of a human quantity uses exact unambiguous worksheet names. An unmatched row stays unassigned. Private decisions are appended under Estimate history. The application never automatically applies one estimator’s choices to the other.
 
 Astra ties each fixture to a quantity page and optional description and installation detail pages in the same PDF.

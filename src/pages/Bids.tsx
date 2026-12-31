@@ -84,6 +84,7 @@ import { BidEvaluateChecklistModal } from '../components/bids/BidEvaluateCheckli
 import { BidSentAttestationModal } from '../components/bids/BidSentAttestationModal'
 import { BidsBidBoardTab } from '../components/bids/BidsBidBoardTab'
 import { canResearchPermits } from '../lib/research/permitResearch'
+import {QuickBid,QuickRfi} from '../components/bids/QuickRfi'
 import { BidRfiTab } from '../components/bids/BidRfiTab'
 import { BidsAuditsTab } from '../components/bids/BidsAuditsTab'
 import { BID_FORM_FOCUS_ELEMENT_ID } from '../lib/bids/bidFormFocus'
@@ -675,6 +676,10 @@ export default function Bids() {
               : activeTab === 'lien-release'
                 ? selectedBidForLienRelease
                 : null
+  // Resolve the tab's current row again before exposing a draft action.
+  const quickId = activeTab === 'robot' ? plansBid?.id : activeTab === 'counts' ? selectedBidForCounts?.id :
+    activeTab === 'pricing' ? selectedBidForPricing?.id : activeTab === 'takeoffs' ? selectedBidForTakeoff?.id :
+    activeTab === 'labor' ? selectedBidForCostEstimate?.id : undefined
   // v2.5737: the Dashboard's "The robot answered your question" line lands here with ?plans=1 — open the panel once the bid is in hand, then drop the flag.
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -1998,6 +2003,12 @@ export default function Bids() {
     const bid = peopleBids.find((b) => b.id === bidId)
     return bid ? <BidRobotLine bid={bid} doors={robotLineDoors} onOpenCounts={(b) => selectBidAndSyncUrl(b, 'counts')} thumb={narrowViewport640} /> : null
   }
+  const quickRow = quickId ? peopleBidById.get(quickId) : undefined
+  const quickAccess = quickRow && bidsLoaded && !bidsReadFailure && authUser?.id && !readOnly && !twinUserIds.has(authUser.id) &&
+    canWorkRobotAudits(myRole) && bidsTabOpenFor('rfi',myRole) && quickRow.estimator_id===authUser.id &&
+    quickRow.robot_way==='beside' && !quickRow.robot_opt_out && !quickRow.bid_date_sent && !quickRow.outcome
+    ? {bid:quickRow,user:authUser.id}:null
+
   return (
     <AstraSurfaceContext.Provider value={astra}>
     <PlumbingHistoryContext.Provider value={plumbingHistory}>
@@ -2568,6 +2579,8 @@ export default function Bids() {
 
       {/* Bid history (punch list #73, PR 3): one read of the open bid's cell history, shared by the four tabs' cells while Past values is on. */}
       {inWorkspace(<>
+      <QuickBid.Provider value={quickAccess}>
+      {quickAccess && activeTab !== 'robot' && <QuickRfi key={quickAccess.bid.id} bidId={quickAccess.bid.id}/>}
       <BidCellHistoryProvider bidId={activeTab === 'counts' ? selectedBidForCounts?.id : activeTab === 'takeoffs' ? selectedBidForTakeoff?.id : activeTab === 'labor' ? selectedBidForCostEstimate?.id : activeTab === 'pricing' ? selectedBidForPricing?.id : null}>
       {reference && activeTab===reference.tab && reference.owner===authUser?.id && !readOnly &&
         bidsTabOpenFor(reference.tab,myRole) && canWorkRobotAudits(myRole) &&
@@ -2899,6 +2912,7 @@ export default function Bids() {
         </>
       )}
       </BidCellHistoryProvider>
+      </QuickBid.Provider>
 
       {/* Cover Letter Tab */}
       {activeTab === 'cover-letter' && (
@@ -3273,4 +3287,3 @@ We saw some structural issues with your plans and I wanted to get clarity...
     </AstraSurfaceContext.Provider>
   )
 }
-

@@ -16,6 +16,17 @@ import uuid
 import rounds
 
 
+class AdviceTest(unittest.TestCase):
+    def test_both_passes_request_an_explanation_and_leave_the_decision_open(self):
+        for prompt in (rounds.PROMPT, rounds.TAKEOFF):
+            self.assertIn("Recommend A (Medium)", prompt)
+            self.assertIn("Option B -", prompt)
+            self.assertIn("Never choose on the estimator's behalf", prompt)
+        question = ("What should we carry?\nRecommend B (Low) - The drain detail is missing."
+                    "\nOption A - Use an allowance.\nOption B - Request the missing detail.")
+        self.assertEqual(rounds.validate({"kind": "question", "question": question}, 1)["question"], question)
+
+
 def uid():
     return str(uuid.uuid4())
 

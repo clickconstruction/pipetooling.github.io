@@ -7253,6 +7253,8 @@ Migration **`20270605150000_sync_mercury_transactions_pg_cron.sql`** schedules t
 
 ### fable-estimate
 
+The independent source field can end with an advice line for uncertain quantities. The reason and confidence travel with the evidence. They do not change the catalog, calculated amount, request eligibility or review authorization. Older source text displays unchanged.
+
 **Endpoint**: `POST /functions/v1/fable-estimate`
 
 Staff JWT checked by getUser and real-account validation. An assigned eligible estimator supplies the bid, event, optional retry receipt and action (both, add or retry). A dev can use action test with an embedded fictional one-page schedule. Other client content is ignored.

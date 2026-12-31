@@ -1,0 +1,208 @@
+.answer-advice {
+  --aa-paper: var(--surface);
+  --aa-ink: var(--text-teal-700, var(--text));
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+.aa-heading,
+.aa-choices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.aa-heading {
+  justify-content: space-between;
+}
+.aa-heading strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.aa-heading strong span {
+  color: var(--aa-ink);
+  font-weight: 700;
+}
+.aa-heading strong svg {
+  display: inline;
+  vertical-align: -2px;
+  margin-right: 2px;
+  color: var(--aa-ink);
+}
+.answer-advice .aa-heading .aa-confidence {
+  --level: var(--aa-ink);
+  color: var(--level);
+  background: color-mix(in srgb, var(--level) 8%, var(--aa-paper));
+  border: 0;
+  border-radius: 20px;
+  padding: 4px 8px;
+  min-height: 25px;
+  gap: 4px;
+  font-size: 12px;
+}
+.answer-advice .aa-confidence[data-level='Medium'] {
+  --level: var(--text-amber-800);
+}
+.answer-advice .aa-confidence[data-level='Low'] {
+  --level: var(--text-red-800);
+}
+.answer-advice .aa-heading .aa-confidence:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.answer-advice .aa-confidence[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.aa-why,
+.aa-more {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.aa-more {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-muted);
+}
+.aa-more b {
+  display: block;
+  margin-bottom: 3px;
+}
+.aa-more div + b {
+  margin-top: 8px;
+}
+.aa-choices {
+  align-items: stretch;
+}
+.answer-advice .aa-choices button {
+  flex: 1 1 150px;
+  color: var(--aa-ink);
+  background: var(--aa-paper);
+  border: 1px solid color-mix(in srgb, var(--aa-ink) 30%, var(--aa-paper));
+  border-radius: 8px;
+  min-height: 38px;
+  padding: 7px 9px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.aa-choices svg {
+  flex-shrink: 0;
+}
+.answer-advice .aa-choices button.aa-preferred {
+  background: color-mix(in srgb, var(--aa-ink) 8%, var(--aa-paper));
+}
+.answer-advice .aa-choices button:hover:not(:disabled) {
+  border-color: var(--aa-ink);
+}
+.answer-advice .aa-choices button[aria-pressed='true'],
+.answer-advice .aa-choices button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--aa-ink);
+  color: var(--aa-paper);
+}
+.aa-ring {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+@media (max-width: 540px) {
+  .answer-advice .aa-choices button {
+    min-height: 44px;
+  }
+  .answer-advice .aa-heading .aa-confidence {
+    min-height: 32px;
+  }
+}
+
+.answer-advice {
+  padding-block: 8px;
+  color: var(--text);
+}
+.answer-advice .aa-choices button,
+.answer-advice .aa-heading button,
+.aa-nav button,
+button.aa-launch,
+.answer-advice .aa-restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  font-family: inherit;
+  white-space: normal;
+  cursor: pointer;
+  min-width: 0;
+}
+.answer-advice button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.aa-steps {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--text);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.aa-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.aa-nav button,
+button.aa-launch,
+.answer-advice .aa-restore {
+  width: fit-content;
+  min-height: 32px;
+  padding: 5px 10px;
+  color: var(--text-teal-700, var(--text));
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.aa-nav button[aria-pressed='true'],
+button.aa-launch:hover {
+  background: var(--bg-muted);
+  border-color: currentColor;
+}
+.aa-nav small {
+  color: var(--text-muted);
+}
+label.aa-field {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--text);
+  font-size: 13px;
+}
+label.aa-field textarea {
+  resize: none;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  min-height: 40px;
+  max-height: min(32dvh, 260px);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+label.aa-field textarea:not(:placeholder-shown) {
+  min-height: 68px;
+}

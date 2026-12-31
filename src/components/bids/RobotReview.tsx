@@ -1,3 +1,5 @@
+import {QuickRfi} from './QuickRfi'
+import {questionBody, questionAdvice} from '../../lib/bids/answerAdvice'
 import { PriorityLabel, usePlanPriorities } from './AstraPriorities'
 import { useRef, useState, useImperativeHandle, type Ref, type ReactNode } from 'react'
 import { ClipboardCopy, FileSearch, Plus, ChevronDown, type LucideIcon, ClipboardList, Files, MessageCircleQuestion, Receipt, FilePenLine, ListChecks } from 'lucide-react'
@@ -203,6 +205,7 @@ export function RobotReview({ jump, review, bidId, project, journal, worksheets,
           </>
         ) : (
           <div className="rr-row">
+            {n.text!==activeQuestion&&<QuickRfi bidId={bidId} question={questionBody(n.text)} advice={questionAdvice(n.text)} seed={noteAsk(n)}/>}
             <button type="button" onClick={() => add('RFI', noteAsk(n))}>
               <Plus size={15} /> Add to RFI
             </button>

@@ -2823,6 +2823,8 @@ An estimator in independent practice waits until sending to see the result.
 Since v2.9760 it goes on from the counts to the takeoff and the price, and **Compare full robot bid** in Counts sets its total beside the estimator's.
 
 ### Robot Review
+
+**Review guide** suggests a working answer from the available evidence when the original question has no stated preference. **Comparison** checks independent takeoffs for missing scope and conflicting quantities. The confidence label describes the proposed approach. **Quick RFI** opens an editable question for the same bid’s RFI queue.
 A **clarifying question** asks Astra to recheck an open question without recording an estimator decision.
 
 Fable is a second plumbing estimator that reads the original PDF independently of Astra and saves an internal estimate on the same bid.

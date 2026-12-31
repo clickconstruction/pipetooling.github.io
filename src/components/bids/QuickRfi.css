@@ -1,0 +1,116 @@
+dialog.quick-review,
+dialog.quick-detail {
+  margin: auto;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  width: min(540px, 96vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  box-shadow: 0 20px 80px rgb(0 0 0 / 22%);
+  font: 400 14px/1.48 system-ui;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+dialog.quick-review.with-question {
+  width: min(1110px, 96vw);
+}
+.quick-review[open] {
+  display: flex;
+  flex-direction: column;
+}
+.quick-review::backdrop,
+.quick-detail::backdrop {
+  background: rgb(12 28 42 / 46%);
+}
+.quick-review :is(h3, p) {
+  margin: 3px 0;
+}
+.quick-title {
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  justify-content: space-between;
+}
+.quick-title h3 {
+  font-size: 19px;
+}
+.quick-review small {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.quick-confirm,
+dialog.quick-detail {
+  padding: 20px;
+}
+.quick-body:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 17px 20px;
+  gap: 18px;
+  overflow: auto;
+}
+.quick-body > section {
+  min-width: 0;
+}
+.quick-body label.aa-field input {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  padding: 9px;
+  border-radius: 8px;
+  min-width: 0;
+  font: 400 14px system-ui;
+}
+.quick-row {
+  position: relative;
+  margin-top: 5px;
+}
+.quick-row button.aa-launch {
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.quick-peek {
+  position: fixed;
+  pointer-events: none;
+  z-index: 5;
+  top: 20%;
+  left: 8%;
+  width: min(390px, 40vw);
+  max-height: 54vh;
+  padding: 17px;
+  overflow: auto;
+  box-shadow: 0 8px 36px rgb(0 0 0 / 18%);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+@media (min-width: 860px) {
+  .with-question .quick-body:not([hidden]) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .quick-body > section {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 4px 8px;
+  }
+  .with-question .quick-body > section:first-child {
+    border-right: 1px solid var(--border);
+    padding-right: 18px;
+  }
+}
+@media (max-width: 859px) {
+  .quick-peek {
+    display: none;
+  }
+}
