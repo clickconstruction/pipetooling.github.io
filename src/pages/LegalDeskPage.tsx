@@ -15,6 +15,7 @@ import { MailAlerts } from '../components/jobs/legal/MailMonitor'
  * mounts its own. The gate is the collections roles (`canManageCollections`), as the window's
  * doors were; anyone else lands on the Dashboard once their role is known.
  */
+import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
@@ -170,9 +171,9 @@ export default function LegalDeskPage() {
   if (role == null) return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading…</div>
   if (!canManageCollections(role)) return <Navigate to="/dashboard" replace />
 
-  const backDoor = (
-    <button type="button" onClick={goBack} data-legal-desk-back aria-label={canGoBack ? 'Back' : 'Back to the Pipeline'} style={BACK_DOOR}>
-      <span aria-hidden="true">←</span> {canGoBack ? 'Back' : 'Pipeline'}
+  const backDoor = (inHeader = false) => (
+    <button type="button" onClick={goBack} data-legal-desk-back aria-label={canGoBack ? 'Back' : 'Back to the Pipeline'} style={inHeader ? undefined : BACK_DOOR}>
+      <ArrowLeft size={16} aria-hidden /> {canGoBack ? 'Back' : 'Pipeline'}
     </button>
   )
 
@@ -188,7 +189,7 @@ export default function LegalDeskPage() {
       ? { payer: payerForJob(job).key, matter: matter ?? undefined, jobs: [job], reload: legal.reload }
       : undefined
     return <div style={{padding:16,overflow:'auto',maxHeight:'calc(100dvh - 100px)'}}>
-      {backDoor}
+      {backDoor()}
       <h2>Legal Desk · Communications</h2>
       {matter && canOfferPreservation(matter) && (!searchParams.has('matter') || matter.id === searchParams.get('matter')) && jobId !== '' ?
         <LegalCommunications setup={setup} matterId={matter.id} jobId={jobId ?? undefined} jobs={jobs} entries={legal.entriesByMatter.get(matter.id) ?? []} canWrite={role === 'dev'} />
@@ -211,7 +212,7 @@ export default function LegalDeskPage() {
       {savingScope || claims.pending || (legal.loading && !legal.matters.length) ?
         <div role="status" style={{ padding: 16 }}>Checking claim jobs…</div>
         : legal.readState === 'failed' ?
-          <div role="alert" style={{ padding: 16 }}>{backDoor} Could not verify claim jobs. <button type="button" onClick={() => void legal.reload()}>Retry</button></div>
+          <div role="alert" style={{ padding: 16 }}>{backDoor()} Could not verify claim jobs. <button type="button" onClick={() => void legal.reload()}>Retry</button></div>
         : <LegalDesk
         mailAlerts={canManageJobs && legal.matters.length ? <MailAlerts key={userId} /> : null}
         onManageJobs={canManageJobs ? setManaging : undefined}
@@ -222,7 +223,7 @@ export default function LegalDeskPage() {
         onOpenArchive={role === 'dev' ? (matter) => navigate(communicationsHref({ matter })) : undefined}
         onOpenAccount={onOpenAccount}
         onShowList={onShowList}
-        backDoor={backDoor}
+        backDoor={backDoor(true)}
         collectionsJobs={claims.active}
         uncollectibleJobs={claims.givenUp}
         jobsLoading={jobsLoading || claims.pending}

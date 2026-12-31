@@ -286,7 +286,7 @@ describe('LegalDesk · a window inside the desk (v2.4352)', () => {
     expect(screen.getByRole('button', { name: 'The collections law firm: Barnes & Holt' }).querySelector('[data-legal-firm-intake-new]')).toBeNull()
   })
 
-  it('the header (v2.5750): the scales and “Legal Desk”; the firm’s doors in one group — its name, Emails, Portal link — then the ? at the bar’s end, and no ✕ or full screen button on the page (punch list #182)', async () => {
+  it('keeps Help with the desk views and the firm tools together below them', async () => {
     await renderDesk({ canMarkReady: true, canEditReview: true })
     expect(screen.getByRole('heading', { name: 'Legal Desk' })).toBeTruthy()
     const group = document.querySelector('[data-legal-firm-group]')!
@@ -294,12 +294,11 @@ describe('LegalDesk · a window inside the desk (v2.4352)', () => {
     expect([...group.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Barnes & Holt· no counties colored yet', 'Emails', 'Portal link'])
     expect(group.firstElementChild).toBe(screen.getByRole('button', { name: 'The collections law firm: Barnes & Holt' }))
     expect(screen.getByRole('button', { name: 'Firm’s emails' }).dataset.legalFirmEmails).toBe('ok')
-    // Punch list #187 PR 4: the ? ends the bar. The page has no ✕ and no full screen button (punch list #182 PR 3).
     const help = screen.getByRole('button', { name: 'What this desk holds' })
     expect(help.nextElementSibling).toBeNull()
-    // v2.5792: a dev's Firms… door sits before it, the firm group before that.
-    expect(help.previousElementSibling).toBe(screen.getByRole('button', { name: 'Firms…' }))
-    expect(help.previousElementSibling?.previousElementSibling).toBe(group)
+    expect(help.closest('.ldh-main')?.contains(document.querySelector('[data-legal-view-group]'))).toBe(true)
+    expect(group.closest('.ldh-tools')).toBeTruthy()
+    expect(group.nextElementSibling).toBe(screen.getByRole('button', { name: 'Firms…' }))
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Full screen' })).toBeNull()
     cleanup()

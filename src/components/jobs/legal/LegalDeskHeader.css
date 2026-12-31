@@ -1,0 +1,168 @@
+/* Match the desk's available width even when an app rail is open. The enclosing
+   grid bounds the whole header, including late notices, coverage and help. */
+.ldh {
+  container-type: inline-size;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.ldh-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding: 10px 18px;
+  align-items: center;
+  gap: 12px;
+}
+.ldh-title, .ldh-title h2, .ldh-options, .ldh-views, .ldh-tools, .ldh-legal, .ldh-firm {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.ldh-main button, .ldh-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text-700);
+  background: transparent;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  line-height: 1.3;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ldh-main svg, .ldh-tool svg { flex: none; }
+.ldh-main button:hover, .ldh-tool:hover, .ldh-options button[aria-expanded=true],
+.ldh-mail[aria-expanded=true] {
+  background: var(--bg-blue-tint);
+  color: var(--text-blue-800);
+}
+.ldh-main button:focus-visible, .ldh-tool:focus-visible, .ldh-history:focus-within {
+  outline: 2px solid var(--text-link);
+  outline-offset: -1px;
+}
+.ldh-title { gap: 14px; }
+.ldh-title button { padding-inline: 2px 5px; }
+.ldh-title h2 {
+  margin: 0;
+  color: var(--text-base);
+  gap: 8px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ldh-title button + h2 { border-left: 1px solid var(--border); padding-left: 16px; }
+.ldh-title h2 svg { color: var(--text-blue-700); }
+.ldh-options { justify-self: end; gap: 6px; }
+.ldh-views {
+  padding: 3px;
+  background: var(--bg-muted);
+  border-radius: 10px;
+}
+.ldh-views button { padding-inline: 15px; min-height: 32px; font-size: 0.84375rem; font-weight: 600; }
+.ldh-views button:hover { background: var(--bg-200); }
+.ldh-views button[aria-pressed=true] {
+  color: var(--text-blue-700);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border), 0 1px 4px color-mix(in srgb, var(--text-base) 10%, transparent);
+}
+.ldh-tools {
+  flex-wrap: wrap;
+  padding: 5px 12px;
+  background: var(--bg-slate-tint);
+  border-top: 1px solid var(--border);
+}
+.ldh-tools:empty { display: none; }
+.ldh-tool { font-size: 0.8rem; }
+.ldh-history { position: relative; padding: 0; }
+.ldh-history svg { position: absolute; left: 10px; pointer-events: none; }
+.ldh-history svg:last-child { left: auto; right: 10px; }
+.ldh-history select {
+  appearance: none;
+  width: 9.7rem;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 25px 4px 33px;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  outline: none;
+  background: transparent;
+  cursor: pointer;
+}
+.ldh-history option { background: var(--surface); color: var(--text-base); }
+.ldh-mail[data-attention] { background: var(--bg-amber-tint); color: var(--text-amber-800); }
+.ldh-mail[data-attention]:hover, .ldh-mail[data-attention][aria-expanded=true],
+.ldh-mail span, .ldh-tool[data-uncovered], .ldh-tool[data-legal-firm-emails=paused] {
+  background: var(--bg-amber-100);
+  color: var(--text-amber-800);
+}
+.ldh-mail span { border-radius: 12px; padding: 1px 6px; font-weight: 700; }
+.ldh-mail[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.ldh-tools .ldh-coverage { order: 1; flex: 1 0 100%; margin: 4px 0; box-sizing: border-box; }
+.ldh-legal, .ldh-firm { flex-wrap: wrap; max-width: 100%; }
+.ldh-legal { margin-left: auto; }
+.ldh-tool[data-legal-firm-door=firm] { max-width: 230px; color: var(--text-base); font-weight: 620; }
+.ldh-tool[data-legal-firm-emails=not-reaching] { color: var(--text-red-700); background: var(--bg-red-tint); }
+.ldh-settings { position: relative; margin-left: 4px; }
+.ldh-settings::before { content: ''; position: absolute; left: -3px; height: 17px; border-left: 1px solid var(--border); }
+
+@container (max-width: 1100px) {
+  .ldh-main { padding-inline: 12px; gap: 6px; }
+  .ldh-main button, .ldh-tool { padding-inline: 6px; gap: 5px; }
+  .ldh-history { padding-inline: 0; }
+  .ldh-title { gap: 7px; }
+  .ldh-title button + h2 { padding-left: 9px; }
+  .ldh-options { gap: 2px; }
+  .ldh-tools { padding-inline: 6px; }
+  .ldh-tool[data-legal-firm-door=firm] { max-width: 184px; }
+}
+@container (max-width: 959px) {
+  .ldh-legal { flex-basis: 100%; margin: 0; justify-content: space-between; }
+  .ldh-settings::before { display: none; }
+  .ldh-tool[data-legal-firm-door=firm] { max-width: 230px; }
+  .ldh-help-label { display: none; }
+}
+@container (max-width: 780px) {
+  .ldh-main { grid-template-columns: auto auto; padding: 6px 8px; gap: 4px; }
+  .ldh-views { grid-area: 2 / 1 / 3 / -1; }
+  .ldh-views button { flex: 1 1 auto; }
+  .ldh-title h2 { font-size: 1.0625rem; }
+  .ldh-options button:last-child { min-width: 34px; }
+}
+@container (max-width: 610px) {
+  .ldh-tools, .ldh-legal, .ldh-firm { justify-content: center; }
+  .ldh-options button:first-child:not(:last-child) svg { display: none; }
+  .ldh-tool, .ldh-main button { font-size: 0.78rem; gap: 4px; padding-inline: 5px; }
+  .ldh-history { padding: 0; }
+  .ldh-history select { width: 8.75rem; padding-inline: 26px 19px; }
+  .ldh-history svg { left: 5px; }
+  .ldh-history svg:last-child { right: 4px; left: auto; }
+  .ldh-settings { margin: 0; }
+  .ldh-firm { flex-basis: 100%; }
+  .ldh-firm .ldh-tool:only-child { max-width: 100%; }
+  .ldh-tool[data-legal-firm-door=firm] { max-width: 48cqi; }
+}
+@container (max-width: 440px) {
+  .ldh-title { gap: 4px; }
+  .ldh-title h2 svg { display: none; }
+  .ldh-title button + h2 { padding-left: 6px; }
+  .ldh-tools > .ldh-tool > svg:first-child, .ldh-firm .ldh-tool:not([data-legal-firm-door]) svg { display: none; }
+  .ldh-history select { width: 7.5rem; padding-left: 5px; }
+}
+@container (max-width: 355px) {
+  .ldh-main { padding-inline: 4px; }
+  .ldh-title h2 { font-size: 0.9375rem; }
+  .ldh-title button svg, .ldh-views button svg, .ldh-mail svg { display: none; }
+  .ldh-tool, .ldh-main button { font-size: 0.75rem; padding-inline: 3px; }
+  .ldh-history { padding: 0; }
+  .ldh-history select { width: 6.5rem; padding-inline: 2px 15px; }
+}

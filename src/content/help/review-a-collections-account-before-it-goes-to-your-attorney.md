@@ -13,7 +13,9 @@ You fix what an attorney asks for first. The **⚖ Legal** desk is where you do 
 
 On **Jobs → Pipeline**, the **Collections** header carries {{button:outline|⚖ Legal}}. On a computer the button sits at the header's right, just before **Lien desk**. The stage bar at the top has two more doors on a computer. The scales sit beside the Lien desk's orange gavel, at the bar's right end. The ☰ **Section tools** menu at the bar's left lists **Legal desk** under **Collections**. The {{button:outline|⋯}} menu beside the search box lists **Legal desk** under **Lien desk**. On a phone with **Mobile cards** on, that menu is the board's only door. Each door carries a count when the firm has sent something you have not acknowledged yet. Billed Awaiting Payment carries Accounts Receivable on its own header. You press any of these doors to open the desk on every Collections account, largest net first. The desk is a page of its own at `/legal-desk`. The address names the account, the tab and the view. You can paste it to a teammate. An old link like `/jobs?tab=stages&legal=1` still lands on the page.
 
-The desk fills the page between the app's top bar and the bottom of the screen. Press {{button:outline|← Pipeline}} at the top left to go back. The browser's Back button goes back too. Hold ⌘ or Ctrl when you press the scales to open the desk in a new tab beside the board. On a phone the desk shows the list of accounts first. Press an account to open it on its own screen. The tabs stay at the top of the screen. Swipe the row to reach them all. Press {{button:outline|← Accounts}} to go back to the list. The {{button:outline|?}} at the top right opens a card that says what each part of the desk holds.
+The desk fills the page between the app's top bar and the bottom of the screen. Press {{button:outline|← Pipeline}} at the top left to go back. The browser's Back button goes back too. Hold ⌘ or Ctrl when you press the scales to open the desk in a new tab beside the board. On a phone the desk shows the list of accounts first. Press an account to open it on its own screen. The tabs stay at the top of the screen. Swipe the row to reach them all. Press **Accounts** to return to the list.
+
+Switch between **Accounts**, **Next actions** and **Map** beside the desk title or just below it on a phone. **Classic layout** changes the layout and **Help** explains the desk. On small screens look for the question mark. The strip below holds the job, mail and firm tools your role can use.
 
 If the header reads *Could not read the legal tables*, the desk tries again on its own. Press {{button:outline|Retry}} to read now.
 
@@ -21,7 +23,7 @@ An **account is the payer**. The payer is the GC, the general contractor, when o
 
 ## Keep private mail up to date
 
-As the developer who owns the archive, open **Private mail** and choose the account, or use **Private history**. On a short screen, scroll within the header to see the full list and toolbar. Expand **Mail preservation & related cases** in Communications.
+As the developer who owns the archive, open **Private mail** and choose the account, or use **Private history**. The number on **Private mail** counts items waiting for review and alerts on the current page. Open it for mailbox coverage by account. On a short screen, scroll within the header to see the full list. Expand **Mail preservation & related cases** in Communications.
 
 1. Under **Mailboxes**, review source access. Check existing sources before confirming. Only your own enabled inbox or a mailbox independently delegated to you can be approved. A mailbox permission alone does not start a scan.
 2. Set the historical start date, choose **Start watch** beside the job and mailbox, and confirm. Repeat for other authorized pairs. Tagged job threads are read in full. Job number and site matches are saved automatically. Search includes recoverable Trash. No scan can recover an already purged message.

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, CircleAlert, ShieldCheck } from 'lucide-react'
+import { useId, useEffect, useRef, useState } from 'react'
 import { APP_CALENDAR_TZ, todayYmdInAppTz } from '../../../utils/dateUtils'
 import {
   deskRequest,
@@ -47,6 +48,8 @@ function Pager({ offset, total, step, go }: { offset: number; total: number; ste
 }
 
 export function MailAlerts() {
+  const panel = useId()
+  const [expanded, setExpanded] = useState(false)
   const [data, setData] = useState<Watchlist>()
   const [offset, setOffset] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -75,33 +78,49 @@ export function MailAlerts() {
     }
   }, [offset])
   const reviews = data?.cases?.reduce((t, c) => t + c.waiting + c.alerts, 0)
+  const MailIcon = failed || reviews ? CircleAlert : ShieldCheck
   if (!failed && !offset && !data?.cases?.length) return null
   return (
-    <details className="ld-watch">
-      <summary>
-        Private mail{' '}
-        <span>{failed ? 'Check access' : reviews ? reviews + ' to review on this page' : 'Mailbox coverage'}</span>
-      </summary>
-      {failed ? (
-        <p role="status">Could not check recent mail. Refresh before relying on coverage.</p>
-      ) : (
-        data?.cases?.map((c) => (
-          <div key={c.matter_id} className="ld-split">
-            <a href={communicationsHref({ matter: c.matter_id })}>{c.payer_name}</a>
-            <span>
-              {c.enabled} active {c.enabled === 1 ? 'watch' : 'watches'} · {c.saved} saved in 24h · {c.waiting} to
-              review · {c.alerts} alerts
-            </span>
-          </div>
-        ))
+    <>
+      <button
+        type="button"
+        className="ldh-tool ldh-mail"
+        data-attention={failed || !!reviews || undefined}
+        aria-expanded={expanded}
+        aria-controls={expanded ? panel : undefined}
+        title={failed ? 'Check access' : reviews ? reviews + ' to review on this page' : 'Mailbox coverage'}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <MailIcon size={16} aria-hidden />
+        Private mail
+        {failed ? <span>Check access</span> : reviews ? <span aria-label={reviews + ' to review on this page'}>{reviews}</span> : null}
+        <ChevronDown size={13} aria-hidden />
+      </button>
+      {expanded && (
+        <div id={panel} className="ld-watch ldh-coverage">
+          <strong>Mailbox coverage</strong>
+          {failed ? (
+            <p role="status">Could not check recent mail. Refresh before relying on coverage.</p>
+          ) : (
+            data?.cases?.map((c) => (
+              <div key={c.matter_id} className="ld-split">
+                <a href={communicationsHref({ matter: c.matter_id })}>{c.payer_name}</a>
+                <span>
+                  {c.enabled} active {c.enabled === 1 ? 'watch' : 'watches'} · {c.saved} saved in 24h · {c.waiting} to
+                  review · {c.alerts} alerts
+                </span>
+              </div>
+            ))
+          )}
+          <Pager
+            step={40}
+            offset={offset}
+            total={data?.cases?.[0]?.case_count ?? 0}
+            go={setOffset}
+          />
+        </div>
       )}
-      <Pager
-        step={40}
-        offset={offset}
-        total={data?.cases?.[0]?.case_count ?? 0}
-        go={setOffset}
-      />
-    </details>
+    </>
   )
 }
 
