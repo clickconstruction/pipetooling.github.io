@@ -1391,6 +1391,55 @@ export type Database = {
           },
         ]
       }
+      bid_estimate_followups: {
+        Row: {
+          bid_id: string
+          body: string
+          id: string
+          recorded_at: string
+          recorded_by: string | null
+          send_id: string | null
+          sent_on: string
+          sent_value: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          bid_id: string
+          body: string
+          id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          send_id?: string | null
+          sent_on: string
+          sent_value?: number | null
+        }
+        Update: {
+          bid_id?: string
+          body?: string
+          id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          send_id?: string | null
+          sent_on?: string
+          sent_value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_estimate_followups_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_estimate_followups_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bid_estimators_extra_users: {
         Row: {
           added_at: string
@@ -2462,6 +2511,67 @@ export type Database = {
             columns: ["bid_id"]
             isOneToOne: true
             referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bid_price_decisions: {
+        Row: {
+          bid_id: string
+          bid_version_id: string | null
+          grid_amount: number
+          id: string
+          previous_sent_on: string | null
+          price_name: string
+          pricing_id: string
+          reason: string
+          recorded_at: string
+          recorded_by: string | null
+          strategy: string
+          target_amount: number
+        }
+        ComputedFields: never
+        Insert: {
+          bid_id: string
+          bid_version_id?: string | null
+          grid_amount: number
+          id?: string
+          previous_sent_on?: string | null
+          price_name: string
+          pricing_id: string
+          reason?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          strategy: string
+          target_amount: number
+        }
+        Update: {
+          bid_id?: string
+          bid_version_id?: string | null
+          grid_amount?: number
+          id?: string
+          previous_sent_on?: string | null
+          price_name?: string
+          pricing_id?: string
+          reason?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          strategy?: string
+          target_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_price_decisions_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_price_decisions_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
