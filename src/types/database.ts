@@ -14073,12 +14073,16 @@ export type Database = {
       }
       fable_estimates: {
         Row: {
+          automatic: boolean
+          batch_handle: string | null
           bid_id: string
           catalog: Json | null
           digest: string | null
           finished_at: string | null
           id: string
           owner_id: string
+          pdf_pages: number | null
+          poll_after: string | null
           problem: string | null
           requested_at: string
           result: Json | null
@@ -14087,12 +14091,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          automatic?: boolean
+          batch_handle?: string | null
           bid_id: string
           catalog?: Json | null
           digest?: string | null
           finished_at?: string | null
           id?: string
           owner_id: string
+          pdf_pages?: number | null
+          poll_after?: string | null
           problem?: string | null
           requested_at?: string
           result?: Json | null
@@ -14100,12 +14108,16 @@ export type Database = {
           run_id: string
         }
         Update: {
+          automatic?: boolean
+          batch_handle?: string | null
           bid_id?: string
           catalog?: Json | null
           digest?: string | null
           finished_at?: string | null
           id?: string
           owner_id?: string
+          pdf_pages?: number | null
+          poll_after?: string | null
           problem?: string | null
           requested_at?: string
           result?: Json | null
@@ -53121,6 +53133,18 @@ export type Database = {
       fable_packet: {
         Args: { p_digest: string; p_id: string; p_owner: string }
         Returns: Json
+      }
+      fable_pickup: { Args: Record<PropertyKey, never>; Returns: Json }
+      fable_poll: { Args: Record<PropertyKey, never>; Returns: Json }
+      fable_ready: { Args: Record<PropertyKey, never>; Returns: string[] }
+      fable_submitted: {
+        Args: {
+          p_handle: string
+          p_id: string
+          p_owner: string
+          p_pages: number
+        }
+        Returns: boolean
       }
       file_index_embed_due: {
         Args: { max_rows?: number }
