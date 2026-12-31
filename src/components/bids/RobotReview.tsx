@@ -1,4 +1,3 @@
-import { CitedQuestion } from './CitedQuestion'
 import { useRef, useState } from 'react'
 import { ClipboardCopy, FileSearch, Plus } from 'lucide-react'
 import { planFindings } from '../../lib/bids/astraBid'
@@ -8,6 +7,7 @@ import { WorksheetChoices, WorksheetLinks, type WorksheetLink } from './ReviewWo
 import { SaveEntry } from './ReviewJournal'
 import { Money } from '../Money'
 import { AstraNote, AstraSource } from './AstraSource'
+import { CitedQuestion } from './CitedQuestion'
 import { AstraCountSources } from './AstraCountSources'
 import { WorkedOutValue as Value } from '../valuesInPlace/ValuesInPlace'
 import './RobotReview.css'
