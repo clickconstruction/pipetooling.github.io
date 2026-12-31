@@ -1,0 +1,47 @@
+/// <reference types="vite/client" />
+import { useEffect, useState, useMemo } from 'react'
+import type { Bid } from './board'
+import { workspaceHtml } from './workspaceHtml'
+
+// Preserve the page, filters and tab while switching modes. Rebuild its read-only
+// fixture only when an invitation changes, never on an Astra timer tick.
+export function Human({
+  bids,
+  onMode,
+}: {
+  bids: Bid[]
+  onMode: (human: boolean) => void
+}) {
+  const [source, setSource] = useState('')
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    workspaceHtml()
+      .then(setSource)
+      .catch(() => setFailed(true))
+  }, [])
+  const rows = JSON.stringify(
+    bids.map(({ id, name, builder, due }) => ({ id, name, builder, due })),
+  ).replace(/</g, '\\u003c')
+  const document = useMemo(
+    () => source.replace('__BID_SAMPLES__', () => rows),
+    [source, rows],
+  )
+  if (failed)
+    return (
+      <p role="alert">
+        Couldn’t open the sample workspace. Reload the preview to retry.{' '}
+        <button onClick={() => onMode(false)}>AI mode</button>
+      </p>
+    )
+  if (!document) return <p role="status">Opening Bids…</p>
+  return (
+    <iframe
+      ref={(frame) => {
+        if (frame) Object.assign(frame, { selectBidMode: onMode })
+      }}
+      title="Human Bids workspace"
+      srcDoc={document}
+      sandbox="allow-same-origin allow-scripts"
+    />
+  )
+}

@@ -1,0 +1,284 @@
+.jumpTools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0 12px;
+}
+.jumpTools button {
+  min-width: 0;
+  font-size: 12px;
+  padding: 7px 4px;
+  color: var(--blue);
+  gap: 4px;
+  background: var(--wash);
+  border-color: var(--border-blue);
+}
+@container (min-width: 570px) {
+  .jumpTools {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 1.3fr;
+  }
+}
+@container (max-width: 355px) {
+  .jumpTools button {
+    font-size: 11.5px;
+    padding-inline: 2px;
+  }
+  .jumpTools button:last-of-type svg {
+    display: none;
+  }
+}
+.jumpTools button:hover {
+  border-color: var(--blue);
+}
+.jumpTools small {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  color: var(--teal);
+  gap: 5px;
+}
+.line.job.launchable {
+  position: relative;
+  isolation: isolate;
+}
+.launchable .rowHit {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+.launchable .rowHit:focus-visible {
+  outline-offset: -3px;
+}
+.launchable button.step {
+  position: relative;
+  z-index: 2;
+  border: 1px solid var(--border);
+  padding: 0;
+  width: 100%;
+  font-size: 11.5px;
+  min-height: 34px;
+}
+.launchable button.step.toolOnly {
+  color: var(--blue);
+  background: var(--wash);
+  border-color: var(--border-blue);
+}
+.launchable button.step.complete {
+  border-color: var(--border-green);
+}
+.launchable button.step.later {
+  border-style: dashed;
+}
+.launchable button.step:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: var(--wash);
+}
+.launchable button.step:focus-visible {
+  outline-offset: 0;
+}
+.launchable .edited {
+  color: var(--teal);
+  font-weight: 650;
+}
+dialog.worksheet[open] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  inset: 0;
+  border: 0;
+  margin: 0;
+  background: var(--bg-page);
+  border-radius: 0;
+  overflow: hidden;
+  padding: 0;
+  font-size: 14px;
+}
+.worksheet .wsTop,
+.worksheet .wsConfirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.wsTitle {
+  flex: 1;
+  min-width: 0;
+}
+.wsTitle strong,
+.wsTitle small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wsTool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+  padding-right: 6px;
+  border-right: 1px solid var(--rule);
+}
+.wsTool h2 {
+  font-size: 17px;
+  margin: 0;
+  color: inherit;
+}
+.wsTool .wsTrigger {
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+  font: inherit;
+  gap: 7px;
+  padding: 6px 7px;
+}
+.wsTool .wsTrigger:hover,
+.wsTool .wsTrigger[aria-expanded='true'] {
+  background: var(--wash);
+  border-color: var(--border-blue);
+}
+.wsTool .wsChevron {
+  width: 15px;
+  height: 15px;
+}
+.wsTrigger[aria-expanded='true'] .wsChevron {
+  transform: rotate(180deg);
+}
+.wsMenu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  z-index: 5;
+  width: min(224px, 100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 5px;
+  border-radius: 12px;
+  box-shadow:
+    0 12px 28px #0f172a24,
+    0 2px 6px #0f172a10;
+  overflow: auto;
+  max-height: calc(100dvh - 84px);
+  overscroll-behavior: contain;
+}
+.worksheet .wsMenu button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  justify-content: flex-start;
+  padding: 9px 10px;
+  gap: 11px;
+  font-size: 14px;
+  min-height: 39px;
+}
+.worksheet .wsMenu button[aria-checked='true'] {
+  background: var(--wash);
+  color: var(--blue);
+  font-weight: 650;
+}
+.worksheet .wsMenu button:hover,
+.worksheet .wsMenu button:focus-visible {
+  background: var(--bg-muted);
+  outline-offset: -2px;
+}
+.wsMenu button:nth-child(8) {
+  margin-top: 7px;
+  box-shadow: 0 -4px 0 -3px var(--rule);
+}
+.wsCurrent {
+  margin-left: auto;
+}
+.wsTool svg {
+  width: 18px;
+  height: 18px;
+}
+.wsTitle strong {
+  font-size: 15px;
+}
+.wsTitle small {
+  color: var(--quiet);
+}
+
+.wsSave,
+.wsLoading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--quiet);
+  font-size: 12px;
+}
+.wsLoading {
+  padding: 14px;
+  justify-content: center;
+}
+.wsConfirm {
+  color: var(--amber);
+  background: var(--bg-amber-tint);
+}
+.worksheet iframe {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+}
+@media (max-width: 690px) {
+  .launchable button.step {
+    padding: 5px 0;
+    min-height: 44px;
+  }
+  .worksheet .wsTop,
+  .worksheet .wsConfirm {
+    padding: 8px 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .wsTool {
+    padding-right: 6px;
+  }
+  .wsTool h2,
+  .wsTitle strong {
+    font-size: 14px;
+  }
+  .wsTool .wsTrigger {
+    font-size: 14px;
+    padding: 6px 3px;
+    gap: 4px;
+  }
+  .wsTrigger svg:first-child {
+    display: none;
+  }
+  .worksheet .wsMenu button {
+    min-height: 44px;
+  }
+  .wsBack {
+    display: none;
+  }
+  .worksheet .wsTop > button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .wsSave {
+    order: 4;
+    flex-basis: 100%;
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .jumpTools svg {
+    display: none;
+  }
+}

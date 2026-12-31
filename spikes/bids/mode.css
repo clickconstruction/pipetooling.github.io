@@ -1,0 +1,53 @@
+.bidModes {
+  display: flex;
+  width: fit-content;
+  flex: none;
+  margin-left: auto;
+  border: 1px solid var(--text-violet-700);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bidModes button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  background: var(--surface);
+  color: var(--text-violet-700);
+  border: none;
+  border-radius: 0;
+  font-weight: 600;
+  padding: 0.4rem 0.9rem;
+}
+.bidModes button:focus-visible {
+  outline-offset: -3px;
+}
+.bidModes [aria-pressed='true'] {
+  background: var(--text-violet-700);
+  color: var(--surface);
+}
+
+.bidModes svg {
+  width: 15px;
+  height: 15px;
+}
+.bidModes button:hover:not([aria-pressed='true']) {
+  background: var(--bg-page);
+}
+@media (max-width: 690px) {
+  .bidModes button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .bidModes svg {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .bidModes button {
+    min-height: 44px;
+  }
+}
