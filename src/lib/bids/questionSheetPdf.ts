@@ -1,6 +1,6 @@
 import { getPdfLoadingTask } from '../pdfjsDocument'
 import { planLabels } from './planLabels'
-import { printedSheet } from './citedSheet'
+import { printedSheet, type SheetPage } from './citedSheet'
 
 // Sheet addresses come only from the authorized file, never from the order of
 // citations, numbers in the question or detail callouts on other sheets.
@@ -15,15 +15,16 @@ export async function readTitles(bytes: ArrayBuffer, signal: AbortSignal) {
     const doc = await task.promise
     if (!doc.numPages || doc.numPages > 16) throw new Error('Plan size')
     const printed: (string | null)[] = []
+    const pages: SheetPage[] = []
     for (let n = 1; n <= doc.numPages; n++) {
       signal.throwIfAborted()
       const page = await doc.getPage(n)
       const { width, height } = page.getViewport({ scale: 1 })
-      printed.push(
-        printedSheet({ width, height, labels: await planLabels(page) }),
-      )
+      const details = { width, height, labels: await planLabels(page) }
+      pages.push(details)
+      printed.push(printedSheet(details))
     }
-    return printed
+    return { printed, pages }
   } finally {
     signal.removeEventListener('abort', destroy)
     if (!signal.aborted) destroy()

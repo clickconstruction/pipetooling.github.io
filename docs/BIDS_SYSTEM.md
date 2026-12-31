@@ -501,7 +501,7 @@ The panel compares before and now and shows the five latest decisions across not
 Routine worker steps and queue pickup alone leave the change count clear.
 The preview preserves the last visit.
 Open Astra questions and saved answers from the current run can show a [verified plan preview](migrations/20261231000946_robot_question_plan.md).
-Underlined sheet references in these Robot Review questions open the matched drawing in a read-only Count Tooling frame.
+Underlined sheet references in Robot Review open the read-only Count Tooling frame with [question close-ups](migrations/20261231032832_robot_question_focus.md) when evidence is available.
 The question check runs before opening, even when the preview already has the PDF.
 A unique printed title in the lower right identifies the sheet. An ambiguous or unreadable title leaves the preview available.
 Only that page is copied into the viewer over a dedicated MessageChannel to the Count Tooling origin. It has no saved project, marks or view token.

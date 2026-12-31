@@ -3,7 +3,7 @@ import type { PageLabel } from './astraSource'
 // Keep the original visible characters, including case, punctuation and repeats.
 // Skip URLs, fixture tags, rooms and prose. A sheet key is never a PDF ordinal.
 const code =
-  /\b(?:FP|PL|MP|MEP|AD|ID|PD|PH|PS|MH|MD|FA|FS|LS|[PMEASCGT])[.-]?\d{1,4}(?:[.-]\d{1,4}){0,3}[A-Z]?\b(?![.-]\d)/gi
+  /\b(?:FP|PP|PL|MP|MEP|AD|ID|PD|PH|PS|MH|MD|FA|FS|LS|[PMEASCGT])[.-]?\d{1,4}(?:[.-]\d{1,4}){0,3}[A-Z]?\b(?![.-]\d)/gi
 
 export function sheetParts(text: string) {
   const parts: { text: string; sheet?: string }[] = []

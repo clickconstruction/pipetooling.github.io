@@ -138,3 +138,82 @@ it('checks the original question before opening Count Tooling and rejects change
     proto.close = hide
   }
 })
+
+it('draws only verified Robot Review regions and keeps the note separate', async () => {
+  const blob = new Blob(['abc'])
+  Object.defineProperty(blob, 'arrayBuffer', {
+    value: async () => new TextEncoder().encode('abc').buffer,
+  })
+  invoke.mockReset().mockResolvedValue({ data: blob, error: null })
+  const pin = {
+    sheet: 'PP3',
+    page: 1,
+    role: 'drawing',
+    phrase: 'branch',
+    x: 200,
+    y: 220,
+    w: 80,
+    h: 30,
+  }
+  rpc.mockResolvedValue({
+    data: { focus: [pin, { ...pin, phrase: 'note 4', role: 'note' }] },
+    error: null,
+  })
+  const viewport = {
+    width: 1000,
+    height: 600,
+    rotation: 0,
+    convertToViewportPoint: () => [900, 546],
+  }
+  const sheet = {
+    getViewport: () => viewport,
+    getTextContent: async () => ({
+      items: [
+        { str: 'PP3', width: 30, height: 15, transform: [1, 0, 0, 1, 0, 0] },
+      ],
+    }),
+    render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
+  }
+  load.mockResolvedValue({
+    promise: Promise.resolve({ numPages: 1, getPage: async () => sheet }),
+    destroy: vi.fn(),
+  })
+  const ctx = {
+    save: vi.fn(),
+    restore: vi.fn(),
+    beginPath: vi.fn(),
+    stroke: vi.fn(),
+    rect: vi.fn(),
+    ellipse: vi.fn(),
+  }
+  const canvas = vi
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(ctx as unknown as CanvasRenderingContext2D)
+  try {
+    const { rerender } = render(
+      <QuestionPlan
+        bid="one"
+        question="PP3 note 4. Include the branch?"
+        kind="open"
+        lead={(text) => <p>{text}</p>}
+        auto
+      />,
+    )
+    await screen.findByRole('img', { name: 'branch' })
+    expect(ctx.ellipse).toHaveBeenCalledTimes(1)
+    expect(ctx.rect).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByText('Wrong spot?'))
+    await screen.findByRole('img', { name: 'Full sheet' })
+    rerender(
+      <QuestionPlan
+        bid="two"
+        question="PP3 note 4. Include the branch?"
+        kind="open"
+      />,
+    )
+    expect(screen.queryByText(/Marks hidden/)).toBeNull()
+    expect(screen.queryByRole('img')).toBeNull()
+  } finally {
+    canvas.mockRestore()
+  }
+})

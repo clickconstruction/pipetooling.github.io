@@ -48,6 +48,22 @@ class EstimatorNotes(unittest.TestCase):
             self.assertIn("only when explicitly stated", prompt)
 
 
+class QuestionFocus(unittest.TestCase):
+    def test_both_passes_and_safe_fallback(self):
+        for schema in (rounds.SCHEMA, rounds.BID_SCHEMA):
+            self.assertIn("focus", schema["required"])
+        pin = dict(page=1, sheet="P1", phrase="drain", role="drawing", x=100, y=300, w=30, h=50)
+        note = dict(pin, page=2, sheet="PP3", role="note", phrase="note 4")
+        q = dict(kind="question", question="Include drain on P1 per PP3 note 4?")
+        bad = [dict(pin, **change) for change in [dict(x=-1), dict(h=701), dict(y=True), dict(page=3),
+               dict(phrase="not cited"), dict(sheet="P2"), dict(role="assumed")]]
+        self.assertEqual(rounds.validate(dict(q, focus=bad), 2), q)
+        for result in (rounds.validate(dict(q, focus=[dict(pin, url="drop"), note]), 2),
+                       rounds.prepare_bid(dict(q, focus=[pin, note]), {"pages": 2}, 0)):
+            self.assertEqual(result["focus"], [pin, note])
+        self.assertNotIn("focus", rounds.validate(dict(DRAFT, focus=[pin]), 1))
+
+
 class CountSources(unittest.TestCase):
     def test_priorities_belong_to_valid_findings(self):
         check = dict(discrepancy="Select model", cost="Ordinary confirmation",

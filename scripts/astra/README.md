@@ -64,3 +64,7 @@ It preserves the thread, digest, answers and count and rotates the queued event.
 An older worker can still report a broad reason.
 A held first pass has no takeoff checkpoint.
 Never test a deployment with a live claim.
+
+## Question locations
+
+Both passes request [drawing regions](../../docs/migrations/20261231032832_robot_question_focus.md) from the same attached page images during the regular turn. The estimator sees suggested marks only on verified sheets in Robot Review. Missing locations leave the question usable. The viewer generates close-ups locally and stores no extra plan images. Install the reviewed file atomically at the existing LaunchAgent path after migration. Leave the key, settings, schedule and running process untouched.
