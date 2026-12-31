@@ -1,3 +1,4 @@
+import { recapOf } from '../../lib/bids/reviewRecap'
 import { QuestionPlan } from './QuestionPlan'
 import { EmptyState } from '../EmptyState'
 import { useRef, useState } from 'react'
@@ -124,7 +125,13 @@ export function ReviewHistory({ journal, bid }: { journal: ReviewJournal; bid: s
     visit.history.length +
     visit.oldAnswers.length +
     visit.current.decisions.length
-  const latest = visit.history[0]
+  const latest = recapOf({
+    id: bid, seen: visit.seen, revision: visit.current.revision,
+    notes: visit.history, counts: visit.current.counts,
+    answers: [...visit.current.decisions, ...visit.oldAnswers].map(d => ({
+      question: d.question.question, answer: d.answer, at: d.at, earlier: visit.oldAnswers.includes(d),
+    })),
+  }).decisions[0]
   const additions = visit.seen
     ? visit.history.filter((d) => Date.parse(d.at) > Date.parse(visit.seen!))
     : []
@@ -146,7 +153,7 @@ export function ReviewHistory({ journal, bid }: { journal: ReviewJournal; bid: s
       )}
       {visit.seen && !visit.changed && (
         <p>
-          Astra’s saved work, dates and mileage match your previous visit.
+          Astra’s work, dates and mileage are unchanged.
         </p>
       )}
       {additions.length > 0 && (
@@ -160,11 +167,10 @@ export function ReviewHistory({ journal, bid }: { journal: ReviewJournal; bid: s
       )}
       {latest && (
         <p>
-          <b>Last entry · {decisionNames[latest.choice]}</b> · {topic(latest)}
-          {latest.detail && <> — {latest.detail.length>160 ? latest.detail.slice(0,160)+'…' : latest.detail}</>}
-          {latest.revision !== visit.current.revision && (
-            <strong> · Earlier revision</strong>
-          )}
+          <b>Last entry · {latest.label}</b>
+          {latest.earlier && <strong> · Earlier revision</strong>}
+          <span className="rr-excerpt">{latest.subject}</span>
+          {latest.detail && <span className="rr-excerpt">{latest.detail}</span>}
         </p>
       )}
       <details>

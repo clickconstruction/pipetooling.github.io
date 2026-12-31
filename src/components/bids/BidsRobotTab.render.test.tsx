@@ -9,6 +9,7 @@ const rpc = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/supabase', () => ({ supabase: { rpc } }))
 beforeEach(() => {
   rpc.mockReset()
+  if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = vi.fn()
 })
 const bid = { id: '1', project_name: 'Test hall', estimator_id: 'me', robot_way: 'beside' } as BidWithBuilder
 const props = {
@@ -41,6 +42,7 @@ it('reads status alone, edits two independent drafts and drops both on a bid swi
   expect(guidance.closest('details')?.open).toBe(true)
   expect(screen.getByText(/Astra can miss a revision/)).toBeTruthy()
   expect(screen.getByText(/won’t change your counts/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Impact fees'))
   fireEvent.click(screen.getByText('Ask who pays'))
   const draft = screen.getByLabelText('RFI draft') as HTMLTextAreaElement
   expect(draft.value).toContain('Which party pays')
@@ -131,8 +133,8 @@ it('pairs the saved basis with one answer and reads back the server record after
   })
   const { unmount } = render(<BidsRobotTab {...props} />)
   const field = await screen.findByLabelText('Your answer for Astra')
-  expect(screen.getByText(/Priced fixture subtotal/).textContent).toContain('24')
-  expect(screen.getByText(/1 of 2 lines priced/)).toBeTruthy()
+  expect(screen.getByText(/Priced fixture subtotal/).parentElement?.textContent).toContain('24')
+  expect(screen.getByLabelText('Saved work').textContent).toContain('1 of 2 lines priced')
   expect(screen.getAllByText(/PDF page 1/).length).toBeGreaterThan(0)
   fireEvent.change(field, { target: { value: ' Base only ' } })
   const submit = screen.getByText('Answer and resume')
@@ -209,12 +211,13 @@ it('restores the last decision on return, compares saved work and rejects a stal
 
 it('restores a bookmark, line response and private wording by choice without leaking the reply', async () => {
   const history: object[] = []
+  const priced = { ...result, lines:[{ ...result.lines[0], amount:1998 }] }
   const at='2026-12-22T12:00:00Z'
   rpc.mockImplementation((_,args) => {
     const reply = (data:unknown)=>Promise.resolve({data,error:null})
-    if(args.p_action==='status') return reply({state:'review',event:'q',reviewKey:'r',result})
+    if(args.p_action==='status') return reply({state:'review',event:'q',reviewKey:'r',result:priced})
     if(args.p_action==='review_visit') return reply({
-      current:{state:'review',revision:'set1',decisions:[],draft:result},seen:null,
+      current:{state:'review',revision:'set1',decisions:[],draft:priced},seen:null,
       previous:null,changed:false,history:[...history],oldAnswers:[],
     })
     const id='d'+history.length
@@ -222,8 +225,14 @@ it('restores a bookmark, line response and private wording by choice without lea
     return reply({saved:id,at})
   })
   const first=render(<BidsRobotTab {...props} />)
+  await screen.findByText('Your first saved review')
+  fireEvent.click(screen.getByText('Review plan conflicts'))
+  expect(screen.getByText('Plan conflicts').closest('details')?.open).toBe(true)
   fireEvent.click(await screen.findByText('Bookmark this note'))
   await screen.findByText('Remove bookmark')
+  fireEvent.click(screen.getByText('Takeoff evidence'))
+  fireEvent.click(screen.getByText('Check quantity, price and scope'))
+  fireEvent.click(screen.getByText('Record a call about this line'))
   fireEvent.change(screen.getByLabelText('Who replied, when and what did you decide?'),{target:{value:'Internal estimate $321'}})
   fireEvent.click(screen.getByText('Save line response'))
   await screen.findByText('Saved')
@@ -232,8 +241,10 @@ it('restores a bookmark, line response and private wording by choice without lea
   await screen.findByText(/Last entry/).then(()=>expect(history).toHaveLength(3))
   first.unmount()
   render(<BidsRobotTab {...props} />)
-  await screen.findByText('Go to my bookmarked note')
+  fireEvent.click(await screen.findByText('Go to my bookmarked note'))
+  expect(screen.getByText('Plan conflicts').closest('details')?.open).toBe(true)
   expect((screen.getByLabelText('Who replied, when and what did you decide?') as HTMLTextAreaElement).value).toContain('321')
+  fireEvent.click(screen.getByText('Draft a request'))
   fireEvent.click(screen.getByText('Supplier'))
   const box=screen.getByLabelText('Supplier draft') as HTMLTextAreaElement
   expect(box.value).toBe('')
@@ -304,7 +315,9 @@ it('finds flagged counts by cost and keeps the internal cost check out of the di
     ({ ...link, page: 2, source: 'P2' })), planCheck: { comparison: 'Other fixture matches P2.' } }
   rpc.mockResolvedValue({ data: { state: 'review', result: { ...result, uncertainty: '', planDigest: 'b'.repeat(64), lines: [clean,issue] } } })
   render(<BidsRobotTab {...props} />)
+  fireEvent.click(await screen.findByText('Plan conflicts'))
   await screen.findByText('Count discrepancy')
+  fireEvent.click(screen.getByText('Takeoff evidence'))
   const evidence = within(screen.getByRole('region', { name: 'Takeoff evidence' }))
   expect(evidence.getByText('Resolve before pricing', { selector: 'strong' })).toBeTruthy()
   fireEvent.click(evidence.getByRole('button', { name: 'Potential additional cost 1' }))
@@ -320,4 +333,57 @@ it('finds flagged counts by cost and keeps the internal cost check out of the di
   const draft = (screen.getByLabelText('RFI draft') as HTMLTextAreaElement).value
   expect(draft).toContain('P1')
   expect(draft).not.toContain('carrier')
+})
+
+it('groups bid tools, opens the cited counts from the next step and keeps drafts quiet until used', async () => {
+  const priced = { ...result, uncertainty:'', lines:[{...result.lines[0], amount:1998}] }
+  rpc.mockResolvedValue({ data: { state:'review', result:priced }, error:null })
+  render(<BidsRobotTab {...props} bid={{ ...bid, plans_link:'https://example.org/drawing.pdf' }} />)
+  const lead = within(screen.getByRole('region',{name:'Next step'}))
+  const next = await lead.findByRole('button',{name:'Review quantities and rates'})
+  const tools = within(screen.getByRole('group',{name:'Tools for this bid'}))
+  expect(tools.getAllByRole('button').map(x=>x.textContent)).toEqual(['Robot status','Review plans','Refresh review'])
+  const counts = screen.getByText('Saved fixture counts').closest('details')!
+  const draft = screen.getByText('Draft a request').closest('details')!
+  expect(counts.open || draft.open).toBe(false)
+  fireEvent.click(next)
+  expect(counts.open).toBe(true)
+  expect(document.activeElement).toBe(counts.querySelector('summary'))
+  fireEvent.click(screen.getByText('Impact fees'))
+  fireEvent.click(screen.getByText('Ask who pays'))
+  expect(draft.open).toBe(true)
+  expect(screen.getByLabelText('RFI draft')).toBeTruthy()
+  expect(rpc.mock.calls).toEqual([['astra_bid', {p_action:'status',p_bid:'1'}]])
+})
+
+it('opens only flagged evidence and clears old search and room filters on a second jump', async () => {
+  const lines = [{...result.lines[0],name:'Priced',amount:2,source:'Room 101'}, {...result.lines[0],name:'Needs price',source:'Room 102'}]
+  rpc.mockResolvedValue({data:{state:'review',result:{...result,lines}},error:null})
+  render(<BidsRobotTab {...props} />)
+  const jump = await screen.findByText('Review flagged lines')
+  fireEvent.click(jump)
+  const evidence = screen.getByRole('region',{name:'Takeoff evidence'})
+  expect(evidence.closest('details')?.open).toBe(true)
+  expect(within(evidence).queryByText('Priced')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Find evidence'),{target:{value:'nowhere'}})
+  fireEvent.change(screen.getByLabelText(/Filter by room/),{target:{value:'101'}})
+  fireEvent.click(jump)
+  expect(within(evidence).getByText('Needs price')).toBeTruthy()
+  expect(within(evidence).queryByText('Priced')).toBeNull()
+})
+
+it('keeps the active question ahead of a saved checkpoint and puts the previous answer in one history', async () => {
+  const prior = { event:'prior',by:'me',at:'2026-12-20T11:00:00Z',question:{question:'Include the sink?'},answer:'Carry the sink in base.' }
+  rpc.mockImplementation((_,args) => Promise.resolve({data:
+    args.p_action==='status'?{...waiting,reviewKey:'r',decisions:[prior]}:
+    args.p_action==='review_visit'?{current:{revision:'r',state:'waiting',decisions:[prior]},seen:null,
+        history:[],oldAnswers:[],previous:null,changed:false}:null,error:null}))
+  render(<BidsRobotTab {...props}/>)
+  await screen.findByText('Your first saved review')
+  expect(within(screen.getByRole('region',{name:'Next step'})).getByLabelText('Your answer for Astra')).toBeTruthy()
+  expect(screen.queryByText('Review flagged lines')).toBeNull()
+  expect(screen.queryByText(/Your saved answers/)).toBeNull()
+  expect(screen.getByText('Carry the sink in base.',{selector:'.rr-excerpt'})).toBeTruthy()
+  expect(screen.getByText(/Your decisions and answers/)).toBeTruthy()
+  expect(rpc.mock.calls.some(([,args])=>args.p_action==='answer')).toBe(false)
 })

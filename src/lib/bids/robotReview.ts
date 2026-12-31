@@ -213,3 +213,21 @@ export function setupSteps(
     steps.push('Check the job site and mileage. Astra needs office miles from 0 to 5,000 with at most two decimal places.')
   return steps
 }
+
+// Only consider the draft already released to this viewer. A checkpoint on a
+// paused or active turn must never outrank the question or the worker issue.
+export function reviewStart(draft: Extract<Result, { kind: 'draft' }>, review: Review) {
+  if (review.lines.some(line => planRank(line.census) === 0))
+    return { title: 'Resolve the plan findings before pricing', target: 'flags' } as const
+  if (!draft.estimate && review.lines.some(line => line.exposure == null || line.rate == null))
+    return { title: 'Check the unpriced fixtures', target: 'flags' } as const
+  if (review.flagged)
+    return { title: 'Check the flagged lines first', target: 'flags' } as const
+  if (review.conflicts.length)
+    return { title: 'Check the possible plan conflicts', target: 'conflicts' } as const
+  if (!review.lines.length)
+    return { title: 'Check the plans for missing scope', target: 'plans' } as const
+  return draft.estimate
+    ? { title: 'Compare Astra’s estimate with yours', target: 'estimate' } as const
+    : { title: 'Check the fixture counts', target: 'fixtures' } as const
+}

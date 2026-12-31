@@ -2827,7 +2827,7 @@ A **clarifying question** asks Astra to recheck an open question without recordi
 
 Fable is a second plumbing estimator that reads the original PDF independently of Astra and saves an internal estimate on the same bid.
 
-The [Robot Review tab](BIDS_SYSTEM.md#robot-review) before Counts shows one bid’s released notes, sources, drawing close-ups, saved decisions, visit changes, takeoff recovery, draft pricing, setup steps and temporary request drafts.
+The [Robot Review tab](BIDS_SYSTEM.md#robot-review) before Counts leads with the next action and groups the bid’s released notes, sources, drawing close-ups, saved decisions, visit changes, takeoff recovery, draft pricing, setup steps and temporary request drafts.
 
 Its bid list shows robot stages and readable follow-up questions.
 **Ready to review** finds a draft or counts awaiting a check.

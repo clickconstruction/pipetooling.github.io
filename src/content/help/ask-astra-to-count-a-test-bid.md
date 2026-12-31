@@ -23,9 +23,15 @@ Choose **Keep in draft** for each decision. Use **Save reviewed draft** and **Sa
 
 Open [Robot Review](/bids?tab=robot) just before **Counts**. Choose a bid or stay on the bid you have open. Only the assigned estimator can see a released Astra draft. Blind work stays private. Follow the setup steps if plans or assignment are missing. Open **Robot status** to check pickup or request work.
 
+Look at **Next step** first. If Astra needs your answer, the question and drawing appear first instead. Use **Review quantities and rates** to open saved fixture counts. **Review flagged lines** opens the evidence with only flagged items showing. **Compare totals** opens the full estimate when available.
+
+Check **Since your last visit** for changes and your latest entry. Expand **Plans and scope** sections as needed. Under **Follow up**, open **Draft a request** to prepare an RFI or supplier request. Adding an item opens the draft for you.
+
+Use **Review plans** to open the linked plans. Save any draft wording before choosing **Refresh review**. It reads the latest work and clears unsaved edits.
+
 New plumbing bids start on **Beside me** when you can use assisted estimating. Choose **Blind** for an independent comparison. Choose **Leave this one to me** to skip robot work. Existing bids keep their setting.
 
-On the Bid Board, choose **Answer question** to open your review. Check the source before you answer. Use **Answer and resume** to save your decision and put the bid back in line. Reopen **Your saved answers** to see what you told Astra. Refresh if another person already answered.
+On the Bid Board, choose **Answer question** to open your review. Check the source before you answer. Use **Answer and resume** to save your decision and put the bid back in line. Find your answer in **Your decisions and answers** or **Your saved answers**. Refresh if another person already answered.
 
 A saved fixture subtotal covers only lines with a rate. Check unpriced lines before using any amount. A stopped turn can still show saved counts. Check the worker issue in **Robot status**.
 
