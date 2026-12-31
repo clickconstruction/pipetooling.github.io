@@ -4,7 +4,7 @@
  * says which ? are pressed. A blue dot sits on it until the person has pressed it once, kept per
  * person through the dismissal store, the one hint a first-timer gets that the card is there.
  */
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useOptionalAuth } from '../../hooks/useAuth'
 import { LEGEND_OPENED_CONTROL, LEGEND_WORDS, legendOpenedTarget, type DeskLegend } from '../../lib/help/deskLegend'
 import { LEGEND_PRESSED_EVENT, markLegendPressed, readLegendPressed } from '../../lib/help/legendPressed'
@@ -33,7 +33,7 @@ const button = (on: boolean): CSSProperties => ({
 const dot: CSSProperties = { position: 'absolute', top: -3, right: -3, width: 9, height: 9, borderRadius: '50%', background: 'var(--text-blue-500)', border: '2px solid var(--surface)' }
 
 /** `pressedKey` lets several ? share one dot (Quickfill's stations); the row still names the legend's own key. */
-export function LegendButton({ legend, open, onToggle, style, pressedKey }: { legend: DeskLegend; open: boolean; onToggle: (open: boolean) => void; style?: CSSProperties; pressedKey?: string }) {
+export function LegendButton({ legend, open, onToggle, style, pressedKey, children }: { children?: ReactNode; legend: DeskLegend; open: boolean; onToggle: (open: boolean) => void; style?: CSSProperties; pressedKey?: string }) {
   // Optional (punch list #187 PR 4): a board drawn outside the auth provider still gets its ?, and the row waits on a person.
   const auth = useOptionalAuth()
   const user = auth?.user ?? null
@@ -69,9 +69,9 @@ export function LegendButton({ legend, open, onToggle, style, pressedKey }: { le
       title={open ? LEGEND_WORDS.closeTip : pressed ? LEGEND_WORDS.tip : LEGEND_WORDS.firstTip}
       onClick={press}
       data-testid={`legend-button-${legend.key}`}
-      style={{ ...button(open), ...style }}
+      style={children ? { position: 'relative', ...style } : { ...button(open), ...style }}
     >
-      {LEGEND_WORDS.button}
+      {children ?? LEGEND_WORDS.button}
       {!pressed && !open ? <span aria-hidden data-testid={`legend-dot-${legend.key}`} style={dot} /> : null}
     </button>
   )

@@ -1,8 +1,8 @@
 import { WorkspaceTabs, JobRecords, PacketHistory, PrintReview, CaseSummary, CaseActions } from './LegalWorkspace'
 import { pendingFirmRequests } from './legalWorkspaceData'
 import { ReviewIssue } from '../ReviewIssue'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ChevronRight, Link2, Mail, Scale } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ChevronDown, History, Link2, Mail, Landmark, Search, Settings2 } from 'lucide-react'
 import type { JobWithDetails } from '../../../types/jobWithDetails'
 import type { JobContractCoverage } from '../../../lib/jobs/jobContractCoverage'
 
@@ -53,9 +53,7 @@ import { writeDownResultWords } from '../../../lib/legal/accountWriteDown'
 
 import LegalPortalLinkButton from './LegalPortalLinkButton'
 import LegalFirmWindow from './LegalFirmWindow'
-import { LegendButton } from '../../help/LegendButton'
-import { DeskLegendCard } from '../../help/LegendCard'
-import { LEGAL_DESK_LEGEND } from '../../../lib/legal/legalDeskLegend'
+import { LegalDeskHeader } from './LegalDeskHeader'
 import LegalDeskMapView from './LegalDeskMapView'
 import LegalFirmsWindow from './LegalFirmsWindow'
 import LegalReleaseFirmChooser from './LegalReleaseFirmChooser'
@@ -85,7 +83,7 @@ import LegalPartiesStrip from './LegalPartiesStrip'
 import { partiesStrip, venueBlock, type PartyDoor, type VenueBlock } from '../../../lib/legal/legalParties'
 import type { LegalMapOpenOn } from './LegalDeskMapView'
 
-import { TABS, type Tab, TAB_LABELS, MUTED, NUM, TH, TD, btn, btnPrimary, FIRM_GROUP, SEG, FIRM_SEG, FIRM_SEG_NONE, VIEW_SEG, VIEW_SEG_ON, type DeskView, EMPTY_COUNTIES, EMPTY_MATTERS, SEG_RED, SEG_AMBER, sheetInput, pill, FIX_LABEL, type Sheet, daysAgo, LegalMoneySmallCents } from './legalDeskShared'
+import { TABS, type Tab, TAB_LABELS, MUTED, NUM, TH, TD, btn, btnPrimary, type DeskView, EMPTY_COUNTIES, EMPTY_MATTERS, sheetInput, pill, FIX_LABEL, type Sheet, daysAgo, LegalMoneySmallCents } from './legalDeskShared'
 import { canOfferPreservation } from '../../../lib/legal/matterArchive'
 import { PrivateArchiveSetup } from './PrivateArchiveSetup'
 import LegalCommunications from './LegalCommunications'
@@ -120,9 +118,6 @@ const DESK_LAYER_Z = 760
 /** The pinned tab strip's height on a phone: a tab's content stops this far below the account's top edge. */
 const TAB_STRIP_PHONE_HEIGHT = 40
 
-/** **← Accounts** on a phone: the page door's look, so the two doors read as one control. */
-const ACCOUNTS_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-700)', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' }
-
 export type LegalDeskProps = {
   caseWorkspace?: boolean
   onManageJobs?: (jobId: string) => void
@@ -152,7 +147,7 @@ export type LegalDeskProps = {
   initialView?: DeskView | null
   /**
    * Punch list #182 (PR 3): `'stacked'` on a phone. With no account in the address the rail is the whole desk, a list; an
-   * account named there is the whole desk, with **← Accounts** in place of the page's door. `'columns'` is the rail beside
+   * account named there is the whole desk, with **Accounts** returning to the list. `'columns'` is the rail beside
    * the account.
    */
   layout?: 'columns' | 'stacked'
@@ -265,7 +260,6 @@ export default function LegalDesk(props: LegalDeskProps) {
   /** Firms… (v2.5792): the Settings block over the desk — add a firm, color its counties. A dev's door. */
   const [firmsOpen, setFirmsOpen] = useState(false)
   // The ? and its card (punch list #187 PR 4): what each part of the desk holds, beside the full screen button.
-  const [legendOpen, setLegendOpen] = useState(false)
   // The door on the read failure (punch list #187 PR 6).
   const [readDoorOpen, setReadDoorOpen] = useState(false)
   const readFamily = typeof navigator !== 'undefined' && navigator.onLine === false ? 'network' : 'unknown'
@@ -1112,115 +1106,101 @@ export default function LegalDesk(props: LegalDeskProps) {
 
   const panelInner = (
     <>
-      {/* Mail can appear after the first render. Keep every optional notice and the wrapping toolbar in one row. */}
-      <div data-legal-desk-header style={{ minWidth: 0, overflow: 'auto' }}>
-        {props.claimWarning}
+      <LegalDeskHeader
+        back={stacked && selected && !props.caseWorkspace
+          ? <button type="button" onClick={onShowList} data-legal-desk-accounts aria-label="Back to the accounts">← Accounts</button>
+          : backDoor}
+        warning={props.claimWarning}
+        stacked={stacked}
+        onShowList={stacked && selected && props.caseWorkspace ? onShowList : undefined}
+        view={view}
+        openView={pressView}
+        actions={Boolean(props.viewerId && canEditReview)}
+        classic={!workspace}
+        toggleLayout={props.caseWorkspace ? () => {
+          if (!classic && tab === 'overview') showTab('account')
+          setClassic(!classic)
+        } : undefined}
+      >
+        {props.onManageJobs && (
+          <button className="ldh-tool" type="button" onClick={() => props.onManageJobs?.('')}>
+            <Search size={16} aria-hidden />Find jobs…
+          </button>
+        )}
         {props.mailAlerts}
-        {/* The header (v2.5750, the owner's call): the scales and "Legal Desk"; the firm's three doors — the firm itself, its
-            emails, its portal link — as one group whose first segment is the firm's name (until then a blue chip inside the
-            sentence, beside two emoji boxes); the ✕ borderless, as the Lien desk's. Emails is one quiet word until emails to
-            the firm are paused or an address bounces, when the segment says so in red or amber. The group and the ✕ wrap
-            together under the title when the row is tight. */}
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: stacked ? '8px 10px' : '10px 14px', padding: stacked ? '10px 12px' : '12px 16px', borderBottom: '1px solid var(--border)' }}>
-          {/* Stacked, an account is the whole desk: its door back is the list, in the page door's place (punch list #182 PR 3). */}
-          {stacked && selected ? (
-            <button type="button" onClick={onShowList} data-legal-desk-accounts aria-label="Back to the accounts" style={ACCOUNTS_DOOR}>
-              <span aria-hidden="true">←</span> Accounts
-            </button>
-          ) : backDoor}
-          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flex: stacked ? '1 1 150px' : '1 1 260px', minWidth: 0 }}>
-            <Scale size={20} strokeWidth={2} aria-hidden="true" style={{ flex: 'none', marginTop: 3, color: 'var(--text-700)' }} />
-            <div style={{ minWidth: 0 }}>
-              <h2 style={{ margin: 0, fontSize: '1.0625rem', fontWeight: 700, lineHeight: 1.3 }}>Legal Desk</h2>
-              {/* A phone keeps the title and drops the sentence under it, so the account starts higher. */}
-              {stacked || workspace ? null : <div style={{ ...MUTED, fontSize: '0.78rem', lineHeight: 1.45 }}>Collections accounts, the way the firm would receive them. Three paths: run it in house, mark it attorney-ready (a dev — that is what puts it with the firm), or write it down.</div>}
-            </div>
-          </div>
-          <div style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%', minWidth: 0, flexWrap: 'wrap' }}>
-            {props.caseWorkspace && <button type="button" style={btn} onClick={() => {
-              if (!classic && tab === 'overview') showTab('account')
-              setClassic(!classic)
-            }}>{classic ? 'Case workspace' : 'Classic layout'}</button>}
-            {props.onManageJobs && <button type="button" style={btn} onClick={() => props.onManageJobs?.('')}>Find jobs…</button>}
-            {archiveAccounts.length > 0 ? (
-              <select aria-label="Open private communications" value="" style={{ ...btn, maxWidth: 175 }} onChange={e => props.onOpenArchive?.(e.target.value)}>
-                <option value="" disabled>Private history…</option>
-                {archiveAccounts.map(m => <option key={m.id} value={m.id}>{m.payer_name} · {legalStageLabel(m.stage)}</option>)}
-              </select>
-            ) : null}
-            <div role="group" aria-label="View" data-legal-view-group style={FIRM_GROUP}>
-              <button type="button" className="legalDeskSeg" onClick={() => pressView('accounts')} aria-pressed={view === 'accounts'} data-legal-view="accounts" style={view === 'accounts' ? VIEW_SEG_ON : VIEW_SEG}>Accounts</button>
-              {props.viewerId && canEditReview && <button type="button" className="legalDeskSeg" onClick={() => pressView('actions')} aria-pressed={view === 'actions'} data-legal-view="actions" style={{ ...(view === 'actions' ? VIEW_SEG_ON : VIEW_SEG), borderLeft: '1px solid var(--border)' }}>{workspace ? 'Next actions' : 'Actions'}</button>}
-              <button type="button" className="legalDeskSeg" onClick={() => pressView('map')} aria-pressed={view === 'map'} data-legal-view="map" title="Every Collections account on the county map, with the firm that covers each county" style={{ ...(view === 'map' ? VIEW_SEG_ON : VIEW_SEG), borderLeft: '1px solid var(--border)' }}>Map</button>
-            </div>
-            {stored ? (
-              <div data-legal-firm-group style={stacked ? { ...FIRM_GROUP, order: 1 } : FIRM_GROUP}>
-                {/* v2.5792: the first segment is this account's firm and the county that picked it (`firmSegmentWords`); amber when
-                    the county is unknown, uncovered, or no firm stands — its door is then the one that fixes it. */}
-                <button
-                  type="button"
-                  className="legalDeskSeg"
-                  onClick={() => {
-                    if (!seg.amber) { setFirmOpen(true); return }
-                    if (selectedFirm?.kind === 'unknown') { openEditCustomer(); return }
-                    if (canEditFirm) setFirmsOpen(true)
-                    else setFirmOpen(true)
-                  }}
-                  data-legal-firm-door={firm ? 'firm' : 'none'}
-                  data-legal-firm-kind={selectedFirm?.kind ?? ''}
-                  aria-label={firm ? `The collections law firm: ${firm.name}${legalIntakeUnseen(firm) ? ', new answers from the firm' : ''}` : seg.amber && selectedFirm && selectedFirm.kind !== 'no_firms' ? `${seg.main}. ${releaseHold ?? ''}`.trim() : 'Set up the collections law firm'}
-                  title={firm ? `${venueLine ?? 'The firm'}: its details, its fee model and our particulars for filing` : releaseHold ?? 'No collections law firm is set up yet'}
-                  style={seg.amber ? FIRM_SEG_NONE : FIRM_SEG}
-                >
-                  {firm ? (
-                    <>
-                      {/* The name and its quiet county tail are one clipped run (punch list #182, a follow-up): a tight segment
-                          shortens the tail first, since the ellipsis eats from the end, and the name only after it. As two
-                          flex items the nowrap tail kept its whole width while the name shrank to nothing and the tail bled
-                          under Emails, the whole firm gone from a phone's header. */}
-                      <span data-legal-firm-words style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {seg.main}
-                        {seg.tail ? <span data-legal-firm-county style={{ fontWeight: 500, color: 'var(--text-muted)', marginLeft: 6 }}>{seg.tail}</span> : null}
-                      </span>
-                      {legalIntakeUnseen(firm) ? <span data-legal-firm-intake-new aria-hidden title="The firm sent its answers to Start here" style={{ width: 7, height: 7, borderRadius: 999, background: '#9a5b2b', display: 'inline-block', flex: 'none' }} /> : null}
-                      <ChevronRight size={13} strokeWidth={2} aria-hidden="true" style={{ flex: 'none', color: 'var(--text-muted)' }} />
-                    </>
-                  ) : selectedFirm?.kind === 'unknown' ? `${seg.main}${canEditReview ? ' · Edit customer…' : ''}` : canEditFirm ? `${seg.main} · Firms…` : seg.main}
+        {archiveAccounts.length > 0 && (
+          <label className="ldh-tool ldh-history">
+            <History size={16} aria-hidden />
+            <select aria-label="Open private communications" value="" onChange={e => props.onOpenArchive?.(e.target.value)}>
+              <option value="" disabled>Private history</option>
+              {archiveAccounts.map(m => <option key={m.id} value={m.id}>{m.payer_name} · {legalStageLabel(m.stage)}</option>)}
+            </select>
+            <ChevronDown size={13} aria-hidden />
+          </label>
+        )}
+        {stored && (
+          <div className="ldh-legal">
+            <div data-legal-firm-group className="ldh-firm">
+              {/* v2.5792: the first segment is this account's firm and the county that picked it (`firmSegmentWords`); amber when
+                  the county is unknown, uncovered, or no firm stands — its door is then the one that fixes it. */}
+              <button
+                type="button"
+                className="ldh-tool"
+                onClick={() => {
+                  if (!seg.amber) { setFirmOpen(true); return }
+                  if (selectedFirm?.kind === 'unknown') { openEditCustomer(); return }
+                  if (canEditFirm) setFirmsOpen(true)
+                  else setFirmOpen(true)
+                }}
+                data-legal-firm-door={firm ? 'firm' : 'none'}
+                data-legal-firm-kind={selectedFirm?.kind ?? ''}
+                aria-label={firm ? `The collections law firm: ${firm.name}${legalIntakeUnseen(firm) ? ', new answers from the firm' : ''}` : seg.amber && selectedFirm && selectedFirm.kind !== 'no_firms' ? `${seg.main}. ${releaseHold ?? ''}`.trim() : 'Set up the collections law firm'}
+                title={firm ? `${venueLine ?? 'The firm'}: its details, its fee model and our particulars for filing` : releaseHold ?? 'No collections law firm is set up yet'}
+                data-uncovered={seg.amber || undefined}
+              >
+                {firm ? (
+                  <>
+                    <Landmark size={16} aria-hidden />
+                    <span data-legal-firm-words style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {seg.main}
+                      {seg.tail ? <span data-legal-firm-county style={{ fontWeight: 500, color: 'var(--text-muted)', marginLeft: 6 }}>{seg.tail}</span> : null}
+                    </span>
+                    {legalIntakeUnseen(firm) ? <span data-legal-firm-intake-new aria-hidden title="The firm sent its answers to Start here" style={{ width: 7, height: 7, borderRadius: 999, background: 'var(--text-amber-800)', display: 'inline-block', flex: 'none' }} /> : null}
+                    <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
+                  </>
+                ) : selectedFirm?.kind === 'unknown' ? `${seg.main}${canEditReview ? ' · Edit customer…' : ''}` : canEditFirm ? `${seg.main} · Firms…` : seg.main}
+              </button>
+              {selectedFirm?.kind === 'covered'
+                ? selectedFirm.others.map((o) => (
+                    <button key={o.firm.id} type="button" className="ldh-tool" onClick={() => setFirmOverride(o.firm.id)} data-legal-firm-switch={o.firm.id} title={`${o.firm.name} covers ${countyWords(o.county.county)}, where ${o.county.jobLabels.join(', ')} ${o.county.jobLabels.length === 1 ? 'is' : 'are'} (${formatLegalMoney(o.county.balance)}). Release to them instead.`}>
+                      {switchWords(o)}
+                    </button>
+                  ))
+                : null}
+              {firm && canEditReview ? (
+                <button type="button" className="ldh-tool" onClick={() => setEmailsOpen(true)} data-legal-firm-emails={firmPaused ? 'paused' : notReaching ? 'not-reaching' : 'ok'} aria-label={`Firm’s emails${firmPaused ? ', paused' : ''}${notReaching ? `, ${notReaching} not reaching` : ''}`} title="Who at the firm hears from us, by their own rules">
+                  <Mail size={15} strokeWidth={2} aria-hidden="true" />
+                  Emails{firmPaused ? ' · paused' : ''}{notReaching ? ` · ${notReaching} not reaching` : ''}
                 </button>
-                {selectedFirm?.kind === 'covered'
-                  ? selectedFirm.others.map((o) => (
-                      <button key={o.firm.id} type="button" className="legalDeskSeg" onClick={() => setFirmOverride(o.firm.id)} data-legal-firm-switch={o.firm.id} title={`${o.firm.name} covers ${countyWords(o.county.county)}, where ${o.county.jobLabels.join(', ')} ${o.county.jobLabels.length === 1 ? 'is' : 'are'} (${formatLegalMoney(o.county.balance)}). Release to them instead.`} style={SEG}>
-                        {switchWords(o)}
-                      </button>
-                    ))
-                  : null}
-                {firm && canEditReview ? (
-                  <button type="button" className="legalDeskSeg" onClick={() => setEmailsOpen(true)} data-legal-firm-emails={firmPaused ? 'paused' : notReaching ? 'not-reaching' : 'ok'} aria-label={`Firm’s emails${firmPaused ? ', paused' : ''}${notReaching ? `, ${notReaching} not reaching` : ''}`} title="Who at the firm hears from us, by their own rules" style={{ ...SEG, ...(firmPaused ? SEG_RED : notReaching ? SEG_AMBER : {}) }}>
-                    <Mail size={15} strokeWidth={2} aria-hidden="true" style={{ flex: 'none', color: firmPaused || notReaching ? 'inherit' : 'var(--text-muted)' }} />
-                    Emails{firmPaused ? ' · paused' : ''}{notReaching ? ` · ${notReaching} not reaching` : ''}
-                  </button>
-                ) : null}
-                {firm && canEditReview ? (
-                  <LegalPortalLinkButton
-                    firmId={firm.id}
-                    firmName={firm.name}
-                    triggerClassName="legalDeskSeg"
-                    triggerStyle={SEG}
-                    triggerLabel={<><Link2 size={15} strokeWidth={2} aria-hidden="true" style={{ flex: 'none', color: 'var(--text-muted)' }} />Portal link</>}
-                  />
-                ) : null}
-              </div>
-            ) : null}
-            {stored && canEditFirm ? (
-              <button type="button" onClick={() => setFirmsOpen(true)} data-legal-firms-door title="Add a firm and color the counties each one covers" style={{ ...btn, height: 30, borderRadius: 8, fontSize: '0.76rem', borderColor: 'var(--border-strong)' }}>{workspace ? 'Firms & coverage' : 'Firms…'}</button>
-            ) : null}
-            <LegendButton legend={LEGAL_DESK_LEGEND} open={legendOpen} onToggle={setLegendOpen} />
+              ) : null}
+              {firm && canEditReview ? (
+                <LegalPortalLinkButton
+                  firmId={firm.id}
+                  firmName={firm.name}
+                  triggerClassName="ldh-tool"
+                  triggerStyle={{}}
+                  triggerLabel={<><Link2 size={15} strokeWidth={2} aria-hidden="true" />Portal link</>}
+                />
+              ) : null}
+            </div>
+            {canEditFirm && (
+              <button type="button" onClick={() => setFirmsOpen(true)} data-legal-firms-door title="Add a firm and color the counties each one covers" className="ldh-tool ldh-settings"><Settings2 size={16} aria-hidden />{workspace ? 'Firms & coverage' : 'Firms…'}</button>
+            )}
           </div>
-        </div>
-        {legendOpen ? <DeskLegendCard legend={LEGAL_DESK_LEGEND} phone={stacked} onClose={() => setLegendOpen(false)} style={{ margin: '10px 16px 0' }} /> : null}
-      </div>
+        )}
+      </LegalDeskHeader>
 
-        {view === 'actions' && props.viewerId && canEditReview ? (
+      {view === 'actions' && props.viewerId && canEditReview ? (
           <LegalUpcomingActions requests={workspace ? accounts.flatMap(account => {
             const row = legal?.byPayerKey.get(account.key)
             if (!row || !matterIsWithFirm(row) || matterIsClosed(row)) return []

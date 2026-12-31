@@ -32,23 +32,8 @@ export const TD: CSSProperties = { padding: '6px 8px', borderBottom: '1px solid 
 // Border longhands (v2.5780): a button at one spot in the header's row flips between `btn` and `btnPrimary` as the account changes, and React warns on a shorthand under a `borderColor`.
 export const btn: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 5, height: 26, padding: '0 0.55rem', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border)', borderRadius: 4, background: 'var(--surface)', color: 'var(--text-700)', fontSize: '0.74rem', fontWeight: 500, cursor: 'pointer', whiteSpace: 'nowrap' }
 export const btnPrimary: CSSProperties = { ...btn, background: 'var(--text-700)', color: 'var(--surface)', borderColor: 'var(--text-700)' }
-/**
- * The header's firm group (v2.5750, the owner's call; the firm's name was a blue chip inside the subtitle since v2.4711):
- * one bordered row whose first segment is the firm's name, the door to its window, followed by its emails and its portal
- * link — so the two doors read as the firm's without repeating the word. `SEG` is one segment; the first is amber while no
- * firm is set. Hover and focus live in `index.css` (`.legalDeskSeg`).
- */
-export const FIRM_GROUP: CSSProperties = { display: 'inline-flex', alignItems: 'stretch', height: 30, maxWidth: '100%', minWidth: 0, border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--surface)', overflow: 'hidden' }
-export const SEG: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 10px', border: 'none', borderLeft: '1px solid var(--border)', background: 'transparent', color: 'var(--text-700)', font: 'inherit', fontSize: '0.76rem', fontWeight: 500, lineHeight: 1, whiteSpace: 'nowrap', cursor: 'pointer' }
-export const FIRM_SEG: CSSProperties = { ...SEG, borderLeft: 'none', fontWeight: 600, maxWidth: 220, minWidth: 0 }
-export const FIRM_SEG_NONE: CSSProperties = { ...FIRM_SEG, maxWidth: 'none', background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }
-/** The desk's two views (v2.5784, punch list #144 PR 3): Accounts, the rail and the account; Map, every case on the county map. One group, the same chrome as the firm's. */
-export const VIEW_SEG: CSSProperties = { ...SEG, borderLeft: 'none' }
-export const VIEW_SEG_ON: CSSProperties = { ...VIEW_SEG, background: 'var(--bg-muted)', color: 'var(--text)', fontWeight: 600 }
 export const EMPTY_COUNTIES: ReadonlyMap<string, string[]> = new Map()
 export const EMPTY_MATTERS: ReadonlyMap<string, LegalMatterRow> = new Map()
-export const SEG_RED: CSSProperties = { color: '#b42318' }
-export const SEG_AMBER: CSSProperties = { color: '#9a6700' }
 export const sheetInput: CSSProperties = { width: '100%', font: 'inherit', padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 4, background: 'var(--surface)', color: 'var(--text)', margin: '4px 0 8px' }
 
 export type Tone = 'stop' | 'warn' | 'ok' | 'neutral' | 'legal' | 'blue'
