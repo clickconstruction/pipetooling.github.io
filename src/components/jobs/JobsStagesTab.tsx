@@ -3,6 +3,7 @@ import { lienSignerNameFor, lienSignerPhoneFor } from '../../lib/jobs/lienSigner
 import { billedListRows as billedListRowsFor, stagesSectionHeader, stagesSectionLoadingSuffix, type BilledListFilter, type StagesSectionKey } from '../../lib/jobs/stagesSectionHeader'
 import { lienFocusEditJobOptions } from '../../lib/jobs/lienFocusEditJobOptions'
 import { useStagesManHours } from '../../hooks/useStagesManHours'
+import { activeProcess, processLabel } from '../../lib/jobs/collectionsResolution'
 import { collectionsNoteLine as collectionsNoteLineFor } from '../../lib/jobs/lienClaimCorrection'
 import {
   Suspense,
@@ -269,6 +270,7 @@ import { stageColorVar } from '../../lib/jobs/stagesStageBar'
 import { readJobsMapHidden, writeJobsMapHidden } from '../../lib/jobs/jobsMap'
 import { StagesReadyForBillingConfirmModal } from './StagesReadyForBillingConfirmModal'
 import { StagesSendBackSimpleConfirmModal } from './StagesSendBackSimpleConfirmModal'
+import CollectionsResolutionModal from './CollectionsResolutionModal'
 import { StagesCollectionsConfirmModal } from './StagesCollectionsConfirmModal'
 import { StagesUncollectibleConfirmModal } from './StagesUncollectibleConfirmModal'
 import { StagesSendBackInvoiceModal } from './StagesSendBackInvoiceModal'
@@ -1695,7 +1697,11 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
   // Today's Money Opportunities' lien card (v2.3799, punch list #34) — the desk's summary, folded once per load.
   const lienDeskMoneyCard = useMemo(() => buildLienDeskMoneyCard(lienDeskData?.summary, forecastTodayYmd), [lienDeskData, forecastTodayYmd])
   // Collections' note line (v2.3684): the account's note, then — on a job whose lien claim was set by hand under the balance — the unsecured part, named.
-  const collectionsNoteLine = useCallback((j: JobWithDetails): string | null => collectionsNoteLineFor(j, lienDeskData?.claimCorrectionsByJob[j.id] ?? null), [lienDeskData])
+  const collectionsNoteLine = useCallback((j: JobWithDetails): string | null => {
+    const route = activeProcess(j)
+    const note = collectionsNoteLineFor(j, lienDeskData?.claimCorrectionsByJob[j.id] ?? null)
+    return route && route !== 'queue' ? [processLabel(route), note].filter(Boolean).join(' · ') : note
+  }, [lienDeskData])
   const [lienDeskIssuerGen, setLienDeskIssuerGen] = useState(0)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lienDeskIssuer = useMemo(() => (gcNotice ? getPhysicalInvoiceIssuerDraft() : null), [gcNotice, lienDeskIssuerGen])
@@ -4852,7 +4858,19 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
           onConfirm={confirmSendBackSimple}
         />
       )}
-      {collectionsConfirm && (
+      {collectionsConfirm?.job.collections_process ? (
+        <CollectionsResolutionModal key={collectionsConfirm.job.id} jobId={collectionsConfirm.job.id} onClose={closeCollectionsConfirm}
+          onSaved={(next, preview) => {
+            closeCollectionsConfirm()
+            void loadJobs()
+            if (stagesFollowMoves) {
+              const stage = next ? 'collections' : preview.status === 'ready_to_bill' ? 'readyToBill' : preview.status
+              setStagesSectionOpen(prev => ({...prev, [stage]:true}))
+              setPendingStagesJobFocusId(preview.id)
+              setStagesJobFlashId(preview.id)
+            }
+          }}/>
+      ) : collectionsConfirm && (
         <StagesCollectionsConfirmModal
           confirm={collectionsConfirm}
           noteDraft={collectionsNoteDraft}

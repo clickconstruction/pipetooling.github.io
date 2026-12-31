@@ -112,7 +112,13 @@ const round2 = (n: number): number => Math.round(n * 100) / 100
 export { invoiceWrittenDown, type LegalJobMoney } from './legalJobMoney'
 
 export function legalJobMoney(job: JobWithDetails): LegalJobMoney {
-  return legalJobMoneyOf({ revenue: job.revenue, payments_made: job.payments_made, invoices: job.invoices ?? [], payments: job.payments ?? [] })
+  const money = legalJobMoneyOf({ revenue: job.revenue, payments_made: job.payments_made, invoices: job.invoices ?? [], payments: job.payments ?? [] })
+  // A dispute can be about work, even with no money due. Never turn a bid into a demand.
+  if (job.collections_process && (job.status === 'paid' || (money.shell &&
+      (job.status !== 'billed' || job.invoices?.some(i => i.status === 'paid'))))) {
+    return { ...money, balance: 0, openByInvoice: new Map(), shell: false }
+  }
+  return money
 }
 
 /** What the account still owes on one job — `legalJobMoney(job).balance`, the one number the desk, the firm and the prints share. */

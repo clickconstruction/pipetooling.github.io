@@ -1,7 +1,7 @@
 import { effectiveInvoiceParty } from './jobs/billToParty'
 import { jobHasBillingParty } from './jobs/jobPartyExclusive'
 import type { Database } from '../types/database'
-import { billOnOpenJob, openRemainder } from './billing/billTruth'
+import { billOnOpenJob, jobIsInCollections, openRemainder } from './billing/billTruth'
 import { allocatedOpenCents } from './billing/openLineAllocation'
 import { billAppliedOnJob } from './jobs/billApplied'
 import type { JobWithDetails } from '../types/jobWithDetails'
@@ -187,19 +187,19 @@ export function readyToBillRowsExposureTotal(rows: StageRow[]): number {
 export function buildReadyToBillStageRows(readyToBillJobs: JobWithDetails[]): StageRow[] {
   const rows: StageRow[] = []
   for (const job of readyToBillJobs) {
-    const isWorking = ((job.status ?? 'working') as string) === 'working'
+    const draftsOnly = job.status !== 'ready_to_bill' || jobInCollections(job)
     const rtbList = (job.invoices ?? [])
       .filter((i) => i.status === 'ready_to_bill')
       .slice()
       .sort((a, b) => a.sequence_order - b.sequence_order)
-    const mergedId = readyToBillMergedPrimaryInvoiceId(job)
+    const mergedId = draftsOnly ? null : readyToBillMergedPrimaryInvoiceId(job)
     const bundledIds = mergedId != null ? new Set<string>([mergedId]) : new Set<string>()
 
     if (mergedId != null) {
       const inv = rtbList.find((i) => i.id === mergedId)
       if (inv != null) rows.push({ kind: 'job_with_primary_rtb', job, inv })
-      else if (!isWorking) rows.push({ kind: 'job', job })
-    } else if (!isWorking) {
+      else if (!draftsOnly) rows.push({ kind: 'job', job })
+    } else if (!draftsOnly) {
       rows.push({ kind: 'job', job })
     }
 
@@ -217,9 +217,15 @@ function sumPaymentsForInvoiceOnJob(job: JobWithDetails, invoiceId: string): num
   return billAppliedOnJob(job, invoiceId)
 }
 
+export function isReviewWithoutBill(row: StageRow): boolean {
+  return row.kind === 'job' && !!row.job.collections_process &&
+    (row.job.status !== 'billed' || !!row.job.invoices?.some(i => i.status === 'billed' || i.status === 'paid'))
+}
+
 /** Remaining dollars for a Billed Awaiting Payment stage row (job shell, merged billed, or invoice). */
 export function billedStageRowRemainingAmount(r: StageRow): number {
   if (r.kind === 'job') {
+    if (isReviewWithoutBill(r)) return 0
     return openRemainder(r.job.revenue, r.job.payments_made)
   }
   const inv = r.inv
@@ -398,7 +404,7 @@ export function buildBilledStageRows(billedJobs: JobWithDetails[], billedInvoice
   const bundledIds = new Set<string>()
   const rows: StageRow[] = []
   for (const job of billedJobs) {
-    const billedList = (job.invoices ?? []).filter((i) => i.status === 'billed')
+    const billedList = job.status === 'paid' && job.collections_process ? [] : (job.invoices ?? []).filter((i) => i.status === 'billed')
     if (billedList.length === 1) {
       const inv = billedList[0]!
       rows.push({ kind: 'job_with_merged_billed', job, inv })
@@ -511,7 +517,7 @@ export type JobsStagesBoardLists = {
   billedRows: StageRow[]
   /** Billed jobs NOT flagged into Collections (the "Billed Awaiting Payment" section). */
   billedActiveJobs: JobWithDetails[]
-  /** Billed jobs flagged difficult-to-collect and still chased (the "Collections" section's rows). */
+  /** Jobs in Collections, including reviews that began before billing. */
   collectionsJobs: JobWithDetails[]
   /** Collections jobs the office marked Uncollectible (punch list #94, v2.4792): the band under Collections, in no total. */
   uncollectibleJobs: JobWithDetails[]
@@ -520,9 +526,8 @@ export type JobsStagesBoardLists = {
   uncollectibleRows: StageRow[]
 }
 
-/** In Collections = billed AND flagged; a DB trigger clears the flag when the job transitions to paid (v2.1642). */
-export function jobInCollections(j: { status?: string | null; collections_at?: string | null }): boolean {
-  return (j.status ?? 'working') === 'billed' && j.collections_at != null
+export function jobInCollections(j: { status?: string | null; collections_at?: string | null; collections_process?: string | null }): boolean {
+  return jobIsInCollections({ collections_at: j.collections_at, collections_process: j.collections_process, status: j.status ?? 'working' })
 }
 
 /**
@@ -559,13 +564,14 @@ export function buildJobsStagesBoardLists(
           : sortStagesJobsByEffectiveNumberDesc,
   )
   const status = (j: JobWithDetails) => (j.status ?? 'working') as string
-  const waiting = filtered.filter((j) => status(j) === 'waiting')
+  const ordinary = filtered.filter((j) => !jobInCollections(j))
+  const waiting = ordinary.filter((j) => status(j) === 'waiting')
   // A GC job's billing job stays working for good and has no work to do: it is left out (v2.4958, the owner's
   // default). Its bills still show under Ready to Bill and Billed.
-  const working = filtered.filter((j) => status(j) === 'working' && !j.billing_only)
-  const paid = filtered.filter((j) => status(j) === 'paid')
+  const working = ordinary.filter((j) => status(j) === 'working' && !j.billing_only)
+  const paid = ordinary.filter((j) => status(j) === 'paid')
   const readyToBillJobs = filtered.filter(
-    (j) => status(j) === 'ready_to_bill' || (status(j) === 'working' && jobHasReadyToBillInvoice(j)),
+    (j) => (status(j) === 'ready_to_bill' && !jobInCollections(j)) || (status(j) !== 'paid' && jobHasReadyToBillInvoice(j)),
   )
   const billedJobs = filtered.filter((j) => status(j) === 'billed')
   // Bill-truth membership (journey Tier-1 #2): an invoice riding a `paid` job is
@@ -583,7 +589,7 @@ export function buildJobsStagesBoardLists(
   const billedRows = buildBilledStageRows(billedJobs, billedInvoices)
   const billedActiveJobs = billedJobs.filter((j) => !jobInCollections(j))
   // v2.4792: a Collections job the office gave up on leaves the Collections rows for the band under them.
-  const collectionsJobs = billedJobs.filter((j) => jobInCollections(j) && !jobUncollectible(j))
+  const collectionsJobs = filtered.filter((j) => jobInCollections(j) && !jobUncollectible(j))
   const uncollectibleJobs = billedJobs.filter((j) => jobUncollectible(j))
   const collectionsJobIds = new Set(collectionsJobs.map((j) => j.id))
   const uncollectibleJobIds = new Set(uncollectibleJobs.map((j) => j.id))
@@ -591,10 +597,15 @@ export function buildJobsStagesBoardLists(
     billedActiveJobs,
     billedInvoices.filter((iw) => !collectionsJobIds.has(iw.job.id) && !uncollectibleJobIds.has(iw.job.id)),
   )
-  const collectionsRows = buildBilledStageRows(
+  const candidateRows = buildBilledStageRows(
     collectionsJobs,
     billedInvoices.filter((iw) => collectionsJobIds.has(iw.job.id)),
   )
+  // A covered progress bill still awaiting its Paid stamp is history for a review.
+  // Keep a single job row when no open bills remain.
+  const collectionsRows = candidateRows.filter(r => !r.job.collections_process || r.kind === 'job' || billedStageRowRemainingAmount(r) > 0)
+  const visible = new Set(collectionsRows.map(r => r.job.id))
+  for (const job of collectionsJobs) if (!visible.has(job.id)) collectionsRows.push({ kind: 'job', job })
   const uncollectibleRows = buildBilledStageRows(
     uncollectibleJobs,
     billedInvoices.filter((iw) => uncollectibleJobIds.has(iw.job.id)),

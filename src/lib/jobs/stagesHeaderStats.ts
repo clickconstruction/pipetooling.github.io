@@ -110,7 +110,8 @@ export function computeStagesHeaderStats(jobs: JobWithDetails[], now = new Date(
       total: readyToBillRowsExposureTotal(l.readyToBillRows),
     },
     billed: { count: truth.billed.count, total: truth.billed.total },
-    collections: { count: truth.collections.count, total: truth.collections.total },
+    // An unbilled review is one job to work, but never an invented receivable.
+    collections: { count: l.collectionsRows.length, total: truth.collections.total },
     uncollectible: { count: truth.uncollectible.count, total: truth.uncollectible.total },
     paid: { count: l.paid.length },
     capableToBill: capableToBillTotalWithPlans(l.working, stageInputs),
@@ -129,7 +130,7 @@ export function computeStagesHeaderStats(jobs: JobWithDetails[], now = new Date(
  * pays into the cached 30+ and 90+ chips, Quickfill's station and Call mode's count.
  */
 export const LEAN_STATS_JOB_COLUMNS =
-  'id, status, revenue, payments_made, pct_complete, collections_at, uncollectible_at, hcp_number, click_number, customer_id, gc_customer_id, bill_to_party, job_name, customer_name, in_kind_arrangement_id'
+  'id, status, revenue, payments_made, pct_complete, collections_at, collections_process, uncollectible_at, hcp_number, click_number, customer_id, gc_customer_id, bill_to_party, job_name, customer_name, in_kind_arrangement_id'
 export const LEAN_STATS_INVOICE_COLUMNS =
   'id, job_id, amount, status, sequence_order, is_primary_rtb_bundle, estimated_bill_date, billed_at, bill_to_party, bill_to_email'
 export const LEAN_STATS_PAYMENT_COLUMNS = 'id, job_id, invoice_id, amount, paid_on'
@@ -141,6 +142,7 @@ export type LeanStatsJobRow = {
   payments_made: number | null
   pct_complete: number | null
   collections_at: string | null
+  collections_process?: string | null
   /** Uncollectible (punch list #94, v2.4784): read by bill truth; optional so older fixtures stand. */
   uncollectible_at?: string | null
   hcp_number: string | null

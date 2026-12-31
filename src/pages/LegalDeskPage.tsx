@@ -68,7 +68,7 @@ export default function LegalDeskPage() {
   const allowed = Boolean(user?.id) && canManageCollections(role)
   const { jobs, jobsListLoading, jobsListDataKey, fetchScopeIfNeeded, runFetchScopes, mergedScopes, refreshMergedScopes } = useJobsListCache()
 
-  // The Collections rows are billed-status jobs the board loads lazily (`billed_all`). On a cold open, or when the
+  // The board loads billed jobs and explicit Collections reviews lazily (`billed_all`). On a cold open, or when the
   // cache holds another customer filter's board, the page takes the Pipeline's own scoped first load for that one
   // scope (a scope fetch alone is a no-op until a board snapshot exists); on a warm cache it asks for the scope the
   // way the Pipeline's doors did. Either way the desk's rows and nothing else.

@@ -84,9 +84,9 @@ describe('fetchStagesHeaderStats', () => {
     expect(r.ok).toBe(true)
     const jobs = q('jobs_ledger')
     expect(argsOf(jobs.steps, 'select')[0]![0]).toBe(
-      'id, status, revenue, payments_made, pct_complete, collections_at, uncollectible_at, hcp_number, click_number, customer_id, gc_customer_id, bill_to_party, job_name, customer_name, in_kind_arrangement_id',
+      'id, status, revenue, payments_made, pct_complete, collections_at, collections_process, uncollectible_at, hcp_number, click_number, customer_id, gc_customer_id, bill_to_party, job_name, customer_name, in_kind_arrangement_id',
     )
-    expect(argsOf(jobs.steps, 'or')).toEqual([[`status.in.(${LEAN_STATS_ACTIVE_JOB_STATUSES.join(',')}),status.is.null`]])
+    expect(argsOf(jobs.steps, 'or')).toEqual([[`status.in.(${LEAN_STATS_ACTIVE_JOB_STATUSES.join(',')}),status.is.null,collections_process.not.is.null`]])
     expect(argsOf(jobs.steps, 'order')).toEqual([['id']])
     expect(argsOf(jobs.steps, 'range')).toEqual([[0, 999]])
     expect(argsOf(jobs.steps, 'eq')).toEqual([])

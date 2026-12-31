@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
-/**
- * Render smokes for the Edit Job status rail (v2.3240): three states with
- * three looks, a locked stage explains itself on tap, and Collections is a
- * switch armed only on Billed jobs. Moves themselves are the kernel's and the
- * RPC's business (jobStatusStepper.test.ts); nothing here writes.
- */
-import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import JobStatusStepper from './JobStatusStepper'
 import { settle } from '../../test/renderSmokeMocks'
+
+const io = vi.hoisted(() => ({ previewResolution: vi.fn(), applyResolution: vi.fn() }))
+vi.mock('../../lib/jobs/collectionsResolutionIo', () => io)
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+})
 
 vi.mock('../../lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }))
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }))
@@ -25,7 +30,8 @@ const job = (status: string, collections_at: string | null = null) => ({
   payments_made: 0,
 })
 
-const stateOf = (name: string) => screen.getByRole('button', { name: new RegExp(`^(←|→|\\d)?\\s*${name}$`) }).getAttribute('data-state')
+const stateOf = (name: string) =>
+  screen.getByRole('button', { name: new RegExp(`^(←|→|\\d)?\\s*${name}$`) }).getAttribute('data-state')
 
 describe('JobStatusStepper (rail)', () => {
   it('a Working job: Waiting and Ready to bill are reachable, Billed and Paid are locked, Working is current', async () => {
@@ -40,22 +46,59 @@ describe('JobStatusStepper (rail)', () => {
     // A locked stage explains itself under the rail instead of only in a tooltip.
     fireEvent.click(screen.getByRole('button', { name: /Billed$/ }))
     expect(screen.getByRole('status').textContent).toBe('Mark the job Ready to bill first')
-    // Collections is a switch, off and disabled until Billed, and says so.
-    const sw = screen.getByRole('switch')
-    expect(sw.getAttribute('aria-checked')).toBe('false')
-    expect((sw as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText(/applies once the job is Billed/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Collections' }).getAttribute('aria-pressed')).toBe('false')
   })
-
-  it('a Billed job in Collections: the switch is on and enabled; Paid is one tap away; Waiting is locked', async () => {
-    render(<JobStatusStepper job={job('billed', '2026-09-01T00:00:00Z')} authRole="dev" onChanged={() => {}} />)
-    await settle()
-    const sw = screen.getByRole('switch')
-    expect(sw.getAttribute('aria-checked')).toBe('true')
-    expect((sw as HTMLButtonElement).disabled).toBe(false)
+  it('shows the active queue and allows recording payment on a billed job', () => {
+    render(<JobStatusStepper job={job('billed', '2026-09-01')} authRole="controller" onChanged={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Collections' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('In Collections')).toBeTruthy()
     expect(stateOf('Paid')).toBe('reachable')
-    expect(stateOf('Billed')).toBe('current')
+    expect(stateOf('Billed')).toBe('locked')
     expect(stateOf('Waiting')).toBe('locked')
+  })
+  it.each(['primary', 'estimator', 'subcontractor', 'helpers', 'superintendent'])('hides the office control from %s', (role) => {
+    render(<JobStatusStepper job={job('working')} authRole={role} onChanged={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Collections' })).toBeNull()
+  })
+  it.each(['dev', 'assistant', 'controller', 'master_technician'])(
+    'requires a choice and explicit confirmation for %s',
+    async (role) => {
+      const changed = vi.fn()
+      const preview = { ...job('working'), invoices: [{ id: 'b', job_id: 'j1', amount: 500, status: 'billed' }], payments: [] }
+      io.previewResolution.mockResolvedValue(preview)
+      io.applyResolution.mockClear().mockResolvedValue('dispute')
+      render(<JobStatusStepper job={job('working')} authRole={role} onChanged={changed} />)
+      const button = screen.getByRole('button', { name: 'Collections' })
+      fireEvent.click(button)
+      expect(await screen.findByText('$500 open')).toBeTruthy()
+      expect(screen.queryByText('Start payment follow-up')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Confirm move' }).hasAttribute('disabled')).toBe(true)
+      fireEvent.click(screen.getByText('Start lien or bond review'))
+      fireEvent.click(screen.getByText('Cancel'))
+      expect(io.applyResolution).not.toHaveBeenCalled()
+      fireEvent.click(button)
+      fireEvent.click(await screen.findByText('Open a dispute'))
+      expect(io.applyResolution).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByText('Move & open dispute'))
+      await waitFor(() => expect(changed).toHaveBeenCalledTimes(1))
+      expect(io.applyResolution).toHaveBeenCalledWith(preview, 'dispute', '')
+      expect(button.getAttribute('aria-pressed')).toBe('true')
+      expect(screen.queryByRole('dialog')).toBeNull()
+    },
+  )
+  it('makes the user review an updated balance and choose again after a stale confirmation', async () => {
+    const changed = vi.fn()
+    io.previewResolution
+      .mockResolvedValueOnce({ ...job('billed'), invoices: [], payments: [] })
+      .mockResolvedValueOnce({ ...job('billed'), payments_made: 300, invoices: [], payments: [] })
+    io.applyResolution.mockRejectedValueOnce(new Error('Billing changed'))
+    render(<JobStatusStepper job={job('billed')} authRole="assistant" onChanged={changed} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Collections' }))
+    fireEvent.click(await screen.findByText('Start payment follow-up'))
+    fireEvent.click(screen.getByText('Move & start follow-up'))
+    fireEvent.click(await screen.findByText('Refresh job'))
+    expect(await screen.findByText('$700 open')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Confirm move' }).hasAttribute('disabled')).toBe(true)
+    expect(changed).not.toHaveBeenCalled()
   })
 })

@@ -5,7 +5,9 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
 import { sendBackReasonError } from '../../lib/jobs/jobSendBackNote'
 import { postSendBackReasonNote } from '../../lib/jobs/postSendBackReasonNote'
-import { setJobCollectionsFlag } from '../../lib/setJobCollectionsFlag'
+import { ChevronDown, Check } from 'lucide-react'
+import CollectionsResolutionModal from './CollectionsResolutionModal'
+import { activeProcess, canChooseResolution, processLabel } from '../../lib/jobs/collectionsResolution'
 import { stripeModeForBillingFromRole } from '../../lib/voidStripeInvoiceForRevert'
 import BilledPaymentConfirmationModal from './BilledPaymentConfirmationModal'
 import {
@@ -24,14 +26,14 @@ import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
  * Moves go through the same update_job_status RPC as the Pipeline board's
  * buttons (server rules + activity-thread status entries), Paid routes
  * through the Record payment window (mark_job_paid rules, v2.1758), and
- * Collections is the flag it really is — a toggle beside the strip, armed
- * only on Billed jobs, with the board's note-on-flag behavior.
+ * Collections starts a separate resolution process without rewriting billing.
  */
 
 export type JobStatusStepperJob = {
   id: string
   status: string | null
   collections_at?: string | null
+  collections_process?: string | null
   hcp_number: string | null
   click_number?: string | null
   job_name: string | null
@@ -46,16 +48,17 @@ export default function JobStatusStepper({ job, authRole, onChanged }: {
   onChanged: () => void
 }) {
   const { showToast } = useToastContext()
-  const { user: authUser } = useAuth()
+  const { user: authUser, readOnly } = useAuth()
   const initialStatus = (job.status ?? 'working') as JobStepperStatus
   const [status, setStatus] = useState<JobStepperStatus>(
     JOB_STEPPER_ORDER.includes(initialStatus) ? initialStatus : 'working',
   )
-  const [inCollections, setInCollections] = useState(job.collections_at != null)
+  const persistedProcess = activeProcess(job)
+  const [process, setProcess] = useState(persistedProcess)
+  const allowed = canChooseResolution(authRole,readOnly)
   const [busy, setBusy] = useState(false)
   const [paidModalOpen, setPaidModalOpen] = useState(false)
-  const [collectionsConfirm, setCollectionsConfirm] = useState<null | 'to' | 'from'>(null)
-  const [collectionsNote, setCollectionsNote] = useState('')
+  const [choosing, setChoosing] = useState(false)
   /** RTB → Working needs a reason (v2.2065): null = closed, string = the reason being typed. */
   const [sendBackReason, setSendBackReason] = useState<string | null>(null)
   /** v2.3240: why a dashed stage cannot be reached from here — shown under the rail for a few seconds on tap. */
@@ -74,8 +77,9 @@ export default function JobStatusStepper({ job, authRole, onChanged }: {
   useEffect(() => {
     const s = (job.status ?? 'working') as JobStepperStatus
     if (JOB_STEPPER_ORDER.includes(s)) setStatus(s)
-    setInCollections(job.collections_at != null)
-  }, [job.status, job.collections_at])
+    setProcess(persistedProcess)
+    setChoosing(false)
+  }, [job.id, job.status, job.collections_at, persistedProcess])
 
   async function moveTo(to: JobStepperStatus) {
     if (busy) return
@@ -132,7 +136,7 @@ export default function JobStatusStepper({ job, authRole, onChanged }: {
         return
       }
       setStatus(to)
-      if (to !== 'billed') setInCollections(false)
+      if (to !== 'billed') setProcess(null)
       if (to === 'working' && status === 'ready_to_bill' && sendBackReason != null) {
         const noted = await postSendBackReasonNote(job.id, authUser?.id, sendBackReason)
         if (!noted) showToast('Sent back, but the reason note could not be posted — add it in Job activity.', 'warning')
@@ -186,28 +190,6 @@ export default function JobStatusStepper({ job, authRole, onChanged }: {
     }
   }
 
-  async function commitCollections(direction: 'to' | 'from') {
-    setBusy(true)
-    try {
-      const res = await setJobCollectionsFlag(job.id, direction === 'to', direction === 'to' ? collectionsNote : undefined)
-      if (!res.ok) {
-        showToast(res.error ?? 'Could not update Collections.', 'error')
-        return
-      }
-      setInCollections(direction === 'to')
-      setCollectionsConfirm(null)
-      setCollectionsNote('')
-      showToast(direction === 'to' ? 'Job moved to Collections.' : 'Job returned to Billed Awaiting Payment.', 'success')
-      onChanged()
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // v2.3240 (mockup-approved "rail"): three states with three looks — black =
-  // the job is here, blue outline = one tap away, dashed grey = not reachable
-  // from here (tap it and the reason shows under the rail instead of hiding in
-  // a tooltip). Collections is the on/off switch it really is, at the right end of the rail (v2.3371; it had its own row).
   const currentIdx = JOB_STEPPER_ORDER.indexOf(status)
   const last = JOB_STEPPER_ORDER.length - 1
   const stepBase: React.CSSProperties = {
@@ -239,8 +221,10 @@ export default function JobStatusStepper({ job, authRole, onChanged }: {
       <div style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Status</div>
       <div role="group" aria-label="Job status" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: '0.5rem' }}>
         {JOB_STEPPER_ORDER.map((s, i) => {
-          const active = s === status
-          const reason = jobStepperMoveDisabledReason(status, s)
+          const active = s === status && !process
+          const reason = process && !(status==='billed' && s==='paid')
+            ? 'Open Collections to review the active process or return this job.'
+            : jobStepperMoveDisabledReason(status, s)
           const reachable = !active && reason == null
           const state: 'current' | 'reachable' | 'locked' = active ? 'current' : reachable ? 'reachable' : 'locked'
           const label = JOB_STEPPER_LABELS[s]
@@ -279,56 +263,14 @@ export default function JobStatusStepper({ job, authRole, onChanged }: {
             </span>
           )
         })}
-        {/* v2.3371: the Collections switch rides the rail's own row, at the right end past Paid (owner ask); it wraps under the rail only when the window is narrow. */}
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginLeft: 'auto', paddingLeft: '0.75rem', fontSize: '0.875rem' }}>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={inCollections}
-            aria-label={inCollections ? 'In Collections — switch off to return the job to plain Billed' : 'Collections — flag as difficult to collect'}
-            disabled={busy || status !== 'billed'}
-            onClick={() => (status === 'billed' ? setCollectionsConfirm(inCollections ? 'from' : 'to') : undefined)}
-            title={
-              status !== 'billed'
-                ? 'Collections applies to Billed jobs'
-                : inCollections
-                  ? 'Return the job to plain Billed Awaiting Payment'
-                  : 'Flag as difficult to collect — moves to the Collections section'
-            }
-            style={{
-              position: 'relative',
-              width: 34,
-              height: 20,
-              borderRadius: 999,
-              border: `1px solid ${inCollections ? '#dc2626' : 'var(--border-strong)'}`,
-              background: inCollections ? '#dc2626' : 'var(--bg-muted)',
-              cursor: busy || status !== 'billed' ? 'not-allowed' : 'pointer',
-              opacity: status !== 'billed' ? 0.55 : 1,
-              padding: 0,
-              flexShrink: 0,
-            }}
-          >
-            <span
-              aria-hidden
-              style={{
-                position: 'absolute',
-                top: 2,
-                left: inCollections ? 16 : 2,
-                width: 14,
-                height: 14,
-                borderRadius: '50%',
-                background: 'var(--surface)',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.25)',
-                transition: 'left 0.15s ease',
-              }}
-            />
-          </button>
-          <span style={{ color: inCollections ? 'var(--text-red-700)' : status === 'billed' ? 'var(--text-700)' : 'var(--text-muted)', fontWeight: inCollections ? 700 : 500 }}>
-            {inCollections ? 'In Collections' : 'Collections'}
-          </span>
-          {status !== 'billed' ? <span style={{ color: 'var(--text-faint)', fontSize: '0.8125rem' }}>· applies once the job is Billed</span> : null}
-        </div>
+        {allowed && <button type="button" className="job-resolution-step" style={stepBase} disabled={busy}
+          aria-haspopup="dialog" aria-pressed={!!process} onClick={()=>{setLockedNote(null);setChoosing(true)}}>
+          <ChevronDown size={20} aria-hidden/>Collections
+        </button>}
       </div>
+      {allowed && process && <div role="status" className="job-resolution-active">
+        <Check size={15}/><b>In Collections</b> · {processLabel(process)}
+      </div>}
       {lockedNote ? (
         <div role="status" style={{ marginTop: '0.4rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
           {lockedNote}
@@ -405,41 +347,14 @@ export default function JobStatusStepper({ job, authRole, onChanged }: {
         </div>
       ) : null}
 
-      {collectionsConfirm ? (
-        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-          {collectionsConfirm === 'to' ? (
-            <input
-              type="text"
-              value={collectionsNote}
-              onChange={(e) => setCollectionsNote(e.target.value)}
-              placeholder="Collections note (why it's hard to collect)…"
-              maxLength={500}
-              style={{ flex: '1 1 14rem', minWidth: 0, padding: '0.35rem 0.5rem', fontSize: '0.8125rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)' }}
-            />
-          ) : (
-            <span style={{ fontSize: '0.8125rem', color: 'var(--text-700)' }}>Return this job to Billed Awaiting Payment?</span>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void commitCollections(collectionsConfirm)}
-            style={{ padding: '0.35rem 0.75rem', fontSize: '0.8125rem', fontWeight: 600, background: '#2563eb', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer' }}
-          >
-            {busy ? '…' : 'Confirm'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setCollectionsConfirm(null)
-              setCollectionsNote('')
-            }}
-            style={{ padding: '0.35rem 0.75rem', fontSize: '0.8125rem', background: 'var(--surface)', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer' }}
-          >
-            Cancel
-          </button>
-        </div>
-      ) : null}
-
+      {allowed && choosing && <CollectionsResolutionModal key={job.id} jobId={job.id} onClose={()=>setChoosing(false)}
+        onSaved={(next,preview)=>{
+          setProcess(next)
+          setStatus(preview.status)
+          setChoosing(false)
+          showToast(next?'In Collections · '+processLabel(next):'Returned to '+JOB_STEPPER_LABELS[preview.status]+'.','success')
+          onChanged()
+        }}/>}
       {paidModalOpen ? (
         <BilledPaymentConfirmationModal
           mode="job"
@@ -457,7 +372,7 @@ export default function JobStatusStepper({ job, authRole, onChanged }: {
           onClose={() => setPaidModalOpen(false)}
           onSuccess={() => {
             setStatus('paid')
-            setInCollections(false)
+            setProcess(null)
             onChanged()
           }}
         />

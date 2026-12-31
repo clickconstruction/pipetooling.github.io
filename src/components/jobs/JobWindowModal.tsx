@@ -1,3 +1,4 @@
+import { activeProcess } from '../../lib/jobs/collectionsResolution'
 import { ReviewIssue } from './ReviewIssue'
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { OpenStageChecklistAsk } from '../stageChecklists/JobStageChecklistStrip'
@@ -309,7 +310,7 @@ export function JobWindowModal({
     if (!phone || !fullJob) return null
     const status = fullJob.status ?? 'working'
     const stage: JobNextStage =
-      status === 'billed' && fullJob.collections_at ? 'collections' : status === 'waiting' || status === 'working' || status === 'ready_to_bill' || status === 'billed' ? status : 'working'
+      activeProcess(fullJob) ? 'collections' : status === 'waiting' || status === 'working' || status === 'ready_to_bill' || status === 'billed' ? status : 'working'
     const { model, view } = progressPaymentForJob(fullJob, null)
     const chip = pickJobNextChip({
       stage,
@@ -353,7 +354,7 @@ export function JobWindowModal({
   const headJob = fullJob ?? initialJob
   const titleParts = headJob ? formatJobDetailModalTitleParts(headJob.hcp_number, headJob.job_name) : { num: null, name: 'Job' }
   const headNumber = (headJob?.hcp_number ?? '').trim() || (headJob?.click_number ?? '').trim()
-  const headStatus = headJob?.status ? (headJob.collections_at ? 'Collections' : (JOB_STEPPER_LABELS[headJob.status as JobStepperStatus] ?? headJob.status)) : null
+  const headStatus = headJob?.status ? (activeProcess(headJob) ? 'Collections' : (JOB_STEPPER_LABELS[headJob.status as JobStepperStatus] ?? headJob.status)) : null
   // The chip sits beside the customer's name, so it reads that customer. The strip is about this job's bill, so
   // it reads whoever the bill goes to: the GC on a job billed to its GC, as Bill Customer does (v2.6946).
   const headStanding = headJob?.customer_id ? inKindStandings.get(headJob.customer_id) : undefined
@@ -800,6 +801,7 @@ export function JobWindowModal({
                 id: fullJob.id,
                 status: fullJob.status,
                 collections_at: fullJob.collections_at ?? null,
+                collections_process: fullJob.collections_process,
                 hcp_number: fullJob.hcp_number,
                 click_number: fullJob.click_number,
                 job_name: fullJob.job_name,

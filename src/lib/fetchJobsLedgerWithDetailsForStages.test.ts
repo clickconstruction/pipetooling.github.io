@@ -87,7 +87,7 @@ describe('the primary query per scope', () => {
     ['paid', (q) => expect(stepArgs(q, 'eq')).toEqual([['status', 'paid']])],
     ['waiting', (q) => expect(stepArgs(q, 'eq')).toEqual([['status', 'waiting']])],
     ['working', (q) => expect(stepArgs(q, 'or')).toEqual([['status.is.null,status.eq.working']])],
-    ['billed_all', (q) => expect(stepArgs(q, 'eq')).toEqual([['status', 'billed']])],
+    ['billed_all', (q) => expect(stepArgs(q, 'or')).toEqual([['status.eq.billed,collections_process.not.is.null']])],
   ]
   for (const [scope, check] of scopes) {
     it(`${scope}: sends its status filter, ordered by HCP number descending`, async () => {
@@ -152,7 +152,7 @@ describe('the primary query per scope', () => {
       ['status', 'ready_to_bill'],
     ])
     expect(String(companion!.steps.find((s) => s.method === 'select')!.args[0])).toContain('rtb_gate:jobs_ledger_invoices!inner(id)')
-    expect(stepArgs(companion!, 'or')).toEqual([['status.is.null,status.eq.working']])
+    expect(stepArgs(companion!, 'or')).toEqual([['status.is.null,status.in.(waiting,working,billed)']])
     expect(stepArgs(companion!, 'eq')).toEqual([
       ['rtb_gate.status', 'ready_to_bill'],
       ['customer_id', 'c1'],

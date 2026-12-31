@@ -2853,6 +2853,12 @@ Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, an
 
 ## User Roles
 
+**Edit Job → Collections** (v2.9970) uses the Pipeline office gate for dev, master technician, assistant and controller.
+The database checks the active writer, job scope and financial access on preview and confirmation.
+Read-only, archived, sample, walk tester and twin identities cannot commit.
+A dispute respects reviewed claim selections, existing case links and firm release limits.
+The action grants no portal or mailbox access.
+
 ### dev (Developer/Administrator)
 
 **Purpose**: System administration and full control

@@ -186,7 +186,7 @@ async function fetchJobFollowupCandidatesUncached(todayYmd: string): Promise<Job
       async () =>
         supabase
           .from('jobs_ledger')
-          .select('id, hcp_number, job_name, job_address, status, customer_name, pct_complete, revenue, payments_made, last_work_date, created_at, master_user_id')
+          .select('id, hcp_number, job_name, job_address, status, collections_at, collections_process, customer_name, pct_complete, revenue, payments_made, last_work_date, created_at, master_user_id')
           .in('status', JOB_FOLLOWUP_STAGES)
           // A GC job's billing job has no crew to follow up on (v2.4958).
           .eq('billing_only', false),
@@ -216,6 +216,8 @@ async function fetchJobFollowupCandidatesUncached(todayYmd: string): Promise<Job
     job_name: string
     job_address: string
     status: string
+    collections_process?: string | null
+    collections_at?: string | null
     customer_name: string | null
     pct_complete: number | null
     revenue: number | null
@@ -223,11 +225,11 @@ async function fetchJobFollowupCandidatesUncached(todayYmd: string): Promise<Job
     last_work_date: string | null
     created_at: string | null
     master_user_id: string | null
-  }[]).map((j) => {
+  }[]).filter((j) => !j.collections_process).map((j) => {
     const activity = activityByJob.get(j.id)
     return {
       id: j.id,
-      stage: j.status as JobFollowupStage,
+      stage: j.status === 'billed' && j.collections_at ? 'collections' : j.status as JobFollowupStage,
       hcpNumber: j.hcp_number,
       jobName: j.job_name,
       address: j.job_address,
