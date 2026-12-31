@@ -99,6 +99,27 @@ it('submits one blind Extra High request and polls only the matching receipt', a
     vi.unstubAllGlobals()
   }
 })
+it('distinguishes unfinished replies without exposing provider data or pricing truncated output', () => {
+  const stopped = (stop_reason: string) => ({
+    type: 'succeeded',
+    message: { model, stop_reason, content: [{ type: 'text', text: JSON.stringify(result) }] },
+  })
+  const failed = (type: string) => ({ type: 'errored', error: { error: { type, message: 'private' } } })
+  for (const [data, reason] of [
+    [stopped('max_tokens'), 'output_limit'],
+    [stopped('refusal'), 'declined'],
+    [stopped('unknown'), 'incomplete'],
+    [failed('invalid_request_error'), 'request'],
+    [failed('rate_limit_error'), 'limit'],
+    [failed('permission_error'), 'access'],
+    [failed('other'), 'provider'],
+    [{ type: 'expired' }, 'expired'],
+    [{ type: 'canceled' }, 'cancelled'],
+  ] as const) {
+    const response = JSON.stringify({ custom_id: 'demo', result: data })
+    expect(() => receipt(response, 'demo', book, 1)).toThrow(new RegExp('^' + reason + '$'))
+  }
+})
 it('keeps the exact PDF bytes through large uploads and block boundaries', () => {
   for (const n of [1, 2, 3, 12287, 12288, 12289, 12 * 1024 * 1024]) {
     const pdf = new Uint8Array(n)

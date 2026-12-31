@@ -177,11 +177,11 @@ GRANT EXECUTE ON FUNCTION public.fable_bid(uuid,text,uuid,uuid,jsonb) TO authent
 
 -- Wake only for work. The endpoint authenticates the cron secret, never a caller-selected bid.
 
--- Read the already-paid reply again if an older worker discarded it.
+-- Re-read held receipts once for missing prices or a more precise stop reason.
 -- No new submission. Skip closed, changed or superseded requests.
 UPDATE public.fable_estimates j SET finished_at=NULL,problem=NULL,poll_after=now()
  FROM public.astra_runs r WHERE r.id=j.run_id AND j.owner_id=r.owner_id AND j.bid_id=r.bid_id
-  AND j.batch_handle IS NOT NULL AND j.problem='unpriced' AND j.result IS NULL AND j.partial IS NULL
+  AND j.batch_handle IS NOT NULL AND j.problem IN ('unpriced','incomplete') AND j.result IS NULL AND j.partial IS NULL
   AND j.requested_at>now()-interval '23 hours' AND j.digest=r.digest
   AND public.fable_allowed(j.bid_id,j.owner_id) AND public.astra_current(r)
   AND NOT EXISTS(SELECT FROM public.fable_estimates n WHERE n.run_id=r.id AND n.requested_at>j.requested_at);

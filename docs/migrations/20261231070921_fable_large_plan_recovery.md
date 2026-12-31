@@ -8,5 +8,6 @@ The scheduler wakes for eligible interrupted uploads as well as new bids and rec
 
 A private partial column retains unpriced lines following the same release checks.
 The total stays null and the existing history and completed comparison exclude those rows.
-The migration reopens result polling only for current, previously paid unpriced responses under 23 hours old.
+The migration reopens result polling only for current unpriced or incomplete responses under 23 hours old.
+The worker distinguishes output limits, declined requests and batch failures without storing raw provider errors.
 It never requests another paid estimate for those responses.

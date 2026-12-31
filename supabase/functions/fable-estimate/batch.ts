@@ -12,14 +12,21 @@ export function receipt(body: string, id: string, book: Book, pages: number) {
     throw new Hold('invalid')
   }
   if (item?.custom_id !== id) throw new Hold('invalid')
+  // Store only an allowlisted category. Never expose a raw provider error or parse a truncated answer.
+  if (item.result?.type === 'expired') throw new Hold('expired')
+  if (item.result?.type === 'canceled') throw new Hold('cancelled')
+  if (item.result?.type === 'errored') {
+    const code = item.result.error?.error?.type
+    if (code === 'invalid_request_error') throw new Hold('request')
+    if (code === 'rate_limit_error') throw new Hold('limit')
+    if (code === 'authentication_error' || code === 'permission_error') throw new Hold('access')
+    throw new Hold('provider')
+  }
   const msg = item.result?.message
-  if (
-    item.result?.type !== 'succeeded' ||
-    msg?.model !== model ||
-    msg.stop_reason !== 'end_turn' ||
-    !Array.isArray(msg.content)
-  )
-    throw new Hold('incomplete')
+  if (item.result?.type !== 'succeeded' || msg?.model !== model) throw new Hold('incomplete')
+  if (msg.stop_reason === 'max_tokens') throw new Hold('output_limit')
+  if (msg.stop_reason === 'refusal') throw new Hold('declined')
+  if (msg.stop_reason !== 'end_turn' || !Array.isArray(msg.content)) throw new Hold('incomplete')
   const result = msg.content.find((x: { type: string }) => x.type === 'text')
   if (!result?.text) throw new Hold('invalid')
   try {
