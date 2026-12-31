@@ -58,7 +58,7 @@ import { scenarioPricingRows } from '../../lib/bids/scenarioPricingRows'
 import { loadScenarioInputs, scenarioBidVersionIdOf, type ScenarioInputs } from '../../lib/bids/loadScenarioInputs'
 import { readPreviewStash, writePreviewStash } from '../../lib/bids/workbenchPreviewStash'
 import { cellEditSeed, impliedUnitPrice, type WorkbenchCellField } from '../../lib/bids/workbenchCellSolve'
-import { bidDetailCloseFloatMobileStyle } from '../../lib/bids/bidStyles'
+import { bidDetailCloseFloatMobileStyle, bidDetailCardStyle, bidDetailCardHeadStyle } from '../../lib/bids/bidStyles'
 import { useAlternateVersionData, useGcNamesById, useScenarioCardRevenues } from '../../hooks/usePricingCardsData'
 import { AddPriceDoorButton, PricingCardsRow } from './PricingCardsRow'
 import { PricingStartPanel } from './PricingStartPanel'
@@ -2421,16 +2421,7 @@ export function BidsPricingTab({
           <BidPickerSearchRow query={pricingSearchQuery} onQueryChange={setPricingSearchQuery} onlyMyBids={onlyMyBids} onOnlyMyBidsChange={setOnlyMyBids} />
         )}
         {selectedBidForPricing && (
-          <div
-            style={{
-              border: '1px solid var(--border)',
-              borderRadius: 8,
-              padding: narrowViewport640 ? '1rem 0.75rem' : '1.5rem 2rem',
-              background: 'var(--surface)',
-              marginBottom: '1.5rem',
-              position: 'relative',
-            }}
-          >
+          <div className="wb-price-card" style={bidDetailCardStyle(narrowViewport640)}>
             {onClose ? (
               <button
                 type="button"
@@ -2442,6 +2433,7 @@ export function BidsPricingTab({
                 ×
               </button>
             ) : null}
+            <div style={bidDetailCardHeadStyle(narrowViewport640)}>
             {/* v2.3200: the bid flow strip above the bid title. */}
             {flowFold.expanded ? (
             <BidFlowStrip
@@ -2457,7 +2449,7 @@ export function BidsPricingTab({
               reviewStamp={bidFlowReview.stampFor(selectedBidForPricing)}
             />
             ) : null}
-            <div id="pricing-header" style={{ paddingRight: onClose ? (narrowViewport640 ? 22 : 12) : 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div id="pricing-header" style={{ paddingRight: onClose && !narrowViewport640 ? 12 : 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               {/* v2.4448: the group may shrink (minWidth 0) so its own items wrap inside it; at its
                   max-content width the chips pushed the flow strip off the right of a 1,400 px window. */}
               <div style={{ display: 'flex', alignItems: 'center', flex: '1 1 auto', minWidth: 0, flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -2554,6 +2546,7 @@ export function BidsPricingTab({
                 } : undefined}
               />
             )}
+            </div>
             </div>
             {robotReview && <div className="eh-panel">
               <div className="eh-row">
