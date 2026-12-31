@@ -41,6 +41,8 @@ The job window's **Documents** tab has the same door. Its **Photos** line opens 
 5. On a job with stages, tap the stage the photo shows.
 6. Press {{button:blue|Add 2 photos to the job}}. The number is how many are ready.
 
+If a picture carries no time of its own, the tile offers {{button:outline|Take it again}}. The phone opens the camera. A computer opens the file picker. Cancel there to keep the first photo. A new shot gets its own tile. Press **Remove** on any photo you do not want to add.
+
 The words are optional. Type them anyway. The words are how you find the photo later.
 
 Several photos at once? Type the words under the first one. Then press **Use these words for the rest**. Every photo with no words takes them.

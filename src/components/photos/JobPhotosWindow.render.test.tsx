@@ -6,12 +6,14 @@
  * title and Edit the words for the office.
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders, settle, useAuthModuleMock } from '../../test/renderSmokeMocks'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import * as photoTakenAt from '../../lib/photos/photoTakenAt'
 import type { UploadedPhotoRow } from '../../lib/photos/uploadedPhotos'
 
 vi.mock('../../hooks/useAuth', () => useAuthModuleMock({ role: 'assistant', profileName: 'Carla Nguyen' }))
-vi.mock('../../hooks/useNarrowViewport640', () => ({ useNarrowViewport640: () => false }))
+vi.mock('../../hooks/useNarrowViewport640', () => ({ useNarrowViewport640: vi.fn(() => false) }))
 vi.mock('../../hooks/useJobLineProgress', () => ({
   useJobLineProgress: () => ({
     lines: [
@@ -127,6 +129,48 @@ describe('JobPhotosWindow', () => {
     let urls = 0
     URL.createObjectURL = () => `blob:test-${++urls}`
     URL.revokeObjectURL = () => undefined
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.mocked(useNarrowViewport640).mockReturnValue(false)
+  })
+
+  it.each(['phone', 'desktop'])('offers a retake only for upload time and keeps the original on cancel (%s)', async (device) => {
+    vi.mocked(useNarrowViewport640).mockReturnValue(device === 'phone')
+    const io = makeIo()
+    const send = vi.spyOn(io.shots, 'send')
+    const discard = vi.spyOn(io.shots, 'discard')
+    const time = '2026-11-01T21:42:10.000Z'
+    // The same instant can be the file date or the camera's own time. Only its source matters.
+    vi.spyOn(photoTakenAt, 'readTakenAtFacts')
+      .mockResolvedValueOnce({ iso: time, fromFile: false })
+      .mockResolvedValueOnce({ iso: time, fromFile: true })
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} />)
+    const input = await screen.findByTestId('shot-input')
+    const open = vi.spyOn(input, 'click')
+    expect(input.getAttribute('capture')).toBe(device === 'phone' ? 'environment' : null)
+    expect(screen.queryByText('Take it again')).toBeNull()
+    pick([new File(['drawing'], 'plan.png', { type: 'image/png' })])
+    const again = await screen.findByRole('button', { name: 'Take it again' })
+    const original = again.closest<HTMLElement>('[data-shot-tile]')!
+    const words = within(original).getByRole('textbox') as HTMLTextAreaElement
+    fireEvent.change(words, { target: { value: 'East wall' } })
+    fireEvent.click(again)
+    expect(open).toHaveBeenCalledOnce()
+    fireEvent(input, new Event('cancel'))
+    pick([])
+    expect(words.value).toBe('East wall')
+    expect(within(original).getByText('Take it again')).toBe(again)
+    expect(send).toHaveBeenCalledOnce()
+    expect(discard).not.toHaveBeenCalled()
+    fireEvent.click(again)
+    pick([new File(['camera'], 'wall.jpg', { type: 'image/jpeg' })])
+    await screen.findByText('Add 2 photos to the job')
+    expect(send.mock.calls.map(([shot]) => [shot.takenAt, shot.takenAtFrom])).toEqual([[time, 'upload'], [time, 'file']])
+    expect(screen.getByText('This picture carried no time of its own. Take it with the camera for a proof.').closest('[data-shot-tile]')).toBe(original)
+    expect(screen.getByRole('button', { name: 'Take it again' })).toBe(again)
+    expect(discard).not.toHaveBeenCalled()
   })
 
   it('a job with no photo names the press, and the folder note when there is no folder', async () => {
