@@ -54,11 +54,10 @@ export function ReviewRecapPanel({ recap, bid, preview }: { recap: ReviewRecap; 
               {d.label} · {when(d.at)}
               {d.earlier ? ' · Earlier revision' : ''}
             </small>
-            <strong>{d.subject}</strong>
-            {d.detail && <div>{d.detail}</div>}
-            {'question' in d && typeof d.question === 'string' && !d.earlier && (
-              <QuestionPlan bid={bid} question={d.question} kind="answer" auto={preview && i===0} />
-            )}
+            {'question' in d && typeof d.question === 'string' && !d.earlier ? (
+              <QuestionPlan bid={bid} question={d.question} kind="answer" auto={preview && i===0}
+                lead={text => <><strong>{text}</strong>{d.detail && <div>{d.detail}</div>}</>} />
+            ) : <><strong>{d.subject}</strong>{d.detail && <div>{d.detail}</div>}</>}
             {d.earlier && <small>Check this against the current source.</small>}
           </article>
         ))

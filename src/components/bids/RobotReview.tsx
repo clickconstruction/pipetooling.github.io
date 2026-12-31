@@ -8,6 +8,7 @@ import { WorksheetChoices, WorksheetLinks, type WorksheetLink } from './ReviewWo
 import { SaveEntry } from './ReviewJournal'
 import { Money } from '../Money'
 import { AstraNote, AstraSource } from './AstraSource'
+import { CitedQuestion } from './CitedQuestion'
 import { AstraCountSources } from './AstraCountSources'
 import { WorkedOutValue as Value } from '../valuesInPlace/ValuesInPlace'
 import './RobotReview.css'
@@ -51,7 +52,8 @@ function LineCall({journal,subject}:{journal:ReviewJournal;subject:string}) {
   </>
 }
 
-export function RobotReview({ review, bidId, project, journal, worksheets }: {
+export function RobotReview({ review, bidId, project, journal, worksheets, activeQuestion }: {
+  activeQuestion?: string
   worksheets?: WorksheetLink
   review: Review; bidId: string; project: string; journal?: ReviewJournal
 }) {
@@ -110,6 +112,11 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
   const marker = journal?.active('Return to this note')
   const pinned = marker?.choice === 'followup' ? marker.detail : undefined
   const pinTarget = useRef<HTMLElement>(null)
+  const noteText = (n: ReviewNote) => {
+    const prose = (text: string) => <AstraNote text={text} bid={bidId} digest={digest} lines={lines} />
+    return n.text === activeQuestion ?
+      <CitedQuestion bid={bidId} question={n.text} kind="open" prose={prose} /> : prose(n.text)
+  }
   const note = (n: ReviewNote) => (
     <article className="rr-note" key={n.label + n.text} tabIndex={-1}
       ref={pinned === subject(n) ? pinTarget : undefined} style={{ scrollMarginTop: '5rem' }}>
@@ -130,7 +137,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
         </label>
       </div>
       <p>
-        <AstraNote text={n.text} bid={bidId} digest={digest} lines={lines} />
+        {noteText(n)}
       </p>
       {/\b(?:code|violation|ipc|upc|ordinance)\b/i.test(n.text) && (
         <p><strong>Needs code review</strong> · Verify the sheet, local edition, amendments and section with a qualified reviewer.</p>
@@ -396,7 +403,7 @@ export function RobotReview({ review, bidId, project, journal, worksheets }: {
             {calls.map(n => (
               <article className="rr-note" key={n.text}>
                 <small>{n.label}</small>
-                <p><AstraNote text={n.text} bid={bidId} digest={digest} lines={lines} /></p>
+                <p>{noteText(n)}</p>
                 <p><strong>Ask</strong> · {noteAsk(n)}</p>
                 <label>
                   Who replied, when and what needs written confirmation?

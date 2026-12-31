@@ -269,8 +269,8 @@ function ScopedReview({
           <section aria-label="Shared Astra question">
             <h3>Astra’s question</h3>
             <small>{estimatorLabel(bid)}</small>
-            <p style={{ whiteSpace: 'pre-wrap' }}>{shared}</p>
-            <QuestionPlan bid={bid.id} question={shared} kind="open" auto />
+            <QuestionPlan bid={bid.id} question={shared} kind="open" auto
+              lead={text => <p style={{ whiteSpace: 'pre-wrap' }}>{text}</p>} />
           </section>
         )}
         {error ? <p role="alert">Status unknown. {error}</p> : <p role="status">{message}</p>}
@@ -353,6 +353,7 @@ function ScopedReview({
           worksheets={worksheets && view?.state==='review' && view.reviewKey && remember ? {
             allowed: worksheets.allowed, open: (tab,indices) => worksheets.open(tab,indices,view.reviewKey!),
           } : undefined}
+          activeQuestion={assisted && result?.kind === 'question' ? result.question.trim() : undefined}
           review={robotReview(draft ?? result, saved && result?.kind === 'question' ? [result.question, ...open] : open)}
           bidId={id}
           project={bid.project_name ?? ''}

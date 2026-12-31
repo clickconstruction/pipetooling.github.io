@@ -150,11 +150,10 @@ function ReviewPanel({
       <h3>Open questions · {questions.length}</h3>
       {questions.map((text, i) => (
         <div key={i}>
-          <p className="rr-ask">
-            <MessageSquareText size={17} aria-hidden />
-            {text}
-          </p>
-          {text === shared && <QuestionPlan bid={bid.id} question={text} kind="open" auto={questionsFirst} />}
+          {text === shared ? (
+            <QuestionPlan bid={bid.id} question={text} kind="open" auto={questionsFirst}
+              lead={words => <p className="rr-ask"><MessageSquareText size={17} aria-hidden />{words}</p>} />
+          ) : <p className="rr-ask"><MessageSquareText size={17} aria-hidden />{text}</p>}
         </div>
       ))}
       <p>

@@ -56,8 +56,9 @@ function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bid' | 'r
         <h3>Needs your decision</h3>
         {bid.bid_due_date && <small>Due {formatWorkDateYmdFriendly(bid.bid_due_date)}</small>}
       </div>
-      <p><strong><AstraNote bid={bid.id} digest={draft?.planDigest} text={question} lines={draft?.lines ?? []} /></strong></p>
-      <QuestionPlan bid={bid.id} question={question} kind="open" auto />
+      <QuestionPlan bid={bid.id} question={question} kind="open" auto
+        lead={text => <p><strong>{text}</strong></p>}
+        prose={text => <AstraNote bid={bid.id} digest={draft?.planDigest} text={text} lines={draft?.lines ?? []} />} />
       <label>
         Your answer for Astra
         <textarea value={answer} onChange={e => setAnswer(e.target.value)} maxLength={2000} disabled={busy || !!problem}
@@ -156,9 +157,8 @@ export function AssistedReview({ bid, view, draft, question, refresh }: Props) {
               {decisions.map(d => (
                 <article className="rr-note" key={d.event}>
                   <small>{formatCompactNoteDateTime(d.at)}</small>
-                  <p>{d.question.question}</p>
-                  <p><strong>{d.answer}</strong></p>
-                  <QuestionPlan bid={bid.id} question={d.question.question} kind="answer" />
+                  <QuestionPlan bid={bid.id} question={d.question.question} kind="answer"
+                    lead={text => <><p>{text}</p><p><strong>{d.answer}</strong></p></>} />
                 </article>
               ))}
             </details>
