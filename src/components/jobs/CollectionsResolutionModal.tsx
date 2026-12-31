@@ -385,7 +385,7 @@ export default function CollectionsResolutionModal({ jobId, onClose, onSaved }: 
           <div className="privacy" id="process-privacy">
             <LockKeyhole size={14} />
             <span>
-              <span className="internal-prefix">Internal only. </span>No notices, filings or firm access.
+              <span className="internal-prefix">Internal only. </span>This sends no notices, files nothing and grants no firm access.
             </span>
           </div>
           <button type="button" className="quiet" disabled={busy} onClick={close}>

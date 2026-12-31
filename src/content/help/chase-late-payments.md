@@ -16,7 +16,7 @@ Open **Edit Job → Status** and press {{button:outline|Collections}}. On a phon
 - **Start lien or bond review** lists the job in **Lien Desk**. You can add the dates later.
 - **Open a dispute** opens or joins a case in **Legal Desk** and pauses routine payment follow-up. You can do this while work is underway.
 
-The job and open bills move together in the Pipeline. Drafts stay in Ready to bill and paid invoices stay in history. The move leaves billing and payments unchanged. It sends no notices, files nothing and gives no firm access. If the balance changes, refresh the job and review it again.
+The job and open bills move together in the Pipeline. Drafts stay in Ready to bill and paid invoices stay in history. Billing and payments stay the same. The move sends no notices, files nothing and gives no firm access. If the balance changes, refresh the job and review it again.
 
 Press **Collections** again to return to the job’s billing or work stage. If you opened a dispute from an earlier review or follow-up, you can resume it. Case records remain on file.
 
