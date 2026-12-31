@@ -250,6 +250,10 @@ A file can hold other documents beside the summary and the narrative. A long acc
 
 Press {{button:outline|Open}} on a document to read it. Long ones have a **Jump to** list of their sections. Press {{button:outline|Edit the document}} to change it. Save works as it does for the summary. Press {{button:outline|Copy as text}} to put the whole text on the clipboard. A document with a draft note at its top also shows {{button:outline|Copy the draft letter}}. A document with a section headed INTERNAL shows {{button:outline|Copy the letter}}. That press copies only the part to send, as plain text for an email. Read [copy a letter into an email](/help/review-a-collections-account-before-it-goes-to-your-attorney#copy-a-letter-into-an-email) for what the copy leaves out. A counsel-only document has no copy press.
 
+To set a named document aside, open it and press {{button:outline|Archive…}}. Press {{button:outline|Cancel}} to leave it in place. Press {{button:outline|Archive}} to move it out of the active count. Its history and links stay with it.
+
+Open **Archived** and press {{button:outline|Open}} to read it. Press {{button:outline|Restore}} to put it back before you edit it. Wait for the change to finish before editing. If the saved version changes while you edit, your draft stays visible and Save turns off. Press {{button:outline|Cancel}} to discard your edits.
+
 A file picked off your desk is read in your browser. Nothing leaves it until you press Add. The agent can change a named document too, one section at a time.
 
 A transcript can name the recording it transcribes. Open the document and press {{button:outline|Transcribes…}}. Pick the evidence record from the list. The header then shows the record's title, its day and the start of its file's hash. Press it to open the record. The audio's chip sits beside it. The record's row on **Evidence** and its line on the **Timeline** show {{chip:gray|Transcript on file ›}}. Press it to open the document. A counsel-only record's transcript must be counsel-only too. The app says so and ties nothing.

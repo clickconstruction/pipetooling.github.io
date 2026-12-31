@@ -135,3 +135,15 @@ describe('PersonFilePanel · a document names the record it transcribes', () => 
     expect(io.tieDocumentToEvidence).not.toHaveBeenCalled()
   })
 })
+
+it('reads an archived transcript and the original link without offering to change it', async () => {
+  io.records = [RECORD]
+  io.documents = [{ ...DOC, archived_at: '2026-12-01T01:00:00Z' }]
+  renderWithProviders(<PersonFilePanel personId="p-marcus" userId="u-marcus" personName="Marcus Reed" viewer={VIEWER} initialView="narrative" />)
+  fireEvent.click(await screen.findByText('Archived (1)'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Transcript of the call' }))
+  const reader = within(await screen.findByTestId('hr-doc-open'))
+  expect(reader.getByRole('button', { name: 'Open the evidence record Recording of the call' }).textContent).toContain('sha256 3f9a1c2b4d5e')
+  expect(reader.queryByRole('button', { name: /Change the record|Transcribes…|Edit the document/ })).toBeNull()
+  expect(io.tieDocumentToEvidence).not.toHaveBeenCalled()
+})
