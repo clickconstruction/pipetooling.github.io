@@ -2823,6 +2823,7 @@ An estimator in independent practice waits until sending to see the result.
 Since v2.9760 it goes on from the counts to the takeoff and the price, and **Compare full robot bid** in Counts sets its total beside the estimator's.
 
 ### Robot Review
+A **clarifying question** asks Astra to recheck an open question without recording an estimator decision.
 
 The [Robot Review tab](BIDS_SYSTEM.md#robot-review) before Counts shows one bid’s released notes, sources, drawing close-ups, saved decisions, visit changes, takeoff recovery, draft pricing, setup steps and temporary request drafts.
 

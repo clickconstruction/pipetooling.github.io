@@ -4,9 +4,18 @@ import { crop, type Area, type Drawing } from '../../lib/bids/questionFocus'
 import { getPdfLoadingTask } from '../../lib/pdfjsDocument'
 import './QuestionEvidence.css'
 
-type Props = { drawing: Drawing; bytes: ArrayBuffer; doc?: PDFDocumentProxy }
-export function QuestionEvidence({ drawing, bytes, doc }: Props) {
-  const [index, choose] = useState(0)
+type Props = {
+  drawing: Drawing
+  bytes: ArrayBuffer
+  doc?: PDFDocumentProxy
+  onArea?: (index: number) => void
+}
+export function QuestionEvidence({ drawing, bytes, doc, onArea }: Props) {
+  const [index, setIndex] = useState(0)
+  function choose(next: number) {
+    setIndex(next)
+    onArea?.(next)
+  }
   const [hide, toggle] = useState(false)
   const [wrong, flag] = useState(false)
   const [loaded, setDoc] = useState<PDFDocumentProxy>()

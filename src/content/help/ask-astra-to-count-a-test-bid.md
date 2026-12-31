@@ -31,11 +31,19 @@ Open the question count in **Robot Review**. Choose an underlined sheet number i
 
 Red rings show suggested locations. Amber outlines show notes. Select the underlined words above the drawing to change the close-up. Check the printed note against the drawing. Choose **Hide marks** to see the lines underneath. Choose **Wrong spot?** to check the full sheet. Include any correction in your answer.
 
-Choose **View in Count Tooling** to inspect the original sheet. Choose **Back to close-ups** to return. Close the viewer to return to your answer.
+Choose **Take me to this in Count Tooling** to open the selected area in a new tab. Choose **Show full sheet** to see the surroundings. Choose **Back to selected area** to return. Without a verified area, the tab opens the full sheet.
+
+To stay in Robot Review, choose **View full sheet here**. Choose **Back to close-ups** to return. Close the viewer to return to your answer.
 
 If the sheet number is unclear, compare the drawings. Tap the plan image or choose **Show plan**. Choose **Compare pages** when several drawings may apply. Use **Fit** to see the whole page or choose another PDF page. The question stays below the sheet. Close the sheet to continue typing.
 
 If several drawings could apply, open either thumbnail or use the arrows to compare the next pair. The page numbers under the images are PDF pages. Check each possible match against the sheet title. If the question or file has changed, refresh the review and check the latest plans before answering. Saved answers from the current run also offer a plan preview.
+
+## Ask Astra to double-check
+
+Open an underlined sheet on an open question. Type what seems unclear under **Clarifying question**. Choose **Send back to robot with clarifying question**. You can close the window and reopen the same question while it stays open.
+
+Astra can explain the concern, correct it, withdraw it or tell you what remains unclear. Only you see this exchange. Choose **Previous questions** to review earlier replies. The estimate stays paused. The assigned estimator still chooses **Answer and resume**.
 
 ## Return to a bid
 

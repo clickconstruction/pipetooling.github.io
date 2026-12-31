@@ -60,3 +60,31 @@ it('copies just the requested sheet without source metadata or annotation links'
   expect(result.getTitle()).toBeUndefined()
   expect(result.getPage(0).node.Annots()).toBeUndefined()
 })
+
+it('focuses a vector copy in displayed coordinates even with rotation and an offset crop', async () => {
+  const { degrees } = await import('pdf-lib')
+  const pdf = await PDFDocument.create()
+  const page = pdf.addPage([1100, 1100])
+  page.setCropBox(50, 40, 1000, 1000)
+  for (const [angle, x, y] of [
+    [0, 250, 740],
+    [90, 350, 240],
+    [180, 850, 340],
+    [270, 750, 840],
+  ] as const) {
+    page.setRotation(degrees(angle))
+    const bytes = new Uint8Array(await pdf.save()).buffer
+    const result = await PDFDocument.load(
+      await oneSheetPdf(bytes, 1, {
+        boxes: [{ x: 0.19, y: 0.29, w: 0.02, h: 0.02 }],
+        note: false,
+        phrase: 'room',
+        suggested: true,
+      }),
+    )
+    const box = result.getPage(0).getCropBox()
+    expect(box.x + box.width / 2).toBeCloseTo(x)
+    expect(box.y + box.height / 2).toBeCloseTo(y)
+    expect(box.width).toBeLessThan(500)
+  }
+})

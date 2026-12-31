@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { ExternalLink, X } from 'lucide-react'
 import { citedPage, sheetParts } from '../../lib/bids/citedSheet'
 import {
   verifiedQuestionPlan,
@@ -13,6 +13,8 @@ import {
   type Drawing,
 } from '../../lib/bids/questionFocus'
 import { QuestionEvidence } from './QuestionEvidence'
+import { openCountSheet } from '../../lib/bids/openCountSheet'
+import { Clarification } from './Clarification'
 import './CitedQuestion.css'
 
 type Props = QuestionKey & {
@@ -105,6 +107,7 @@ function SheetDialog({
   const [sheet, select] = useState(initial)
   const [file, setFile] = useState<{
     bytes: ArrayBuffer
+    digest: string
     printed: (string | null)[]
     drawings: Drawing[]
   }>()
@@ -144,6 +147,7 @@ function SheetDialog({
       if (!signal.aborted)
         setFile({
           bytes: checked.bytes,
+          digest: checked.digest,
           printed,
           drawings: drawingAreas(question, printed, pages, checked.focus),
         })
@@ -157,9 +161,12 @@ function SheetDialog({
   const page = file && citedPage(sheet, file.printed)
   const drawing = file?.drawings.find((d) => d.page === page)
   const [full, setFull] = useState(false)
+  const [area, selectArea] = useState(0)
+  const [blocked, warn] = useState(false)
   function switchSheet(next: string) {
     if (sheet !== next) {
       select(next)
+      selectArea(0)
       setFull(false)
     }
   }
@@ -190,14 +197,52 @@ function SheetDialog({
       <div className="rq-split">
         <div className="rq-words">
           {words(question, switchSheet, sheet)}
-          {drawing && drawing.areas.length > 0 && (
-            <button
-              type="button"
-              className="rq-switch"
-              onClick={() => setFull(!full)}
-            >
-              {full ? 'Back to close-ups' : 'View in Count Tooling'}
-            </button>
+          <div className="rq-launch">
+            {page && file && (
+              <button
+                type="button"
+                className="rq-switch"
+                onClick={() => {
+                  warn(
+                    !openCountSheet(
+                      { bid, kind, question },
+                      file.bytes,
+                      page,
+                      sheet,
+                      detail ? drawing?.areas[area] : undefined,
+                    ),
+                  )
+                }}
+              >
+                <ExternalLink aria-hidden="true" size={16} />
+                Take me to this in Count Tooling
+              </button>
+            )}
+            {blocked && (
+              <small role="alert">
+                Allow pop-ups for ClickTooling and try again.
+              </small>
+            )}
+            {drawing && drawing.areas.length > 0 && (
+              <button
+                type="button"
+                className="rq-switch"
+                onClick={() => {
+                  selectArea(0)
+                  setFull(!full)
+                }}
+              >
+                {full ? 'Back to close-ups' : 'View full sheet here'}
+              </button>
+            )}
+          </div>
+          {file && kind === 'open' && (
+            <Clarification
+              bid={bid}
+              question={question}
+              digest={file.digest}
+              sheet={sheet}
+            />
           )}
         </div>
         <div>
@@ -219,6 +264,7 @@ function SheetDialog({
                 <QuestionEvidence
                   key={'detail' + sheet}
                   drawing={drawing}
+                  onArea={selectArea}
                   bytes={file.bytes}
                 />
               )}

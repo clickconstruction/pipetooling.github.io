@@ -154,6 +154,29 @@ class Runner(unittest.TestCase):
         self.ticket.update(thread=self.thread, digest=hashlib.sha256(PDF).hexdigest(),
                            history=[{"question": {"question": "Which?"}, "answer": "base"}])
 
+    def test_isolated_second_look(self):
+        self.resume()
+        ask = dict(question="Include tank on P1?", sheet="P1", prompt="Is this existing?")
+        self.ticket.update(clarification=ask, counts=DRAFT)
+        self.launch.return_value = (uid(), dict(verdict="withdrawn", reply="P1 says existing.", lines=[1]))
+        self.lost = 1
+        self.assertEqual(self.once(), "saved")
+        self.launch.assert_called_once()
+        self.assertIsNone(self.launch.call_args.args[2])
+        self.assertEqual(self.launch.call_args.args[4], {"clarification": ask})
+        self.assertEqual(self.ops[-1][1]["result"], dict(kind="clarification", verdict="withdrawn", reply="P1 says existing."))
+        self.assertEqual(self.ops[-1], self.ops[-2])
+
+    def test_second_look_rejects_change_or_draft(self):
+        self.ticket.update(clarification={}, digest="wrong")
+        self.assertEqual(self.once(), "held")
+        self.launch.assert_not_called()
+        self.ticket.update(digest=hashlib.sha256(PDF).hexdigest())
+        self.assertEqual(self.once(), "held")
+        for bad in [dict(verdict="approved", reply="ok"), dict(verdict="explained", reply=" ")]:
+            with self.assertRaises(rounds.Hold):
+                rounds.clarification_reply(bad)
+
     def test_full_bid_uses_own_thread_and_book(self):
         self.ticket.update(full=True,thread=self.thread,digest=hashlib.sha256(PDF).hexdigest(),counts=DRAFT)
         def bridge(op, **data):
