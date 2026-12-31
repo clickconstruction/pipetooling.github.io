@@ -81,3 +81,50 @@ figure.rq-plan button[type='button']:is(:hover, :focus-visible) {
 .astra-preview .ap-frame.rq-context {
   height: min(57dvh, 38rem);
 }
+.rq-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.rq-pages > span:first-child {
+  margin-right: auto;
+}
+figure.rq-plan .rq-pages button[type='button'] {
+  justify-content: center;
+  padding: 0.4rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+}
+figure.rq-plan button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.rq-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.rq-pair .rq-sheet canvas {
+  max-height: 7rem;
+}
+.rq-pair .rq-caption {
+  gap: 0.15rem;
+  padding: 0.45rem;
+  font-size: 0.77rem;
+}
+.rq-pair .rq-caption span:first-child {
+  flex: 1;
+}
+.rq-pair .rq-sheet {
+  align-self: center;
+}
+figure.rq-plan .rq-pair button.rq-image:not([hidden]) {
+  display: grid;
+  grid-template-rows: 7.25rem auto;
+  align-items: start;
+}

@@ -1,5 +1,10 @@
 import { it, expect } from 'vitest'
-import { initialSheet, questionFocus, questionHints } from './questionPlan'
+import {
+  initialSheet,
+  questionFocus,
+  questionHints,
+  sheetChoices,
+} from './questionPlan'
 const label = (text: string) => ({
   x: 125,
   y: 145,
@@ -54,4 +59,25 @@ it('uses an unambiguous label, leaves room for context and clamps the crop to th
     [label('1030')],
   ])
     expect(questionFocus(labels, hints.targets, 1000, 600)).toBeNull()
+})
+it('offers several cited drawings without assuming the first page is the answer', () => {
+  const multi = questionHints('Compare P1.2 and P3.4 for Room 103')
+  const pages = [
+    [],
+    [label('P1.2')],
+    [room, label('P3.4')],
+    [label('P1.2')],
+    [],
+  ]
+  expect(initialSheet(multi, pages)).toBeNull()
+  expect(initialSheet(multi, [[], [label('P1.2')]])).toBeNull()
+  expect(sheetChoices(multi, pages).map((x) => x.page)).toEqual([3, 2, 4, 1, 5])
+  expect(sheetChoices(multi, [[], [], []]).map((x) => x.page)).toEqual([
+    1, 2, 3,
+  ])
+  const explicit = questionHints('PDF page 3 or PDF page 4?')
+  expect(initialSheet(explicit, pages)).toBeNull()
+  expect(sheetChoices(explicit, pages).map((x) => x.page)).toEqual([
+    3, 4, 1, 2, 5,
+  ])
 })
