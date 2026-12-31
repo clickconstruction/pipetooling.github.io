@@ -171,6 +171,7 @@ function formatRestoredStamp(at: number): string {
 type BidsPricingTabProps = {
   permitComparisons?: PermitComparisons
   /** v2.3216: open a step's door from the strip — Edit window or another tab — and land on its field. The page owns it. */
+  robotReview?: {questions:number; open:()=>void}
   onOpenBidFlowDoor?: (bid: BidWithBuilder, door: BidFlowDoor, step: BidFlowStep) => void
   /** Role gating for those doors (superintendents never reach Pricing / Cover Letter). */
   bidFlowDoorAllowed?: (door: BidFlowDoor) => boolean
@@ -271,6 +272,7 @@ type BidsPricingTabProps = {
 
 export function BidsPricingTab({
   permitComparisons,
+  robotReview,
   onOpenBidFlowDoor,
   bidFlowDoorAllowed,
   bids,
@@ -2541,6 +2543,8 @@ export function BidsPricingTab({
                 context="pricing" bid={selectedBidForPricing}
                 price={priceBookVersions.find(p=>p.id===selectedPricingVersionId)}
                 grid={pricesLoading ? undefined : pricingPackageSource?.totalRevenue}
+                cost={derivedNow?.totalCost}
+                revising={pricingLock==='revising'}
                 locked={pricingLock==='locked'}
                 onRevisit={pricingLock==='locked' ? ()=>setPricingRevising(true) : undefined}
                 onPreview={!pricesLoading && !wbPreview && !wbCellDraft && !Object.keys(wbPriceDrafts).length && (wbSolveScope==='whole' || (wbSolveScope==='base'&&!selectedBidForPricing.alternate_group_tags?.length)) ? targetTotal=>{
@@ -2551,6 +2555,13 @@ export function BidsPricingTab({
               />
             )}
             </div>
+            {robotReview && <div className="eh-panel">
+              <div className="eh-row">
+                <b>{robotReview.questions ? robotReview.questions+' open '+(robotReview.questions===1?'question':'questions') : 'Astra’s draft is ready'}</b>
+                <span>Your quantities stay in place until you decide.</span>
+                <button type="button" className="eh-toggle" onClick={robotReview.open}>Open Robot Review →</button>
+              </div>
+            </div>}
             {/* v2.2376: the "?" card — the Workbench in four scannable lines; the tour and the
                 full guide ride in its footer, so one icon is the whole help story. */}
             {wbInfoOpen

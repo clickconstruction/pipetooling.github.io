@@ -38,8 +38,19 @@ export async function decisionsForBid(id: string) {
   return (rows ?? []) as PriceDecision[]
 }
 
+type NoteInput = { bid_id: string; send_id: string | null; sent_on: string; sent_value: number | null; body: string }
+export type EstimateNote = NoteInput & { id: string; recorded_at: string }
+export async function addEstimateNote(input: NoteInput) {
+  const row = await withSupabaseRetry(
+    () => db.from('bid_estimate_followups').insert(input).select('*').single(),
+    'Save private follow-up',
+    { maxRetries: 0 },
+  )
+  if (!row) throw Error('Missing save receipt')
+  return row as EstimateNote
+}
 export async function historyForBid(bid: HistoryBid) {
-  const [sends, effort, robots] = await Promise.allSettled([
+  const [sends, effort, robots, notes] = await Promise.allSettled([
     withSupabaseRetry(
       () =>
         supabase
@@ -54,10 +65,16 @@ export async function historyForBid(bid: HistoryBid) {
       'Read independent estimate',
     ),
     withSupabaseRetry(() => db.rpc('list_shadow_runs'), 'Read robot comparisons'),
+    withSupabaseRetry(
+      () =>
+        db.from('bid_estimate_followups').select('*').eq('bid_id', bid.id).order('recorded_at', { ascending: false }),
+      'Read follow-up notes',
+    ),
   ])
   const best = effort.status === 'fulfilled' ? (effort.value as { recorded_at: string; value: number } | null) : null
   return {
-    partial: [sends, effort, robots].some((r) => r.status === 'rejected'),
+    notes: notes.status === 'fulfilled' ? ((notes.value ?? []) as EstimateNote[]) : null,
+    partial: [sends, effort, robots, notes].some((r) => r.status === 'rejected'),
     sends: sends.status === 'fulfilled' ? (sends.value ?? []) : [],
     best,
     robots:

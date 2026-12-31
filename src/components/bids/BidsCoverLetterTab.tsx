@@ -1809,7 +1809,7 @@ export function BidsCoverLetterTab({
                             return <EstimateHistory context="letter" bid={bid}
                               price={simple?bidPricings.find(p=>p.id===priceId):undefined}
                               letter={simple&&totalsResolved?displayHeadlineAmount:undefined}
-                              locked={letterLock.state==='locked'}
+                              locked={letterLock.state==='locked'} revising={letterLock.state==='revising'}
                               onUse={simple&&totalsResolved&&!bidVersions.length&&!bid.bid_date_sent ? amount=>{
                                 setCoverLetterCustomAmountByBid(prev=>({...prev,[bid.id]:String(amount)}))
                                 setCoverLetterUseCustomAmountByBid(prev=>({...prev,[bid.id]:true}))

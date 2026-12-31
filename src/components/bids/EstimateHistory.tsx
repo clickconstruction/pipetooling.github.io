@@ -1,9 +1,17 @@
 import { EmptyState } from '../EmptyState'
 import { useEffect, useState } from 'react'
 import { History, LockKeyhole, ChevronDown } from 'lucide-react'
+import { moneyWords } from '../../lib/moneyParts'
 import { Money } from '../Money'
 import { useOptionalAuth } from '../../hooks/useAuth'
-import { decisionsForBid, historyForBid, savePriceDecision, type HistoryBid } from '../../hooks/usePriceDecisions'
+import {
+  type EstimateNote,
+  addEstimateNote,
+  decisionsForBid,
+  historyForBid,
+  savePriceDecision,
+  type HistoryBid,
+} from '../../hooks/usePriceDecisions'
 import {
   canReadDecisions,
   cents,
@@ -21,6 +29,8 @@ type Props = {
   bid: HistoryBid
   price?: Price
   context: 'board' | 'pricing' | 'robot' | 'letter'
+  cost?: number
+  revising?: boolean
   grid?: number
   locked?: boolean
   onRevisit?: () => void
@@ -45,7 +55,99 @@ function Delta({ amount, base }: { amount: number; base: number }) {
   )
 }
 
-function PriorEstimates({ bid }: { bid: HistoryBid }) {
+type HistoryInfo = Awaited<ReturnType<typeof historyForBid>>
+
+function FollowUps({ info, bid, readOnly }: { info: HistoryInfo; bid: HistoryBid; readOnly: boolean }) {
+  const [text, edit] = useState('')
+  const [posting, setPosting] = useState(false)
+  const [error, fail] = useState(false)
+  const [added, append] = useState<EstimateNote[]>([])
+  const [selection, pick] = useState('')
+  const sent = info.sends.map((s) => ({
+    id: s.id,
+    date: s.sent_on,
+    amount: s.value,
+    label: s.round_label || (s.is_alternate ? 'Alternate' : 'Version'),
+  }))
+  if (bid.bid_date_sent)
+    sent.unshift({
+      id: '',
+      date: bid.bid_date_sent,
+      amount: bid.bid_value == null ? null : Number(bid.bid_value),
+      label: 'Board amount',
+    })
+  const choice = sent.find((x) => x.id === selection) ?? sent[0]
+  const entries = [...added, ...(info.notes ?? [])]
+  if (!choice && !entries.length) return null
+  async function save() {
+    if (!text.trim() || !choice || posting) return
+    setPosting(true)
+    fail(false)
+    try {
+      const saved = await addEstimateNote({
+        bid_id: bid.id,
+        send_id: choice.id || null,
+        sent_on: choice.date,
+        sent_value: choice.amount,
+        body: text.trim(),
+      })
+      append((prev) => [saved, ...prev])
+      edit('')
+    } catch {
+      fail(true)
+    } finally {
+      setPosting(false)
+    }
+  }
+  return (
+    <div className="eh-entry">
+      <strong>Private follow-up notes</strong>
+      <small> · Pricing team only</small>
+      {entries.map((n) => (
+        <p key={n.id}>
+          <small>
+            {day(n.recorded_at)} · For {n.sent_on} · <Money amount={n.sent_value} />
+          </small>
+          <br />
+          {n.body}
+        </p>
+      ))}
+      {!readOnly && choice && info.notes != null && (
+        <details>
+          <summary>Add private note</summary>
+          <label>
+            Submitted price
+            <select disabled={posting} value={choice.id} onChange={(e) => pick(e.target.value)}>
+              {sent.map((s, i) => (
+                <option key={s.id} value={s.id}>
+                  {i + 1}. {s.label} · {s.date} · {s.amount == null ? 'Amount unavailable' : moneyWords(s.amount)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            What changed since this proposal?
+            <textarea
+              rows={2}
+              disabled={posting}
+              maxLength={1500}
+              value={text}
+              onChange={(e) => edit(e.target.value)}
+            />
+          </label>
+          <button type="button" onClick={() => void save()} disabled={!text.trim() || posting}>
+            {posting ? 'Saving…' : 'Save private note'}
+          </button>
+          {error && (
+            <p role="alert">Couldn’t confirm the note. Reopen history to check the submission before trying again.</p>
+          )}
+        </details>
+      )}
+    </div>
+  )
+}
+
+function PriorEstimates({ bid, readOnly }: { bid: HistoryBid; readOnly: boolean }) {
   const [info, set] = useState<Awaited<ReturnType<typeof historyForBid>> | null>()
   useEffect(() => {
     let stop = false
@@ -132,6 +234,7 @@ function PriorEstimates({ bid }: { bid: HistoryBid }) {
           )}
         </div>
       </div>
+      <FollowUps info={info} bid={bid} readOnly={readOnly} />
     </>
   )
 }
@@ -140,12 +243,14 @@ function RecordStrategy({
   bid,
   price,
   grid,
+  cost,
   prior,
   saved,
 }: {
   bid: HistoryBid
   price: Price
   grid: number
+  cost?: number
   prior?: PriceDecision
   saved: (decision: PriceDecision) => void
 }) {
@@ -222,6 +327,26 @@ function RecordStrategy({
             <Money amount={target} />
           </b>{' '}
           {target != null && <Delta amount={target} base={grid} />}
+          {target != null && cost != null && cost > 0 && (
+            <div>
+              Target margin <b>{((100 * (target - cost)) / target).toFixed(1)}%</b>
+              {target < cost && (
+                <span className="eh-diff" role="alert">
+                  {' '}
+                  · Below cost by <Money amount={cost - target} />
+                </span>
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              change('Amount')
+              edit('0')
+            }}
+          >
+            Use grid price
+          </button>
         </div>
       </div>
       <label>
@@ -240,7 +365,7 @@ function RecordStrategy({
         </button>
         <small>Internal only. Saving adds an entry. Your grid and letter stay as they are.</small>
       </div>
-      {!target && <small role="alert">Enter a valid adjustment with a positive target.</small>}
+      {!target && <small role="alert">Enter a positive target below $100 million.</small>}
       {error && <small role="alert">Couldn’t confirm the save. Check history before trying again.</small>}
     </fieldset>
   )
@@ -263,6 +388,8 @@ function HistoryPanel({
   context,
   price,
   grid,
+  cost,
+  revising,
   letter,
   onUse,
   locked,
@@ -275,7 +402,12 @@ function HistoryPanel({
   const [editing, change] = useState(false)
   const [receipt, confirm] = useState(false)
   const [retry, again] = useState(0)
-  const current = list?.find((d) => d.pricing_id === price?.id && d.bid_version_id === price.bid_version_id)
+  const current = list?.find(
+    (d) =>
+      d.pricing_id === price?.id &&
+      d.bid_version_id === price.bid_version_id &&
+      (!revising || d.previous_sent_on === bid.bid_date_sent),
+  )
   const compact = context === 'board' || context === 'robot'
   const fetch = !compact || history
   useEffect(() => {
@@ -324,6 +456,7 @@ function HistoryPanel({
             </b>
           </span>
         )}
+        {locked && context === 'pricing' && !history && <small>Sent price locked · Open history to revisit</small>}
         {receipt && <small role="status">Saved to history</small>}
         {current &&
           context === 'pricing' &&
@@ -364,6 +497,7 @@ function HistoryPanel({
       {editing && editable && (
         <RecordStrategy
           key={grid}
+          cost={cost}
           price={price}
           prior={current}
           grid={grid}
@@ -381,7 +515,7 @@ function HistoryPanel({
             <LockKeyhole size={12} /> Internal only. Submitted prices and original estimates stay on file.{' '}
             {locked && onRevisit ? 'Revisit uses the existing Revise control for this session.' : ''}
           </small>
-          <PriorEstimates bid={bid} />
+          <PriorEstimates bid={bid} readOnly={readOnly} />
           <strong>Pricing decisions</strong>
           {list?.length === 0 && <p>No saved strategy yet. Record one in Pricing.</p>}
           {list?.map((d) => (

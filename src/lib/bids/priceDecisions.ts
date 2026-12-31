@@ -33,7 +33,7 @@ export function priceTarget(grid: number, mode: Adjustment, value: string) {
   if (!/^[-+]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw)) return null
   const n = Number(raw.replace(/,/g, ''))
   const total = cents(mode === 'Final price' ? n : mode === 'Percent' ? grid * (1 + n / 100) : grid + n)
-  return Number.isSafeInteger(total) && total > 0 ? total / 100 : null
+  return Number.isSafeInteger(total) && total > 0 && total < 10000000000 ? total / 100 : null
 }
 export type DecisionSummary = Pick<
   PriceDecision,

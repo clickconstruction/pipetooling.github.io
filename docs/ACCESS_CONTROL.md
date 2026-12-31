@@ -4214,7 +4214,8 @@ Their writes are append-only for a matching human price on that bid and version.
 Digital twins and archived users are excluded.
 The read-only fence also applies.
 Other roles, including superintendent, primary, helpers and subcontractor, have no access.
-The share package, print and proposal builders receive no reason text.
+Private follow-up notes in `bid_estimate_followups` have the same role and bid restrictions and must match the submitted amount and date.
+The share package, print and proposal builders receive no reason text or follow-up notes.
 
 > **One company (v2.2967 → v2.2972).**
 > The ownership / adoption / sharing patterns described in this section and in "Special Relationships" are **historical** for office roles: every office role passes every helper and policy outright (see "One company (v2.2967)" at the end of this document), `master_user_id` is provenance only, and the client no longer picks an owner (`company_owner_user_id()` / `src/lib/companyOwner.ts`, v2.2972).

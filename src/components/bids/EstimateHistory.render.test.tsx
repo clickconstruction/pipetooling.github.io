@@ -2,13 +2,14 @@
 import { fireEvent, render, screen, cleanup } from '@testing-library/react'
 import { afterEach, describe, it, vi, expect } from 'vitest'
 import { EstimateHistory } from './EstimateHistory'
-import { savePriceDecision } from '../../hooks/usePriceDecisions'
+import { addEstimateNote, savePriceDecision } from '../../hooks/usePriceDecisions'
 import type { DecisionInput } from '../../lib/bids/priceDecisions'
 const user = vi.hoisted(() => ({ role: 'estimator', readOnly: false }))
 vi.mock('../../hooks/useAuth', () => ({ useOptionalAuth: () => user }))
 vi.mock('../../hooks/usePriceDecisions', () => ({
   decisionsForBid: vi.fn(async () => []),
-  historyForBid: vi.fn(async () => ({ partial: false, sends: [], best: null, robots: [] })),
+  historyForBid: vi.fn(async () => ({ partial: false, sends: [], notes: [], best: null, robots: [] })),
+  addEstimateNote: vi.fn(async (note: object) => ({ ...note, id: 'note', recorded_at: '2026-11-12T18:00:00Z' })),
   savePriceDecision: vi.fn(async (input: DecisionInput) => ({
     ...input,
     id: '1',
@@ -67,4 +68,31 @@ describe('estimate history', () => {
     rerender(<EstimateHistory {...props} bid={{ ...bid, twin_source_bid_id: 'parent' }} />)
     expect(container.children).toHaveLength(0)
   })
+})
+
+it('keeps a private note with the submitted amount without revising pricing', async () => {
+  render(<EstimateHistory {...props} locked bid={{ ...bid, bid_date_sent: '2026-11-10', bid_value: 12000 }} />)
+  fireEvent.click(screen.getByRole('button', { name: /Estimate history/ }))
+  fireEvent.click(await screen.findByText('Add private note'))
+  fireEvent.change(screen.getByLabelText(/What changed/), { target: { value: 'Check revised schedule' } })
+  fireEvent.click(screen.getByText('Save private note'))
+  await screen.findByText(/Check revised schedule/)
+  expect(addEstimateNote).toHaveBeenCalledWith({
+    bid_id: 'bid',
+    sent_on: '2026-11-10',
+    sent_value: 12000,
+    send_id: null,
+    body: 'Check revised schedule',
+  })
+  expect(savePriceDecision).not.toHaveBeenCalled()
+})
+it('warns when the target falls below cost', async () => {
+  render(<EstimateHistory {...props} cost={9500} />)
+  fireEvent.click(screen.getByRole('button', { name: /Estimate history/ }))
+  await screen.findByText(/No saved strategy/)
+  fireEvent.click(screen.getByText('Pricing strategy'))
+  fireEvent.change(screen.getByLabelText('Change ($)'), { target: { value: '-750' } })
+  expect(screen.getByRole('alert').textContent).toContain('Below cost')
+  fireEvent.click(screen.getByText('Use grid price'))
+  expect(screen.queryByRole('alert')).toBeNull()
 })
