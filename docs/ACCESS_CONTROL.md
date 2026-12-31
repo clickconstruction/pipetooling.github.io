@@ -2022,6 +2022,9 @@ The assigned estimator retains the answer action.
 Quick RFI uses the existing RFI permission and policies on open assigned Beside me bids and excludes read-only and robot accounts.
 A suggestion grants no write permission.
 
+Bidding keys cannot mint general ClickTooling sessions, retrieve free-text answers or read a fixture reviewer’s corrections.
+Human review remains available through the assigned estimator’s existing controls.
+The [sealed worker](migrations/20261231083735_sealed_estimator_inputs.md) receives no review history or previous session.
 Fable uses the assigned estimator and Astra release checks, including the training and blind restrictions.
 The drawing view reuses released estimates and authorized plan access.
 It transfers one matching page and one robot’s geometry through a single-use port to CountTooling.

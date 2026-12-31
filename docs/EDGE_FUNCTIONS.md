@@ -1417,6 +1417,8 @@ The [review guide](./dev-mcp/README.md#reviewing-a-job) covers missing providers
 
 ### twin-login
 
+Per-twin estimator tokens cannot mint a general ClickTooling session. The operator and quote-pricer paths retain their existing controls.
+
 **Purpose**: Sign-in mint for **digital twin** accounts (docs/DIGITAL_TWINS_PLAN.md Phase E1) so a cloud-hosted agent harness can establish a session on the **deployed** app: POST → magic-link `action_link` → the harness navigates a headless browser to it. dev-login's sibling with four hard guards — a leaked credential can only ever produce a session as a flagged, estimator-role twin, never a real person:
 
 1. One of two credentials: `X-Twin-Login-Secret` matching `TWIN_LOGIN_SECRET` (owner/ops — its **own** secret, rotatable independently; may mint any twin, and rotating it is the fleet-wide kill switch), or a per-twin `X-Twin-Token` sha256-matched against `twin_credentials` with `revoked_at` null (partners and twin-mcp — the token IS the identity, it mints only its own twin, and revoking the row cuts off one holder; an `astra_only` credential is refused since v2.9742).
@@ -1433,6 +1435,8 @@ The [review guide](./dev-mcp/README.md#reviewing-a-job) covers missing providers
 ---
 
 ### twin-mcp
+
+Estimator question status and fixture release exclude selections. Reopening on revised plans passes no reply. Shared scoring returns a count. Live work blocks historical reference review.
 
 > **v2.9742 (server still 1.13.0) — `astra_round`, the dedicated Astra seat's one verb**: its ops are `claim`, `inputs`, `pulse`, `finish` and `fail`. It answers only a credential marked `twin_credentials.astra_only`; that key gets **403** *Wrong seat for this tool* on every other verb, and every other key gets it on this one. `inputs` streams the leased shell's plan set through `plan-fetch`, one PDF of 12 MB at most, and answers `state: 'plans'` when there is none it can use. An Astra key is also refused by `twin-login` and `drive-intake`, and `plan-fetch` gives it only `?bid=` for the shell its live run, event and lease hold (the `x-astra-run`, `x-astra-event` and `x-astra-lease` headers).
 >
@@ -7252,6 +7256,8 @@ Migration **`20270605150000_sync_mercury_transactions_pg_cron.sql`** schedules t
 ---
 
 ### fable-estimate
+
+A new result records the sealed input version. Both immediate and batch requests project only the PDF, page count and unpriced catalog fields.
 
 The independent source field can end with an advice line for uncertain quantities. The reason and confidence travel with the evidence. They do not change the catalog, calculated amount, request eligibility or review authorization. Older source text displays unchanged.
 

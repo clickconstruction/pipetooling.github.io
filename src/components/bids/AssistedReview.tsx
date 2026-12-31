@@ -67,14 +67,14 @@ export function Answer({ bid, event, refresh, question, draft }: Pick<Props, 'bi
         lead={text => <p><strong>{text}</strong></p>}
         prose={text => <AstraNote bid={bid.id} digest={draft?.planDigest} text={text} lines={draft?.lines ?? []} />} />
       <AnswerAdvice advice={advice} control={control} />
-      <AnswerField label="Your answer for Astra" control={control}/>
+      <AnswerField label="Your decision for review" control={control}/>
       <div className="rr-row">
         <button type="button" disabled={busy || !!problem || !answer.trim() || answer.length > 2000}
           onClick={() => void resume()}>{busy ? 'Checking…' : 'Answer and resume'}</button>
         <RobotRfi kind="astra" bidId={bid.id} source={event} question={question} onUse={setAnswer}
           steps={{question:questionBody(question),advice,control,evidence:<QuestionPlan bid={bid.id} question={question} kind="open" />}} />
       </div>
-      <small>Astra saves your answer and continues on its next turn. Your worksheet stays as it is. Nothing is sent.</small>
+      <small>Your answer stays in review. Astra continues independently from the plans. Check its assumptions against your decision.</small>
       {problem && <p role="alert">{problem}</p>}
     </section>
   )
@@ -138,7 +138,7 @@ function ContinueTakeoff({bid,view,refresh}: Pick<Props,'bid'|'view'|'refresh'>)
     }
   }
   return <div>
-    <p>Once the issue is fixed, Astra can try the takeoff again with your earlier answers and saved counts. It checks the plan file again first.</p>
+    <p>Astra checks the original plan and reuses only its own sealed counts. It recounts earlier drafts. Your answers stay in review.</p>
     <button type="button" onClick={()=>void resume()} disabled={busy||!!error}>{busy?'Checking…':'Retry from saved counts'}</button>
     {error && <p role="alert">{error}</p>}
   </div>

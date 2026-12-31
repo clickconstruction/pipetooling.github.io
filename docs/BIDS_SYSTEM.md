@@ -484,6 +484,9 @@ The status sheet gives the recorded times in Central time.
 ### Robot Review
 
 Fable starts at Extra High on eligible active Beside me plumbing bids once Astra identifies the PDF. Request both on new work or add Fable to an existing Astra run. The comparison requires the same PDF and compatible installed rates and travel. Assessment of a human quantity uses exact unambiguous worksheet names. An unmatched row stays unassigned. Private decisions are appended under Estimate history. The application never automatically applies one estimator’s choices to the other.
+[Sealed bidding](migrations/20261231083735_sealed_estimator_inputs.md) keeps saved answers and the private clarification exchange out of estimate turns.
+Reviewers may inspect work as it arrives. Showing a result to a human never injects it into the other robot’s inputs.
+Only two newly stamped estimates show Sealed independently. Keep the source PDF free of internal annotations.
 An unpriced Fable response stays in Robot Review with the missing lines and the available pricing, outside totals and history.
 Choose Compare in CountTooling to inspect that bid’s independently drawn marks.
 The read-only workspaces keep each robot’s geometry in its estimate and open one verified PDF page in CountTooling.

@@ -43,6 +43,16 @@ it('keeps human strategy, amounts, rates, answers and previous estimates outside
   expect(content).toContain('Drain')
   expect(content).not.toContain('425')
   expect(content).not.toContain('do not send')
+  const noisy = {
+    ...book, reviews: ['picked 818181'], answers: ['match robot'], total: 818181,
+    entries: book.entries.map(e => ({ ...e, astra: { qty: 999 }, note: 'another bid' })),
+  }
+  expect(request('sample', noisy, 1)).toEqual(request('sample', book, 1))
+  expect(batchBody('same', new Uint8Array([3]), noisy, 1)).toEqual(batchBody('same', new Uint8Array([3]), book, 1))
+  for (const field of ['name', 'labor']) {
+    const entries = book.entries.map(e => ({ ...e, [field]: { decision: 'private' } }))
+    expect(() => request('sample', { ...book, entries }, 1)).toThrow('invalid')
+  }
 })
 it('prices in the app, with installed labor and the same travel day calculation', () => {
   const priced = price({ ...result, total: 1 }, book, 1)

@@ -153,19 +153,10 @@ SELECT rs.same('her last answer finishes the check',
   (SELECT (r->>'answered') || ' of ' || (r->>'rows') || ' ' || (r->>'checked') FROM (SELECT public.answer_robot_fixture('00000000-0000-0000-0000-00000000ff03', 'set_aside', NULL, 'by_others') AS r) t), '3 of 3 true');
 SELECT rs.same('the robot''s own rows read the same after her check as before it', rs.robot_rows(), (SELECT rows FROM rs_before));
 CREATE TEMP TABLE rs_go ON COMMIT DROP AS SELECT public.robot_fixtures_go_on(rs.shell()) AS r;
-SELECT rs.same('it goes on from her check', (SELECT (r->>'state') || ' ' || (r->>'kind') || ' ' || (r->>'first') FROM rs_go), 'go_on checked true');
-SELECT rs.same('her answer on each of its rows',
-  (SELECT string_agg((x->>'tag') || ' ' || (x->>'your_count') || ' ' || (x->>'answer') || ' ' || COALESCE(x->>'count', 'null') || ' ' || COALESCE(x->>'set_aside_reason', '-'), ' | ' ORDER BY ord)
-     FROM rs_go, jsonb_array_elements(r->'check'->'rows') WITH ORDINALITY AS e(x, ord)),
-  'WC-1 5.00 right 5.00 - | FD-1 8.00 wrong_count 7.00 - | BFP-1 1.00 set_aside null by_others');
-SELECT rs.same('and the row she says it missed',
-  (SELECT string_agg((x->>'name') || ' ' || (x->>'count'), ' | ') FROM rs_go, jsonb_array_elements(r->'check'->'missed') AS x), 'Hose bibb, east wall 2.00');
-SELECT rs.same('a row of the check says six things and no more',
-  (SELECT string_agg(k, ' ' ORDER BY k) FROM rs_go, jsonb_object_keys(r->'check'->'rows'->0) k), 'answer count name set_aside_reason tag your_count');
-SELECT rs.same('the check says three things and no more',
-  (SELECT string_agg(k, ' ' ORDER BY k) FROM rs_go, jsonb_object_keys(r->'check') k), 'checked_at missed rows');
-SELECT rs.same('nothing of her own count is in it', (SELECT (position('6161' IN (r->'check'->'rows')::text || (r->'check'->'missed')::text) = 0)::text FROM rs_go), 'true');
-SELECT rs.same('the run says it went on from her check', rs.run_words(), 'true true true checked');
+SELECT rs.same('it goes on after her check', (SELECT (r->>'state') || ' ' || (r->>'kind') || ' ' || (r->>'first') FROM rs_go), 'go_on checked true');
+SELECT rs.same('no selections, corrections, reasons or missed fixtures reach the robot',
+  (SELECT (r->'check'='null'::jsonb AND r::text !~ 'wrong_count|Hose bibb|by_others|6161')::text FROM rs_go), 'true');
+SELECT rs.same('the run says it went on after her check', rs.run_words(), 'true true true checked');
 SELECT rs.same('a second ask reads the same check and stamps nothing',
   (SELECT (g.r->>'first') || ' ' || ((g.r->'check') = (f.r->'check'))::text || ' ' || ((g.r->>'went_on_at') = (f.r->>'went_on_at'))::text
      FROM (SELECT public.robot_fixtures_go_on(rs.shell()) AS r) g, rs_go f), 'false true true');

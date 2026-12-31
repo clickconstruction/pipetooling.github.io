@@ -278,9 +278,11 @@ function Compare({ bid, value, status: s, busy, send }: Props & { status: Status
         <b>Compare estimates</b>
         <small>Same PDF · {s.digest?.slice(0, 10)} · Robot Default</small>
       </div>
-      {s.assisted && (
-        <p className="fb-alert">Astra used your answers. Fable worked independently. This is an assisted comparison.</p>
-      )}
+      {a.inputSeal === 1 && f.inputSeal === 1 ? (
+        <p role="status">Sealed independently · Neither robot received the other estimate or your decisions.</p>
+      ) : s.assisted && a.inputSeal !== 1 ? (
+        <p className="fb-alert">Earlier assisted estimate · Astra may have used your answers.</p>
+      ) : null}
       <div className="fb-totals">
         {[value, a.total, f.total].map((v, i) => (
           <div key={i}>
@@ -551,7 +553,7 @@ export function FableReview({
                     : 'Astra · ' + s.astraState + ' · This review checks for updates automatically.'}
               </p>
             )}
-            {s.assisted && <small>Astra has your answers. Fable starts independently.</small>}
+            <small>New estimates are sealed. Each robot works without the other bid or your choices.</small>
             {asking && can && (
               <div className="fb-confirm">
                 <b>{both ? 'Request two estimates?' : 'Request an independent Fable estimate?'}</b>

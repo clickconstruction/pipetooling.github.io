@@ -202,7 +202,7 @@ function Question({ bidId, kind, source, question, onUse, steps }: Props) {
         {mode === 'edit' && (
           <>
             <div className="rr-body">
-              {steps&&<aside className="aa-left"><ReviewSteps {...steps}/><small>Close to continue with your answer. Only Answer and resume sends it to Astra.</small></aside>}
+              {steps&&<aside className="aa-left"><ReviewSteps {...steps}/><small>Close to finish your answer. Answer and resume saves it for review. Astra continues independently.</small></aside>}
               <div className="aa-outgoing">
               <label>
                 Drawing and location

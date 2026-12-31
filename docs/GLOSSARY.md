@@ -2830,6 +2830,7 @@ The confidence label describes the proposed approach.
 **Quick RFI** opens an editable question for the same bid’s RFI queue.
 A **clarifying question** asks Astra to recheck an open question without recording an estimator decision.
 
+**Sealed independently** means both robot estimates used isolated inputs without the other response or the estimator’s decisions.
 Fable is a second plumbing estimator that automatically reads an eligible bid’s PDF independently of Astra and saves an internal estimate at Extra High effort.
 Compare in CountTooling shows independent drawing marks, measured segments and optional page scales.
 Prices needed means Fable counted work without a matching installed price.

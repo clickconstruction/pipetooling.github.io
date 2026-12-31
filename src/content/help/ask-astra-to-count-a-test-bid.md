@@ -7,6 +7,16 @@ where: /bids
 ---
 Astra can prepare a plumbing base bid for internal comparison on an unsent plumbing bid assigned to you. With automatic pickup on, Astra can start work even before a bid has an estimator. The checker looks for the next request once a minute while the Mac is awake, signed in and idle.
 
+## How sealed estimates work
+
+Use a clean plan PDF. Remove private pricing, takeoff notes and marked answers from the file before sharing it. Both robots can read the drawing itself.
+
+Astra and Fable estimate separately. Neither receives your worksheet, bid value, strategy, selections or the other robot’s work. ClickTooling applies the catalog rates. **Beside me** lets you see progress while each robot works independently.
+
+**Answer and resume** saves your decision for review and moves the bid up the queue. Astra gets a fresh session with the same plans and its own sealed counts. Check its assumptions against your answer. The separate **Ask Astra to double-check** conversation stays outside both estimates.
+
+Look for **Sealed independently** above two new completed estimates. Earlier assisted estimates may have used replies. Saving a review does not change either original.
+
 ## Watch Fable estimate independently
 
 Choose **Bid beside me** on an active, unsent plumbing bid. Once Astra finds the plan PDF, Fable starts automatically at **Extra High**. The bid needs an assigned estimator, readable plans and office mileage. Keep restricted plans out of automatic estimating. Anthropic processes the PDF and unpriced catalog under the company account with 30-day retention. Parked, archived, blind, training and test bids skip automatic pickup.
@@ -22,7 +32,7 @@ Use the comparison to check differences in scope. A line can show **Fable recomm
 
 Open [Robot Review](/bids?tab=robot) on your unsent plumbing bid. Choose **Bid beside me** for an eligible plan. Choose **Ask both to estimate** on a fresh bid or **Ask Fable too** if Astra has started. Only approve a PDF that can be processed by Anthropic with 30-day retention. Use one PDF with up to 16 pages and 12 MB. Each request uses the company account.
 
-Fable receives the plan and a catalog without your prices, strategy or answers. If you gave Astra answers, the comparison labels that assistance. Use **Retry Fable** after a pause to leave Astra in place. If plans or rates changed, check both originals and the current revision before requesting new work.
+Fable receives the plan and a catalog without your prices, strategy or answers. Use **Retry Fable** after a pause to leave Astra in place. If plans or rates changed, check both originals and the current revision before requesting new work.
 
 ## Check the differences
 
@@ -271,6 +281,6 @@ Check every count against the PDF page and sheet. Verify the Robot Default rates
 
 ## If work stops
 
-Check the reason and fix the issue first. A missed worker check needs the operator. A rejected row may need a better source or price match. When you see **Retry from saved counts**, use it to keep the count and earlier answers. Astra checks the original file before it starts the takeoff again.
+Check the reason and fix the issue first. A missed worker check needs the operator. A rejected row may need a better source or price match. When you see **Retry from saved counts**, use it to continue with verified sealed counts. Earlier counts are redone and your decisions stay in review. Astra checks the original file before it starts the takeoff again.
 
 If an automatic count stops on the first plan read, Astra can try that file once more after ten minutes. Automatic pickup must still be on. A new plan set can start a new count. If the worker was interrupted, check the last turn with the operator. Choose **Request a fresh bid** to start over. **Cancel request** closes this turn. Saved quantities stay in Counts.

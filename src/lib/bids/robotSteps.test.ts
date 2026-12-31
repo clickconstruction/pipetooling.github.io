@@ -175,7 +175,7 @@ describe('a run in steps (punch list #468, step 4)', () => {
   it('her check finished and the robot not yet back: it goes on from her check at its next round, and is not quiet', () => {
     const s = build({ row: stoppedRow, beside: true, fixturesCheckedAt: '2026-10-30T19:31:00Z', quiet: true, nowMs: NOW })
     expect(s.waiting).toBe(false)
-    expect(robotOf(s, 'counts')).toBe('Found 8 fixtures at 19:14. It goes on from your check at its next round.')
+    expect(robotOf(s, 'counts')).toBe('Found 8 fixtures at 19:14. It continues with its own counts. Your corrections stay in review.')
     expect(robotOf(s, 'takeoff')).toBe('Waits on Counts.')
     expect(s.inline).toBe('Robot · goes on at its next round')
     expect(s.on).toBeNull()
@@ -183,7 +183,7 @@ describe('a run in steps (punch list #468, step 4)', () => {
 
   it('gone on from her check: Counts says so, and the takeoff is under way', () => {
     const s = build({ row: wentOnChecked, beside: true, fixturesCheckedAt: '2026-10-30T19:31:00Z', nowMs: NOW })
-    expect(robotOf(s, 'counts')).toBe('Found 8 fixtures at 19:14. Went on from your check at 19:40.')
+    expect(robotOf(s, 'counts')).toBe('Found 8 fixtures at 19:14. Continued after your check at 19:40.')
     expect(robotOf(s, 'takeoff')).toBe('On it now.')
     expect(s.steps.find((x) => x.key === 'counts')!.part).toBe('done')
   })

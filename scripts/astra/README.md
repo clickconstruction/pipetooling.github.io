@@ -1,9 +1,12 @@
 # Astra rounds
+
+Install the [sealed worker](../../docs/migrations/20261231083735_sealed_estimator_inputs.md) with the matching migration. Each turn is ephemeral. Keep bidding notes and completed takeoffs off the input PDF.
+
 The takeoff pass records visible centers and segments plus any verified sheet calibration. Install the updated rounds.py after the independent_takeoff_marks migration. A missing plot leaves the measured or modeled quantity available without an overlay.
 
 Assigned estimators can explicitly request an eligible unsent plumbing bid set to Beside me. A dev can enable Automatic Astra pickup on the Bid Board. After explicit requests and replies, the next idle check takes one eligible bid, including an unassigned bid. Turning it off leaves the current turn and requested work alone. A new seat starts with pickup off. With scheduling off, run a manual round for each turn. Keep the first attended check synthetic.
 
-The checker starts **one** Codex CLI turn for each claimed bid or reply. It never controls an existing personal desktop chat. Once installed, it checks every 60 seconds while the operator is logged in and the Mac is awake. Each idle tick makes one HTTPS request to twin-mcp and launches no model. One busy turn occupies the worker. The first turn saves a fixture checkpoint. A second automatically resumes its thread with the same PDF to produce itemized scope, linked book entries and labor hours. An existing automatic count draft can continue when the dev switch is on. Approved drafts and unanswered questions stay put. A question releases it. An answered bid moves to the front without interrupting the current turn. The latest answer goes first. Fresh requests keep their arrival order.
+The checker starts **one** Codex CLI turn for each claimed bid or reply. It never controls an existing personal desktop chat. Once installed, it checks every 60 seconds while the operator is logged in and the Mac is awake. Each idle tick makes one HTTPS request to twin-mcp and launches no model. One busy turn occupies the worker. The first turn saves a fixture checkpoint. A second automatically starts a fresh ephemeral turn with its own sealed count checkpoint and the same PDF to produce itemized scope, linked book entries and labor hours. An existing automatic count draft can continue when the dev switch is on. Approved drafts and unanswered questions stay put. A question releases it. An answered bid moves to the front without interrupting the current turn. The latest answer goes first. Fresh requests keep their arrival order.
 
 ## Try it offline
 
@@ -32,7 +35,7 @@ python3 "$home/rounds.py" --configure
 python3 "$home/rounds.py" --plist | plutil -lint -
 ```
 
-4. **Only with permission to use the account**, test `python3 "$home/rounds.py" --once` manually first. This is a live claim and can use subscription capacity. Confirm no model turn on an empty queue. Using a synthetic ZZ Test plumbing bid assigned to the tester in Beside me, request a count on one PDF (at most 12 MB and 16 pages). Verify an answer resumes the exact recorded thread, a repeat answer creates no turn, and a second bid starts its own thread. Test a plan change, stop, lost receipt and revocation before unattended use. Nothing in this pilot submits a bid.
+4. **Only with permission to use the account**, test `python3 "$home/rounds.py" --once` manually first. This is a live claim and can use subscription capacity. Confirm no model turn on an empty queue. Using a synthetic ZZ Test plumbing bid assigned to the tester in Beside me, request a count on one PDF (at most 12 MB and 16 pages). Verify an answer resumes the bid in a fresh session with no reply text, a repeat answer creates no turn and each bid has independent inputs. Test a plan change, stop, lost receipt and revocation before unattended use. Nothing in this pilot submits a bid.
 5. Only after the attended trial, register the per-user LaunchAgent. The generated plist captures the current absolute executable paths. Regenerate it after moving them. The log contains time and status only.
 
 ```sh
@@ -47,7 +50,7 @@ launchctl print "gui/$(id -u)/com.clicktooling.astra-rounds"
 
 Use **Stop the rounds** for that key in the robot Console first. A running lease is fenced immediately. A worker checks its lease between stages and every 25 seconds during inference. A credential that was stopped or revoked cannot save. To unload on the Mac use `launchctl bootout "gui/$(id -u)/com.clicktooling.astra-rounds"`. Revoke the dedicated key before retiring the Mac or rolling back any function. Cancel outstanding test requests. Never roll back the key protections while an Astra key remains valid.
 
-The server holds expired leases after three minutes. During rendering the checker renews every 25 seconds for up to five minutes. It retries a dropped progress connection once. After ten minutes the dispatcher may retry the first automatic plan failure for a revision once, with no reply, thread or result. Check the dev switch before retiring a worker. A failed or ambiguous turn never causes automatic re-inference. The checker retries the identical save once. Check the sheet before requesting a fresh count. A replacement key needs a fresh request. The worker ends a model turn after 20 minutes. It writes no raw plan, response or answer to the status log. Codex itself persists thread data for resume. Use the approved account retention policy and encrypted storage. After a hard crash, inspect the private working directory for abandoned temporary files before reuse.
+The server holds expired leases after three minutes. During rendering the checker renews every 25 seconds for up to five minutes. It retries a dropped progress connection once. After ten minutes the dispatcher may retry the first automatic plan failure for a revision once, with no reply, thread or result. Check the dev switch before retiring a worker. A failed or ambiguous turn never causes automatic re-inference. The checker retries the identical save once. Check the sheet before requesting a fresh count. A replacement key needs a fresh request. The worker ends a model turn after 20 minutes. It writes no raw plan, response or answer to the status log. New turns use ephemeral sessions with no thread resume. Use the approved account retention policy and encrypted storage. After a hard crash, inspect the private working directory for abandoned temporary files before reuse.
 
 ## Boundaries
 
@@ -61,7 +64,7 @@ The worker reports a checked field and optional row number as a short code on fa
 A failed check never publishes a rejected row or price.
 The operator can check the named field with the estimator.
 A retry from saved counts is an explicit action in Robot Review.
-It preserves the thread, digest, answers and count and rotates the queued event.
+It preserves the digest and review history and rotates the queued event. Only sealed counts carry forward.
 An older worker can still report a broad reason.
 A held first pass has no takeoff checkpoint.
 Never test a deployment with a live claim.
@@ -74,4 +77,4 @@ Both passes request [drawing regions](../../docs/migrations/20261231032832_robot
 
 Both passes request a recommendation line and two complete actions within the existing question limit. The estimator can ignore or edit them. Updating the installed rounds script affects future turns. It never reclaims an existing bid or resumes one by itself.
 
-After queued work, a checker advertising clarification support can claim a [private second look](../../docs/migrations/20261231042929_robot_review_clarification.md). It checks the same file digest and starts an isolated model session with the drawings, the shared question and the reader’s recent exchange. The existing estimate session never receives those messages. Only a human answer resumes it.
+After queued work, a checker advertising clarification support can claim a [private second look](../../docs/migrations/20261231042929_robot_review_clarification.md). It checks the same file digest and starts an isolated model session with the drawings, the shared question and the reader’s recent exchange. The estimate never receives those messages. A human answer requeues an independent turn without passing along the answer.

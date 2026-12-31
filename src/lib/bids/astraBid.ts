@@ -46,6 +46,7 @@ export function matchesPriority(line: AstraLine | undefined, selected: PlanPrior
 }
 
 export type AstraEstimate = {
+  inputSeal?: number
   scales?: string
   building: number; travel: number; total: number; hours: number; crew: number; days: number
   scheduled: boolean; miles: number; travelRate: number; basis: string; noExtras: string

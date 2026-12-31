@@ -83,7 +83,7 @@ serve(async (req) => {
     }
 
     // ── Resolve + guard the twin account ─────────────────────────────────────
-    const userQuery = adminClient.from('users').select('id, email, role, is_digital_twin')
+    const userQuery = adminClient.from('users').select('id, email, role, is_digital_twin, twin_kind')
     const { data: userRow, error: userErr } = tokenTwinUserId
       ? await userQuery.eq('id', tokenTwinUserId).maybeSingle()
       : await userQuery.eq('email', cleanEmail).maybeSingle()
@@ -100,6 +100,12 @@ serve(async (req) => {
     }
     if (userRow.role !== 'estimator') {
       return jsonResponse({ error: 'Twin logins are estimator-only for now' }, 403)
+    }
+
+    // Bidding credentials must stay on scoped verbs. A general app session
+    // would inherit ordinary estimator reads across the entire Bid Board.
+    if (tokenTwinUserId && userRow.twin_kind !== 'pricer') {
+      return jsonResponse({ error: 'Sealed estimating requires the bid tools. General app access is unavailable.' }, 403)
     }
 
     // ── Rate limit: mints per twin per minute (via twin_runs) ────────────────
