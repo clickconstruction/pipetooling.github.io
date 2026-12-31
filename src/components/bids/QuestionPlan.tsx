@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FileSearch, Maximize2 } from 'lucide-react'
+import { FileSearch, Maximize2, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
@@ -7,6 +7,7 @@ import { getPdfLoadingTask } from '../../lib/pdfjsDocument'
 import type { PageLabel } from '../../lib/bids/astraSource'
 import {
   initialSheet,
+  sheetChoices,
   questionFocus,
   questionHints,
 } from '../../lib/bids/questionPlan'
@@ -26,6 +27,7 @@ type Plan = {
   digest: string
   bytes: ArrayBuffer
   initial: number | null
+  choices: ReturnType<typeof sheetChoices>
 }
 
 // Remount before paint when switching bids, answers or questions. Keep the
@@ -104,14 +106,20 @@ function Source({ bid, question, kind, auto }: Props) {
       const labels: PageLabel[][] = []
       const search =
         doc.numPages > 1 &&
-        !hints.pages.length &&
+        hints.pages.length !== 1 &&
         !!(hints.sheets.length || hints.targets.length)
       for (let n = 1; n <= doc.numPages; n++) {
         if (signal.aborted) return
         labels.push(search ? await planLabels(await doc.getPage(n)) : [])
       }
       if (!signal.aborted)
-        setPlan({ doc, digest, bytes, initial: initialSheet(hints, labels) })
+        setPlan({
+          doc,
+          digest,
+          bytes,
+          initial: initialSheet(hints, labels),
+          choices: sheetChoices(hints, labels),
+        })
     }
     void load().catch(() => {
       if (!signal.aborted)
@@ -144,13 +152,13 @@ function Source({ bid, question, kind, auto }: Props) {
         </small>
       ) : !plan ? (
         <small role="status">Checking the question against the plans…</small>
+      ) : plan.initial === null && plan.doc.numPages > 1 ? (
+        <SheetChoices plan={plan} bid={bid} question={question} />
       ) : (
         <>
           {plan.doc.numPages > 1 && (
             <label>
-              <span>
-                {plan.initial ? 'PDF page' : 'Choose a page · location unclear'}
-              </span>
+              <span>PDF page</span>
               <select
                 aria-label="PDF page for this question"
                 value={page ?? ''}
@@ -190,12 +198,77 @@ function Source({ bid, question, kind, auto }: Props) {
   )
 }
 
+function SheetChoices({
+  plan,
+  bid,
+  question,
+}: {
+  plan: Plan
+  bid: string
+  question: string
+}) {
+  const [offset, turn] = useState(0)
+  const count = plan.choices.length
+  const pair = plan.choices.slice(offset, offset + 2)
+  return (
+    <>
+      <div className="rq-pages">
+        <span>
+          {plan.choices[0]?.score
+            ? 'Possible matches first'
+            : 'Choose a drawing'}
+        </span>
+        {count > 2 && (
+          <>
+            <button
+              type="button"
+              disabled={offset === 0}
+              aria-label="Previous sheets"
+              onClick={() => turn(offset - 2)}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <span aria-live="polite">
+              {offset + 1}
+              {pair.length === 2 && '–' + (offset + 2)} of {count}
+            </span>
+            <button
+              type="button"
+              disabled={offset + 2 >= count}
+              aria-label="Next sheets"
+              onClick={() => turn(offset + 2)}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </>
+        )}
+      </div>
+      <div className="rq-pair">
+        {pair.map(({ page, sheet }) => (
+          <div key={page}>
+            <Thumbnail
+              bid={bid}
+              plan={plan}
+              question={question}
+              page={page}
+              choice={{ sheet }}
+            />
+          </div>
+        ))}
+      </div>
+      <small>Open a drawing to check the location.</small>
+    </>
+  )
+}
+
 function Thumbnail({
   plan,
   bid,
   question,
   page,
+  choice,
 }: {
+  choice?: { sheet?: string }
   plan: Plan
   bid: string
   question: string
@@ -244,7 +317,7 @@ function Thumbnail({
     }
   }, [plan, page, question])
   const f = ready?.focus
-  const title = f?.target.label ?? 'Full sheet'
+  const title = f?.target.label ?? choice?.sheet ?? 'Full sheet'
   return (
     <>
       {!ready && !error && (
@@ -253,6 +326,9 @@ function Thumbnail({
       <button
         type="button"
         className="rq-image"
+        aria-label={
+          choice ? 'Open sheet · PDF page ' + page + ' · ' + title : undefined
+        }
         aria-haspopup="dialog"
         hidden={!ready && !error}
         onClick={() => open(true)}
@@ -277,18 +353,22 @@ function Thumbnail({
             </span>
             <span className="rq-caption">
               <span>
-                {plan.doc.numPages === 1 && 'PDF 1 · '}
-                {title}
+                {choice
+                  ? 'PDF ' + page
+                  : plan.doc.numPages === 1
+                    ? 'PDF 1 · '
+                    : ''}
+                {choice ? (f || choice.sheet ? ' · ' + title : '') : title}
               </span>
               <span>
                 <Maximize2 size={14} />
-                Open sheet
+                {!choice && 'Open sheet'}
               </span>
             </span>
           </>
         )}
       </button>
-      {!f && ready && questionHints(question).targets.length > 0 && (
+      {!choice && !f && ready && questionHints(question).targets.length > 0 && (
         <small>Couldn’t isolate one label. Check the full sheet.</small>
       )}
       {expanded && (

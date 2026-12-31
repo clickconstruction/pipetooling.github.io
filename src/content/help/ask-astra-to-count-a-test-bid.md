@@ -29,7 +29,7 @@ When history is available, choose **Save RFI wording** or **Save Supplier wordin
 
 Open the question count in **Robot Review**. Tap the plan image or choose **Show plan**. The outline points to a room or detail label. Use **Fit** to see the whole page or choose another PDF page. The question stays below the sheet. Close the sheet to continue typing.
 
-If a drawing has no unique label, check the whole sheet. If the question or file has changed, refresh the review and check the latest plans before answering. Saved answers from the current run also offer a plan preview.
+If several drawings could apply, open either thumbnail or use the arrows to compare the next pair. The page numbers under the images are PDF pages. Check each possible match against the sheet title. If the question or file has changed, refresh the review and check the latest plans before answering. Saved answers from the current run also offer a plan preview.
 
 ## Return to a bid
 

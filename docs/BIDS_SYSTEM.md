@@ -501,7 +501,7 @@ Routine worker steps and queue pickup alone leave the change count clear.
 The preview preserves the last visit.
 Open Astra questions and saved answers from the current run can show a [verified plan preview](migrations/20261231000946_robot_question_plan.md).
 The viewer uses an explicit PDF page or a unique text match and highlights a matching room or detail label.
-When the location is unclear, the estimator can choose a sheet.
+When the location is unclear, the estimator can compare two page thumbnails at a time, with possible room, detail and sheet matches first.
 The question stays in view when the estimator opens the drawing, and closing the drawing preserves a typed answer.
 It uses the Bid Board’s five stages, the shared assisted question and the assigned estimator’s open questions.
 The count opens the same visible questions. A dash protects private or unknown counts.

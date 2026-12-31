@@ -33,8 +33,10 @@ export function initialSheet(
   labels: PageLabel[][],
 ) {
   const { pages, sheets, targets } = hints
+  if (pages.length > 1) return null
   if (pages.length)
     return pages[0]! > 0 && pages[0]! <= labels.length ? pages[0]! : null
+  if (sheets.length > 1 && labels.length > 1) return null
   const matches = labels.flatMap((list, i) => {
     const found = sheets.length
       ? list.some((item) => sheets.includes(item.text.trim().toUpperCase()))
@@ -81,4 +83,26 @@ export function questionFocus(
     return { target, hit, x, y, w, h }
   }
   return null
+}
+
+// A cited sheet ID can appear in a cross-reference on another drawing.
+// Rank matching text for browsing without asserting that it is the sheet title.
+export function sheetChoices(
+  hints: ReturnType<typeof questionHints>,
+  pages: PageLabel[][],
+) {
+  return pages
+    .map((labels, i) => {
+      const page = i + 1
+      const target = hints.targets.find((t) => findSourceLabel(labels, t))
+      const sheet = hints.sheets.find((key) =>
+        labels.some((l) => l.text.trim().toUpperCase() === key),
+      )
+      const score =
+        (hints.pages.includes(page) ? 4 : 0) +
+        (target ? 2 : 0) +
+        (sheet ? 1 : 0)
+      return { page, sheet, score }
+    })
+    .sort((a, b) => b.score - a.score || a.page - b.page)
 }
