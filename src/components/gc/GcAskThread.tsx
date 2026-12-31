@@ -274,7 +274,10 @@ export function GcTradeAsks({
       {pkg.invites.map((invite) => {
         const partner = state.partners.find((p) => p.id === invite.partnerId)
         if (!partner) return null
-        const words = ASK_WORDS[invite.status]
+        // A recorded opening may be for an earlier plan set, including revision zero.
+        const words = invite.status === 'invited' && invite.seenRev != null
+          ? { tone: ASK_WORDS.opened.tone, word: 'opened a plan set' }
+          : ASK_WORDS[invite.status]
         const open = invite.status === 'invited' || invite.status === 'opened'
         return (
           <div key={invite.id} style={{ borderLeft: '3px solid var(--border)', paddingLeft: '0.6rem', display: 'grid', gap: '0.25rem' }}>

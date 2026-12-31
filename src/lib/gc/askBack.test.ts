@@ -42,18 +42,20 @@ describe('askHeard · v2.8490', () => {
     expect(askHeard(fresh({ status: 'opened', contacts: [emailed] }))).toBe('opened this ask in their portal')
   })
 
-  it('the press says on its hover which of the two it does', () => {
+  it('the tooltip leaves both outcomes open when only the server might know about an email', () => {
     expect(askBackPressTitle(fresh())).toBe(ASK_BACK_PRESS_TITLE)
+    expect(ASK_BACK_PRESS_TITLE).toMatch(/^If .*even by email, we keep it as withdrawn\. Otherwise we delete it\.$/)
+    expect(askBackPressTitle(fresh({ contacts: [emailed] }))).toBe(ASK_BACK_HEARD_TITLE)
     expect(askBackPressTitle(fresh({ status: 'opened' }))).toBe(ASK_BACK_HEARD_TITLE)
   })
 })
 
 describe('askBackConfirmWords', () => {
-  it('for an ask nobody heard about: why it may go and what goes, and the button names the act', () => {
-    const words = askBackConfirmWords('ZZ Test trade no page, delete me', 'Electrical')
+  it('an unopened ask with no visible contact may still have a sent email on file', () => {
+    const words = askBackConfirmWords('ZZ Test trade no page, delete me', 'Electrical', askHeard(fresh()))
     expect(words.title).toBe('Take the Electrical ask back from ZZ Test trade no page, delete me?')
     expect(words.message).toBe(
-      'ZZ Test trade no page, delete me has not opened this ask, sent a quote or heard from us about it. The ask is deleted, and they read as never asked on Electrical. You can ask them again.',
+      'We check for emails about this ask even if they don’t appear here. If ZZ Test trade no page, delete me opened the ask or our records show we contacted them about it, we keep it and close it as “we took it back.” Otherwise we delete the ask and you can ask them again on Electrical. Taking it back sends no email.',
     )
     expect(words.confirmLabel).toBe(ASK_BACK_CONFIRM)
     expect(ASK_BACK_CONFIRM).toBe('Take the ask back')
