@@ -13,6 +13,7 @@ export type History = {
 }
 export type Status = {
   state: 'empty' | 'available' | 'running' | 'held' | 'waiting' | 'changed' | 'done'
+  automatic?: boolean
   event?: string
   job?: string
   digest?: string

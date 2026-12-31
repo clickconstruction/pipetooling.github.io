@@ -7,7 +7,13 @@ where: /bids
 ---
 Astra can prepare a plumbing base bid for internal comparison on an unsent plumbing bid assigned to you. With automatic pickup on, Astra can start work even before a bid has an estimator. The checker looks for the next request once a minute while the Mac is awake, signed in and idle.
 
-## Request an independent estimate from Fable
+## Watch Fable estimate independently
+
+Choose **Bid beside me** on an active, unsent plumbing bid. Once Astra finds the plan PDF, Fable starts automatically at **Extra High**. The bid needs an assigned estimator, readable plans and office mileage. Keep restricted plans out of automatic estimating. Anthropic processes the PDF and unpriced catalog under the company account with 30-day retention. Parked, archived, blind, training and test bids skip automatic pickup.
+
+In **Robot Review**, check Fable’s status while you keep working. You can leave the page. An estimate can take up to a day. Your CountTooling drawings and ClickTooling worksheet stay in place. Fable uses the original PDF independently. Its quantities do not change your takeoff.
+
+## Request an estimate before automatic pickup
 
 Open [Robot Review](/bids?tab=robot) on your unsent plumbing bid. Choose **Bid beside me** for an eligible plan. Choose **Ask both to estimate** on a fresh bid or **Ask Fable too** if Astra has started. Only approve a PDF that can be processed by Anthropic with 30-day retention. Use one PDF with up to 16 pages and 12 MB. Each request uses the company account.
 

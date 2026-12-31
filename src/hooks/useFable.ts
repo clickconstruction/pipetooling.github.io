@@ -55,10 +55,10 @@ export function useFable(bid: string) {
       ++current.value
     }
   }, [read])
-  const polling = status?.state === 'running' || status?.state === 'waiting'
+  const polling = status?.state === 'running' || status?.state === 'waiting' || status?.state === 'available'
   useEffect(() => {
     if (polling) {
-      const id = window.setInterval(() => void read(), 8000)
+      const id = window.setInterval(() => void read(), 30000)
       return () => clearInterval(id)
     }
   }, [polling, read])

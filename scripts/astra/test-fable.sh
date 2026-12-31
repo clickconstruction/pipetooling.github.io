@@ -30,12 +30,14 @@ ALTER TABLE price_book_entries ADD COLUMN id uuid DEFAULT gen_random_uuid();
 CREATE TABLE labor_book_versions(id uuid,is_robot boolean,archived_at timestamptz,service_type_id uuid);
 CREATE TABLE labor_book_entries(version_id uuid,fixture_type_id uuid,rough_in_hrs numeric,top_out_hrs numeric,trim_set_hrs numeric);
 CREATE TABLE bids_count_rows(bid_id uuid,bid_version_id uuid,fixture text,count numeric,unit text);
-UPDATE bids SET distance_from_office=2;
+ALTER TABLE bids ADD COLUMN IF NOT EXISTS bid_review jsonb;
+UPDATE bids SET distance_from_office=2,plans_robot_readable=true;
 INSERT INTO twin_credentials(id,twin_user_id,astra_only,token_hash) VALUES(key(5),key(3),true,'astra:'||repeat('a',64));
 SQL
 # Apply the production Astra status logic against the minimal local fixture.
 sed -n '81,232p' supabase/migrations/20261214204145_astra_full_bid.sql | sql
 for pass in 1 2; do sql -f supabase/migrations/20261231045404_independent_fable_estimator.sql; done
+for pass in 1 2; do sql -f supabase/migrations/20261231061051_fable_automatic_extra.sql; done
 sql <<'SQL'
 SELECT set_config('test.uid',key(1)::text,false);
 DO $$
@@ -53,6 +55,39 @@ BEGIN
  t:=fable_bid(b,'both');j:=(t->>'id')::uuid;
  ASSERT t->>'state'='claimed';
  SELECT * INTO r FROM astra_runs WHERE bid_id=b;
+ ASSERT NOT has_function_privilege('authenticated','fable_pickup()','EXECUTE');
+ ASSERT NOT has_function_privilege('anon','fable_poll()','EXECUTE');
+ ASSERT NOT has_function_privilege('authenticated','fable_submitted(uuid,uuid,text,int)','EXECUTE');
+ -- Roll back a separate automatic run before continuing the manual request tests.
+ BEGIN
+   DELETE FROM fable_estimates WHERE id=j;
+   ASSERT fable_pickup() IS NULL;
+   UPDATE astra_runs SET digest=digest1 WHERE id=r.id;
+   UPDATE bids SET bid_review='{"revisit":"2027-01-01"}' WHERE id=b;
+   ASSERT fable_pickup() IS NULL;
+   UPDATE bids SET bid_review=NULL,robot_way='blind' WHERE id=b;
+   ASSERT fable_pickup() IS NULL;
+   UPDATE bids SET robot_way='beside',project_name='ZZ Test Office' WHERE id=b;
+   ASSERT fable_pickup() IS NULL;
+   UPDATE bids SET project_name='Office' WHERE id=b;
+   t:=fable_pickup();
+   ASSERT t->>'digest'=digest1 AND (t->>'owner')::uuid=me;
+   ASSERT fable_pickup() IS NULL;
+   ASSERT fable_bid(b,'add',r.event_id)->>'state'='refresh';
+   ASSERT fable_packet((t->>'id')::uuid,me,repeat('b',64)) IS NULL;
+   ASSERT fable_packet((t->>'id')::uuid,me,digest1) IS NOT NULL;
+   ASSERT fable_submitted((t->>'id')::uuid,me,'msgbatch_fixture',3);
+   ASSERT NOT fable_submitted((t->>'id')::uuid,me,'msgbatch_duplicate',3);
+   UPDATE fable_estimates SET requested_at=now()-interval '1 hour',poll_after=now()-interval '1 minute';
+   ASSERT fable_bid(b)->>'state'='running';
+   ASSERT fable_poll()->>'handle'='msgbatch_fixture';
+   ASSERT fable_poll() IS NULL;
+   UPDATE bids SET robot_way='blind' WHERE id=b;
+   PERFORM fable_complete((t->>'id')::uuid,me,'{}',NULL);
+   ASSERT (SELECT problem='changed' AND result IS NULL FROM fable_estimates WHERE id=(t->>'id')::uuid);
+   RAISE EXCEPTION USING ERRCODE='P7001';
+ EXCEPTION WHEN SQLSTATE 'P7001' THEN NULL;
+ END;
  ASSERT fable_bid(b,'both') IS NULL;
  ASSERT fable_bid(b,'add',r.event_id)->>'state'='refresh';
  ASSERT fable_packet(j,key(2),digest1) IS NULL;

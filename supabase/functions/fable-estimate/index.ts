@@ -6,6 +6,9 @@ import { REAL_ACCOUNT } from '../_shared/realAccount.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import { loadModelKey, type ModelKeyDb } from '../_shared/modelKey.ts'
 import { type Book, Hold, model, price, request } from './estimate.ts'
+import { collect, submit, type Pending } from './batch.ts'
+import { driveFileIdFromUrl, driveFolderIdFromUrl } from '../_shared/driveUpload.ts'
+import { googleServiceToken } from '../_shared/googleToken.ts'
 declare const EdgeRuntime: { waitUntil: (p: Promise<unknown>) => void }
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -15,7 +18,7 @@ const cors = {
 function reply(value: unknown, status = 200) {
   return Response.json(value, { status, headers: { ...cors, 'Cache-Control': 'no-store' } })
 }
-async function takeoff(key: string, bytes: Uint8Array, book: Book) {
+async function inspect(bytes: Uint8Array, book: Book) {
   let pages = 0
   try {
     pages = (await PDFDocument.load(bytes, { updateMetadata: false })).getPageCount()
@@ -24,6 +27,10 @@ async function takeoff(key: string, bytes: Uint8Array, book: Book) {
   }
   if (pages < 1 || pages > 16) throw new Hold('plans')
   if (!book?.entries?.length || book.entries.length > 3500 || book.miles == null) throw new Hold('unpriced')
+  return pages
+}
+async function takeoff(key: string, bytes: Uint8Array, book: Book) {
+  const pages = await inspect(bytes, book)
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'x-api-key': key },
@@ -74,6 +81,9 @@ async function plans(url: string, bid: string, authorization: string) {
     redirect: 'error',
     signal: AbortSignal.timeout(25000),
   })
+  return readPdf(res)
+}
+async function readPdf(res: Response) {
   const max = 12 * 1024 * 1024
   if (
     !res.ok ||
@@ -106,12 +116,93 @@ async function plans(url: string, bid: string, authorization: string) {
   return { bytes, digest }
 }
 const reason = (e: unknown) => (e instanceof Hold ? e.message : e instanceof DOMException ? 'timeout' : 'interrupted')
+
+const worker = (url: string) =>
+  createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+type Admin = ReturnType<typeof worker>
+type Job = { id: string; owner: string }
+type Pickup = Job & { link: string; digest: string }
+async function checkedPlan(job: Pickup) {
+  const sa = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_JSON')
+  if (!sa || !job.link.startsWith('https://drive.google.com/')) throw new Hold('plans')
+  const token = await googleServiceToken(sa, ['https://www.googleapis.com/auth/drive.readonly'])
+  const get = (path: string) =>
+    fetch('https://www.googleapis.com/drive/v3/files' + path, {
+      headers: { authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(25000),
+      redirect: 'error',
+    })
+  let id = driveFileIdFromUrl(job.link)
+  const folder = driveFolderIdFromUrl(job.link)
+  if (folder) {
+    const q = encodeURIComponent("'" + folder + "' in parents and trashed = false and mimeType = 'application/pdf'")
+    const r = await get(
+      '?supportsAllDrives=true&includeItemsFromAllDrives=true&fields=nextPageToken,incompleteSearch,files(id)&pageSize=2&q=' +
+        q,
+    )
+    const list = await r.json()
+    if (!r.ok || list.nextPageToken || list.incompleteSearch || list.files?.length !== 1) throw new Hold('plans')
+    id = list.files[0].id
+  }
+  if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) throw new Hold('plans')
+  const pdf = await readPdf(await get('/' + id + '?alt=media&supportsAllDrives=true'))
+  if (!job.digest || pdf.digest !== job.digest) throw new Hold('changed')
+  return pdf
+}
+async function finish(admin: Admin, job: Job, result: ReturnType<typeof price> | null, problem: string | null) {
+  const { error } = await admin.rpc('fable_complete', {
+    p_id: job.id,
+    p_owner: job.owner,
+    p_result: result,
+    p_problem: problem,
+  })
+  if (error) throw new Error('finish')
+}
+async function start(admin: Admin, key: string, job: Job, read: () => ReturnType<typeof checkedPlan>) {
+  const args = { p_id: job.id, p_owner: job.owner }
+  try {
+    const { bytes, digest } = await read()
+    const { data: book, error } = await admin.rpc('fable_packet', { ...args, p_digest: digest })
+    if (error || !book) throw new Hold('changed')
+    const pages = await inspect(bytes, book)
+    const handle = await submit(key, job.id, base64(bytes), book, pages)
+    const saved = await admin.rpc('fable_submitted', { ...args, p_handle: handle, p_pages: pages })
+    if (saved.error || !saved.data) throw new Hold('interrupted')
+  } catch (e) {
+    await finish(admin, job, null, reason(e))
+  }
+}
+async function tick(admin: Admin, key: string) {
+  const { data: job, error } = await admin.rpc('fable_pickup')
+  if (!error && job) await start(admin, key, job, () => checkedPlan(job))
+  // A single scheduler pass can service several completed batches. Each poll has a lease.
+  for (let i = 0; i < 6; i++) {
+    const { data, error: pollError } = await admin.rpc('fable_poll')
+    if (pollError || !data) break
+    const pending = data as Pending
+    try {
+      const result = await collect(key, pending)
+      if (result) await finish(admin, pending, result, null)
+    } catch (e) {
+      if (e instanceof Hold) await finish(admin, pending, null, e.message)
+    }
+  }
+}
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
   if (req.method !== 'POST') return reply({ error: 'Use POST' }, 405)
   try {
     const url = Deno.env.get('SUPABASE_URL')!,
       authorization = req.headers.get('Authorization') ?? ''
+    const admin = worker(url)
+    if (req.headers.has('X-Cron-Secret')) {
+      const secret = Deno.env.get('CRON_SECRET')
+      if (!secret || req.headers.get('X-Cron-Secret') !== secret) return reply({ error: 'Unauthorized' }, 401)
+      const { key } = await loadModelKey(admin as unknown as ModelKeyDb, (k) => Deno.env.get(k), 'anthropic')
+      if (!key) return reply({ state: 'held', reason: 'access' })
+      EdgeRuntime.waitUntil(tick(admin, key))
+      return reply({ state: 'scheduled' })
+    }
     if (!authorization.startsWith('Bearer ')) return reply({ error: 'Sign in' }, 401)
     const client = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: authorization } },
@@ -121,7 +212,7 @@ serve(async (req) => {
       error,
     } = await client.auth.getUser(authorization.slice(7))
     if (error || !user) return reply({ error: 'Sign in' }, 401)
-    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+
     const archived = await refuseArchivedCaller(admin, user.id, cors)
     if (archived) return archived
     const { data: who } = await admin
@@ -157,20 +248,7 @@ serve(async (req) => {
     })
     if (err || !job) return reply({ state: 'held', reason: 'eligibility' })
     if (job.state !== 'claimed') return reply({ state: 'refresh' })
-    const work = async () => {
-      const args = { p_id: job.id, p_owner: user.id }
-      try {
-        const { bytes, digest } = await plans(url, job.bid, authorization)
-        const { data: book, error: problem } = await admin.rpc('fable_packet', { ...args, p_digest: digest })
-        if (problem || !book) throw new Hold('changed')
-        const result = await takeoff(key, bytes, book)
-        const { error: failed } = await admin.rpc('fable_complete', { ...args, p_result: result, p_problem: null })
-        if (failed) throw new Hold('interrupted')
-      } catch (e) {
-        await admin.rpc('fable_complete', { ...args, p_result: null, p_problem: reason(e) })
-      }
-    }
-    EdgeRuntime.waitUntil(work())
+    EdgeRuntime.waitUntil(start(admin, key, { id: job.id, owner: user.id }, () => plans(url, job.bid, authorization)))
     return reply({ state: 'running' })
   } catch (e) {
     return reply({ state: 'held', reason: reason(e) })
