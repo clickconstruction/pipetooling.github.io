@@ -11,7 +11,7 @@ The **?** beside the bid's title is the one help door. It is a short card that c
 
 ## GCs, prices, and the star
 
-Choose **Pricing strategy** for the price you have open. Add or subtract dollars, change the price by a percentage or enter a final target. Write why, then **Save strategy**. The reason stays internal. You can open **Estimate history** from the expanded Consolidated bid to see earlier entries, any sent versions and available robot estimates. A sealed run stays hidden until scored. Use **Add private note** to record what changed since a submission. Pricing staff can see that note. It stays out of customer documents.
+Choose **Pricing strategy** for the price you have open. Add or subtract dollars, change the price by a percentage or enter a final target. Write why, then **Save strategy**. The reason stays internal. On Consolidated, expand the bid and open **Estimate history**. You can see earlier entries, sent versions and available robot estimates. A sealed run stays hidden until scored. Use **Add private note** to record what changed since a submission. Pricing staff can see that note. It stays out of customer documents.
 
 **Preview in Solver** uses the existing rounding and fixed rows. Check the result before you apply it. Check the amount again on **Cover Letter**. For a simple unsent bid, **Use target on letter** fills the custom amount. For a bid with versions, options or multiple builders, check each packet separately. A sent price stays locked until you choose to revise it.
 
