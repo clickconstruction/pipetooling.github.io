@@ -1,3 +1,4 @@
+import { FableReview } from './FableReview'
 import { EstimateHistory } from './EstimateHistory'
 import { QuestionPlan } from './QuestionPlan'
 import { useContext, useEffect, useState } from 'react'
@@ -337,6 +338,9 @@ function ScopedReview({
           </>
         )}
       </header>
+      {mine && !blind && !statusOpen && !restricted && view && !shared && (view.state !== 'review' || draft?.estimate) && (
+        <FableReview bid={id} refresh={refresh} value={bid.bid_value == null ? null : Number(bid.bid_value)} />
+      )}
       {remember && <ReviewHistory bid={bid.id} journal={remember} />}
       {view && (assisted || (view.closed && draft)) && (
         <AssistedReview

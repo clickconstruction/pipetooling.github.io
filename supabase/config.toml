@@ -1223,3 +1223,7 @@ verify_jwt = false
 # Private archive worker authenticates the scheduled request with CRON_SECRET.
 [functions.legal-mail-watch]
 verify_jwt = false
+
+# Fable uses staff JWT verification and an assigned-estimator RPC.
+[functions.fable-estimate]
+verify_jwt = false

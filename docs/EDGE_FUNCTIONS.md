@@ -283,6 +283,7 @@ when_to_read:
    - [quo-webhook](#quo-webhook)
    - [quo-send](#quo-send)
    - [quo-config](#quo-config)
+   - [fable-estimate](#fable-estimate)
    - [model-config](#model-config)
    - [report-draft](#report-draft)
    - [bill-read](#bill-read)
@@ -7249,6 +7250,16 @@ Migration **`20270605150000_sync_mercury_transactions_pg_cron.sql`** schedules t
 **Deploy**: `supabase functions deploy quo-config` after migration `20261021020000` is pushed; redeploy `quo-send` and `quo-webhook` with it (they gained the Vault read). The dev-mcp catalog names it (`node scripts/build-dev-mcp-catalog.mjs`).
 
 ---
+
+### fable-estimate
+
+**Endpoint**: `POST /functions/v1/fable-estimate`
+
+Staff JWT checked by getUser and real-account validation. An assigned eligible estimator supplies the bid, event, optional retry receipt and action (both, add or retry). A dev can use action test with an embedded fictional one-page schedule. Other client content is ignored.
+
+The endpoint gets the Anthropic key from the existing Model keys setting. Fable 5.2 receives a single approved PDF and labor catalog without rates, takeoff answers or strategy. Confirm authorization for 30-day retention before requesting a run. A held run never substitutes a different model. The receipt expires after four minutes. Limit each estimator to twenty requests per rolling day and each Astra run to five attempts.
+
+Deploy with `supabase functions deploy fable-estimate`. This endpoint verifies the bearer in the function. The app reads completion through fable_bid after migration 20261231045404.
 
 ### model-config
 

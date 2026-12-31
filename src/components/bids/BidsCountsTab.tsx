@@ -1,3 +1,4 @@
+import { FableHistory } from './FableReview'
 import { useContext, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { BID_ACTIONS, withBidAction } from '../../lib/bids/bidActionHeader'
 import { countedLabel } from '../../lib/batchWords'
@@ -1317,6 +1318,9 @@ export function BidsCountsTab({
             reviewStamp={bidFlowReview.stampFor(selectedBidForCounts)}
           />
           ) : null}
+          {selectedBidForCounts && !selectedBidForCounts.bid_date_sent && (
+            <FableHistory compact key={selectedBidForCounts.id} bid={selectedBidForCounts.id} />
+          )}
           {selectedBidForCounts && !selectedBidForCounts.bid_date_sent && (
             <AstraCountsReview bid={selectedBidForCounts.id} version={activeBidVersionId}
               rows={countRows} reload={refreshAfterCountsChange} openPage={onOpenPlansAt} />

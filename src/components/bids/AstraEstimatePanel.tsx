@@ -11,7 +11,8 @@ const sections = {
   demolition: 'Demolition', other: 'Other scope',
 } as const
 
-export function AstraEstimatePanel({ estimate: e, value, bid, digest, counts }: {
+export function AstraEstimatePanel({ estimate: e, value, bid, digest, counts, estimator='Astra' }: {
+  estimator?: 'Astra' | 'Fable'
   counts?: AstraLine[]
   estimate: AstraEstimate; value?: number | null; bid?: string | null; digest?: string | null
 }) {
@@ -32,7 +33,7 @@ export function AstraEstimatePanel({ estimate: e, value, bid, digest, counts }: 
   const amount = entry.trim() ? Number(entry.replace(/[$,]/g, '')) : value
   const delta = amount && amount > 0 && Number.isFinite(amount) ? Math.round((e.total - amount) * 100) / 100 : null
   const check = e.items.filter(x => x.match === 'proxy' || x.method === 'modeled' || x.method === 'allowance')
-  return <section className="astra-estimate" aria-label="Astra bid comparison">
+  return <section className="astra-estimate" aria-label={estimator+' bid comparison'}>
     <div className="ae-hero">
       <div>Robot bid · Internal comparison</div>
       <strong>{money(e.total)}</strong>
@@ -42,7 +43,7 @@ export function AstraEstimatePanel({ estimate: e, value, bid, digest, counts }: 
           placeholder={value ? money(value) : '$0.00'} />
       </label>
       <div role="status">{delta === null ? 'Enter a total to see the difference. Nothing is saved.'
-        : delta === 0 ? 'Your totals match.' : 'Astra is ' + money(Math.abs(delta)) + (delta > 0 ? ' higher.' : ' lower.')}</div>
+        : delta === 0 ? 'Your totals match.' : estimator + ' is ' + money(Math.abs(delta)) + (delta > 0 ? ' higher.' : ' lower.')}</div>
     </div>
     <h4>Takeoff & pricing</h4>
     <div>{e.items.length} priced lines · {e.sheets.length} {e.sheets.length === 1 ? 'sheet' : 'sheets'}</div>
