@@ -50,6 +50,9 @@ export function ProjectCardBody({ row, pace, target, events, valueEvents, dollar
   // A drag re-reads the strip and the words live as if the target were set; nothing writes until Keep it.
   const line = draft != null ? superintendentLine({ ...pace.input, hoursBudget: draft, budgetSource: 'target', target: null }) : pace.line
   const used = pace.input.hoursUsed ?? 0
+  const daysLeft = line.daysLeft != null && line.tone !== 'early'
+    ? line.daysLeft > 0 && line.daysLeft < 1 ? '<1' : Math.round(line.daysLeft)
+    : null
   const range = expectedHoursRange({ hoursUsed: used, budgetHours: pace.baseHours, crewDay: line.hoursPerDay, crewDayRead: line.hoursPerDayRead })
   const moved = draft != null && draft !== current
   const ok = moved && why.trim().length > 2 && !saving
@@ -94,36 +97,41 @@ export function ProjectCardBody({ row, pace, target, events, valueEvents, dollar
         {/* The job window reads the job under the viewer's own RLS, which holds a superintendent to his jobs: the door is the office's. */}
         {canEdit ? <Link to={`/jobs?edit=${encodeURIComponent(row.id)}`} style={{ ...link, textDecoration: 'none', whiteSpace: 'nowrap' }} title="Open the job window">Job ›</Link> : null}
       </div>
-      <PaceStrip line={line} hoursBudget={Math.max(pace.budgetEdge, used)} targetHours={hours} days={pace.input.laborDays ?? []} stages={pace.stages} stageWords={big} onDay={setDay} onDayHover={(ymd, px, py) => setHover(ymd ? { ymd, x: px, y: py } : null)} height={big ? 40 : 22} />
+      <PaceStrip line={line} showDaysLeft={false} hoursBudget={Math.max(pace.budgetEdge, used)} targetHours={hours} days={pace.input.laborDays ?? []} stages={pace.stages} stageWords={big} onDay={setDay} onDayHover={(ymd, px, py) => setHover(ymd ? { ymd, x: px, y: py } : null)} height={big ? 40 : 22} />
       {hover ? <DayHoverCard jobLabel={jobLabel} ymd={hover.ymd} x={hover.x} y={hover.y} events={events} valueEvents={valueEvents} hoursOnly={!dollars} /> : null}
       {day ? <DayDetailsModal jobLabel={jobLabel} ymd={day} events={events} valueEvents={valueEvents} hoursOnly={!dollars} onClose={() => setDay(null)} /> : null}
-      <div style={{ display: 'grid', gap: big ? 8 : 4 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: big ? '0.9rem' : '0.78rem' }}>
-          <span style={{ flex: '0 0 auto', color: 'var(--text-muted)' }}>expected</span>
-          {big && canEdit ? <button type="button" style={{ ...link, fontSize: '1rem', fontWeight: 700 }} onClick={() => nudge(-range.step)} aria-label="One crew day less" disabled={range.pinned}>−</button> : null}
-          {/* The handle snaps to this job's crew days once it has worked two, so a drag reads as days added or taken away. */}
-          <input
-            type="range"
-            min={range.min}
-            max={range.max}
-            step={range.step}
-            value={clampExpectedHours(hours, range)}
-            disabled={!canEdit || range.pinned}
-            title={range.pinned ? `${range.pinnedWords} ${EXPECTED_HOURS_LEVER_WORDS}` : `${range.min} h in · the labor budget ends at ${range.max} h`}
-            aria-label={`Expected hours for ${jobLabel}`}
-            onChange={(e) => setDraft(Number(e.target.value))}
-            style={{ flex: 1, minWidth: 0, margin: 0, accentColor: moved ? '#2563eb' : 'var(--text-muted)', height: big ? 36 : 24 }}
-          />
-          {big && canEdit ? <button type="button" style={{ ...link, fontSize: '1rem', fontWeight: 700 }} onClick={() => nudge(range.step)} aria-label="One crew day more" disabled={range.pinned}>+</button> : null}
-          {big && canEdit ? (
-            <input type="text" inputMode="numeric" value={hours} aria-label="Expected hours, typed" disabled={range.pinned} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, ''); if (v !== '') setDraft(clampExpectedHours(Number(v), range)) }} style={{ ...field, width: 72, textAlign: 'right', fontWeight: 700 }} />
-          ) : (
-            <span style={{ flex: '0 0 auto', fontVariantNumeric: 'tabular-nums', fontWeight: 700, minWidth: 56, textAlign: 'right' }}>{hours} h</span>
-          )}
-          <span style={{ flex: '0 0 auto', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }} title={line.daysLeft != null ? `${Math.round(line.daysLeft)} days left at ${Math.round(line.hoursPerDay)} h a day` : undefined}>
-            {big ? 'h' : ''}{line.daysLeft != null && line.tone !== 'early' ? ` · ${Math.round(line.daysLeft)} d left` : ''}
-          </span>
-          <span style={{ flex: '0 0 auto', color: 'var(--text-muted)' }} title={sourceWords}>{sourceWords.split(' ')[0]}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: big ? 8 : 4 }}>
+        {/* Keep the slider usable. Move the reading as a unit when the card is too narrow for both. */}
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', fontSize: big ? '0.9rem' : '0.78rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flex: big ? '1 1 12rem' : '1 1 8.5rem', minWidth: 0, gap: 8 }}>
+            <span style={{ flex: '0 0 auto', color: 'var(--text-muted)' }}>expected</span>
+            {big && canEdit ? <button type="button" style={{ ...link, fontSize: '1rem', fontWeight: 700 }} onClick={() => nudge(-range.step)} aria-label="One crew day less" disabled={range.pinned}>−</button> : null}
+            {/* The handle snaps to this job's crew days once it has worked two, so a drag reads as days added or taken away. */}
+            <input
+              type="range"
+              min={range.min}
+              max={range.max}
+              step={range.step}
+              value={clampExpectedHours(hours, range)}
+              disabled={!canEdit || range.pinned}
+              title={range.pinned ? `${range.pinnedWords} ${EXPECTED_HOURS_LEVER_WORDS}` : `${range.min} h in · the labor budget ends at ${range.max} h`}
+              aria-label={`Expected hours for ${jobLabel}`}
+              onChange={(e) => setDraft(Number(e.target.value))}
+              style={{ flex: 1, minWidth: 0, margin: 0, accentColor: moved ? '#2563eb' : 'var(--text-muted)', height: big ? 36 : 24 }}
+            />
+            {big && canEdit ? <button type="button" style={{ ...link, fontSize: '1rem', fontWeight: 700 }} onClick={() => nudge(range.step)} aria-label="One crew day more" disabled={range.pinned}>+</button> : null}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
+            {big && canEdit ? (
+              <input type="text" inputMode="numeric" value={hours} aria-label="Expected hours, typed" disabled={range.pinned} onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, ''); if (v !== '') setDraft(clampExpectedHours(Number(v), range)) }} style={{ ...field, width: 72, textAlign: 'right', fontWeight: 700 }} />
+            ) : (
+              <span style={{ flex: '0 0 auto', fontVariantNumeric: 'tabular-nums', fontWeight: 700, minWidth: 56, textAlign: 'right' }}>{hours} h</span>
+            )}
+            <span style={{ flex: '0 0 auto', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }} title={daysLeft != null ? `${daysLeft} days left at ${Math.round(line.hoursPerDay)} h a day` : undefined}>
+              {big ? 'h' : ''}{daysLeft != null ? ` · ${daysLeft} d left` : ''}
+            </span>
+            <span style={{ flex: '0 0 auto', color: 'var(--text-muted)' }} title={sourceWords}>{sourceWords.split(' ')[0]}</span>
+          </div>
         </div>
         {range.pinned ? <div data-testid="project-pinned" style={{ fontSize: big ? '0.84rem' : '0.74rem', color: 'var(--text-red-700)' }}>{range.pinnedWords} {EXPECTED_HOURS_LEVER_WORDS}</div> : null}
         {big ? <div style={muted}>{pace.budgetEdge} h labor budget{pace.baseFrozen ? ', frozen at award' : ''} · expected {hours} h · {Math.round(used)} h in · {Math.round(line.hoursPerDay)} h a day{line.hoursPerDayRead ? ' on this job' : ' assumed'}{line.daysUsed != null ? ` · ${Math.round(line.daysUsed)} days in` : ''} · the slider runs from {range.min} h in to the budget's edge at {range.max} h</div> : null}

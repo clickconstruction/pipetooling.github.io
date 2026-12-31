@@ -175,7 +175,7 @@ for (const size of [
  * over the next card, and the page scrolled sideways by 160 px at 1024. Real names come and go, so the check
  * writes a made-up long name into every card's title on the page itself, then measures. Nothing is saved.
  */
-for (const size of [PHONE, { width: 1024, height: 768 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+for (const size of [NARROW_PHONE, PHONE, { width: 1024, height: 768 }, { width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
   test(`Projects board: a long job name stays inside its card at ${size.width}px`, async ({ page }) => {
     await page.setViewportSize(size)
     await page.goto('/projects-board')
@@ -185,15 +185,24 @@ for (const size of [PHONE, { width: 1024, height: 768 }, { width: 1280, height: 
       const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="project-card"]'))
       const titles = cards.map((card) => card.querySelector<HTMLElement>('button[aria-label^="Open "]'))
       for (const title of titles) if (title) title.textContent = `J0000 · ${'a made-up job name far too long for its card '.repeat(4)}`
+      // Exercise the widest pace message even on days with no spending warning.
+      const labels = cards.flatMap((card) => Array.from(card.querySelectorAll<HTMLElement>('[data-testid="pace-status"]')))
+      for (const label of labels) label.textContent = 'money ahead'
       return {
         cards: cards.length,
         titles: titles.filter(Boolean).length,
+        outsideTrack: labels.filter((label) => {
+          const track = label.parentElement!.getBoundingClientRect()
+          const box = label.getBoundingClientRect()
+          return box.left < track.left || box.right > track.right
+        }).length,
         pastEdge: Math.max(0, ...cards.map((card) => card.scrollWidth - card.clientWidth)),
         notCut: titles.filter((title) => title && title.scrollWidth <= title.clientWidth).length,
       }
     })
     expect(measured.titles, 'a card drew without its title press').toBe(measured.cards)
     expect(measured.pastEdge, `a card's rows run ${measured.pastEdge}px past its edge at ${size.width}px`).toBe(0)
+    expect(measured.outsideTrack, `a pace label ran off its track at ${size.width}px`).toBe(0)
     expect(measured.notCut, `${measured.notCut} long titles drew whole instead of ending in an ellipsis`).toBe(0)
     await expectNoSidewaysOverflow(page, `/projects-board @ ${size.width}px`)
   })

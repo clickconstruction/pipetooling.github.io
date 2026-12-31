@@ -91,6 +91,14 @@ describe('ProjectCard', () => {
     expect(screen.queryByTestId('target-edit')).toBeNull()
   })
 
+  it('keeps a partial day visible once beside the slider, clear of the pace label', () => {
+    const original = pace({ hours: 48 })
+    const short = { ...original, line: { ...original.line, daysLeft: 0.4 } }
+    renderWithProviders(<ProjectCard row={row} pace={short} target={null} events={events} valueEvents={[]} dollars canEdit onSetTarget={noop} onClearTarget={noop} />)
+    expect(screen.getByText(/<1 d left/)).toBeTruthy()
+    expect(screen.getByTestId('pace-strip').textContent).not.toContain('d left')
+  })
+
   it('pins the slider at or over the budget and says the budget is the lever', () => {
     renderWithProviders(<ProjectCard row={row} pace={pace({ hours: 280 })} target={null} events={events} valueEvents={[]} dollars canEdit onSetTarget={noop} onClearTarget={noop} />)
     const slider = screen.getByLabelText('Expected hours for J1044 · The Lodge') as HTMLInputElement
