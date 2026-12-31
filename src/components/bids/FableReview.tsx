@@ -414,12 +414,14 @@ export function FableReview({ bid, value, refresh }: Props & { refresh?: () => v
     : s?.state === 'waiting'
       ? 'Fable is ready · Waiting for Astra'
       : s?.state === 'running'
-        ? 'Fable is reading the plans'
+        ? s.automatic
+          ? 'Fable started automatically · Extra High'
+          : 'Fable is reading the plans · Extra High'
         : s?.state === 'changed'
           ? 'Comparison on hold'
           : retry
             ? 'Fable paused'
-            : 'Want a second estimate?'
+            : 'Independent estimate · Fable'
   return (
     <section className="fb-panel" aria-label="Astra and Fable">
       {s && s.state === 'done' && s.astra && s.fable ? (
@@ -444,7 +446,7 @@ export function FableReview({ bid, value, refresh }: Props & { refresh?: () => v
                 {both
                   ? 'Astra and Fable read the same plans separately.'
                   : s.state === 'available'
-                    ? 'Fable reads this plan set without seeing your quantities, strategy or Astra’s work.'
+                    ? 'Fable starts automatically at Extra High once Astra confirms an eligible PDF. You can also request it now.'
                     : 'Astra · ' + s.astraState + ' · This review checks for updates automatically.'}
               </p>
             )}
@@ -454,8 +456,8 @@ export function FableReview({ bid, value, refresh }: Props & { refresh?: () => v
                 <b>{both ? 'Request two estimates?' : 'Request an independent Fable estimate?'}</b>
                 <p>
                   {both ? 'Astra will join the normal queue.' : 'Astra’s existing work stays in place.'} Fable receives
-                  one PDF and the plumbing catalog. ClickTooling applies Robot Default prices. Only matching plans and
-                  rates can be compared.
+                  one PDF and the plumbing catalog at Extra High effort. ClickTooling applies Robot Default prices. Only
+                  matching plans and rates can be compared.
                 </p>
                 <p>
                   <LockKeyhole size={14} /> Use only plans approved for Anthropic processing and 30-day retention. This

@@ -27,3 +27,10 @@ it('keeps drafts and totals out of an unavailable review', async () => {
   expect(screen.queryByText('Ask Fable too')).toBeNull()
   v.unmount()
 })
+it('labels an automatic Extra High run without offering another request', async () => {
+  rpc.mockResolvedValue({ data: { state: 'running', automatic: true, astraState: 'waiting' }, error: null })
+  const v = renderWithProviders(<FableReview bid="auto" value={null} />)
+  expect(await screen.findByText(/started automatically · Extra High/)).toBeTruthy()
+  expect(screen.queryByText('Ask Fable too')).toBeNull()
+  v.unmount()
+})

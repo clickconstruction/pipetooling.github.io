@@ -7257,9 +7257,9 @@ Migration **`20270605150000_sync_mercury_transactions_pg_cron.sql`** schedules t
 
 Staff JWT checked by getUser and real-account validation. An assigned eligible estimator supplies the bid, event, optional retry receipt and action (both, add or retry). A dev can use action test with an embedded fictional one-page schedule. Other client content is ignored.
 
-The endpoint gets the Anthropic key from the existing Model keys setting. Fable 5.2 receives a single approved PDF and labor catalog without rates, takeoff answers or strategy. Confirm authorization for 30-day retention before requesting a run. A held run never substitutes a different model. The receipt expires after four minutes. Limit each estimator to twenty requests per rolling day and each Astra run to five attempts.
+The endpoint gets the Anthropic key from the existing Model keys setting. Fable 5.2 receives a single approved PDF and labor catalog without rates, takeoff answers or strategy. Confirm authorization for 30-day retention before requesting a run. A held run never substitutes a different model. The scheduler authenticates with CRON_SECRET and can only claim eligible work or poll existing receipts. It ignores the request body. Every real request uses the Message Batches API at xhigh. An unacknowledged request expires after four minutes and a batch after 25 hours. Limit each estimator to twenty requests per rolling day and each Astra run to five attempts.
 
-Deploy with `supabase functions deploy fable-estimate`. This endpoint verifies the bearer in the function. The app reads completion through fable_bid after migration 20261231045404.
+Deploy with `supabase functions deploy fable-estimate`. The function verifies staff bearers and the scheduler separately. Apply migration 20261231061051 for pickup and polling. The app reads completion through fable_bid after migration 20261231045404.
 
 ### model-config
 

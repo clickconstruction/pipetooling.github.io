@@ -1,7 +1,8 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { comparison, flag, gap, type Item } from './fableReview'
 import type { AstraEstimate } from './astraBid'
 import { price, request, model } from '../../../supabase/functions/fable-estimate/estimate'
+import { collect, submit, receipt } from '../../../supabase/functions/fable-estimate/batch'
 const book = {
   miles: 10,
   entries: [
@@ -62,4 +63,39 @@ it('groups split takeoff lines and keeps prices or units apart', () => {
   expect(rows).toHaveLength(1)
   expect(flag(rows[0]!)).toBe('')
   expect(comparison(a([row]), a([{ ...row, unit: 'ft' }]), counts)).toHaveLength(2)
+})
+it('submits one blind Extra High request and polls only the matching receipt', async () => {
+  const id = 'attempt',
+    handle = 'msgbatch_demo'
+  const body = {
+    custom_id: id,
+    result: {
+      type: 'succeeded',
+      message: { model, stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(result) }] },
+    },
+  }
+  const send = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ id: handle }))
+    .mockResolvedValueOnce(Response.json({ id: handle, processing_status: 'in_progress' }))
+    .mockResolvedValueOnce(
+      Response.json({ id: handle, processing_status: 'ended', results_url: 'https://invalid.example' }),
+    )
+    .mockResolvedValueOnce(Response.json(body))
+  vi.stubGlobal('fetch', send)
+  try {
+    expect(await submit('key', id, 'pdf', book, 1)).toBe(handle)
+    const sent = JSON.parse(send.mock.calls[0]![1].body)
+    expect(sent.requests).toHaveLength(1)
+    expect(sent.requests[0]).toMatchObject({ custom_id: id, params: { model, output_config: { effort: 'xhigh' } } })
+    expect(JSON.stringify(sent)).not.toContain('425')
+    const job = { id, handle, book, pages: 1, owner: 'staff' }
+    expect(await collect('key', job)).toBeNull()
+    expect(await collect('key', job)).toMatchObject({ total: 7710, effort: 'xhigh' })
+    expect(send.mock.calls[3]![0]).toBe('https://api.anthropic.com/v1/messages/batches/msgbatch_demo/results')
+    expect(() => receipt(JSON.stringify(body), 'another', book, 1)).toThrow()
+    expect(() => receipt(JSON.stringify([body, body]), id, book, 1)).toThrow()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
