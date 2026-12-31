@@ -796,7 +796,7 @@ const TOOLS = [
   },
   {
     name: 'score_shadows',
-    description: 'Record scorecards for locked, sent bids. Returns a count only. The office sees the comparison.',
+    description: 'Record scorecards for locked, sent bids. Returns aggregate counts only. The office sees the comparison.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -4407,7 +4407,25 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       }
       // Keep the detailed scorecard with the humans. This shared maintenance
       // verb can score another seat's work while the caller is still bidding.
-      return textContent(JSON.stringify({ newly_scored_count: scored }))
+      // Retain the calibration gate without sending project names, scores,
+      // teacher identities, individual deltas or recoverable single-bid means.
+      const { data: allScored } = await admin.from('twin_shadow_runs')
+        .select('axis, delta_pct, scored_at, teacher_user_id, assisted_at').eq('status', 'scored').order('scored_at', { ascending: false })
+      const { data: standards } = await admin.from('users').select('id').eq('calibration_standard', true)
+      const standardIds = new Set(((standards ?? []) as Array<{ id: string }>).map((u) => u.id))
+      const byAxis = new Map<string, number[]>()
+      for (const r of allScored ?? []) {
+        const isStandard = !!r.teacher_user_id && standardIds.has(r.teacher_user_id as string) && !r.assisted_at
+        if (!isStandard) continue
+        const axis = r.axis ?? 'unclassified'
+        const recent = byAxis.get(axis) ?? []
+        if (recent.length < 5) recent.push(r.delta_pct == null ? Infinity : Number(r.delta_pct))
+        byAxis.set(axis, recent)
+      }
+      const calibrated = [...byAxis.values()].filter(recent => recent.length === 5 && recent.every(d => Math.abs(d) <= 8))
+      return textContent(JSON.stringify({
+        newly_scored_count: scored, calibrated_axes: allScored && standards ? calibrated.length : null,
+      }))
     }
     default:
       return textContent(`Unknown tool: ${name}`, true)

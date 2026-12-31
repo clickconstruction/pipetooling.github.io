@@ -1436,7 +1436,7 @@ Per-twin estimator tokens cannot mint a general ClickTooling session. The operat
 
 ### twin-mcp
 
-Estimator question status and fixture release exclude selections. Reopening on revised plans passes no reply. Shared scoring returns a count. Live work blocks historical reference review.
+Estimator question status and fixture release exclude selections. Reopening on revised plans passes no reply. Shared scoring returns only counts of new scores and calibrated groups. Live work blocks historical reference review.
 
 > **v2.9742 (server still 1.13.0) — `astra_round`, the dedicated Astra seat's one verb**: its ops are `claim`, `inputs`, `pulse`, `finish` and `fail`. It answers only a credential marked `twin_credentials.astra_only`; that key gets **403** *Wrong seat for this tool* on every other verb, and every other key gets it on this one. `inputs` streams the leased shell's plan set through `plan-fetch`, one PDF of 12 MB at most, and answers `state: 'plans'` when there is none it can use. An Astra key is also refused by `twin-login` and `drive-intake`, and `plan-fetch` gives it only `?bid=` for the shell its live run, event and lease hold (the `x-astra-run`, `x-astra-event` and `x-astra-lease` headers).
 >
