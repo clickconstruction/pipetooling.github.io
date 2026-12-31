@@ -38,7 +38,7 @@ import { resolveBidLedgerPrefix, formatBidLedgerNumberLabel, bidNumberMatchesQue
 import { compareBidsForBidBoardDueDate, compareBidsForBidBoardPendingRecency } from '../../lib/compareBidsForBidBoardDueDate'
 import { shouldShowEmptyBidValueAlert } from '../../lib/bidBoardEmptyBidValueAlert'
 import { robotRowState, type RobotRowInput } from '../../lib/bids/robotRowState'
-import { Bot, ArrowRight, CircleCheck } from 'lucide-react'
+import { Bot, ArrowRight, CircleCheck, Tag as LabelIcon } from 'lucide-react'
 import { RobotGlyph } from './RobotGlyph'
 import { BidRobotLine } from './BidRobotLine'
 import { RobotLineChips } from './RobotLineChips'
@@ -2319,10 +2319,10 @@ export function BidsBidBoardTab({
                   shown:bidBoardBuckets.unsent.length+bidBoardBuckets.pending.length,extra:markedOnly,tools:null,
                   manage:canManageDevelopments ? () => navigate(`/settings?tab=${JOBS_BILLING_TAB}#${jobsBillingCardBySlug('developments').anchor}`) : undefined},
                 more:<>{switcher}{boardTools}{buttonHistory}</>,
-                insights, phone:narrowViewport, review:<ReviewLabels/>,
+                insights, phone:narrowViewport, review:<ReviewLabels icon={<LabelIcon size={15}/>}/>,
                 historyNotice: plumbing?.failed || plumbing?.references?.rows===null ? <button type="button" onClick={plumbing.retry}>Partial history · retry values</button> : !plumbing?.history ? <small>Waiting for comparison history</small> : null,
                 asks:<GcDifficultyAsksPress style={bidBoardToolsAskStyle(narrowViewport)} onOpenChange={setToolsAskOpen} />,
-                notices:<>{robotSummary}<DueReviews bids={bids} today={today}/></>,
+                robots:robotSummary, notices:<DueReviews bids={bids} today={today}/>,
                 highlight: rowHighlightId, map: focused ? undefined : renderBoardMap,
                 health: showBoardHealth,
                 jumps: bid => renderEstimateJumps(bid),

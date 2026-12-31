@@ -15,13 +15,13 @@ const title = (b: LabelBid) => [b.bid_number, b.project_name].filter(Boolean).jo
 const owner = (b: LabelBid) => (Array.isArray(b.estimator) ? b.estimator[0] : b.estimator)?.name || (b.estimator_id ? 'Assigned' : 'Unassigned')
 const stage = (b: LabelBid) => b.working_board_archived_at ? 'Archived' : b.bid_date_sent ? 'Sent' : 'Working'
 
-export function ReviewLabels() {
+export function ReviewLabels({icon}: {icon?: React.ReactNode}) {
   const desk = useContext(DeskContext)
   const labels = useContext(PlumbingHistoryContext)?.labels
   if (!desk || !labels || labels.rows === undefined) return null
   if (!labels.rows) return <button type="button" onClick={() => void labels.refresh()}>Retry bid labels</button>
   return <button type="button" className="bl-review" onClick={() => desk.open()}>
-    {desk.count ? <>Needs labels <b>{desk.count}</b></> : 'All labeled'}
+    {icon}{desk.count ? <>Needs labels <b>{desk.count}</b></> : 'All labeled'}
   </button>
 }
 

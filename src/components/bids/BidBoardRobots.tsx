@@ -76,7 +76,7 @@ export function BidBoardRobots<B extends Bid>({
           <ChevronRight size={16} />
           <Bot size={19} />
           <span className="br-title">
-            Robots
+            <span>Robots</span>
             {status && (
               <span id={id + '-health'} className="br-health" data-state={status}>
                 <span>Astra </span>

@@ -92,7 +92,7 @@ Edit the instructions, choose **Today**, **Tomorrow** or **Pick a day**, then ch
 
 ## See people and robots
 
-In **Consolidated**, choose **Show people & robots**. **People** shows submission stages. Choose **By person** for the owner of the next step. **Everyone** includes both the estimator and the account manager. **Robots** shows progress on the same bids when available. Press a count on either row to narrow the list.
+In **Consolidated**, choose **Show people & robots**. **People** shows submission stages. Choose **Group by Person** for the owner of the next step. **Everyone** includes both the estimator and the account manager. **Robots** shows progress on the same bids when available. Press a count on either row to narrow the list.
 
 Choose **Needs you** to find bids that need setup. **Link plans** opens the bid editor. **Fix access** opens instructions for a file the robot cannot read. Add a readable PDF or give the robot access, then check again.
 
@@ -103,13 +103,13 @@ Open the status for pickup and finish times or your place in line. **Move to fro
 
 ## Find the next step
 
-Open **Bids → Bid Board**. In **Consolidated**, press the three dots for **More board tools**. Choose **Classic** for the original sections. Choose {{button:outline|Consolidated}} to return. This browser remembers your choice for your account.
+Open **Bids → Bid Board**. In **Consolidated**, open **Board tools**. On a phone, tap **Tools** first. Choose **Classic** for the original sections. Choose {{button:outline|Consolidated}} to return. This browser remembers your choice for your account.
 
 A link to one bid opens **Classic** to show that bid. Your saved choice stays the same.
 
 **Worklist** shows unsent bids. A bid stays here if another GC still needs a separate letter. Check **Pipeline** for all stages. Use **Followup** for calls.
 
-Choose **By person** to group outgoing bids by estimator. The person filter finds bids for either the estimator or the account manager.
+Choose **Group by Person** to group outgoing bids by estimator. The person filter finds bids for either the estimator or the account manager.
 
 To decide whether to bid, expand a working bid and press **Set next step**. **Go** shows the next step. **Pass** hides the bid from your Worklist. Open **Pipeline** and choose **Reconsider** to change your mind.
 
@@ -127,15 +127,20 @@ Press **Preview** to check the main set. The viewer suggests a plumbing floor pl
 
 ## Use Consolidated
 
-Open **More board tools** beside the bookmark for **My color**, **Archived bids**, **Reply book**, **Customer review** and **Needs labels**. **My color** highlights your name only for you.
+Choose a list at the top. Use **Everyone**, **My bids** or **Marked** beside search. Use **Group by Task** to switch to a person or development. In Pipeline, look for **Group by Stage**.
+
+- On a phone, tap {{button:outline|Filters}} for status, project type, work, development and inactivity. Tap {{button:outline|Tools}} for reports, saved view settings and **Board tools**.
+- Open **Board tools** beside the bookmark for **My color**, **Archived bids**, **Reply book** and **Customer review**. **My color** highlights your name only for you. Use **Needs labels** by the filters to review missing labels.
+- **Unsent & pending** counts bids across the board. The shown and hidden totals below apply to your selected list. Tap the hidden count to see which bids your filters left out. **Clear filters** keeps your list open.
+- Look beside **Show people & robots** for Astra’s status and any bids that need your attention.
 
 - Press **/** or tap **Search all bids**. Search by number, address, project, development, customer or team member. Combine words such as “Pine Vale parked”. **All matches** includes other lists, outcomes and hidden bids in your current trade. **This view** narrows the results to your list and filters.
-- Press a result to open the bid. Close it to return to the matches. Use **Back** to leave search without changing your filters. The shown and hidden count lists bids your filters hide in the selected list.
-- The bookmark **View preferences** remembers your list, filters, person, grouping and collapsed sections for your account on this browser. Searches clear when you leave. Turn off **Remember my view** to start at the active Worklist next time. **Reset my view** restores the starting view immediately.
+- Press a result to open the bid. Close it to return to the matches. Use **Back** to leave search without changing your filters.
+- Open the bookmark marked **View saved** or **Session only**. This browser can remember your list, person, status filters, grouping and collapsed sections. Searches clear when you leave. Turn off **Remember my view** to start at the active Worklist next time. **Reset my view** restores the starting view immediately.
 
 - **Worklist** shows bids to send. **Sent bids** includes recorded sends. **Waiting** shows personal waits. **Pipeline** groups the full selection by stage. Choose **My bids** to see bids where you are the estimator or account manager.
 - Read the top strip under the bid number for estimate progress. The lower five marks show robot progress. Gray marks alone mean no completed stages are visible. Press the lower strip for status.
-- Under **Tools**, the top row opens estimating tabs. The row below opens photos, the project folder, plans, CountTooling and the submission. On phones, look for both rows of icons below the project. Press a gray file icon to see what is missing.
+- In the **Tools** column of a bid, the top row opens estimating tabs. The row below opens photos, the project folder, plans, CountTooling and the submission. On phones, look for both rows of icons below the project. Press a gray file icon to see what is missing.
 - Press the project name or chevron for notes, labels, the full robot message, plan preview and **Set next step**. Press the value or **Unpriced** to edit the bid value.
 - **Active**, **Parked** and **Archived** start from your Classic settings. Later changes stay separate. Adding Parked or Archived opens Pipeline so you can see working and pending bids together. On larger screens, look below the expand chevron for **Park** and **Archive**. On phones, they stay beside the chevron. The same team rules apply as in Classic.
 
@@ -176,7 +181,7 @@ Choose **Archived** and **Restore** to bring it back. A sent bid returns to **No
 
 ## Other tools
 
-In **Consolidated**, open **More board tools** for {{button:outline|Reply book}} and {{button:outline|Customer review}}. In **Classic**, look for them in the tools row. On narrow screens, look for their icons. See [reuse a reply the team has already written](?g=use-the-reply-book).
+In **Consolidated**, open **Board tools** for {{button:outline|Reply book}} and {{button:outline|Customer review}}. In **Classic**, look for them in the tools row. On narrow screens, look for their icons. See [reuse a reply the team has already written](?g=use-the-reply-book).
 
 In **Classic**, these buttons stay at the top of the board.
 

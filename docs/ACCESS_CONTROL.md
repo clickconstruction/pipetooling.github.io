@@ -4579,7 +4579,7 @@ Only dev sees [Button history](BIDS_SYSTEM.md#button-history) and reads individu
 
 The Bid Board offers **Consolidated** alongside Classic to dev, master_technician, assistant, controller and estimator with Pricing and Followup access.
 Other roles keep their existing access.
-The view uses the same bids and existing action permissions.
+The Consolidated header uses the same bids, reports and existing action permissions.
 The progress button opens the existing robot status dialog.
 The plan preview uses the read-only viewer.
 Personal choices stay in this browser.
