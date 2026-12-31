@@ -161,6 +161,7 @@ const boardViewKey = 'bid-team-view:' + SMOKE_AUTH_USER_ID
 afterEach(() => {
   localStorage.removeItem(boardViewKey)
   localStorage.removeItem(settingsKey)
+  localStorage.removeItem('bid-team:v1:' + SMOKE_AUTH_USER_ID + ':bid-1')
   smoke.unsent = false
   smoke.robot = false
   smoke.history = false
@@ -172,6 +173,12 @@ const BIDS_ROLES = ['dev', 'master_technician', 'assistant', 'controller', 'esti
 const lastContactDoors = () => screen.queryAllByRole('button', { name: /8\/10/ })
 const viewSubmissionsDoors = () => screen.queryAllByTitle('View submissions')
 const onByStatus = () => screen.queryByText(followupLensCaption('submission-followup')) != null
+
+function openPicker() {
+  fireEvent.click(screen.getByRole('button', { name: 'More board tools' }))
+  expect(screen.queryByRole('button', { name: 'Team board' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Consolidated' }).getAttribute('aria-pressed')).toBe('true')
+}
 
 /** The page past its role load, the seeded bid drawn. */
 async function landOnBoard(role: string) {
@@ -190,10 +197,9 @@ async function landOnBoard(role: string) {
 describe('Bids — the Bid Board’s Last contact door', () => {
   it.each(BIDS_ROLES)('%s: the door is drawn only when By status stands for the role', async (role) => {
     await landOnBoard(role)
-    expect(!!screen.queryByRole('button', { name: 'Consolidated' })).toBe(bidsTabOpenFor('submission-followup', role))
-    expect(!!screen.queryByRole('button', { name: 'Team board' })).toBe(bidsTabOpenFor('submission-followup', role))
+    expect(!!screen.queryByRole('button', { name: 'More board tools' })).toBe(bidsTabOpenFor('submission-followup', role))
     if (bidsTabOpenFor('submission-followup', role)) {
-      expect(screen.getByRole('button', { name: 'Team board' }).getAttribute('aria-pressed')).toBe('true')
+      openPicker()
       fireEvent.click(screen.getByRole('button', { name: /^Pipeline 1/ }))
     }
     // The date is what the row knows; every role that reads the board reads it.
@@ -234,7 +240,6 @@ describe('Bid Board view switch', () => {
   it('finds records outside the saved list without changing it and restores personal choices', async()=>{
     await landOnBoard('estimator')
     const press=(name:string|RegExp)=>fireEvent.click(screen.getByRole('button',{name}))
-    press('Consolidated')
     const search=()=>screen.getByRole('searchbox',{name:'Search all bids'})
     const find=()=>fireEvent.change(search(),{target:{value:'Kestrin 482'}})
     find()
@@ -265,6 +270,7 @@ describe('Bid Board view switch', () => {
   it('keeps both progress strips, file and estimate shortcuts on a collapsed Consolidated row across visits', async () => {
     smoke.unsent = true
     smoke.robot = true
+    localStorage.setItem(boardViewKey, 'classic')
     await landOnBoard('estimator')
     fireEvent.click(screen.getByRole('button', { name: 'Consolidated' }))
     expect(localStorage.getItem(boardViewKey)).toBe('consolidated')
@@ -310,58 +316,86 @@ describe('Bid Board view switch', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     expect(dialog.isConnected).toBe(false)
     expect(document.activeElement).toBe(bar)
+    openPicker()
     fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
   })
 
-  it('keeps the active bid, its file slots and a personal wait through a Classic round trip', async () => {
+  it('carries a saved wait into Consolidated and remembers Show people & robots', async () => {
+    smoke.unsent = true
+    smoke.robot = true
+    localStorage.setItem(boardViewKey, 'team')
+    localStorage.setItem('bid-team:v1:' + SMOKE_AUTH_USER_ID + ':bid-1', JSON.stringify({
+      stage: 'unsent', decision: 'go', wait: { on: 'Plan update', until: '' },
+    }))
+    await landOnBoard('estimator')
+    expect(screen.getByRole('button', { name: 'Waiting 1' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Plan update' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show people & robots' }))
+    expect(within(screen.getByRole('group', { name: 'People' })).getByRole('button', { name: 'Unsent 1' })).toBeTruthy()
+    // A missing plan takes priority over general progress for the assigned estimator.
+    const chip = within(screen.getByRole('group', { name: 'Robots' })).getByRole('button', { name: 'Needs you 1' })
+    fireEvent.click(chip)
+    expect(chip.getAttribute('aria-pressed')).toBe('true')
+    cleanup()
+    await landOnBoard('estimator')
+    expect(screen.getByRole('button', { name: 'Hide people & robots' }).getAttribute('aria-expanded')).toBe('true')
+    openPicker()
+    expect(screen.getByRole('button', { name: 'Archived bids' })).toBeTruthy()
+  })
+
+  it('opens a saved Team choice in Consolidated and keeps file slots and personal waits across Classic', async () => {
+    localStorage.setItem(boardViewKey, 'team')
     smoke.unsent = true
     await landOnBoard('estimator')
     const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
     expect(screen.getByRole('button', { name: /^Worklist 1/ })).toBeTruthy()
     expect(document.querySelectorAll('[data-bid-board-link-slots] [data-link-kind]')).toHaveLength(4)
     expect(screen.getByRole('button', { name: /^Photos:/ })).toBeTruthy()
+    openPicker()
+    press('Expand bid')
     press('Set next step')
     fireEvent.change(screen.getByLabelText('Waiting on'), { target: { value: 'Supplier quote' } })
     press('Save wait')
     press('Classic')
-    press('Team board')
+    press('Consolidated')
     press(/^Waiting 1/)
-    press('Waiting on Supplier quote')
+    press('Supplier quote')
     press('Resolve wait')
+    openPicker()
     press('Classic')
   })
 
-  it('remembers a deliberate Classic choice and a switch back to Team board across visits', async () => {
+  it('remembers a deliberate Classic choice and a switch back to Consolidated across visits', async () => {
     await landOnBoard('estimator')
     expect(localStorage.getItem(boardViewKey)).toBeNull()
+    openPicker()
     fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
     cleanup()
     await landOnBoard('estimator')
     expect(screen.getByRole('button', { name: 'Classic' }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: 'Team board' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Consolidated' }))
     cleanup()
     await landOnBoard('estimator')
     expect(screen.getByRole('button', { name: /^Worklist 0/ }).getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('takes an estimator from a Worklist search straight to a sent bid without losing the search', async () => {
+  it('finds sent bids outside Worklist and keeps the sent bid actions', async () => {
     await landOnBoard('estimator')
-    const search = screen.getByPlaceholderText(/Search/i) as HTMLInputElement
+    const search = screen.getByRole('searchbox', { name: 'Search all bids' }) as HTMLInputElement
     fireEvent.change(search, { target: { value: 'Burgers' } })
-    expect(screen.getByText('No active bids match your search.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Show 1 sent bid' }))
-    expect(screen.getByRole('button', { name: 'Sent bids 1' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('Outside this view · 1')).toBeTruthy()
     expect(search.value).toBe('Burgers')
     fireEvent.change(search, { target: { value: 'Burgersz' } })
-    expect(screen.getByRole('button', { name: 'Clear the search' })).toBeTruthy()
-    fireEvent.change(search, { target: { value: 'Burgers' } })
+    expect(document.querySelector('.cu-hit')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Worklist' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 sent bid' }))
     expect(screen.getByRole('button', { name: 'Sent bids 1' }).getAttribute('aria-pressed')).toBe('true')
     const row = within(screen.getByRole('article', { name: 'Jarvis Burgers' }))
-    expect(row.getByText('Sent Aug 1, 2026')).toBeTruthy()
+    expect(row.getByText(/Aug 1|8\/1$/)).toBeTruthy()
     expect(row.getByText('Awaiting decision')).toBeTruthy()
     expect(row.queryByTitle('Edit due date')).toBeNull()
     expect(row.getByRole('button', { name: /Open in Cover Letter/i })).toBeTruthy()
-    fireEvent.click(row.getByRole('button', { name: 'Log call' }))
+    fireEvent.click(row.getByTitle('Update last contact'))
     await waitFor(() => expect(onByStatus()).toBe(true))
   })
 
@@ -372,20 +406,19 @@ describe('Bid Board view switch', () => {
     await settle()
     const names = () => screen.getAllByRole('article').map((row) => row.getAttribute('aria-label'))
     expect(names()).toEqual(['Jarvis Store'])
-    fireEvent.change(screen.getByPlaceholderText(/Search/i), { target: { value: 'Jarvis' } })
-    expect(screen.getByRole('button', { name: 'Show 4 sent bids' })).toBeTruthy()
     fireEvent.click(sent)
     expect(names()).toEqual(['Jarvis Cafe', 'Jarvis Deli', 'Jarvis Burgers', 'Jarvis Mall'])
+    fireEvent.click(screen.getByRole('button', { name: 'Show people & robots' }))
     fireEvent.click(screen.getByRole('button', { name: 'Awaiting decision 1' }))
     expect(names()).toEqual(['Jarvis Burgers'])
     fireEvent.click(screen.getByRole('button', { name: 'Worklist 1' }))
     expect(names()).toEqual(['Jarvis Store'])
   })
 
-  it('starts in Team board, excludes submitted bids from Worklist and keeps all the doors in Pipeline', async () => {
+  it('starts in Consolidated, excludes submitted bids from Worklist and keeps all the doors in Pipeline', async () => {
     await landOnBoard('estimator')
     const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
-    expect(screen.getByRole('button', { name: 'Team board' }).getAttribute('aria-pressed')).toBe('true')
+    openPicker()
     press(/^Pipeline 1/)
     for (const name of ['Counts', 'Takeoffs', 'Labor', 'Pricing', 'Cover Letter']) {
       expect(screen.getByRole('button', { name: new RegExp('Open in ' + name + ' — Jarvis Burgers', 'i') })).toBeTruthy()
@@ -394,9 +427,9 @@ describe('Bid Board view switch', () => {
     expect(document.querySelector('[data-bid-board-link-slots]')).toBeTruthy()
     press('Classic')
     expect(lastContactDoors().length).toBeGreaterThan(0)
-    press('Team board')
+    press('Consolidated')
     press(/^Pipeline 1/)
-    press('Log call')
+    fireEvent.click(screen.getByTitle('Update last contact'))
     await waitFor(() => expect(onByStatus()).toBe(true))
   })
 })

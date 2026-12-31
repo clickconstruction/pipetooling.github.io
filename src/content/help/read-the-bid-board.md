@@ -5,7 +5,7 @@ roles: dev, master_technician, assistant, controller, estimator
 keywords: assign follow-up, delegate, to-do, estimating insights, bid share, project value, universal search, search all bids, remember my view, saved filters, consolidated, project type, work, needs labels, bid labels, remodel, new build, parked, inactivity, archive, revisit, remind, ai mode, filter, my bids, past due, robot working, search by address, could not be read, refresh, retry, needs your attention, next step, add plans, sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, trade picker, switch trade, plumbing, electrical, hvac, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
-If you can switch views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
+If you can switch views, the Bid Board opens in **Consolidated** the first time. Check **Worklist** for estimates you still need to send. If you chose **Classic**, the board remembers that choice.
 
 ## Check the robots
 
@@ -78,21 +78,21 @@ If you work in one trade, you see its name with nothing to press.
 
 ## Find a sent bid
 
-Choose **Sent bids** next to **Worklist**. The newest sent dates come first. You can search by project, GC or bid number. Choose **Awaiting decision** to see bids still waiting for an answer.
+Choose **Sent bids** next to **Worklist**. The newest sent dates come first. To find bids still waiting for an answer, choose **Show people & robots**, then **Awaiting decision** under **People**.
 
 A bid appears once even if you sent it to several GCs. If another GC still needs a separate letter, you can also find the bid in **Worklist**.
 
-If you search from **Worklist**, use the link to see matching sent bids. It keeps your search and team member selection.
+From **Worklist**, use **Search all bids** to find a sent bid by project, GC or bid number. Choose **Back to Worklist** to return to your list.
 
 ## Assign follow-up
 
-Expand the bid in Classic, Team or Consolidated. Press **Assign follow-up** beside the notes tabs. Choose an assistant or use **Someone else** to find a teammate who can open the bid’s follow-up page.
+Expand the bid in Classic or Consolidated. Press **Assign follow-up** beside the notes tabs. Choose an assistant or use **Someone else** to find a teammate who can open the bid’s follow-up page.
 
 Edit the instructions, choose **Today**, **Tomorrow** or **Pick a day**, then check the name on **Send**. The to-do links straight to the bid in Submission & Followup. Leave **Tell me** on to hear when the task is done. The estimator stays on the bid. Sending the task does not record a customer contact.
 
 ## See people and robots
 
-Choose **My color** to highlight your name. The color is private. On Team board, **People** shows submission stages. Choose **By person** for the owner of the next step. **Everyone** includes both the estimator and the account manager. The **Robots** row covers those same bids. Press a count on each row to narrow the list.
+In **Consolidated**, choose **Show people & robots**. **People** shows submission stages. Choose **By person** for the owner of the next step. **Everyone** includes both the estimator and the account manager. **Robots** shows progress on the same bids when available. Press a count on either row to narrow the list.
 
 Choose **Needs you** to find bids that need setup. **Link plans** opens the bid editor. **Fix access** opens instructions for a file the robot cannot read. Add a readable PDF or give the robot access, then check again.
 
@@ -103,7 +103,7 @@ Open the status for pickup and finish times or your place in line. **Move to fro
 
 ## Find the next step
 
-Open **Bids** and select **Bid Board**. Choose **Classic** for the map and the usual sections. Choose {{button:outline|Team board}} to return to the Worklist. This browser remembers your choice for your account.
+Open **Bids → Bid Board**. In **Consolidated**, press the three dots for **More board tools**. Choose **Classic** for the original sections. Choose {{button:outline|Consolidated}} to return. This browser remembers your choice for your account.
 
 A link to one bid opens **Classic** to show that bid. Your saved choice stays the same.
 
@@ -111,9 +111,9 @@ A link to one bid opens **Classic** to show that bid. Your saved choice stays th
 
 Choose **By person** to group outgoing bids by estimator. The person filter finds bids for either the estimator or the account manager.
 
-Press **Go/no-go** to review a new bid. **Go** shows the next step. **Pass** hides it from your Worklist. Open **Pipeline** and choose **Reconsider** to change your mind.
+To decide whether to bid, expand a working bid and press **Set next step**. **Go** shows the next step. **Pass** hides the bid from your Worklist. Open **Pipeline** and choose **Reconsider** to change your mind.
 
-Choose **Set next step** to record who you are waiting on. You can pick a day to check back. Press **Save wait**. Find the bid in **Waiting** and press **Edit wait** to resolve it. The bid deadline stays visible.
+To track a wait, enter who you are waiting on in **Set next step**. You can pick a day to check back. Press **Save wait**. Find the bid in **Waiting** and press the name of the wait to resolve it.
 
 Go, Pass and waits stay in this browser for your account. Other people do not see them. Your usual bid edits still update the bid for everyone.
 
@@ -125,9 +125,9 @@ When the robot reports progress, a purple bar appears below your green and blue 
 
 Press **Preview** to check the main set. The viewer suggests a plumbing floor plan when it recognizes one. Check the sheet and revision. Use the sheet index to pick another page. The plans icon opens the set or lets you choose between sets. A plus on a missing link opens **Files** where you can add it.
 
-## Try Consolidated
+## Use Consolidated
 
-In **All boards**, choose **Consolidated** beside **Classic** and **Team board**. The browser remembers this choice for your account. To switch back, open the three dots **More board tools** beside the bookmark. You can also find **My color**, **Reply book**, **Customer review** and **Needs labels** there.
+Open **More board tools** beside the bookmark for **My color**, **Archived bids**, **Reply book**, **Customer review** and **Needs labels**. **My color** highlights your name only for you.
 
 - Press **/** or tap **Search all bids**. Search by number, address, project, development, customer or team member. Combine words such as “Pine Vale parked”. **All matches** includes other lists, outcomes and hidden bids in your current trade. **This view** narrows the results to your list and filters.
 - Press a result to open the bid. Close it to return to the matches. Use **Back** to leave search without changing your filters. The shown and hidden count lists bids your filters hide in the selected list.
@@ -176,9 +176,9 @@ Choose **Archived** and **Restore** to bring it back. A sent bid returns to **No
 
 ## Other tools
 
-The tools row holds the search box and {{button:outline|Archived}} with a count of archived bids. It holds {{button:outline|Reply book}}, wording the team reuses. See [reuse a reply the team has already written](?g=use-the-reply-book). It holds {{button:outline|Customer review}}. On a phone the search box takes its own line. On a phone or a narrow window, Reply book and Customer review are their icons.
+In **Consolidated**, open **More board tools** for {{button:outline|Reply book}} and {{button:outline|Customer review}}. In **Classic**, look for them in the tools row. On narrow screens, look for their icons. See [reuse a reply the team has already written](?g=use-the-reply-book).
 
-A pill row stays pinned at the top of the board:
+In **Classic**, these buttons stay at the top of the board.
 
 {{chip:gray|Plumbing}} {{chip:gray|Unsent 17}} {{chip:yellow|Pending 101}} {{chip:gray|Won 26}} {{chip:gray|Started 10}} {{chip:gray|Lost 114}} {{chip:gray|Health}}
 

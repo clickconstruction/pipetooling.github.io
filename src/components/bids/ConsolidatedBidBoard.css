@@ -1,0 +1,239 @@
+.bt-board {
+  container-type: inline-size;
+  color: var(--text-strong);
+  font-size: 0.84rem;
+}
+.bt-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bt-switch {
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+}
+.bt-board small,
+.bt-edit span {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+.bt-tabs {
+  margin: 0.35rem 0 0.6rem;
+}
+.bt-tabs .bt-filter {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-muted);
+}
+.bt-filter > svg {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.bt-filter:is(:hover, :focus-within) {
+  color: var(--text-strong);
+}
+.bt-tabs .bt-filter:first-of-type {
+  margin-left: auto;
+}
+.bt-line:is(.bt-tabs, .bt-switch) > button,
+.bt-edit button,
+.bt-board :is(.bt-line select, .bt-edit input),
+.bt-box > button {
+  color: var(--text-strong);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.42rem 0.65rem;
+  cursor: pointer;
+  max-width: 100%;
+}
+.bt-board .bt-tabs .bt-filter select {
+  width: 100%;
+  text-overflow: ellipsis;
+  appearance: none;
+  padding-inline-end: var(--bt-arrow-space, 36px);
+}
+@media (forced-colors: active) {
+  .bt-board .bt-tabs .bt-filter select {
+    appearance: auto;
+    padding-inline-end: 4px;
+  }
+  .bt-filter > svg {
+    display: none;
+  }
+}
+.bt-edit input {
+  width: auto;
+}
+.bt-tabs b {
+  font-size: 0.76rem;
+  margin-left: 0.3rem;
+}
+.bt-line:is(.bt-tabs, .bt-switch) button[aria-pressed='true'],
+.bt-edit button[aria-pressed='true'],
+.bt-edit button[type='submit'] {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: transparent;
+}
+.bt-tabs button:disabled,
+.bt-edit button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.bt-board summary {
+  padding: 0.9rem 0.45rem 0.4rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+.bt-board summary > span {
+  float: right;
+  font-size: 0.79rem;
+  font-weight: 550;
+}
+.bt-box {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.bt-head {
+  background: var(--bg-subtle);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  border-radius: 8px 8px 0 0;
+  padding-block: 0.4rem;
+}
+.bt-box > article {
+  border-top: 1px solid var(--border);
+}
+.bt-box > article:focus-within {
+  background: var(--bg-blue-tint);
+}
+.bt-edit,
+.bt-more {
+  padding: 0.7rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.bt-edit .bt-line + .bt-line,
+.bt-more > .bt-line {
+  margin-block: 0.5rem;
+}
+.bt-edit .bt-line:first-child > button {
+  margin-left: auto;
+}
+
+.bt-shortcuts {
+  width: 156px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.bt-jumps {
+  order: -1;
+  flex-basis: 100%;
+  margin-bottom: 0.18rem;
+}
+.bt-jumps > span:first-child {
+  justify-content: space-between;
+}
+/* Give the thin bar a full button target without covering the estimator's shortcuts. */
+.bt-robot-status {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  margin: 1px 0 -3px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.bt-robot-status [data-robot-bar] {
+  width: 100%;
+  max-width: none !important;
+}
+.bt-shortcuts .bt-robot-status:is(:hover, :focus-visible) {
+  background: var(--bg-violet-tint) !important;
+  outline: 2px solid var(--text-violet-700);
+}
+@media (pointer: coarse) {
+  .bt-robot-status { min-height: 44px; margin-bottom: 0; }
+}
+.bt-file-grid {
+  display: grid;
+  grid-template-columns: 36px 36px 72px;
+  align-items: center;
+  justify-items: center;
+  row-gap: 0.45rem;
+}
+.bt-file-grid > [data-job-pair-slot] {
+  order: 1;
+}
+.bt-shortcuts button:hover {
+  background-color: var(--bg-blue-tint) !important;
+}
+@container (max-width: 970px) {
+  .bt-head {
+    display: none;
+  }
+  .bt-box > article:first-of-type {
+    border: 0;
+  }
+}
+@container (max-width: 740px) {
+  .bt-tabs {
+    gap: 0.33rem;
+  }
+  .bt-line.bt-tabs > button {
+    padding: 0.42rem;
+    font-size: 0.8rem;
+  }
+  .bt-tabs .bt-filter:first-of-type {
+    margin-left: 0;
+  }
+  .bt-file-grid {
+    grid-template-columns: 42px 42px 72px;
+    row-gap: 0.2rem;
+  }
+  .bt-board summary > span {
+    float: none;
+    display: block;
+    padding: 0.2rem 1rem;
+  }
+  .bt-edit label,
+  .bt-edit input {
+    width: 100%;
+  }
+}
+@container (max-width: 540px) {
+  .bt-shortcuts {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .bt-jumps {
+    flex: 1 1 175px;
+    max-width: 240px;
+  }
+  .bt-jumps > span:first-child > button {
+    width: auto !important;
+    flex: 1;
+    height: 38px !important;
+  }
+  .bt-file-grid {
+    grid-template-columns: repeat(2, 44px) 76px repeat(3, minmax(31px, 44px));
+    width: 100%;
+  }
+}
+@container (max-width: 325px) {
+  .bt-file-grid {
+    grid-template-columns: 44px 44px 76px;
+  }
+}
