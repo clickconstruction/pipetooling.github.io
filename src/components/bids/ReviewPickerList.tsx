@@ -1,3 +1,4 @@
+import { QuestionPlan } from './QuestionPlan'
 import { useContext, useEffect, useRef, useState, type ComponentProps } from 'react'
 import { ChevronRight, Info, LockKeyhole, MessageSquareText, X } from 'lucide-react'
 import { type PickerReview, reviewSummary, type ReviewSummary } from '../../lib/bids/reviewPicker'
@@ -10,7 +11,7 @@ import {
 } from '../../lib/bids/robotLine'
 import { loadRobotsBeside } from '../../lib/bids/robotsBesideStore'
 import { bidDisplayName } from '../../lib/bids/bidFormatting'
-import { estimatorLabel } from '../../lib/bids/teamQuestions'
+import { estimatorLabel, questionForBid } from '../../lib/bids/teamQuestions'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { EmptyState } from '../EmptyState'
 import { BidEvidenceRail } from '../search/UnifiedSearchResultRow'
@@ -136,6 +137,7 @@ function ReviewPanel({
   close: () => void
   select: () => void
 }) {
+  const shared = questionForBid(useContext(AstraSurfaceContext)?.fleet, bid)
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current
@@ -147,10 +149,13 @@ function ReviewPanel({
     <section>
       <h3>Open questions · {questions.length}</h3>
       {questions.map((text, i) => (
-        <p className="rr-ask" key={i}>
-          <MessageSquareText size={17} aria-hidden />
-          {text}
-        </p>
+        <div key={i}>
+          <p className="rr-ask">
+            <MessageSquareText size={17} aria-hidden />
+            {text}
+          </p>
+          {text === shared && <QuestionPlan bid={bid.id} question={text} kind="open" auto={questionsFirst} />}
+        </div>
       ))}
       <p>
         {summary.mine
@@ -178,7 +183,7 @@ function ReviewPanel({
       </div>
       {recapFirst &&
         (recap ? (
-          <ReviewRecapPanel recap={recap} />
+          <ReviewRecapPanel recap={recap} bid={bid.id} preview={!!recapFirst && !shared} />
         ) : (
           <p>Your comparison is unavailable. Check the current review.</p>
         ))}
@@ -197,7 +202,7 @@ function ReviewPanel({
       )}
       {summary.detail && <p>{summary.detail}</p>}
       {!questionsFirst && notes}
-      {!recapFirst && recap && <ReviewRecapPanel recap={recap} />}
+      {!recapFirst && recap && <ReviewRecapPanel recap={recap} bid={bid.id} preview={false} />}
       <button type="button" className="rr-enter" onClick={select}>
         Open Robot Review <ChevronRight size={16} aria-hidden />
       </button>

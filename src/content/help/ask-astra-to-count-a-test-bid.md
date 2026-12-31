@@ -25,6 +25,12 @@ Use **Add to RFI** and finish the question in the draft. Search **Takeoff eviden
 
 When history is available, choose **Save RFI wording** or **Save Supplier wording**. Open the saved wording and check the latest replies before you load it. A draft stays private until you share it yourself. Unsaved edits clear when you leave. Nothing here sends a message. The RFI editor beside a live question can save a separate request. Use [the RFI tab](/help/track-rfis-on-a-bid) to track a request.
 
+## Check the drawing behind a question
+
+Open the question count in **Robot Review**. Tap the plan image or choose **Show plan**. The outline points to a room or detail label. Use **Fit** to see the whole page or choose another PDF page. The question stays below the sheet. Close the sheet to continue typing.
+
+If a drawing has no unique label, check the whole sheet. If the question or file has changed, refresh the review and check the latest plans before answering. Saved answers from the current run also offer a plan preview.
+
 ## Return to a bid
 
 In the list, choose {{button:outline|Changed since my last visit}}. Select a purple change count to see **Before** and **Now** and up to five of your latest decisions. Choose **Your decisions** to see saved choices even when the bid has not changed. Check earlier decisions against the current drawings and pricing.

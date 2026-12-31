@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Maximize, Minus, Plus, X } from 'lucide-react'
 import type { PDFDocumentLoadingTask } from 'pdfjs-dist'
+import { planLabels } from '../../lib/bids/planLabels'
 import { supabase } from '../../lib/supabase'
 import { getPdfLoadingTask } from '../../lib/pdfjsDocument'
 import { findSourceLabel, linkedReferences, matchesPlan, sourceReferences, type EvidenceLine, type PageLabel, type SourceTarget } from '../../lib/bids/astraSource'
@@ -11,11 +12,13 @@ type Props = {
   line: EvidenceLine
   digest: string
   target: SourceTarget | null
+  verifiedPlan?: ArrayBuffer
+  question?: string
   close: () => void
 }
 type Drawing = { width: number; height: number; labels: PageLabel[] }
 
-export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
+export function AstraSheetPreview({ bid, line, digest, target, close, verifiedPlan, question }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const frame = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -44,11 +47,14 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
     const { signal } = controller
     let task: PDFDocumentLoadingTask | undefined
     const load = async () => {
-      const { data, error, response } = await supabase.functions.invoke('plan-fetch', { body: { bid }, signal })
-      if (signal.aborted) return
-      if (error || !(data instanceof Blob)) throw new Error('plan')
-      const partial = response?.headers?.has('X-Plan-Note') || Number(response?.headers?.get('X-Plan-Parts') ?? 1) !== 1
-      const bytes = !partial && data.size <= 12 * 1024 * 1024 && await data.arrayBuffer()
+      let bytes = verifiedPlan
+      if (!bytes) {
+        const { data, error, response } = await supabase.functions.invoke('plan-fetch', { body: { bid }, signal })
+        if (signal.aborted) return
+        if (error || !(data instanceof Blob)) throw new Error('plan')
+        const partial = response?.headers?.has('X-Plan-Note') || Number(response?.headers?.get('X-Plan-Parts') ?? 1) !== 1
+        bytes = !partial && data.size <= 12 * 1024 * 1024 ? await data.arrayBuffer() : undefined
+      }
       if (!bytes || !await matchesPlan(bytes, digest)) {
         if (!signal.aborted) setProblem('The current PDF does not match this draft. Check the plan set before using these counts.')
         return
@@ -74,30 +80,22 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
       el.height = Math.ceil(viewport.height)
       await sheet.render({ canvasContext: ctx, canvas: el, viewport }).promise
       // A scanned page or broken text layer is still a useful drawing.
-      const text = await sheet.getTextContent().catch(() => null)
+      const labels = await planLabels(sheet)
       if (signal.aborted) return
-      const labels: PageLabel[] = []
-      for (const item of text?.items ?? []) {
-        if (!('str' in item) || !item.str.trim() || original.rotation !== 0) continue
-        const [a, b, c, d, x, y] = item.transform
-        if (b || c || a <= 0 || d <= 0) continue
-        const [left, baseline] = original.convertToViewportPoint(x, y)
-        labels.push({ text: item.str, x: left, y: baseline - item.height, width: item.width, height: item.height * 1.3 })
-      }
       setDrawing({ width: original.width, height: original.height, labels })
     }
     void load().catch(() => {
       if (!signal.aborted) setProblem('Could not open this bid’s PDF. Check plan access and try again.')
     })
     return () => { controller.abort(); void task?.destroy() }
-  }, [bid, digest, page, retry])
+  }, [bid, digest, page, retry, verifiedPlan])
 
   const left = hit && drawing ? hit.x / drawing.width : 0
   const top = hit && drawing ? hit.y / drawing.height : 0
   const width = hit && drawing ? hit.width / drawing.width : 0
   const height = hit && drawing ? hit.height / drawing.height : 0
   // Zoom a room into view with space above its label for the plan symbols.
-  const factor = Math.min(6, Math.max(1, zoom * (hit && focus?.kind === 'room' ? 2.3 : 1)))
+  const factor = Math.min(6, Math.max(1, zoom * (hit && question ? 1.9 : hit && focus?.kind === 'room' ? 2.3 : 1)))
   useEffect(() => {
     const box = frame.current
     if (!box || !drawing) return
@@ -135,7 +133,7 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
           <button type="button" onClick={() => { setProblem(''); setRetry(r => r + 1) }}>Try again</button>
         </div> : !drawing ? <div role="status" className="ap-status">Opening PDF page {page}…</div> : null}
         {drawing && focus && !hit && <div role="status" className="ap-muted ap-note">Page {page} · No unique label for {focus.label}. Check the sheet.</div>}
-        <div ref={frame} className="ap-frame" hidden={!drawing}
+        <div ref={frame} className={question ? 'ap-frame rq-context' : 'ap-frame'} hidden={!drawing}
           style={drawing ? { aspectRatio: drawing.width / drawing.height, width: '100%' } : undefined} tabIndex={0} role="region" aria-label="Plan sheet">
           <div style={{ position: 'relative', width: fit * factor * 100 + '%', margin: '0 auto' }}>
             <canvas ref={canvas} aria-label={'PDF page ' + page} />
@@ -144,6 +142,7 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
             }} />}
           </div>
         </div>
+        {question && <div className="ap-caption">{question}</div>}
         {line.count != null && <div className="ap-caption">
           {linkedReferences(line.source).map(({ part, target: t }, i) => t ?
             <button type="button" className="ap-reference" key={i} onClick={() => select(t)}>{part}</button> : part)}

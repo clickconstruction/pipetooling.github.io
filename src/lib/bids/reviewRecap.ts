@@ -70,6 +70,7 @@ export function recapOf(row: RecapRow) {
     ...(row.answers ?? []).map((a) => ({
       at: a.at,
       label: 'Your answer',
+      question: a.question,
       subject: a.question,
       detail: a.answer,
       earlier: a.earlier,

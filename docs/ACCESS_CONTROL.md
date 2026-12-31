@@ -2024,6 +2024,8 @@ The picker hides counts for blind or unavailable work.
 The read-only recap requires a current assisted run owned by the signed-in eligible estimator.
 Its comparisons and decisions stay private to that estimator, including when another estimator can read the shared question.
 The shared list grants no access to a draft, prior decisions, answer event or action.
+A [question preview](migrations/20261231000946_robot_question_plan.md) requires independent plan access and an exact match to the current question and file.
+An answered question can match only the current assisted owner’s own history on that run.
 
 Only the assigned eligible human reads an Astra result through the existing `astra_bid` status gate.
 A current assisted run can return saved counts and answer history to that estimator.

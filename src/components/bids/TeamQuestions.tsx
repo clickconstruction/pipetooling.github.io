@@ -1,3 +1,4 @@
+import { QuestionPlan } from './QuestionPlan'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { AstraFleet } from '../../lib/bids/astraFleet'
 import { estimatorLabel, questionForBid } from '../../lib/bids/teamQuestions'
@@ -47,6 +48,7 @@ export function TeamQuestions({
               ' · Due ' + formatWorkDateYmdFriendly(bid.bid_due_date)}
           </div>
           <p style={{ whiteSpace: 'pre-wrap' }}>{question}</p>
+          <QuestionPlan bid={bid.id} question={question} kind="open" />
           {select && (
             <button type="button" style={BTN} onClick={() => select(bid)}>
               Open Robot Review

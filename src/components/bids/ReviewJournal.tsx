@@ -1,3 +1,4 @@
+import { QuestionPlan } from './QuestionPlan'
 import { EmptyState } from '../EmptyState'
 import { useRef, useState } from 'react'
 import type { ReviewJournal } from '../../hooks/useReviewJournal'
@@ -91,7 +92,7 @@ function RecordCard({
   )
 }
 
-export function ReviewHistory({ journal }: { journal: ReviewJournal }) {
+export function ReviewHistory({ journal, bid }: { journal: ReviewJournal; bid: string }) {
   const { visit, error, notice } = journal
   const editor = useRef<HTMLDetailsElement>(null)
   const [search, setSearch] = useState('')
@@ -216,6 +217,7 @@ export function ReviewHistory({ journal }: { journal: ReviewJournal }) {
                 <strong>{d.question.question}</strong>
               </p>
               <p>{d.answer}</p>
+              {!visit.oldAnswers.includes(d) && <QuestionPlan bid={bid} question={d.question.question} kind="answer" />}
             </article>
           ))}
         </div>

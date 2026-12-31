@@ -1,0 +1,83 @@
+figure.rq-plan {
+  margin: 0.6rem 0;
+  width: min(100%, 28rem);
+  font-size: 0.84rem;
+  white-space: normal;
+  color: var(--text-muted);
+}
+figure.rq-plan label,
+figure.rq-plan button[type='button'],
+.rq-caption,
+.rq-caption > span {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+figure.rq-plan label {
+  margin: 0 0 0.35rem;
+}
+figure.rq-plan select {
+  background: var(--surface);
+  color: var(--text-strong);
+  font: inherit;
+  padding: 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+figure.rq-plan button[type='button'] {
+  padding: 0.4rem 0.65rem;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+figure.rq-plan button.rq-image {
+  background: var(--bg-subtle);
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  width: 100%;
+}
+figure.rq-plan button[hidden] {
+  display: none;
+}
+figure.rq-plan button[type='button']:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
+.rq-sheet {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+}
+.rq-sheet canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 11rem;
+  width: auto;
+  height: auto;
+}
+.rq-mark {
+  position: absolute;
+  outline: 2px solid var(--text-amber-700);
+  outline-offset: 3px;
+  background: color-mix(in srgb, var(--border-amber) 35%, transparent);
+  border-radius: 2px;
+}
+.rq-caption {
+  padding: 0.55rem 0.75rem;
+  justify-content: space-between;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.rq-caption > span:first-child {
+  color: var(--text-strong);
+}
+.astra-preview .ap-frame.rq-context {
+  height: min(57dvh, 38rem);
+}

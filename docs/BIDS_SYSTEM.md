@@ -499,6 +499,10 @@ Changed since my last visit finds differences from the estimator’s last full r
 The panel compares before and now and shows the five latest decisions across notes, count actions and answers.
 Routine worker steps and queue pickup alone leave the change count clear.
 The preview preserves the last visit.
+Open Astra questions and saved answers from the current run can show a [verified plan preview](migrations/20261231000946_robot_question_plan.md).
+The viewer uses an explicit PDF page or a unique text match and highlights a matching room or detail label.
+When the location is unclear, the estimator can choose a sheet.
+The question stays in view when the estimator opens the drawing, and closing the drawing preserves a typed answer.
 It uses the Bid Board’s five stages, the shared assisted question and the assigned estimator’s open questions.
 The count opens the same visible questions. A dash protects private or unknown counts.
 With questions and Ready to review count bids after search, marks and visibility filters.

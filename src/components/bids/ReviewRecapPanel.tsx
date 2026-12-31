@@ -1,9 +1,10 @@
+import { QuestionPlan } from './QuestionPlan'
 import { formatCompactNoteDateTime as when } from '../../utils/dateUtils'
 import type { ReviewRecap } from '../../lib/bids/reviewRecap'
 import { MoneyText } from '../Money'
 import './ReviewJournal.css'
 
-export function ReviewRecapPanel({ recap }: { recap: ReviewRecap }) {
+export function ReviewRecapPanel({ recap, bid, preview }: { recap: ReviewRecap; bid: string; preview: boolean }) {
   if (!recap.seen) return <p>Your first full review will give you a starting point for future comparisons.</p>
   const { changes, decisions } = recap
   const cards = changes.map((change, i) => (
@@ -55,6 +56,9 @@ export function ReviewRecapPanel({ recap }: { recap: ReviewRecap }) {
             </small>
             <strong>{d.subject}</strong>
             {d.detail && <div>{d.detail}</div>}
+            {'question' in d && typeof d.question === 'string' && !d.earlier && (
+              <QuestionPlan bid={bid} question={d.question} kind="answer" auto={preview && i===0} />
+            )}
             {d.earlier && <small>Check this against the current source.</small>}
           </article>
         ))
