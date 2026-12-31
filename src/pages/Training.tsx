@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useIsMobile } from '../hooks/useIsMobile'
@@ -47,9 +47,22 @@ type Loaded = {
 // is already the outer width and stays.
 const WRAP: CSSProperties = { maxWidth: 1080, margin: '0 auto', padding: '0 var(--page-wrap-pad, 1rem) 4rem', width: '100%', minWidth: 0, boxSizing: 'border-box' }
 
+type LessonConfirmation = (viewerId: string, courseSlug: string, lessonKey: string) => void
+
 export default function Training() {
   const { slug = '' } = useParams()
-  const { user, role, loading: authLoading } = useAuth()
+  const auth = useAuth()
+  // A save can outlive one visit to this course. Only the mounted page can accept its confirmation.
+  const confirmLesson = useRef<LessonConfirmation | null>(null)
+  return <CoursePage key={`${auth.user?.id}:${slug}`} slug={slug} auth={auth} confirmLesson={confirmLesson} />
+}
+
+function CoursePage({ slug, auth, confirmLesson }: {
+  slug: string
+  auth: ReturnType<typeof useAuth>
+  confirmLesson: MutableRefObject<LessonConfirmation | null>
+}) {
+  const { user, role, loading: authLoading } = auth
   const { showToast } = useToastContext()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
@@ -67,6 +80,21 @@ export default function Training() {
   const [checkSeed, setCheckSeed] = useState(() => Date.now() % 1_000_000)
   const userId = user?.id ?? null
 
+  // A read started before the save completed can still return the old lesson list.
+  // Keep only acknowledgements for this visit and read, never a cache across viewers.
+  const confirmedDuringRead = useRef(new Set<string>())
+  useLayoutEffect(() => {
+    confirmedDuringRead.current = new Set()
+    confirmLesson.current = (viewerId, courseSlug, key) => {
+      if (viewerId !== userId || courseSlug !== slug) return
+      confirmedDuringRead.current.add(key)
+      setLoaded((prev) => prev && !prev.passedKeys.has(key)
+        ? { ...prev, passedKeys: new Set([...prev.passedKeys, key]) }
+        : prev)
+    }
+    return () => { confirmLesson.current = null }
+  }, [confirmLesson, userId, slug, reloadKey])
+
   useEffect(() => {
     if (!userId || !course) return
     let alive = true
@@ -78,7 +106,7 @@ export default function Training() {
         setLoaded({
           policy: catalog.policies.find((p) => p.slug === course.slug) ?? null,
           catalogMissing: catalog.missing,
-          passedKeys: new Set(mine.lessonPasses[course.slug] ?? []),
+          passedKeys: new Set([...(mine.lessonPasses[course.slug] ?? []), ...confirmedDuringRead.current]),
           passes: mine.passes.filter((p) => p.slug === course.slug),
         })
       })
@@ -148,16 +176,11 @@ export default function Training() {
 
   const onLessonPassed = useCallback(
     async (tries: number) => {
-      if (!course || !lesson || !loaded) return
-      if (loaded.passedKeys.has(lesson.key)) return
-      setLoaded((prev) => (prev ? { ...prev, passedKeys: new Set([...prev.passedKeys, lesson.key]) } : prev))
-      try {
-        await passLesson(course.slug, lesson.key, tries)
-      } catch (e) {
-        showToast(formatErrorMessage(e, 'Could not record the lesson'), 'error')
-      }
+      if (!userId || !course || !lesson || !loaded || loaded.passedKeys.has(lesson.key)) return
+      await passLesson(course.slug, lesson.key, tries)
+      confirmLesson.current?.(userId, course.slug, lesson.key)
     },
-    [course, lesson, loaded, showToast],
+    [confirmLesson, userId, course, lesson, loaded],
   )
 
   const onFinalPassed = useCallback(
