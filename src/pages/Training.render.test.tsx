@@ -105,7 +105,7 @@ const io = vi.hoisted(() => ({
   passed: ['01-first'] as string[],
   passes: [] as Array<{ slug: string; passedOn: string; contentVersion: string }>,
   passLesson: vi.fn(() => Promise.resolve()),
-  finishCourse: vi.fn(() => Promise.resolve('pass-1')),
+  finishCourse: vi.fn(() => Promise.resolve('2026-12-15')),
   /** The catalog read rejects with this while set (v2.5962). */
   catalogFailure: null as unknown,
   catalogReads: 0,
