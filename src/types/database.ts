@@ -14071,6 +14071,71 @@ export type Database = {
           },
         ]
       }
+      fable_estimates: {
+        Row: {
+          bid_id: string
+          catalog: Json | null
+          digest: string | null
+          finished_at: string | null
+          id: string
+          owner_id: string
+          problem: string | null
+          requested_at: string
+          result: Json | null
+          reviews: NonNullable<Json>
+          run_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bid_id: string
+          catalog?: Json | null
+          digest?: string | null
+          finished_at?: string | null
+          id?: string
+          owner_id: string
+          problem?: string | null
+          requested_at?: string
+          result?: Json | null
+          reviews?: NonNullable<Json>
+          run_id: string
+        }
+        Update: {
+          bid_id?: string
+          catalog?: Json | null
+          digest?: string | null
+          finished_at?: string | null
+          id?: string
+          owner_id?: string
+          problem?: string | null
+          requested_at?: string
+          result?: Json | null
+          reviews?: NonNullable<Json>
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fable_estimates_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fable_estimates_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fable_estimates_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "astra_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       field_presses: {
         Row: {
           id: string
@@ -53028,6 +53093,33 @@ export type Database = {
       exhibit_title_opens_with: { Args: { p_title: string }; Returns: number }
       extend_estimate_good_through: {
         Args: { p_estimate_id: string; p_valid_until: string }
+        Returns: Json
+      }
+      fable_allowed: {
+        Args: { p_bid: string; p_owner: string }
+        Returns: boolean
+      }
+      fable_bid: {
+        Args: {
+          p_action?: string
+          p_bid: string
+          p_event?: string
+          p_job?: string
+          p_review?: Json
+        }
+        Returns: Json
+      }
+      fable_complete: {
+        Args: {
+          p_id: string
+          p_owner: string
+          p_problem: string
+          p_result: Json
+        }
+        Returns: undefined
+      }
+      fable_packet: {
+        Args: { p_digest: string; p_id: string; p_owner: string }
         Returns: Json
       }
       file_index_embed_due: {
