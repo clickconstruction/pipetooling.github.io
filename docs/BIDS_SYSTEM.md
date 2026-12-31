@@ -487,7 +487,8 @@ Astra ties each fixture to a quantity page and optional description and installa
 The verified pricing reference connects a priced item to its original count even after sorting or renaming.
 Counts and Takeoff evidence use the same digest-checked preview.
 Astra compares the same fixture tag, scope and revision across these sources and records a [plan check](migrations/20261230223944_astra_plan_checks.md).
-The assigned estimator can filter flagged counts and review potential extras, missing details and conflicting requirements.
+Astra assigns a [priority](migrations/20261231012535_astra_finding_priorities.md) to each discrepancy, missing detail and cost note.
+Counts and Robot Review sort by the most urgent finding and filter by any matching priority without changing count references.
 Discrepancies also feed Plan conflicts, where the estimator can prepare a call or RFI.
 Citations and flags never add worksheet quantities or change pricing.
 See [count sources](migrations/20261230212203_astra_count_sources.md) for the worker contract.

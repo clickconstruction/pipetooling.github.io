@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi, beforeEach } from 'vitest'
-import { fireEvent, screen, render } from '@testing-library/react'
+import { fireEvent, screen, render, within } from '@testing-library/react'
 import { ReviewWorksheet } from './ReviewWorksheet'
 import { BidsRobotTab } from './BidsRobotTab'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
@@ -299,12 +299,17 @@ it('follows the saved count ref in Takeoff evidence after pricing reorders and r
 
 it('finds flagged counts by cost and keeps the internal cost check out of the discrepancy draft', async () => {
   const issue = { ...result.lines[0], amount: 1, planCheck: { comparison: 'P1 to P2', discrepancy: 'P1 has two, P2 has three.',
-    missing: 'Ask for the drain size.', cost: 'Check carrier labor.' } }
+    priority: { discrepancy: 'resolve', missing: 'talk', cost: 'cost' }, missing: 'Ask for the drain size.', cost: 'Check carrier labor.' } }
   const clean = { ...issue, name: 'Other fixture', links: [{ role: 'description' }, { role: 'installation' }].map(link =>
     ({ ...link, page: 2, source: 'P2' })), planCheck: { comparison: 'Other fixture matches P2.' } }
   rpc.mockResolvedValue({ data: { state: 'review', result: { ...result, uncertainty: '', planDigest: 'b'.repeat(64), lines: [clean,issue] } } })
   render(<BidsRobotTab {...props} />)
   await screen.findByText('Count discrepancy')
+  const evidence = within(screen.getByRole('region', { name: 'Takeoff evidence' }))
+  expect(evidence.getByText('Resolve before pricing', { selector: 'strong' })).toBeTruthy()
+  fireEvent.click(evidence.getByRole('button', { name: 'Potential additional cost 1' }))
+  expect(evidence.queryByText('Other fixture')).toBeNull()
+  fireEvent.click(evidence.getByRole('button', { name: 'All priorities' }))
   const search = screen.getByRole('searchbox', { name: 'Find evidence' })
   fireEvent.change(search, { target: { value: 'carrier' } })
   expect(screen.getAllByRole('article').some(a => a.textContent?.includes('Check carrier labor.'))).toBe(true)

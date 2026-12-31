@@ -1,3 +1,4 @@
+import { PriorityLabel } from './AstraPriorities'
 import { planFindings, type AstraLine } from '../../lib/bids/astraBid'
 import { AstraSource } from './AstraSource'
 
@@ -6,9 +7,12 @@ const roles = { description: 'Description', installation: 'Installation detail' 
 export function AstraCountSources({ bid, digest, line }: { bid: string; digest: string; line: AstraLine }) {
   const findings = planFindings(line)
   return <span className="astra-count-sources" role="group" aria-label={line.name + ' plan sources'}>
-    {line.planCheck ? <span className={'astra-plan-check' + (findings.length ? ' has-findings' : '')}>
+    {line.planCheck ? <span className="astra-plan-check">
       {line.planCheck.comparison && <span><strong>Plan check</strong> · {line.planCheck.comparison}</span>}
-      {findings.map(({ title, text }) => <span key={title}><strong>{title}</strong> · {text}</span>)}
+      {findings.map(({ key, title, text, priority }) => <span key={key} className="astra-finding">
+        <PriorityLabel priority={priority} />
+        <span><strong>{key === 'cost' && priority ? 'Cost note' : title}</strong> · {text}</span>
+      </span>)}
     </span> : <small>Open the page links to compare manually. Astra has no saved comparison.</small>}
     <AstraSource bid={bid} digest={digest} line={line} label="Quantity" />
     {(['description', 'installation'] as const).map(role => {

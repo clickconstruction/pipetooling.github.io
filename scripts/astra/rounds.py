@@ -68,6 +68,11 @@ list, and a project total from a floor count. Never compare unlike scopes.
 - cost: identify a specific potential extra material or labor cost supported
   by a cited note or difference. Say what to check for inclusion (e.g. a carrier
   shown only in the detail). No invented prices or automatic markup.
+Prioritize EACH nonempty discrepancy, missing and cost finding independently in planCheck.priority. Use the matching key, "" only for absent findings. Classify by consequence, not by the field name.
+- resolve (red, Resolve before pricing): an unresolved choice materially changes what to price, how many, system routing, specification or who supplies/installs it. A defensible base price requires an answer. A minor inconsistency or missing citation alone does not qualify.
+- cost (amber, Potential additional cost): the base scope is clear but a specific plausible extra accessory, upgrade, interface, labor or exclusion could change the price. Identify the exposure. Ordinary inclusions and generic "check price" are insufficient.
+- talk (blue, Supplier or customer talking point): normal inclusions, coordination, routine confirmations, useful context or low-impact clarifications. Use this for routine cost checks even when recorded as cost.
+Prioritize the issue described, not a different issue on the same line. Consistently classify repeated issues. Priorities never add a charge, answer a question or stop work.
 Use concise estimator language, with source IDs and a next step in each flag.
 Aim for one short sentence, max 240 characters per field. Use "" for each unsupported flag. Never claim
 agreement on an unread or unmatched source. A flag is advisory. Do not let it
@@ -100,7 +105,9 @@ def obj(props):
 TEXT = {"type": "string"}
 INTEGER = {"type": "integer"}
 CHECK_FIELDS = ("comparison", "discrepancy", "missing", "cost")
-PLAN_CHECK = obj({key: TEXT for key in CHECK_FIELDS})
+PRIORITIES = ("resolve", "cost", "talk")
+PRIORITY = obj({key: {"type": "string", "enum": ["", *PRIORITIES]} for key in CHECK_FIELDS[1:]})
+PLAN_CHECK = obj({**{key: TEXT for key in CHECK_FIELDS}, "priority": PRIORITY})
 LINKS = {"type": "array", "items": obj({
     "role": {"type": "string", "enum": ["description", "installation"]},
     "page": INTEGER, "source": TEXT})}
@@ -175,8 +182,14 @@ def count_links(links, pages, prior=()):
 def plan_check(value):
     if not isinstance(value, dict):
         return {}
-    return {key: value[key].strip() for key in CHECK_FIELDS
-            if isinstance(value.get(key), str) and 0 < len(value[key].strip()) <= 240}
+    check = {key: value[key].strip() for key in CHECK_FIELDS
+             if isinstance(value.get(key), str) and 0 < len(value[key].strip()) <= 240}
+    priority = value.get("priority")
+    if isinstance(priority, dict):
+        tagged = {k: priority[k] for k in CHECK_FIELDS[1:] if k in check and priority.get(k) in PRIORITIES}
+        if tagged:
+            check["priority"] = tagged
+    return check
 
 
 def fit_checks(body, rows):

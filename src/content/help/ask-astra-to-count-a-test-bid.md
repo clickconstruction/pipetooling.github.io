@@ -164,8 +164,18 @@ Astra compares the quantity drawing with the fixture schedule and installation d
 
 - **Discrepancy** lists conflicting requirements. Check which sheet or addendum governs.
 - **Missing detail** tells you what to verify or request.
-- **Potential extra cost** points to labor or materials you may need. Check whether your price already covers them.
+- **Cost note** points to labor or materials you may need. Check whether your price already covers them.
 
+Start with the highest priority in **Counts** or **Robot Review** under **Takeoff evidence**.
+While Astra waits for an answer, expand **Saved counts and plan sources** in Counts.
+
+- **Resolve before pricing** appears in red. The answer could change the base scope, quantity or responsibility.
+- **Potential additional cost** appears in amber. Check whether the price includes this work or material.
+- **Supplier or customer talking point** appears in blue. Use these notes to prepare for calls.
+
+Choose a priority to see matching counts. A count can appear in several groups.
+All its notes stay together. Choose **All priorities** to clear that filter.
+Older findings may have no priority. Check those manually.
 Choose **Plan flags only** in Counts.
 In Robot Review, choose **Flagged only** under **Takeoff evidence**.
 Use **Plan conflicts** to add a discrepancy to a call or an RFI draft.

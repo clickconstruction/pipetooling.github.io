@@ -132,7 +132,7 @@ it.each(['beside','later','end'])('only exposes an assisted checkpoint in Counts
 
 it('filters plan findings without changing the worksheet index and keeps them after acceptance', async () => {
   const flagged = { ...cited.lines[0], planCheck: { comparison: 'P1 L1 and P6 L1', discrepancy: 'P6 shows four.',
-    missing: 'Verify rough-in.', cost: 'Confirm P9 carrier allowance.' } }
+    priority: { discrepancy: 'resolve', missing: 'talk', cost: 'cost' }, missing: 'Verify rough-in.', cost: 'Confirm P9 carrier allowance.' } }
   const result = { ...cited, lines: [{ ...lines[0], name: 'Other fixture' }, flagged] }
   const applied = { ...slot, have: 3, decision: 'apply' }
   rpc.mockResolvedValueOnce({ data: { ...review, result } })
@@ -141,12 +141,30 @@ it('filters plan findings without changing the worksheet index and keeps them af
   show(true, rows.map(row => ({ ...row, count: 3 })))
   await screen.findByText('Other fixture')
   expect(screen.getByText('Open the page links to compare manually. Astra has no saved comparison.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Resolve before pricing 1' }))
+  expect(screen.queryByText('Other fixture')).toBeNull()
   fireEvent.click(screen.getByLabelText('Plan flags only'))
   expect(screen.queryByText('Other fixture')).toBeNull()
-  for (const label of ['Plan check','Discrepancy','Missing detail','Potential extra cost']) {
-    expect(screen.getByText(label)).toBeTruthy()
+  for (const label of ['Plan check','Discrepancy','Missing detail','Cost note','Resolve before pricing','Potential additional cost','Supplier or customer talking point']) {
+    expect(screen.getByText(label, { selector: 'strong' })).toBeTruthy()
   }
   expect(screen.getByText(/Confirm P9 carrier allowance/)).toBeTruthy()
   fireEvent.click(screen.getByText('Undo'))
   await waitFor(() => expect(rpc).toHaveBeenCalledWith('astra_counts', expect.objectContaining({ p_line: 1, p_action: 'undo' })))
+})
+
+it('filters a saved assisted checkpoint by priority without suppressing other notes on the fixture', async () => {
+  const checkpoint = { ...cited, lines: [
+    { ...cited.lines[0], name: 'Basin', planCheck: { cost: 'Normal fitting.', priority: { cost: 'talk' } } },
+    { ...cited.lines[0], name: 'Drain', planCheck: { missing: 'Which size?', cost: 'Confirm coupling.',
+      priority: { missing: 'resolve', cost: 'talk' } } },
+  ] }
+  rpc.mockResolvedValueOnce({ data: { ...review, state: 'held', result: null, checkpoint, visibility: 'beside' } })
+  show()
+  fireEvent.click(await screen.findByText('Saved counts and plan sources'))
+  fireEvent.click(screen.getByRole('button', { name: 'Resolve before pricing 1' }))
+  expect(screen.queryByText(/Normal fitting/)).toBeNull()
+  expect(screen.getByText(/Confirm coupling/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'All priorities' }))
+  expect(screen.getByText(/Normal fitting/)).toBeTruthy()
 })

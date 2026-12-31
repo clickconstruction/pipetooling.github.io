@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { astraActions, astraMessage, countForItem, type AstraBid, type AstraEstimate } from './astraBid'
+import { matchesPriority, planFindings, planRank, astraActions, astraMessage, countForItem, type AstraBid, type AstraEstimate } from './astraBid'
 
 const job: AstraBid = { event: 'a', state: 'running', enabled: true }
 
@@ -37,4 +37,17 @@ it('only attaches the count to its verified fixture reference', () => {
   for (const patch of [{ ref: 0 }, { ref: 2 }, { page: 2 }, { qty: 1 }, { section: 'pipe' as const }]) {
     expect(countForItem({ ...row, ...patch }, [line])).toBeUndefined()
   }
+})
+
+it('ranks each finding independently and leaves legacy priorities unset', () => {
+  const old = { name: 'Drain', page: 1, source: 'P1', count: 2, book: null, rate: null, amount: null,
+    planCheck: { missing: 'Size?', cost: 'Ordinary fitting', discrepancy: 'Tag mismatch' } }
+  const line = { ...old, planCheck: { ...old.planCheck, priority: {
+    discrepancy: 'cost', missing: 'resolve', cost: 'talk',
+  } as const } }
+  expect(planFindings(line).map(f => f.key)).toEqual(['missing','discrepancy','cost'])
+  expect(matchesPriority(line, 'talk')).toBe(true)
+  expect(planRank(line)).toBeLessThan(planRank(old))
+  expect(matchesPriority(old, 'resolve')).toBe(false)
+  expect(planFindings(old)).toHaveLength(3)
 })

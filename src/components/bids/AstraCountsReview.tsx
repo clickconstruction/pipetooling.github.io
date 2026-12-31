@@ -1,9 +1,10 @@
+import { usePlanPriorities } from './AstraPriorities'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Bot, Check, CheckCircle2, Undo2 } from 'lucide-react'
 import { useAstraBid } from '../../hooks/useAstraBid'
 import { useAstraCounts } from '../../hooks/useAstraCounts'
 import type { BidCountRow } from '../../types/bids'
-import { planFindings, type AstraBid, type AstraLine } from '../../lib/bids/astraBid'
+import { planFindings, planRank, type AstraBid, type AstraLine } from '../../lib/bids/astraBid'
 import { compareCounts } from '../../lib/bids/astraCounts'
 import { AstraSurfaceContext, type AstraSurface } from './AstraSurface'
 import { AstraVisibility } from './AstraVisibility'
@@ -77,6 +78,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   const digest = status.result?.kind === 'draft' ? status.result.planDigest : null
   const ready = snapshot?.outcome === 'ready' && Array.isArray(snapshot.lines) && snapshot.lines.length === lines.length
   const items = ready ? compareCounts(lines, snapshot.lines, rows) : []
+  const { controls, matches: byPriority } = usePlanPriorities(lines)
   const flagged = items.filter(i => planFindings(i.line).length > 0)
   const different = items.filter(i => i.group === 'difference').length
   const matches = items.filter(i => i.group === 'match').length
@@ -105,7 +107,9 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
         <label><input type="checkbox" checked={onlyFlags} onChange={e => filterFlags(e.target.checked)} /> Plan flags only</label>
         <small>Verify before pricing. Flags add no charges.</small>
       </div>}
-      {(onlyFlags && flagged.length ? flagged : items).map(({ line, slot, index, warning, group, reload: outOfSync }) => {
+      {ready && digest && controls}
+      {(onlyFlags && flagged.length ? flagged : items).filter(item => byPriority(item.line))
+        .sort((a,b) => planRank(a.line) - planRank(b.line)).map(({ line, slot, index, warning, group, reload: outOfSync }) => {
         const page = digest ? <AstraCountSources bid={bid} line={line} digest={digest} /> : openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
           PDF page {line.page} <ArrowUpRight size={14} /></button> : 'PDF page ' + line.page
         const keep = () => void run('keep', index, slot.stamp)
